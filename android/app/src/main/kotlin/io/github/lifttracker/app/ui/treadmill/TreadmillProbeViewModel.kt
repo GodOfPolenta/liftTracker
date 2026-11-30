@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.app.ui.treadmill
 
+import android.os.SystemClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.juul.kable.Advertisement
@@ -110,6 +111,9 @@ class TreadmillProbeViewModel : ViewModel() {
     private var speedTestJob: Job? = null
     private val controlResponses = MutableSharedFlow<ControlPointResponse>(extraBufferCapacity = RESPONSE_BUFFER)
     private val vendorNotifications = mutableMapOf<String, Int>()
+    private var lastDataHex: String? = null
+    private var lastDataChangeMs = 0L
+    private var lastDataLogMs = 0L
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT)
 
     fun startScan() {
@@ -160,6 +164,7 @@ class TreadmillProbeViewModel : ViewModel() {
             )
         }
         vendorNotifications.clear()
+        lastDataHex = null
         log("Connecting to ${device.name ?: "?"} (${device.id}), advertises FTMS: ${device.advertisesFtms}")
         val p = Peripheral(advertisement)
         peripheral = p
@@ -311,6 +316,10 @@ class TreadmillProbeViewModel : ViewModel() {
         val liveKmh = (_state.value.live?.speedMps ?: 0.0) * KMH_PER_MPS
         if (liveKmh <= 0.0) {
             log("Speed test: start the belt first")
+            return
+        }
+        if (SystemClock.elapsedRealtime() - lastDataChangeMs > STALE_DATA_MS) {
+            log("Speed test: Treadmill Data has not changed for a while, the belt is probably stopped")
             return
         }
         val base = (liveKmh * TENTHS_PER_KMH).roundToInt() / TENTHS_PER_KMH
@@ -547,8 +556,16 @@ class TreadmillProbeViewModel : ViewModel() {
     private fun onTreadmillData(value: ByteArray) {
         val hex = value.toHex()
         val count = _state.value.notifications + 1
-        // Log the first notifications and then one in fifty, so the log stays short.
-        if (count <= LOGGED_NOTIFICATIONS || count % LOG_EVERY == 0) log("Treadmill Data #$count: $hex")
+        // A running belt changes the elapsed time every second; a stopped one may keep sending
+        // the same value. Log the first notifications, then a change at most every ten seconds.
+        val now = SystemClock.elapsedRealtime()
+        val changed = hex != lastDataHex
+        if (changed) lastDataChangeMs = now
+        lastDataHex = hex
+        if (count <= LOGGED_NOTIFICATIONS || (changed && now - lastDataLogMs >= DATA_LOG_INTERVAL_MS)) {
+            lastDataLogMs = now
+            log("Treadmill Data #$count: $hex")
+        }
         val parsed =
             try {
                 TreadmillData.parse(value)
@@ -611,6 +628,8 @@ class TreadmillProbeViewModel : ViewModel() {
         const val SPEED_TEST_STEP_KMH = 0.1
         const val RESPONSE_TIMEOUT_MS = 1_500L
         const val SETTLE_MS = 1_500L
+        const val STALE_DATA_MS = 3_000L
+        const val DATA_LOG_INTERVAL_MS = 10_000L
         const val RESPONSE_BUFFER = 16
         const val LOGGED_VENDOR_NOTIFICATIONS = 20
         const val BLUETOOTH_BASE_SUFFIX = "-0000-1000-8000-00805f9b34fb"
