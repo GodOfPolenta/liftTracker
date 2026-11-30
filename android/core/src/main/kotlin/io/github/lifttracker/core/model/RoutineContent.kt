@@ -14,11 +14,12 @@ data class RoutineContent(
     fun toJson(): String = json.encodeToString(serializer(), this)
 
     companion object {
-        val json = Json {
-            ignoreUnknownKeys = true
-            explicitNulls = false
-            encodeDefaults = true
-        }
+        val json =
+            Json {
+                ignoreUnknownKeys = true
+                explicitNulls = false
+                encodeDefaults = true
+            }
 
         fun fromJson(text: String): RoutineContent = json.decodeFromString(serializer(), text)
     }

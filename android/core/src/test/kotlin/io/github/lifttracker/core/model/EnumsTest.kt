@@ -14,10 +14,19 @@ class EnumsTest {
 
     @Test
     fun `keys are lower snake case`() {
-        val all = listOf(
-            LoadMode.entries, SetType.entries, TrackingType.entries, SetOrigin.entries, SensorConfig.entries,
-            SensorRole.entries, Side.entries, Author.entries, EquipmentKind.entries, MeasurementKind.entries,
-        ).flatten().map { (it as StoredEnum).key }
+        val all =
+            listOf(
+                LoadMode.entries,
+                SetType.entries,
+                TrackingType.entries,
+                SetOrigin.entries,
+                SensorConfig.entries,
+                SensorRole.entries,
+                Side.entries,
+                Author.entries,
+                EquipmentKind.entries,
+                MeasurementKind.entries,
+            ).flatten().map { (it as StoredEnum).key }
         all.forEach { assertEquals(it, it.lowercase().replace(Regex("[^a-z_]"), "")) }
     }
 
