@@ -51,6 +51,7 @@ android {
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
+        optIn.add("kotlin.uuid.ExperimentalUuidApi")
     }
 }
 
@@ -72,6 +73,8 @@ dependencies {
     implementation(libs.compose.material3)
     implementation(libs.compose.material.icons)
     debugImplementation(libs.compose.ui.tooling)
+
+    implementation(libs.kable.core)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

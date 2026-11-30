@@ -11,6 +11,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -26,6 +27,7 @@ import io.github.lifttracker.core.model.User
 fun HomeScreen(
     user: User,
     onOpenProfiles: () -> Unit,
+    onOpenTreadmill: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -48,6 +50,7 @@ fun HomeScreen(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(stringResource(R.string.home_coming_soon))
+            OutlinedButton(onClick = onOpenTreadmill) { Text(stringResource(R.string.home_treadmill)) }
         }
     }
 }

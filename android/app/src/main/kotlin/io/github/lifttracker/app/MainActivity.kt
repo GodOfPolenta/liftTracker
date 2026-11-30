@@ -17,6 +17,7 @@ import io.github.lifttracker.app.ui.home.HomeScreen
 import io.github.lifttracker.app.ui.profiles.ProfilesScreen
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
+import io.github.lifttracker.app.ui.treadmill.TreadmillProbeScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
                     viewModel(factory = viewModelFactory { initializer { ProfilesViewModel(container.profiles) } })
                 val state by vm.state.collectAsStateWithLifecycle()
                 var showProfiles by rememberSaveable { mutableStateOf(false) }
+                var showTreadmill by rememberSaveable { mutableStateOf(false) }
                 val active = state.active
 
                 if (state.loading) return@LiftTrackerTheme
@@ -43,8 +45,14 @@ class MainActivity : ComponentActivity() {
                         onDelete = vm::delete,
                         onDone = if (active != null) ({ showProfiles = false }) else null,
                     )
+                } else if (showTreadmill) {
+                    TreadmillProbeScreen(vm = viewModel(), onBack = { showTreadmill = false })
                 } else {
-                    HomeScreen(user = active, onOpenProfiles = { showProfiles = true })
+                    HomeScreen(
+                        user = active,
+                        onOpenProfiles = { showProfiles = true },
+                        onOpenTreadmill = { showTreadmill = true },
+                    )
                 }
             }
         }
