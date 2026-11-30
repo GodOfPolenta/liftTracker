@@ -21,8 +21,8 @@ object UuidV7 {
     private const val LOW_NIBBLE = 0x0F
     private const val LOW_SIX_BITS = 0x3F
 
-    /** Hex-string offsets of the four dashes of the canonical 8-4-4-4-12 form. */
-    private val DASH_POSITIONS = intArrayOf(8, 12, 16, 20)
+    /** The canonical 8-4-4-4-12 grouping of the 32 hex digits. */
+    private val canonicalGroups = Regex("(.{8})(.{4})(.{4})(.{4})(.{12})")
 
     private val random = SecureRandom()
 
@@ -42,8 +42,7 @@ object UuidV7 {
     fun timestampOf(uuid: String): Long = uuid.replace("-", "").substring(0, TIMESTAMP_HEX_DIGITS).toLong(HEX_RADIX)
 
     private fun format(bytes: ByteArray): String {
-        val hex = StringBuilder(bytes.joinToString("") { "%02x".format(it) })
-        for (pos in DASH_POSITIONS.reversed()) hex.insert(pos, '-')
-        return hex.toString()
+        val hex = bytes.joinToString("") { "%02x".format(it) }
+        return canonicalGroups.replace(hex, "$1-$2-$3-$4-$5")
     }
 }
