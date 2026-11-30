@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">liftTracker</string>
+    <string name="action_done">Done</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <string name="profiles_title">Profiles</string>
+    <string name="profiles_add">Add profile</string>
+    <string name="profiles_name">Name</string>
+    <string name="profiles_active">Active</string>
+    <string name="profiles_empty">Create a profile for each person who trains on this device.</string>
+    <string name="profiles_delete_title">Delete profile?</string>
+    <string name="profiles_delete_text">The profile and its training history will be hidden from this device.</string>
+    <string name="home_greeting">Hi, %1$s</string>
+    <string name="home_coming_soon">Workouts, routines and history are coming in the next versions.</string>
+</resources>
