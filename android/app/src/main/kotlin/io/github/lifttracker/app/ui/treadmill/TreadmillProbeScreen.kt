@@ -249,6 +249,16 @@ private fun ControlSection(
             OutlinedButton(onClick = { vm.changeIncline(-1.0) }, enabled = state.controlGranted) { Text("− 1 %") }
             OutlinedButton(onClick = { vm.changeIncline(1.0) }, enabled = state.controlGranted) { Text("+ 1 %") }
         }
+        Text(stringResource(R.string.treadmill_speed_test_hint))
+        OutlinedButton(
+            onClick = vm::runSpeedTest,
+            enabled = state.controlGranted && !state.speedTestRunning,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            val label =
+                if (state.speedTestRunning) R.string.treadmill_speed_test_running else R.string.treadmill_speed_test
+            Text(stringResource(label))
+        }
         state.targetSpeedMps?.let { Text(stringResource(R.string.treadmill_target_speed, fmt(it * MPS_TO_KMH))) }
         state.targetInclinePercent?.let { Text(stringResource(R.string.treadmill_target_incline, fmt(it))) }
         Text(stringResource(R.string.treadmill_control_response, state.lastControlResponse ?: "-"))
