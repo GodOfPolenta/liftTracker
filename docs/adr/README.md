@@ -1,0 +1,17 @@
+# Architecture decision records
+
+Short records of decisions that are costly to reverse. Format: context, decision,
+consequences. To change a decision, add a new ADR that supersedes the old one.
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted |
+| [0002](0002-monorepo-and-languages.md) | Monorepo and languages | Accepted |
+| [0003](0003-sensors-optional-manual-first.md) | Sensors are optional, manual logging first | Accepted |
+| [0004](0004-android-libraries.md) | Android libraries | Accepted |
+| [0005](0005-firmware-stack.md) | Firmware stack | Accepted |
+| [0006](0006-python-tooling.md) | Python tooling | Accepted |
+| [0007](0007-sensor-recording-format.md) | Sensor recording format | Accepted |
+| [0008](0008-algorithm-parity.md) | Algorithm parity between Kotlin and Python | Accepted |
+| [0009](0009-ci-release-deploy.md) | CI, releases and deployment | Accepted |
+| [0010](0010-licensing.md) | Licensing | Accepted |

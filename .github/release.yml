@@ -1,0 +1,20 @@
+changelog:
+  exclude:
+    labels: [skip-changelog]
+  categories:
+    - title: New features
+      labels: [enhancement, feature]
+    - title: Bug fixes
+      labels: [bug]
+    - title: Android
+      labels: [android]
+    - title: Firmware and hardware
+      labels: [firmware, hardware]
+    - title: Backend and deploy
+      labels: [backend, deploy]
+    - title: Documentation
+      labels: [documentation]
+    - title: Dependencies
+      labels: [dependencies]
+    - title: Other changes
+      labels: ["*"]
