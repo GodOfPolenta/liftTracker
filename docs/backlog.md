@@ -48,10 +48,9 @@ criteria met.
   for import/export after the fact.
 - **Persistent rest timer notification** (foreground service) with quick actions
   (+30 s, skip), working with the screen off.
-- **Sensors shared between phones:** a sensor must work with more than one phone (e.g.
-  two people training with the same sensors). Decide between one central at a time with
-  a clean hand-off (disconnect, advertise again, no bonding lock-in) and true multiple
-  centrals (NimBLE supports several connections; bandwidth at 200 Hz to be measured).
-  Update `ble-protocol.md` before the firmware. An iOS app stays out of scope until
-  decided otherwise.
+- **Sensors shared between phones:** a sensor works with more than one phone (e.g. two
+  people training with the same sensors): up to 2 simultaneous connections, no bonding
+  (`ble-protocol.md` 0.2). To verify on the firmware with two phones streaming.
+- **iOS app** (future): so an iPhone can use the same sensors and data. Not scheduled;
+  `:core` stays portable to Kotlin Multiplatform to keep this possible.
 - Quality-of-life requests from users go here first.

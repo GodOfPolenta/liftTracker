@@ -15,7 +15,7 @@ Hardware design files in this folder are licensed under the
 | --- | --- |
 | Microcontroller | ESP32 DevKit, 30 pins, ESP32-WROOM-32 module, CP2102 USB-UART |
 | IMU | MPU-6050 on a GY-521 breakout (3-axis accelerometer + 3-axis gyroscope) |
-| Power | Small USB power bank (prototype); LiPo option documented below |
+| Power | 2S Li-ion pack (7.4 V nominal, 8.4 V full) into the DevKit's VIN pin; USB power bank as an alternative |
 | Status LED | The DevKit's on-board LED on GPIO2 |
 | Units built | Two identical sensors, same firmware |
 
@@ -34,18 +34,21 @@ Hardware design files in this folder are licensed under the
 The GY-521 already has pull-up resistors on SDA and SCL. Keep the wires short (under
 10 cm) and fix the board rigidly: any play between the IMU and the bar adds noise.
 
-Optional, LiPo build only: battery voltage divider from the battery `+` to GPIO34
-(ADC1): two 100 kΩ resistors in series between battery `+` and GND, midpoint to GPIO34.
+Battery voltage divider (battery builds): 220 kΩ from battery `+` to GPIO34 (ADC1) and
+100 kΩ from GPIO34 to GND. With a full 2S pack (8.4 V) GPIO34 sees 2.63 V, inside the
+ADC range with 11 dB attenuation; the firmware multiplies the reading by 3.2. The
+divider draws about 26 µA. For a 1S LiPo use two 100 kΩ resistors instead (ratio 2).
 
 ## Shopping list (for two sensors)
 
 | Qty | Item | Notes |
 | --- | --- | --- |
 | 2 | ESP32 DevKit 30 pin, ESP32-WROOM-32, CP2102 | Check "30 pin" and "CP2102" in the listing; buy one spare if cheap |
-| 2 | GY-521 MPU-6050 module | Prefer modules with **pin headers already soldered**, if you do not want to solder |
+| 2 | GY-521 MPU-6050 module | Many come with pin headers loose, to be soldered |
 | 1 pack | Female-female Dupont jumper wires, 10 cm | 6 wires per sensor |
 | 2 | Short USB data cables matching the DevKit connector (micro-USB or USB-C) | Must carry data, not charge-only, for flashing |
-| 2 | Small USB power banks, about 5000 mAh or less | Prefer models with a "low current" / "always on" mode: some switch off below ~100 mA |
+| 2 | 2S Li-ion packs (7.4 V) with a connector you can wire to VIN and GND | Chosen option; or small USB power banks with an "always on" mode (some switch off below ~100 mA) |
+| 2 + 2 | 220 kΩ and 100 kΩ resistors | Battery voltage divider |
 | 4 | Hook-and-loop (velcro) straps, 20–25 mm wide, 30–40 cm long | Main way to fix the case on the bar |
 | 8 | M2.5 × 8 mm screws with nuts | To fix the GY-521 and the DevKit in the case (holes to be checked) |
 | — | PETG filament | For the case |
@@ -61,7 +64,8 @@ No brand is required; any listing matching the description works.
 
 | Option | Pros | Cons |
 | --- | --- | --- |
-| USB power bank (prototype default) | Nothing to build; safe; easy to swap | Bulkier; some power banks switch off at low current |
+| 2S Li-ion pack into VIN (chosen) | Compact, rechargeable, no soldering on the DevKit; battery level readable | The AMS1117 drops 8.4 V to 3.3 V and wastes about 0.6 W as heat at 130 mA; charge the pack with its own charger |
+| USB power bank | Nothing to build; safe; easy to swap | Bulkier; some power banks switch off at low current |
 | LiPo + TP4056 + LDO into the 3V3 pin | Compact, rechargeable in the case | Soldering needed; LiPo safety; see DevKit limits below |
 
 The ESP32 draws roughly 80–130 mA with BLE active, so a 5000 mAh power bank lasts many
