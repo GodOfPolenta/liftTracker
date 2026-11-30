@@ -53,6 +53,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.sensor.FoundSensor
+import io.github.lifttracker.app.sensor.SavedRecording
+import io.github.lifttracker.app.sensor.SessionPhase
+import io.github.lifttracker.app.sensor.SessionState
 import io.github.lifttracker.core.sensor.DeviceKind
 import io.github.lifttracker.core.sensor.RoleCode
 

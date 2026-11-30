@@ -3,7 +3,12 @@ package io.github.lifttracker.app
 
 import android.content.Context
 import io.github.lifttracker.app.data.ProfileRepository
+import io.github.lifttracker.app.data.WorkoutRepository
 import io.github.lifttracker.app.db.LiftTrackerDatabase
+import io.github.lifttracker.app.sensor.SensorSessionController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 
 /** Manual dependency container (ADR 0011): one instance per process, built lazily. */
 class AppContainer(
@@ -19,4 +24,28 @@ class AppContainer(
             prefs = appContext.getSharedPreferences("lifttracker", Context.MODE_PRIVATE),
         )
     }
+
+    /** Sensor connection and recording, kept alive across screens. */
+    val sensorSession: SensorSessionController by lazy {
+        SensorSessionController(
+            context = appContext,
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            recordingDao = database.recordingDao(),
+        )
+    }
+
+    val workouts: WorkoutRepository by lazy {
+        WorkoutRepository(
+            workoutDao = database.workoutDao(),
+            exerciseDao = database.exerciseDao(),
+            recordingDao = database.recordingDao(),
+            appVersion = appVersionName(),
+        )
+    }
+
+    private fun appVersionName(): String =
+        appContext.packageManager
+            .getPackageInfo(appContext.packageName, 0)
+            .versionName
+            .orEmpty()
 }

@@ -37,6 +37,12 @@ import androidx.room.RoomDatabase
 abstract class LiftTrackerDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
 
+    abstract fun exerciseDao(): ExerciseDao
+
+    abstract fun workoutDao(): WorkoutDao
+
+    abstract fun recordingDao(): RecordingDao
+
     companion object {
         const val FILE_NAME = "lifttracker.db"
 
