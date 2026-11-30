@@ -72,7 +72,7 @@ jobs:
         run: |
           apk="$RUNNER_TEMP/liftTracker-$NAME.apk"
           cp app/build/outputs/apk/release/app-release.apk "$apk"
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
+          apksigner="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)"
           "$apksigner" verify --print-certs "$apk" | head -n 3
           (cd "$RUNNER_TEMP" && sha256sum "liftTracker-$NAME.apk" > "liftTracker-$NAME.apk.sha256")
           echo "apk=$apk" >> "$GITHUB_OUTPUT"
