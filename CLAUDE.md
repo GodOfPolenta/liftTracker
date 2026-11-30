@@ -66,10 +66,55 @@ kept portable to Kotlin Multiplatform.
 - Ideas and requests not yet scheduled become GitHub issues labelled `backlog` and a
   priority (`priority-medium`, `priority-low`), summarised in `docs/backlog.md`.
 
+## Delegation and model choice ("Delega e scelta del modello")
+
+The main session is the orchestrator: it talks with the maintainer, plans, writes
+contracts and ADRs, commits, opens and merges PRs. It delegates work to the
+subagents in `.claude/agents/`:
+
+| Subagent | Model | Use it for |
+| --- | --- | --- |
+| `Explore` | haiku | Read-only search across more than 3 files or unfamiliar folders |
+| `android-dev` | sonnet | Any change in `android/` larger than a trivial one-file edit |
+| `algorithm-dev` | sonnet | Rep/set detection and VBT, Kotlin–Python parity, golden tests |
+| `rules-checker` | haiku | Once per PR, before opening or updating it |
+
+Rules:
+
+1. **Search:** delegate to `Explore` whenever answering needs more than 3 files or a
+   folder not opened yet in this session. Read directly when you already know the
+   path.
+2. **Implementation:** delegate to the component subagent when the change spans
+   more than one file or needs lint/test runs. Do trivial edits (one file, a few
+   lines, docs typos) yourself.
+3. **Do not delegate:** talking with the maintainer, decisions, contracts in
+   `docs/`, ADRs, `CLAUDE.md`, CI workflows, commits, pushes, PRs and merges.
+   Python in `tools/`, `backend/` and the build123d case in `hardware/` also stay in
+   the main session until a Python subagent is added with the first real code there.
+4. **Before every PR:** run `rules-checker` on the branch. Fix every FAIL or
+   explain it in the PR description.
+5. **Escalate on a poor result:** retry the same task once with the next model up
+   (haiku → sonnet → opus), passing `model` in the subagent call, when the result:
+   - names files, symbols or commands that do not exist;
+   - leaves lint or tests red after its own 2 attempts;
+   - is incomplete, ignores part of the request, or breaks a golden rule;
+   - for `algorithm-dev`, misses parity tolerances or contradicts the spec.
+
+   Give the stronger model the previous attempt's report and what was wrong. If
+   opus also fails, stop and ask the maintainer.
+6. **Opus only through escalation:** no subagent defaults to opus.
+7. **Replies stay short:** subagents answer with files touched, lint/test outcome
+   and open problems, without code unless asked; ask for code explicitly when you
+   need it.
+8. **Do not set `CLAUDE_CODE_SUBAGENT_MODEL`:** each subagent's `model` field is the
+   default, and escalation happens per call.
+
 ## Where things are
 
 | Path | What |
 | --- | --- |
+| `.claude/agents/` | Subagents for delegated work (see above) |
+| `.claude/hooks/` | Hook scripts used by subagents |
 | `docs/adr/` | Architecture decision records |
 | `docs/backlog.md` | Roadmap by phase and backlog |
 | `docs/data-model.md` | Data model contract (app DB, backend, MCP) |
