@@ -9,8 +9,8 @@ D = devops) grouped into pull requests.
 
 | PR | Title | Steps | Status |
 | --- | --- | --- | --- |
-| 1 | Repo skeleton, ADRs and CI | C1, C2, C3 | In progress |
-| 2 | Data model and MCP contract | C4, C5 | Planned |
+| 1 | Repo skeleton, ADRs and CI | C1, C2, C3 | Done |
+| 2 | Data model and MCP contract | C4, C5 | In progress |
 | 3 | Sensor and hardware contracts | S1, S2, S3, S4 | Planned |
 | 4 | Android skeleton and database | C6, L1 | Planned |
 | 5 | Exercise catalog and equipment | L2, L3 | Planned |
