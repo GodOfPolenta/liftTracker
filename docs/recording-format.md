@@ -1,6 +1,6 @@
 # Sensor recording format
 
-Contract version: **0.1** (draft) · `format_version`: `1`
+Contract version: **0.2** (draft) · `format_version`: `1`
 
 A recording ("dump") stores everything the phone received from one or more sensors
 during a session, so the algorithm can be replayed offline exactly as it ran live. It
@@ -21,7 +21,9 @@ One ZIP file named `<started_at>_<short-id>.lt-rec.zip`, e.g.
 | `events.jsonl` | no | Algorithm output and app events |
 | `labels.json` | no | Ground truth, added after the session |
 
-`hardware_id` is the 12-character lower-case hex MAC. Recordings of real training
+`hardware_id` is the 12-character lower-case hex MAC (for a watch, its random hardware
+id, see `ble-protocol.md`). A watch is recorded exactly like an ESP32 sensor, with
+`"mounting": {"implement": "wrist", "position": "left"}`. Recordings of real training
 sessions are private data: they are never committed. Anonymous samples for tests live
 in `tools/samples/`.
 
@@ -136,3 +138,4 @@ for the acceptance tests:
 | Version | Change |
 | --- | --- |
 | 0.1 | First draft |
+| 0.2 | Watch recorded as a sensor (`mounting.implement` = `wrist`) |

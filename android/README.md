@@ -4,18 +4,38 @@ Kotlin + Jetpack Compose app, single multi-module Gradle project:
 
 | Module | Content |
 | --- | --- |
-| `:core` | Pure Kotlin (no Android): data model, validation, ids; later algorithms and the BLE protocol. Tested on the JVM. |
+| `:core` | Pure Kotlin (no Android): data model, validation, ids, FTMS and sensor protocol codecs; later the algorithm. Tested on the JVM. |
 | `:app` | Phone / tablet app: Compose UI, Room database, manual dependency injection (`AppContainer`). |
-| `:wear` | Wear OS app (later phase). |
+| `:wear` | Wear OS app: turns the watch into a liftTracker BLE sensor (ADR 0013). |
 
-**Status:** project skeleton, the full database schema of `docs/data-model.md` and a
-profile screen (create, select, delete profiles). Workouts and routines come next.
+**Status:** project skeleton, the full database schema of `docs/data-model.md`, a
+profile screen, a treadmill (FTMS) test screen and the watch sensor app. Workouts and
+routines come next.
 
 ## Install the APK (no build needed)
 
 Signed APKs will be attached to every [GitHub Release](https://github.com/GodOfPolenta/liftTracker/releases). Until the first
 release, each CI run of a pull request publishes a debug APK as the `android-build`
 artifact.
+
+## Install the watch app (Wear OS 4 or later)
+
+The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
+
+1. Install the Android platform tools: `winget install Google.PlatformTools`, then
+   reopen PowerShell.
+2. On the watch: Settings → About watch → Software → tap **Software version** repeatedly (about 5–7 times) to
+   enable Developer options. Then Settings → Developer options → turn on **ADB
+   debugging** and **Wireless debugging**. Watch and PC must be on the same Wi-Fi.
+3. In Wireless debugging tap **Pair new device**: the watch shows an address
+   `IP:PORT` and a 6-digit code. On the PC: `adb pair IP:PORT` and type the code.
+4. Back in Wireless debugging the watch shows another `IP:PORT` (for connecting). On the
+   PC: `adb connect IP:PORT`.
+5. `adb install -r liftTracker-wear-X.Y.Z.apk` (or the debug APK).
+6. Turn Wireless debugging off again to save battery.
+
+On the watch open liftTracker, tap **Start sensor** and allow nearby devices and
+notifications. The phone then finds the watch like any liftTracker sensor.
 
 ## Build from Windows
 
@@ -55,5 +75,6 @@ From PowerShell, inside `liftTracker\android`:
   (Italian).
 - The Room schema JSON in `app/schemas/` is committed; a schema change bumps the database
   version and adds a tested migration, never a destructive one.
-- Package and application id: `io.github.lifttracker.app` (fixed: changing it would stop
-  updates of installed apps).
+- Package and application ids: `io.github.lifttracker.app` (phone) and
+  `io.github.lifttracker.wear` (watch), fixed: changing them would stop updates of
+  installed apps. Debug builds add `.debug`.

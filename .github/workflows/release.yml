@@ -55,14 +55,14 @@ jobs:
             echo "Secret ANDROID_KEYSTORE_BASE64 is missing (see docs/releasing.md)"; exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-      - name: Build signed release APK
+      - name: Build signed release APKs
         env:
           LIFTTRACKER_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           LIFTTRACKER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           LIFTTRACKER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           LIFTTRACKER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: >-
-          ./gradlew :app:assembleRelease
+          ./gradlew :app:assembleRelease :wear:assembleRelease
           -PappVersionCode=${{ steps.version.outputs.code }}
           -PappVersionName=${{ steps.version.outputs.name }}
       - name: Verify signature and collect assets
@@ -70,12 +70,17 @@ jobs:
         env:
           NAME: ${{ steps.version.outputs.name }}
         run: |
-          apk="$RUNNER_TEMP/liftTracker-$NAME.apk"
-          cp app/build/outputs/apk/release/app-release.apk "$apk"
           apksigner="$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -n 1)"
-          "$apksigner" verify --print-certs "$apk" | head -n 3
-          (cd "$RUNNER_TEMP" && sha256sum "liftTracker-$NAME.apk" > "liftTracker-$NAME.apk.sha256")
-          echo "apk=$apk" >> "$GITHUB_OUTPUT"
+          phone="$RUNNER_TEMP/liftTracker-$NAME.apk"
+          watch="$RUNNER_TEMP/liftTracker-wear-$NAME.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$phone"
+          cp wear/build/outputs/apk/release/wear-release.apk "$watch"
+          for apk in "$phone" "$watch"; do
+            "$apksigner" verify --print-certs "$apk" | head -n 3
+            (cd "$RUNNER_TEMP" && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
+          done
+          echo "phone=$phone" >> "$GITHUB_OUTPUT"
+          echo "watch=$watch" >> "$GITHUB_OUTPUT"
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
@@ -83,9 +88,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          APK: ${{ steps.assets.outputs.apk }}
+          PHONE: ${{ steps.assets.outputs.phone }}
+          WATCH: ${{ steps.assets.outputs.watch }}
           PRERELEASE: ${{ steps.version.outputs.prerelease }}
         run: |
           flags=(--generate-notes --title "liftTracker $TAG")
           if [[ "$PRERELEASE" == "true" ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" "$APK" "$APK.sha256" "${flags[@]}" --repo "$GITHUB_REPOSITORY"
+          gh release create "$TAG" "$PHONE" "$PHONE.sha256" "$WATCH" "$WATCH.sha256" "${flags[@]}" --repo "$GITHUB_REPOSITORY"

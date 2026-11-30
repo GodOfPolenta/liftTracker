@@ -23,3 +23,4 @@ rootProject.name = "lifttracker"
 
 include(":core")
 include(":app")
+include(":wear")

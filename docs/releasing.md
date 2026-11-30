@@ -1,9 +1,10 @@
 # Releasing
 
 A release is created by pushing a tag `vX.Y.Z` (or `vX.Y.Z-suffix` for a test build).
-The `Release` workflow builds the APK signed with the project's release key, creates
-the GitHub Release with generated notes and attaches `liftTracker-X.Y.Z.apk` and its
-SHA-256. Releases below `1.0.0` and tags with a suffix are marked as pre-releases.
+The `Release` workflow builds the APKs signed with the project's release key, creates
+the GitHub Release with generated notes and attaches `liftTracker-X.Y.Z.apk` (phone),
+`liftTracker-wear-X.Y.Z.apk` (watch) and their SHA-256. Releases below `1.0.0` and tags
+with a suffix are marked as pre-releases.
 
 `versionName` is `X.Y.Z[-suffix]`; `versionCode` is `X·10000 + Y·100 + Z`, so minor and
 patch are at most 99 and two builds with the same `X.Y.Z` cannot both be installed as

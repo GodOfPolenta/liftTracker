@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.2** (draft) · Status: under review
+Contract version: **0.3** (draft) · Status: under review
 
 This document defines the entities shared by the Android app (Room database), the
 backend (phase 4) and the MCP server. It is the contract that every component's
@@ -50,7 +50,7 @@ device, recording (sensor dumps), ai_change_log, api_token
 | `set_type` | `warmup`, `normal`, `drop`, `failure` |
 | `tracking_type` | `weight_reps`, `reps_only`, `duration`, `distance`, `weight_duration`, `weight_distance` |
 | `set_origin` | `manual`, `auto_detected`, `auto_corrected` |
-| `sensor_config` | `barbell_center`, `barbell_ends`, `dumbbells`, `single_implement` |
+| `sensor_config` | `barbell_center`, `barbell_ends`, `dumbbells`, `single_implement`, `wrist` |
 | `side` | `left`, `right`, `both` |
 | `author` | `user`, `ai`, `import` |
 
@@ -315,7 +315,7 @@ from the timestamps, not stored.
 ### `set_device`
 
 Sensors involved in a set: `set_id`, `device_id`, `role` (`center`, `left`, `right`,
-`left_hand`, `right_hand`, `implement`).
+`left_hand`, `right_hand`, `implement`, `left_wrist`, `right_wrist`).
 
 ### `rep`
 
@@ -341,7 +341,7 @@ Sensors involved in a set: `set_id`, `device_id`, `role` (`center`, `left`, `rig
 | --- | --- | --- |
 | `id` | uuid | Derived from the sensor's stable hardware id (see `ble-protocol.md`) |
 | `hardware_id` | text | As reported by the firmware |
-| `name` | text | e.g. `LiftTracker-3F2A`, renameable |
+| `name` | text | e.g. `LiftTracker-3F2A` or `LiftTracker-W-3F2A` (watch), renameable |
 | `default_role` | enum? | |
 | `firmware_version` | text | |
 | `calibration` | json? | Offsets, as stored on the sensor |
@@ -405,3 +405,4 @@ No Hevy identifiers are kept. Data loss is accepted.
 | --- | --- |
 | 0.1 | First draft |
 | 0.2 | `routine_proposal.user_id` added (a proposal for a new routine has no routine to take the owner from) |
+| 0.3 | `wrist` sensor configuration and `left_wrist` / `right_wrist` roles (watch as a sensor) |

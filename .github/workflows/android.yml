@@ -37,9 +37,9 @@ jobs:
       - name: Lint (ktlint, detekt)
         run: ./gradlew ktlintCheck detekt
       - name: Unit tests
-        run: ./gradlew :core:test :app:testDebugUnitTest
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug
+        run: ./gradlew :core:test :app:testDebugUnitTest :wear:testDebugUnitTest
+      - name: Build debug APKs
+        run: ./gradlew :app:assembleDebug :wear:assembleDebug
       - name: Check Room schema is committed
         run: test -z "$(git status --porcelain -- app/schemas)" || { git status --porcelain -- app/schemas; echo "Commit the generated Room schema"; exit 1; }
       - uses: actions/upload-artifact@v5
@@ -48,6 +48,7 @@ jobs:
           name: android-build
           path: |
             android/app/build/outputs/apk/debug/*.apk
+            android/wear/build/outputs/apk/debug/*.apk
             android/app/schemas/
             android/**/build/reports/
           if-no-files-found: ignore
