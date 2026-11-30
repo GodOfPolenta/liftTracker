@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_start">Avvia sensore</string>
+    <string name="action_stop">Ferma sensore</string>
+    <string name="status_off">Trasforma l\'orologio in un sensore liftTracker per il telefono.</string>
+    <string name="status_starting">Avvio…</string>
+    <string name="status_advertising">In attesa del telefono</string>
+    <string name="status_connected">Collegato al telefono</string>
+    <string name="status_streaming">Invio dati a %1$d Hz</string>
+    <string name="samples_sent">Campioni inviati: %1$d</string>
+    <string name="samples_dropped">Campioni persi: %1$d</string>
+    <string name="role_left">Polso sinistro</string>
+    <string name="role_right">Polso destro</string>
+    <string name="channel_name">Sensore</string>
+    <string name="notification_text">L\'orologio funziona come sensore</string>
+    <string name="error_bluetooth">Bluetooth non disponibile. Attivalo e riprova.</string>
+    <string name="error_advertise">L\'orologio non riesce a farsi trovare (errore %1$d).</string>
+    <string name="error_advertise_unsupported">Questo orologio non supporta la pubblicità Bluetooth LE.</string>
+</resources>

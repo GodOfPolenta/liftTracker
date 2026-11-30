@@ -46,4 +46,24 @@
     <string name="treadmill_target_speed">Target speed sent: %1$s km/h</string>
     <string name="treadmill_target_incline">Target incline sent: %1$s %%</string>
     <string name="treadmill_control_response">Last response: %1$s</string>
+    <string name="home_sensors">Sensors and watch (Bluetooth)</string>
+    <string name="sensors_title">Sensors</string>
+    <string name="sensors_intro">Connect a liftTracker sensor or the watch (open liftTracker on the watch and tap Start sensor), then record. Mark the start and end of each set: the marks help tune rep detection.</string>
+    <string name="sensors_kind_watch">Watch</string>
+    <string name="sensors_kind_esp32">liftTracker sensor</string>
+    <string name="sensors_battery">Battery: %1$d mV</string>
+    <string name="sensors_rate">Rate: %1$d Hz</string>
+    <string name="sensors_rtt">Best clock sync round trip: %1$s ms</string>
+    <string name="sensors_left_wrist">Left wrist</string>
+    <string name="sensors_right_wrist">Right wrist</string>
+    <string name="sensors_identify">Identify</string>
+    <string name="sensors_recording">Recording</string>
+    <string name="sensors_exercise">Exercise (optional)</string>
+    <string name="sensors_start_recording">Start recording</string>
+    <string name="sensors_stop_recording">Stop and save</string>
+    <string name="sensors_set_start">Start set %1$d</string>
+    <string name="sensors_set_end">End set %1$d</string>
+    <string name="sensors_counters">Time %1$s · samples %2$d · lost %3$d · sets %4$d</string>
+    <string name="sensors_chart_legend">Last 5 s: acceleration in g (line at 1 g) and rotation in rad/s</string>
+    <string name="sensors_saved">Saved recordings</string>
 </resources>

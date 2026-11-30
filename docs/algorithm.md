@@ -1,6 +1,6 @@
 # Rep, set and velocity algorithm
 
-Contract version: **0.1** (draft) · Algorithm version: `0.1`
+Contract version: **0.2** (draft) · Algorithm version: `0.1`
 
 This document specifies how raw IMU samples become reps, velocity metrics and sets.
 It is implemented twice: in Python (`tools/`, reference, tuning and plots) and in
@@ -149,6 +149,7 @@ Per set: velocity loss `= (best − last) / best`, where `best` is the highest
 | `barbell_ends` | One pipeline per sensor. After the rigid-body time refinement, the combined vertical velocity is the mean of the two; reps and sets come from the combined signal. Tilt at each instant: `atan2(p_left − p_right, bar_sensor_distance_m)`; reported per rep at the end of the concentric phase, plus the left–right ROM difference. |
 | `dumbbells` | Independent pipelines per hand; reps carry `side`. A set contains the reps of both hands; for alternating exercises the reps of each side are counted separately. Asymmetry = `(L − R) / mean(L, R)` on mean velocity and ROM. |
 | `single_implement` | Single pipeline, `rom_min` of the implement |
+| `wrist` | Single pipeline on the watch. The wrist moves with the hand but also rotates around it, so ROM and velocity are those of the wrist, not of the implement: good for counting reps and comparing sets of the same exercise, not for absolute bar speed. Parameters as for dumbbells |
 
 ## Parameters
 
@@ -234,3 +235,4 @@ the correct arm.
 | Version | Change |
 | --- | --- |
 | 0.1 | First draft |
+| 0.2 | `wrist` configuration (watch as a sensor) |

@@ -56,6 +56,7 @@ enum class SensorConfig(
     BARBELL_ENDS("barbell_ends"),
     DUMBBELLS("dumbbells"),
     SINGLE_IMPLEMENT("single_implement"),
+    WRIST("wrist"),
 }
 
 enum class SensorRole(
@@ -67,6 +68,8 @@ enum class SensorRole(
     LEFT_HAND("left_hand"),
     RIGHT_HAND("right_hand"),
     IMPLEMENT("implement"),
+    LEFT_WRIST("left_wrist"),
+    RIGHT_WRIST("right_wrist"),
 }
 
 enum class Side(

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">liftTracker</string>
+    <string name="action_start">Start sensor</string>
+    <string name="action_stop">Stop sensor</string>
+    <string name="status_off">Turns this watch into a liftTracker sensor for the phone.</string>
+    <string name="status_starting">Starting…</string>
+    <string name="status_advertising">Waiting for the phone</string>
+    <string name="status_connected">Connected to the phone</string>
+    <string name="status_streaming">Streaming at %1$d Hz</string>
+    <string name="samples_sent">Samples sent: %1$d</string>
+    <string name="samples_dropped">Samples dropped: %1$d</string>
+    <string name="role_left">Left wrist</string>
+    <string name="role_right">Right wrist</string>
+    <string name="channel_name">Sensor</string>
+    <string name="notification_text">The watch is working as a sensor</string>
+    <string name="error_bluetooth">Bluetooth is not available. Turn it on and try again.</string>
+    <string name="error_advertise">The watch could not start advertising (error %1$d).</string>
+    <string name="error_advertise_unsupported">This watch does not support Bluetooth LE advertising.</string>
+</resources>

@@ -28,6 +28,7 @@ fun HomeScreen(
     user: User,
     onOpenProfiles: () -> Unit,
     onOpenTreadmill: () -> Unit,
+    onOpenSensors: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -50,6 +51,7 @@ fun HomeScreen(
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(stringResource(R.string.home_coming_soon))
+            OutlinedButton(onClick = onOpenSensors) { Text(stringResource(R.string.home_sensors)) }
             OutlinedButton(onClick = onOpenTreadmill) { Text(stringResource(R.string.home_treadmill)) }
         }
     }

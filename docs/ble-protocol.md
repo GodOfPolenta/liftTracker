@@ -1,9 +1,10 @@
 # Sensor BLE protocol
 
-Contract version: **0.2** (draft) · Protocol version byte: `1`
+Contract version: **0.3** (draft) · Protocol version byte: `1`
 
 This document defines how the liftTracker sensor (ESP32 + IMU) talks to the app over
-Bluetooth Low Energy. The firmware implements it; the app (`:core` parser, `:app`
+Bluetooth Low Energy. A Wear OS watch running the liftTracker watch app implements the
+same protocol and appears to the phone as one more sensor (see "Watch as a sensor"). The firmware implements it; the app (`:core` parser, `:app`
 transport) and the Python BLE recorder consume it.
 
 The sensor sends **raw** samples. All processing (orientation, velocity, reps, sets)
@@ -152,6 +153,8 @@ physical sensor is which.
 | `4` | `left_hand` | `dumbbells` |
 | `5` | `right_hand` | `dumbbells` |
 | `6` | `implement` | `single_implement` |
+| `7` | `left_wrist` | `wrist` |
+| `8` | `right_wrist` | `wrist` |
 
 The role is assigned in the app and written to the sensor, so it is remembered when
 the sensor reconnects.
@@ -171,6 +174,7 @@ Read at any time; notified when a field other than `battery_mv` changes, and eve
 | 12 | u16 | `battery_mv` | `0` = no battery measurement (powered over USB) |
 | 14 | u8 | `flags` | bit 0 calibrated, bit 1 low battery, bit 2 IMU error |
 | 15 | u32 | `fifo_overflows` | Samples lost inside the sensor since boot |
+| 19 | u8 | `device_kind` | `0` ESP32 sensor, `1` watch. Absent (short value) means `0` |
 
 ## LED
 
@@ -184,6 +188,31 @@ it the sensor gives no visual feedback and `IDENTIFY` still answers OK.
 | Streaming | Short blink every 2 s |
 | Identify | Fast blink (10 Hz) |
 | Error | Double blink |
+
+## Watch as a sensor
+
+The liftTracker Wear OS app turns a watch into a sensor worn on the wrist. It acts as a
+BLE peripheral with the same service, characteristics, packets and commands, so the
+phone needs no separate code path, no Google Play services library and no pairing beyond
+the normal Bluetooth permission. Differences:
+
+| Item | Watch behaviour |
+| --- | --- |
+| Advertising | The service UUID in the advertisement; the scan response carries service data for the service UUID with the 6-byte `hardware_id`. The watch keeps its own Bluetooth name; the app shows it as `LiftTracker-W-XXXX` from the last two bytes of `hardware_id` |
+| `hardware_id` | 6 random bytes created at first launch and stored on the watch, with the locally administered bit set (`byte0 \| 0x02`); the real MAC is not available to apps |
+| `device_kind` | `1` |
+| Default role | `left_wrist` (changed with `SET_ROLE`) |
+| Samples | One sample per accelerometer event, paired with the latest gyroscope event. `t_us` is the accelerometer event time (`SensorEvent.timestamp`, the watch's `elapsedRealtimeNanos` clock) in µs |
+| Units | Android reports SI values; the watch converts them to counts for ±16 g and ±2000 °/s (`counts = round(value / full_scale · 32768)`, clamped), so the phone decodes them like MPU-6050 data |
+| `SET_CONFIG` | `rate_hz` 50 or 100 (others: `0x02`); ranges must be 16 g and 2000 °/s; `dlpf_hz` is ignored and reported as `0` |
+| `CALIBRATE`, `RESET_CALIBRATION` | Answer OK with zero offsets: watch sensors are calibrated by the system |
+| `IDENTIFY` | Vibrates for the given duration |
+| `battery_mv` | Watch battery voltage |
+| `fifo_overflows` | Samples dropped by the watch app because notifications could not keep up |
+| Multiple phones | One connection at a time |
+
+The watch sample rate is nominal: real intervals vary by a few milliseconds, which is why
+the algorithm always uses the measured `dt`.
 
 ## Time synchronisation
 
@@ -223,3 +252,4 @@ the firmware. New opcodes and new trailing `status` fields are backwards compati
 | --- | --- |
 | 0.1 | First draft |
 | 0.2 | Several phones: up to 2 connections, per-connection streaming; LED optional |
+| 0.3 | Watch as a sensor; wrist roles; `device_kind` in `status` |
