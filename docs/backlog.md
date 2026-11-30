@@ -19,8 +19,8 @@ D = devops) grouped into pull requests.
 | 8 | Tools and Python reference algorithm | S5, S6 | Planned |
 | 9 | Protocol and algorithm in `:core` | S7, S8 | Planned |
 | 10 | Case v1 | S9 | Planned |
-| 11 | FTMS treadmill probe | T1 | In progress (brought forward) |
-| 12 | Minimal backend and release pipeline | D1, D2 | Planned |
+| 11 | FTMS treadmill probe | T1 | Done (brought forward) |
+| 12 | Minimal backend and release pipeline | D1, D2 | Release pipeline (D2) in progress |
 | 13 | Firmware | S10, S11 | Needs hardware |
 | 14 | Sensor debug app | S12, S13 | Needs hardware |
 
