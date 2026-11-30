@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Configuration, only from environment variables."""
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Settings:
+    data_dir: Path
+    max_recording_bytes: int
+
+    @property
+    def db_path(self) -> Path:
+        return self.data_dir / "lifttracker.sqlite3"
+
+    @property
+    def recordings_dir(self) -> Path:
+        return self.data_dir / "recordings"
+
+
+def load_settings() -> Settings:
+    return Settings(
+        data_dir=Path(os.environ.get("LIFTTRACKER_DATA_DIR", "/data")),
+        max_recording_bytes=int(os.environ.get("LIFTTRACKER_MAX_RECORDING_MB", "200")) * 1024 * 1024,
+    )

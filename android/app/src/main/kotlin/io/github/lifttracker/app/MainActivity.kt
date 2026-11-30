@@ -19,6 +19,7 @@ import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.sensors.SensorsScreen
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 import io.github.lifttracker.app.ui.treadmill.TreadmillProbeScreen
+import io.github.lifttracker.app.ui.workout.WorkoutScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
                 var showProfiles by rememberSaveable { mutableStateOf(false) }
                 var showTreadmill by rememberSaveable { mutableStateOf(false) }
                 var showSensors by rememberSaveable { mutableStateOf(false) }
+                var showWorkout by rememberSaveable { mutableStateOf(false) }
                 val active = state.active
 
                 if (state.loading) return@LiftTrackerTheme
@@ -49,6 +51,12 @@ class MainActivity : ComponentActivity() {
                     )
                 } else if (showSensors) {
                     SensorsScreen(vm = viewModel(), onBack = { showSensors = false })
+                } else if (showWorkout) {
+                    WorkoutScreen(
+                        vm = viewModel(),
+                        onBack = { showWorkout = false },
+                        onOpenSensors = { showSensors = true },
+                    )
                 } else if (showTreadmill) {
                     TreadmillProbeScreen(vm = viewModel(), onBack = { showTreadmill = false })
                 } else {
@@ -57,6 +65,7 @@ class MainActivity : ComponentActivity() {
                         onOpenProfiles = { showProfiles = true },
                         onOpenTreadmill = { showTreadmill = true },
                         onOpenSensors = { showSensors = true },
+                        onOpenWorkout = { showWorkout = true },
                     )
                 }
             }

@@ -4,9 +4,12 @@ package io.github.lifttracker.app.ui.home
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -29,6 +32,7 @@ fun HomeScreen(
     onOpenProfiles: () -> Unit,
     onOpenTreadmill: () -> Unit,
     onOpenSensors: () -> Unit,
+    onOpenWorkout: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -50,6 +54,9 @@ fun HomeScreen(
                 stringResource(R.string.home_greeting, user.displayName),
                 style = MaterialTheme.typography.headlineSmall,
             )
+            Button(onClick = onOpenWorkout, modifier = Modifier.fillMaxWidth().height(72.dp)) {
+                Text(stringResource(R.string.home_workout), style = MaterialTheme.typography.titleLarge)
+            }
             Text(stringResource(R.string.home_coming_soon))
             OutlinedButton(onClick = onOpenSensors) { Text(stringResource(R.string.home_sensors)) }
             OutlinedButton(onClick = onOpenTreadmill) { Text(stringResource(R.string.home_treadmill)) }

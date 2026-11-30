@@ -14,13 +14,13 @@ D = devops) grouped into pull requests.
 | 3 | Sensor and hardware contracts | S1, S2, S3, S4 | Done |
 | 4 | Android skeleton and database | C6, L1 | Done |
 | 5 | Exercise catalog and equipment | L2, L3 | Planned |
-| 6 | Routines and live workout | L4, L5 | Planned |
+| 6 | Routines and live workout | L4, L5 | Live workout logging started (gym use alongside Hevy); routines planned |
 | 7 | History, backup and Hevy import | L6, L7 | Planned |
 | 8 | Tools and Python reference algorithm | S5, S6 | Planned |
 | 9 | Protocol and algorithm in `:core` | S7, S8 | Planned |
 | 10 | Case v1 | S9 | Paused until tested with the watch |
 | 11 | FTMS treadmill probe | T1 | Done (brought forward) |
-| 12 | Minimal backend and release pipeline | D1, D2 | Release pipeline (D2) done |
+| 12 | Minimal backend and release pipeline | D1, D2 | Done: backend 0.1 (`docs/api.md`) and release pipeline |
 | 13 | Firmware | S10, S11 | Paused until tested with the watch |
 | 14 | Sensor debug app | S12, S13 | In progress, with the watch as the first sensor |
 | 15 | Watch as a sensor (`:wear`) | W1 | In progress (ADR 0013) |
