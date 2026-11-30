@@ -26,8 +26,28 @@ android {
         versionName = (findProperty("appVersionName") as String?) ?: "0.0.0-dev"
     }
 
+    // Release signing comes from environment variables, set by the release workflow from
+    // GitHub Secrets (see docs/releasing.md). Without them the release APK is unsigned.
+    val keystoreFile = System.getenv("LIFTTRACKER_KEYSTORE_FILE")
+    signingConfigs {
+        if (keystoreFile != null) {
+            create("release") {
+                storeFile = file(keystoreFile)
+                storePassword = System.getenv("LIFTTRACKER_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("LIFTTRACKER_KEY_ALIAS")
+                keyPassword = System.getenv("LIFTTRACKER_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Lets a debug build live next to the released app on the same phone.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
+            if (keystoreFile != null) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
