@@ -1,10 +1,10 @@
 # 0005. Firmware stack
 
-Date: 2026-11-30 · Status: Accepted
+Date: 2026-11-30 · Status: Accepted, board amended by [ADR 0012](0012-sensor-board-xiao-esp32c3.md)
 
 ## Decision
 
-- PlatformIO with the Arduino framework on ESP32-WROOM-32 (ESP-IDF APIs used directly
+- PlatformIO with the Arduino framework on the Seeed XIAO ESP32-C3 (ADR 0012; ESP-IDF APIs used directly
   where Arduino is too limited, e.g. `esp_timer`, NVS).
 - BLE: [NimBLE-Arduino](https://github.com/h2zero/NimBLE-Arduino): smaller and faster
   than the Bluedroid stack, reliable notifications with a 247-byte MTU.

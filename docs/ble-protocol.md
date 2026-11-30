@@ -174,6 +174,9 @@ Read at any time; notified when a field other than `battery_mv` changes, and eve
 
 ## LED
 
+The LED is optional (the XIAO ESP32-C3 has no user LED; see `hardware/README.md`). Without
+it the sensor gives no visual feedback and `IDENTIFY` still answers OK.
+
 | State | LED |
 | --- | --- |
 | Advertising | Slow blink (1 Hz) |
@@ -219,4 +222,4 @@ the firmware. New opcodes and new trailing `status` fields are backwards compati
 | Version | Change |
 | --- | --- |
 | 0.1 | First draft |
-| 0.2 | Several phones: up to 2 connections, per-connection streaming |
+| 0.2 | Several phones: up to 2 connections, per-connection streaming; LED optional |
