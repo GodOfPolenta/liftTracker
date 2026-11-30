@@ -45,4 +45,24 @@
     <string name="treadmill_target_speed">Velocità inviata: %1$s km/h</string>
     <string name="treadmill_target_incline">Pendenza inviata: %1$s %%</string>
     <string name="treadmill_control_response">Ultima risposta: %1$s</string>
+    <string name="home_sensors">Sensori e orologio (Bluetooth)</string>
+    <string name="sensors_title">Sensori</string>
+    <string name="sensors_intro">Collega un sensore liftTracker o l\'orologio (apri liftTracker sull\'orologio e tocca Avvia sensore), poi registra. Segna inizio e fine di ogni serie: i segni servono a mettere a punto il conteggio delle ripetizioni.</string>
+    <string name="sensors_kind_watch">Orologio</string>
+    <string name="sensors_kind_esp32">Sensore liftTracker</string>
+    <string name="sensors_battery">Batteria: %1$d mV</string>
+    <string name="sensors_rate">Frequenza: %1$d Hz</string>
+    <string name="sensors_rtt">Miglior andata e ritorno della sincronizzazione: %1$s ms</string>
+    <string name="sensors_left_wrist">Polso sinistro</string>
+    <string name="sensors_right_wrist">Polso destro</string>
+    <string name="sensors_identify">Identifica</string>
+    <string name="sensors_recording">Registrazione</string>
+    <string name="sensors_exercise">Esercizio (facoltativo)</string>
+    <string name="sensors_start_recording">Avvia registrazione</string>
+    <string name="sensors_stop_recording">Ferma e salva</string>
+    <string name="sensors_set_start">Inizio serie %1$d</string>
+    <string name="sensors_set_end">Fine serie %1$d</string>
+    <string name="sensors_counters">Tempo %1$s · campioni %2$d · persi %3$d · serie %4$d</string>
+    <string name="sensors_chart_legend">Ultimi 5 s: accelerazione in g (linea a 1 g) e rotazione in rad/s</string>
+    <string name="sensors_saved">Registrazioni salvate</string>
 </resources>

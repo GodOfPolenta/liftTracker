@@ -389,12 +389,10 @@ class WatchSensorService :
         arrivalUs: Long,
     ) {
         val command = Command.decode(value) ?: return
+        // A payload shorter than the command needs is an invalid parameter.
         val (result, payload) =
-            try {
-                execute(command, arrivalUs)
-            } catch (e: IllegalArgumentException) {
-                ResultCode.INVALID_PARAMETER to ByteArray(0)
-            }
+            runCatching { execute(command, arrivalUs) }
+                .getOrElse { ResultCode.INVALID_PARAMETER to ByteArray(0) }
         send(controlChar, Command.response(command.opcode, result, payload))
         publish()
     }
