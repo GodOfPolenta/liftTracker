@@ -45,6 +45,9 @@
     <string name="treadmill_target_speed">Velocità inviata: %1$s km/h</string>
     <string name="treadmill_target_incline">Pendenza inviata: %1$s %%</string>
     <string name="treadmill_control_response">Ultima risposta: %1$s</string>
+    <string name="treadmill_speed_test">Test velocità</string>
+    <string name="treadmill_speed_test_running">Test velocità in corso…</string>
+    <string name="treadmill_speed_test_hint">Con il nastro in movimento, prova il comando di velocità in vari modi (circa 25 s) e scrive i risultati nel log. Il nastro cambia al massimo di 0,1 km/h.</string>
     <string name="home_sensors">Sensori e orologio (Bluetooth)</string>
     <string name="sensors_title">Sensori</string>
     <string name="sensors_intro">Collega un sensore liftTracker o l\'orologio (apri liftTracker sull\'orologio e tocca Avvia sensore), poi registra. Segna inizio e fine di ogni serie: i segni servono a mettere a punto il conteggio delle ripetizioni.</string>

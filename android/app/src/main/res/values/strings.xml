@@ -46,6 +46,9 @@
     <string name="treadmill_target_speed">Target speed sent: %1$s km/h</string>
     <string name="treadmill_target_incline">Target incline sent: %1$s %%</string>
     <string name="treadmill_control_response">Last response: %1$s</string>
+    <string name="treadmill_speed_test">Speed test</string>
+    <string name="treadmill_speed_test_running">Speed test running…</string>
+    <string name="treadmill_speed_test_hint">With the belt running, tries the speed command in several ways (about 25 s) and writes the results in the log. The belt changes by 0.1 km/h at most.</string>
     <string name="home_sensors">Sensors and watch (Bluetooth)</string>
     <string name="sensors_title">Sensors</string>
     <string name="sensors_intro">Connect a liftTracker sensor or the watch (open liftTracker on the watch and tap Start sensor), then record. Mark the start and end of each set: the marks help tune rep detection.</string>

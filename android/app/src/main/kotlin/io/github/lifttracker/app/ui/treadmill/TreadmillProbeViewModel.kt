@@ -21,12 +21,18 @@ import io.github.lifttracker.core.ftms.ControlPointResult
 import io.github.lifttracker.core.ftms.Ftms
 import io.github.lifttracker.core.ftms.InclinationRange
 import io.github.lifttracker.core.ftms.MachineFeatures
+import io.github.lifttracker.core.ftms.SpeedEncoding
 import io.github.lifttracker.core.ftms.SpeedRange
 import io.github.lifttracker.core.ftms.TreadmillData
 import io.github.lifttracker.core.ftms.toHex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,9 +41,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
 
 data class FoundDevice(
@@ -78,6 +86,7 @@ data class ProbeState(
     val targetSpeedMps: Double? = null,
     val targetInclinePercent: Double? = null,
     val lastControlResponse: String? = null,
+    val speedTestRunning: Boolean = false,
     val log: List<String> = emptyList(),
 )
 
@@ -98,6 +107,9 @@ class TreadmillProbeViewModel : ViewModel() {
     private var scanJob: Job? = null
     private var connectionJob: Job? = null
     private var peripheral: Peripheral? = null
+    private var speedTestJob: Job? = null
+    private val controlResponses = MutableSharedFlow<ControlPointResponse>(extraBufferCapacity = RESPONSE_BUFFER)
+    private val vendorNotifications = mutableMapOf<String, Int>()
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT)
 
     fun startScan() {
@@ -144,8 +156,10 @@ class TreadmillProbeViewModel : ViewModel() {
                 targetSpeedMps = null,
                 targetInclinePercent = null,
                 lastControlResponse = null,
+                speedTestRunning = false,
             )
         }
+        vendorNotifications.clear()
         log("Connecting to ${device.name ?: "?"} (${device.id}), advertises FTMS: ${device.advertisesFtms}")
         val p = Peripheral(advertisement)
         peripheral = p
@@ -236,6 +250,7 @@ class TreadmillProbeViewModel : ViewModel() {
         _state.update { it.copy(phase = ProbePhase.CONNECTED, services = infos) }
         log("Connected: ${infos.size} services")
         infos.forEach { s -> log("Service ${s.uuid} ${s.name ?: ""}: ${s.characteristics.size} characteristics") }
+        probeVendorServices(scope, p, services)
         if (infos.none { it.uuid == Ftms.SERVICE }) {
             log("No Fitness Machine service found")
             return
@@ -285,6 +300,144 @@ class TreadmillProbeViewModel : ViewModel() {
 
     fun stopBelt() = sendControl("Stop", ControlPoint.stop())
 
+    /**
+     * Tries Set Target Speed in several ways, one at a time, and logs the machine's answer and
+     * the belt speed after each attempt. Every attempt asks for the current belt speed or
+     * 0.1 km/h more, so a variant that works moves the belt by one small step only.
+     */
+    fun runSpeedTest() {
+        val p = peripheral ?: return
+        if (speedTestJob?.isActive == true) return
+        val liveKmh = (_state.value.live?.speedMps ?: 0.0) * KMH_PER_MPS
+        if (liveKmh <= 0.0) {
+            log("Speed test: start the belt first")
+            return
+        }
+        val base = (liveKmh * TENTHS_PER_KMH).roundToInt() / TENTHS_PER_KMH
+        val up = base + SPEED_TEST_STEP_KMH
+        val attempts =
+            listOf(
+                SpeedAttempt("standard, write with response", SpeedEncoding.STANDARD, up, WriteType.WithResponse),
+                SpeedAttempt(
+                    "standard, write without response",
+                    SpeedEncoding.STANDARD,
+                    base,
+                    WriteType.WithoutResponse,
+                ),
+                SpeedAttempt("request control, then standard", SpeedEncoding.STANDARD, up, requestControlFirst = true),
+                SpeedAttempt("standard, current speed", SpeedEncoding.STANDARD, base),
+                SpeedAttempt("variant ${SpeedEncoding.TENTHS_U16.label}", SpeedEncoding.TENTHS_U16, up),
+                SpeedAttempt("variant ${SpeedEncoding.TENTHS_U8.label}", SpeedEncoding.TENTHS_U8, base),
+                SpeedAttempt(
+                    "variant ${SpeedEncoding.HUNDREDTHS_BIG_ENDIAN.label}",
+                    SpeedEncoding.HUNDREDTHS_BIG_ENDIAN,
+                    up,
+                ),
+            )
+        speedTestJob =
+            viewModelScope.launch {
+                _state.update { it.copy(speedTestRunning = true) }
+                log("Speed test started, belt at %.1f km/h".format(Locale.ROOT, base))
+                try {
+                    val results = attempts.map { a -> "${a.name}: ${speedAttempt(p, a)}" }
+                    log("Speed test summary:")
+                    results.forEach { log("  $it") }
+                } finally {
+                    _state.update { it.copy(speedTestRunning = false) }
+                }
+            }
+    }
+
+    private suspend fun speedAttempt(
+        p: Peripheral,
+        attempt: SpeedAttempt,
+    ): String {
+        val cp = characteristicOf(ftmsUuid, controlPointUuid)
+        val request = attempt.encoding.encode(attempt.targetKmh)
+        val result =
+            try {
+                if (attempt.requestControlFirst) p.write(cp, ControlPoint.requestControl(), WriteType.WithResponse)
+                log(
+                    "Speed test '%s' %.1f km/h -> %s (%s)".format(
+                        Locale.ROOT,
+                        attempt.name,
+                        attempt.targetKmh,
+                        request.toHex(),
+                        attempt.writeType.name,
+                    ),
+                )
+                coroutineScope {
+                    val answer =
+                        async(start = CoroutineStart.UNDISPATCHED) {
+                            withTimeoutOrNull(RESPONSE_TIMEOUT_MS) {
+                                controlResponses.first { it.requestOp == ControlPoint.OP_SET_TARGET_SPEED }
+                            }
+                        }
+                    p.write(cp, request, attempt.writeType)
+                    answer
+                        .await()
+                        ?.result
+                        ?.name
+                        ?.lowercase() ?: "no answer"
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "write failed (${e.describe()})"
+            }
+        delay(SETTLE_MS)
+        val beltKmh = (_state.value.live?.speedMps ?: 0.0) * KMH_PER_MPS
+        return "%s, belt then at %.2f km/h".format(Locale.ROOT, result, beltKmh)
+    }
+
+    /**
+     * Logs what non-standard (vendor) services send: reads every readable characteristic once
+     * and logs notifications. It writes nothing, so it cannot change the machine.
+     */
+    private suspend fun probeVendorServices(
+        scope: CoroutineScope,
+        p: Peripheral,
+        services: List<DiscoveredService>,
+    ) {
+        services
+            .filterNot { it.serviceUuid.toString().endsWith(BLUETOOTH_BASE_SUFFIX) }
+            .flatMap { it.characteristics }
+            .forEach { c ->
+                val id = c.characteristicUuid.toString()
+                if (c.properties.read) {
+                    try {
+                        log("Read vendor $id: ${p.read(c).toHex()}")
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log("Read vendor $id failed: ${e.describe()}")
+                    }
+                }
+                if (c.properties.notify || c.properties.indicate) {
+                    scope.launch {
+                        try {
+                            p.observe(c).collect { v -> onVendorNotification(id, v) }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            log("Observe vendor $id failed: ${e.describe()}")
+                        }
+                    }
+                }
+            }
+    }
+
+    private fun onVendorNotification(
+        id: String,
+        value: ByteArray,
+    ) {
+        val count = (vendorNotifications[id] ?: 0) + 1
+        vendorNotifications[id] = count
+        if (count <= LOGGED_VENDOR_NOTIFICATIONS || count % LOG_EVERY == 0) {
+            log("Vendor $id #$count: ${value.toHex()}")
+        }
+    }
+
     private fun sendControl(
         what: String,
         request: ByteArray,
@@ -312,7 +465,10 @@ class TreadmillProbeViewModel : ViewModel() {
                 p.observe(characteristicOf(ftmsUuid, controlPointUuid)).collect { v ->
                     val response = ControlPointResponse.parse(v)
                     log("Control Point: ${v.toHex()} $response")
-                    if (response != null) onControlResponse(response)
+                    if (response != null) {
+                        onControlResponse(response)
+                        controlResponses.tryEmit(response)
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -451,7 +607,22 @@ class TreadmillProbeViewModel : ViewModel() {
         const val LOGGED_NOTIFICATIONS = 10
         const val LOG_EVERY = 50
         const val KMH_PER_MPS = 3.6
+        const val TENTHS_PER_KMH = 10.0
+        const val SPEED_TEST_STEP_KMH = 0.1
+        const val RESPONSE_TIMEOUT_MS = 1_500L
+        const val SETTLE_MS = 1_500L
+        const val RESPONSE_BUFFER = 16
+        const val LOGGED_VENDOR_NOTIFICATIONS = 20
+        const val BLUETOOTH_BASE_SUFFIX = "-0000-1000-8000-00805f9b34fb"
         val ftmsUuid = Uuid.parse(Ftms.SERVICE)
         val controlPointUuid = Uuid.parse(Ftms.CONTROL_POINT)
     }
 }
+
+private data class SpeedAttempt(
+    val name: String,
+    val encoding: SpeedEncoding,
+    val targetKmh: Double,
+    val writeType: WriteType = WriteType.WithResponse,
+    val requestControlFirst: Boolean = false,
+)

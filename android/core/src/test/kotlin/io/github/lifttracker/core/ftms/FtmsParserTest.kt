@@ -116,3 +116,14 @@ class ControlPointTest {
         assertNull(ControlPointResponse.parse(byteArrayOf(0x02, 0x00)))
     }
 }
+
+class SpeedEncodingTest {
+    @Test
+    fun `speed variants encode 4_1 km per h`() {
+        assertEquals("02 9a 01", SpeedEncoding.STANDARD.encode(4.1).toHex())
+        assertEquals("02 29 00", SpeedEncoding.TENTHS_U16.encode(4.1).toHex())
+        assertEquals("02 29", SpeedEncoding.TENTHS_U8.encode(4.1).toHex())
+        assertEquals("02 01 9a", SpeedEncoding.HUNDREDTHS_BIG_ENDIAN.encode(4.1).toHex())
+        assertEquals(ControlPoint.setTargetSpeed(4.1 / 3.6).toHex(), SpeedEncoding.STANDARD.encode(4.1).toHex())
+    }
+}
