@@ -1,0 +1,18 @@
+# Overrides on top of detekt's default configuration.
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ["Composable"]
+complexity:
+  LongParameterList:
+    functionThreshold: 8
+    constructorThreshold: 30
+    ignoreDataClasses: true
+    ignoreAnnotated: ["Composable"]
+  TooManyFunctions:
+    ignoreAnnotatedFunctions: ["Composable"]
+    excludes: ["**/dao/**"]
+style:
+  MagicNumber:
+    excludes: ["**/test/**", "**/*Test.kt", "**/ui/**", "**/db/Migrations*.kt"]
+  ReturnCount:
+    max: 4
