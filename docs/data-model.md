@@ -1,0 +1,405 @@
+# Data model
+
+Contract version: **0.1** (draft) · Status: under review
+
+This document defines the entities shared by the Android app (Room database), the
+backend (phase 4) and the MCP server. It is the contract that every component's
+schema implements. Change it before changing any schema, and bump the version.
+
+## Principles
+
+- **Units are SI** everywhere in storage and APIs: kilograms (`_kg`), metres (`_m`),
+  seconds (`_s`), metres per second (`_mps`). Conversions (lb, inches, minutes) happen
+  only in the UI.
+- **Identifiers** are UUIDv7 strings, generated on the device that creates the row, so
+  rows can be created offline and synced later without collisions.
+- **Timestamps** are UTC instants (ISO 8601 in JSON, epoch milliseconds in Room). A
+  workout also stores the IANA time zone it was performed in.
+- **Sync-ready rows.** Every user-owned table has `created_at`, `updated_at` and
+  `deleted_at` (soft delete, nullable). Hard deletes only happen during purge.
+- **Sensors are optional.** All sensor-related fields and tables are nullable or
+  separate, so a workout logged by hand is complete without them.
+- **Explicit load.** Every load is `load_kg` plus `load_mode`; never a bare number whose
+  meaning depends on the exercise.
+- **Per-user data.** Profiles, equipment, routines, workouts and coach memory belong to
+  one user. Several users can share one device (profiles on the gym tablet).
+- **Enumerations** are stored as lowercase snake_case strings, never as integers.
+
+## Overview
+
+```text
+user ─┬─ body_measurement
+      ├─ station ── equipment
+      ├─ exercise (custom)          exercise (built-in, user_id = null)
+      ├─ folder ── routine ── routine_revision ── (snapshot JSON)
+      │                   └── routine_proposal
+      ├─ program ── program_block ── program_day ──> routine
+      ├─ progression_rule ──> exercise
+      ├─ workout ── workout_exercise ── workout_set ─┬─ rep ──> device
+      │                                              └─ set_device ──> device
+      ├─ coach_memory
+      └─ coach_comment ──> workout | workout_set | routine
+device, recording (sensor dumps), ai_change_log, api_token
+```
+
+## Common enumerations
+
+| Enum | Values |
+| --- | --- |
+| `load_mode` | `total` (whole implement, e.g. bar + plates), `per_hand` (each dumbbell / handle), `per_side` (plates added to each side of a plate-loaded implement, bar excluded) |
+| `set_type` | `warmup`, `normal`, `drop`, `failure` |
+| `tracking_type` | `weight_reps`, `reps_only`, `duration`, `distance`, `weight_duration`, `weight_distance` |
+| `set_origin` | `manual`, `auto_detected`, `auto_corrected` |
+| `sensor_config` | `barbell_center`, `barbell_ends`, `dumbbells`, `single_implement` |
+| `side` | `left`, `right`, `both` |
+| `author` | `user`, `ai`, `import` |
+
+## Users and profile
+
+### `user`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `display_name` | text | |
+| `locale` | text | `it` or `en` |
+| `unit_system` | enum | `metric` \| `imperial` (display only) |
+| `birth_year` | int? | |
+| `sex` | enum? | `female` \| `male` \| `other`; optional, used for norms only |
+| `height_m` | real? | |
+| `goals` | text? | Free text written by the user |
+| `limitations` | text? | Injuries, physical notes |
+| `weekly_availability` | json? | e.g. `[{"weekday": 1, "max_duration_s": 4500}]` |
+| `external_activities` | text? | e.g. team sports and their days |
+| `preferences` | json? | `{"liked_exercise_ids": [], "disliked_exercise_ids": [], "max_session_s": 4500}` |
+
+### `body_measurement`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `user_id` | uuid | |
+| `measured_at` | instant | |
+| `kind` | enum | `body_mass`, `body_fat_ratio`, `waist`, `hips`, `chest`, `arm`, `thigh`, `calf`, `neck`, `other` |
+| `value` | real | SI: kg, ratio 0–1, m |
+| `note` | text? | |
+
+## Equipment (per user)
+
+Each user has their own equipment inventory, so the AI coach knows exactly what that
+person can use. Two people who share a home gym each keep their own inventory; the app
+offers "copy from another profile". (Locations shared by several users may be added
+later with a nullable `location_id`.)
+
+### `station`
+
+A physical place where one exercise happens at a time (power rack, cable tower,
+bench, treadmill). Two exercises on the same station cannot be paired in a superset.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `user_id` | uuid | |
+| `name` | text | e.g. "Rack", "Lat machine" |
+| `notes` | text? | Constraints, e.g. "no drops: upstairs room" |
+
+### `equipment`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `user_id` | uuid | |
+| `kind` | enum | see table below |
+| `name` | text | |
+| `quantity` | int | Number of identical items (default 1) |
+| `station_id` | uuid? | Station this item belongs to, if any |
+| `attributes` | json | Kind-specific, see below |
+
+| `kind` | `attributes` |
+| --- | --- |
+| `barbell` | `bar_kg`, `shaft_diameter_m`, `sleeve_diameter_m`, `sleeve_length_m` |
+| `plate` | `mass_kg`, `diameter_m` (quantity = number of plates) |
+| `dumbbell_handle` | `handle_kg`, `sleeve_diameter_m`, `max_plates_kg` (plate-loaded dumbbell) |
+| `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`) |
+| `adjustable_dumbbell` | `min_kg`, `max_kg`, `increment_kg` (selector-style) |
+| `cable_stack` | `min_kg`, `max_kg`, `increment_kg`, `ratio` (e.g. 1 for 1:1, 2 for 2:1), `addon_kg` list |
+| `machine` | `min_kg`, `max_kg`, `increment_kg`, `description` |
+| `bench` | `adjustable_incline`, `adjustable_decline` |
+| `rack` | `safeties`, `jammer_arms`, `pull_up_bar` |
+| `band` | `resistance_kg` (nominal) |
+| `cardio` | `type` (`treadmill`, `bike`, `rower`), `ftms` |
+| `other` | `description` |
+
+Achievable loads for an exercise are computed from this inventory (for example the set
+of barbell totals reachable with the user's plates). The MCP validation uses the same
+computation.
+
+## Exercises
+
+### `exercise`
+
+Built-in exercises come from `yuhonas/free-exercise-db` (public domain) and have
+`user_id = null`. Custom exercises belong to one user.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | Built-in ids are deterministic (UUIDv5 of the source id) so they are stable across installs |
+| `user_id` | uuid? | Null for built-in |
+| `source` | enum | `builtin` \| `custom` |
+| `source_ref` | text? | Id in `free-exercise-db` |
+| `name_en`, `name_it` | text | |
+| `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of) |
+| `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
+| `category`, `mechanic`, `force` | text? | From the catalog |
+| `tracking_type` | enum | |
+| `unilateral` | bool | Reps are logged per side |
+| `default_load_mode` | enum | |
+| `vbt_capable` | bool | Sensor metrics make sense for this exercise |
+| `instructions_en`, `instructions_it` | text? | |
+| `media_ref` | text? | Key into locally installed media; never a bundled third-party file |
+| `archived` | bool | Hidden from pickers, kept for history |
+
+## Routines and programs
+
+### `folder`
+
+`id`, `user_id`, `name`, `position`.
+
+### `routine`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `user_id` | uuid | |
+| `folder_id` | uuid? | |
+| `name` | text | |
+| `position` | int | Order within the folder |
+| `head_revision_id` | uuid | Current version |
+
+The content of a routine lives in its revisions, so every change can be diffed and
+undone.
+
+### `routine_revision`
+
+Immutable snapshot of a routine.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `routine_id` | uuid | |
+| `number` | int | 1, 2, 3… |
+| `parent_revision_id` | uuid? | |
+| `author` | enum | `user` \| `ai` \| `import` |
+| `comment` | text? | Why it changed |
+| `content` | json | See "Routine content" |
+| `created_at` | instant | |
+
+### Routine content (JSON)
+
+```json
+{
+  "notes": "Upper A",
+  "exercises": [
+    {
+      "key": "e1",
+      "exercise_id": "…",
+      "superset_group": null,
+      "rest_s": 150,
+      "notes": "",
+      "rotation_group": null,
+      "progression_rule_id": "…",
+      "sets": [
+        {"set_type": "warmup", "reps_min": 8, "reps_max": 8, "load_kg": 40, "load_mode": "total"},
+        {"set_type": "normal", "reps_min": 6, "reps_max": 8, "load_kg": 80, "load_mode": "total",
+         "rir": 2, "rpe": null, "duration_s": null, "distance_m": null, "rest_s": null}
+      ]
+    }
+  ]
+}
+```
+
+- `key` is stable across revisions so diffs can match exercises after reordering.
+- `superset_group` is a small integer; exercises with the same value form a superset.
+- `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
+  the program decides which one is used each week.
+- A set's `rest_s` overrides the exercise's.
+
+### `routine_proposal`
+
+A change proposed by the AI (or by the user on another device) that waits for
+approval.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `routine_id` | uuid | `routine_id` null for a proposed new routine |
+| `base_revision_id` | uuid? | Revision the proposal was made against |
+| `content` | json | Full proposed content |
+| `rationale` | text? | Explanation shown to the user |
+| `status` | enum | `pending`, `approved`, `rejected`, `superseded` |
+| `validation` | json | Result of the dry-run validation |
+| `author` | enum | |
+| `decided_at` | instant? | |
+
+Approving a proposal creates a new revision from it. If the routine changed since
+`base_revision_id`, the app shows a three-way diff.
+
+### `program`, `program_block`, `program_day`
+
+A program is a sequence of blocks (mesocycles); a block lasts a number of weeks and
+maps weekdays to routines.
+
+| Table | Fields |
+| --- | --- |
+| `program` | `id`, `user_id`, `name`, `goal`, `start_date`, `status` (`draft`, `active`, `done`) |
+| `program_block` | `id`, `program_id`, `position`, `name`, `phase` (`accumulation`, `intensification`, `realization`, `deload`, `other`), `weeks`, `notes` |
+| `program_day` | `id`, `block_id`, `week` (1-based, null = every week), `weekday` (1 = Monday), `routine_id`, `rotation` (json: chosen variant per `rotation_group`) |
+
+### `progression_rule`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `user_id`, `exercise_id` | uuid | |
+| `kind` | enum | `none`, `double_progression`, `linear`, `velocity_based` |
+| `params` | json | e.g. double progression: `{"reps_min": 6, "reps_max": 10, "increment_kg": 2.5}`; velocity based: `{"target_mean_velocity_mps": 0.5, "velocity_loss_stop": 0.2}` |
+
+The next session prescription (targets per set) is computed from the rule and the
+history, and stored on the workout when it starts.
+
+## Workouts
+
+### `workout`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `user_id` | uuid | |
+| `routine_id`, `routine_revision_id` | uuid? | What was planned, if started from a routine |
+| `program_day_id` | uuid? | |
+| `name` | text | |
+| `started_at`, `ended_at` | instant | `ended_at` null while in progress |
+| `time_zone` | text | IANA name |
+| `notes` | text? | |
+| `source` | enum | `app`, `import_hevy`, `mcp` |
+| `planned_duration_s` | int? | Estimated from the routine |
+
+### `workout_exercise`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `workout_id`, `exercise_id` | uuid | |
+| `position` | int | |
+| `planned_key` | text? | `key` of the routine exercise it came from |
+| `superset_group` | int? | |
+| `notes` | text? | |
+
+### `workout_set`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `workout_exercise_id` | uuid | |
+| `position` | int | |
+| `set_type` | enum | |
+| `load_kg` | real? | Null for bodyweight-only or unloaded sets |
+| `load_mode` | enum? | Required when `load_kg` is set |
+| `reps` | int? | Bilateral exercises |
+| `reps_left`, `reps_right` | int? | Unilateral exercises: reps **per side** |
+| `duration_s`, `distance_m` | real? | |
+| `rpe` | real? | 1–10, half steps |
+| `rir` | int? | |
+| `notes` | text? | |
+| `completed` | bool | |
+| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done" |
+| `planned` | json? | Targets copied from the routine and the progression rule |
+| `rest_planned_s` | int? | |
+| `origin` | enum | `manual` by default |
+| `sensor_config` | enum? | Null when no sensor was used |
+
+Actual rest, changeover time between exercises and real vs planned duration are derived
+from the timestamps, not stored.
+
+### `set_device`
+
+Sensors involved in a set: `set_id`, `device_id`, `role` (`center`, `left`, `right`,
+`left_hand`, `right_hand`, `implement`).
+
+### `rep`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `set_id` | uuid | |
+| `index` | int | 1-based within the set (and side) |
+| `side` | enum | `left`, `right`, `both` |
+| `device_id` | uuid? | Sensor that measured it |
+| `mean_velocity_mps`, `peak_velocity_mps` | real? | Concentric phase |
+| `rom_m` | real? | Range of motion |
+| `eccentric_s`, `concentric_s`, `pause_bottom_s`, `pause_top_s` | real? | Phase durations |
+| `tilt_deg` | real? | `barbell_ends`: left/right tilt at the end of the concentric |
+| `started_at` | instant | |
+| `recording_id` | uuid? | Raw data |
+| `sample_start`, `sample_end` | int? | Sample range in the recording |
+
+## Devices and recordings
+
+### `device`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | Derived from the sensor's stable hardware id (see `ble-protocol.md`) |
+| `hardware_id` | text | As reported by the firmware |
+| `name` | text | e.g. `LiftTracker-3F2A`, renameable |
+| `default_role` | enum? | |
+| `firmware_version` | text | |
+| `calibration` | json? | Offsets, as stored on the sensor |
+| `last_seen_at` | instant? | |
+
+Devices are shared by all users of the same installation.
+
+### `recording`
+
+A raw sensor dump (format in `recording-format.md`).
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `workout_id` | uuid? | |
+| `uri` | text | Local file path or backend object key |
+| `sha256` | text | |
+| `started_at`, `ended_at` | instant | |
+| `devices` | list\<uuid> | |
+
+Heart-rate samples (phase 5) will get their own table with the source of each sample.
+
+## Coaching
+
+### `coach_memory`
+
+Notes that any AI coach reads first: programming principles, decisions with reasons,
+conventions. Editable by the user in the app and by the AI.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id`, `user_id` | uuid | |
+| `category` | enum | `principle`, `decision`, `convention`, `other` |
+| `title` | text | |
+| `body` | text | Markdown |
+| `updated_by` | enum | `user` \| `ai` |
+
+### `coach_comment`
+
+`id`, `user_id`, `target_type` (`workout`, `workout_set`, `routine`), `target_id`,
+`body`, `author`, `created_at`. Shown in the app next to the target.
+
+## Backend-only tables (phase 4)
+
+| Table | Purpose |
+| --- | --- |
+| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scopes` (`read`, `write`), `hash`, `last_used_at`, `revoked_at` |
+| `ai_change_log` | Every write made through MCP: `token_id`, `tool`, `arguments`, `result`, `idempotency_key`, `created_at` |
+| `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
+
+## Import from Hevy (one-off)
+
+The optional importer reads Hevy's CSV export. Exercises are matched by name to the
+catalog (unmatched ones become custom exercises), weights are taken as `total` for
+barbell and machine exercises and `per_hand` for dumbbells, and `source = import_hevy`.
+No Hevy identifiers are kept. Data loss is accepted.
+
+## Change log
+
+| Version | Change |
+| --- | --- |
+| 0.1 | First draft |
