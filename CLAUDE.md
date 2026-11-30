@@ -63,7 +63,8 @@ kept portable to Kotlin Multiplatform.
 - When a human action is needed (measuring with calipers, flashing, gym tests,
   GitHub Secrets, NAS setup), stop and write step-by-step instructions.
 - New decisions that are hard to reverse get a short ADR in `docs/adr/`.
-- Ideas and requests not yet scheduled go in `docs/backlog.md`.
+- Ideas and requests not yet scheduled become GitHub issues labelled `backlog` and a
+  priority (`priority-medium`, `priority-low`), summarised in `docs/backlog.md`.
 
 ## Where things are
 
