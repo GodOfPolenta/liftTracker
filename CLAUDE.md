@@ -26,7 +26,6 @@ maintainer reviews, tests in the gym and decides.
    dumps, within the tolerances in `docs/algorithm.md`. Golden tests enforce it in CI.
 7. **Authentication is mandatory** on every backend and MCP endpoint (per-user
    tokens), because people will expose their instance to a network.
-
 8. **License headers.** New source files start with an SPDX line:
    `SPDX-License-Identifier: AGPL-3.0-or-later` (in `hardware/`:
    `CERN-OHL-S-2.0`). Only add dependencies whose licenses are compatible with the
