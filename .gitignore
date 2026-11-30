@@ -1,0 +1,49 @@
+# Secrets and local configuration: never commit
+.env
+*.env
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+local.properties
+secrets/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.iml
+
+# Android / Gradle
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# PlatformIO
+.pio/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+
+# Generated case exports (built in CI, attached to releases)
+hardware/case/out/
+
+# Real training data and personal recordings: keep out of the public repo.
+# Anonymous sample dumps live in tools/samples/ and are allowed.
+recordings/
+*.lt-rec.zip
+!tools/samples/**
