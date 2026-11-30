@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# liftTracker backend. Copy .env.example to .env and adjust it; see README.md.
+services:
+  backend:
+    image: ghcr.io/godofpolenta/lifttracker-backend:${LIFTTRACKER_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${LIFTTRACKER_PORT:-8000}:8000"
+    volumes:
+      - lifttracker-data:/data
+    environment:
+      LIFTTRACKER_MAX_RECORDING_MB: ${LIFTTRACKER_MAX_RECORDING_MB:-200}
+
+volumes:
+  lifttracker-data:

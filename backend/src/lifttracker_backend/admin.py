@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Admin command line: users and tokens. Run inside the container, e.g.
+`docker compose exec backend lifttracker-admin create-user alice`."""
+
+import argparse
+import sys
+
+from .config import load_settings
+from .db import Database
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="lifttracker-admin", description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    p = sub.add_parser("create-user", help="create a user and print a first token")
+    p.add_argument("name")
+    p.add_argument("--label", default="phone", help="what the token is for (default: phone)")
+    p = sub.add_parser("create-token", help="create another token for a user")
+    p.add_argument("name")
+    p.add_argument("--label", required=True)
+    p = sub.add_parser("revoke", help="revoke a user's tokens (all, or only those with a label)")
+    p.add_argument("name")
+    p.add_argument("--label")
+    sub.add_parser("list-users", help="list users and their active token count")
+    args = parser.parse_args(argv)
+
+    db = Database(load_settings().db_path)
+    if args.command == "list-users":
+        for row in db.list_users():
+            print(f"{row['name']}\tactive tokens: {row['tokens']}\tcreated {row['created_at']}")
+        return 0
+    if args.command == "create-user":
+        if db.find_user(args.name) is not None:
+            print(f"user {args.name!r} already exists", file=sys.stderr)
+            return 1
+        user_id = db.create_user(args.name)
+        print(f"user {args.name!r} created ({user_id})")
+        print(f"token ({args.label}), shown only once:\n{db.create_token(user_id, args.label)}")
+        return 0
+    user_id = db.find_user(args.name)
+    if user_id is None:
+        print(f"no user {args.name!r}", file=sys.stderr)
+        return 1
+    if args.command == "create-token":
+        print(f"token ({args.label}), shown only once:\n{db.create_token(user_id, args.label)}")
+    else:
+        print(f"revoked {db.revoke_tokens(user_id, args.label)} token(s)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
