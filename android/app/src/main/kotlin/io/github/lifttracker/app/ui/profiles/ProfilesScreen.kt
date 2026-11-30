@@ -106,7 +106,9 @@ fun ProfilesScreen(
                     toDelete = null
                 }) { Text(stringResource(R.string.action_delete)) }
             },
-            dismissButton = { TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = {
+                TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 }

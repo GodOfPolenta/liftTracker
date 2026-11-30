@@ -3,6 +3,8 @@ naming:
   FunctionNaming:
     ignoreAnnotated: ["Composable"]
 complexity:
+  LongMethod:
+    ignoreAnnotated: ["Composable"]
   LongParameterList:
     functionThreshold: 8
     constructorThreshold: 30

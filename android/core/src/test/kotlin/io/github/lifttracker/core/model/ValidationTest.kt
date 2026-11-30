@@ -32,7 +32,12 @@ class ValidationTest {
     fun `out of range values are reported`() {
         val set = base.copy(loadKg = -1.0, loadMode = LoadMode.TOTAL, reps = -2, rpe = 11.0, rir = 12)
         assertEquals(
-            listOf(SetIssue.NEGATIVE_LOAD, SetIssue.NEGATIVE_REPS, SetIssue.RPE_OUT_OF_RANGE, SetIssue.RIR_OUT_OF_RANGE),
+            listOf(
+                SetIssue.NEGATIVE_LOAD,
+                SetIssue.NEGATIVE_REPS,
+                SetIssue.RPE_OUT_OF_RANGE,
+                SetIssue.RIR_OUT_OF_RANGE,
+            ),
             set.validate(unilateral = false),
         )
     }

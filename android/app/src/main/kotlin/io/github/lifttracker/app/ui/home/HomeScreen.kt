@@ -43,7 +43,10 @@ fun HomeScreen(
             modifier = Modifier.padding(padding).padding(24.dp).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(R.string.home_greeting, user.displayName), style = MaterialTheme.typography.headlineSmall)
+            Text(
+                stringResource(R.string.home_greeting, user.displayName),
+                style = MaterialTheme.typography.headlineSmall,
+            )
             Text(stringResource(R.string.home_coming_soon))
         }
     }
