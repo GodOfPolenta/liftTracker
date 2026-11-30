@@ -12,14 +12,14 @@ D = devops) grouped into pull requests.
 | 1 | Repo skeleton, ADRs and CI | C1, C2, C3 | Done |
 | 2 | Data model and MCP contract | C4, C5 | Done |
 | 3 | Sensor and hardware contracts | S1, S2, S3, S4 | Done |
-| 4 | Android skeleton and database | C6, L1 | In progress |
+| 4 | Android skeleton and database | C6, L1 | Done |
 | 5 | Exercise catalog and equipment | L2, L3 | Planned |
 | 6 | Routines and live workout | L4, L5 | Planned |
 | 7 | History, backup and Hevy import | L6, L7 | Planned |
 | 8 | Tools and Python reference algorithm | S5, S6 | Planned |
 | 9 | Protocol and algorithm in `:core` | S7, S8 | Planned |
 | 10 | Case v1 | S9 | Planned |
-| 11 | FTMS treadmill probe | T1 | Planned |
+| 11 | FTMS treadmill probe | T1 | In progress (brought forward) |
 | 12 | Minimal backend and release pipeline | D1, D2 | Planned |
 | 13 | Firmware | S10, S11 | Needs hardware |
 | 14 | Sensor debug app | S12, S13 | Needs hardware |
@@ -48,4 +48,9 @@ criteria met.
   for import/export after the fact.
 - **Persistent rest timer notification** (foreground service) with quick actions
   (+30 s, skip), working with the screen off.
+- **Sensors shared between phones:** a sensor works with more than one phone (e.g. two
+  people training with the same sensors): up to 2 simultaneous connections, no bonding
+  (`ble-protocol.md` 0.2). To verify on the firmware with two phones streaming.
+- **iOS app** (future): so an iPhone can use the same sensors and data. Not scheduled;
+  `:core` stays portable to Kotlin Multiplatform to keep this possible.
 - Quality-of-life requests from users go here first.

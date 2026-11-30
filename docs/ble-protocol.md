@@ -1,6 +1,6 @@
 # Sensor BLE protocol
 
-Contract version: **0.1** (draft) · Protocol version byte: `1`
+Contract version: **0.2** (draft) · Protocol version byte: `1`
 
 This document defines how the liftTracker sensor (ESP32 + IMU) talks to the app over
 Bluetooth Low Energy. The firmware implements it; the app (`:core` parser, `:app`
@@ -30,6 +30,26 @@ happens on the phone.
 
 Several sensors can be connected at the same time; each is identified by its hardware
 id. The app derives the `device.id` of the data model from it.
+
+## Several phones
+
+A sensor can be used from more than one phone (for example two people training with the
+same sensors, or a phone and a tablet).
+
+- The firmware accepts up to **2 simultaneous connections** and keeps advertising while
+  fewer than 2 centrals are connected.
+- No pairing or bonding is required, so no phone "owns" a sensor and switching phones
+  needs no reset.
+- Streaming is per connection: each central sends its own `START_STREAM` and
+  `STOP_STREAM`; the sensor samples while at least one central is streaming and sends
+  `data` notifications only to the centrals that are streaming. `first_sample_index`
+  restarts at 0 when a central starts streaming, separately for each connection.
+- Command responses (indications on `control`) go only to the central that sent the
+  command. `status` notifications go to every subscribed central.
+- `SET_CONFIG`, `CALIBRATE`, `RESET_CALIBRATION` and `SET_ROLE` change shared state:
+  they are refused with result `0x04` while another central is streaming.
+
+At 200 Hz two streams need about 7 kB/s, well within BLE throughput.
 
 ## GATT layout
 
@@ -199,3 +219,4 @@ the firmware. New opcodes and new trailing `status` fields are backwards compati
 | Version | Change |
 | --- | --- |
 | 0.1 | First draft |
+| 0.2 | Several phones: up to 2 connections, per-connection streaming |
