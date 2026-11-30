@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.1** (draft) · Status: under review
+Contract version: **0.2** (draft) · Status: under review
 
 This document defines the entities shared by the Android app (Room database), the
 backend (phase 4) and the MCP server. It is the contract that every component's
@@ -226,7 +226,8 @@ approval.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `id`, `routine_id` | uuid | `routine_id` null for a proposed new routine |
+| `id`, `user_id` | uuid | |
+| `routine_id` | uuid? | Null for a proposed new routine |
 | `base_revision_id` | uuid? | Revision the proposal was made against |
 | `content` | json | Full proposed content |
 | `rationale` | text? | Explanation shown to the user |
@@ -403,3 +404,4 @@ No Hevy identifiers are kept. Data loss is accepted.
 | Version | Change |
 | --- | --- |
 | 0.1 | First draft |
+| 0.2 | `routine_proposal.user_id` added (a proposal for a new routine has no routine to take the owner from) |

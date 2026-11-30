@@ -11,8 +11,8 @@ D = devops) grouped into pull requests.
 | --- | --- | --- | --- |
 | 1 | Repo skeleton, ADRs and CI | C1, C2, C3 | Done |
 | 2 | Data model and MCP contract | C4, C5 | Done |
-| 3 | Sensor and hardware contracts | S1, S2, S3, S4 | In progress |
-| 4 | Android skeleton and database | C6, L1 | Planned |
+| 3 | Sensor and hardware contracts | S1, S2, S3, S4 | Done |
+| 4 | Android skeleton and database | C6, L1 | In progress |
 | 5 | Exercise catalog and equipment | L2, L3 | Planned |
 | 6 | Routines and live workout | L4, L5 | Planned |
 | 7 | History, backup and Hevy import | L6, L7 | Planned |

@@ -9,7 +9,7 @@ Date: 2026-11-30 · Status: Accepted
 | UI | Jetpack Compose, Material 3 | Required by the project brief |
 | BLE | [Kable](https://github.com/JuulLabs/kable) | Coroutines/Flow API, several peripherals at once without callback juggling, Kotlin Multiplatform |
 | BLE protocol parsing | Pure Kotlin in `:core` | Same parser for the app, JVM tests and dump replay |
-| Dependency injection | Hilt | Google standard, well documented |
+| Dependency injection | ~~Hilt~~ manual injection, see [ADR 0011](0011-manual-dependency-injection.md) | |
 | Local database | Room with versioned, tested migrations | Offline-first; sync arrives in phase 4 |
 | Live charts (200 Hz) | Custom Compose `Canvas` with ring buffers | Chart libraries are not built for high-rate streaming |
 | History charts | Vico | Compose-native, maintained |

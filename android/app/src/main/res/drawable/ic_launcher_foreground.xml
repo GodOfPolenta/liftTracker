@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A barbell: bar with two plates on each side. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M30,51h48v6h-48z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M33,38h6v32h-6z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M41,42h5v24h-5z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M69,38h6v32h-6z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M62,42h5v24h-5z" />
+</vector>

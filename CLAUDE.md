@@ -43,7 +43,7 @@ maintainer reviews, tests in the gym and decides.
 
 | Area | Choice |
 | --- | --- |
-| Android | Kotlin, Jetpack Compose, multi-module Gradle (`:core` pure Kotlin/JVM, `:app`, later `:wear`), Hilt, Room, Kable for BLE |
+| Android | Kotlin, Jetpack Compose, multi-module Gradle (`:core` pure Kotlin/JVM, `:app`, later `:wear`), manual DI (`AppContainer`), Room, Kable for BLE |
 | Firmware | PlatformIO, Arduino framework, NimBLE-Arduino, own MPU-6050 register driver |
 | Tools / backend / case | Python 3.12, uv, ruff, pytest; FastAPI; build123d |
 | CI/CD | GitHub Actions, path-filtered jobs, release on tag `vX.Y.Z`, images on GHCR |

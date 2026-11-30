@@ -15,3 +15,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0008](0008-algorithm-parity.md) | Algorithm parity between Kotlin and Python | Accepted |
 | [0009](0009-ci-release-deploy.md) | CI, releases and deployment | Accepted |
 | [0010](0010-licensing.md) | Licensing | Accepted |
+| [0011](0011-manual-dependency-injection.md) | Manual dependency injection instead of Hilt | Accepted |

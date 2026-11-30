@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_done">Fatto</string>
+    <string name="action_save">Salva</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_delete">Elimina</string>
+    <string name="profiles_title">Profili</string>
+    <string name="profiles_add">Aggiungi profilo</string>
+    <string name="profiles_name">Nome</string>
+    <string name="profiles_active">Attivo</string>
+    <string name="profiles_empty">Crea un profilo per ogni persona che si allena con questo dispositivo.</string>
+    <string name="profiles_delete_title">Eliminare il profilo?</string>
+    <string name="profiles_delete_text">Il profilo e il suo storico di allenamenti verranno nascosti da questo dispositivo.</string>
+    <string name="home_greeting">Ciao, %1$s</string>
+    <string name="home_coming_soon">Allenamenti, routine e storico arrivano nelle prossime versioni.</string>
+</resources>
