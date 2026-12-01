@@ -1,6 +1,7 @@
 # MCP server
 
-Contract version: **0.1** (draft) · Status: under review · Implementation: phase 4
+Contract version: **0.2** (draft) · Status: under review · Implementation: read-only
+subset in backend 0.2 (see "Implemented in backend 0.2"), the rest in phase 4
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
 so an AI assistant can act as a personal trainer: read the athlete's full context and
@@ -27,6 +28,40 @@ data model (`data-model.md`); it is implemented with the backend.
   then takes a `user_id` argument, defaulting to the token's user.
 - Every write is recorded in `ai_change_log` with the token, the tool, the arguments
   and the result, and is visible in the app.
+
+## Implemented in backend 0.2
+
+The first implementation is read-only and covers the data the backend already stores
+(`api.md`): workouts uploaded by the app and their sensor recordings. Profile,
+equipment, catalog, routines, programs and coach memory are not on the backend yet, so
+their resources and tools are not offered.
+
+- Endpoint: `http://<host>:<port>/mcp`, streamable HTTP, stateless, JSON responses.
+- Authentication: the same per-user tokens as the REST API (`lt_…`, created with
+  `lifttracker-admin`), sent as `Authorization: Bearer <token>`. A missing or unknown
+  token gets HTTP `401` before any MCP message is read. Tokens have no scope yet;
+  every tool below is read-only. OAuth for hosted clients (claude.ai custom
+  connectors) is added when an instance is exposed to the internet.
+- A token sees only its own user's data; `user_id` arguments are not offered yet.
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `list_workouts` | `from_date`, `to_date`, `cursor`, `limit` | Workout summaries, newest first: `id`, `name`, `started_at`, `ended_at`, `time_zone`, `updated_at`, counts, and per exercise its name and number of completed sets; `next_cursor` |
+| `get_workout` | `workout_id` | The stored workout document (`api.md`) plus `recordings_stored`: metadata of the uploaded recordings linked to it |
+| `get_exercise_history` | `exercise` (catalog id or part of the name, case-insensitive), `from_date`, `to_date` | Per workout: date, exercise name, completed sets (`set_type`, `load_kg`, `load_mode`, `reps`, `rpe`, `started_at`, `ended_at`) and `e1rm_kg` |
+| `list_recordings` | `workout_id`, `from_date`, `to_date` | Recording metadata (`id`, `workout_id`, `sha256`, `size_bytes`, `uploaded_at`, `started_at`) |
+| `get_recording` | `recording_id`, `max_events` (default 500, max 5000) | Summary of a `.lt-rec.zip` (`recording-format.md`): `meta.json`, entries with sizes, `events.jsonl` with each event's wall-clock time `at`, `labels.json` if present, `events_truncated` |
+
+- `from_date` and `to_date` filter on `started_at` (inclusive and exclusive; a date or
+  an ISO 8601 instant; a date without time zone is UTC). They replace `from` and `to`,
+  which are reserved words in common client languages.
+- `cursor` is opaque; `limit` defaults to 50 (max 500).
+- `e1rm_kg` is the best Epley estimate, `load_kg × (1 + reps / 30)`, over the
+  completed non-warm-up sets with a load and 1–12 reps; `null` when there is none.
+  `load_kg` follows the set's `load_mode`, so per-hand loads are not doubled.
+- An event's `at` is `phone_clock.wall_clock_start + (t_ns - phone_clock.monotonic_start_ns)`.
+- Errors are tool errors (`isError`) whose text contains the stable code and a colon,
+  e.g. `not_found: workout not found` or `validation_failed: …`.
 
 ## Conventions
 
@@ -127,3 +162,4 @@ in the app and on the watch and applied only if the user confirms.
 | Version | Change |
 | --- | --- |
 | 0.1 | First draft |
+| 0.2 | Read-only subset implemented in backend 0.2: endpoint, auth, five tools, `from_date`/`to_date` |
