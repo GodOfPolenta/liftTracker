@@ -81,6 +81,8 @@ send the same workout again after any change). The body is a **workout document*
 - The exercise is embedded by value (id, name, source, catalog reference), so the
   server does not need the app's catalog. An optional `name_it` carries the Italian
   name when the writer knows it; `name` is the English (or only) name.
+- A workout exercise may carry `superset_group` (integer): exercises with the same value
+  were performed as a superset.
 - `recordings` lists the sensor recordings taken during the workout; their files are
   uploaded separately. A workout without sensors has an empty list.
 - Answers `200` with `{"id": …, "updated_at": …}`. If the stored copy has a later
@@ -132,4 +134,4 @@ Downloads the recording file.
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
-- 0.2 (2026-12-01): optional `name_it` on the embedded exercise; app download of history.
+- 0.2 (2026-12-01): optional `name_it` on the embedded exercise, optional `superset_group` on a workout exercise; app download of history.

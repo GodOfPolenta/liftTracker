@@ -24,7 +24,7 @@ INSTRUCTIONS = """\
 liftTracker: the user's own workout logger with wrist/bar sensors. Read-only access to the
 workouts the phone app uploaded and to their raw sensor recordings (.lt-rec.zip).
 Units are SI (load_kg, seconds); times are ISO 8601 UTC unless a field says otherwise.
-To match these workouts with another tracker (e.g. a workout logged in Hevy), compare start
+To match these workouts with another tracker (for example one logged in another app), compare start
 times and exercise names: exercise names are free text and may differ between apps.
 Sets carry started_at/ended_at when known; recording events carry a wall-clock 'at'.
 """
