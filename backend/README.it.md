@@ -41,6 +41,34 @@ Container Station, Unraid, TrueNAS o un PC Linux).
    container → Terminale → Crea → `bash` ed esegui lo stesso comando senza
    `docker compose exec backend`.
 
+### TrueNAS SCALE 24.10 o successivo
+
+1. **Datasets → Add Dataset** sul tuo pool, nome `lifttracker`, preset *Apps*.
+2. **Apps → Discover Apps → ⋮ (in alto a destra) → Install via YAML**, nome
+   `lifttracker`, e incolla (al posto di `tank` metti il nome del tuo pool):
+
+   ```yaml
+   services:
+     backend:
+       image: ghcr.io/godofpolenta/lifttracker-backend:latest
+       restart: unless-stopped
+       user: "568:568"
+       ports:
+         - "8000:8000"
+       volumes:
+         - /mnt/tank/lifttracker:/data
+   ```
+
+   L'utente 568 è l'utente `apps` di TrueNAS, proprietario dei dataset creati con il
+   preset *Apps*.
+3. Da un dispositivo in casa apri `http://<indirizzo del NAS>:8000/healthz`: deve
+   rispondere `{"status":"ok"}`.
+4. **Apps → lifttracker → Workloads → Shell** (icona `>_`) ed esegui
+   `lifttracker-admin create-user <nome>`; conserva il token stampato.
+5. Aggiornamento: **Apps → lifttracker → Update** quando proposto, oppure modifica
+   l'app e salva per riscaricare `latest`. I dati restano nel dataset: includilo negli
+   snapshot.
+
 **Aggiornamento:** `docker compose pull && docker compose up -d` (Container Manager:
 Progetto → Azione → Compila / Aggiorna immagine).
 
