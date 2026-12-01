@@ -274,7 +274,7 @@ history, and stored on the workout when it starts.
 | `started_at`, `ended_at` | instant | `ended_at` null while in progress |
 | `time_zone` | text | IANA name |
 | `notes` | text? | |
-| `source` | enum | `app`, `import_hevy`, `mcp` |
+| `source` | enum | `app`, `import`, `mcp` |
 | `planned_duration_s` | int? | Estimated from the routine |
 
 ### `workout_exercise`
@@ -396,7 +396,7 @@ conventions. Editable by the user in the app and by the AI.
 
 Workout history kept in another tracking app can be imported once, from its export or
 its API. The importer writes ordinary workout documents (`api.md`) with
-`source = import_hevy`:
+`source = import`:
 
 - Exercises are mapped to the catalog by hand or by name; mapped ones get the built-in
   id above, unmatched ones become custom exercises. Several source exercises may map to
@@ -416,4 +416,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.1 | First draft |
 | 0.2 | `routine_proposal.user_id` added (a proposal for a new routine has no routine to take the owner from) |
 | 0.3 | `wrist` sensor configuration and `left_wrist` / `right_wrist` roles (watch as a sensor) |
-| 0.4 | Built-in exercise id namespace fixed; one-off import rules generalised (manual mapping, loads as logged, deterministic ids) |
+| 0.4 | Built-in exercise id namespace fixed; one-off import rules generalised (manual mapping, loads as logged, deterministic ids); workout `source` for imports is now the brand-neutral `import` |

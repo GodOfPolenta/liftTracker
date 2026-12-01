@@ -14,8 +14,8 @@ D = devops) grouped into pull requests.
 | 3 | Sensor and hardware contracts | S1, S2, S3, S4 | Done |
 | 4 | Android skeleton and database | C6, L1 | Done |
 | 5 | Exercise catalog and equipment | L2, L3 | Planned |
-| 6 | Routines and live workout | L4, L5 | Live workout logging started (gym use alongside Hevy); routines planned |
-| 7 | History, backup and Hevy import | L6, L7 | Planned |
+| 6 | Routines and live workout | L4, L5 | Live workout logging started (gym use alongside another tracking app); routines planned |
+| 7 | History, backup and import from other apps | L6, L7 | Planned |
 | 8 | Tools and Python reference algorithm | S5, S6 | Planned |
 | 9 | Protocol and algorithm in `:core` | S7, S8 | Planned |
 | 10 | Case v1 | S9 | Paused until tested with the watch |
