@@ -59,7 +59,7 @@ import io.github.lifttracker.app.sensor.SavedRecording
 import io.github.lifttracker.app.sensor.SessionPhase
 import io.github.lifttracker.app.sensor.SessionState
 import io.github.lifttracker.app.sync.SyncSnapshot
-import io.github.lifttracker.app.ui.workout.uploadErrorText
+import io.github.lifttracker.app.ui.components.uploadErrorText
 import io.github.lifttracker.core.sensor.DeviceKind
 import io.github.lifttracker.core.sensor.RoleCode
 import io.github.lifttracker.core.sync.RecordingUploadState
