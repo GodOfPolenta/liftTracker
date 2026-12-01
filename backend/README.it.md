@@ -3,7 +3,8 @@
 Backend di liftTracker da installare in casa. La versione 0.1 conserva gli
 **allenamenti e le registrazioni dei sensori** inviati dall'app, così hai una copia sul
 tuo server per le analisi. API: [`docs/api.md`](../docs/api.md) (in inglese).
-Sincronizzazione, dashboard web e server MCP arriveranno dopo.
+La versione 0.2 aggiunge un server MCP in sola lettura (sotto). Sincronizzazione e
+dashboard web arriveranno dopo.
 
 - Un solo container Docker; i dati stanno in un volume Docker (database SQLite e file
   delle registrazioni).
@@ -75,6 +76,43 @@ Progetto → Azione → Compila / Aggiorna immagine).
 **Backup:** i dati sono nel volume Docker `lifttracker_lifttracker-data`. Includi nel
 backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
 `docker compose cp backend:/data ./backup`.
+
+## Server MCP (per Claude Code sul tuo PC)
+
+Il backend espone anche un server [MCP](https://modelcontextprotocol.io) in sola
+lettura su `/mcp` (contratto: [`docs/mcp.md`](../docs/mcp.md), in inglese). Un
+assistente AI può così elencare i tuoi allenamenti, leggere serie e storico di un
+esercizio e decodificare le registrazioni dei sensori, per esempio per confrontarle
+con un'altra app di allenamento. Usa gli stessi token dell'app e vede solo i dati
+dell'utente del token.
+
+È pensato per restare nella rete di casa: ti colleghi da Claude Code su un PC di casa.
+claude.ai e le sue app non raggiungono un indirizzo della LAN (le loro richieste
+arrivano da internet), quindi per ora non sono coperti.
+
+1. Aggiorna il backend alla versione 0.2 o successiva (TrueNAS: **Apps → lifttracker →
+   Update**, oppure `docker compose pull && docker compose up -d`).
+2. Crea un token solo per Claude, così puoi revocarlo da solo (nella shell dell'app,
+   come nei passi di installazione):
+
+   ```sh
+   lifttracker-admin create-token <nome> --label claude-pc
+   ```
+
+3. Sul PC, in PowerShell, registra il server per il tuo utente Windows (sostituisci
+   indirizzo e token):
+
+   ```powershell
+   claude mcp add --transport http --scope user lifttracker http://<indirizzo NAS>:8000/mcp --header "Authorization: Bearer lt_..."
+   ```
+
+   `--scope user` salva il token nel tuo profilo utente (`%USERPROFILE%\.claude.json`),
+   fuori da qualsiasi repository. Non metterlo mai in un file `.mcp.json` dentro la
+   cartella di liftTracker: il repository è pubblico.
+4. Avvia `claude` e scrivi `/mcp`: `lifttracker` deve risultare connesso. Poi chiedi,
+   per esempio, "elenca i miei allenamenti liftTracker di questa settimana".
+
+Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
 
 ## Sicurezza
 
