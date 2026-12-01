@@ -348,9 +348,7 @@ private fun LazyListScope.recordingsList(
         item {
             val anyToSend =
                 recordings.any {
-                    UploadRules.needsUpload(
-                        recordingUploadState(it, uploads),
-                    ) && it.id != null
+                    it.id != null && UploadRules.needsUpload(recordingUploadState(it, uploads))
                 }
             OutlinedButton(
                 onClick = onSendAll,
