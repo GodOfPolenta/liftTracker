@@ -14,8 +14,11 @@ object ServerUrl {
         val uri = runCatching { URI(text) }.getOrNull()
         val scheme = uri?.scheme?.lowercase()
         val valid =
-            uri != null && (scheme == "http" || scheme == "https") &&
-                !uri.host.isNullOrEmpty() && uri.rawQuery == null && uri.rawFragment == null
+            uri != null &&
+                (scheme == "http" || scheme == "https") &&
+                !uri.host.isNullOrEmpty() &&
+                uri.rawQuery == null &&
+                uri.rawFragment == null
         return if (valid) text else null
     }
 
