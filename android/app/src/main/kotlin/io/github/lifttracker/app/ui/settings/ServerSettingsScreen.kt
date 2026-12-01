@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.app.ui.settings
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.lifttracker.app.R
+import io.github.lifttracker.core.sync.ConnectionStatus
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ServerSettingsScreen(
+    vm: ServerSettingsViewModel,
+    onBack: () -> Unit,
+) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    BackHandler(onBack = onBack)
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.server_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier =
+                Modifier
+                    .padding(padding)
+                    .padding(16.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.server_intro), style = MaterialTheme.typography.bodyMedium)
+            OutlinedTextField(
+                value = state.url,
+                onValueChange = vm::onUrlChange,
+                label = { Text(stringResource(R.string.server_url)) },
+                supportingText = {
+                    Text(
+                        stringResource(if (state.urlInvalid) R.string.server_url_invalid else R.string.server_url_hint),
+                    )
+                },
+                isError = state.urlInvalid,
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (state.cleartextWarning) {
+                Text(
+                    stringResource(R.string.server_cleartext_warning),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            OutlinedTextField(
+                value = state.token,
+                onValueChange = vm::onTokenChange,
+                label = { Text(stringResource(R.string.server_token)) },
+                singleLine = true,
+                visualTransformation =
+                    if (state.showToken) VisualTransformation.None else PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                trailingIcon = {
+                    IconButton(onClick = vm::toggleToken) {
+                        Icon(
+                            if (state.showToken) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = stringResource(R.string.server_token_toggle),
+                        )
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = vm::save) { Text(stringResource(R.string.action_save)) }
+                OutlinedButton(onClick = vm::test, enabled = !state.testing && state.token.isNotEmpty()) {
+                    Text(stringResource(R.string.server_test))
+                }
+                TextButton(onClick = vm::clear) { Text(stringResource(R.string.server_remove)) }
+            }
+            if (state.saved) Text(stringResource(R.string.server_saved))
+            if (state.testing) Text(stringResource(R.string.server_testing))
+            state.status?.let { StatusText(it, state.httpCode) }
+        }
+    }
+}
+
+@Composable
+private fun StatusText(
+    status: ConnectionStatus,
+    httpCode: Int?,
+) {
+    Text(
+        when (status) {
+            ConnectionStatus.OK -> stringResource(R.string.server_test_ok)
+            ConnectionStatus.UNAUTHORIZED -> stringResource(R.string.server_test_unauthorized)
+            ConnectionStatus.UNREACHABLE -> stringResource(R.string.server_test_unreachable)
+            ConnectionStatus.OTHER -> stringResource(R.string.server_test_other, httpCode ?: 0)
+        },
+        color =
+            if (status ==
+                ConnectionStatus.OK
+            ) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.error
+            },
+    )
+}

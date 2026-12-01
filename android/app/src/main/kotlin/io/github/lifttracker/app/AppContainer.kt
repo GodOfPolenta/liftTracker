@@ -6,6 +6,8 @@ import io.github.lifttracker.app.data.ProfileRepository
 import io.github.lifttracker.app.data.WorkoutRepository
 import io.github.lifttracker.app.db.LiftTrackerDatabase
 import io.github.lifttracker.app.sensor.SensorSessionController
+import io.github.lifttracker.app.sync.SyncStore
+import io.github.lifttracker.app.sync.WorkoutUploader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +44,13 @@ class AppContainer(
             appVersion = appVersionName(),
         )
     }
+
+    /** Server settings and upload state; a private file of its own, never exported. */
+    val sync: SyncStore by lazy {
+        SyncStore(appContext.getSharedPreferences("lifttracker_server", Context.MODE_PRIVATE))
+    }
+
+    val uploader: WorkoutUploader by lazy { WorkoutUploader(workouts, sync) }
 
     private fun appVersionName(): String =
         appContext.packageManager

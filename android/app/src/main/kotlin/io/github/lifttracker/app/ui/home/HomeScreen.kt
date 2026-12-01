@@ -33,6 +33,7 @@ fun HomeScreen(
     onOpenTreadmill: () -> Unit,
     onOpenSensors: () -> Unit,
     onOpenWorkout: () -> Unit,
+    onOpenServer: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -59,6 +60,7 @@ fun HomeScreen(
             }
             Text(stringResource(R.string.home_coming_soon))
             OutlinedButton(onClick = onOpenSensors) { Text(stringResource(R.string.home_sensors)) }
+            OutlinedButton(onClick = onOpenServer) { Text(stringResource(R.string.home_server)) }
             OutlinedButton(onClick = onOpenTreadmill) { Text(stringResource(R.string.home_treadmill)) }
         }
     }

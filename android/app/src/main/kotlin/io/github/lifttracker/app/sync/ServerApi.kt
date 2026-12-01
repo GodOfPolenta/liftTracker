@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.app.sync
+
+import io.github.lifttracker.core.sync.ConnectionStatus
+import io.github.lifttracker.core.sync.UploadRules
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/** Result of a call: the HTTP status, or null when the server could not be reached. */
+data class HttpResult(
+    val code: Int?,
+)
+
+/** Minimal client of docs/api.md on HttpURLConnection. Nothing here logs or puts the token in a message. */
+class ServerApi {
+    suspend fun testConnection(config: ServerConfig): Pair<ConnectionStatus, Int?> {
+        val code = request(config, "GET", "/api/v1/workouts?limit=1").code
+        return when (code) {
+            null -> ConnectionStatus.UNREACHABLE to null
+            else -> UploadRules.connectionStatus(code) to code
+        }
+    }
+
+    suspend fun putRecording(
+        config: ServerConfig,
+        recordingId: String,
+        file: File,
+        sha256: String,
+        workoutId: String,
+    ): HttpResult =
+        request(
+            config,
+            "PUT",
+            "/api/v1/recordings/$recordingId",
+            contentType = "application/zip",
+            headers = mapOf("X-Sha256" to sha256, "X-Workout-Id" to workoutId),
+            file = file,
+        )
+
+    suspend fun putWorkout(
+        config: ServerConfig,
+        workoutId: String,
+        json: String,
+    ): HttpResult =
+        request(
+            config,
+            "PUT",
+            "/api/v1/workouts/$workoutId",
+            contentType = "application/json",
+            body = json.toByteArray(Charsets.UTF_8),
+        )
+
+    @Suppress("LongParameterList")
+    private suspend fun request(
+        config: ServerConfig,
+        method: String,
+        path: String,
+        contentType: String? = null,
+        headers: Map<String, String> = emptyMap(),
+        body: ByteArray? = null,
+        file: File? = null,
+    ): HttpResult =
+        withContext(Dispatchers.IO) {
+            var conn: HttpURLConnection? = null
+            try {
+                conn = URL(config.url.trimEnd('/') + path).openConnection() as HttpURLConnection
+                conn.requestMethod = method
+                conn.connectTimeout = CONNECT_TIMEOUT_MS
+                conn.readTimeout = READ_TIMEOUT_MS
+                // A redirect would resend the token to another address.
+                conn.instanceFollowRedirects = false
+                conn.setRequestProperty("Authorization", "Bearer ${config.token}")
+                conn.setRequestProperty("Accept", "application/json")
+                contentType?.let { conn.setRequestProperty("Content-Type", it) }
+                headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
+                if (body != null || file != null) {
+                    conn.doOutput = true
+                    if (file !=
+                        null
+                    ) {
+                        conn.setFixedLengthStreamingMode(file.length())
+                    } else {
+                        conn.setFixedLengthStreamingMode(body!!.size)
+                    }
+                    conn.outputStream.use { out ->
+                        if (file != null) file.inputStream().use { it.copyTo(out, BUFFER) } else out.write(body!!)
+                    }
+                }
+                val code = conn.responseCode
+                // Drain so the connection can be reused.
+                (
+                    if (code >=
+                        HTTP_ERROR_MIN
+                    ) {
+                        conn.errorStream
+                    } else {
+                        conn.inputStream
+                    }
+                )?.use { it.copyTo(java.io.OutputStream.nullOutputStream()) }
+                HttpResult(code)
+            } catch (_: IOException) {
+                HttpResult(null)
+            } finally {
+                conn?.disconnect()
+            }
+        }
+
+    companion object {
+        private const val CONNECT_TIMEOUT_MS = 10_000
+        private const val READ_TIMEOUT_MS = 60_000
+        private const val HTTP_ERROR_MIN = 400
+        private const val BUFFER = 64 * 1024
+
+        fun sha256(file: File): String {
+            val digest = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(BUFFER)
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    digest.update(buffer, 0, n)
+                }
+            }
+            return digest.digest().joinToString("") { "%02x".format(it) }
+        }
+    }
+}

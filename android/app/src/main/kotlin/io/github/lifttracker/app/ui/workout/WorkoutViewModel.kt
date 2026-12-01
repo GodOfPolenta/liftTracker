@@ -14,6 +14,9 @@ import io.github.lifttracker.app.db.WorkoutSetEntity
 import io.github.lifttracker.app.db.WorkoutSummary
 import io.github.lifttracker.app.sensor.SessionPhase
 import io.github.lifttracker.app.sensor.SessionState
+import io.github.lifttracker.app.sync.UploadWorker
+import io.github.lifttracker.core.sync.UploadRules
+import io.github.lifttracker.core.sync.UploadState
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -42,6 +45,8 @@ data class WorkoutUiState(
     val workout: WorkoutEntity? = null,
     val blocks: List<ExerciseBlock> = emptyList(),
     val history: List<WorkoutSummary> = emptyList(),
+    /** Upload state per workout id of [history]. */
+    val uploads: Map<String, UploadState> = emptyMap(),
     val query: String = "",
     val suggestions: List<ExerciseEntity> = emptyList(),
     val canAddQuery: Boolean = false,
@@ -69,6 +74,7 @@ class WorkoutViewModel(
     private val profiles = container.profiles
     private val repo = container.workouts
     private val sensor = container.sensorSession
+    private val sync = container.sync
     private val italian = Locale.getDefault().language == "it"
 
     private val local = MutableStateFlow(LocalState())
@@ -102,8 +108,17 @@ class WorkoutViewModel(
             }
         }
 
-    private val history: Flow<List<WorkoutSummary>> =
-        userId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else repo.history(id) }
+    private val history: Flow<Pair<List<WorkoutSummary>, Map<String, UploadState>>> =
+        combine(
+            userId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else repo.history(id) },
+            sync.snapshot,
+        ) { rows, snap ->
+            rows to
+                rows.associate {
+                    it.id to
+                        UploadRules.stateOf(snap.config != null, it.updatedAt, snap.uploaded[it.id], snap.errors[it.id])
+                }
+        }
 
     private val catalog: Flow<List<ExerciseEntity>> =
         userId.flatMapLatest { id -> if (id == null) flowOf(emptyList()) else repo.catalog(id) }
@@ -115,7 +130,8 @@ class WorkoutViewModel(
                 loading = false,
                 workout = w,
                 blocks = b,
-                history = h,
+                history = h.first,
+                uploads = h.second,
                 query = l.query,
                 suggestions = suggestExercises(l.query, c),
                 canAddQuery = l.query.isNotBlank() && !hasExactMatch(l.query, c),
@@ -235,6 +251,7 @@ class WorkoutViewModel(
                 s.openSet?.let { endSet(it, s.blocks) }
                 sensor.stopRecordingAndAwait()
                 repo.finishWorkout(workout.id)
+                if (sync.config != null) UploadWorker.enqueue(getApplication(), workout.id)
             } finally {
                 local.update { it.copy(finishing = false, editSetId = null, picking = false, query = "") }
             }
@@ -243,6 +260,17 @@ class WorkoutViewModel(
 
     fun export(workoutId: String) {
         viewModelScope.launch { repo.export(workoutId)?.let { exports.send(it) } }
+    }
+
+    /** Queues the upload of one workout (also the retry after an error). */
+    fun send(workoutId: String) = UploadWorker.enqueue(getApplication(), workoutId)
+
+    /** Queues every finished workout that is not on the server yet. */
+    fun sendAllPending() {
+        val s = state.value
+        s.history
+            .filter { UploadRules.needsUpload(s.uploads[it.id] ?: UploadState.NotConfigured) }
+            .forEach { send(it.id) }
     }
 
     private companion object {
