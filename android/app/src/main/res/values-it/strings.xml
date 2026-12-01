@@ -127,6 +127,8 @@
     <string name="upload_send_all">Invia tutti quelli in attesa</string>
     <string name="upload_state_not_configured">Server non configurato</string>
     <string name="upload_state_pending">In attesa di invio</string>
+    <string name="upload_state_not_sent">Non inviata al server</string>
+    <string name="upload_send_all_not_sent">Invia tutte quelle non inviate</string>
     <string name="upload_state_uploaded">Inviato al server</string>
     <string name="upload_state_error">Non inviato: %1$s</string>
     <string name="upload_error_unreachable">server non raggiungibile</string>
@@ -134,5 +136,7 @@
     <string name="upload_error_unauthorized">token errato</string>
     <string name="upload_error_recording_conflict">sul server c\'è una registrazione diversa con lo stesso id</string>
     <string name="upload_error_recording_missing">file della registrazione non trovato</string>
+    <string name="upload_error_recording_invalid">il file non è una registrazione valida</string>
     <string name="upload_error_rejected">rifiutato dal server</string>
+    <string name="sensors_recording_size_kb">%1$d kB</string>
 </resources>

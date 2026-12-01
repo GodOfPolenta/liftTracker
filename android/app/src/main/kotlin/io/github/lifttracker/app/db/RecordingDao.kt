@@ -14,6 +14,9 @@ interface RecordingDao {
     @Query("SELECT * FROM recording WHERE workout_id = :workoutId ORDER BY started_at")
     suspend fun forWorkout(workoutId: String): List<RecordingEntity>
 
+    @Query("SELECT * FROM recording WHERE id = :id")
+    suspend fun byId(id: String): RecordingEntity?
+
     @Query("DELETE FROM recording WHERE uri = :uri")
     suspend fun deleteByUri(uri: String)
 

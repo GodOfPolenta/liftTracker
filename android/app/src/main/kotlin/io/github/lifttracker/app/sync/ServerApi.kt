@@ -31,14 +31,14 @@ class ServerApi {
         recordingId: String,
         file: File,
         sha256: String,
-        workoutId: String,
+        workoutId: String?,
     ): HttpResult =
         request(
             config,
             "PUT",
             "/api/v1/recordings/$recordingId",
             contentType = "application/zip",
-            headers = mapOf("X-Sha256" to sha256, "X-Workout-Id" to workoutId),
+            headers = listOfNotNull("X-Sha256" to sha256, workoutId?.let { "X-Workout-Id" to it }).toMap(),
             file = file,
         )
 
