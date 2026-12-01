@@ -12,5 +12,5 @@ Contracts are written before the code that implements them.
 | [`ble-protocol.md`](ble-protocol.md) | Draft 0.3 |
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
 | [`algorithm.md`](algorithm.md) | Draft 0.2 |
-| [`api.md`](api.md) | 0.1 |
+| [`api.md`](api.md) | 0.2 |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |
