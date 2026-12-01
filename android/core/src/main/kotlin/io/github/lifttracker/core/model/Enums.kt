@@ -182,7 +182,7 @@ enum class WorkoutSource(
     override val key: String,
 ) : StoredEnum {
     APP("app"),
-    IMPORT_HEVY("import_hevy"),
+    IMPORT("import"),
     MCP("mcp"),
 }
 

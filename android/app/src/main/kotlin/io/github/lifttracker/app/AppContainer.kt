@@ -6,7 +6,9 @@ import io.github.lifttracker.app.data.ProfileRepository
 import io.github.lifttracker.app.data.WorkoutRepository
 import io.github.lifttracker.app.db.LiftTrackerDatabase
 import io.github.lifttracker.app.sensor.SensorSessionController
+import io.github.lifttracker.app.sync.RoomHistoryStore
 import io.github.lifttracker.app.sync.SyncStore
+import io.github.lifttracker.app.sync.WorkoutDownloader
 import io.github.lifttracker.app.sync.WorkoutUploader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,10 @@ class AppContainer(
     }
 
     val uploader: WorkoutUploader by lazy { WorkoutUploader(workouts, sync) }
+
+    val downloader: WorkoutDownloader by lazy {
+        WorkoutDownloader(RoomHistoryStore(database), { sync.config }, sync::markUploaded)
+    }
 
     private fun appVersionName(): String =
         appContext.packageManager

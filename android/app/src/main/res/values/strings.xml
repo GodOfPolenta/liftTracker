@@ -124,6 +124,12 @@
     <string name="server_test_unauthorized">Wrong token (401).</string>
     <string name="server_test_unreachable">Server unreachable.</string>
     <string name="server_test_other">Unexpected answer from the server (code %1$d).</string>
+    <string name="download_title">Download history</string>
+    <string name="download_into_profile">Workouts will be stored in the profile \"%1$s\".</string>
+    <string name="download_no_profile">Create or select a profile first.</string>
+    <string name="download_action">Download history from server</string>
+    <string name="download_progress">Downloading… %1$d of %2$d</string>
+    <string name="download_result">%1$d downloaded, %2$d already present, %3$d failed.</string>
     <string name="upload_send">Send to server</string>
     <string name="upload_send_all">Send all pending</string>
     <string name="upload_state_not_configured">Server not configured</string>

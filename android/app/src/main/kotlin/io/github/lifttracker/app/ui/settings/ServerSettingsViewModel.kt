@@ -5,12 +5,14 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.lifttracker.app.LiftTrackerApplication
+import io.github.lifttracker.app.sync.DownloadResult
 import io.github.lifttracker.app.sync.ServerApi
 import io.github.lifttracker.app.sync.ServerConfig
 import io.github.lifttracker.core.sync.ConnectionStatus
 import io.github.lifttracker.core.sync.ServerUrl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -25,12 +27,19 @@ data class ServerSettingsState(
     /** HTTP status of an [ConnectionStatus.OTHER] result. */
     val httpCode: Int? = null,
     val saved: Boolean = false,
+    /** Display name of the active profile, where downloaded workouts are stored; null when there is none. */
+    val profileName: String? = null,
+    val downloading: Boolean = false,
+    val downloadDone: Int = 0,
+    val downloadTotal: Int = 0,
+    val downloadResult: DownloadResult? = null,
 )
 
 class ServerSettingsViewModel(
     application: Application,
 ) : AndroidViewModel(application) {
     private val store = (application as LiftTrackerApplication).container.sync
+    private val container = (application as LiftTrackerApplication).container
     private val api = ServerApi()
 
     private val _state =
@@ -40,6 +49,28 @@ class ServerSettingsViewModel(
                 .let { it.copy(cleartextWarning = ServerUrl.needsCleartextWarning(it.url)) },
         )
     val state: StateFlow<ServerSettingsState> = _state
+
+    init {
+        viewModelScope.launch {
+            combine(container.profiles.profiles, container.profiles.activeProfileId) { list, id ->
+                list.firstOrNull { it.id == id }?.displayName
+            }.collect { name -> _state.update { it.copy(profileName = name) } }
+        }
+    }
+
+    /** Downloads the server history into the active profile. */
+    fun downloadHistory() {
+        val userId = container.profiles.activeProfileId.value ?: return
+        if (_state.value.downloading) return
+        _state.update { it.copy(downloading = true, downloadDone = 0, downloadTotal = 0, downloadResult = null) }
+        viewModelScope.launch {
+            val result =
+                container.downloader.download(userId) { done, total ->
+                    _state.update { it.copy(downloadDone = done, downloadTotal = total) }
+                }
+            _state.update { it.copy(downloading = false, downloadResult = result) }
+        }
+    }
 
     fun onUrlChange(value: String) =
         _state.update {
@@ -69,7 +100,7 @@ class ServerSettingsViewModel(
 
     fun clear() {
         store.clearConfig()
-        _state.value = ServerSettingsState()
+        _state.update { ServerSettingsState(profileName = it.profileName) }
     }
 
     fun test() {

@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.sync.DownloadResult
 import io.github.lifttracker.core.sync.ConnectionStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,7 +121,62 @@ fun ServerSettingsScreen(
             if (state.saved) Text(stringResource(R.string.server_saved))
             if (state.testing) Text(stringResource(R.string.server_testing))
             state.status?.let { StatusText(it, state.httpCode) }
+            DownloadSection(state, vm::downloadHistory)
         }
+    }
+}
+
+@Composable
+private fun DownloadSection(
+    state: ServerSettingsState,
+    onDownload: () -> Unit,
+) {
+    Text(stringResource(R.string.download_title), style = MaterialTheme.typography.titleMedium)
+    Text(
+        if (state.profileName != null) {
+            stringResource(R.string.download_into_profile, state.profileName)
+        } else {
+            stringResource(R.string.download_no_profile)
+        },
+        style = MaterialTheme.typography.bodyMedium,
+    )
+    OutlinedButton(
+        onClick = onDownload,
+        enabled = !state.downloading && state.saved && state.profileName != null,
+    ) { Text(stringResource(R.string.download_action)) }
+    if (state.downloading) {
+        Text(stringResource(R.string.download_progress, state.downloadDone, state.downloadTotal))
+    }
+    when (val r = state.downloadResult) {
+        is DownloadResult.Done ->
+            Text(
+                stringResource(
+                    R.string.download_result,
+                    r.summary.downloaded,
+                    r.summary.alreadyPresent,
+                    r.summary.failed,
+                ),
+                color =
+                    if (r.summary.failed ==
+                        0
+                    ) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+            )
+        is DownloadResult.ListFailed ->
+            Text(
+                if (r.code == null) {
+                    stringResource(R.string.server_test_unreachable)
+                } else {
+                    stringResource(R.string.server_test_other, r.code)
+                },
+                color = MaterialTheme.colorScheme.error,
+            )
+        DownloadResult.NotConfigured ->
+            Text(stringResource(R.string.upload_state_not_configured), color = MaterialTheme.colorScheme.error)
+        null -> Unit
     }
 }
 

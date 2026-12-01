@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.1. Interface between the Android app (and tools) and the self-hosted backend.
+Version 0.2. Interface between the Android app (and tools) and the self-hosted backend.
 Phase 0 only covers **upload and download of workouts and sensor recordings**, so a
 user can keep a copy of their data on their own server and analyse it. Sync in both
 directions, the dashboard and the MCP server (`mcp.md`) come later and extend this
@@ -79,7 +79,10 @@ send the same workout again after any change). The body is a **workout document*
 - Set fields not listed above (`duration_s`, `distance_m`, `rir`, `notes`,
   `planned`, `rest_planned_s`) may be present with the meaning in `data-model.md`.
 - The exercise is embedded by value (id, name, source, catalog reference), so the
-  server does not need the app's catalog.
+  server does not need the app's catalog. An optional `name_it` carries the Italian
+  name when the writer knows it; `name` is the English (or only) name.
+- A workout exercise may carry `superset_group` (integer): exercises with the same value
+  were performed as a superset.
 - `recordings` lists the sensor recordings taken during the workout; their files are
   uploaded separately. A workout without sensors has an empty list.
 - Answers `200` with `{"id": …, "updated_at": …}`. If the stored copy has a later
@@ -96,6 +99,15 @@ Lists the user's workouts, newest first: `{"workouts": [{"id", "name", "started_
 ### `GET /api/v1/workouts/{workout_id}`
 
 Returns the stored workout document.
+
+### Downloading history into the app
+
+The app can pull the user's workouts from the server into a local profile (for example
+after a one-off import, `data-model.md`): it lists `GET /api/v1/workouts?limit=500`,
+fetches each workout it does not have yet and stores it under the profile the user
+picks, creating any exercise it does not know from the embedded reference (same id).
+Workouts already present locally are left untouched. A downloaded workout keeps its
+`source`; the app does not upload it again unless the user edits it.
 
 ## Recordings
 
@@ -122,3 +134,4 @@ Downloads the recording file.
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
+- 0.2 (2026-12-01): optional `name_it` on the embedded exercise, optional `superset_group` on a workout exercise; app download of history.

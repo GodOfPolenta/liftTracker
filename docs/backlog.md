@@ -14,8 +14,8 @@ D = devops) grouped into pull requests.
 | 3 | Sensor and hardware contracts | S1, S2, S3, S4 | Done |
 | 4 | Android skeleton and database | C6, L1 | Done |
 | 5 | Exercise catalog and equipment | L2, L3 | Planned |
-| 6 | Routines and live workout | L4, L5 | Live workout logging started (gym use alongside Hevy); routines planned |
-| 7 | History, backup and Hevy import | L6, L7 | Planned |
+| 6 | Routines and live workout | L4, L5 | Live workout logging started (gym use alongside another tracking app); routines planned |
+| 7 | History, backup and import from other apps | L6, L7 | Planned |
 | 8 | Tools and Python reference algorithm | S5, S6 | Planned |
 | 9 | Protocol and algorithm in `:core` | S7, S8 | Planned |
 | 10 | Case v1 | S9 | Paused until tested with the watch |
@@ -52,6 +52,7 @@ New ideas get an issue first; this list only summarises them.
 | [#27](https://github.com/GodOfPolenta/liftTracker/issues/27) | Workout summary and weekly/monthly reports | Medium |
 | [#29](https://github.com/GodOfPolenta/liftTracker/issues/29) | Progress charts per exercise, muscle group and body | Medium |
 | [#31](https://github.com/GodOfPolenta/liftTracker/issues/31) | Personal record detection and history | Medium |
+| [#36](https://github.com/GodOfPolenta/liftTracker/issues/36) | Exercise technique media: images, videos or GIFs for every exercise | Medium |
 | [#12](https://github.com/GodOfPolenta/liftTracker/issues/12) | Wear OS companion: current set, rest timer, heart rate | Medium |
 | [#14](https://github.com/GodOfPolenta/liftTracker/issues/14) | Persistent rest timer notification | Medium |
 | [#28](https://github.com/GodOfPolenta/liftTracker/issues/28) | Structured training goals with progress tracking | Low |

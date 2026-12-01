@@ -14,10 +14,12 @@ import java.security.MessageDigest
 /** Result of a call: the HTTP status, or null when the server could not be reached. */
 data class HttpResult(
     val code: Int?,
+    /** Response body of a successful (below 400) answer; only read when the caller asked for it. */
+    val body: String? = null,
 )
 
 /** Minimal client of docs/api.md on HttpURLConnection. Nothing here logs or puts the token in a message. */
-class ServerApi {
+open class ServerApi {
     suspend fun testConnection(config: ServerConfig): Pair<ConnectionStatus, Int?> {
         val code = request(config, "GET", "/api/v1/workouts?limit=1").code
         return when (code) {
@@ -42,6 +44,16 @@ class ServerApi {
             file = file,
         )
 
+    /** `GET /api/v1/workouts?limit=500`: the body is the list JSON. */
+    open suspend fun listWorkouts(config: ServerConfig): HttpResult =
+        request(config, "GET", "/api/v1/workouts?limit=$LIST_LIMIT", readBody = true)
+
+    /** `GET /api/v1/workouts/{id}`: the body is the workout document. */
+    open suspend fun getWorkout(
+        config: ServerConfig,
+        workoutId: String,
+    ): HttpResult = request(config, "GET", "/api/v1/workouts/$workoutId", readBody = true)
+
     suspend fun putWorkout(
         config: ServerConfig,
         workoutId: String,
@@ -64,6 +76,7 @@ class ServerApi {
         headers: Map<String, String> = emptyMap(),
         body: ByteArray? = null,
         file: File? = null,
+        readBody: Boolean = false,
     ): HttpResult =
         withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null
@@ -92,17 +105,18 @@ class ServerApi {
                     }
                 }
                 val code = conn.responseCode
+                val stream = if (code >= HTTP_ERROR_MIN) conn.errorStream else conn.inputStream
                 // Drain so the connection can be reused.
-                (
-                    if (code >=
-                        HTTP_ERROR_MIN
-                    ) {
-                        conn.errorStream
-                    } else {
-                        conn.inputStream
+                val text =
+                    stream?.use {
+                        if (readBody && code < HTTP_ERROR_MIN) {
+                            it.readBytes().toString(Charsets.UTF_8)
+                        } else {
+                            it.copyTo(java.io.OutputStream.nullOutputStream())
+                            null
+                        }
                     }
-                )?.use { it.copyTo(java.io.OutputStream.nullOutputStream()) }
-                HttpResult(code)
+                HttpResult(code, text)
             } catch (_: IOException) {
                 HttpResult(null)
             } finally {
@@ -114,6 +128,7 @@ class ServerApi {
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 60_000
         private const val HTTP_ERROR_MIN = 400
+        private const val LIST_LIMIT = 500
         private const val BUFFER = 64 * 1024
 
         fun sha256(file: File): String {

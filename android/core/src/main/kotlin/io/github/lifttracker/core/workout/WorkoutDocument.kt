@@ -45,6 +45,9 @@ data class WorkoutDocExercise(
     val exerciseSourceRef: String?,
     val notes: String?,
     val sets: List<WorkoutDocSet>,
+    /** Italian name of the exercise, when the writer knows it. */
+    val exerciseNameIt: String? = null,
+    val supersetGroup: Int? = null,
 )
 
 data class WorkoutDocRecording(
@@ -96,6 +99,12 @@ object WorkoutDocument {
 
     fun toJson(doc: WorkoutDoc): String = pretty.encodeToString(JsonObject.serializer(), toJsonObject(doc))
 
+    /** Ids of the workouts in a `GET /api/v1/workouts` answer; throws [IllegalArgumentException] if malformed. */
+    fun parseListIds(json: String): List<String> = WorkoutDocumentParser.parseListIds(json)
+
+    /** Reads a stored workout document; throws [IllegalArgumentException] if it is malformed. */
+    fun parse(json: String): WorkoutDoc = WorkoutDocumentParser.parse(json)
+
     private fun exerciseJson(e: WorkoutDocExercise): JsonObject =
         buildJsonObject {
             put("id", e.id)
@@ -107,9 +116,11 @@ object WorkoutDocument {
                     put("name", e.exerciseName)
                     put("source", e.exerciseSource)
                     put("source_ref", e.exerciseSourceRef)
+                    e.exerciseNameIt?.let { put("name_it", it) }
                 },
             )
             put("notes", e.notes)
+            e.supersetGroup?.let { put("superset_group", it) }
             put("sets", JsonArray(e.sets.map(::setJson)))
         }
 

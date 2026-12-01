@@ -123,6 +123,12 @@
     <string name="server_test_unauthorized">Token errato (401).</string>
     <string name="server_test_unreachable">Server non raggiungibile.</string>
     <string name="server_test_other">Risposta inattesa dal server (codice %1$d).</string>
+    <string name="download_title">Scarica storico</string>
+    <string name="download_into_profile">Gli allenamenti verranno salvati nel profilo \"%1$s\".</string>
+    <string name="download_no_profile">Crea o seleziona prima un profilo.</string>
+    <string name="download_action">Scarica storico dal server</string>
+    <string name="download_progress">Download in corso… %1$d di %2$d</string>
+    <string name="download_result">%1$d scaricati, %2$d già presenti, %3$d non riusciti.</string>
     <string name="upload_send">Invia al server</string>
     <string name="upload_send_all">Invia tutti quelli in attesa</string>
     <string name="upload_state_not_configured">Server non configurato</string>
