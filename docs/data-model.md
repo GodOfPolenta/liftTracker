@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.3** (draft) · Status: under review
+Contract version: **0.4** (draft) · Status: under review
 
 This document defines the entities shared by the Android app (Room database), the
 backend (phase 4) and the MCP server. It is the contract that every component's
@@ -140,7 +140,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain) and have
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `id` | uuid | Built-in ids are deterministic (UUIDv5 of the source id) so they are stable across installs |
+| `id` | uuid | Built-in ids are deterministic so they are stable across installs and servers: `UUIDv5(NAMESPACE_URL, "lifttracker:exercise:free-exercise-db:" + source_ref)` (RFC 4122 URL namespace `6ba7b811-9dad-11d1-80b4-00c04fd430c8`) |
 | `user_id` | uuid? | Null for built-in |
 | `source` | enum | `builtin` \| `custom` |
 | `source_ref` | text? | Id in `free-exercise-db` |
@@ -392,12 +392,22 @@ conventions. Editable by the user in the app and by the AI.
 | `ai_change_log` | Every write made through MCP: `token_id`, `tool`, `arguments`, `result`, `idempotency_key`, `created_at` |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
-## Import from Hevy (one-off)
+## Import from another app (one-off)
 
-The optional importer reads Hevy's CSV export. Exercises are matched by name to the
-catalog (unmatched ones become custom exercises), weights are taken as `total` for
-barbell and machine exercises and `per_hand` for dumbbells, and `source = import_hevy`.
-No Hevy identifiers are kept. Data loss is accepted.
+Workout history kept in another tracking app can be imported once, from its export or
+its API. The importer writes ordinary workout documents (`api.md`) with
+`source = import_hevy`:
+
+- Exercises are mapped to the catalog by hand or by name; mapped ones get the built-in
+  id above, unmatched ones become custom exercises. Several source exercises may map to
+  one catalog exercise (for example a bodyweight and a weighted variant, where
+  `load_kg` is the added load).
+- Loads are kept as the user logged them, with `load_mode = total` unless the source
+  says otherwise; a logged load of 0 becomes null.
+- Workout, workout-exercise and set ids are UUIDv5 values derived from the source
+  record's ids, so running the import again replaces the same workouts instead of
+  duplicating them. The source ids themselves are not stored.
+- Data the model has no field for is dropped. Data loss is accepted.
 
 ## Change log
 
@@ -406,3 +416,4 @@ No Hevy identifiers are kept. Data loss is accepted.
 | 0.1 | First draft |
 | 0.2 | `routine_proposal.user_id` added (a proposal for a new routine has no routine to take the owner from) |
 | 0.3 | `wrist` sensor configuration and `left_wrist` / `right_wrist` roles (watch as a sensor) |
+| 0.4 | Built-in exercise id namespace fixed; one-off import rules generalised (manual mapping, loads as logged, deterministic ids) |

@@ -52,6 +52,7 @@ New ideas get an issue first; this list only summarises them.
 | [#27](https://github.com/GodOfPolenta/liftTracker/issues/27) | Workout summary and weekly/monthly reports | Medium |
 | [#29](https://github.com/GodOfPolenta/liftTracker/issues/29) | Progress charts per exercise, muscle group and body | Medium |
 | [#31](https://github.com/GodOfPolenta/liftTracker/issues/31) | Personal record detection and history | Medium |
+| [#36](https://github.com/GodOfPolenta/liftTracker/issues/36) | Exercise technique media: images, videos or GIFs for every exercise | Medium |
 | [#12](https://github.com/GodOfPolenta/liftTracker/issues/12) | Wear OS companion: current set, rest timer, heart rate | Medium |
 | [#14](https://github.com/GodOfPolenta/liftTracker/issues/14) | Persistent rest timer notification | Medium |
 | [#28](https://github.com/GodOfPolenta/liftTracker/issues/28) | Structured training goals with progress tracking | Low |
