@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.app.ui.workout
 
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,26 +11,29 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.FiberManualRecord
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sensors
+import androidx.compose.material.icons.filled.SensorsOff
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -48,31 +48,23 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
-import io.github.lifttracker.app.data.WorkoutExport
+import io.github.lifttracker.app.db.WorkoutEntity
 import io.github.lifttracker.app.db.WorkoutSetEntity
-import io.github.lifttracker.app.db.WorkoutSummary
 import io.github.lifttracker.app.sensor.SessionPhase
 import io.github.lifttracker.app.sensor.SessionState
-import io.github.lifttracker.core.sync.UploadError
-import io.github.lifttracker.core.sync.UploadRules
-import io.github.lifttracker.core.sync.UploadState
-import io.github.lifttracker.core.workout.WorkoutDocument
-import java.io.File
-import java.text.DateFormat
-import java.util.Date
+import io.github.lifttracker.app.ui.components.StatusChip
+import io.github.lifttracker.app.ui.components.StatusTone
+import io.github.lifttracker.app.ui.components.elapsedSeconds
+import io.github.lifttracker.app.ui.components.formatElapsed
+import io.github.lifttracker.app.ui.components.rememberTicker
+import io.github.lifttracker.app.ui.theme.tabular
 
 private const val BIG_BUTTON_HEIGHT_DP = 72
-private const val SECONDS_PER_MINUTE = 60
-private const val MS_PER_S = 1000L
-private const val SET_NORMAL = "normal"
-private const val SET_WARMUP = "warmup"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,17 +76,24 @@ fun WorkoutScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val sensor by vm.sensorState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
     var editingSetId by rememberSaveable { mutableStateOf<String?>(null) }
+    var seenActive by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
-    LaunchedEffect(vm) { vm.exportReady.collect { shareWorkout(context, it) } }
+    // The workout has just been finished (or deleted): leave the screen.
+    LaunchedEffect(state.workout, state.loading) {
+        if (state.workout != null) {
+            seenActive = true
+        } else if (seenActive && !state.loading) {
+            onBack()
+        }
+    }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.workout_title)) },
+                title = { WorkoutTitle(state.workout) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(
@@ -124,17 +123,11 @@ fun WorkoutScreen(
     ) { padding ->
         if (state.loading) return@Scaffold
         if (state.workout == null) {
-            HistoryList(
-                modifier = Modifier.padding(padding),
-                history = state.history,
-                uploads = state.uploads,
-                sensor = sensor,
-                onStart = vm::startWorkout,
-                onShare = vm::export,
-                onSend = vm::send,
-                onSendAll = vm::sendAllPending,
-                onOpenSensors = onOpenSensors,
-            )
+            Column(Modifier.padding(padding).padding(24.dp)) {
+                Button(onClick = vm::startWorkout, modifier = Modifier.fillMaxWidth().height(BIG_BUTTON_HEIGHT_DP.dp)) {
+                    Text(stringResource(R.string.workout_start), style = MaterialTheme.typography.titleLarge)
+                }
+            }
         } else {
             ActiveWorkout(
                 modifier = Modifier.padding(padding),
@@ -195,6 +188,27 @@ fun WorkoutScreen(
     }
 }
 
+/** Elapsed time of the workout, ticking every second. */
+@Composable
+private fun WorkoutTitle(workout: WorkoutEntity?) {
+    if (workout == null) {
+        Text(stringResource(R.string.workout_title))
+        return
+    }
+    val now by rememberTicker()
+    Column {
+        Text(
+            formatElapsed(elapsedSeconds(workout.startedAt, now)),
+            style = MaterialTheme.typography.titleLarge.tabular(),
+        )
+        Text(
+            workout.name,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 @Composable
 private fun SetBar(
     inSet: Boolean,
@@ -204,8 +218,9 @@ private fun SetBar(
     onFinish: () -> Unit,
 ) {
     Column(
-        Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Button(
             onClick = onToggle,
@@ -223,121 +238,45 @@ private fun SetBar(
                 style = MaterialTheme.typography.headlineSmall,
             )
         }
-        OutlinedButton(onClick = onFinish, enabled = !finishing, modifier = Modifier.fillMaxWidth()) {
+        TextButton(onClick = onFinish, enabled = !finishing) {
             Text(stringResource(if (finishing) R.string.workout_finishing else R.string.workout_finish))
         }
     }
 }
 
 @Composable
-private fun HistoryList(
-    modifier: Modifier,
-    history: List<WorkoutSummary>,
-    uploads: Map<String, UploadState>,
-    sensor: SessionState,
-    onStart: () -> Unit,
-    onShare: (String) -> Unit,
-    onSend: (String) -> Unit,
-    onSendAll: () -> Unit,
-    onOpenSensors: () -> Unit,
-) {
-    val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = onStart,
-                    modifier = Modifier.fillMaxWidth().height(BIG_BUTTON_HEIGHT_DP.dp),
-                ) {
-                    Text(stringResource(R.string.workout_start), style = MaterialTheme.typography.titleLarge)
-                }
-                SensorLine(sensor, onOpenSensors, onStartRecording = null)
-                Text(stringResource(R.string.workout_history), style = MaterialTheme.typography.titleMedium)
-                if (history.isEmpty()) Text(stringResource(R.string.workout_history_empty))
-                if (history.any { UploadRules.needsUpload(uploads[it.id] ?: UploadState.NotConfigured) }) {
-                    OutlinedButton(onClick = onSendAll) { Text(stringResource(R.string.upload_send_all)) }
-                }
-            }
-        }
-        items(history, key = { it.id }) { w ->
-            ListItem(
-                headlineContent = { Text(w.name) },
-                supportingContent = {
-                    Text(
-                        dateFormat.format(Date(w.startedAt)) + "\n" +
-                            stringResource(
-                                R.string.workout_history_summary,
-                                w.exerciseCount,
-                                w.setCount,
-                                w.recordingCount,
-                            ) + "\n" + uploadStateText(uploads[w.id] ?: UploadState.NotConfigured),
-                    )
-                },
-                trailingContent = {
-                    Row {
-                        if (UploadRules.needsUpload(uploads[w.id] ?: UploadState.NotConfigured)) {
-                            IconButton(onClick = { onSend(w.id) }) {
-                                Icon(
-                                    Icons.Filled.CloudUpload,
-                                    contentDescription = stringResource(R.string.upload_send),
-                                )
-                            }
-                        }
-                        IconButton(onClick = { onShare(w.id) }) {
-                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.workout_share))
-                        }
-                    }
-                },
-            )
-        }
-    }
-}
-
-@Composable
-private fun uploadStateText(state: UploadState): String =
-    when (state) {
-        UploadState.NotConfigured -> stringResource(R.string.upload_state_not_configured)
-        UploadState.Pending -> stringResource(R.string.upload_state_pending)
-        UploadState.Uploaded -> stringResource(R.string.upload_state_uploaded)
-        is UploadState.Failed -> stringResource(R.string.upload_state_error, uploadErrorText(state.error))
-    }
-
-@Composable
-internal fun uploadErrorText(error: UploadError): String =
-    stringResource(
-        when (error) {
-            UploadError.UNREACHABLE -> R.string.upload_error_unreachable
-            UploadError.SERVER -> R.string.upload_error_server
-            UploadError.UNAUTHORIZED -> R.string.upload_error_unauthorized
-            UploadError.RECORDING_CONFLICT -> R.string.upload_error_recording_conflict
-            UploadError.RECORDING_MISSING -> R.string.upload_error_recording_missing
-            UploadError.RECORDING_INVALID -> R.string.upload_error_recording_invalid
-            UploadError.REJECTED -> R.string.upload_error_rejected
-        },
-    )
-
-@Composable
 private fun SensorLine(
     sensor: SessionState,
     onOpenSensors: () -> Unit,
-    onStartRecording: (() -> Unit)?,
+    onStartRecording: () -> Unit,
 ) {
-    val text =
+    val (text, tone, icon) =
         when (sensor.phase) {
-            SessionPhase.RECORDING -> R.string.workout_sensor_recording
-            SessionPhase.SAVING -> R.string.workout_sensor_saving
-            SessionPhase.CONNECTED -> R.string.workout_sensor_connected
-            else -> R.string.workout_sensor_none
+            SessionPhase.RECORDING ->
+                Triple(R.string.workout_sensor_recording, StatusTone.ERROR, Icons.Filled.FiberManualRecord)
+            SessionPhase.SAVING -> Triple(R.string.workout_sensor_saving, StatusTone.WARNING, Icons.Filled.Timer)
+            SessionPhase.CONNECTED ->
+                Triple(
+                    R.string.workout_sensor_connected,
+                    StatusTone.SUCCESS,
+                    Icons.Filled.Sensors,
+                )
+            else -> Triple(R.string.workout_sensor_none, StatusTone.NEUTRAL, Icons.Filled.SensorsOff)
         }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(text), modifier = Modifier.weight(1f))
-        if (sensor.phase == SessionPhase.CONNECTED && onStartRecording != null) {
+        StatusChip(
+            stringResource(text),
+            tone,
+            modifier =
+                Modifier.clickable(
+                    onClickLabel = stringResource(R.string.workout_sensor_open),
+                    onClick = onOpenSensors,
+                ),
+            icon = icon,
+        )
+        if (sensor.phase == SessionPhase.CONNECTED) {
             TextButton(onClick = onStartRecording) { Text(stringResource(R.string.workout_sensor_start_recording)) }
         }
-        TextButton(onClick = onOpenSensors) { Text(stringResource(R.string.workout_sensor_open)) }
     }
 }
 
@@ -351,47 +290,46 @@ private fun ActiveWorkout(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val current = state.blocks.lastOrNull()
+    val lastEnded =
+        state.blocks
+            .flatMap { it.sets }
+            .mapNotNull { it.endedAt }
+            .maxOrNull()
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item {
-            SensorLine(sensor, onOpenSensors, onStartRecording = vm::startRecording)
-        }
-        item {
-            if (state.picking) {
-                ExercisePicker(vm, state, canCancel = current != null)
-            } else if (current != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.workout_exercise_current, vm.displayName(current.exercise)),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextButton(onClick = vm::changeExercise, enabled = state.openSet == null) {
-                        Text(stringResource(R.string.workout_exercise_change))
-                    }
-                }
-            }
-        }
+        item { SensorLine(sensor, onOpenSensors, onStartRecording = vm::startRecording) }
         state.openSet?.let { open ->
             item {
                 val n = current?.sets?.indexOfFirst { it.id == open.id }?.plus(1) ?: open.position
-                Card(Modifier.fillMaxWidth()) {
-                    Text(
-                        stringResource(R.string.workout_set_in_progress, n),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.padding(16.dp),
-                    )
-                }
+                SetTimerCard(
+                    title = stringResource(R.string.workout_set_in_progress, n),
+                    sinceMs = open.startedAt,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    content = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+        if (state.openSet == null && lastEnded != null) {
+            item {
+                SetTimerCard(
+                    title = stringResource(R.string.workout_rest),
+                    sinceMs = lastEnded,
+                    container = MaterialTheme.colorScheme.secondaryContainer,
+                    content = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
             }
         }
         state.editSet?.let { set ->
             item {
                 val block = state.blocks.firstOrNull { it.entry.id == set.workoutExerciseId }
                 val (reps, load) = prefillFor(set, block?.sets.orEmpty())
-                Card(Modifier.fillMaxWidth()) {
+                Card(
+                    Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
                             stringResource(R.string.workout_set_inputs, (block?.sets?.indexOf(set) ?: 0) + 1),
@@ -409,22 +347,94 @@ private fun ActiveWorkout(
                 }
             }
         }
-        state.blocks.reversed().forEach { block ->
+        item {
+            if (state.picking) {
+                ExercisePicker(vm, state, canCancel = current != null)
+            } else if (current != null) {
+                ExerciseCard(
+                    name = vm.displayName(current.exercise),
+                    sets = current.sets,
+                    canChange = state.openSet == null,
+                    onChange = vm::changeExercise,
+                    onEditSet = onEditSet,
+                )
+            }
+        }
+        state.blocks.dropLast(1).reversed().forEach { block ->
             item(key = "h-${block.entry.id}") {
-                Text(
-                    vm.displayName(block.exercise),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                HorizontalDivider()
+                CompactExerciseCard(vm.displayName(block.exercise), block.sets, onEditSet)
             }
-            items(block.sets, key = { it.id }) { set ->
-                SetRow(
-                    index = block.sets.indexOf(set) + 1,
-                    set = set,
-                    onClick = if (set.endedAt != null) ({ onEditSet(set) }) else null,
-                )
+        }
+    }
+}
+
+/** Ticking timer since [sinceMs]: the set in progress, or the rest after the last set. */
+@Composable
+private fun SetTimerCard(
+    title: String,
+    sinceMs: Long?,
+    container: Color,
+    content: Color,
+) {
+    val now by rememberTicker()
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = container, contentColor = content),
+    ) {
+        Row(
+            Modifier.padding(16.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                formatElapsed(if (sinceMs == null) 0L else elapsedSeconds(sinceMs, now)),
+                style = MaterialTheme.typography.headlineMedium.tabular(),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExerciseCard(
+    name: String,
+    sets: List<WorkoutSetEntity>,
+    canChange: Boolean,
+    onChange: () -> Unit,
+    onEditSet: (WorkoutSetEntity) -> Unit,
+) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                TextButton(onClick = onChange, enabled = canChange) {
+                    Text(stringResource(R.string.workout_exercise_change))
+                }
             }
+            SetTable(sets, onEditSet, compact = false)
+        }
+    }
+}
+
+@Composable
+private fun CompactExerciseCard(
+    name: String,
+    sets: List<WorkoutSetEntity>,
+    onEditSet: (WorkoutSetEntity) -> Unit,
+) {
+    Card(
+        Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(name, style = MaterialTheme.typography.titleSmall)
+            SetTable(sets, onEditSet, compact = true)
         }
     }
 }
@@ -435,24 +445,29 @@ private fun ExercisePicker(
     state: WorkoutUiState,
     canCancel: Boolean,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.workout_exercise_pick), style = MaterialTheme.typography.titleMedium)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.workout_exercise_pick), style = MaterialTheme.typography.titleLarge)
         OutlinedTextField(
             value = state.query,
             onValueChange = vm::onQueryChange,
             label = { Text(stringResource(R.string.workout_exercise_search)) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             singleLine = true,
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences,
+                ),
             modifier = Modifier.fillMaxWidth(),
         )
         state.suggestions.forEach { ex ->
-            TextButton(onClick = { vm.select(ex) }, modifier = Modifier.fillMaxWidth()) {
-                Text(vm.displayName(ex), modifier = Modifier.fillMaxWidth())
-            }
+            SuggestionRow(text = vm.displayName(ex), icon = Icons.Filled.Search, onClick = { vm.select(ex) })
         }
         if (state.canAddQuery) {
-            OutlinedButton(onClick = vm::addCustom, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.workout_exercise_add, state.query.trim()))
-            }
+            SuggestionRow(
+                text = stringResource(R.string.workout_exercise_add, state.query.trim()),
+                icon = Icons.Filled.Add,
+                onClick = vm::addCustom,
+            )
         }
         if (canCancel) {
             TextButton(onClick = vm::cancelPicking) { Text(stringResource(R.string.action_cancel)) }
@@ -461,107 +476,27 @@ private fun ExercisePicker(
 }
 
 @Composable
-private fun SetRow(
-    index: Int,
-    set: WorkoutSetEntity,
-    onClick: (() -> Unit)?,
+private fun SuggestionRow(
+    text: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
 ) {
-    val seconds = ((set.endedAt ?: set.startedAt ?: 0L) - (set.startedAt ?: 0L)) / MS_PER_S
-    val duration = "%d:%02d".format(seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
-    val reps = set.reps
-    val load = set.loadKg
-    val values =
-        when {
-            reps != null && load != null -> stringResource(R.string.workout_reps_load, reps, formatKg(load))
-            reps != null -> stringResource(R.string.workout_reps_only, reps)
-            load != null -> stringResource(R.string.workout_load_only, formatKg(load))
-            else -> ""
-        }
-    val warmup = if (set.setType == SET_WARMUP) " · " + stringResource(R.string.workout_type_warmup) else ""
-    ListItem(
-        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
-        headlineContent = { Text(stringResource(R.string.workout_set_label, index) + warmup) },
-        supportingContent = { Text(listOf(duration, values).filter { it.isNotEmpty() }.joinToString(" · ")) },
-    )
-}
-
-/** Optional reps and load inputs of one set, plus the warm-up / normal choice. */
-@Composable
-private fun SetForm(
-    key: String,
-    initialReps: Int?,
-    initialLoad: Double?,
-    initialType: String,
-    onSave: (reps: Int?, loadKg: Double?, setType: String) -> Unit,
-    onDelete: (() -> Unit)?,
-) {
-    var reps by remember(key) { mutableStateOf(initialReps?.toString().orEmpty()) }
-    var load by remember(key) { mutableStateOf(initialLoad?.let(::formatKg).orEmpty()) }
-    var type by remember(key) { mutableStateOf(initialType) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = reps,
-            onValueChange = { reps = it.filter(Char::isDigit) },
-            label = { Text(stringResource(R.string.workout_reps)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
+    Card(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        ListItem(
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            leadingContent = {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp),
+                )
+            },
+            headlineContent = { Text(text) },
         )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { load = formatKg(((parseKg(load) ?: 0.0) - LOAD_STEP_KG).coerceAtLeast(0.0)) }) {
-                Text("−2.5")
-            }
-            OutlinedTextField(
-                value = load,
-                onValueChange = { load = it },
-                label = { Text(stringResource(R.string.workout_load)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-            )
-            OutlinedButton(onClick = { load = formatKg((parseKg(load) ?: 0.0) + LOAD_STEP_KG) }) { Text("+2.5") }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(
-                selected = type == SET_WARMUP,
-                onClick = { type = SET_WARMUP },
-                label = { Text(stringResource(R.string.workout_type_warmup)) },
-            )
-            FilterChip(
-                selected = type != SET_WARMUP,
-                onClick = { type = SET_NORMAL },
-                label = { Text(stringResource(R.string.workout_type_normal)) },
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { onSave(parseReps(reps), parseKg(load), type) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.action_save))
-            }
-            if (onDelete != null) {
-                OutlinedButton(onClick = onDelete) { Text(stringResource(R.string.action_delete)) }
-            }
-        }
     }
-}
-
-private fun shareWorkout(
-    context: Context,
-    export: WorkoutExport,
-) {
-    val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-    val json = File(dir, WorkoutDocument.fileName(export.workoutId))
-    json.writeText(export.json)
-    val authority = "${context.packageName}.files"
-    val uris =
-        ArrayList<Uri>(
-            (listOf(json) + export.recordingPaths.map(::File).filter { it.exists() })
-                .map { FileProvider.getUriForFile(context, authority, it) },
-        )
-    val intent =
-        Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-            type = "*/*"
-            putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        }
-    context.startActivity(Intent.createChooser(intent, null))
 }
