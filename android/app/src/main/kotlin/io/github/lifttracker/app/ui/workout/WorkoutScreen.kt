@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -58,6 +60,9 @@ import io.github.lifttracker.app.db.WorkoutSetEntity
 import io.github.lifttracker.app.db.WorkoutSummary
 import io.github.lifttracker.app.sensor.SessionPhase
 import io.github.lifttracker.app.sensor.SessionState
+import io.github.lifttracker.core.sync.UploadError
+import io.github.lifttracker.core.sync.UploadRules
+import io.github.lifttracker.core.sync.UploadState
 import io.github.lifttracker.core.workout.WorkoutDocument
 import java.io.File
 import java.text.DateFormat
@@ -75,6 +80,7 @@ fun WorkoutScreen(
     vm: WorkoutViewModel,
     onBack: () -> Unit,
     onOpenSensors: () -> Unit,
+    onOpenServer: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val sensor by vm.sensorState.collectAsStateWithLifecycle()
@@ -97,6 +103,11 @@ fun WorkoutScreen(
                         )
                     }
                 },
+                actions = {
+                    IconButton(onClick = onOpenServer) {
+                        Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.server_title))
+                    }
+                },
             )
         },
         bottomBar = {
@@ -116,9 +127,12 @@ fun WorkoutScreen(
             HistoryList(
                 modifier = Modifier.padding(padding),
                 history = state.history,
+                uploads = state.uploads,
                 sensor = sensor,
                 onStart = vm::startWorkout,
                 onShare = vm::export,
+                onSend = vm::send,
+                onSendAll = vm::sendAllPending,
                 onOpenSensors = onOpenSensors,
             )
         } else {
@@ -219,9 +233,12 @@ private fun SetBar(
 private fun HistoryList(
     modifier: Modifier,
     history: List<WorkoutSummary>,
+    uploads: Map<String, UploadState>,
     sensor: SessionState,
     onStart: () -> Unit,
     onShare: (String) -> Unit,
+    onSend: (String) -> Unit,
+    onSendAll: () -> Unit,
     onOpenSensors: () -> Unit,
 ) {
     val dateFormat = remember { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT) }
@@ -240,6 +257,9 @@ private fun HistoryList(
                 SensorLine(sensor, onOpenSensors, onStartRecording = null)
                 Text(stringResource(R.string.workout_history), style = MaterialTheme.typography.titleMedium)
                 if (history.isEmpty()) Text(stringResource(R.string.workout_history_empty))
+                if (history.any { UploadRules.needsUpload(uploads[it.id] ?: UploadState.NotConfigured) }) {
+                    OutlinedButton(onClick = onSendAll) { Text(stringResource(R.string.upload_send_all)) }
+                }
             }
         }
         items(history, key = { it.id }) { w ->
@@ -253,18 +273,50 @@ private fun HistoryList(
                                 w.exerciseCount,
                                 w.setCount,
                                 w.recordingCount,
-                            ),
+                            ) + "\n" + uploadStateText(uploads[w.id] ?: UploadState.NotConfigured),
                     )
                 },
                 trailingContent = {
-                    IconButton(onClick = { onShare(w.id) }) {
-                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.workout_share))
+                    Row {
+                        if (UploadRules.needsUpload(uploads[w.id] ?: UploadState.NotConfigured)) {
+                            IconButton(onClick = { onSend(w.id) }) {
+                                Icon(
+                                    Icons.Filled.CloudUpload,
+                                    contentDescription = stringResource(R.string.upload_send),
+                                )
+                            }
+                        }
+                        IconButton(onClick = { onShare(w.id) }) {
+                            Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.workout_share))
+                        }
                     }
                 },
             )
         }
     }
 }
+
+@Composable
+private fun uploadStateText(state: UploadState): String =
+    when (state) {
+        UploadState.NotConfigured -> stringResource(R.string.upload_state_not_configured)
+        UploadState.Pending -> stringResource(R.string.upload_state_pending)
+        UploadState.Uploaded -> stringResource(R.string.upload_state_uploaded)
+        is UploadState.Failed -> stringResource(R.string.upload_state_error, uploadErrorText(state.error))
+    }
+
+@Composable
+private fun uploadErrorText(error: UploadError): String =
+    stringResource(
+        when (error) {
+            UploadError.UNREACHABLE -> R.string.upload_error_unreachable
+            UploadError.SERVER -> R.string.upload_error_server
+            UploadError.UNAUTHORIZED -> R.string.upload_error_unauthorized
+            UploadError.RECORDING_CONFLICT -> R.string.upload_error_recording_conflict
+            UploadError.RECORDING_MISSING -> R.string.upload_error_recording_missing
+            UploadError.REJECTED -> R.string.upload_error_rejected
+        },
+    )
 
 @Composable
 private fun SensorLine(

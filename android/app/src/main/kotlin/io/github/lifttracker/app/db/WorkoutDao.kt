@@ -13,6 +13,7 @@ data class WorkoutSummary(
     val id: String,
     val name: String,
     @ColumnInfo(name = "started_at") val startedAt: Long,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "exercise_count") val exerciseCount: Int,
     @ColumnInfo(name = "set_count") val setCount: Int,
     @ColumnInfo(name = "recording_count") val recordingCount: Int,
@@ -37,7 +38,7 @@ interface WorkoutDao {
     fun observeActive(userId: String): Flow<WorkoutEntity?>
 
     @Query(
-        "SELECT w.id AS id, w.name AS name, w.started_at AS started_at, " +
+        "SELECT w.id AS id, w.name AS name, w.started_at AS started_at, w.updated_at AS updated_at, " +
             "(SELECT COUNT(*) FROM workout_exercise e WHERE e.workout_id = w.id AND e.deleted_at IS NULL) " +
             "AS exercise_count, " +
             "(SELECT COUNT(*) FROM workout_set s JOIN workout_exercise e ON s.workout_exercise_id = e.id " +

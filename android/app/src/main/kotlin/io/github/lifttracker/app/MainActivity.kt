@@ -17,6 +17,7 @@ import io.github.lifttracker.app.ui.home.HomeScreen
 import io.github.lifttracker.app.ui.profiles.ProfilesScreen
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.sensors.SensorsScreen
+import io.github.lifttracker.app.ui.settings.ServerSettingsScreen
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 import io.github.lifttracker.app.ui.treadmill.TreadmillProbeScreen
 import io.github.lifttracker.app.ui.workout.WorkoutScreen
@@ -34,6 +35,7 @@ class MainActivity : ComponentActivity() {
                 var showProfiles by rememberSaveable { mutableStateOf(false) }
                 var showTreadmill by rememberSaveable { mutableStateOf(false) }
                 var showSensors by rememberSaveable { mutableStateOf(false) }
+                var showServer by rememberSaveable { mutableStateOf(false) }
                 var showWorkout by rememberSaveable { mutableStateOf(false) }
                 val active = state.active
 
@@ -49,6 +51,8 @@ class MainActivity : ComponentActivity() {
                         onDelete = vm::delete,
                         onDone = if (active != null) ({ showProfiles = false }) else null,
                     )
+                } else if (showServer) {
+                    ServerSettingsScreen(vm = viewModel(), onBack = { showServer = false })
                 } else if (showSensors) {
                     SensorsScreen(vm = viewModel(), onBack = { showSensors = false })
                 } else if (showWorkout) {
@@ -56,6 +60,7 @@ class MainActivity : ComponentActivity() {
                         vm = viewModel(),
                         onBack = { showWorkout = false },
                         onOpenSensors = { showSensors = true },
+                        onOpenServer = { showServer = true },
                     )
                 } else if (showTreadmill) {
                     TreadmillProbeScreen(vm = viewModel(), onBack = { showTreadmill = false })
@@ -66,6 +71,7 @@ class MainActivity : ComponentActivity() {
                         onOpenTreadmill = { showTreadmill = true },
                         onOpenSensors = { showSensors = true },
                         onOpenWorkout = { showWorkout = true },
+                        onOpenServer = { showServer = true },
                     )
                 }
             }

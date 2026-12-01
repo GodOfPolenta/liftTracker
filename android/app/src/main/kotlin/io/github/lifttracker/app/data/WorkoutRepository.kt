@@ -24,6 +24,8 @@ data class WorkoutExport(
     val workoutId: String,
     val json: String,
     val recordingPaths: List<String>,
+    /** The `updated_at` of the document, epoch milliseconds. */
+    val updatedAt: Long,
 )
 
 /** Workout logging on top of the Room DAOs. */
@@ -203,13 +205,21 @@ class WorkoutRepository(
 
     suspend fun deleteSet(setId: String) = workoutDao.softDeleteSet(setId, clock())
 
-    suspend fun export(workoutId: String): WorkoutExport? {
+    suspend fun recordingsOf(workoutId: String): List<RecordingEntity> = recordingDao.forWorkout(workoutId)
+
+    /** The workout document; [sha256Overrides] (recording id to hash) replaces the stored hash of a recording. */
+    suspend fun export(
+        workoutId: String,
+        sha256Overrides: Map<String, String> = emptyMap(),
+    ): WorkoutExport? {
         val workout = workoutDao.get(workoutId) ?: return null
         val exercises = workoutDao.exercises(workoutId)
         val allSets = workoutDao.sets(workoutId)
         val sets = allSets.groupBy { it.workoutExerciseId }
         val catalog = exerciseDao.getMany(exercises.map { it.exerciseId }.distinct()).associateBy { it.id }
         val recordings = recordingDao.forWorkout(workoutId)
+        val updatedAt =
+            (listOf(workout.updatedAt) + exercises.map { it.updatedAt } + allSets.map { it.updatedAt }).max()
         val doc =
             WorkoutDoc(
                 id = workout.id,
@@ -234,11 +244,10 @@ class WorkoutRepository(
                             sets = sets[e.id].orEmpty().map { it.toDoc() },
                         )
                     },
-                recordings = recordings.map { it.toDoc() },
-                updatedAt =
-                    (listOf(workout.updatedAt) + exercises.map { it.updatedAt } + allSets.map { it.updatedAt }).max(),
+                recordings = recordings.map { it.toDoc(sha256Overrides[it.id]) },
+                updatedAt = updatedAt,
             )
-        return WorkoutExport(workoutId, WorkoutDocument.toJson(doc), recordings.map { it.uri })
+        return WorkoutExport(workoutId, WorkoutDocument.toJson(doc), recordings.map { it.uri }, updatedAt)
     }
 }
 
@@ -264,4 +273,5 @@ private fun WorkoutSetEntity.toDoc() =
         sensorConfig = sensorConfig,
     )
 
-private fun RecordingEntity.toDoc() = WorkoutDocRecording(id, sha256, startedAt, endedAt)
+private fun RecordingEntity.toDoc(sha256Override: String?) =
+    WorkoutDocRecording(id, sha256Override ?: sha256, startedAt, endedAt)

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!--
+  Cleartext HTTP is allowed because the backend is self-hosted and usually reached by its address on the local
+  network (for example http://192.168.x.y:8000), where there is no certificate. The server settings screen warns
+  when an http:// address is not a private one; use HTTPS (reverse proxy or tunnel) for anything off the LAN.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

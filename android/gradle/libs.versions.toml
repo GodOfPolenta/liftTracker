@@ -15,6 +15,7 @@ ktlint-gradle = "14.2.0"
 detekt = "1.23.8"
 kable = "0.46.0"
 wear-compose = "1.7.2"
+work = "2.11.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "core-ktx" }
@@ -39,6 +40,7 @@ junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 wear-compose-material3 = { module = "androidx.wear.compose:compose-material3", version.ref = "wear-compose" }
 wear-compose-foundation = { module = "androidx.wear.compose:compose-foundation", version.ref = "wear-compose" }
+androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 kable-core = { module = "com.juul.kable:kable-core", version.ref = "kable" }
 junit4 = { module = "junit:junit", version.ref = "junit4" }
 
