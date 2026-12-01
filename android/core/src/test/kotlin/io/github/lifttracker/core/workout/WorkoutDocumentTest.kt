@@ -98,4 +98,39 @@ class WorkoutDocumentTest {
     fun `file name uses the workout id`() {
         assertEquals("w1.lt-workout.json", WorkoutDocument.fileName("w1"))
     }
+
+    @Test
+    fun `parse reads back what toJson wrote`() {
+        val doc =
+            WorkoutDoc(
+                id = "w1",
+                name = "Push",
+                startedAt = 1_700_000_000_000,
+                endedAt = 1_700_003_600_000,
+                timeZone = "Europe/Rome",
+                notes = null,
+                source = "import",
+                appVersion = "0.0.1",
+                exercises =
+                    listOf(
+                        WorkoutDocExercise(
+                            id = "e1",
+                            position = 1,
+                            exerciseId = "x1",
+                            exerciseName = "Bench press",
+                            exerciseSource = "builtin",
+                            exerciseSourceRef = "Bench_Press",
+                            notes = null,
+                            sets = listOf(set("s1", 8, 60.0), set("s2", null, null)),
+                            exerciseNameIt = "Panca",
+                            supersetGroup = 1,
+                        ),
+                    ),
+                recordings = emptyList(),
+                updatedAt = 1_700_003_601_000,
+            )
+        val parsed = WorkoutDocument.parse(WorkoutDocument.toJson(doc))
+        assertEquals(doc, parsed)
+        assertEquals(listOf("a", "b"), WorkoutDocument.parseListIds("""{"workouts":[{"id":"a"},{"id":"b"}]}"""))
+    }
 }

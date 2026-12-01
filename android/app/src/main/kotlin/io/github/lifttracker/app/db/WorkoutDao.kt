@@ -25,6 +25,10 @@ interface WorkoutDao {
     @Insert
     suspend fun insert(workout: WorkoutEntity)
 
+    /** Rows with this id, deleted or not: the primary key is taken either way. */
+    @Query("SELECT COUNT(*) FROM workout WHERE id = :id")
+    suspend fun countById(id: String): Int
+
     @Update
     suspend fun update(workout: WorkoutEntity)
 
