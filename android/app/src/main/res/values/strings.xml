@@ -128,6 +128,8 @@
     <string name="upload_send_all">Send all pending</string>
     <string name="upload_state_not_configured">Server not configured</string>
     <string name="upload_state_pending">Waiting to be sent</string>
+    <string name="upload_state_not_sent">Not sent to server</string>
+    <string name="upload_send_all_not_sent">Send all not sent</string>
     <string name="upload_state_uploaded">Sent to server</string>
     <string name="upload_state_error">Not sent: %1$s</string>
     <string name="upload_error_unreachable">server unreachable</string>
@@ -135,5 +137,7 @@
     <string name="upload_error_unauthorized">wrong token</string>
     <string name="upload_error_recording_conflict">a different recording with the same id is on the server</string>
     <string name="upload_error_recording_missing">recording file not found</string>
+    <string name="upload_error_recording_invalid">the file is not a valid recording</string>
     <string name="upload_error_rejected">rejected by the server</string>
+    <string name="sensors_recording_size_kb">%1$d kB</string>
 </resources>

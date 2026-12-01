@@ -2,6 +2,7 @@
 package io.github.lifttracker.app.sync
 
 import io.github.lifttracker.app.data.WorkoutRepository
+import io.github.lifttracker.core.recording.RecordingArchive
 import io.github.lifttracker.core.sync.UploadError
 import io.github.lifttracker.core.sync.UploadRules
 import kotlinx.coroutines.Dispatchers
@@ -68,15 +69,51 @@ class WorkoutUploader(
         for (rec in repo.recordingsOf(workoutId)) {
             val file = File(rec.uri)
             if (!file.isFile) return UploadError.RECORDING_MISSING
-            // Recomputed on purpose: the stored hash is not trusted blindly.
-            val sha = withContext(Dispatchers.IO) { ServerApi.sha256(file) }
+            val (sha, error) = sendRecording(config, rec.id, file, workoutId)
             if (sha != rec.sha256) actualSha[rec.id] = sha
-            val code = api.putRecording(config, rec.id, file, sha, workoutId).code
-            val error = if (code == null) UploadError.UNREACHABLE else UploadRules.recordingError(code)
             if (error != null) return error
         }
         return null
     }
+
+    /**
+     * Sends one recording file unless the server already has these exact bytes, and records the result per recording.
+     * Returns the recomputed hash (the stored one is not trusted blindly) and the error, if any.
+     */
+    private suspend fun sendRecording(
+        config: ServerConfig,
+        recordingId: String,
+        file: File,
+        workoutId: String?,
+    ): Pair<String, UploadError?> {
+        val sha = withContext(Dispatchers.IO) { ServerApi.sha256(file) }
+        if (store.snapshot.value.recordingsUploaded[recordingId] == sha) return sha to null
+        val code = api.putRecording(config, recordingId, file, sha, workoutId).code
+        val error = if (code == null) UploadError.UNREACHABLE else UploadRules.recordingError(code)
+        if (error ==
+            null
+        ) {
+            store.markRecordingUploaded(recordingId, sha)
+        } else {
+            store.markRecordingError(recordingId, error)
+        }
+        return sha to error
+    }
+
+    /**
+     * Sends a recording file that may have no workout (made on the Sensors screen, or by an older app version).
+     * The id comes from `meta.json` inside the zip; the workout link, if any, from the recording row.
+     */
+    suspend fun uploadRecording(file: File): UploadResult =
+        lock.withLock {
+            val config = store.config ?: return UploadResult.NotConfigured
+            if (!file.isFile) return UploadResult.Missing
+            val id =
+                withContext(Dispatchers.IO) { RecordingArchive.readRecordingId(file) }
+                    ?: return UploadResult.Failed(UploadError.RECORDING_INVALID)
+            val error = sendRecording(config, id, file, repo.recordingById(id)?.workoutId).second
+            if (error != null) UploadResult.Failed(error) else UploadResult.Done
+        }
 
     private companion object {
         const val HTTP_CONFLICT = 409

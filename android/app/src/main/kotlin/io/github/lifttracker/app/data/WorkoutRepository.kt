@@ -207,6 +207,8 @@ class WorkoutRepository(
 
     suspend fun recordingsOf(workoutId: String): List<RecordingEntity> = recordingDao.forWorkout(workoutId)
 
+    suspend fun recordingById(id: String): RecordingEntity? = recordingDao.byId(id)
+
     /** The workout document; [sha256Overrides] (recording id to hash) replaces the stored hash of a recording. */
     suspend fun export(
         workoutId: String,

@@ -60,4 +60,20 @@ class UploadRulesTest {
         assertFalse(UploadRules.needsUpload(UploadState.Uploaded))
         assertFalse(UploadRules.needsUpload(UploadState.NotConfigured))
     }
+
+    @Test
+    fun `recording state decisions`() {
+        assertEquals(RecordingUploadState.NotConfigured, UploadRules.recordingStateOf(false, false, null))
+        assertEquals(RecordingUploadState.NotSent, UploadRules.recordingStateOf(true, false, null))
+        assertEquals(RecordingUploadState.Sent, UploadRules.recordingStateOf(true, true, null))
+        assertEquals(RecordingUploadState.Sent, UploadRules.recordingStateOf(false, true, UploadError.SERVER))
+        assertEquals(
+            RecordingUploadState.Failed(UploadError.RECORDING_CONFLICT),
+            UploadRules.recordingStateOf(true, false, UploadError.RECORDING_CONFLICT),
+        )
+        assertTrue(UploadRules.needsUpload(RecordingUploadState.NotSent))
+        assertTrue(UploadRules.needsUpload(RecordingUploadState.Failed(UploadError.SERVER)))
+        assertFalse(UploadRules.needsUpload(RecordingUploadState.Sent))
+        assertFalse(UploadRules.needsUpload(RecordingUploadState.NotConfigured))
+    }
 }

@@ -33,6 +33,7 @@ class AppContainer(
             context = appContext,
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
             recordingDao = database.recordingDao(),
+            sync = sync,
         )
     }
 

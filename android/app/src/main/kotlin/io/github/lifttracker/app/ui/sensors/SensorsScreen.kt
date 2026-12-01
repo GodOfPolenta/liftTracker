@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
@@ -57,8 +58,12 @@ import io.github.lifttracker.app.sensor.FoundSensor
 import io.github.lifttracker.app.sensor.SavedRecording
 import io.github.lifttracker.app.sensor.SessionPhase
 import io.github.lifttracker.app.sensor.SessionState
+import io.github.lifttracker.app.sync.SyncSnapshot
+import io.github.lifttracker.app.ui.workout.uploadErrorText
 import io.github.lifttracker.core.sensor.DeviceKind
 import io.github.lifttracker.core.sensor.RoleCode
+import io.github.lifttracker.core.sync.RecordingUploadState
+import io.github.lifttracker.core.sync.UploadRules
 
 private const val CHART_MAX_G = 4f
 private const val CHART_MAX_RAD_S = 10f
@@ -78,6 +83,7 @@ fun SensorsScreen(
     onBack: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val uploads by vm.uploads.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val launcher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
@@ -171,7 +177,7 @@ fun SensorsScreen(
                     Unit
                 }
             }
-            recordingsList(state.recordings, share, vm::deleteRecording)
+            recordingsList(state.recordings, uploads, share, vm::send, vm::sendAllNotSent, vm::deleteRecording)
         }
     }
 }
@@ -324,7 +330,10 @@ private fun LiveChart(
 
 private fun LazyListScope.recordingsList(
     recordings: List<SavedRecording>,
+    uploads: SyncSnapshot,
     onShare: (SavedRecording) -> Unit,
+    onSend: (SavedRecording) -> Unit,
+    onSendAll: () -> Unit,
     onDelete: (SavedRecording) -> Unit,
 ) {
     if (recordings.isEmpty()) return
@@ -335,12 +344,38 @@ private fun LazyListScope.recordingsList(
             modifier = Modifier.padding(horizontal = 16.dp),
         )
     }
+    if (uploads.config != null) {
+        item {
+            val anyToSend =
+                recordings.any {
+                    UploadRules.needsUpload(
+                        recordingUploadState(it, uploads),
+                    ) && it.id != null
+                }
+            OutlinedButton(
+                onClick = onSendAll,
+                enabled = anyToSend,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.upload_send_all_not_sent)) }
+        }
+    }
     items(recordings, key = { it.file.name }) { r ->
+        val upload = recordingUploadState(r, uploads)
         ListItem(
             headlineContent = { Text(r.file.name) },
-            supportingContent = { Text("${r.sizeKb} kB") },
+            supportingContent = {
+                Column {
+                    Text(stringResource(R.string.sensors_recording_size_kb, r.sizeKb))
+                    Text(recordingUploadText(upload))
+                }
+            },
             trailingContent = {
                 Row {
+                    if (r.id != null && UploadRules.needsUpload(upload)) {
+                        IconButton(onClick = { onSend(r) }) {
+                            Icon(Icons.Filled.CloudUpload, contentDescription = stringResource(R.string.upload_send))
+                        }
+                    }
                     IconButton(onClick = { onShare(r) }) {
                         Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.treadmill_share))
                     }
@@ -352,6 +387,15 @@ private fun LazyListScope.recordingsList(
         )
     }
 }
+
+@Composable
+private fun recordingUploadText(state: RecordingUploadState): String =
+    when (state) {
+        RecordingUploadState.NotConfigured -> stringResource(R.string.upload_state_not_configured)
+        RecordingUploadState.NotSent -> stringResource(R.string.upload_state_not_sent)
+        RecordingUploadState.Sent -> stringResource(R.string.upload_state_uploaded)
+        is RecordingUploadState.Failed -> stringResource(R.string.upload_state_error, uploadErrorText(state.error))
+    }
 
 @Composable
 private fun Section(

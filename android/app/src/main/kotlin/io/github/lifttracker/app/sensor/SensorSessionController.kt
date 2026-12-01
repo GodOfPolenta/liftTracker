@@ -8,11 +8,14 @@ import com.juul.kable.Peripheral
 import com.juul.kable.Scanner
 import io.github.lifttracker.app.db.RecordingDao
 import io.github.lifttracker.app.db.RecordingEntity
+import io.github.lifttracker.app.sync.RecordingUploadWorker
+import io.github.lifttracker.app.sync.SyncStore
 import io.github.lifttracker.core.id.UuidV7
 import io.github.lifttracker.core.recording.CreatedBy
 import io.github.lifttracker.core.recording.Mounting
 import io.github.lifttracker.core.recording.PhoneClock
 import io.github.lifttracker.core.recording.RecordedSensor
+import io.github.lifttracker.core.recording.RecordingArchive
 import io.github.lifttracker.core.recording.RecordingMeta
 import io.github.lifttracker.core.recording.RecordingStats
 import io.github.lifttracker.core.recording.RecordingWriter
@@ -58,6 +61,8 @@ data class FoundSensor(
 data class SavedRecording(
     val file: File,
     val sizeKb: Long,
+    /** `recording_id` read from `meta.json` inside the zip; null when the file is not a readable recording. */
+    val id: String? = null,
 )
 
 enum class SessionPhase { IDLE, SCANNING, CONNECTING, CONNECTED, RECORDING, SAVING }
@@ -98,6 +103,7 @@ class SensorSessionController(
     private val context: Context,
     private val scope: CoroutineScope,
     private val recordingDao: RecordingDao,
+    private val sync: SyncStore,
 ) {
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -366,6 +372,8 @@ class SensorSessionController(
                             createdAt = now,
                         ),
                     )
+                    // A recording with a workout goes up with the workout; a standalone one goes up on its own.
+                    if (workoutId == null && sync.config != null) RecordingUploadWorker.enqueue(context, id, file)
                 } catch (e: Exception) {
                     fail(e)
                 }
@@ -520,7 +528,14 @@ class SensorSessionController(
                 .listFiles { f -> f.name.endsWith(".lt-rec.zip") }
                 ?.sortedByDescending { it.name }
                 .orEmpty()
-        _state.update { s -> s.copy(recordings = files.map { SavedRecording(it, (it.length() + KB - 1) / KB) }) }
+        scope.launch {
+            // The id is read from the zip on an IO thread; the file name only holds the end of it.
+            val saved =
+                withContext(Dispatchers.IO) {
+                    files.map { SavedRecording(it, (it.length() + KB - 1) / KB, RecordingArchive.readRecordingId(it)) }
+                }
+            _state.update { s -> s.copy(recordings = saved) }
+        }
     }
 
     private fun fail(e: Exception) {

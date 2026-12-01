@@ -22,6 +22,9 @@ data class SyncSnapshot(
     /** Workout id to the `updated_at` (epoch ms) of the copy the server has. */
     val uploaded: Map<String, Long>,
     val errors: Map<String, UploadError>,
+    /** Recording id to the SHA-256 of the file the server has. */
+    val recordingsUploaded: Map<String, String> = emptyMap(),
+    val recordingErrors: Map<String, UploadError> = emptyMap(),
 )
 
 /**
@@ -78,6 +81,31 @@ class SyncStore(
         flow.update { it.copy(errors = it.errors + (workoutId to error)) }
     }
 
+    fun markRecordingUploaded(
+        recordingId: String,
+        sha256: String,
+    ) {
+        prefs
+            .edit()
+            .putString(REC_UPLOADED + recordingId, sha256)
+            .remove(REC_ERROR + recordingId)
+            .apply()
+        flow.update {
+            it.copy(
+                recordingsUploaded = it.recordingsUploaded + (recordingId to sha256),
+                recordingErrors = it.recordingErrors - recordingId,
+            )
+        }
+    }
+
+    fun markRecordingError(
+        recordingId: String,
+        error: UploadError,
+    ) {
+        prefs.edit().putString(REC_ERROR + recordingId, error.name).apply()
+        flow.update { it.copy(recordingErrors = it.recordingErrors + (recordingId to error)) }
+    }
+
     private fun read(): SyncSnapshot {
         val all = prefs.all
         return SyncSnapshot(
@@ -92,6 +120,18 @@ class SyncStore(
                     .mapNotNull { e ->
                         UploadError.entries.firstOrNull { it.name == e.value }?.let { e.key.removePrefix(ERROR) to it }
                     }.toMap(),
+            recordingsUploaded =
+                all.entries
+                    .filter { it.key.startsWith(REC_UPLOADED) && it.value is String }
+                    .associate { it.key.removePrefix(REC_UPLOADED) to it.value as String },
+            recordingErrors =
+                all.entries
+                    .filter { it.key.startsWith(REC_ERROR) }
+                    .mapNotNull { e ->
+                        UploadError.entries
+                            .firstOrNull { it.name == e.value }
+                            ?.let { e.key.removePrefix(REC_ERROR) to it }
+                    }.toMap(),
         )
     }
 
@@ -105,5 +145,7 @@ class SyncStore(
         const val KEY_TOKEN = "server_token"
         const val UPLOADED = "uploaded."
         const val ERROR = "error."
+        const val REC_UPLOADED = "rec_uploaded."
+        const val REC_ERROR = "rec_error."
     }
 }

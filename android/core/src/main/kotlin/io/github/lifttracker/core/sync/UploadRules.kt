@@ -13,6 +13,7 @@ enum class UploadError(
     UNAUTHORIZED(false),
     RECORDING_CONFLICT(false),
     RECORDING_MISSING(false),
+    RECORDING_INVALID(false),
     REJECTED(false),
 }
 
@@ -30,6 +31,19 @@ sealed interface UploadState {
     data class Failed(
         val error: UploadError,
     ) : UploadState
+}
+
+/** What the saved-recordings list shows for one recording file. */
+sealed interface RecordingUploadState {
+    data object NotConfigured : RecordingUploadState
+
+    data object NotSent : RecordingUploadState
+
+    data object Sent : RecordingUploadState
+
+    data class Failed(
+        val error: UploadError,
+    ) : RecordingUploadState
 }
 
 /** Pure decisions of the uploader: status code mapping and per-workout upload state. */
@@ -94,4 +108,21 @@ object UploadRules {
 
     /** Workouts the "send all" action queues: not uploaded yet, or failed. */
     fun needsUpload(state: UploadState): Boolean = state is UploadState.Pending || state is UploadState.Failed
+
+    /** State of a recording file; [uploaded] is whether the server is known to have it. */
+    fun recordingStateOf(
+        configured: Boolean,
+        uploaded: Boolean,
+        lastError: UploadError?,
+    ): RecordingUploadState =
+        when {
+            uploaded -> RecordingUploadState.Sent
+            !configured -> RecordingUploadState.NotConfigured
+            lastError != null -> RecordingUploadState.Failed(lastError)
+            else -> RecordingUploadState.NotSent
+        }
+
+    /** Recordings the "send all not sent" action queues: not sent yet, or failed. */
+    fun needsUpload(state: RecordingUploadState): Boolean =
+        state is RecordingUploadState.NotSent || state is RecordingUploadState.Failed
 }

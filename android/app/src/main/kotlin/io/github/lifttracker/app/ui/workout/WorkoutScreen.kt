@@ -306,7 +306,7 @@ private fun uploadStateText(state: UploadState): String =
     }
 
 @Composable
-private fun uploadErrorText(error: UploadError): String =
+internal fun uploadErrorText(error: UploadError): String =
     stringResource(
         when (error) {
             UploadError.UNREACHABLE -> R.string.upload_error_unreachable
@@ -314,6 +314,7 @@ private fun uploadErrorText(error: UploadError): String =
             UploadError.UNAUTHORIZED -> R.string.upload_error_unauthorized
             UploadError.RECORDING_CONFLICT -> R.string.upload_error_recording_conflict
             UploadError.RECORDING_MISSING -> R.string.upload_error_recording_missing
+            UploadError.RECORDING_INVALID -> R.string.upload_error_recording_invalid
             UploadError.REJECTED -> R.string.upload_error_rejected
         },
     )
