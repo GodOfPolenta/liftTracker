@@ -56,10 +56,16 @@ signed with the same key. Losing it means every user must uninstall and reinstal
 
 ## Making a release
 
+Either push a tag:
+
 ```powershell
 git tag v0.1.0
 git push origin v0.1.0
 ```
+
+or, without a local clone, start it from the website: **Actions → Release → Run
+workflow**, branch `main`, and type the new tag (e.g. `v0.1.1`). The workflow creates
+the tag on the current `main` together with the release.
 
 Then watch the `Release` workflow under the repository's Actions tab.
 
