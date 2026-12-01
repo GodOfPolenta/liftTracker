@@ -38,6 +38,34 @@ Container Station, Unraid, TrueNAS or a Linux PC).
    On Synology without SSH, open the container → Terminal → Create → `bash`, and run
    the same command without `docker compose exec backend`.
 
+### TrueNAS SCALE 24.10 or later
+
+1. **Datasets → Add Dataset** under your pool, name `lifttracker`, preset *Apps*.
+2. **Apps → Discover Apps → ⋮ (top right) → Install via YAML**, name `lifttracker`,
+   and paste (replace `tank` with your pool name):
+
+   ```yaml
+   services:
+     backend:
+       image: ghcr.io/godofpolenta/lifttracker-backend:latest
+       restart: unless-stopped
+       user: "568:568"
+       ports:
+         - "8000:8000"
+       volumes:
+         - /mnt/tank/lifttracker:/data
+   ```
+
+   User 568 is TrueNAS's `apps` user, which owns datasets created with the *Apps*
+   preset.
+3. Open `http://<NAS address>:8000/healthz` from a device at home: it must answer
+   `{"status":"ok"}`.
+4. **Apps → lifttracker → Workloads → Shell** (the `>_` icon), then run
+   `lifttracker-admin create-user <name>` and keep the printed token.
+5. Updating: **Apps → lifttracker → Update** when offered, or edit the app and save
+   to pull `latest` again. The data stays in the dataset; include it in your snapshot
+   tasks.
+
 **Updating:** `docker compose pull && docker compose up -d` (Container Manager:
 Project → Action → Build / Update image).
 
