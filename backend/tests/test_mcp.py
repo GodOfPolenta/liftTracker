@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+import hashlib
+import io
+import json
+import zipfile
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from test_api import RID, WID, workout
+
+from lifttracker_backend.admin import main as admin_main
+from lifttracker_backend.app import create_app
+from lifttracker_backend.config import Settings
+
+PROTOCOL = {"MCP-Protocol-Version": "2025-06-18", "Accept": "application/json, text/event-stream"}
+
+
+@pytest.fixture
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+    monkeypatch.setenv("LIFTTRACKER_DATA_DIR", str(tmp_path))
+    tokens = {}
+    for name in ("alice", "bob"):
+        assert admin_main(["create-user", name]) == 0
+        tokens[name] = capsys.readouterr().out.strip().splitlines()[-1]
+    headers = {n: {"Authorization": f"Bearer {t}"} for n, t in tokens.items()}
+    with TestClient(create_app(Settings(data_dir=tmp_path, max_recording_bytes=1 << 20))) as client:
+        yield client, headers
+
+
+def call(client: TestClient, headers: dict, tool: str, **arguments) -> dict:
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": arguments}}
+    r = client.post("/mcp", json=body, headers=headers | PROTOCOL)
+    assert r.status_code == 200, r.text
+    return r.json()["result"]
+
+
+def ok(client: TestClient, headers: dict, tool: str, **arguments) -> dict:
+    result = call(client, headers, tool, **arguments)
+    assert result["isError"] is False, result
+    return result["structuredContent"]
+
+
+def recording_zip() -> bytes:
+    meta = {
+        "format_version": 1,
+        "recording_id": RID,
+        "phone_clock": {"monotonic_start_ns": 1_000_000_000, "wall_clock_start": "2026-12-01T18:05:00.000Z"},
+        "sensor_config": "wrist",
+        "sensors": [{"hardware_id": "a1b2c3d4e5f6", "mounting": {"implement": "wrist", "position": "left"}}],
+    }
+    events = [
+        {"t_ns": 3_000_000_000, "type": "set_started", "set": 1},
+        {"t_ns": 4_500_000_000, "type": "rep", "set": 1, "index": 1, "mean_velocity_mps": 0.6},
+        {"t_ns": 30_000_000_000, "type": "set_ended", "set": 1, "reps": 8},
+    ]
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("meta.json", json.dumps(meta))
+        z.writestr("events.jsonl", "\n".join(json.dumps(e) for e in events) + "\n")
+        z.writestr("sensors/a1b2c3d4e5f6.bin", b"\0" * 10)
+    return buf.getvalue()
+
+
+def upload(client: TestClient, headers: dict) -> None:
+    doc = workout()
+    doc["exercises"][0]["sets"][0].update(load_kg=60.0, load_mode="total", set_type="normal")
+    doc["recordings"][0]["started_at"] = "2026-12-01T18:05:00Z"
+    assert client.put(f"/api/v1/workouts/{WID}", json=doc, headers=headers).is_success
+    body = recording_zip()
+    rec_headers = headers | {"X-Sha256": hashlib.sha256(body).hexdigest(), "X-Workout-Id": WID}
+    assert client.put(f"/api/v1/recordings/{RID}", content=body, headers=rec_headers).is_success
+
+
+def test_mcp_needs_a_valid_token(env):
+    client, _ = env
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    assert client.post("/mcp", json=body, headers=PROTOCOL).status_code == 401
+    wrong = PROTOCOL | {"Authorization": "Bearer lt_wrong"}
+    r = client.post("/mcp", json=body, headers=wrong)
+    assert r.status_code == 401
+    assert r.headers["www-authenticate"] == "Bearer"
+
+
+def test_tools_are_listed_and_read_only(env):
+    client, h = env
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    tools = client.post("/mcp", json=body, headers=h["alice"] | PROTOCOL).json()["result"]["tools"]
+    assert {t["name"] for t in tools} == {
+        "list_workouts",
+        "get_workout",
+        "get_exercise_history",
+        "list_recordings",
+        "get_recording",
+    }
+    assert all(t["annotations"]["readOnlyHint"] for t in tools)
+
+
+def test_workouts_and_privacy(env):
+    client, h = env
+    upload(client, h["alice"])
+    listed = ok(client, h["alice"], "list_workouts")
+    assert [w["id"] for w in listed["workouts"]] == [WID]
+    assert listed["workouts"][0]["exercises"] == [{"name": "Bench press", "completed_sets": 2}]
+    assert listed["next_cursor"] is None
+    assert ok(client, h["alice"], "list_workouts", from_date="2026-12-02")["workouts"] == []
+    assert len(ok(client, h["alice"], "list_workouts", from_date="2026-12-01", to_date="2026-12-02")["workouts"]) == 1
+    full = ok(client, h["alice"], "get_workout", workout_id=WID)
+    assert full["workout"]["id"] == WID
+    assert [r["id"] for r in full["recordings_stored"]] == [RID]
+
+    assert ok(client, h["bob"], "list_workouts")["workouts"] == []
+    denied = call(client, h["bob"], "get_workout", workout_id=WID)
+    assert denied["isError"] is True
+    assert "not_found: " in denied["content"][0]["text"]
+    assert ok(client, h["bob"], "list_recordings")["recordings"] == []
+    assert call(client, h["bob"], "get_recording", recording_id=RID)["isError"] is True
+
+
+def test_pagination(env):
+    client, h = env
+    ids = [f"0192f3a4-0000-7000-8000-0000000001{i:02d}" for i in range(3)]
+    for wid in ids:
+        doc = workout(wid=wid) | {"recordings": []}
+        assert client.put(f"/api/v1/workouts/{wid}", json=doc, headers=h["alice"]).is_success
+    first = ok(client, h["alice"], "list_workouts", limit=2)
+    assert len(first["workouts"]) == 2
+    second = ok(client, h["alice"], "list_workouts", limit=2, cursor=first["next_cursor"])
+    assert len(second["workouts"]) == 1
+    assert second["next_cursor"] is None
+    assert call(client, h["alice"], "list_workouts", from_date="yesterday")["isError"] is True
+
+
+def test_exercise_history_with_e1rm(env):
+    client, h = env
+    upload(client, h["alice"])
+    history = ok(client, h["alice"], "get_exercise_history", exercise="bench")["sessions"]
+    assert len(history) == 1
+    assert history[0]["e1rm_kg"] == 76.0  # 60 kg x 8 reps, Epley
+    assert [s.get("reps") for s in history[0]["sets"]] == [8, None]
+    assert ok(client, h["alice"], "get_exercise_history", exercise="squat")["sessions"] == []
+
+
+def test_recording_summary(env):
+    client, h = env
+    upload(client, h["alice"])
+    recordings = ok(client, h["alice"], "list_recordings", workout_id=WID)["recordings"]
+    assert [(r["id"], r["started_at"]) for r in recordings] == [(RID, "2026-12-01T18:05:00Z")]
+    summary = ok(client, h["alice"], "get_recording", recording_id=RID)
+    assert summary["meta"]["sensor_config"] == "wrist"
+    assert [e["at"] for e in summary["events"]] == [
+        "2026-12-01T18:05:02Z",
+        "2026-12-01T18:05:03.500000Z",
+        "2026-12-01T18:05:29Z",
+    ]
+    assert summary["events_truncated"] is False
+    assert {"name": "sensors/a1b2c3d4e5f6.bin", "size_bytes": 10} in summary["entries"]
+    short = ok(client, h["alice"], "get_recording", recording_id=RID, max_events=1)
+    assert len(short["events"]) == 1
+    assert short["events_truncated"] is True

@@ -35,7 +35,7 @@ criteria met.
 | 1 | Complete the logger: folders, multi-user profiles on one tablet, polish |
 | 2 | VBT in the logger: sets recorded automatically from sensors (always editable), per-rep and per-side metrics, load-velocity profile, e1RM, velocity-loss stop rule |
 | 3 | Optional real-time cue / game (tempo and velocity target band), latency < 100 ms |
-| 4 | Backend, offline-first sync, web dashboard, MCP server, auth |
+| 4 | Backend, offline-first sync, web dashboard, full MCP server (read-only subset done in backend 0.2), auth |
 | 5 | Treadmill sessions (FTMS), heart rate |
 | 6 | Sensor v2 (ESP32-C3/S3, better IMU, battery, OTA), ToF sensor for cable stacks, exercise recognition |
 

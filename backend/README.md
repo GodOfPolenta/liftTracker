@@ -2,7 +2,8 @@
 
 Self-hosted liftTracker backend. Version 0.1 stores your **workouts and sensor
 recordings** sent by the app, so you have a copy on your own server for analysis. API:
-[`docs/api.md`](../docs/api.md). Sync, web dashboard and MCP server come later.
+[`docs/api.md`](../docs/api.md). Version 0.2 adds a read-only MCP server (below). Sync and web
+dashboard come later.
 
 Italian: [README.it.md](README.it.md).
 
@@ -72,6 +73,42 @@ Project → Action → Build / Update image).
 **Backup:** the data lives in the Docker volume `lifttracker_lifttracker-data`. Back
 up the NAS's Docker volumes folder, or copy it out with
 `docker compose cp backend:/data ./backup`.
+
+## MCP server (for Claude Code on your PC)
+
+The backend also serves a read-only [MCP](https://modelcontextprotocol.io) server at
+`/mcp` (contract: [`docs/mcp.md`](../docs/mcp.md)). An AI assistant can then list your
+workouts, read sets and exercise history, and decode your sensor recordings, for
+example to compare them with another workout tracker. It uses the same tokens as the
+app and sees only that token's user.
+
+It is meant to stay on the home network: connect to it from Claude Code on a PC at
+home. claude.ai and its apps cannot reach a LAN address (their requests come from the
+internet), so they are not covered yet.
+
+1. Update the backend to version 0.2 or later (TrueNAS: **Apps → lifttracker →
+   Update**, or `docker compose pull && docker compose up -d`).
+2. Create a token just for Claude, so you can revoke it on its own (in the app's
+   shell, as in the install steps):
+
+   ```sh
+   lifttracker-admin create-token <name> --label claude-pc
+   ```
+
+3. On the PC, in PowerShell, register the server for your Windows user (replace the
+   address and the token):
+
+   ```powershell
+   claude mcp add --transport http --scope user lifttracker http://<NAS address>:8000/mcp --header "Authorization: Bearer lt_..."
+   ```
+
+   `--scope user` keeps the token in your user profile (`%USERPROFILE%\.claude.json`),
+   outside any repository. Never put it in a `.mcp.json` file inside the liftTracker
+   folder: the repository is public.
+4. Start `claude` and type `/mcp`: `lifttracker` must show as connected. Then ask, for
+   example, "list my liftTracker workouts of this week".
+
+To stop access: `lifttracker-admin revoke <name> --label claude-pc`.
 
 ## Security
 

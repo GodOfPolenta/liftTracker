@@ -7,17 +7,22 @@ import json
 import os
 import re
 import tempfile
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse
+from mcp.server.transport_security import TransportSecuritySettings
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationError
+from starlette.routing import Route
 
 from . import __version__
 from .config import Settings, load_settings
 from .db import Database, now_iso
+from .mcp_server import AuthMiddleware, create_mcp
 
 WORKOUT_SCHEMA = "lifttracker.workout/1"
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -82,8 +87,31 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     db = Database(settings.db_path)
     settings.recordings_dir.mkdir(parents=True, exist_ok=True)
 
-    app = FastAPI(title="liftTracker backend", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
+    mcp = create_mcp(db, settings)
+    # Stateless JSON responses: no session state to keep; Host checks are off because the
+    # bearer token (checked by AuthMiddleware) is what protects the endpoint.
+    mcp_app = mcp.streamable_http_app(
+        streamable_http_path="/mcp",
+        stateless_http=True,
+        json_response=True,
+        transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+    )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        async with mcp.session_manager.run():
+            yield
+
+    app = FastAPI(
+        title="liftTracker backend",
+        version=__version__,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url=None,
+        lifespan=lifespan,
+    )
     app.state.db = db
+    app.router.routes.append(Route("/mcp", AuthMiddleware(mcp_app, db)))
 
     @app.exception_handler(ApiError)
     async def api_error(_: Request, e: ApiError) -> JSONResponse:
