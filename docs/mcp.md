@@ -53,8 +53,8 @@ their resources and tools are not offered.
 | `get_recording` | `recording_id`, `max_events` (default 500, max 5000) | Summary of a `.lt-rec.zip` (`recording-format.md`): `meta.json`, entries with sizes, `events.jsonl` with each event's wall-clock time `at`, `labels.json` if present, `events_truncated` |
 
 - `from_date` and `to_date` filter on `started_at` (inclusive and exclusive; a date or
-  an ISO 8601 instant; a date without time zone is UTC). They replace `from` and `to`,
-  which are reserved words in common client languages.
+  an ISO 8601 instant; a date without time zone is UTC). Earlier drafts called them
+  `from` and `to`, which are reserved words in common client languages.
 - `cursor` is opaque; `limit` defaults to 50 (max 500).
 - `e1rm_kg` is the best Epley estimate, `load_kg × (1 + reps / 30)`, over the
   completed non-warm-up sets with a load and 1–12 reps; `null` when there is none.
@@ -68,7 +68,7 @@ their resources and tools are not offered.
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
 - Lists are paginated with `cursor` and `limit` (default 50, max 500) and return
   `next_cursor`.
-- Dates are ISO 8601; date ranges are `from` (inclusive) and `to` (exclusive).
+- Dates are ISO 8601; date ranges are `from_date` (inclusive) and `to_date` (exclusive).
 - Every tool that creates something takes an optional `idempotency_key`; repeating a
   call with the same key returns the original result instead of creating a duplicate.
 - Errors use MCP tool errors with a stable `code` (`not_found`, `forbidden`,
