@@ -18,3 +18,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0011](0011-manual-dependency-injection.md) | Manual dependency injection instead of Hilt | Accepted |
 | [0012](0012-sensor-board-xiao-esp32c3.md) | Sensor board: XIAO ESP32-C3 with a 1S LiPo | Accepted |
 | [0013](0013-watch-as-ble-sensor.md) | A Wear OS watch as a BLE sensor | Accepted |
+| [0014](0014-watch-as-heart-rate-monitor.md) | The watch as a standard heart rate monitor | Accepted |

@@ -17,4 +17,17 @@
     <string name="error_bluetooth">Bluetooth is not available. Turn it on and try again.</string>
     <string name="error_advertise">The watch could not start advertising (error %1$d).</string>
     <string name="error_advertise_unsupported">This watch does not support Bluetooth LE advertising.</string>
+    <string name="hr_app_name">HR strap</string>
+    <string name="hr_action_start">Start broadcasting</string>
+    <string name="hr_action_stop">Stop broadcasting</string>
+    <string name="hr_status_off">Turns this watch into a Bluetooth heart rate strap.</string>
+    <string name="hr_status_starting">Starting…</string>
+    <string name="hr_status_waiting">Waiting for a device</string>
+    <string name="hr_status_connected">Connected to %1$d devices</string>
+    <string name="hr_bpm_unit">bpm</string>
+    <string name="hr_no_value">--</string>
+    <string name="hr_channel_name">Heart rate</string>
+    <string name="hr_notification_text">The watch is sharing your heart rate</string>
+    <string name="hr_error_sensor">This watch has no heart rate sensor.</string>
+    <string name="hr_error_permission">Allow Bluetooth and heart rate access to start.</string>
 </resources>
