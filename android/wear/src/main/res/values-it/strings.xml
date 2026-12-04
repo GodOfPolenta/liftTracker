@@ -16,4 +16,17 @@
     <string name="error_bluetooth">Bluetooth non disponibile. Attivalo e riprova.</string>
     <string name="error_advertise">L\'orologio non riesce a farsi trovare (errore %1$d).</string>
     <string name="error_advertise_unsupported">Questo orologio non supporta la pubblicità Bluetooth LE.</string>
+    <string name="hr_app_name">Fascia cardio</string>
+    <string name="hr_action_start">Avvia trasmissione</string>
+    <string name="hr_action_stop">Ferma trasmissione</string>
+    <string name="hr_status_off">Trasforma l\'orologio in una fascia cardio Bluetooth.</string>
+    <string name="hr_status_starting">Avvio…</string>
+    <string name="hr_status_waiting">In attesa di un dispositivo</string>
+    <string name="hr_status_connected">Collegato a %1$d dispositivi</string>
+    <string name="hr_bpm_unit">bpm</string>
+    <string name="hr_no_value">--</string>
+    <string name="hr_channel_name">Frequenza cardiaca</string>
+    <string name="hr_notification_text">L\'orologio condivide la frequenza cardiaca</string>
+    <string name="hr_error_sensor">Questo orologio non ha un sensore di frequenza cardiaca.</string>
+    <string name="hr_error_permission">Consenti Bluetooth e frequenza cardiaca per avviare.</string>
 </resources>
