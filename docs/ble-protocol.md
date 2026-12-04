@@ -214,6 +214,27 @@ the normal Bluetooth permission. Differences:
 The watch sample rate is nominal: real intervals vary by a few milliseconds, which is why
 the algorithm always uses the measured `dt`.
 
+## Watch as a heart rate monitor
+
+The Wear OS app has a second, independent mode that turns the watch into a standard
+Bluetooth heart rate monitor, so gym equipment (for example a treadmill console with a
+heart-rate-controlled program) and other apps can pair it like a chest strap. It uses the
+Bluetooth SIG profile, not the liftTracker sensor service, and runs from its own launcher
+entry and foreground service. The sensor mode above is unchanged.
+
+| Item | Behaviour |
+| --- | --- |
+| Source | `Sensor.TYPE_HEART_RATE` from the Android `SensorManager` (no Google Play services). Readings `<= 0` or with accuracy `SENSOR_STATUS_NO_CONTACT` are ignored |
+| Services | Heart Rate `0x180D`, Battery `0x180F`, Device Information `0x180A` |
+| Heart Rate Measurement `0x2A37` | Notify. 2 bytes: flags, then heart rate as `u8` bpm. Flags `0x06` (sensor contact supported and detected) while a reading is fresh, `0x04` (supported, not detected) with heart rate `0` when no valid reading arrived in the last 10 s. No energy expended, no RR intervals |
+| Notification rate | Once per second to every subscribed central, repeating the latest value, like a chest strap |
+| Body Sensor Location `0x2A38` | Read, `0x02` (wrist) |
+| Battery Level `0x2A19` | Read and notify, percent `0..100`, notified when it changes |
+| Manufacturer Name `0x2A29`, Model Number `0x2A24` | Read, `liftTracker` and `Wear OS HR` |
+| Security | No pairing or bonding required; every attribute is readable without encryption |
+| Advertising | Connectable, `0x180D` in the advertisement, the watch's Bluetooth name in the scan response (dropped if it does not fit). Advertising continues while fewer than 2 centrals are connected |
+| Connections | Up to 2 at a time (for example the treadmill console and the phone) |
+
 ## Time synchronisation
 
 Each sensor has its own clock. The app maps every sensor's `t_us` to its own monotonic
@@ -253,3 +274,4 @@ the firmware. New opcodes and new trailing `status` fields are backwards compati
 | 0.1 | First draft |
 | 0.2 | Several phones: up to 2 connections, per-connection streaming; LED optional |
 | 0.3 | Watch as a sensor; wrist roles; `device_kind` in `status` |
+| 0.4 | Watch as a standard heart rate monitor (separate mode, SIG Heart Rate profile) |
