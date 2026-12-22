@@ -1,7 +1,7 @@
 # MCP server
 
-Contract version: **0.2** (draft) · Status: under review · Implementation: read-only
-subset in backend 0.2 (see "Implemented in backend 0.2"), the rest in phase 4
+Contract version: **0.3** (draft) · Status: under review · Implementation: the subset
+in "Implemented in backend 0.2" and "Implemented in backend 0.3"; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
 so an AI assistant can act as a personal trainer: read the athlete's full context and
@@ -62,6 +62,36 @@ their resources and tools are not offered.
 - An event's `at` is `phone_clock.wall_clock_start + (t_ns - phone_clock.monotonic_start_ns)`.
 - Errors are tool errors (`isError`) whose text contains the stable code and a colon,
   e.g. `not_found: workout not found` or `validation_failed: …`.
+
+## Implemented in backend 0.3
+
+Routines can now be written by the assistant, against the catalog and the gym the
+backend stores (`api.md` 0.3). Tokens have a `scope` and an `actor`; the writing tools
+need a `read_write` token and answer `forbidden` otherwise. What an `ai` token writes
+is authored `ai`.
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
+| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory |
+| `list_routines` | | `id`, `name`, `folder`, `revision`, `updated_at`, exercise names |
+| `get_routine` | `routine_id`, `revision` (default: current) | Name, content, revision number, author and comment |
+| `validate_routine` | `content`, `gym_id` | The `validation` object below, nothing saved |
+| `propose_routine` | `name`, `content`, `routine_id` (omit for a new routine), `rationale`, `gym_id`, `idempotency_key` | The proposal with its `validation` and `status`. With errors nothing is saved. When the user's `ai_can_apply` is on the change is applied at once (`status` = `approved`, with the new `revision`) |
+| `list_proposals` | `status` | Proposals with their status |
+| `withdraw_proposal` | `proposal_id` | The proposal, now `superseded` |
+
+`validation` is `{"ok": <bool>, "errors": [...], "warnings": [...]}`, each entry
+`{"code", "exercise_key", "set_index", "message", "suggested_load_kg"}`. Checks in 0.3:
+unknown exercise (error), `load_mode` missing where `load_kg` is set (error), load not
+achievable with the gym's barbell and plates or dumbbells (error, with the nearest
+achievable loads), exercise needs equipment the gym does not have (warning), duplicate
+`key` (error). Loads on machines and cables are checked only against `increment_kg`
+when the gym gives one.
+
+Full replacement only: `propose_routine` always carries the whole content.
+`propose_routine_patch`, programs, progression rules, coach memory and comments stay
+for later versions.
 
 ## Conventions
 
@@ -163,3 +193,4 @@ in the app and on the watch and applied only if the user confirms.
 | --- | --- |
 | 0.1 | First draft |
 | 0.2 | Read-only subset implemented in backend 0.2: endpoint, auth, five tools, `from_date`/`to_date` |
+| 0.3 | Routine tools implemented in backend 0.3: search, equipment, read, validate, propose, withdraw; token scope and actor |

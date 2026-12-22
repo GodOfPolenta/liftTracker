@@ -1,9 +1,9 @@
 # Data model
 
-Contract version: **0.4** (draft) · Status: under review
+Contract version: **0.5** (draft) · Status: under review
 
-This document defines the entities shared by the Android app (Room database), the
-backend (phase 4) and the MCP server. It is the contract that every component's
+This document defines the entities shared by the web app, the Android app (Room
+database), the backend and the MCP server. It is the contract that every component's
 schema implements. Change it before changing any schema, and bump the version.
 
 ## Principles
@@ -29,7 +29,7 @@ schema implements. Change it before changing any schema, and bump the version.
 
 ```text
 user ─┬─ body_measurement
-      ├─ station ── equipment
+      ├─ gym (own or shared) ── station ── equipment
       ├─ exercise (custom)          exercise (built-in, user_id = null)
       ├─ folder ── routine ── routine_revision ── (snapshot JSON)
       │                   └── routine_proposal
@@ -72,6 +72,8 @@ device, recording (sensor dumps), ai_change_log, api_token
 | `weekly_availability` | json? | e.g. `[{"weekday": 1, "max_duration_s": 4500}]` |
 | `external_activities` | text? | e.g. team sports and their days |
 | `preferences` | json? | `{"liked_exercise_ids": [], "disliked_exercise_ids": [], "max_session_s": 4500}` |
+| `default_gym_id` | uuid? | See "Equipment" |
+| `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
 
 ### `body_measurement`
 
@@ -83,12 +85,24 @@ device, recording (sensor dumps), ai_change_log, api_token
 | `value` | real | SI: kg, ratio 0–1, m |
 | `note` | text? | |
 
-## Equipment (per user)
+## Equipment (per gym)
 
-Each user has their own equipment inventory, so the AI coach knows exactly what that
-person can use. Two people who share a home gym each keep their own inventory; the app
-offers "copy from another profile". (Locations shared by several users may be added
-later with a nullable `location_id`.)
+Equipment belongs to a **gym**, so the AI coach knows exactly what can be used and
+people who train in the same place keep one inventory instead of two copies.
+
+### `gym`
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `owner_user_id` | uuid | User who created it |
+| `name` | text | e.g. "Home" |
+| `shared` | bool | When true, every user of the installation can read and edit it |
+| `notes` | text? | |
+
+A user's `default_gym_id` (on `user`) names the gym used for validation and plate
+maths when a routine or workout does not say otherwise. Stations and equipment carry
+`gym_id` instead of `user_id`.
 
 ### `station`
 
@@ -97,7 +111,7 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `id`, `user_id` | uuid | |
+| `id`, `gym_id` | uuid | |
 | `name` | text | e.g. "Rack", "Lat machine" |
 | `notes` | text? | Constraints, e.g. "no drops: upstairs room" |
 
@@ -105,7 +119,7 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `id`, `user_id` | uuid | |
+| `id`, `gym_id` | uuid | |
 | `kind` | enum | see table below |
 | `name` | text | |
 | `quantity` | int | Number of identical items (default 1) |
@@ -153,7 +167,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain) and have
 | `default_load_mode` | enum | |
 | `vbt_capable` | bool | Sensor metrics make sense for this exercise |
 | `instructions_en`, `instructions_it` | text? | |
-| `media_ref` | text? | Key into locally installed media; never a bundled third-party file |
+| `media_ref` | text? | Key into the media installed on the instance (`api.md`, "Exercise media"); never a bundled third-party file. The source of the media is replaceable without touching exercises |
 | `archived` | bool | Hidden from pickers, kept for history |
 
 ## Routines and programs
@@ -384,11 +398,22 @@ conventions. Editable by the user in the app and by the AI.
 `id`, `user_id`, `target_type` (`workout`, `workout_set`, `routine`), `target_id`,
 `body`, `author`, `created_at`. Shown in the app next to the target.
 
-## Backend-only tables (phase 4)
+## Sync
+
+Every user-owned object the web app edits offline (workout, routine, folder, custom
+exercise, gym, body measurement, user profile) is exchanged as one JSON document with
+its own `id` and `updated_at`. The newest `updated_at` wins for the whole document;
+a delete is a document with `deleted_at` set. The backend numbers every accepted
+change with an increasing `seq`, which clients use as a cursor (`api.md`, "Sync").
+Two devices editing the same routine or the same workout at the same time is rare for
+one person; when it happens the older edit is lost and the routine's revisions keep
+both versions.
+
+## Backend-only tables
 
 | Table | Purpose |
 | --- | --- |
-| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scopes` (`read`, `write`), `hash`, `last_used_at`, `revoked_at` |
+| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
 | `ai_change_log` | Every write made through MCP: `token_id`, `tool`, `arguments`, `result`, `idempotency_key`, `created_at` |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
@@ -417,3 +442,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.2 | `routine_proposal.user_id` added (a proposal for a new routine has no routine to take the owner from) |
 | 0.3 | `wrist` sensor configuration and `left_wrist` / `right_wrist` roles (watch as a sensor) |
 | 0.4 | Built-in exercise id namespace fixed; one-off import rules generalised (manual mapping, loads as logged, deterministic ids); workout `source` for imports is now the brand-neutral `import` |
+| 0.5 | Equipment belongs to a gym that can be shared by the users of an installation; `default_gym_id` and `ai_can_apply` on the user; token `scope` and `actor`; document sync with a server `seq` |

@@ -1,9 +1,9 @@
 # backend
 
-Self-hosted liftTracker backend. Version 0.1 stores your **workouts and sensor
-recordings** sent by the app, so you have a copy on your own server for analysis. API:
-[`docs/api.md`](../docs/api.md). Version 0.2 adds a read-only MCP server (below). Sync and web
-dashboard come later.
+Self-hosted liftTracker backend: the hub for your **workouts, routines, gym
+equipment and sensor recordings** (ADR 0015). API: [`docs/api.md`](../docs/api.md).
+It also serves an MCP server (below), so an AI assistant can read your training and
+write routines. The web app is served by the same container in a later version.
 
 Italian: [README.it.md](README.it.md).
 
@@ -76,24 +76,29 @@ up the NAS's Docker volumes folder, or copy it out with
 
 ## MCP server (for Claude Code on your PC)
 
-The backend also serves a read-only [MCP](https://modelcontextprotocol.io) server at
+The backend also serves an [MCP](https://modelcontextprotocol.io) server at
 `/mcp` (contract: [`docs/mcp.md`](../docs/mcp.md)). An AI assistant can then list your
-workouts, read sets and exercise history, and decode your sensor recordings, for
-example to compare them with another workout tracker. It uses the same tokens as the
-app and sees only that token's user.
+workouts, read sets and exercise history, decode your sensor recordings and, from
+version 0.3, search the exercise catalog, read your gym's equipment and write
+routines. A routine written by the assistant waits for your approval unless you turn
+on direct changes in your profile. It uses the same kind of tokens as the app and sees
+only that token's user.
 
 It is meant to stay on the home network: connect to it from Claude Code on a PC at
 home. claude.ai and its apps cannot reach a LAN address (their requests come from the
 internet), so they are not covered yet.
 
-1. Update the backend to version 0.2 or later (TrueNAS: **Apps → lifttracker →
+1. Update the backend to version 0.3 or later (TrueNAS: **Apps → lifttracker →
    Update**, or `docker compose pull && docker compose up -d`).
 2. Create a token just for Claude, so you can revoke it on its own (in the app's
    shell, as in the install steps):
 
    ```sh
-   lifttracker-admin create-token <name> --label claude-pc
+   lifttracker-admin create-token <name> --label claude-pc --ai
    ```
+
+   `--ai` marks what the token writes as written by an assistant. Add `--read-only`
+   for a token that can look but not change anything.
 
 3. On the PC, in PowerShell, register the server for your Windows user (replace the
    address and the token):

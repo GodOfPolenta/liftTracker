@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Read-only MCP server (docs/mcp.md, "Implemented in backend 0.2")."""
+"""MCP server (docs/mcp.md, "Implemented in backend 0.2" and "0.3")."""
 
 import json
 import zipfile
@@ -12,21 +12,27 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import __version__
+from . import __version__, loads
 from .config import Settings
-from .db import Database
+from .db import Database, Principal
+from .store import Store, StoreError
 
 USER_KEY = "lifttracker_user_id"
+PRINCIPAL_KEY = "lifttracker_principal"
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 MAX_EVENTS = 5000
 
 INSTRUCTIONS = """\
-liftTracker: the user's own workout logger with wrist/bar sensors. Read-only access to the
-workouts the phone app uploaded and to their raw sensor recordings (.lt-rec.zip).
+liftTracker: the user's own training hub. You can read the workouts and raw sensor recordings
+(.lt-rec.zip), the exercise catalog, the gym's equipment and the routines, and you can write routines.
 Units are SI (load_kg, seconds); times are ISO 8601 UTC unless a field says otherwise.
-To match these workouts with another tracker (for example one logged in another app), compare start
-times and exercise names: exercise names are free text and may differ between apps.
 Sets carry started_at/ended_at when known; recording events carry a wall-clock 'at'.
+Writing a routine: call get_equipment first, pick exercises with search_exercises (use their ids), then
+propose_routine with the whole content. Every load needs load_mode: total (bar plus plates), per_hand
+(each dumbbell) or per_side (plates on each side of a plate-loaded machine, machine excluded). Only loads
+the gym can make are accepted; the error lists the nearest ones. A proposal waits for the user's approval in
+the app unless they allowed direct changes.
 """
 
 DateArg = Annotated[
@@ -46,8 +52,8 @@ class AuthMiddleware:
         if scope["type"] == "http":
             headers = dict(scope["headers"])
             scheme, _, token = headers.get(b"authorization", b"").decode("latin-1").partition(" ")
-            user_id = self.db.user_for_token(token.strip()) if scheme.lower() == "bearer" and token else None
-            if user_id is None:
+            principal = self.db.principal_for_token(token.strip()) if scheme.lower() == "bearer" and token else None
+            if principal is None:
                 body = json.dumps({"error": "unauthorized", "message": "a valid bearer token is required"}).encode()
                 await send(
                     {
@@ -58,7 +64,9 @@ class AuthMiddleware:
                 )
                 await send({"type": "http.response.body", "body": body})
                 return
-            scope.setdefault("state", {})[USER_KEY] = user_id
+            state = scope.setdefault("state", {})
+            state[USER_KEY] = principal.user_id
+            state[PRINCIPAL_KEY] = principal
         await self.app(scope, receive, send)
 
 
@@ -292,5 +300,143 @@ def create_mcp(db: Database, settings: Settings) -> MCPServer:
         info = dict(row)
         path = settings.data_dir / info.pop("path")
         return info | recording_summary(path, max_events)
+
+    # Routines, catalog and equipment (0.3).
+
+    store = Store(db)
+
+    def principal_of(ctx: Context) -> Principal:
+        request = ctx.request_context.request
+        principal = getattr(request, "state", None) and getattr(request.state, PRINCIPAL_KEY, None)
+        if principal is None:
+            raise ToolError("forbidden: no authenticated user")
+        return principal
+
+    def guarded(action: Any) -> Any:
+        try:
+            return action()
+        except StoreError as e:
+            raise ToolError(f"{e.code}: {e.message}") from e
+
+    def exercise_names(user_id: str, content: Any) -> list[str]:
+        exercises = store.exercises(user_id)
+        items = content.get("exercises", []) if isinstance(content, dict) else []
+        return [
+            (exercises.get(str(i.get("exercise_id", "")).lower()) or {}).get("name_en") or "?"
+            for i in items
+            if isinstance(i, dict)
+        ]
+
+    @mcp.tool(annotations=READ_ONLY)
+    def search_exercises(
+        ctx: Context,
+        query: Annotated[str | None, Field(description="part of the English or Italian name")] = None,
+        muscle: Annotated[str | None, Field(description="primary or secondary muscle, e.g. chest, lats")] = None,
+        equipment_kind: Annotated[str | None, Field(description="e.g. barbell, cable_stack, machine")] = None,
+        only_available: Annotated[bool, Field(description="only exercises the gym's equipment allows")] = True,
+        limit: Annotated[int, Field(ge=1, le=200)] = 30,
+    ) -> dict[str, Any]:
+        """Search the exercise catalog (built-in plus the user's custom exercises)."""
+        user_id = user_of(ctx)
+        gym = guarded(lambda: store.gym(user_id))
+        gym_kinds = {e.get("kind") for e in gym.get("equipment", [])} if gym else None
+        words = (query or "").lower().split()
+        found = []
+        for e in store.exercises(user_id).values():
+            names = f"{e.get('name_en') or ''} {e.get('name_it') or ''}".lower()
+            kinds = e.get("equipment_kinds") or []
+            muscles = [*(e.get("primary_muscles") or []), *(e.get("secondary_muscles") or [])]
+            if e.get("archived") or e.get("deleted_at") or not all(w in names for w in words):
+                continue
+            if muscle and muscle.lower() not in muscles:
+                continue
+            if equipment_kind and equipment_kind not in kinds:
+                continue
+            if only_available and gym_kinds is not None and kinds and not set(kinds) & gym_kinds:
+                continue
+            keys = ("id", "name_en", "name_it", "equipment_kinds", "primary_muscles", "tracking_type")
+            found.append({k: e.get(k) for k in (*keys, "default_load_mode", "source")})
+        found.sort(key=lambda e: (len(e["name_en"] or ""), e["name_en"] or ""))
+        return {"exercises": found[:limit], "total": len(found), "filtered_by_gym": bool(only_available and gym)}
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_equipment(ctx: Context, gym_id: str | None = None) -> dict[str, Any]:
+        """The gym's stations and equipment, plus the barbell totals and dumbbell loads it can make."""
+        gym = guarded(lambda: store.gym(user_of(ctx), gym_id))
+        if gym is None:
+            raise ToolError("not_found: no gym is set up yet (or several exist: pass gym_id)")
+        achievable = {
+            "barbell_totals_kg": loads.barbell_totals(gym),
+            "dumbbell_per_hand_kg": loads.dumbbell_loads(gym),
+            "plates_per_side_kg": loads.plate_side_loads(gym),
+        }
+        return {"gym": gym, "achievable": achievable}
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_routines(ctx: Context) -> dict[str, Any]:
+        """The user's routines with their current revision and exercise names."""
+        user_id = user_of(ctx)
+        folders = {f["id"]: f.get("name") for f in store.all("folder", user_id)}
+        items = [
+            {
+                "id": r["id"],
+                "name": r.get("name"),
+                "folder": folders.get(r.get("folder_id")),
+                "revision": r.get("revision"),
+                "updated_at": r.get("updated_at"),
+                "exercises": exercise_names(user_id, r.get("content")),
+            }
+            for r in store.all("routine", user_id)
+        ]
+        return {"routines": sorted(items, key=lambda r: (r["folder"] or "", r["name"] or ""))}
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_routine(ctx: Context, routine_id: str, revision: int | None = None) -> dict[str, Any]:
+        """A routine's content (current revision, or a given one) with exercise names."""
+        user_id = user_of(ctx)
+        routine = store.get("routine", routine_id.lower(), user_id)
+        if routine is None or routine.get("deleted_at"):
+            raise ToolError("not_found: routine not found")
+        number = revision or routine.get("revision") or 1
+        rev = guarded(lambda: store.revision(routine_id.lower(), number, user_id))
+        return {
+            "id": routine["id"],
+            "name": routine.get("name"),
+            "revision": rev["number"],
+            "author": rev["author"],
+            "comment": rev["comment"],
+            "content": rev["content"],
+            "exercise_names": exercise_names(user_id, rev["content"]),
+        }
+
+    @mcp.tool(annotations=READ_ONLY)
+    def validate_routine(ctx: Context, content: dict[str, Any], gym_id: str | None = None) -> dict[str, Any]:
+        """Dry run: checks a routine content against the catalog and the gym; nothing is saved."""
+        return guarded(lambda: store.validate(user_of(ctx), content, gym_id))
+
+    @mcp.tool(annotations=WRITES)
+    def propose_routine(
+        ctx: Context,
+        name: str,
+        content: Annotated[dict[str, Any], Field(description="whole routine content: {notes, exercises: [...]}")],
+        routine_id: Annotated[str | None, Field(description="omit to propose a new routine")] = None,
+        rationale: Annotated[str | None, Field(description="why, shown to the user")] = None,
+        gym_id: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Propose a new routine or a new version of one. With validation errors nothing is saved."""
+        principal = principal_of(ctx)
+        return guarded(lambda: store.propose(principal, name, content, routine_id, rationale, gym_id, idempotency_key))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_proposals(ctx: Context, status: str | None = None) -> dict[str, Any]:
+        """Routine proposals and their status (pending, approved, rejected, superseded)."""
+        return {"proposals": store.proposals(user_of(ctx), status)}
+
+    @mcp.tool(annotations=WRITES)
+    def withdraw_proposal(ctx: Context, proposal_id: str) -> dict[str, Any]:
+        """Cancel a pending proposal."""
+        principal = principal_of(ctx)
+        return guarded(lambda: store.decide(principal, proposal_id.lower(), "withdraw"))
 
     return mcp

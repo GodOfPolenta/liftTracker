@@ -1,0 +1,274 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+import uuid
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from test_api import workout
+from test_mcp import PROTOCOL, call, ok
+
+from lifttracker_backend import loads
+from lifttracker_backend.admin import main as admin_main
+from lifttracker_backend.app import create_app
+from lifttracker_backend.config import Settings
+
+GYM = "0192f3a4-0000-7000-8000-0000000000a1"
+ROUTINE = "0192f3a4-0000-7000-8000-0000000000b1"
+BENCH = str(uuid.uuid5(uuid.NAMESPACE_URL, "lifttracker:exercise:free-exercise-db:Barbell_Bench_Press_-_Medium_Grip"))
+CURL = str(uuid.uuid5(uuid.NAMESPACE_URL, "lifttracker:exercise:free-exercise-db:Dumbbell_Bicep_Curl"))
+T1, T2, T3 = "2026-12-22T10:00:00Z", "2026-12-22T11:00:00Z", "2026-12-22T12:00:00Z"
+
+
+def gym(shared: bool = True, updated_at: str = T1) -> dict:
+    return {
+        "id": GYM,
+        "name": "Home",
+        "shared": shared,
+        "stations": [],
+        "equipment": [
+            {"id": "b", "kind": "barbell", "name": "Bar", "quantity": 1, "attributes": {"bar_kg": 20}},
+            {"id": "p20", "kind": "plate", "name": "20", "quantity": 4, "attributes": {"mass_kg": 20}},
+            {"id": "p5", "kind": "plate", "name": "5", "quantity": 2, "attributes": {"mass_kg": 5}},
+            {"id": "p1", "kind": "plate", "name": "1.25", "quantity": 1, "attributes": {"mass_kg": 1.25}},
+            {
+                "id": "d",
+                "kind": "adjustable_dumbbell",
+                "name": "Dumbbells",
+                "quantity": 2,
+                "attributes": {"min_kg": 2, "max_kg": 30, "increment_kg": 2},
+            },
+        ],
+        "updated_at": updated_at,
+    }
+
+
+def content(load: float = 70, hand: float = 12) -> dict:
+    return {
+        "notes": "",
+        "exercises": [
+            {
+                "key": "e1",
+                "exercise_id": BENCH,
+                "rest_s": 150,
+                "sets": [{"set_type": "normal", "reps_min": 5, "reps_max": 5, "load_kg": load, "load_mode": "total"}],
+            },
+            {
+                "key": "e2",
+                "exercise_id": CURL,
+                "sets": [
+                    {"set_type": "normal", "reps_min": 10, "reps_max": 12, "load_kg": hand, "load_mode": "per_hand"}
+                ],
+            },
+        ],
+    }
+
+
+def routine(updated_at: str = T1, **changes) -> dict:
+    return {
+        "id": ROUTINE,
+        "name": "Upper A",
+        "folder_id": None,
+        "position": 1,
+        "content": content(),
+        "updated_at": updated_at,
+    } | changes
+
+
+@pytest.fixture
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
+    monkeypatch.setenv("LIFTTRACKER_DATA_DIR", str(tmp_path))
+    tokens = {}
+    for name in ("alice", "bob"):
+        assert admin_main(["create-user", name]) == 0
+        tokens[name] = capsys.readouterr().out.strip().splitlines()[-1]
+    assert admin_main(["create-token", "alice", "--label", "coach", "--ai"]) == 0
+    tokens["coach"] = capsys.readouterr().out.strip().splitlines()[-1]
+    assert admin_main(["create-token", "alice", "--label", "viewer", "--read-only"]) == 0
+    tokens["viewer"] = capsys.readouterr().out.strip().splitlines()[-1]
+    headers = {n: {"Authorization": f"Bearer {t}"} for n, t in tokens.items()}
+    with TestClient(create_app(Settings(data_dir=tmp_path, max_recording_bytes=1 << 20))) as client:
+        yield client, headers, tmp_path
+
+
+def test_achievable_loads():
+    g = gym()
+    assert loads.barbell_totals(g) == [20, 30, 60, 70, 100, 110]  # the single 1.25 kg plate has no pair
+    assert loads.dumbbell_loads(g)[:3] == [2, 4, 6]
+    assert loads.dumbbell_loads(g)[-1] == 30
+    assert loads.nearest(loads.barbell_totals(g), 72.5) == [60, 70]
+
+
+def test_hub_endpoints_need_a_token(env):
+    client, _, _ = env
+    for path in ("changes", "me", "exercises", "gyms", "routines", "folders", "proposals", "media/x", "measurements"):
+        assert client.get(f"/api/v1/{path}").status_code == 401, path
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=routine()).status_code == 401
+    assert client.post(f"/api/v1/proposals/{ROUTINE}/decision", json={"decision": "approve"}).status_code == 401
+
+
+def test_read_only_token_cannot_write(env):
+    client, h, _ = env
+    assert client.get("/api/v1/me", headers=h["viewer"]).json()["token"] == {"scope": "read", "actor": "user"}
+    for method, path, body in (
+        ("put", f"routines/{ROUTINE}", routine()),
+        ("put", f"gyms/{GYM}", gym()),
+        ("put", "me/profile", {"updated_at": T1}),
+        ("put", f"workouts/{workout()['id']}", workout()),
+    ):
+        r = getattr(client, method)(f"/api/v1/{path}", json=body, headers=h["viewer"])
+        assert (r.status_code, r.json()["error"]) == (403, "forbidden"), path
+
+
+def test_catalog_with_etag_and_custom_exercise(env):
+    client, h, _ = env
+    r = client.get("/api/v1/exercises", headers=h["alice"])
+    items = r.json()["exercises"]
+    assert len(items) > 800 and any(e["id"] == BENCH for e in items)
+    assert client.get("/api/v1/exercises", headers=h["alice"] | {"If-None-Match": r.headers["etag"]}).status_code == 304
+    custom = {"id": ROUTINE, "name_en": "Jammer press", "equipment_kinds": ["rack"], "updated_at": T1}
+    assert client.put(f"/api/v1/exercises/{ROUTINE}", json=custom, headers=h["alice"]).is_success
+    assert client.put(f"/api/v1/exercises/{BENCH}", json=custom | {"id": BENCH}, headers=h["alice"]).status_code == 403
+    mine = client.get("/api/v1/exercises", headers=h["alice"] | {"If-None-Match": r.headers["etag"]})
+    assert mine.status_code == 200 and mine.json()["exercises"][-1]["source"] == "custom"
+    assert len(client.get("/api/v1/exercises", headers=h["bob"]).json()["exercises"]) == len(items)
+
+
+def test_shared_gym_is_visible_and_editable_by_others_but_not_private_one(env):
+    client, h, _ = env
+    assert client.put(f"/api/v1/gyms/{GYM}", json=gym(shared=False), headers=h["alice"]).is_success
+    assert client.get(f"/api/v1/gyms/{GYM}", headers=h["bob"]).status_code == 404
+    assert client.put(f"/api/v1/gyms/{GYM}", json=gym(updated_at=T2), headers=h["bob"]).status_code == 404
+    assert client.put(f"/api/v1/gyms/{GYM}", json=gym(updated_at=T2), headers=h["alice"]).is_success
+    assert [g["name"] for g in client.get("/api/v1/gyms", headers=h["bob"]).json()["gyms"]] == ["Home"]
+    edited = gym(updated_at=T3) | {"name": "Home gym"}
+    assert client.put(f"/api/v1/gyms/{GYM}", json=edited, headers=h["bob"]).is_success
+    assert client.get(f"/api/v1/gyms/{GYM}", headers=h["alice"]).json()["name"] == "Home gym"
+    unshare = gym(shared=False, updated_at="2026-12-22T13:00:00Z")
+    assert client.put(f"/api/v1/gyms/{GYM}", json=unshare, headers=h["bob"]).status_code == 403
+    r = client.get(f"/api/v1/gyms/{GYM}/loads?kind=barbell", headers=h["bob"])
+    assert r.json() == {"loads_kg": [20, 30, 60, 70, 100, 110], "load_mode": "total"}
+
+
+def test_routine_revisions_stale_write_and_isolation(env):
+    client, h, _ = env
+    r = client.put(f"/api/v1/routines/{ROUTINE}", json=routine(), headers=h["alice"])
+    assert r.json() == {"id": ROUTINE, "updated_at": T1, "revision": 1}
+    renamed = routine(T2, name="Upper A1")
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=renamed, headers=h["alice"]).json()["revision"] == 1
+    changed = routine(T3, content=content(load=100), comment="heavier")
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=changed, headers=h["coach"]).status_code == 403
+    client.put("/api/v1/me/profile", json={"ai_can_apply": True, "updated_at": T1}, headers=h["alice"])
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=changed, headers=h["coach"]).json()["revision"] == 2
+    stale = client.put(f"/api/v1/routines/{ROUTINE}", json=routine(T2), headers=h["alice"])
+    assert (stale.status_code, stale.json()["error"], stale.json()["updated_at"]) == (409, "stale_document", T3)
+    revs = client.get(f"/api/v1/routines/{ROUTINE}/revisions", headers=h["alice"]).json()["revisions"]
+    assert [(v["number"], v["author"], v["comment"]) for v in revs] == [(1, "user", None), (2, "ai", "heavier")]
+    first = client.get(f"/api/v1/routines/{ROUTINE}/revisions/1", headers=h["alice"]).json()
+    assert first["content"]["exercises"][0]["sets"][0]["load_kg"] == 70
+    assert client.get(f"/api/v1/routines/{ROUTINE}", headers=h["bob"]).status_code == 404
+    assert client.get(f"/api/v1/routines/{ROUTINE}/revisions", headers=h["bob"]).status_code == 404
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=routine(T3), headers=h["bob"]).status_code == 404
+    assert client.get("/api/v1/routines", headers=h["bob"]).json() == {"routines": []}
+
+
+def test_changes_feed_is_per_user_and_includes_deletes(env):
+    client, h, _ = env
+    client.put(f"/api/v1/gyms/{GYM}", json=gym(), headers=h["alice"])
+    client.put(f"/api/v1/routines/{ROUTINE}", json=routine(), headers=h["alice"])
+    client.put(f"/api/v1/workouts/{workout()['id']}", json=workout(), headers=h["alice"])
+    feed = client.get("/api/v1/changes", headers=h["alice"]).json()
+    assert [c["kind"] for c in feed["changes"]] == ["gym", "routine", "workout"] and feed["more"] is False
+    assert [c["kind"] for c in client.get("/api/v1/changes", headers=h["bob"]).json()["changes"]] == ["gym"]
+    gone = routine(T2, deleted_at=T2)
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=gone, headers=h["alice"]).is_success
+    later = client.get(f"/api/v1/changes?since={feed['next']}", headers=h["alice"]).json()
+    assert [(c["kind"], c["deleted"]) for c in later["changes"]] == [("routine", True)]
+    assert client.get("/api/v1/routines", headers=h["alice"]).json() == {"routines": []}
+    page = client.get("/api/v1/changes?limit=1", headers=h["alice"]).json()
+    assert len(page["changes"]) == 1 and page["more"] is True
+
+
+def test_media_from_installed_set_and_own_upload(env):
+    client, h, data = env
+    (data / "media").mkdir()
+    (data / "media" / "bench.webp").write_bytes(b"webp")
+    (data / "media" / "media.json").write_text(f'{{"{BENCH}": "bench.webp"}}')
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"webp"
+    assert client.get("/api/v1/media/bench.webp", headers=h["bob"]).content == b"webp"
+    assert client.get("/api/v1/media/media.json", headers=h["alice"]).status_code == 404
+    assert client.get("/api/v1/media/..%2Flifttracker.sqlite3", headers=h["alice"]).status_code == 404
+    up = client.put(
+        f"/api/v1/exercises/{BENCH}/media", content=b"mine", headers=h["alice"] | {"Content-Type": "video/mp4"}
+    )
+    assert up.json()["size_bytes"] == 4
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"mine"
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["bob"]).content == b"webp"
+    bad = client.put(
+        f"/api/v1/exercises/{BENCH}/media", content=b"x", headers=h["alice"] | {"Content-Type": "text/html"}
+    )
+    assert bad.status_code == 415
+
+
+def test_mcp_propose_validate_approve(env):
+    client, h, _ = env
+    client.put(f"/api/v1/gyms/{GYM}", json=gym(), headers=h["alice"])
+    found = ok(client, h["coach"], "search_exercises", query="bench press medium")["exercises"]
+    assert found[0]["id"] == BENCH
+    assert ok(client, h["coach"], "search_exercises", equipment_kind="machine")["exercises"] == []
+    assert ok(client, h["coach"], "get_equipment")["achievable"]["barbell_totals_kg"] == [20, 30, 60, 70, 100, 110]
+    bad = ok(client, h["coach"], "propose_routine", name="Upper A", content=content(load=72.5, hand=13))
+    assert bad["saved"] is False and [e["code"] for e in bad["validation"]["errors"]] == ["load_not_achievable"] * 2
+    assert bad["validation"]["errors"][0]["suggested_load_kg"] == [60, 70]
+    assert ok(client, h["coach"], "list_proposals")["proposals"] == []
+    good = ok(
+        client,
+        h["coach"],
+        "propose_routine",
+        name="Upper A",
+        content=content(),
+        rationale="start",
+        idempotency_key="k1",
+    )
+    again = ok(client, h["coach"], "propose_routine", name="Upper A", content=content(), idempotency_key="k1")
+    assert good["status"] == "pending" and again["id"] == good["id"] and good["author"] == "ai"
+    assert client.get("/api/v1/routines", headers=h["alice"]).json() == {"routines": []}
+    pending = client.get("/api/v1/proposals?status=pending", headers=h["alice"]).json()["proposals"]
+    assert [p["id"] for p in pending] == [good["id"]]
+    assert client.get(f"/api/v1/proposals/{good['id']}", headers=h["bob"]).status_code == 404
+    done = client.post(f"/api/v1/proposals/{good['id']}/decision", json={"decision": "approve"}, headers=h["alice"])
+    assert done.json()["status"] == "approved" and done.json()["revision"] == 1
+    twice = client.post(f"/api/v1/proposals/{good['id']}/decision", json={"decision": "reject"}, headers=h["alice"])
+    assert twice.status_code == 409
+    listed = ok(client, h["coach"], "list_routines")["routines"]
+    assert listed[0]["name"] == "Upper A" and listed[0]["exercises"][1] == "Dumbbell Bicep Curl"
+    got = ok(client, h["coach"], "get_routine", routine_id=listed[0]["id"])
+    assert (got["revision"], got["author"], got["comment"]) == (1, "ai", "start")
+
+
+def test_an_assistant_token_cannot_widen_its_own_rights(env):
+    client, h, _ = env
+    profile = {"ai_can_apply": True, "updated_at": T1}
+    assert client.put("/api/v1/me/profile", json=profile, headers=h["coach"]).status_code == 403
+    pending = ok(client, h["coach"], "propose_routine", name="Upper A", content=content())
+    decision = {"decision": "approve"}
+    r = client.post(f"/api/v1/proposals/{pending['id']}/decision", json=decision, headers=h["coach"])
+    assert r.status_code == 403
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=routine(), headers=h["coach"]).status_code == 403
+    assert client.get("/api/v1/routines", headers=h["alice"]).json() == {"routines": []}
+
+
+def test_mcp_direct_apply_withdraw_and_read_only(env):
+    client, h, _ = env
+    client.put(f"/api/v1/gyms/{GYM}", json=gym(), headers=h["alice"])
+    result = call(client, h["viewer"], "propose_routine", name="X", content=content())
+    assert result["isError"] and "forbidden" in result["content"][0]["text"]
+    first = ok(client, h["coach"], "propose_routine", name="Lower", content=content())
+    assert ok(client, h["coach"], "withdraw_proposal", proposal_id=first["id"])["status"] == "superseded"
+    client.put("/api/v1/me/profile", json={"ai_can_apply": True, "updated_at": T1}, headers=h["alice"])
+    applied = ok(client, h["coach"], "propose_routine", name="Lower", content=content())
+    assert applied["status"] == "approved" and applied["revision"] == 1
+    newer = ok(
+        client, h["coach"], "propose_routine", name="Lower", content=content(load=100), routine_id=applied["routine_id"]
+    )
+    assert newer["revision"] == 2 and newer["base_revision"] == 1
+    assert client.post("/mcp", json={}, headers=PROTOCOL).status_code == 401

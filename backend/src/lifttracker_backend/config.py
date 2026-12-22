@@ -19,6 +19,15 @@ class Settings:
     def recordings_dir(self) -> Path:
         return self.data_dir / "recordings"
 
+    @property
+    def media_dir(self) -> Path:
+        """Exercise media installed on this instance (docs/api.md, "Exercise media")."""
+        return self.data_dir / "media"
+
+    @property
+    def user_media_dir(self) -> Path:
+        return self.data_dir / "user-media"
+
 
 def load_settings() -> Settings:
     return Settings(

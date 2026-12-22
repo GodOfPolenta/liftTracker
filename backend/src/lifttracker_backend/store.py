@@ -1,0 +1,331 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Synced documents, routine revisions and proposals, shared by the REST API and the MCP server."""
+
+import json
+import sqlite3
+import uuid
+from datetime import UTC, datetime
+from typing import Any
+
+from . import catalog
+from .db import Database, Principal, next_seq, now_iso
+from .validation import validate_routine
+
+KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile")
+
+
+class StoreError(Exception):
+    """An error with a stable code (docs/api.md, docs/mcp.md)."""
+
+    def __init__(self, code: str, message: str, **extra: Any) -> None:
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.extra = extra
+
+
+def parse_time(value: Any) -> datetime:
+    if not isinstance(value, str):
+        raise StoreError("invalid_document", "updated_at must be an ISO 8601 instant")
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError as e:
+        raise StoreError("invalid_document", "updated_at must be an ISO 8601 instant") from e
+    if parsed.tzinfo is None:
+        raise StoreError("invalid_document", "updated_at needs a time zone")
+    return parsed.astimezone(UTC)
+
+
+def _visible(row: sqlite3.Row | None, user_id: str) -> bool:
+    return row is not None and (row["user_id"] == user_id or bool(row["shared"]))
+
+
+class Store:
+    def __init__(self, db: Database) -> None:
+        self.db = db
+
+    # Generic documents.
+
+    def get(self, kind: str, doc_id: str, user_id: str) -> dict[str, Any] | None:
+        with self.db.connect() as c:
+            row = c.execute(
+                "SELECT user_id, shared, document FROM docs WHERE kind = ? AND id = ?", (kind, doc_id)
+            ).fetchone()
+        return json.loads(row["document"]) if _visible(row, user_id) else None
+
+    def all(self, kind: str, user_id: str, include_deleted: bool = False) -> list[dict[str, Any]]:
+        query = "SELECT document FROM docs WHERE kind = ? AND (user_id = ? OR shared = 1)"
+        if not include_deleted:
+            query += " AND deleted = 0"
+        with self.db.connect() as c:
+            rows = c.execute(query + " ORDER BY id", (kind, user_id)).fetchall()
+        return [json.loads(r["document"]) for r in rows]
+
+    def put(self, kind: str, doc_id: str, principal: Principal, doc: Any) -> dict[str, Any]:
+        """Stores a document (newest updated_at wins). Returns {"id", "updated_at"} plus "revision" for routines."""
+        if not principal.can_write:
+            raise StoreError("forbidden", "this token cannot write")
+        if not isinstance(doc, dict):
+            raise StoreError("invalid_document", "the body must be a JSON object")
+        if str(doc.get("id", "")).lower() != doc_id:
+            raise StoreError("id_mismatch", "the document id differs from the path")
+        updated = parse_time(doc.get("updated_at"))
+        doc = {**doc, "id": doc_id}
+        user_id = principal.user_id
+        with self.db.connect() as c:
+            row = c.execute(
+                "SELECT user_id, shared, updated_at, document FROM docs WHERE kind = ? AND id = ?", (kind, doc_id)
+            ).fetchone()
+            if row is not None and not _visible(row, user_id):
+                raise StoreError("not_found", f"{kind} not found")
+            if row is not None and parse_time(row["updated_at"]) > updated:
+                raise StoreError("stale_document", "the stored copy is newer", updated_at=row["updated_at"])
+            owner = row["user_id"] if row is not None else user_id
+            shared = 0
+            if kind == "gym":
+                shared = int(bool(doc.get("shared")))
+                if owner != user_id and (not shared or doc.get("deleted_at")):
+                    raise StoreError("forbidden", "only the owner can unshare or delete a gym")
+                doc["owner_user_id"] = owner
+            result: dict[str, Any] = {"id": doc_id, "updated_at": doc["updated_at"]}
+            if kind == "routine":
+                previous = json.loads(row["document"]) if row is not None else None
+                doc.pop("revision", None)
+                number = self._revise(c, doc_id, previous, doc, principal.actor)
+                doc["revision"] = number
+                result["revision"] = number
+            c.execute(
+                "INSERT INTO docs (kind, id, user_id, shared, updated_at, deleted, document, seq) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(kind, id) DO UPDATE SET shared = excluded.shared, "
+                "updated_at = excluded.updated_at, deleted = excluded.deleted, document = excluded.document, "
+                "seq = excluded.seq",
+                (
+                    kind,
+                    doc_id,
+                    owner,
+                    shared,
+                    doc["updated_at"],
+                    int(bool(doc.get("deleted_at"))),
+                    json.dumps(doc, ensure_ascii=False),
+                    next_seq(c),
+                ),
+            )
+        return result
+
+    def _revise(self, c: sqlite3.Connection, routine_id: str, previous: dict | None, doc: dict, author: str) -> int:
+        content = doc.get("content")
+        if not isinstance(content, dict) or not isinstance(content.get("exercises"), list):
+            raise StoreError("invalid_document", "a routine needs content.exercises")
+        if not isinstance(doc.get("name"), str) or not doc["name"].strip():
+            raise StoreError("invalid_document", "a routine needs a name")
+        last = c.execute(
+            "SELECT MAX(number) AS n FROM routine_revisions WHERE routine_id = ?", (routine_id,)
+        ).fetchone()["n"]
+        if previous is not None and last and previous.get("content") == content:
+            return last
+        number = (last or 0) + 1
+        c.execute(
+            "INSERT INTO routine_revisions (routine_id, number, author, comment, content, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (routine_id, number, author, doc.get("comment"), json.dumps(content, ensure_ascii=False), now_iso()),
+        )
+        return number
+
+    def revisions(self, routine_id: str, user_id: str) -> list[dict[str, Any]]:
+        if self.get("routine", routine_id, user_id) is None:
+            raise StoreError("not_found", "routine not found")
+        with self.db.connect() as c:
+            rows = c.execute(
+                "SELECT number, author, comment, created_at FROM routine_revisions "
+                "WHERE routine_id = ? ORDER BY number",
+                (routine_id,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def revision(self, routine_id: str, number: int, user_id: str) -> dict[str, Any]:
+        if self.get("routine", routine_id, user_id) is None:
+            raise StoreError("not_found", "routine not found")
+        with self.db.connect() as c:
+            row = c.execute(
+                "SELECT number, author, comment, created_at, content FROM routine_revisions "
+                "WHERE routine_id = ? AND number = ?",
+                (routine_id, number),
+            ).fetchone()
+        if row is None:
+            raise StoreError("not_found", "revision not found")
+        return {**dict(row), "content": json.loads(row["content"])}
+
+    # Profile, catalog, gyms.
+
+    def profile(self, user_id: str) -> dict[str, Any]:
+        return self.get("profile", user_id, user_id) or {}
+
+    def exercises(self, user_id: str) -> dict[str, dict[str, Any]]:
+        """Built-in exercises plus the user's custom ones, by id."""
+        result = dict(catalog.builtin()[0])
+        for doc in self.all("exercise", user_id):
+            result[doc["id"]] = {**doc, "source": "custom"}
+        return result
+
+    def gym(self, user_id: str, gym_id: str | None = None) -> dict[str, Any] | None:
+        """The named gym, else the user's default, else their only gym."""
+        gym_id = gym_id or self.profile(user_id).get("default_gym_id")
+        if gym_id:
+            doc = self.get("gym", str(gym_id).lower(), user_id)
+            if doc is None or doc.get("deleted_at"):
+                raise StoreError("not_found", "gym not found")
+            return doc
+        gyms = self.all("gym", user_id)
+        return gyms[0] if len(gyms) == 1 else None
+
+    # Changes feed.
+
+    def changes(self, user_id: str, since: int, limit: int) -> dict[str, Any]:
+        with self.db.connect() as c:
+            rows = c.execute(
+                "SELECT seq, kind, id, updated_at, deleted FROM docs WHERE (user_id = ? OR shared = 1) AND seq > ? "
+                "UNION ALL SELECT seq, 'workout', id, updated_at, 0 FROM workouts WHERE user_id = ? AND seq > ? "
+                "UNION ALL SELECT seq, 'proposal', id, COALESCE(decided_at, created_at), 0 FROM proposals "
+                "WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?",
+                (user_id, since, user_id, since, user_id, since, limit + 1),
+            ).fetchall()
+        page = rows[:limit]
+        items = [{**dict(r), "deleted": bool(r["deleted"])} for r in page]
+        return {"changes": items, "next": page[-1]["seq"] if page else since, "more": len(rows) > limit}
+
+    # Proposals.
+
+    @staticmethod
+    def _proposal(row: sqlite3.Row) -> dict[str, Any]:
+        item = dict(row)
+        item.pop("seq", None)
+        item.pop("idempotency_key", None)
+        item.pop("user_id", None)
+        item["content"] = json.loads(item["content"])
+        item["validation"] = json.loads(item["validation"])
+        return item
+
+    def proposals(self, user_id: str, status: str | None = None) -> list[dict[str, Any]]:
+        query, args = "SELECT * FROM proposals WHERE user_id = ?", [user_id]
+        if status:
+            query += " AND status = ?"
+            args.append(status)
+        with self.db.connect() as c:
+            return [self._proposal(r) for r in c.execute(query + " ORDER BY created_at DESC", args).fetchall()]
+
+    def proposal(self, proposal_id: str, user_id: str) -> dict[str, Any]:
+        with self.db.connect() as c:
+            row = c.execute("SELECT * FROM proposals WHERE id = ? AND user_id = ?", (proposal_id, user_id)).fetchone()
+        if row is None:
+            raise StoreError("not_found", "proposal not found")
+        return self._proposal(row)
+
+    def validate(self, user_id: str, content: Any, gym_id: str | None = None) -> dict[str, Any]:
+        return validate_routine(content, self.exercises(user_id), self.gym(user_id, gym_id))
+
+    def propose(
+        self,
+        principal: Principal,
+        name: str,
+        content: Any,
+        routine_id: str | None = None,
+        rationale: str | None = None,
+        gym_id: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Validates and stores a proposal; applies it at once when the user allows that."""
+        if not principal.can_write:
+            raise StoreError("forbidden", "this token cannot write")
+        user_id = principal.user_id
+        if idempotency_key:
+            with self.db.connect() as c:
+                row = c.execute(
+                    "SELECT * FROM proposals WHERE user_id = ? AND idempotency_key = ?", (user_id, idempotency_key)
+                ).fetchone()
+            if row is not None:
+                return self._proposal(row)
+        if not isinstance(name, str) or not name.strip():
+            raise StoreError("validation_failed", "name is required")
+        base = None
+        if routine_id:
+            routine_id = routine_id.lower()
+            routine = self.get("routine", routine_id, user_id)
+            if routine is None or routine.get("deleted_at"):
+                raise StoreError("not_found", "routine not found")
+            base = routine.get("revision")
+        validation = self.validate(user_id, content, gym_id)
+        proposal = {
+            "id": str(uuid.uuid4()),
+            "routine_id": routine_id,
+            "base_revision": base,
+            "name": name.strip(),
+            "content": content,
+            "rationale": rationale,
+            "validation": validation,
+            "status": "pending",
+            "author": principal.actor,
+            "created_at": now_iso(),
+            "decided_at": None,
+        }
+        if not validation["ok"]:
+            return {**proposal, "id": None, "status": "rejected", "saved": False}
+        with self.db.connect() as c:
+            c.execute(
+                "INSERT INTO proposals (id, user_id, routine_id, base_revision, name, content, rationale, validation, "
+                "status, author, created_at, idempotency_key, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    proposal["id"],
+                    user_id,
+                    routine_id,
+                    base,
+                    proposal["name"],
+                    json.dumps(content, ensure_ascii=False),
+                    rationale,
+                    json.dumps(validation, ensure_ascii=False),
+                    "pending",
+                    principal.actor,
+                    proposal["created_at"],
+                    idempotency_key,
+                    next_seq(c),
+                ),
+            )
+        if self.profile(user_id).get("ai_can_apply"):
+            return self.decide(principal, proposal["id"], "approve", author=principal.actor)
+        return proposal
+
+    def decide(
+        self, principal: Principal, proposal_id: str, decision: str, author: str | None = None
+    ) -> dict[str, Any]:
+        """Approves (stores the content as the routine's next revision), rejects or withdraws a proposal."""
+        if not principal.can_write:
+            raise StoreError("forbidden", "this token cannot write")
+        status = {"approve": "approved", "reject": "rejected", "withdraw": "superseded"}.get(decision)
+        if status is None:
+            raise StoreError("validation_failed", "decision must be approve or reject")
+        proposal = self.proposal(proposal_id, principal.user_id)
+        if proposal["status"] != "pending":
+            raise StoreError("conflict", f"the proposal is already {proposal['status']}")
+        result: dict[str, Any] = {}
+        if status == "approved":
+            routine_id = proposal["routine_id"] or str(uuid.uuid4())
+            current = self.get("routine", routine_id, principal.user_id) or {"folder_id": None, "position": 0}
+            doc = {
+                **current,
+                "id": routine_id,
+                "name": proposal["name"],
+                "content": proposal["content"],
+                "comment": proposal["rationale"],
+                "updated_at": now_iso(),
+                "deleted_at": None,
+            }
+            writer = Principal(principal.user_id, principal.user_name, "read_write", author or proposal["author"])
+            saved = self.put("routine", routine_id, writer, doc)
+            result = {"routine_id": routine_id, "revision": saved["revision"]}
+        decided = now_iso()
+        with self.db.connect() as c:
+            c.execute(
+                "UPDATE proposals SET status = ?, decided_at = ?, routine_id = COALESCE(?, routine_id), seq = ? "
+                "WHERE id = ?",
+                (status, decided, result.get("routine_id"), next_seq(c), proposal_id),
+            )
+        return {**self.proposal(proposal_id, principal.user_id), **result}

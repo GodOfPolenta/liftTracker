@@ -1,0 +1,265 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""REST endpoints of docs/api.md 0.3: sync feed, profile, catalog, media, gyms, routines, proposals."""
+
+import json
+import re
+from collections.abc import Callable
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, Query, Request, Response
+from fastapi.responses import FileResponse, JSONResponse
+
+from . import catalog, loads
+from .config import Settings
+from .db import Database, Principal
+from .store import Store, StoreError
+
+UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+MEDIA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+MEDIA_TYPES = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif",
+    "video/mp4": ".mp4",
+    "video/webm": ".webm",
+}
+MAX_USER_MEDIA = 50 * 1024 * 1024
+STATUS = {
+    "forbidden": 403,
+    "not_found": 404,
+    "stale_document": 409,
+    "conflict": 409,
+    "invalid_document": 400,
+    "id_mismatch": 400,
+    "validation_failed": 400,
+}
+
+
+def add_hub_routes(
+    app: FastAPI,
+    db: Database,
+    settings: Settings,
+    current_principal: Callable[..., Principal],
+    api_error: type[Exception],
+) -> None:
+    store = Store(db)
+    app.state.store = store
+    Who = Annotated[Principal, Depends(current_principal)]
+
+    @app.exception_handler(StoreError)
+    async def store_error(_: Request, e: StoreError) -> JSONResponse:
+        return JSONResponse({"error": e.code, "message": e.message, **e.extra}, status_code=STATUS.get(e.code, 400))
+
+    def uid(value: str) -> str:
+        if not UUID_RE.match(value):
+            raise api_error(400, "invalid_id", "ids are UUID strings")
+        return value.lower()
+
+    async def body(request: Request) -> Any:
+        try:
+            return await request.json()
+        except ValueError as e:
+            raise api_error(400, "invalid_document", "the body is not JSON") from e
+
+    def person(who: Principal, what: str) -> None:
+        """Things only the user's own devices may do, so an assistant cannot widen its own rights."""
+        if who.actor != "user":
+            raise api_error(403, "forbidden", f"{what} needs a token of the user, not of an assistant")
+
+    def found(doc: dict[str, Any] | None, what: str) -> dict[str, Any]:
+        if doc is None:
+            raise api_error(404, "not_found", f"{what} not found")
+        return doc
+
+    @app.get("/api/v1/changes")
+    def changes(
+        who: Who,
+        since: Annotated[int, Query(ge=0)] = 0,
+        limit: Annotated[int, Query(ge=1, le=1000)] = 500,
+    ) -> dict[str, Any]:
+        return store.changes(who.user_id, since, limit)
+
+    @app.get("/api/v1/me")
+    def me(who: Who) -> dict[str, Any]:
+        return {
+            "id": who.user_id,
+            "name": who.user_name,
+            "token": {"scope": who.scope, "actor": who.actor},
+            "profile": store.profile(who.user_id),
+        }
+
+    @app.put("/api/v1/me/profile")
+    async def put_profile(request: Request, who: Who) -> dict[str, Any]:
+        person(who, "changing the profile")
+        doc = await body(request)
+        if isinstance(doc, dict):
+            doc = {**doc, "id": who.user_id}
+        return store.put("profile", who.user_id, who, doc)
+
+    # Catalog and media.
+
+    @app.get("/api/v1/exercises")
+    def exercises(request: Request, who: Who) -> Response:
+        custom = store.all("exercise", who.user_id, include_deleted=True)
+        stamp = max((d.get("updated_at", "") for d in custom), default="")
+        version = catalog.builtin()[1]
+        etag = f'"{version}-{len(custom)}-{stamp}"'
+        if request.headers.get("if-none-match") == etag:
+            return Response(status_code=304, headers={"ETag": etag})
+        items = [*catalog.builtin()[0].values(), *({**d, "source": "custom"} for d in custom)]
+        return JSONResponse({"catalog_version": version, "exercises": items}, headers={"ETag": etag})
+
+    @app.put("/api/v1/exercises/{exercise_id}")
+    async def put_exercise(exercise_id: str, request: Request, who: Who) -> dict[str, Any]:
+        exercise_id = uid(exercise_id)
+        if catalog.is_builtin(exercise_id):
+            raise api_error(403, "forbidden", "built-in exercises cannot be changed")
+        doc = await body(request)
+        if isinstance(doc, dict) and not (isinstance(doc.get("name_en"), str) and doc["name_en"].strip()):
+            raise api_error(400, "invalid_document", "an exercise needs name_en")
+        return store.put("exercise", exercise_id, who, doc)
+
+    def media_index() -> dict[str, str]:
+        try:
+            data = json.loads((settings.media_dir / "media.json").read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+        return {str(k).lower(): str(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+    def user_media(user_id: str, exercise_id: str) -> Any:
+        folder = settings.user_media_dir / user_id
+        return next(iter(sorted(folder.glob(f"{exercise_id}.*"))), None) if folder.is_dir() else None
+
+    @app.get("/api/v1/media/{media_ref}")
+    def get_media(media_ref: str, who: Who) -> FileResponse:
+        """The user's own clip for an exercise id, else the installed file the reference or media.json names."""
+        if not MEDIA_RE.match(media_ref):
+            raise api_error(404, "not_found", "media not found")
+        own = user_media(who.user_id, media_ref.lower()) if UUID_RE.match(media_ref) else None
+        if own is not None:
+            return FileResponse(own, headers={"Cache-Control": "private, max-age=3600"})
+        name = media_index().get(media_ref.lower(), media_ref)
+        path = settings.media_dir / name
+        if not MEDIA_RE.match(name) or name == "media.json" or not path.is_file():
+            raise api_error(404, "not_found", "media not found")
+        return FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.put("/api/v1/exercises/{exercise_id}/media")
+    async def put_media(exercise_id: str, request: Request, who: Who) -> dict[str, Any]:
+        exercise_id = uid(exercise_id)
+        if not who.can_write:
+            raise api_error(403, "forbidden", "this token cannot write")
+        if exercise_id not in store.exercises(who.user_id):
+            raise api_error(404, "not_found", "exercise not found")
+        suffix = MEDIA_TYPES.get(request.headers.get("content-type", "").split(";")[0].strip().lower())
+        if suffix is None:
+            raise api_error(415, "unsupported_media_type", f"use one of {sorted(MEDIA_TYPES)}")
+        folder = settings.user_media_dir / who.user_id
+        folder.mkdir(parents=True, exist_ok=True)
+        tmp = folder / f"{exercise_id}.part"
+        size = 0
+        try:
+            with tmp.open("wb") as f:
+                async for chunk in request.stream():
+                    size += len(chunk)
+                    if size > MAX_USER_MEDIA:
+                        raise api_error(413, "too_large", "the file exceeds 50 MB")
+                    f.write(chunk)
+            for old in folder.glob(f"{exercise_id}.*"):
+                if old != tmp:
+                    old.unlink()
+            tmp.replace(folder / f"{exercise_id}{suffix}")
+        finally:
+            tmp.unlink(missing_ok=True)
+        return {"exercise_id": exercise_id, "media_ref": exercise_id, "size_bytes": size}
+
+    # Gyms.
+
+    @app.get("/api/v1/gyms")
+    def gyms(who: Who) -> dict[str, Any]:
+        return {"gyms": store.all("gym", who.user_id)}
+
+    @app.get("/api/v1/gyms/{gym_id}")
+    def get_gym(gym_id: str, who: Who) -> dict[str, Any]:
+        return found(store.get("gym", uid(gym_id), who.user_id), "gym")
+
+    @app.put("/api/v1/gyms/{gym_id}")
+    async def put_gym(gym_id: str, request: Request, who: Who) -> dict[str, Any]:
+        doc = await body(request)
+        if isinstance(doc, dict) and not isinstance(doc.get("equipment", []), list):
+            raise api_error(400, "invalid_document", "equipment must be a list")
+        return store.put("gym", uid(gym_id), who, doc)
+
+    @app.get("/api/v1/gyms/{gym_id}/loads")
+    def gym_loads(
+        gym_id: str,
+        who: Who,
+        kind: Annotated[str, Query(pattern="^(barbell|dumbbell|plates)$")],
+        equipment_id: str | None = None,
+    ) -> dict[str, Any]:
+        gym = found(store.get("gym", uid(gym_id), who.user_id), "gym")
+        if kind == "barbell":
+            return {"loads_kg": loads.barbell_totals(gym, equipment_id), "load_mode": "total"}
+        if kind == "dumbbell":
+            return {"loads_kg": loads.dumbbell_loads(gym), "load_mode": "per_hand"}
+        return {"loads_kg": loads.plate_side_loads(gym), "load_mode": "per_side"}
+
+    # Routines and folders.
+
+    @app.get("/api/v1/routines")
+    def routines(who: Who) -> dict[str, Any]:
+        return {"routines": store.all("routine", who.user_id)}
+
+    @app.get("/api/v1/routines/{routine_id}")
+    def get_routine(routine_id: str, who: Who) -> dict[str, Any]:
+        return found(store.get("routine", uid(routine_id), who.user_id), "routine")
+
+    @app.put("/api/v1/routines/{routine_id}")
+    async def put_routine(routine_id: str, request: Request, who: Who) -> dict[str, Any]:
+        if not store.profile(who.user_id).get("ai_can_apply"):
+            person(who, "changing a routine without a proposal")
+        return store.put("routine", uid(routine_id), who, await body(request))
+
+    @app.get("/api/v1/routines/{routine_id}/revisions")
+    def routine_revisions(routine_id: str, who: Who) -> dict[str, Any]:
+        return {"revisions": store.revisions(uid(routine_id), who.user_id)}
+
+    @app.get("/api/v1/routines/{routine_id}/revisions/{number}")
+    def routine_revision(routine_id: str, number: int, who: Who) -> dict[str, Any]:
+        return store.revision(uid(routine_id), number, who.user_id)
+
+    @app.get("/api/v1/folders")
+    def folders(who: Who) -> dict[str, Any]:
+        return {"folders": store.all("folder", who.user_id)}
+
+    @app.put("/api/v1/folders/{folder_id}")
+    async def put_folder(folder_id: str, request: Request, who: Who) -> dict[str, Any]:
+        return store.put("folder", uid(folder_id), who, await body(request))
+
+    @app.get("/api/v1/measurements")
+    def measurements(who: Who) -> dict[str, Any]:
+        return {"measurements": store.all("measurement", who.user_id)}
+
+    @app.put("/api/v1/measurements/{measurement_id}")
+    async def put_measurement(measurement_id: str, request: Request, who: Who) -> dict[str, Any]:
+        return store.put("measurement", uid(measurement_id), who, await body(request))
+
+    # Proposals.
+
+    @app.get("/api/v1/proposals")
+    def proposals(who: Who, status: Annotated[str | None, Query()] = None) -> dict[str, Any]:
+        return {"proposals": store.proposals(who.user_id, status)}
+
+    @app.get("/api/v1/proposals/{proposal_id}")
+    def get_proposal(proposal_id: str, who: Who) -> dict[str, Any]:
+        return store.proposal(uid(proposal_id), who.user_id)
+
+    @app.post("/api/v1/proposals/{proposal_id}/decision")
+    async def decide(proposal_id: str, request: Request, who: Who) -> dict[str, Any]:
+        person(who, "deciding a proposal")
+        doc = await body(request)
+        decision = doc.get("decision") if isinstance(doc, dict) else None
+        if decision not in ("approve", "reject"):
+            raise api_error(400, "validation_failed", "decision must be approve or reject")
+        return store.decide(who, uid(proposal_id), decision)

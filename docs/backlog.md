@@ -8,8 +8,8 @@ app is the native collector for health data, the treadmill, the watch and the se
 
 | Step | Content | Status |
 | --- | --- | --- |
-| H1 | Contracts: routines, catalog and shared equipment on the backend; MCP write tools; offline sync; ADR for the web stack | Planned |
-| H2 | Backend: catalog, equipment, routines and proposals; MCP tools to read and propose routines | Planned |
+| H1 | Contracts: routines, catalog and shared equipment on the backend; MCP write tools; offline sync; ADR for the web stack | Done (ADR 0016) |
+| H2 | Backend: catalog, equipment, routines and proposals; MCP tools to read and propose routines | Done (backend 0.3) |
 | H3 | Web app: routines and live workout with time per set, rest timer, history; installable and offline | Planned |
 | H4 | One-off history import from another app's export, per user | Planned (API import already done for one user) |
 | H5 | Exercise media: catalog metadata and clips fetched onto the instance (#36) | Planned |
@@ -80,5 +80,4 @@ New ideas get an issue first; this list only summarises them.
 | [#30](https://github.com/GodOfPolenta/liftTracker/issues/30) | Training calendar with planned and completed workouts | Low |
 | [#13](https://github.com/GodOfPolenta/liftTracker/issues/13) | Heart rate source priority and failover | Low |
 | [#15](https://github.com/GodOfPolenta/liftTracker/issues/15) | Verify sensors shared between two phones | Low |
-| [#10](https://github.com/GodOfPolenta/liftTracker/issues/10) | iOS and Apple Watch apps for recording sets | Low |
 | [#11](https://github.com/GodOfPolenta/liftTracker/issues/11) | Home Assistant integration with motivational dashboards | Low |
