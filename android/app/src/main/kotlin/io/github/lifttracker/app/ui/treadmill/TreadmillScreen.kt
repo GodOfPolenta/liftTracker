@@ -1,0 +1,388 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.app.ui.treadmill
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.SystemClock
+import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.lifttracker.app.R
+import io.github.lifttracker.app.treadmill.CardioList
+import io.github.lifttracker.app.treadmill.LocalCardio
+import io.github.lifttracker.app.treadmill.TreadmillNotice
+import io.github.lifttracker.app.treadmill.TreadmillPhase
+import io.github.lifttracker.app.treadmill.TreadmillState
+import io.github.lifttracker.app.treadmill.blePermissions
+import io.github.lifttracker.core.cardio.CardioHeader
+import io.github.lifttracker.core.sync.UploadError
+import kotlinx.coroutines.delay
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+
+private const val MPS_TO_KMH = 3.6
+private const val M_PER_KM = 1000.0
+private const val TICK_MS = 500L
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TreadmillScreen(
+    vm: TreadmillViewModel,
+    onBack: () -> Unit,
+    onOpenProbe: () -> Unit,
+) {
+    val state by vm.recording.state.collectAsStateWithLifecycle()
+    val scan by vm.scan.collectAsStateWithLifecycle()
+    val sessions by vm.sessions.collectAsStateWithLifecycle()
+    var toDelete by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { vm.open() }
+
+    val leave = {
+        vm.leave()
+        onBack()
+    }
+    BackHandler(onBack = leave)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.treadmill_record_title)) },
+                navigationIcon = {
+                    IconButton(onClick = leave) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(stringResource(R.string.treadmill_record_intro), style = MaterialTheme.typography.bodyMedium)
+                    state.notice?.let { Text(noticeText(it), color = MaterialTheme.colorScheme.error) }
+                    if (scan.failed) {
+                        Text(stringResource(R.string.treadmill_n_failed), color = MaterialTheme.colorScheme.error)
+                    }
+                    Connection(state, scan.scanning, vm)
+                    if (state.phase == TreadmillPhase.IDLE && !scan.scanning) {
+                        TextButton(onClick = {
+                            vm.leave()
+                            onOpenProbe()
+                        }) { Text(stringResource(R.string.treadmill_open_probe)) }
+                    }
+                }
+            }
+            if (state.phase == TreadmillPhase.IDLE) {
+                items(scan.devices, key = { it.id }) { d ->
+                    ListItem(
+                        modifier = Modifier.fillMaxWidth().clickable { vm.connect(d) },
+                        headlineContent = { Text(d.name ?: d.id) },
+                        supportingContent = { Text("${d.id} · ${d.rssi} dBm") },
+                        trailingContent = {
+                            if (d.advertisesFtms) Text(stringResource(R.string.treadmill_ftms_badge))
+                        },
+                    )
+                }
+            }
+            if (state.phase == TreadmillPhase.CONNECTED || state.phase == TreadmillPhase.RECORDING) {
+                item { LiveCard(state) }
+            }
+            state.finished?.let { item { SummaryCard(it, onSave = vm::save, onDiscard = vm.recording::discard) } }
+            savedSessions(sessions, onDelete = { toDelete = it })
+        }
+    }
+
+    toDelete?.let { id ->
+        AlertDialog(
+            onDismissRequest = { toDelete = null },
+            text = { Text(stringResource(R.string.treadmill_delete_q)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.delete(id)
+                    toDelete = null
+                }) { Text(stringResource(R.string.treadmill_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { toDelete = null }) { Text(stringResource(R.string.treadmill_cancel)) }
+            },
+        )
+    }
+}
+
+/** Scan, connect and record buttons, with the permissions they need. */
+@Composable
+private fun Connection(
+    state: TreadmillState,
+    scanning: Boolean,
+    vm: TreadmillViewModel,
+) {
+    val context = LocalContext.current
+
+    fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+    val bluetooth =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+            if (result.values.all { it }) vm.startScan()
+        }
+    val name = stringResource(R.string.treadmill_record_title)
+    // The recording starts whatever the answer: without it only the notification is hidden.
+    val notifications =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.recording.start(name) }
+
+    when (state.phase) {
+        TreadmillPhase.IDLE ->
+            if (scanning) {
+                OutlinedButton(onClick = vm::stopScan) { Text(stringResource(R.string.treadmill_stop)) }
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            } else {
+                Button(onClick = {
+                    val missing = blePermissions().filterNot(::granted)
+                    if (missing.isEmpty()) vm.startScan() else bluetooth.launch(missing.toTypedArray())
+                }) { Text(stringResource(R.string.treadmill_scan)) }
+            }
+
+        TreadmillPhase.CONNECTING -> {
+            Text(stringResource(R.string.treadmill_connecting, state.deviceName ?: ""))
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            OutlinedButton(onClick = vm.recording::disconnect) {
+                Text(stringResource(R.string.treadmill_disconnect))
+            }
+        }
+
+        TreadmillPhase.CONNECTED -> {
+            Text(stringResource(R.string.treadmill_connected, state.deviceName ?: ""))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    enabled = state.finished == null,
+                    onClick = {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !granted(Manifest.permission.POST_NOTIFICATIONS)
+                        ) {
+                            notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            vm.recording.start(name)
+                        }
+                    },
+                ) { Text(stringResource(R.string.treadmill_record_start)) }
+                OutlinedButton(onClick = vm.recording::disconnect) {
+                    Text(stringResource(R.string.treadmill_disconnect))
+                }
+            }
+        }
+
+        TreadmillPhase.RECORDING -> {
+            val label = if (state.reconnecting) R.string.treadmill_reconnecting else R.string.treadmill_recording
+            Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+            Button(onClick = vm.recording::stop, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.treadmill_record_stop))
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveCard(state: TreadmillState) {
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(state.startedElapsedMs) {
+        while (state.startedElapsedMs != null) {
+            now = SystemClock.elapsedRealtime()
+            delay(TICK_MS)
+        }
+    }
+    val live = state.live
+    ValueCard {
+        state.startedElapsedMs?.let {
+            Value(R.string.treadmill_time, duration((now - it).coerceAtLeast(0) / 1000))
+        }
+        Value(R.string.treadmill_speed_label, R.string.treadmill_kmh, live.speedMps?.times(MPS_TO_KMH))
+        Value(R.string.treadmill_incline_label, R.string.treadmill_pct, live.inclinePercent)
+        Value(R.string.treadmill_dist, R.string.treadmill_km, live.distanceM?.div(M_PER_KM), decimals = 2)
+        Value(R.string.treadmill_hr, R.string.treadmill_bpm, live.heartRateBpm?.toDouble(), decimals = 0)
+    }
+}
+
+@Composable
+private fun SummaryCard(
+    finished: CardioHeader,
+    onSave: () -> Unit,
+    onDiscard: () -> Unit,
+) {
+    val s = finished.summary
+    ValueCard {
+        Text(stringResource(R.string.treadmill_summary), style = MaterialTheme.typography.titleMedium)
+        Value(R.string.treadmill_time, duration(s.durationS))
+        Value(R.string.treadmill_dist, R.string.treadmill_km, s.distanceM?.div(M_PER_KM), decimals = 2)
+        Value(R.string.treadmill_avg_speed, R.string.treadmill_kmh, s.avgSpeedMps?.times(MPS_TO_KMH))
+        Value(R.string.treadmill_max_speed, R.string.treadmill_kmh, s.maxSpeedMps?.times(MPS_TO_KMH))
+        Value(R.string.treadmill_avg_incline, R.string.treadmill_pct, s.avgInclinePercent)
+        Value(R.string.treadmill_gain, R.string.treadmill_m, s.elevationGainM, decimals = 0)
+        Value(R.string.treadmill_avg_hr, R.string.treadmill_bpm, s.avgHrBpm, decimals = 0)
+        Value(R.string.treadmill_max_hr, R.string.treadmill_bpm, s.maxHrBpm, decimals = 0)
+        Value(R.string.treadmill_energy_label, R.string.treadmill_kcal, s.energyKcal?.toDouble(), decimals = 0)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onSave) { Text(stringResource(R.string.treadmill_save)) }
+            OutlinedButton(onClick = onDiscard) { Text(stringResource(R.string.treadmill_discard)) }
+        }
+    }
+}
+
+private fun LazyListScope.savedSessions(
+    list: CardioList,
+    onDelete: (String) -> Unit,
+) {
+    item {
+        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+            Text(stringResource(R.string.treadmill_saved), style = MaterialTheme.typography.titleMedium)
+            if (list.sessions.isEmpty()) Text(stringResource(R.string.treadmill_none))
+            list.error?.let {
+                Text(
+                    stringResource(R.string.treadmill_error, errorText(it)),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        }
+    }
+    items(list.sessions, key = { it.header.id }) { SessionRow(it, onDelete) }
+}
+
+@Composable
+private fun SessionRow(
+    session: LocalCardio,
+    onDelete: (String) -> Unit,
+) {
+    val header = session.header
+    val date =
+        DateTimeFormatter
+            .ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
+            .format(header.startedAt.atZone(ZoneId.systemDefault()))
+    val distance =
+        header.summary.distanceM?.let {
+            stringResource(R.string.treadmill_km, number(it / M_PER_KM, 2))
+        }
+    val status =
+        stringResource(if (session.uploaded) R.string.treadmill_uploaded else R.string.treadmill_waiting)
+    ListItem(
+        headlineContent = { Text(date) },
+        supportingContent = {
+            Text(listOfNotNull(duration(header.summary.durationS), distance, status).joinToString(" · "))
+        },
+        trailingContent = {
+            IconButton(onClick = { onDelete(header.id) }) {
+                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.treadmill_delete))
+            }
+        },
+    )
+}
+
+@Composable
+private fun ValueCard(content: @Composable () -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun Value(
+    label: Int,
+    value: String,
+) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(label))
+        Text(value, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+private fun Value(
+    label: Int,
+    format: Int,
+    value: Double?,
+    decimals: Int = 1,
+) {
+    Value(label, if (value == null) "-" else stringResource(format, number(value, decimals)))
+}
+
+@Composable
+private fun noticeText(notice: TreadmillNotice) =
+    stringResource(
+        when (notice) {
+            TreadmillNotice.CONNECTION_FAILED -> R.string.treadmill_n_failed
+            TreadmillNotice.DISCONNECTED -> R.string.treadmill_n_disc
+            TreadmillNotice.LINK_LOST -> R.string.treadmill_n_lost
+            TreadmillNotice.NOTHING_RECORDED -> R.string.treadmill_n_nothing
+            TreadmillNotice.NOT_SAVED -> R.string.treadmill_n_notsaved
+        },
+    )
+
+@Composable
+private fun errorText(error: UploadError) =
+    stringResource(
+        when (error) {
+            UploadError.UNREACHABLE -> R.string.upload_error_unreachable
+            UploadError.SERVER -> R.string.upload_error_server
+            UploadError.UNAUTHORIZED -> R.string.upload_error_unauthorized
+            else -> R.string.upload_error_rejected
+        },
+    )
+
+private fun number(
+    value: Double,
+    decimals: Int,
+) = String.format(Locale.getDefault(), "%.${decimals}f", value)
+
+private fun duration(seconds: Long): String = DateUtils.formatElapsedTime(seconds)

@@ -67,6 +67,20 @@ open class ServerApi {
             body = json.toByteArray(Charsets.UTF_8),
         )
 
+    /** `PUT /api/v1/cardio/{session_id}`. */
+    open suspend fun putCardio(
+        config: ServerConfig,
+        sessionId: String,
+        json: String,
+    ): HttpResult =
+        request(
+            config,
+            "PUT",
+            "/api/v1/cardio/$sessionId",
+            contentType = "application/json",
+            body = json.toByteArray(Charsets.UTF_8),
+        )
+
     suspend fun putWorkout(
         config: ServerConfig,
         workoutId: String,

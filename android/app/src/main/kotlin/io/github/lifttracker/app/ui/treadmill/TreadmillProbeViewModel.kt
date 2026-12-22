@@ -16,6 +16,9 @@ import com.juul.kable.notify
 import com.juul.kable.read
 import com.juul.kable.write
 import com.juul.kable.writeWithoutResponse
+import io.github.lifttracker.app.treadmill.FoundDevice
+import io.github.lifttracker.app.treadmill.FoundDevices
+import io.github.lifttracker.app.treadmill.treadmillData
 import io.github.lifttracker.core.ftms.ControlPoint
 import io.github.lifttracker.core.ftms.ControlPointResponse
 import io.github.lifttracker.core.ftms.ControlPointResult
@@ -48,13 +51,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
-
-data class FoundDevice(
-    val id: String,
-    val name: String?,
-    val rssi: Int,
-    val advertisesFtms: Boolean,
-)
 
 data class CharacteristicInfo(
     val uuid: String,
@@ -104,7 +100,7 @@ class TreadmillProbeViewModel : ViewModel() {
     private val _state = MutableStateFlow(ProbeState())
     val state: StateFlow<ProbeState> = _state.asStateFlow()
 
-    private val advertisements = mutableMapOf<String, Advertisement>()
+    private val found = FoundDevices()
     private var scanJob: Job? = null
     private var connectionJob: Job? = null
     private var peripheral: Peripheral? = null
@@ -118,7 +114,7 @@ class TreadmillProbeViewModel : ViewModel() {
 
     fun startScan() {
         if (scanJob?.isActive == true) return
-        advertisements.clear()
+        found.clear()
         _state.update { it.copy(phase = ProbePhase.SCANNING, devices = emptyList(), error = null) }
         log("Scan started")
         scanJob =
@@ -140,7 +136,7 @@ class TreadmillProbeViewModel : ViewModel() {
     }
 
     fun connect(device: FoundDevice) {
-        val advertisement = advertisements[device.id] ?: return
+        val advertisement = found.advertisement(device.id) ?: return
         stopScan()
         disconnect()
         _state.update {
@@ -229,21 +225,11 @@ class TreadmillProbeViewModel : ViewModel() {
     }
 
     private fun onAdvertisement(adv: Advertisement) {
-        val id = adv.identifier.toString()
-        val name = adv.name ?: adv.peripheralName
-        val ftms = ftmsUuid in adv.uuids
-        val isNew = id !in advertisements
-        advertisements[id] = adv
-        if (isNew && (name != null || ftms)) log("Found ${name ?: "?"} ($id) rssi ${adv.rssi} FTMS: $ftms")
-        _state.update { s ->
-            val device = FoundDevice(id, name, adv.rssi, ftms)
-            val others = s.devices.filterNot { it.id == id }
-            val devices =
-                (others + device)
-                    .filter { it.name != null || it.advertisesFtms }
-                    .sortedWith(compareByDescending<FoundDevice> { it.advertisesFtms }.thenByDescending { it.rssi })
-            s.copy(devices = devices)
+        val (device, isNew) = found.add(adv)
+        if (isNew && (device.name != null || device.advertisesFtms)) {
+            log("Found ${device.name ?: "?"} (${device.id}) rssi ${device.rssi} FTMS: ${device.advertisesFtms}")
         }
+        _state.update { it.copy(devices = found.list) }
     }
 
     private suspend fun onConnected(
@@ -544,7 +530,7 @@ class TreadmillProbeViewModel : ViewModel() {
     ) {
         scope.launch {
             try {
-                p.observe(characteristicOf(ftmsUuid, Uuid.parse(Ftms.TREADMILL_DATA))).collect(::onTreadmillData)
+                p.treadmillData().collect(::onTreadmillData)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

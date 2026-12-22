@@ -394,12 +394,14 @@ One session on a cardio machine, recorded by the app from the machine's own data
 | `machine` | text? | Name the machine advertises |
 | `hr_source` | enum? | `machine` (the value the machine reports, from its own sensors or a strap paired with it), `strap`, `watch`; null without heart rate |
 | `summary` | json | `duration_s`, `distance_m`, `avg_speed_mps`, `max_speed_mps`, `avg_incline_percent`, `elevation_gain_m`, `avg_hr_bpm`, `max_hr_bpm`, `energy_kcal`; any may be null |
-| `samples` | json | Columns of equal length: `t_s` (seconds from `started_at`, increasing) and any of `speed_mps`, `incline_percent`, `distance_m`, `hr_bpm`; a value may be null. At most 20000 rows |
+| `samples` | json | Columns of equal length: `t_s` (seconds from `started_at` at which each window begins, increasing) and any of `speed_mps`, `incline_percent`, `distance_m` (covered since the start of the session), `hr_bpm`; a value may be null. At most 20000 rows |
 | `notes` | text? | |
 | `updated_at`, `deleted_at` | instant | |
 
-The app writes one row every 5 seconds. The `summary` is computed by the app when the
-session ends, from the same samples.
+The app writes one row every 5 seconds: the average of the machine's readings in that
+window, and the last distance. The `summary` is computed by the app when the session
+ends, from the same rows, so its maxima are maxima of 5 second averages; distance and
+energy come from the machine's counters.
 
 ### Health records
 

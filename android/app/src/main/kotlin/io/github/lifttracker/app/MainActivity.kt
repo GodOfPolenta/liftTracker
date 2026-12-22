@@ -17,8 +17,10 @@ import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
+        val container = (application as LiftTrackerApplication).container
         // Health Connect can only be read in the foreground; throttled inside.
-        (application as LiftTrackerApplication).container.syncHealth(onlyIfDue = true)
+        container.syncHealth(onlyIfDue = true)
+        container.syncCardio()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

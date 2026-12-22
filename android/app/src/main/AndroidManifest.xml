@@ -24,6 +24,12 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Treadmill session: a foreground service keeps the Bluetooth link with the screen off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
     <!-- Health Connect, read only and optional: one permission per record type that is uploaded, plus
          the ones whose totals are added to an activity. -->
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
@@ -68,6 +74,11 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <service
+            android:name=".treadmill.TreadmillRecordingService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <activity
             android:name=".MainActivity"

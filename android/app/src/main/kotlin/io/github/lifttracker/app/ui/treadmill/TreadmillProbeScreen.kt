@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.app.ui.treadmill
 
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,19 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.treadmill.FoundDevice
+import io.github.lifttracker.app.treadmill.blePermissions
 import io.github.lifttracker.core.ftms.TreadmillData
 import java.util.Locale
 
 private const val MPS_TO_KMH = 3.6
 private const val SECONDS_PER_MINUTE = 60
 private const val SHOWN_LOG_LINES = 60
-
-private fun blePermissions(): Array<String> =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-    } else {
-        arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
-    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

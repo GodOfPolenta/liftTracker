@@ -2,6 +2,7 @@
 package io.github.lifttracker.app
 
 import android.content.Context
+import android.os.SystemClock
 import io.github.lifttracker.app.data.ProfileRepository
 import io.github.lifttracker.app.data.WorkoutRepository
 import io.github.lifttracker.app.db.LiftTrackerDatabase
@@ -14,10 +15,16 @@ import io.github.lifttracker.app.sync.ServerApi
 import io.github.lifttracker.app.sync.SyncStore
 import io.github.lifttracker.app.sync.WorkoutDownloader
 import io.github.lifttracker.app.sync.WorkoutUploader
+import io.github.lifttracker.app.treadmill.CardioStore
+import io.github.lifttracker.app.treadmill.CardioSync
+import io.github.lifttracker.app.treadmill.TreadmillClock
+import io.github.lifttracker.app.treadmill.TreadmillRecording
+import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 
 /** Manual dependency container (ADR 0011): one instance per process, built lazily. */
 class AppContainer(
@@ -80,6 +87,28 @@ class AppContainer(
     /** Outlives the screen that asked for it. */
     fun syncHealth(onlyIfDue: Boolean) {
         healthScope.launch { if (onlyIfDue) healthSync.syncIfDue() else healthSync.sync() }
+    }
+
+    private val cardioStore: CardioStore by lazy { CardioStore(File(appContext.filesDir, "cardio")) }
+
+    /** Treadmill connection and recording, kept alive across screens. */
+    val treadmill: TreadmillRecording by lazy {
+        TreadmillRecording(
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            store = cardioStore,
+            clock = TreadmillClock(elapsedMs = SystemClock::elapsedRealtime),
+            onRecordingStarted = { TreadmillRecordingService.start(appContext) },
+        )
+    }
+
+    /** Saved treadmill sessions and their upload. */
+    val cardioSync: CardioSync by lazy { CardioSync(cardioStore, { sync.config }, ServerApi()) }
+
+    private val cardioScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** Retries the sessions not uploaded yet; does nothing without a server. */
+    fun syncCardio() {
+        cardioScope.launch { cardioSync.syncPending() }
     }
 
     private fun appVersionName(): String =
