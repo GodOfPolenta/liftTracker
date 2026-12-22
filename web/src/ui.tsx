@@ -2,7 +2,7 @@
 // Shared hooks and small components.
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
-import { fetchMedia } from "./lib/api";
+import { fetchMedia, type MediaView } from "./lib/api";
 import { parseNumber } from "./lib/format";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
@@ -111,27 +111,42 @@ export function ExerciseArt(props: { src: string | null; initial?: string; large
 /** Image or clip of an exercise from the instance's media, if there is one; otherwise its drawing. */
 export function Media(props: { exerciseId: string; mediaRef?: string | null; art?: string | null }) {
   const token = useStore().token;
-  const [media, setMedia] = useState<{ url: string; video: boolean } | null>(null);
+  const t = useT();
+  const [media, setMedia] = useState<{ url: string; video: boolean; view: MediaView | null; views: MediaView[] } | null>(null);
+  // The other side of an animation is fetched only when it is asked for.
+  const [wanted, setWanted] = useState<MediaView | undefined>(undefined);
+  useEffect(() => {
+    setWanted(undefined);
+    setMedia(null);
+  }, [props.exerciseId]);
   useEffect(() => {
     let url: string | null = null;
     let cancelled = false;
     if (!token) return;
     void (async () => {
-      const blob = (await fetchMedia(token, props.exerciseId)) ?? (props.mediaRef ? await fetchMedia(token, props.mediaRef) : null);
-      if (!blob || cancelled) return;
-      url = URL.createObjectURL(blob);
-      setMedia({ url, video: blob.type.startsWith("video/") });
+      const found =
+        (await fetchMedia(token, props.exerciseId, wanted)) ?? (props.mediaRef ? await fetchMedia(token, props.mediaRef) : null);
+      if (!found || cancelled) return;
+      url = URL.createObjectURL(found.blob);
+      setMedia({ url, video: found.blob.type.startsWith("video/"), view: found.view, views: found.views });
     })();
     return () => {
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
-      setMedia(null);
     };
-  }, [token, props.exerciseId, props.mediaRef]);
+  }, [token, props.exerciseId, props.mediaRef, wanted]);
   if (!media) return props.art ? <ExerciseArt src={props.art} large /> : null;
-  return media.video ? (
-    <video className="media" src={media.url} autoPlay loop muted playsInline />
-  ) : (
-    <img className="media" src={media.url} alt="" />
+  if (media.video) return <video className="media" src={media.url} autoPlay loop muted playsInline />;
+  const other = media.views.find((v) => v !== media.view);
+  if (!media.view) return <img className="media" src={media.url} alt="" />;
+  return (
+    <div className="animation">
+      <img className="media" src={media.url} alt="" />
+      {other && (
+        <button className="link" onClick={() => setWanted(other)}>
+          {t(other === "back" ? "media.showBack" : "media.showFront")}
+        </button>
+      )}
+    </div>
   );
 }
