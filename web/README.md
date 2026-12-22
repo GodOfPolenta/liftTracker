@@ -54,6 +54,14 @@ to which exercise; to add drawings or use another set, change the files and that
 table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
 take precedence over the drawing.
 
+## Muscle map
+
+A finished workout and each week in "Week by week" show the front and the back of
+the body, with every muscle coloured by the sets it got (`docs/stats.md`: 1 per
+primary muscle, 0.5 per secondary one). The two figures in `src/assets/` are this
+project's own drawings (AGPL); `src/lib/muscles.ts` says which parts of the figure
+each catalog muscle colours.
+
 ## Develop on Windows (PowerShell)
 
 1. Install Node.js 22 LTS: `winget install OpenJS.NodeJS.LTS`, then open a new

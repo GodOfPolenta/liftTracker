@@ -108,3 +108,51 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .art { flex: none; width: 44px; height: 44px; background: var(--text); mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
 .art.large { display: block; width: 100%; height: 220px; }
 .art.none { display: grid; place-items: center; background: var(--line); color: var(--muted); border-radius: 10px; mask: none; -webkit-mask: none; font-weight: 600; }
+
+/* Muscle map: one hue, from the figure's neutral muscle colour to the accent. */
+.bodymap { margin: 0; --muscle: #8e9db2; }
+.bodymap svg.b { --muscle: #8e9db2; --base: #acb8c9; --skin: #c4b0a2; --line: #101723; --inner: #344053; --hair: #423a3e; --edge: #c4d4e8; display: block; width: 100%; height: auto; }
+.bodymap .bodies { display: flex; gap: 8px; justify-content: center; }
+.bodymap .bodies > div { flex: 1; max-width: 200px; }
+.bodymap figcaption { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; margin-top: 4px; }
+.bodymap .scale { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, var(--muscle)), var(--accent)); }
+.bodymap .hair { fill: var(--hair); }
+.bodymap .edge { fill: none; stroke: var(--edge); stroke-width: 3; }
+.bodymap .base { fill: var(--base); }
+.bodymap .skin { fill: var(--skin); }
+.bodymap .shade { fill: #1b1420; opacity: 0.1; }
+.bodymap .line { fill: var(--line); }
+.bodymap .inner { fill: var(--inner); }
+.bodymap [data-muscle="adductors"] { fill: var(--m-adductors, var(--muscle)); }
+.bodymap [data-muscle="biceps"] { fill: var(--m-biceps, var(--muscle)); }
+.bodymap [data-muscle="biceps-femoris"] { fill: var(--m-biceps-femoris, var(--muscle)); }
+.bodymap [data-muscle="brachialis"] { fill: var(--m-brachialis, var(--muscle)); }
+.bodymap [data-muscle="brachioradialis"] { fill: var(--m-brachioradialis, var(--muscle)); }
+.bodymap [data-muscle="deltoid-ant"] { fill: var(--m-deltoid-ant, var(--muscle)); }
+.bodymap [data-muscle="deltoid-lat"] { fill: var(--m-deltoid-lat, var(--muscle)); }
+.bodymap [data-muscle="deltoid-post"] { fill: var(--m-deltoid-post, var(--muscle)); }
+.bodymap [data-muscle="erector-spinae"] { fill: var(--m-erector-spinae, var(--muscle)); }
+.bodymap [data-muscle="forearm-extensors"] { fill: var(--m-forearm-extensors, var(--muscle)); }
+.bodymap [data-muscle="forearm-flexors"] { fill: var(--m-forearm-flexors, var(--muscle)); }
+.bodymap [data-muscle="gastrocnemius"] { fill: var(--m-gastrocnemius, var(--muscle)); }
+.bodymap [data-muscle="gluteus-maximus"] { fill: var(--m-gluteus-maximus, var(--muscle)); }
+.bodymap [data-muscle="gluteus-medius"] { fill: var(--m-gluteus-medius, var(--muscle)); }
+.bodymap [data-muscle="infraspinatus"] { fill: var(--m-infraspinatus, var(--muscle)); }
+.bodymap [data-muscle="latissimus"] { fill: var(--m-latissimus, var(--muscle)); }
+.bodymap [data-muscle="neck"] { fill: var(--m-neck, var(--muscle)); }
+.bodymap [data-muscle="obliques"] { fill: var(--m-obliques, var(--muscle)); }
+.bodymap [data-muscle="pectoralis"] { fill: var(--m-pectoralis, var(--muscle)); }
+.bodymap [data-muscle="peroneus"] { fill: var(--m-peroneus, var(--muscle)); }
+.bodymap [data-muscle="rectus-abdominis"] { fill: var(--m-rectus-abdominis, var(--muscle)); }
+.bodymap [data-muscle="rectus-femoris"] { fill: var(--m-rectus-femoris, var(--muscle)); }
+.bodymap [data-muscle="sartorius"] { fill: var(--m-sartorius, var(--muscle)); }
+.bodymap [data-muscle="semitendinosus"] { fill: var(--m-semitendinosus, var(--muscle)); }
+.bodymap [data-muscle="serratus"] { fill: var(--m-serratus, var(--muscle)); }
+.bodymap [data-muscle="soleus"] { fill: var(--m-soleus, var(--muscle)); }
+.bodymap [data-muscle="tensor-fasciae"] { fill: var(--m-tensor-fasciae, var(--muscle)); }
+.bodymap [data-muscle="teres-major"] { fill: var(--m-teres-major, var(--muscle)); }
+.bodymap [data-muscle="tibialis-anterior"] { fill: var(--m-tibialis-anterior, var(--muscle)); }
+.bodymap [data-muscle="trapezius"] { fill: var(--m-trapezius, var(--muscle)); }
+.bodymap [data-muscle="triceps"] { fill: var(--m-triceps, var(--muscle)); }
+.bodymap [data-muscle="vastus-lateralis"] { fill: var(--m-vastus-lateralis, var(--muscle)); }
+.bodymap [data-muscle="vastus-medialis"] { fill: var(--m-vastus-medialis, var(--muscle)); }

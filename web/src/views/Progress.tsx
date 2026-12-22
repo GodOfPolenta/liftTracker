@@ -6,6 +6,7 @@ import { clock, day, kg } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { exerciseName } from "../lib/search";
 import { navigate, Page, useLocale, useStore, useT } from "../ui";
+import { BodyMap } from "./BodyMap";
 
 export interface RecordEvent {
   exercise_id: string;
@@ -236,6 +237,7 @@ export function Weeks() {
             <p className="muted">
               {last.workouts} {t("progress.workouts")} · {clock(last.duration_s)} · {kg(last.volume_kg, locale)} kg
             </p>
+            <BodyMap sets={last.sets_per_muscle} full={12} />
             <table className="timeline">
               <tbody>
                 {Object.entries(last.sets_per_muscle)

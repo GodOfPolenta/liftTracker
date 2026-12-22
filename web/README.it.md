@@ -51,3 +51,11 @@ con licenza CC BY-SA 4.0 (non AGPL): licenza, crediti e provenienza sono in quel
 cartella e vengono serviti con l'app. `src/lib/art.ts` dice quale disegno appartiene a
 quale esercizio; per aggiungerne o usare un altro set basta cambiare i file e quella
 tabella. Foto o clip installate sul server hanno la precedenza sul disegno.
+
+## Mappa dei muscoli
+
+Un allenamento finito e ogni settimana in "Settimana per settimana" mostrano il corpo
+davanti e dietro, con ogni muscolo colorato in base alle serie ricevute (1 per i
+muscoli principali, 0,5 per i secondari). Le due figure in `src/assets/` sono disegni
+di questo progetto (AGPL); `src/lib/muscles.ts` dice quali parti della figura colora
+ogni muscolo del catalogo.
