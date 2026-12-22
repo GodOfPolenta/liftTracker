@@ -112,7 +112,7 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 
 /* Muscle map: one hue, from the figure's neutral muscle colour to the accent. */
 .bodymap { margin: 0; --muscle: #8e9db2; }
-.bodymap svg.b { --muscle: #8e9db2; --base: #acb8c9; --skin: #c4b0a2; --line: #101723; --inner: #344053; --hair: #423a3e; --edge: #c4d4e8; display: block; width: 100%; height: auto; }
+.bodymap svg.b { --muscle: #8e9db2; --base: #acb8c9; --skin: #cdb29f; --line: #101723; --inner: #344053; --hair: #423a3e; --edge: #c4d4e8; --light: 0.1; display: block; width: 100%; height: auto; }
 .bodymap .bodies { display: flex; gap: 8px; justify-content: center; }
 .bodymap .bodies > div { flex: 1; max-width: 200px; }
 .bodymap figcaption { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; margin-top: 4px; }
@@ -121,7 +121,8 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .bodymap .edge { fill: none; stroke: var(--edge); stroke-width: 3; }
 .bodymap .base { fill: var(--base); }
 .bodymap .skin { fill: var(--skin); }
-.bodymap .shade { fill: #1b1420; opacity: 0.1; }
+.bodymap .shade { fill: #2c1511; opacity: 0.055; }
+.bodymap .light { fill: #fff; opacity: var(--light); }
 .bodymap .line { fill: var(--line); }
 .bodymap .inner { fill: var(--inner); }
 .bodymap [data-muscle="adductors"] { fill: var(--m-adductors, var(--muscle)); }
