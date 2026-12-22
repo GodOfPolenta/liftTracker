@@ -151,11 +151,12 @@ class WorkoutGattServer(
         if (enabled) {
             forgetCentral()
             central = device
-            stopAdvertising()
+            // Still found while connected: a phone whose app died is not seen to leave, because the system
+            // keeps its own connection to the paired watch.
+            startAdvertising()
             listener.onSubscriber(true)
         } else if (device == central) {
             forgetCentral()
-            startAdvertising()
             listener.onSubscriber(false)
         }
     }
@@ -167,8 +168,8 @@ class WorkoutGattServer(
             forgetCentral()
             listener.onSubscriber(false)
         }
-        // A connection through the advertisement ends it without telling.
-        if (central == null) startAdvertising()
+        // A connection through the advertisement may end it without telling.
+        startAdvertising()
     }
 
     private val callback =

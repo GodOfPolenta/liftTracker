@@ -99,8 +99,10 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
 | `events` | `4ff20012-c796-44ac-b4b4-f42325e1e2ac` | notify |
 
 - Advertising: service UUID in the advertisement; service data for it with the 6-byte
-  watch id in the scan response. No pairing. The watch stops advertising while a phone
-  is subscribed to `events`.
+  watch id in the scan response. No pairing. The watch goes on advertising
+  while a phone is subscribed, and a new subscriber replaces the previous one: the phone's
+  system keeps its own connection to a paired watch, so the watch cannot tell when only
+  the app has died.
 - A message is the gzip of its UTF-8 JSON, cut into frames no longer than ATT MTU − 3.
   The first byte of a frame holds flags: bit 0 first frame, bit 1 last frame. The rest is
   data. A first frame discards an unfinished message. A message is at most 64 KiB

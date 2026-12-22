@@ -3,9 +3,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { load, sync } from "./lib/store";
+import { startWatch } from "./lib/watch-link";
 import "./styles.css";
 
-void load().then(() => sync());
+void load().then(() => {
+  void startWatch();
+  return sync();
+});
 addEventListener("online", () => void sync());
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") void sync();

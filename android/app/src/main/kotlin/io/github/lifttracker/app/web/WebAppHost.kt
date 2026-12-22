@@ -36,6 +36,9 @@ class WebAppHost(
     private var fileResult: ValueCallback<Array<Uri>>? = null
     private var askedNotifications = false
 
+    /** What this page gave the watch link, to take back only its own. */
+    private var watchEvents: ((String) -> Unit)? = null
+
     var webView: WebView? by mutableStateOf(null)
         private set
     var failed by mutableStateOf(false)
@@ -85,7 +88,8 @@ class WebAppHost(
         fileResult?.onReceiveValue(null)
         fileResult = null
         webView?.let {
-            container.watch.page = null
+            if (container.watch.page === watchEvents) container.watch.page = null
+            watchEvents = null
             (it.parent as? ViewGroup)?.removeView(it)
             it.destroy()
         }
@@ -129,7 +133,9 @@ class WebAppHost(
             )
         view.webChromeClient = chromeClient()
         val trusted = { WebOrigin.same(sync.config?.url, view.url) && webView === view }
-        container.watch.page = { message -> if (trusted()) view.evaluateJavascript(eventsScript(message), null) }
+        val deliver = { message: String -> if (trusted()) view.evaluateJavascript(eventsScript(message), null) }
+        watchEvents = deliver
+        container.watch.page = deliver
         view.addJavascriptInterface(
             WebAppBridge(
                 trusted = trusted,

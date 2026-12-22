@@ -132,8 +132,7 @@ class WatchConnection(
 
     private suspend fun release(peripheral: Peripheral) {
         if (peripheral.state.value is State.Connected) {
-            // The paired watch stays connected to the phone: without this it would not know we left, and
-            // would not advertise again.
+            // The paired watch stays connected to the phone: without this it would not know we left.
             runCatching {
                 withTimeoutOrNull(RELEASE_TIMEOUT_MS) {
                     peripheral.write(eventsConfig, byteArrayOf(0, 0))

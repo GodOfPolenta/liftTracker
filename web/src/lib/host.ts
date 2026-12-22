@@ -5,6 +5,7 @@ export interface Host {
   token?: () => string;
   restStart?: (endEpochMs: number, title: string, text: string) => void;
   restStop?: () => void;
+  watchPublish?: (json: string) => void;
 }
 
 export function host(): Host | undefined {

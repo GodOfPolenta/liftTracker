@@ -48,7 +48,7 @@ import java.util.Date
 
 private const val TEXT_WIDTH = 0.66f
 private const val MESSAGE_WIDTH = 0.76f
-private const val PICKER_WIDTH = 0.36f
+private const val PICKER_WIDTH = 0.42f
 private const val PICKER_HEIGHT = 0.33f
 private const val LONG_VALUE = 4
 private const val SECONDS_PER_MINUTE = 60
@@ -142,7 +142,7 @@ private fun BoxScope.ValuePickers(
         modifier = Modifier.align(Alignment.Center),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             if (set.weighted) PickerLabel(set.loadLabel, width)
             PickerLabel(set.repsLabel, width)
         }

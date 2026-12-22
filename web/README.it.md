@@ -11,7 +11,8 @@ Durante l'allenamento la barra in basso mostra il recupero in corso e la prossim
 da fare, con un solo pulsante per spuntarla. Le serie di avvicinamento si regolano sul
 carico di lavoro, una correzione a una serie vale anche per quelle ancora da fare, un
 superset alterna gli esercizi e fa recuperare dopo ogni giro, e gli esercizi finiti si
-richiudono.
+richiudono. Dentro l'app Android le serie si possono confermare anche da un orologio Wear OS
+(vedi [`android/README.md`](../android/README.md)).
 
 ## Come si usa
 
