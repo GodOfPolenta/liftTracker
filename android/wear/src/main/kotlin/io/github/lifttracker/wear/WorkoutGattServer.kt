@@ -179,7 +179,11 @@ class WorkoutGattServer(
                 service: BluetoothGattService,
             ) {
                 handler.post {
-                    if (status == BluetoothGatt.GATT_SUCCESS) startAdvertising() else listener.onError("$status")
+                    if (status == BluetoothGatt.GATT_SUCCESS) {
+                        startAdvertising()
+                    } else {
+                        listener.onError(context.getString(R.string.error_bluetooth))
+                    }
                 }
             }
 
