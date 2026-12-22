@@ -1,23 +1,27 @@
 # Roadmap and backlog
 
 Sensors are optional. Direction since ADR 0015 (proposed): the backend is the hub for
-every data source, logging stays in an external tracking app for now, Android is
-native and other platforms get an installable web app.
+every data source, the logger is one web app served by the backend, and the Android
+app is the native collector for health data, the treadmill, the watch and the sensors.
 
 ## Data hub (ADR 0015) — next
 
 | Step | Content | Status |
 | --- | --- | --- |
-| H1 | Contracts: periodic sync from the external tracking app, health samples, external exercise sessions, MCP tools | Planned |
-| H2 | Backend: periodic sync of workouts from the external app, per user | Planned |
-| H3 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload | Planned |
-| H4 | Backend and MCP: store and expose health samples and sessions | Planned |
-| H5 | Web app served by the backend: review screens for both users, installable over HTTPS | Planned |
-| H6 | Treadmill session recording with heart rate (was phase 5) | Planned |
-| H7 | Set timing reconstructed from watch recordings, matched to synced workouts | To be proven on real sessions |
-| H8 | Winter sports: exercise sessions and routes from Health Connect, per-run statistics | To be proven on a real session |
+| H1 | Contracts: routines, catalog and shared equipment on the backend; MCP write tools; offline sync; ADR for the web stack | Planned |
+| H2 | Backend: catalog, equipment, routines and proposals; MCP tools to read and propose routines | Planned |
+| H3 | Web app: routines and live workout with time per set, rest timer, history; installable and offline | Planned |
+| H4 | One-off history import from another app's export, per user | Planned (API import already done for one user) |
+| H5 | Exercise media: catalog metadata and clips fetched onto the instance (#36) | Planned |
+| H6 | Web app: summaries, charts and records (#27, #29, #31) | Planned |
+| T2 | Treadmill: test the watch as a heart rate strap on the heart-rate-controlled program (ADR 0014) | Waiting for a test on the treadmill |
+| T3 | Treadmill: record a session in the Android app (FTMS speed, incline, distance plus heart rate), upload, show in the web app and through MCP | Planned |
+| T4 | Treadmill: incline profiles proposed by the assistant and applied over FTMS (speed stays manual or heart-rate controlled) | Later |
+| C7 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload; MCP tools for them | Planned |
+| C8 | Android: web logger inside the app; retire the Compose workout screens | Planned |
+| C9 | Winter sports: exercise sessions and routes from Health Connect, per-run statistics | To be proven on a real session |
 
-The logger steps below (L2–L7) are paused by ADR 0015.
+The logger steps below (L2–L7) move to the web app (H1–H6).
 
 ## Phase 0 — current
 

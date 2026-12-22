@@ -19,4 +19,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0012](0012-sensor-board-xiao-esp32c3.md) | Sensor board: XIAO ESP32-C3 with a 1S LiPo | Accepted |
 | [0013](0013-watch-as-ble-sensor.md) | A Wear OS watch as a BLE sensor | Accepted |
 | [0014](0014-watch-as-heart-rate-monitor.md) | The watch as a standard heart rate monitor | Accepted |
-| [0015](0015-one-hub-external-logger-native-android-web-elsewhere.md) | One data hub: external logger first, native Android, web app elsewhere | Proposed |
+| [0015](0015-one-hub-web-logger-native-android-collector.md) | One data hub: our own logger as a web app, native Android as collector | Proposed |
