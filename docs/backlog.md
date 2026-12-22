@@ -80,5 +80,4 @@ New ideas get an issue first; this list only summarises them.
 | [#30](https://github.com/GodOfPolenta/liftTracker/issues/30) | Training calendar with planned and completed workouts | Low |
 | [#13](https://github.com/GodOfPolenta/liftTracker/issues/13) | Heart rate source priority and failover | Low |
 | [#15](https://github.com/GodOfPolenta/liftTracker/issues/15) | Verify sensors shared between two phones | Low |
-| [#10](https://github.com/GodOfPolenta/liftTracker/issues/10) | iOS and Apple Watch apps for recording sets | Low |
 | [#11](https://github.com/GodOfPolenta/liftTracker/issues/11) | Home Assistant integration with motivational dashboards | Low |

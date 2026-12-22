@@ -1,10 +1,9 @@
 # Backend REST API
 
-Version 0.2. Interface between the Android app (and tools) and the self-hosted backend.
-Phase 0 only covers **upload and download of workouts and sensor recordings**, so a
-user can keep a copy of their data on their own server and analyse it. Sync in both
-directions, the dashboard and the MCP server (`mcp.md`) come later and extend this
-document.
+Version 0.3. Interface between the web app, the Android app, tools and the self-hosted
+backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
+gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
+server is described in `mcp.md`.
 
 Field names, units, enumerations and identifiers follow `data-model.md`.
 
@@ -19,8 +18,14 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
 - Tokens are random, at least 32 bytes, shown once when created and stored only as a
   SHA-256 hash. They are created and revoked with the admin command line inside the
   container (see `backend/README.md`), never through the API.
-- `GET /healthz` is the only endpoint without a token, for the container health check.
-  It returns `{"status": "ok"}` and nothing else.
+- A token has a `scope` (`read` or `read_write`) and an `actor` (`user` or `ai`).
+  Writing with a `read` token gets `403` `forbidden`. Tokens created before 0.3 are
+  `read_write` / `user`.
+- `GET /healthz` needs no token, for the container health check. It returns
+  `{"status": "ok"}` and nothing else.
+- The web app's own files (HTML, scripts, styles, icons) under `/` are served without
+  a token: they contain no user data. The app asks for the token on first start and
+  keeps it on the device.
 
 Errors are `{"error": "<snake_case_code>", "message": "<text>"}` with a 4xx or 5xx
 status.
@@ -131,7 +136,113 @@ Lists recordings: `{"recordings": [{"id", "workout_id", "sha256", "size_bytes",
 
 Downloads the recording file.
 
+## Sync
+
+Every endpoint below that stores a document follows the same rules as workouts:
+`PUT` is idempotent, the document carries `id` (same as the path) and `updated_at`,
+and a stored copy with a later `updated_at` answers `409` `stale_document` with the
+stored `updated_at`. A document with `deleted_at` set is a delete; it stays readable
+so other devices learn about it.
+
+### `GET /api/v1/changes?since=<seq>&limit=<n>`
+
+The feed a device pulls to catch up: `{"changes": [{"seq", "kind", "id", "updated_at",
+"deleted"}], "next": <seq>, "more": <bool>}`, oldest first, for everything the user can
+see. `kind` is `workout`, `routine`, `folder`, `exercise`, `gym`, `proposal`, `profile`
+or `measurement`. `since` defaults to 0; `limit` defaults to 500 (maximum 1000). The
+device fetches each changed document from its own endpoint and stores `next` as its
+cursor. A device that only writes may ignore the feed.
+
+## Profile
+
+`GET /api/v1/me` returns `{"id", "name", "token": {"scope", "actor"}, "profile":
+{…}}`; `PUT /api/v1/me/profile` stores the profile document (fields of `user` in
+`data-model.md` except `id`, plus `updated_at`).
+
+## Exercise catalog
+
+### `GET /api/v1/exercises`
+
+`{"catalog_version": "…", "exercises": [ … ]}`: every built-in exercise plus the
+user's custom ones, with the fields of `exercise` in `data-model.md`. Supports
+`If-None-Match` with the `ETag` it returns, so a device downloads the catalog once.
+The built-in catalog ships inside the backend image (public-domain data only).
+
+### `PUT /api/v1/exercises/{exercise_id}`
+
+Creates or replaces a **custom** exercise. A built-in id answers `403`.
+
+### Exercise media
+
+`GET /api/v1/media/{media_ref}` returns the image or clip an exercise's `media_ref`
+names, from the instance's media folder (`<data>/media/`), or `404`. The backend ships
+no media and does not care where the files come from: a media set is a folder of
+files plus an optional `media.json` mapping exercise ids to file names, installed on
+the user's own instance (golden rule 2). A user can also upload their own clip for one
+exercise with `PUT /api/v1/exercises/{exercise_id}/media` (raw body, image or video,
+at most 50 MB); it is private to that user and wins over the installed set.
+
+## Gyms
+
+`GET /api/v1/gyms` lists the gyms the user owns plus the shared ones;
+`GET` / `PUT /api/v1/gyms/{gym_id}` reads or stores a gym document:
+
+```json
+{
+  "id": "…", "name": "Home", "shared": true, "notes": null,
+  "stations": [{"id": "…", "name": "Rack", "notes": null}],
+  "equipment": [
+    {"id": "…", "kind": "barbell", "name": "Olympic bar", "quantity": 1, "station_id": "…",
+     "attributes": {"bar_kg": 20}},
+    {"id": "…", "kind": "plate", "name": "20 kg", "quantity": 4, "station_id": null,
+     "attributes": {"mass_kg": 20}}
+  ],
+  "updated_at": "…"
+}
+```
+
+Only the owner can change `shared` or delete the gym; any user can edit a shared gym.
+`GET /api/v1/gyms/{gym_id}/loads?kind=barbell|dumbbell&equipment_id=<id>` returns the
+achievable loads computed from the inventory (`{"loads_kg": [...], "load_mode": …}`),
+the same computation the MCP validation uses.
+
+## Routines
+
+`GET /api/v1/routines` lists routine documents (without revisions);
+`GET` / `PUT /api/v1/routines/{routine_id}` reads or stores one:
+
+```json
+{
+  "id": "…", "name": "Upper A", "folder_id": null, "position": 1,
+  "content": { "notes": "", "exercises": [ … ] },
+  "comment": "why it changed, optional",
+  "updated_at": "…", "deleted_at": null
+}
+```
+
+`content` is the routine content of `data-model.md`. When a `PUT` changes `content`,
+the server appends a revision (author from the token's `actor`) and returns
+`{"id", "updated_at", "revision": <number>}`.
+`GET /api/v1/routines/{routine_id}/revisions` lists `{"number", "author", "comment",
+"created_at"}`; `…/revisions/{number}` returns that revision's content. Folders are
+`GET /api/v1/folders` and `PUT /api/v1/folders/{folder_id}` (`{"id", "name",
+"position", "updated_at", "deleted_at"}`).
+
+## Proposals
+
+Routine changes written by an assistant through MCP (`mcp.md`) wait here unless the
+user's `ai_can_apply` is on.
+
+- `GET /api/v1/proposals?status=pending` lists them: `{"id", "routine_id",
+  "base_revision", "name", "content", "rationale", "validation", "status", "author",
+  "created_at", "decided_at"}`.
+- `POST /api/v1/proposals/{proposal_id}/decision` with `{"decision": "approve" |
+  "reject"}`. Approving stores the content as the routine's next revision (creating the
+  routine if it is new) and answers with the routine `id` and `revision`. A proposal
+  that is not `pending` answers `409`.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
 - 0.2 (2026-12-01): optional `name_it` on the embedded exercise, optional `superset_group` on a workout exercise; app download of history.
+- 0.3 (2026-12-22): token `scope` and `actor`; sync feed; profile, exercise catalog and media, gyms with achievable loads, routines with revisions, folders, proposals.
