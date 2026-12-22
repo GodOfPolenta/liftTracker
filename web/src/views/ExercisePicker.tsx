@@ -49,7 +49,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
                 <b>{exerciseName(e, locale)}</b>
                 <small className="muted">{e.primary_muscles.join(", ")}</small>
               </button>
-              <button className="ghost" aria-label="info" onClick={() => setPreview(preview === e.id ? null : e.id)}>
+              <button className="ghost" aria-label={t("a11y.details")} onClick={() => setPreview(preview === e.id ? null : e.id)}>
                 ⓘ
               </button>
             </div>

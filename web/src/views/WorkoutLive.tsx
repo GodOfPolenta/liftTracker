@@ -134,11 +134,11 @@ function SetRow(props: {
         </select>
         {props.weighted && (
           <>
-            <button className="step" aria-label="-" onClick={() => props.onChange({ load_kg: stepLoad(props.loads, s.load_kg, -1) })}>
+            <button className="step" aria-label={t("a11y.less")} onClick={() => props.onChange({ load_kg: stepLoad(props.loads, s.load_kg, -1) })}>
               −
             </button>
             <NumberField value={s.load_kg} label={t("set.kg")} placeholder={t("set.kg")} onChange={(v) => props.onChange({ load_kg: v })} />
-            <button className="step" aria-label="+" onClick={() => props.onChange({ load_kg: stepLoad(props.loads, s.load_kg, 1) })}>
+            <button className="step" aria-label={t("a11y.more")} onClick={() => props.onChange({ load_kg: stepLoad(props.loads, s.load_kg, 1) })}>
               +
             </button>
             <span className="x">×</span>

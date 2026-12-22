@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// UI strings. Every key exists in both languages (checked by messages.test.ts).
+// UI strings. Every key exists in both languages (checked by the type of `it` below).
 
 export const en = {
   "app.name": "liftTracker",
@@ -134,6 +134,9 @@ export const en = {
   "common.close": "Close",
   "common.back": "Back",
   "common.name": "Name",
+  "a11y.details": "Details",
+  "a11y.less": "Lighter",
+  "a11y.more": "Heavier",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -271,4 +274,7 @@ export const it: Record<MessageKey, string> = {
   "common.close": "Chiudi",
   "common.back": "Indietro",
   "common.name": "Nome",
+  "a11y.details": "Dettagli",
+  "a11y.less": "Più leggero",
+  "a11y.more": "Più pesante",
 };
