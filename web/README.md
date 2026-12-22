@@ -38,6 +38,17 @@ is stored until you confirm. Workouts you already have are skipped, so the same 
 can be sent twice without duplicates. The backend must be version 0.5 or later; the
 format is in [`docs/api.md`](../docs/api.md) ("Import").
 
+## Exercise drawings
+
+Each exercise shows a line drawing when the set in `public/exercise-art/` has one,
+and its initial otherwise. The drawings are from
+[Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) by Alex Mollard,
+licensed CC BY-SA 4.0 (not AGPL): the licence, the credit and the provenance are in
+that folder and are served with the app. `src/lib/art.ts` says which drawing belongs
+to which exercise; to add drawings or use another set, change the files and that
+table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
+take precedence over the drawing.
+
 ## Develop on Windows (PowerShell)
 
 1. Install Node.js 22 LTS: `winget install OpenJS.NodeJS.LTS`, then open a new

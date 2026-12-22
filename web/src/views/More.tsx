@@ -66,6 +66,12 @@ export function More() {
       <ImportHistory />
 
       <p className="muted">{t("more.install")}</p>
+      <p className="muted">
+        {t("more.artCredit")}{" "}
+        <a href="/exercise-art/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+          Open Exercise Art / Alex Mollard, CC BY-SA 4.0
+        </a>
+      </p>
       <button
         className="link danger"
         onClick={() => {

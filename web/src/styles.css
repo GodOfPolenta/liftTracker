@@ -96,3 +96,8 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .chart .mark { fill: var(--accent); opacity: 0.75; }
 .chart .mark.picked { opacity: 1; }
 .records { margin: 6px 0 0; padding-left: 18px; }
+
+/* Exercise drawings are masks, so they take the text colour of the theme. */
+.art { flex: none; width: 44px; height: 44px; background: var(--text); mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
+.art.large { display: block; width: 100%; height: 220px; }
+.art.none { display: grid; place-items: center; background: var(--line); color: var(--muted); border-radius: 10px; mask: none; -webkit-mask: none; font-weight: 600; }

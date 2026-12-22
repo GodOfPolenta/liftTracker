@@ -65,6 +65,7 @@ decisioni prese finora. La documentazione tecnica è in inglese.
 | Software (app, firmware, tools, backend) e documentazione | [GNU AGPL v3.0 o successive](LICENSE) |
 | File di progetto hardware in [`hardware/`](hardware/) (case, cablaggio) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Dati degli esercizi da `free-exercise-db` | Pubblico dominio (Unlicense), invariati |
+| Disegni degli esercizi in [`web/public/exercise-art/`](web/public/exercise-art/) | [CC BY-SA 4.0](web/public/exercise-art/LICENSE-ARTWORK.md), Open Exercise Art / Alex Mollard, invariati |
 
 In breve: puoi usare, studiare, modificare e installare liftTracker liberamente. Se lo
 distribuisci, o fai usare ad altri una versione modificata tramite rete, devi condividere

@@ -10,8 +10,10 @@ maintainer reviews, tests in the gym and decides.
    addresses or hostnames, real training data, names of real users. Configuration
    only through environment variables (`.env`, with `.env.example` committed).
    Anonymous sensor sample dumps in `tools/samples/` are allowed.
-2. **No third-party protected media.** Only redistributable data
-   (`yuhonas/free-exercise-db`, public domain). Third-party exercise GIFs are
+2. **No third-party protected media.** Only data and artwork that may be
+   redistributed, kept with their licence and credit: `yuhonas/free-exercise-db`
+   (public domain) and the exercise drawings in `web/public/exercise-art/`
+   (Open Exercise Art, CC BY-SA 4.0). Third-party exercise GIFs and clips are
    downloaded at install time onto the user's own instance, never committed and
    never baked into Docker images.
 3. **No third-party trademarks** (e.g. commercial VBT product names) in project
