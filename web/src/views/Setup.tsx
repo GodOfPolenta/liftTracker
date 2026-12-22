@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ApiFailure } from "../lib/api";
+import { host } from "../lib/host";
 import { signIn } from "../lib/store";
 import { useT } from "../ui";
 
@@ -20,6 +21,11 @@ export function Setup() {
       setBusy(false);
     }
   };
+  useEffect(() => {
+    // Inside the Android app the token is already configured there.
+    const known = host()?.token?.();
+    if (known) signIn(known).catch(() => undefined);
+  }, []);
   return (
     <main className="setup">
       <h1>{t("app.name")}</h1>

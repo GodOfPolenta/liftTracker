@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { clock, kg } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
+import { host, reportRest } from "../lib/host";
 import { exerciseName } from "../lib/search";
 import { discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
@@ -87,10 +88,18 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   useEffect(() => {
     if (rest && !rest.changeover && rest.remainingS <= 0 && rest.remainingS > -3 && rang.current !== rest.since) {
       rang.current = rest.since;
-      beep();
+      // Hidden inside the app, the app's own notification gives the signal.
+      if (!(host()?.restStart && document.visibilityState === "hidden")) beep();
     }
   });
   const nextId = next?.set.id;
+  const restEnd = rest && !rest.changeover && next ? rest.since + rest.plannedS * 1000 : null;
+  const nextTitle = next ? exerciseName(next.exercise.exercise, locale) : "";
+  const nextText = next ? setText(next.set, locale) : "";
+  useEffect(() => {
+    reportRest(restEnd !== null && restEnd > Date.now() ? { endMs: restEnd, title: nextTitle, text: nextText } : null);
+  }, [restEnd, nextTitle, nextText]);
+  useEffect(() => () => reportRest(null), []);
   useEffect(() => {
     if (nextId) document.getElementById(`set-${nextId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [nextId]);
