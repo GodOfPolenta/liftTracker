@@ -39,7 +39,7 @@ user ─┬─ body_measurement
       │                                              └─ set_device ──> device
       ├─ coach_memory
       └─ coach_comment ──> workout | workout_set | routine
-device, recording (sensor dumps), ai_change_log, api_token
+device, recording (sensor dumps), change_log, api_token
 ```
 
 ## Common enumerations
@@ -471,7 +471,7 @@ both versions.
 | Table | Purpose |
 | --- | --- |
 | `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
-| `ai_change_log` | Every write made through MCP: `token_id`, `tool`, `arguments`, `result`, `idempotency_key`, `created_at` |
+| `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -504,3 +504,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.5 | Equipment belongs to a gym that can be shared by the users of an installation; `default_gym_id` and `ai_can_apply` on the user; token `scope` and `actor`; document sync with a server `seq` |
 | 0.6 | Health records copied from the phone's health store |
 | 0.7 | Cardio session (treadmill) |
+| 0.8 | `change_log` replaces the planned `ai_change_log` |
