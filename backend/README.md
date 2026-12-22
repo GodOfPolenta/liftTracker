@@ -118,6 +118,15 @@ internet), so they are not covered yet.
 
 To stop access: `lifttracker-admin revoke <name> --label claude-pc`.
 
+One assistant for two athletes: create an `--ai` token for each user and register the
+server once per token under different names (`lifttracker-anna`, `lifttracker-bruno`).
+The assistant then works on either person's data from the same PC, and the name of the
+server says whose data a tool touches.
+
+With such a token the assistant reads everything, proposes routines (you approve them in
+the app) and can correct a logged workout or the gym's equipment directly; every
+correction is kept with the previous copy (`list_changes`) so it can be undone.
+
 ## HTTPS (to install the web app and use it offline)
 
 Browsers only install a web app, and only let it work with no network, over HTTPS.

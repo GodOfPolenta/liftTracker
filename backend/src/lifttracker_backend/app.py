@@ -90,7 +90,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     db = Database(settings.db_path)
     settings.recordings_dir.mkdir(parents=True, exist_ok=True)
 
-    mcp = create_mcp(db, settings)
+    def save_workout_for_mcp(user_id: str, workout_id: str, raw: Any) -> dict[str, str]:
+        return save_workout(user_id, workout_id, raw)
+
+    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError)
     # Stateless JSON responses: no session state to keep; Host checks are off because the
     # bearer token (checked by AuthMiddleware) is what protects the endpoint.
     mcp_app = mcp.streamable_http_app(

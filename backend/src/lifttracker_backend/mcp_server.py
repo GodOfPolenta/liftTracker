@@ -3,6 +3,7 @@
 
 import json
 import zipfile
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated, Any
 
@@ -14,7 +15,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import __version__, cardio, health, loads, stats
 from .config import Settings
-from .db import Database, Principal
+from .db import Database, Principal, now_iso
 from .health import HealthStore
 from .store import Store, StoreError
 
@@ -22,6 +23,7 @@ USER_KEY = "lifttracker_user_id"
 PRINCIPAL_KEY = "lifttracker_principal"
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
+CORRECTS = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
 MAX_EVENTS = 5000
 
 INSTRUCTIONS = """\
@@ -146,7 +148,12 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
     }
 
 
-def create_mcp(db: Database, settings: Settings) -> MCPServer:
+def create_mcp(
+    db: Database,
+    settings: Settings,
+    save_workout: Callable[[str, str, Any], dict[str, str]],
+    api_error: type[Exception],
+) -> MCPServer:
     mcp = MCPServer("liftTracker", instructions=INSTRUCTIONS, version=__version__)
 
     def user_of(ctx: Context) -> str:
@@ -539,5 +546,103 @@ def create_mcp(db: Database, settings: Settings) -> MCPServer:
         """Cancel a pending proposal."""
         principal = principal_of(ctx)
         return guarded(lambda: store.decide(principal, proposal_id.lower(), "withdraw"))
+
+    # Direct corrections (0.9): workouts and gyms, each one kept in the change log.
+
+    def writer_of(ctx: Context) -> Principal:
+        principal = principal_of(ctx)
+        if not principal.can_write:
+            raise ToolError("forbidden: this token cannot write")
+        return principal
+
+    def log_change(principal: Principal, tool: str, kind: str, doc_id: str, note: str | None, before: Any) -> int:
+        with db.connect() as c:
+            cursor = c.execute(
+                "INSERT INTO change_log (user_id, at, actor, tool, kind, doc_id, note, before) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    principal.user_id,
+                    now_iso(),
+                    principal.actor,
+                    tool,
+                    kind,
+                    doc_id,
+                    note,
+                    None if before is None else json.dumps(before, ensure_ascii=False),
+                ),
+            )
+            return int(cursor.lastrowid or 0)
+
+    @mcp.tool(annotations=CORRECTS)
+    def save_workout_correction(
+        ctx: Context,
+        workout: Annotated[dict[str, Any], Field(description="the whole workout document, as get_workout returns it")],
+        note: Annotated[str, Field(description="what was corrected and why, kept in the change log")],
+    ) -> dict[str, Any]:
+        """Replace a logged workout with a corrected copy. Only an existing workout; `updated_at` is set here."""
+        principal = writer_of(ctx)
+        workout_id = str(workout.get("id", "")).lower()
+        with db.connect() as c:
+            row = c.execute(
+                "SELECT document FROM workouts WHERE id = ? AND user_id = ?", (workout_id, principal.user_id)
+            ).fetchone()
+        if row is None:
+            raise ToolError("not_found: workout not found")
+        doc = {**workout, "id": workout_id, "updated_at": now_iso()}
+        try:
+            saved = save_workout(principal.user_id, workout_id, doc)
+        except api_error as e:
+            raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
+        change = log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
+        return saved | {"change_id": change}
+
+    @mcp.tool(annotations=CORRECTS)
+    def save_gym(
+        ctx: Context,
+        gym: Annotated[dict[str, Any], Field(description="the whole gym document, as get_equipment returns it")],
+        note: Annotated[str, Field(description="what changed and why, kept in the change log")],
+    ) -> dict[str, Any]:
+        """Replace a gym's stations and equipment with an edited copy. Only an existing gym."""
+        principal = writer_of(ctx)
+        gym_id = str(gym.get("id", "")).lower()
+        before = store.get("gym", gym_id, principal.user_id)
+        if before is None or before.get("deleted_at"):
+            raise ToolError("not_found: gym not found")
+        if not isinstance(gym.get("name"), str) or not gym["name"].strip():
+            raise ToolError("validation_failed: the gym needs a name")
+        for part in ("stations", "equipment"):
+            items = gym.get(part)
+            if not isinstance(items, list) or not all(isinstance(i, dict) and i.get("id") for i in items):
+                raise ToolError(f"validation_failed: {part} must be a list of objects with an id")
+        if any(not i.get("kind") for i in gym["equipment"]):
+            raise ToolError("validation_failed: every piece of equipment needs a kind")
+        if gym.get("deleted_at"):
+            raise ToolError("forbidden: a gym is deleted in the app, not here")
+        doc = {**gym, "id": gym_id, "shared": before.get("shared", False), "updated_at": now_iso()}
+        saved = guarded(lambda: store.put("gym", gym_id, principal, doc))
+        change = log_change(principal, "save_gym", "gym", gym_id, note, before)
+        return saved | {"change_id": change}
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_changes(
+        ctx: Context,
+        limit: Annotated[int, Field(ge=1, le=100)] = 20,
+        with_before: Annotated[bool, Field(description="include the document as it was before each change")] = False,
+    ) -> dict[str, Any]:
+        """Corrections made through this server, newest first. Saving a `before` again undoes a change."""
+        with db.connect() as c:
+            rows = c.execute(
+                "SELECT id, at, actor, tool, kind, doc_id, note, before FROM change_log WHERE user_id = ? "
+                "ORDER BY id DESC LIMIT ?",
+                (user_of(ctx), limit),
+            ).fetchall()
+        changes = []
+        for r in rows:
+            item = dict(r)
+            before = item.pop("before")
+            if with_before:
+                item["before"] = json.loads(before) if before else None
+            changes.append(item)
+        return {"changes": changes}
 
     return mcp
