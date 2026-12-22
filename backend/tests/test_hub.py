@@ -366,3 +366,17 @@ def test_history_import_from_csv_is_previewed_stored_once_and_private(env):
     assert len(client.get("/api/v1/workouts", headers=h["alice"]).json()["workouts"]) == 2
     assert client.get("/api/v1/workouts", headers=h["bob"]).json()["workouts"] == []
     assert client.post(url, content=CSV, headers=h["bob"]).json()["new"] == 2
+
+
+def test_validation_names_what_the_format_does_not_have(env):
+    client, h, _ = env
+    client.put(f"/api/v1/gyms/{GYM}", json=gym(), headers=h["alice"])
+    doc = content()
+    doc["exercises"][0]["tempo"] = "3-1-1"
+    doc["exercises"][0]["sets"][0] |= {"set_type": "backoff", "reps_min": 8, "reps_max": 6, "reps_per_side": True}
+    doc["exercises"][1]["sets"][0] |= {"load_kg": 24, "load_mode": "total"}
+    result = ok(client, h["coach"], "validate_routine", content=doc)
+    assert result["ok"] is False
+    assert sorted(e["code"] for e in result["errors"]) == ["invalid_reps", "invalid_set_type"]
+    assert sorted(w["code"] for w in result["warnings"]) == ["load_mode_unusual", "unknown_field", "unknown_field"]
+    assert ok(client, h["coach"], "validate_routine", content=content()) == {"ok": True, "errors": [], "warnings": []}

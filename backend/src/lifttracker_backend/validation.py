@@ -7,6 +7,9 @@ from . import loads
 
 LOAD_MODES = ("total", "per_hand", "per_side")
 DUMBBELL_KINDS = {"fixed_weight", "dumbbell_handle", "adjustable_dumbbell"}
+SET_TYPES = ("warmup", "normal", "drop", "failure")
+SET_FIELDS = {"set_type", "reps_min", "reps_max", "load_kg", "load_mode", "duration_s", "distance_m", "rir", "rest_s"}
+EXERCISE_FIELDS = {"key", "exercise_id", "superset_group", "rotation_group", "rest_s", "notes", "sets"}
 
 
 def _entry(code: str, key: Any, set_index: int | None, message: str, suggested: list[float] | None = None) -> dict:
@@ -49,6 +52,10 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
         name = exercise.get("name_en")
         if gym and kinds and not kinds & gym_kinds:
             warnings.append(_entry("equipment_missing", key, None, f"{name} needs {sorted(kinds)}, not in the gym"))
+        for field in sorted(set(item) - EXERCISE_FIELDS):
+            warnings.append(
+                _entry("unknown_field", key, None, f"{field!r} is not a field of a routine exercise: ignored")
+            )
         sets = item.get("sets")
         if not isinstance(sets, list):
             errors.append(_entry("invalid_content", key, None, "sets must be a list"))
@@ -58,6 +65,15 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             if not isinstance(s, dict):
                 errors.append(_entry("invalid_content", key, index, "every set must be an object"))
                 continue
+            for field in sorted(set(s) - SET_FIELDS):
+                warnings.append(
+                    _entry("unknown_field", key, index, f"{field!r} is not a field of a routine set: ignored")
+                )
+            if s.get("set_type") not in SET_TYPES:
+                errors.append(_entry("invalid_set_type", key, index, f"set_type must be one of {', '.join(SET_TYPES)}"))
+            low, high = s.get("reps_min"), s.get("reps_max")
+            if isinstance(low, int | float) and isinstance(high, int | float) and low > high:
+                errors.append(_entry("invalid_reps", key, index, "reps_min is above reps_max"))
             if load is None:
                 continue
             mode = s.get("load_mode")
@@ -67,6 +83,9 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             if mode not in LOAD_MODES:
                 errors.append(_entry("load_mode_missing", key, index, "load_mode is required when load_kg is set"))
                 continue
+            if kinds & DUMBBELL_KINDS and "barbell" not in kinds and mode == "total" and load > 0:
+                message = f"{name} uses dumbbells: give the load of one dumbbell with load_mode per_hand"
+                warnings.append(_entry("load_mode_unusual", key, index, message))
             if not gym or load == 0:
                 continue
             if "barbell" in kinds and mode == "total":

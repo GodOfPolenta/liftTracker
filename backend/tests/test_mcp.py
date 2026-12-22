@@ -107,10 +107,17 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "withdraw_proposal",
         "save_workout_correction",
         "save_gym",
+        "correct_loads_to_per_hand",
         "list_changes",
     }
     writers = {t["name"] for t in tools if not t["annotations"]["readOnlyHint"]}
-    assert writers == {"propose_routine", "withdraw_proposal", "save_workout_correction", "save_gym"}
+    assert writers == {
+        "propose_routine",
+        "withdraw_proposal",
+        "save_workout_correction",
+        "save_gym",
+        "correct_loads_to_per_hand",
+    }
 
 
 def test_workouts_and_privacy(env):
@@ -233,3 +240,31 @@ def test_a_read_token_cannot_correct(env, capsys):
     refused = call(client, reader, "save_workout_correction", workout=doc, note="x")
     assert refused["isError"] is True
     assert "forbidden: " in refused["content"][0]["text"]
+
+
+def test_pair_totals_become_per_hand_loads_and_can_be_undone(env):
+    client, h = env
+    doc = workout()
+    sets = doc["exercises"][0]["sets"]
+    sets[0].update(load_kg=24, load_mode="total")
+    sets[1].update(load_kg=42, load_mode="total")
+    doc["recordings"] = []
+    assert client.put(f"/api/v1/workouts/{WID}", json=doc, headers=h["alice"]).is_success
+    ex = doc["exercises"][0]["exercise"]["id"]
+
+    args = {"exercise_id": ex, "total_loads": [24, 28], "note": "pair totals"}
+    plan = ok(client, h["alice"], "correct_loads_to_per_hand", **args)
+    assert (plan["dry_run"], plan["workouts"], plan["sets"]) == (True, 1, 1)
+    assert ok(client, h["alice"], "list_changes")["changes"] == []
+    assert ok(client, h["bob"], "correct_loads_to_per_hand", **args)["workouts"] == 0
+
+    done = ok(client, h["alice"], "correct_loads_to_per_hand", **args, dry_run=False)
+    assert done["sets"] == 1
+    after = ok(client, h["alice"], "get_workout", workout_id=WID)["workout"]["exercises"][0]["sets"]
+    assert [(s["load_kg"], s["load_mode"]) for s in after] == [(12, "per_hand"), (42, "total")]
+    assert ok(client, h["alice"], "correct_loads_to_per_hand", **args, dry_run=False)["sets"] == 0
+
+    before = ok(client, h["alice"], "list_changes", with_before=True)["changes"][0]["before"]
+    ok(client, h["alice"], "save_workout_correction", workout=before, note="undo")
+    back = ok(client, h["alice"], "get_workout", workout_id=WID)["workout"]["exercises"][0]["sets"]
+    assert [(s["load_kg"], s["load_mode"]) for s in back] == [(24, "total"), (42, "total")]
