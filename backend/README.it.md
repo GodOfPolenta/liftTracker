@@ -121,6 +121,16 @@ arrivano da internet), quindi per ora non sono coperti.
 
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
 
+Un assistente per due atleti: crea un token `--ai` per ciascun utente e registra il
+server una volta per token con nomi diversi (`lifttracker-anna`, `lifttracker-bruno`).
+L'assistente lavora così sui dati di entrambi dallo stesso PC, e il nome del server dice
+di chi sono i dati che uno strumento tocca.
+
+Con un token di questo tipo l'assistente legge tutto, propone le routine (le approvi tu
+nell'app) e può correggere direttamente un allenamento registrato o l'attrezzatura
+della palestra; ogni correzione è conservata con la copia precedente (`list_changes`),
+così si può annullare.
+
 ## HTTPS (per installare la web app e usarla senza rete)
 
 I browser installano una web app, e la fanno funzionare senza rete, solo con HTTPS.

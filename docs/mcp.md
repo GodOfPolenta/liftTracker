@@ -26,8 +26,9 @@ data model (`data-model.md`); it is implemented with the backend.
 - A token only sees its own user's data. A user may grant a token access to other
   profiles of the same installation (e.g. a coach token for two athletes); every tool
   then takes a `user_id` argument, defaulting to the token's user.
-- Every write is recorded in `ai_change_log` with the token, the tool, the arguments
-  and the result, and is visible in the app.
+- Every direct write is recorded in the change log with who made it, the tool and
+  the document as it was before (`list_changes`); routine changes are kept as
+  revisions instead.
 
 ## Implemented in backend 0.2
 
@@ -112,6 +113,21 @@ for later versions.
 | --- | --- | --- |
 | `list_cardio_sessions` | `from_date`, `to_date` | Cardio sessions (treadmill) newest first, with their summary and without samples |
 | `get_cardio_session` | `session_id`, `with_samples` (default false), `bucket_s` (default 60) | The session; with samples, averaged per `bucket_s` seconds so that an hour stays short |
+
+## Implemented in backend 0.9
+
+Corrections from the chat: the things that are tedious to fix by hand in the app. Unlike
+routines, they are applied at once, because they repair what is already there and do
+not decide future training. Each one needs a `read_write` token and is kept in a change
+log with the document as it was before, so it can be undone by saving that copy again.
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `save_workout_correction` | `workout` (the whole document, as `get_workout` returns it), `note` (what and why) | `id`, `updated_at`, `change_id`. Only a workout that exists; the server sets `updated_at`, so the corrected copy reaches every device with the next sync |
+| `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note` | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` is kept as it was and a gym cannot be deleted here |
+| `list_changes` | `limit` (default 20), `with_before` | Corrections newest first: `id`, `at`, `actor`, `tool`, `kind`, `doc_id`, `note`, and with `with_before` the previous document |
+
+Creating or deleting a workout, and creating a gym, stay in the app.
 
 ## Conventions
 
@@ -217,3 +233,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.4 | `get_stats` implemented in backend 0.6 (`stats.md`) |
 | 0.5 | Health tools implemented in backend 0.7 |
 | 0.6 | Cardio session tools implemented in backend 0.8 |
+| 0.7 | Direct corrections implemented in backend 0.9: `save_workout_correction`, `save_gym`, `list_changes` and the change log |

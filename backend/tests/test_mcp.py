@@ -105,9 +105,12 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "propose_routine",
         "list_proposals",
         "withdraw_proposal",
+        "save_workout_correction",
+        "save_gym",
+        "list_changes",
     }
     writers = {t["name"] for t in tools if not t["annotations"]["readOnlyHint"]}
-    assert writers == {"propose_routine", "withdraw_proposal"}
+    assert writers == {"propose_routine", "withdraw_proposal", "save_workout_correction", "save_gym"}
 
 
 def test_workouts_and_privacy(env):
@@ -172,3 +175,61 @@ def test_recording_summary(env):
     short = ok(client, h["alice"], "get_recording", recording_id=RID, max_events=1)
     assert len(short["events"]) == 1
     assert short["events_truncated"] is True
+
+
+def test_corrections_to_a_workout_and_a_gym_are_saved_and_logged(env):
+    client, h = env
+    upload(client, h["alice"])
+    doc = ok(client, h["alice"], "get_workout", workout_id=WID)["workout"]
+    doc["exercises"][0]["sets"][0]["reps"] = 9
+    saved = ok(client, h["alice"], "save_workout_correction", workout=doc, note="9 reps, not 8")
+    assert saved["id"] == WID
+    after = ok(client, h["alice"], "get_workout", workout_id=WID)["workout"]
+    assert after["exercises"][0]["sets"][0]["reps"] == 9
+    assert after["updated_at"] > "2026-12-02"
+
+    changes = ok(client, h["alice"], "list_changes", with_before=True)["changes"]
+    assert [(c["id"], c["tool"], c["doc_id"], c["note"]) for c in changes] == [
+        (saved["change_id"], "save_workout_correction", WID, "9 reps, not 8")
+    ]
+    assert changes[0]["before"]["exercises"][0]["sets"][0]["reps"] != 9
+    assert ok(client, h["bob"], "list_changes")["changes"] == []
+
+    for who, broken in (("bob", doc), ("alice", doc | {"id": WID.replace("1", "2")}), ("alice", doc | {"name": None})):
+        refused = call(client, h[who], "save_workout_correction", workout=broken, note="x")
+        assert refused["isError"] is True
+
+    gym_id = "0193a1b2-0000-7000-8000-00000000aaaa"
+    gym = {
+        "id": gym_id,
+        "name": "Home",
+        "shared": True,
+        "stations": [],
+        "equipment": [],
+        "updated_at": "2026-12-01T10:00:00Z",
+        "deleted_at": None,
+    }
+    assert client.put(f"/api/v1/gyms/{gym_id}", json=gym, headers=h["alice"]).is_success
+    rack = {"id": "0193a1b2-0000-7000-8000-00000000bbbb", "kind": "barbell", "name": "Bar", "quantity": 1}
+    ok(client, h["alice"], "save_gym", gym=gym | {"equipment": [rack], "shared": False}, note="new bar")
+    stored = ok(client, h["alice"], "get_equipment", gym_id=gym_id)["gym"]
+    assert [e["kind"] for e in stored["equipment"]] == ["barbell"]
+    assert stored["shared"] is True
+    for broken in (
+        gym | {"equipment": [{"id": "x"}]},
+        gym | {"name": " "},
+        gym | {"deleted_at": "2026-12-02T00:00:00Z"},
+    ):
+        assert call(client, h["alice"], "save_gym", gym=broken, note="x")["isError"] is True
+    assert call(client, h["alice"], "save_gym", gym=gym | {"id": WID}, note="x")["isError"] is True
+
+
+def test_a_read_token_cannot_correct(env, capsys):
+    client, h = env
+    upload(client, h["alice"])
+    assert admin_main(["create-token", "alice", "--label", "reader", "--read-only"]) == 0
+    reader = {"Authorization": f"Bearer {capsys.readouterr().out.strip().splitlines()[-1]}"}
+    doc = ok(client, reader, "get_workout", workout_id=WID)["workout"]
+    refused = call(client, reader, "save_workout_correction", workout=doc, note="x")
+    assert refused["isError"] is True
+    assert "forbidden: " in refused["content"][0]["text"]

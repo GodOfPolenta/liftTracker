@@ -86,6 +86,18 @@ CREATE TABLE IF NOT EXISTS health_records (
 );
 CREATE INDEX IF NOT EXISTS health_records_by_time ON health_records (user_id, type, start_at);
 
+CREATE TABLE IF NOT EXISTS change_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    at TEXT NOT NULL,
+    actor TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    doc_id TEXT NOT NULL,
+    note TEXT,
+    before TEXT
+);
+
 CREATE TABLE IF NOT EXISTS proposals (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
