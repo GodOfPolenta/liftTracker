@@ -1,7 +1,7 @@
 # CLAUDE.md — conventions for agents (and humans)
 
-liftTracker is a public monorepo (AGPL-3.0-or-later; hardware designs CERN-OHL-S-2.0): Android app, ESP32 sensor firmware,
-Python tools, 3D-printable case, FastAPI backend. Code is written by AI agents; the
+liftTracker is a public monorepo (AGPL-3.0-or-later; hardware designs CERN-OHL-S-2.0): web app (the logger), Android app,
+ESP32 sensor firmware, Python tools, 3D-printable case, FastAPI backend. Code is written by AI agents; the
 maintainer reviews, tests in the gym and decides.
 
 ## Golden rules
@@ -46,6 +46,7 @@ maintainer reviews, tests in the gym and decides.
 | Android | Kotlin, Jetpack Compose, multi-module Gradle (`:core` pure Kotlin/JVM, `:app`, later `:wear`), manual DI (`AppContainer`), Room, Kable for BLE |
 | Firmware | PlatformIO, Arduino framework, NimBLE-Arduino, own MPU-6050 register driver |
 | Tools / backend / case | Python 3.12, uv, ruff, pytest; FastAPI; build123d |
+| Web app (`web/`, ADR 0016) | TypeScript (strict), React, Vite, Vitest; no other runtime dependency; logic in `web/src/lib` with tests; served by the backend |
 | CI/CD | GitHub Actions, path-filtered jobs, release on tag `vX.Y.Z`, images on GHCR |
 
 `:core` must not depend on Android: it is shared with Wear OS, tested on the JVM and
@@ -89,8 +90,8 @@ Rules:
    lines, docs typos) yourself.
 3. **Do not delegate:** talking with the maintainer, decisions, contracts in
    `docs/`, ADRs, `CLAUDE.md`, CI workflows, commits, pushes, PRs and merges.
-   Python in `tools/`, `backend/` and the build123d case in `hardware/` also stay in
-   the main session until a Python subagent is added with the first real code there.
+   Python in `tools/`, `backend/`, the web app in `web/` and the build123d case in
+   `hardware/` also stay in the main session until a Python subagent is added with the first real code there.
 4. **Before every PR:** run `rules-checker` on the branch. Fix every FAIL or
    explain it in the PR description.
 5. **Escalate on a poor result:** retry the same task once with the next model up

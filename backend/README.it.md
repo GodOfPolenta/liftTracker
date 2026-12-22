@@ -3,8 +3,9 @@
 Backend di liftTracker da installare in casa: il punto unico per **allenamenti,
 routine, attrezzatura della palestra e registrazioni dei sensori** (ADR 0015). API:
 [`docs/api.md`](../docs/api.md) (in inglese). Espone anche un server MCP (sotto), così
-un assistente AI può leggere i tuoi allenamenti e scrivere le routine. La web app sarà
-servita dallo stesso container in una versione successiva.
+un assistente AI può leggere i tuoi allenamenti e scrivere le routine. Dalla versione
+0.4 lo stesso container serve anche la [web app](../web/README.it.md) su `/`: apri
+`http://<indirizzo del server>:8000/` dal telefono o dal PC e incolla il tuo token.
 
 - Un solo container Docker; i dati stanno in un volume Docker (database SQLite e file
   delle registrazioni).
@@ -118,6 +119,25 @@ arrivano da internet), quindi per ora non sono coperti.
    per esempio, "elenca i miei allenamenti liftTracker di questa settimana".
 
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
+
+## HTTPS (per installare la web app e usarla senza rete)
+
+I browser installano una web app, e la fanno funzionare senza rete, solo con HTTPS.
+Puoi avere un certificato vero senza aprire porte verso internet:
+
+1. Procurati un nome di dominio tuo (pochi euro l'anno), oppure un nome DNS dinamico
+   gratuito il cui fornitore supporti la validazione via DNS.
+2. Avvia sul NAS, accanto al backend, un reverse proxy (Caddy, Traefik o Nginx Proxy
+   Manager) e fagli chiedere un certificato Let's Encrypt con la **verifica DNS**:
+   l'autorità controlla un record DNS, non il tuo server, quindi non esponi nulla.
+3. Fai puntare il nome (per esempio `gym.example.org`) all'indirizzo **privato** del
+   NAS, nel DNS locale del router oppure con un record DNS pubblico che contiene
+   l'indirizzo privato. Il proxy inoltra a `http://<NAS>:8000`.
+4. Apri `https://gym.example.org/` da casa, o da fuori attraverso la tua VPN.
+
+Il nome del certificato compare nei registri pubblici dei certificati; il server resta
+irraggiungibile da fuori. Senza HTTPS la web app funziona comunque in una scheda del
+browser quando sei a casa.
 
 ## Sicurezza
 

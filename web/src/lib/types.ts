@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Documents exchanged with the backend (docs/api.md, docs/data-model.md).
+
+export type LoadMode = "total" | "per_hand" | "per_side";
+export type SetType = "warmup" | "normal" | "drop" | "failure";
+export type TrackingType =
+  | "weight_reps"
+  | "reps_only"
+  | "duration"
+  | "distance"
+  | "weight_duration"
+  | "weight_distance";
+
+export interface Exercise {
+  id: string;
+  source: "builtin" | "custom";
+  source_ref?: string | null;
+  name_en: string;
+  name_it?: string | null;
+  equipment_kinds: string[];
+  primary_muscles: string[];
+  secondary_muscles: string[];
+  tracking_type: TrackingType;
+  default_load_mode: LoadMode;
+  instructions_en?: string | null;
+  instructions_it?: string | null;
+  media_ref?: string | null;
+  archived?: boolean;
+  updated_at?: string;
+  deleted_at?: string | null;
+}
+
+export interface RoutineSet {
+  set_type: SetType;
+  reps_min?: number | null;
+  reps_max?: number | null;
+  load_kg?: number | null;
+  load_mode?: LoadMode | null;
+  duration_s?: number | null;
+  distance_m?: number | null;
+  rir?: number | null;
+  rest_s?: number | null;
+}
+
+export interface RoutineExercise {
+  key: string;
+  exercise_id: string;
+  superset_group?: number | null;
+  rest_s?: number | null;
+  notes?: string;
+  sets: RoutineSet[];
+}
+
+export interface RoutineContent {
+  notes?: string;
+  exercises: RoutineExercise[];
+}
+
+export interface Routine {
+  id: string;
+  name: string;
+  folder_id?: string | null;
+  position?: number;
+  content: RoutineContent;
+  comment?: string | null;
+  revision?: number;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export interface ExerciseRef {
+  id: string;
+  name: string;
+  name_it?: string | null;
+  source: "builtin" | "custom";
+  source_ref?: string | null;
+}
+
+export interface WorkoutSet {
+  id: string;
+  position: number;
+  set_type: SetType;
+  load_kg: number | null;
+  load_mode: LoadMode | null;
+  reps: number | null;
+  duration_s?: number | null;
+  distance_m?: number | null;
+  rpe?: number | null;
+  completed: boolean;
+  started_at: string | null;
+  ended_at: string | null;
+  origin: "manual";
+  planned?: RoutineSet | null;
+  rest_planned_s?: number | null;
+}
+
+export interface WorkoutExercise {
+  id: string;
+  position: number;
+  exercise: ExerciseRef;
+  planned_key?: string | null;
+  superset_group?: number | null;
+  notes: string | null;
+  sets: WorkoutSet[];
+}
+
+export interface Workout {
+  schema: "lifttracker.workout/1";
+  id: string;
+  name: string;
+  started_at: string;
+  ended_at: string | null;
+  time_zone: string;
+  notes: string | null;
+  source: string;
+  app_version: string;
+  routine_id?: string | null;
+  routine_revision?: number | null;
+  exercises: WorkoutExercise[];
+  recordings: unknown[];
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export interface Equipment {
+  id: string;
+  kind: string;
+  name: string;
+  quantity: number;
+  station_id?: string | null;
+  attributes: Record<string, unknown>;
+}
+
+export interface Gym {
+  id: string;
+  name: string;
+  shared: boolean;
+  notes?: string | null;
+  owner_user_id?: string;
+  stations: { id: string; name: string; notes?: string | null }[];
+  equipment: Equipment[];
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export interface ValidationEntry {
+  code: string;
+  exercise_key: string | null;
+  set_index: number | null;
+  message: string;
+  suggested_load_kg: number[] | null;
+}
+
+export interface Proposal {
+  id: string;
+  routine_id: string | null;
+  base_revision: number | null;
+  name: string;
+  content: RoutineContent;
+  rationale: string | null;
+  validation: { ok: boolean; errors: ValidationEntry[]; warnings: ValidationEntry[] };
+  status: "pending" | "approved" | "rejected" | "superseded";
+  author: string;
+  created_at: string;
+  decided_at: string | null;
+}
+
+export interface Profile {
+  id?: string;
+  locale?: "it" | "en";
+  default_gym_id?: string | null;
+  ai_can_apply?: boolean;
+  default_rest_s?: number;
+  updated_at?: string;
+}
+
+export type DocKind = "workout" | "routine" | "gym" | "exercise" | "profile";

@@ -33,7 +33,8 @@ I sensori sono **opzionali**: l'app si usa completamente anche solo con la regis
 | [`firmware/`](firmware/) | Firmware PlatformIO per il sensore ESP32 + MPU-6050 |
 | [`hardware/`](hardware/) | Cablaggio, distinta materiali, case parametrico stampabile in 3D (build123d) |
 | [`tools/`](tools/) | Algoritmo di riferimento in Python, analisi dei dump dei sensori, golden test |
-| [`backend/`](backend/) | Backend FastAPI e server MCP (fase 4; per ora segnaposto) |
+| [`backend/`](backend/) | Backend FastAPI: il punto unico per tutti i dati, e il server MCP per un coach AI |
+| [`web/`](web/) | Il diario di allenamento come web app installabile, servita dal backend (Android, iPhone, PC) |
 | [`deploy/`](deploy/) | Docker Compose e guide per il self-hosting |
 | [`docs/`](docs/) | Contratti tra componenti, decisioni architetturali (ADR), guide utente |
 

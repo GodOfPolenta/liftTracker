@@ -1,0 +1,66 @@
+# web
+
+The liftTracker web app: routines, the live workout with the time of every set, history
+and the gym's equipment, in a browser on Android, iPhone or a PC. It is served by the
+[backend](../backend/) from the same container and port, works with no network once
+opened, and can be installed to the home screen. Decisions: ADR 0015 and ADR 0016 in
+[`docs/adr/`](../docs/adr/).
+
+Italian: [README.it.md](README.it.md).
+
+## Use it
+
+1. Install or update the backend (version 0.4 or later): see
+   [`backend/README.md`](../backend/README.md).
+2. Open `http://<server address>:8000/` and paste your personal token (`lt_…`).
+3. In **More → Gym and equipment** enter your bars, plates and dumbbells once. People
+   on the same server can share one gym.
+4. Create a routine, or let your assistant write it through the MCP server: its
+   proposals appear under **Routines**, where you approve or reject them.
+5. **Train → pick a routine.** Tick each set when you finish it. The app stores when,
+   so the workout page later shows where the time went.
+
+**Installing and working offline need HTTPS.** Over plain `http://` on the home
+network the app works in a browser tab while the server is reachable. To install it
+and use it with no network, put the backend behind HTTPS (see "HTTPS" in the backend
+README).
+
+On iPhone and iPad: open the address in Safari, then Share → Add to Home Screen.
+Vibration is not available there and the rest timer only rings while the app is on
+screen.
+
+## Develop on Windows (PowerShell)
+
+1. Install Node.js 22 LTS: `winget install OpenJS.NodeJS.LTS`, then open a new
+   PowerShell.
+2. From this folder:
+
+   ```powershell
+   npm install
+   npm test          # unit tests of src/lib
+   npm run typecheck
+   npm run dev       # http://localhost:5173, calls to /api go to a backend on port 8000
+   npm run build     # static files in dist/
+   ```
+
+3. To try the built app with a local backend, from `backend/`:
+
+   ```powershell
+   $env:LIFTTRACKER_DATA_DIR = "$PWD\data"
+   $env:LIFTTRACKER_WEB_DIR = "$PWD\..\web\dist"
+   uv run lifttracker-admin create-user me
+   uv run uvicorn lifttracker_backend.main:app --port 8000
+   ```
+
+## Layout
+
+| Path | Content |
+| --- | --- |
+| `src/lib/` | Pure logic with a unit test beside each file: plate maths, the workout in progress, timings, routine editing, sync decisions, search, strings |
+| `src/lib/store.ts`, `idb.ts`, `api.ts` | State, IndexedDB and the only code that talks to the backend |
+| `src/views/` | One file per screen |
+| `src/sw.template.js` | Service worker; the build fills in the list of files |
+
+Rules: no UI string outside `src/lib/messages.ts` (Italian and English), nothing that
+decides what is stored outside `src/lib/`, no third-party scripts, and no new runtime
+dependency without a reason in the PR.

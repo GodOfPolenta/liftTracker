@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// App state: documents kept in memory and in IndexedDB, an outbox of changes to send, and the
+// sync engine that talks to the backend when it can (ADR 0016).
+
+import { ApiFailure, request } from "./api";
+import { idb } from "./idb";
+import { nowIso } from "./ids";
+import { type Change, docKey, endpoint, planPull, pushOutcome } from "./sync";
+import type { DocKind, Exercise, Gym, Profile, Proposal, Routine, Workout } from "./types";
+
+export interface Me {
+  id: string;
+  name: string;
+  token: { scope: string; actor: string };
+}
+
+export type SyncStatus = "idle" | "syncing" | "offline" | "error" | "unauthorized";
+
+export interface State {
+  ready: boolean;
+  token: string | null;
+  me: Me | null;
+  profile: Profile;
+  workouts: Map<string, Workout>;
+  routines: Map<string, Routine>;
+  gyms: Map<string, Gym>;
+  exercises: Map<string, Exercise>;
+  proposals: Proposal[];
+  /** Keys ("kind:id") of local changes not yet stored by the server. */
+  pending: Set<string>;
+  /** Keys the server refused, with its message. */
+  failed: Map<string, string>;
+  activeWorkoutId: string | null;
+  sync: { status: SyncStatus; message: string | null; at: number | null };
+}
+
+type Doc = Workout | Routine | Gym | Profile | Exercise;
+
+let state: State = {
+  ready: false,
+  token: null,
+  me: null,
+  profile: {},
+  workouts: new Map(),
+  routines: new Map(),
+  gyms: new Map(),
+  exercises: new Map(),
+  proposals: [],
+  pending: new Set(),
+  failed: new Map(),
+  activeWorkoutId: null,
+  sync: { status: "idle", message: null, at: null },
+};
+const listeners = new Set<() => void>();
+
+function set(patch: Partial<State>): void {
+  state = { ...state, ...patch };
+  for (const l of listeners) l();
+}
+
+export function getState(): State {
+  return state;
+}
+
+export function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function persistError(e: unknown): void {
+  set({ sync: { status: "error", message: `storage: ${e instanceof Error ? e.message : String(e)}`, at: Date.now() } });
+}
+
+function placeDoc(kind: DocKind, doc: Doc): Partial<State> {
+  const id = (doc as { id: string }).id;
+  if (kind === "workout") return { workouts: new Map(state.workouts).set(id, doc as Workout) };
+  if (kind === "routine") return { routines: new Map(state.routines).set(id, doc as Routine) };
+  if (kind === "gym") return { gyms: new Map(state.gyms).set(id, doc as Gym) };
+  if (kind === "exercise") return { exercises: new Map(state.exercises).set(id, { ...(doc as Exercise), source: "custom" }) };
+  return { profile: doc as Profile };
+}
+
+/** Loads everything kept on the device. Call once at start. */
+export async function load(): Promise<void> {
+  try {
+    const [docs, outbox, kv] = await Promise.all([
+      idb.entries<Doc>("docs"),
+      idb.entries<{ error?: string }>("outbox"),
+      idb.entries<unknown>("kv"),
+    ]);
+    const values = new Map(kv);
+    const next: Partial<State> = {
+      workouts: new Map(),
+      routines: new Map(),
+      gyms: new Map(),
+      exercises: new Map(((values.get("catalog") as Exercise[] | undefined) ?? []).map((e) => [e.id, e])),
+    };
+    for (const [key, doc] of docs) {
+      const kind = key.slice(0, key.indexOf(":")) as DocKind;
+      const id = key.slice(key.indexOf(":") + 1);
+      if (kind === "workout") next.workouts!.set(id, doc as Workout);
+      else if (kind === "routine") next.routines!.set(id, doc as Routine);
+      else if (kind === "gym") next.gyms!.set(id, doc as Gym);
+      else if (kind === "exercise") next.exercises!.set(id, { ...(doc as Exercise), source: "custom" });
+      else if (kind === "profile") next.profile = doc as Profile;
+    }
+    set({
+      ...next,
+      ready: true,
+      token: (values.get("token") as string | undefined) ?? null,
+      me: (values.get("me") as Me | undefined) ?? null,
+      proposals: (values.get("proposals") as Proposal[] | undefined) ?? [],
+      activeWorkoutId: (values.get("activeWorkoutId") as string | undefined) ?? null,
+      pending: new Set(outbox.filter(([, v]) => !v.error).map(([k]) => k)),
+      failed: new Map(outbox.filter(([, v]) => v.error).map(([k, v]) => [k, v.error!])),
+    });
+  } catch (e) {
+    set({ ready: true });
+    persistError(e);
+  }
+}
+
+/** Checks a token against the server and keeps it on this device. */
+export async function signIn(token: string): Promise<void> {
+  const result = await request<Me & { profile: Profile }>(token, "GET", "/api/v1/me");
+  const { profile, ...me } = result.body;
+  await idb.set("kv", "token", token);
+  await idb.set("kv", "me", me);
+  set({ token, me, profile: state.pending.has(docKey("profile", me.id)) ? state.profile : profile });
+  void sync();
+}
+
+/** Forgets the token and everything stored on this device. Data already on the server stays there. */
+export async function signOut(): Promise<void> {
+  await idb.clear();
+  set({
+    token: null,
+    me: null,
+    profile: {},
+    workouts: new Map(),
+    routines: new Map(),
+    gyms: new Map(),
+    exercises: new Map(),
+    proposals: [],
+    pending: new Set(),
+    failed: new Map(),
+    activeWorkoutId: null,
+    sync: { status: "idle", message: null, at: null },
+  });
+}
+
+/**
+ * Stores a document on the device and, unless `local` is set, queues it for the server.
+ * The workout in progress is kept local until it is finished.
+ */
+export function save(kind: DocKind, doc: Doc, options: { local?: boolean } = {}): void {
+  const id = kind === "profile" ? (state.me?.id ?? "me") : (doc as { id: string }).id;
+  const key = docKey(kind, id);
+  const patch = placeDoc(kind, doc);
+  if (!options.local) {
+    const failed = new Map(state.failed);
+    failed.delete(key);
+    patch.pending = new Set(state.pending).add(key);
+    patch.failed = failed;
+  }
+  set(patch);
+  const writes: Promise<unknown>[] = [idb.set("docs", key, doc)];
+  if (!options.local) writes.push(idb.set("outbox", key, { queued_at: nowIso() }));
+  Promise.all(writes).then(() => {
+    if (!options.local) scheduleSync();
+  }, persistError);
+}
+
+export function setActiveWorkout(id: string | null): void {
+  set({ activeWorkoutId: id });
+  (id === null ? idb.delete("kv", "activeWorkoutId") : idb.set("kv", "activeWorkoutId", id)).catch(persistError);
+}
+
+/** Removes a workout that was never sent (the one in progress, when the user discards it). */
+export function discardLocalWorkout(id: string): void {
+  const workouts = new Map(state.workouts);
+  workouts.delete(id);
+  set({ workouts, activeWorkoutId: state.activeWorkoutId === id ? null : state.activeWorkoutId });
+  Promise.all([idb.delete("docs", docKey("workout", id)), idb.delete("kv", "activeWorkoutId")]).catch(persistError);
+}
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+let running: Promise<void> | null = null;
+let again = false;
+
+export function scheduleSync(delayMs = 800): void {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => void sync(), delayMs);
+}
+
+/** Pushes the outbox, then pulls what changed on the server. Safe to call at any time. */
+export function sync(): Promise<void> {
+  if (running) {
+    again = true;
+    return running;
+  }
+  running = runSync().finally(() => {
+    running = null;
+    if (again) {
+      again = false;
+      scheduleSync(200);
+    }
+  });
+  return running;
+}
+
+function localDoc(kind: DocKind, id: string): Doc | undefined {
+  if (kind === "workout") return state.workouts.get(id);
+  if (kind === "routine") return state.routines.get(id);
+  if (kind === "gym") return state.gyms.get(id);
+  if (kind === "exercise") return state.exercises.get(id);
+  return state.profile;
+}
+
+async function settle(key: string, error?: string): Promise<void> {
+  const pending = new Set(state.pending);
+  const failed = new Map(state.failed);
+  pending.delete(key);
+  if (error === undefined) {
+    failed.delete(key);
+    await idb.delete("outbox", key);
+  } else {
+    failed.set(key, error);
+    await idb.set("outbox", key, { error });
+  }
+  set({ pending, failed });
+}
+
+async function download(token: string, kind: DocKind, id: string): Promise<void> {
+  const path = kind === "profile" ? "/api/v1/me" : endpoint(kind, id);
+  const result = await request<Record<string, unknown>>(token, "GET", path);
+  const doc = (kind === "profile" ? result.body.profile : result.body) as Doc;
+  set(placeDoc(kind, doc));
+  await idb.set("docs", docKey(kind, id), doc);
+}
+
+async function push(token: string): Promise<void> {
+  for (const key of [...state.pending]) {
+    const kind = key.slice(0, key.indexOf(":")) as DocKind;
+    const id = key.slice(key.indexOf(":") + 1);
+    const doc = localDoc(kind, id);
+    if (!doc) {
+      await settle(key);
+      continue;
+    }
+    let status: number | null;
+    let message = "";
+    try {
+      status = (await request(token, "PUT", endpoint(kind, id), doc)).status;
+    } catch (e) {
+      if (!(e instanceof ApiFailure)) throw e;
+      status = e.status;
+      message = e.message;
+    }
+    const outcome = pushOutcome(status);
+    if (outcome === "done") {
+      // A change made while the request was in flight stays queued: its updated_at is newer.
+      if (localDoc(kind, id) === doc) await settle(key);
+    } else if (outcome === "replace") {
+      await download(token, kind, id);
+      await settle(key);
+    } else if (outcome === "failed") {
+      await settle(key, message);
+    } else {
+      throw new ApiFailure(status, outcome === "unauthorized" ? "unauthorized" : "offline", message);
+    }
+  }
+}
+
+async function refreshCatalog(token: string): Promise<void> {
+  const etag = await idb.get<string>("kv", "catalogEtag");
+  const headers: Record<string, string> = etag && state.exercises.size > 0 ? { "If-None-Match": etag } : {};
+  const result = await request<{ exercises: Exercise[] }>(token, "GET", "/api/v1/exercises", undefined, headers);
+  if (result.status === 304) return;
+  const list = result.body.exercises.filter((e) => !e.deleted_at);
+  set({ exercises: new Map(list.map((e) => [e.id, e])) });
+  await idb.set("kv", "catalog", list);
+  if (result.etag) await idb.set("kv", "catalogEtag", result.etag);
+}
+
+async function refreshProposals(token: string): Promise<void> {
+  const result = await request<{ proposals: Proposal[] }>(token, "GET", "/api/v1/proposals?status=pending");
+  set({ proposals: result.body.proposals });
+  await idb.set("kv", "proposals", result.body.proposals);
+}
+
+async function pull(token: string): Promise<void> {
+  let cursor = (await idb.get<number>("kv", "cursor")) ?? 0;
+  const first = cursor === 0;
+  let catalog = first || state.exercises.size === 0;
+  let proposals = first;
+  for (;;) {
+    const page = await request<{ changes: Change[]; next: number; more: boolean }>(
+      token,
+      "GET",
+      `/api/v1/changes?since=${cursor}&limit=500`,
+    );
+    const plan = planPull(page.body.changes, state.pending);
+    for (const item of plan.fetch) await download(token, item.kind, item.id);
+    if (plan.profile && state.me) await download(token, "profile", state.me.id);
+    catalog ||= plan.catalog;
+    proposals ||= plan.proposals;
+    cursor = page.body.next;
+    await idb.set("kv", "cursor", cursor);
+    if (!page.body.more) break;
+  }
+  if (catalog) await refreshCatalog(token);
+  if (proposals) await refreshProposals(token);
+}
+
+async function runSync(): Promise<void> {
+  const token = state.token;
+  if (!token) return;
+  set({ sync: { ...state.sync, status: "syncing" } });
+  try {
+    await push(token);
+    await pull(token);
+    set({ sync: { status: "idle", message: null, at: Date.now() } });
+  } catch (e) {
+    if (e instanceof ApiFailure && e.status === 401) {
+      set({ sync: { status: "unauthorized", message: e.message, at: Date.now() } });
+    } else if (e instanceof ApiFailure && (e.status === null || e.status >= 500)) {
+      set({ sync: { status: "offline", message: e.message, at: state.sync.at } });
+    } else {
+      set({ sync: { status: "error", message: e instanceof Error ? e.message : String(e), at: Date.now() } });
+    }
+  }
+}
+
+/** Approves or rejects a routine proposal. Needs the server. */
+export async function decideProposal(id: string, decision: "approve" | "reject"): Promise<void> {
+  if (!state.token) return;
+  await request(state.token, "POST", `/api/v1/proposals/${id}/decision`, { decision });
+  set({ proposals: state.proposals.filter((p) => p.id !== id) });
+  await sync();
+}
