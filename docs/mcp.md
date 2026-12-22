@@ -93,6 +93,12 @@ Full replacement only: `propose_routine` always carries the whole content.
 `propose_routine_patch`, programs, progression rules, coach memory and comments stay
 for later versions.
 
+## Implemented in backend 0.6
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `get_stats` | `kind` = `periods` (`group` = `week` or `month`), `workout` (`workout_id`), `exercise` (`exercise_id`) or `records`; `from_date`, `to_date` | The aggregates of `stats.md`, in the shapes of `api.md` ("Statistics"): totals per period with sets per muscle; a workout's summary, records and set-by-set timing (rest, changeover, time over the planned rest); an exercise's trend, records and their history; every record beaten in the range |
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -194,3 +200,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.1 | First draft |
 | 0.2 | Read-only subset implemented in backend 0.2: endpoint, auth, five tools, `from_date`/`to_date` |
 | 0.3 | Routine tools implemented in backend 0.3: search, equipment, read, validate, propose, withdraw; token scope and actor |
+| 0.4 | `get_stats` implemented in backend 0.6 (`stats.md`) |

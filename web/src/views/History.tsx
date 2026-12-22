@@ -2,7 +2,13 @@
 import { clock, day, kg, time } from "../lib/format";
 import { exerciseName } from "../lib/search";
 import { e1rm, summarize, timeline } from "../lib/workout";
+import { type RecordEvent, recordText, useStats } from "./Progress";
 import { navigate, Page, useLocale, useStore, useT } from "../ui";
+
+interface WorkoutStats {
+  records: RecordEvent[];
+  previous_same_routine: { duration_s: number | null; sets: number; volume_kg: number } | null;
+}
 
 export function History() {
   const state = useStore();
@@ -14,6 +20,11 @@ export function History() {
   return (
     <Page title={t("nav.history")}>
       {workouts.length === 0 && <p className="muted">{t("history.empty")}</p>}
+      {workouts.length > 0 && (
+        <button className="link" onClick={() => navigate("/history/weeks")}>
+          {t("progress.weeks")} ›
+        </button>
+      )}
       {workouts.map((w) => {
         const s = summarize(w);
         return (
@@ -36,6 +47,8 @@ export function WorkoutDetail(props: { id: string }) {
   const t = useT();
   const locale = useLocale();
   const w = state.workouts.get(props.id);
+  const synced = w !== undefined && !state.pending.has(`workout:${w.id}`);
+  const { data: stats } = useStats<WorkoutStats>(synced ? `/api/v1/stats/workouts/${w.id}?v=${encodeURIComponent(w.updated_at)}` : null);
   if (!w) return <Page title={t("nav.history")} back="/history">{null}</Page>;
   const s = summarize(w);
   const rows = timeline(w);
@@ -56,11 +69,34 @@ export function WorkoutDetail(props: { id: string }) {
         </div>
       </section>
       {w.notes && <p>{w.notes}</p>}
+      {stats?.previous_same_routine && (
+        <p className="muted">
+          {t("history.previous", {
+            duration: stats.previous_same_routine.duration_s !== null ? clock(stats.previous_same_routine.duration_s) : "–",
+            sets: stats.previous_same_routine.sets,
+            volume: kg(stats.previous_same_routine.volume_kg, locale),
+          })}
+        </p>
+      )}
+      {stats && stats.records.length > 0 && (
+        <section className="card">
+          <b>{t("record.title")}</b>
+          <ul className="records">
+            {stats.records.map((r, i) => (
+              <li key={i}>
+                {r.exercise}: {recordText(t, locale, r)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {w.exercises.map((e) => {
         const best = e1rm(e.sets);
         return (
           <section key={e.id} className="card">
-            <b>{exerciseName(e.exercise, locale)}</b>
+            <button className="link" onClick={() => navigate(`/exercise/${e.exercise.id}`)}>
+              <b>{exerciseName(e.exercise, locale)}</b> ›
+            </button>
             {best !== null && <small className="muted"> {t("history.e1rm", { kg: kg(best, locale) })}</small>}
             <ol className="sets">
               {e.sets

@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.4. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.5. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -283,9 +283,34 @@ nothing is stored. The answer is the report:
 - Errors: `400 unsupported_file`, `400 invalid_time_zone`, `403 forbidden`,
   `413 too_large`.
 
+## Statistics
+
+Read-only aggregates computed by the backend with the rules of `stats.md`.
+
+- `GET /api/v1/stats/workouts/{workout_id}`: `{"workout_id", "name", "started_at",
+  "duration_s", "exercises", "sets", "reps", "volume_kg", "records": [...],
+  "first_time": [<exercise names>], "timing": {...} | null, "previous_same_routine":
+  {<the same summary fields>} | null}`. A record is `{"exercise_id", "exercise",
+  "kind", "value", "previous", "workout_id", "at"}` plus `reps` or `load_kg` where it
+  applies. `timing` is `{"sets_timed", "before_first_set_s", "rest_total_s",
+  "rest_median_s", "rest_over_planned_s", "changeover_total_s", "changeover_median_s",
+  "after_last_set_s", "longest": [...], "per_exercise": [{"exercise", "sets", "rest_s",
+  "changeover_s", "over_planned_s"}], "sets": [{"exercise", "set", "ended_at",
+  "since_previous_s", "kind", "planned_rest_s", "set_duration_s"}]}`.
+- `GET /api/v1/stats/exercises/{exercise_id}`: `{"exercise_id", "sessions":
+  [{"workout_id", "started_at", "sets", "reps", "max_load_kg", "e1rm_kg",
+  "volume_kg"}], "records": {"max_load", "e1rm", "set_volume", "session_volume",
+  "reps_at_load": {"<load_kg>": {...}}}, "record_history": [...]}`, sessions oldest
+  first.
+- `GET /api/v1/stats/periods?group=week|month&time_zone=<IANA name>`: `{"group",
+  "periods": [{"start", "workouts", "duration_s", "sets", "reps", "volume_kg",
+  "sets_per_muscle": {"<muscle>": <sets>}}]}`, oldest first. `time_zone` is used only
+  for workouts that carry none.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
 - 0.2 (2026-12-01): optional `name_it` on the embedded exercise, optional `superset_group` on a workout exercise; app download of history.
 - 0.3 (2026-12-22): token `scope` and `actor`; sync feed; profile, exercise catalog and media, gyms with achievable loads, routines with revisions, folders, proposals.
 - 0.4 (2026-12-22): one-off history import from a CSV export.
+- 0.5 (2026-12-22): statistics (workout summary with records and timing, exercise trend, periods).

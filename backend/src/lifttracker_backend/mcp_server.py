@@ -12,7 +12,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import __version__, loads
+from . import __version__, loads, stats
 from .config import Settings
 from .db import Database, Principal
 from .store import Store, StoreError
@@ -248,6 +248,55 @@ def create_mcp(db: Database, settings: Settings) -> MCPServer:
                     }
                 )
         return {"sessions": sessions}
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_stats(
+        ctx: Context,
+        kind: Annotated[
+            str,
+            Field(
+                description="'periods' (totals per week or month with sets per muscle), 'workout' (summary, records "
+                "set, and where the time went set by set), 'exercise' (trend per session, records and their history) "
+                "or 'records' (every record set or beaten in the date range)"
+            ),
+        ],
+        workout_id: Annotated[str | None, Field(description="for kind 'workout'")] = None,
+        exercise_id: Annotated[str | None, Field(description="catalog id, for kind 'exercise'")] = None,
+        group: Annotated[str, Field(description="'week' or 'month', for kind 'periods'")] = "week",
+        from_date: DateArg = None,
+        to_date: DateArg = None,
+    ) -> dict[str, Any]:
+        """Ready-made aggregates (docs/stats.md): warm-up sets never count; e1RM is Epley on sets of 1 to 12 reps."""
+        user_id = user_of(ctx)
+        start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
+        everything = [json.loads(r["document"]) for r in workout_rows(user_id, None, None)]
+        if kind == "workout":
+            result = stats.workout_stats(everything, (workout_id or "").strip().lower())
+            if result is None:
+                raise ToolError("not_found: workout not found")
+            return result
+        if kind == "exercise":
+            wanted = (exercise_id or "").strip().lower()
+            if not wanted:
+                raise ToolError("validation_failed: exercise_id is required")
+            best, events = stats.records(everything)
+            sessions = [s for s in stats.exercise_sessions(everything, wanted) if in_range(s["started_at"], start, end)]
+            return {
+                "exercise_id": wanted,
+                "sessions": sessions,
+                "records": best.get(wanted, {}).get("records", {}),
+                "record_history": [e for e in events if e["exercise_id"] == wanted and e["kind"] != "reps_at_load"],
+            }
+        if kind == "records":
+            _, events = stats.records(everything)
+            return {"records": [e for e in events if e["previous"] is not None and in_range(e["at"], start, end)]}
+        if kind == "periods":
+            if group not in ("week", "month"):
+                raise ToolError("validation_failed: group is 'week' or 'month'")
+            chosen = [w for w in everything if in_range(w.get("started_at"), start, end)]
+            exercises = Store(db).exercises(user_id)
+            return {"group": group, "periods": stats.periods(chosen, exercises, group)}
+        raise ToolError("validation_failed: kind is 'periods', 'workout', 'exercise' or 'records'")
 
     @mcp.tool(annotations=READ_ONLY)
     def list_recordings(

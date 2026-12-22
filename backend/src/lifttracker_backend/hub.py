@@ -10,7 +10,7 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import catalog, importer, loads
+from . import catalog, importer, loads, stats
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .store import Store, StoreError
@@ -286,6 +286,36 @@ def add_hub_routes(
             for document in new:
                 save_workout(who.user_id, document["id"], document)
         return report
+
+    def history(user_id: str) -> list[dict[str, Any]]:
+        with db.connect() as c:
+            rows = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
+        return [json.loads(r["document"]) for r in rows]
+
+    @app.get("/api/v1/stats/workouts/{workout_id}")
+    def workout_stats(workout_id: str, who: Who) -> dict[str, Any]:
+        return found(stats.workout_stats(history(who.user_id), uid(workout_id)), "workout")
+
+    @app.get("/api/v1/stats/exercises/{exercise_id}")
+    def exercise_stats(exercise_id: str, who: Who) -> dict[str, Any]:
+        exercise_id = uid(exercise_id)
+        workouts = history(who.user_id)
+        best, events = stats.records(workouts)
+        return {
+            "exercise_id": exercise_id,
+            "sessions": stats.exercise_sessions(workouts, exercise_id),
+            "records": best.get(exercise_id, {}).get("records", {}),
+            "record_history": [e for e in events if e["exercise_id"] == exercise_id and e["kind"] != "reps_at_load"],
+        }
+
+    @app.get("/api/v1/stats/periods")
+    def period_stats(
+        who: Who,
+        group: Annotated[str, Query(pattern="^(week|month)$")] = "week",
+        time_zone: Annotated[str, Query()] = "UTC",
+    ) -> dict[str, Any]:
+        periods = stats.periods(history(who.user_id), store.exercises(who.user_id), group, time_zone)
+        return {"group": group, "periods": periods}
 
     @app.get("/api/v1/proposals")
     def proposals(who: Who, status: Annotated[str | None, Query()] = None) -> dict[str, Any]:
