@@ -4,6 +4,7 @@ package io.github.lifttracker.app.web
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import io.github.lifttracker.app.watch.fitsWatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
@@ -17,6 +18,7 @@ class WebAppBridge(
     private val trusted: () -> Boolean,
     private val configuredToken: () -> String,
     private val rest: RestController,
+    private val watch: (String) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -34,6 +36,12 @@ class WebAppBridge(
         text: String?,
     ) {
         main.post { if (trusted()) rest.start(endEpochMs, title.orEmpty(), text.orEmpty()) }
+    }
+
+    @JavascriptInterface
+    fun watchPublish(json: String?) {
+        val snapshot = json?.takeIf(::fitsWatch) ?: return
+        main.post { if (trusted()) watch(snapshot) }
     }
 
     @JavascriptInterface

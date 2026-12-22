@@ -42,9 +42,26 @@
             android:name="com.google.android.wearable.standalone"
             android:value="true" />
 
+        <!-- Ambient mode, where the device library offers it. -->
+        <uses-library
+            android:name="com.google.android.wearable"
+            android:required="false" />
+
+        <activity
+            android:name=".WorkoutActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/sensor_app_name"
+            android:taskAffinity="io.github.lifttracker.wear.sensor">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -66,6 +83,11 @@
             android:name=".HeartRateService"
             android:exported="false"
             android:foregroundServiceType="health|connectedDevice" />
+
+        <service
+            android:name=".WorkoutService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <service
             android:name=".WatchSensorService"

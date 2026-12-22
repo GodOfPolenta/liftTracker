@@ -250,4 +250,12 @@
     <string name="rest_channel">Rest timer</string>
     <string name="rest_over_channel">Rest over</string>
     <string name="rest_over_title">Rest over</string>
+    <string name="watch_title">Use the watch during workouts</string>
+    <string name="watch_desc">Confirm sets from the Wear OS watch.</string>
+    <string name="watch_channel">Workout on the watch</string>
+    <string name="watch_state_off">Off until a workout is in progress</string>
+    <string name="watch_state_searching">Searching for the watch</string>
+    <string name="watch_state_connected">Watch connected</string>
+    <string name="watch_state_no_permission">Bluetooth permission missing: tap to allow</string>
+    <string name="watch_state_bluetooth_off">Bluetooth is off</string>
 </resources>

@@ -30,4 +30,17 @@
     <string name="hr_notification_text">The watch is sharing your heart rate</string>
     <string name="hr_error_sensor">This watch has no heart rate sensor.</string>
     <string name="hr_error_permission">Allow Bluetooth and heart rate access to start.</string>
+    <string name="sensor_app_name">Sensor</string>
+    <string name="workout_channel">Workout</string>
+    <string name="workout_none">Start the workout on the phone</string>
+    <string name="workout_complete">Workout complete, finish it on the phone</string>
+    <string name="workout_connected">Phone connected</string>
+    <string name="workout_waiting">Waiting for the phone</string>
+    <string name="workout_not_connected">Phone not connected</string>
+    <string name="workout_permission">Allow nearby devices for liftTracker in the watch settings.</string>
+    <string name="workout_confirm">Confirm set</string>
+    <string name="workout_undo">Undo</string>
+    <string name="workout_rest_over">Go</string>
+    <string name="workout_rest_until">Rest until %1$s</string>
+    <string name="workout_no_value">–</string>
 </resources>

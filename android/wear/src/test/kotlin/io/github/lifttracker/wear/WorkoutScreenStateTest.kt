@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.wear
+
+import io.github.lifttracker.core.watch.SnapshotExercise
+import io.github.lifttracker.core.watch.SnapshotSet
+import io.github.lifttracker.core.watch.SnapshotWorkout
+import io.github.lifttracker.core.watch.WatchView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class WorkoutScreenStateTest {
+    private val sets =
+        listOf(
+            SnapshotSet("a", 0, "1/2", "normal", null, 20.0, 10, 90, true),
+            SnapshotSet("b", 0, "2/2", "normal", "8–10", 20.0, 10, 90, false),
+        )
+    private val workout =
+        SnapshotWorkout(
+            "w",
+            "Push",
+            null,
+            emptyList(),
+            listOf(SnapshotExercise("Press", true, "kg", "reps", null)),
+            sets,
+        )
+    private val view = WatchView(workout, 1, 100_000L, 90, "a")
+    private val confirmation = Confirmation("w", "a", 1_000L)
+
+    @Test
+    fun theButtonIsLockedThenUndoesThenConfirmsAgain() {
+        assertEquals(UndoButton.LOCKED, undoButton(confirmation, view, 1_000L + TAP_GUARD_MS - 1))
+        assertEquals(UndoButton.READY, undoButton(confirmation, view, 1_000L + TAP_GUARD_MS))
+        assertEquals(UndoButton.NONE, undoButton(confirmation, view, 1_000L + UNDO_WINDOW_MS))
+        assertEquals(UndoButton.NONE, undoButton(Confirmation("w", "b", 1_000L), view, 2_000L))
+        assertEquals(UndoButton.NONE, undoButton(Confirmation("old", "a", 1_000L), view, 2_000L))
+    }
+
+    @Test
+    fun theRestCountsDownInWholeSecondsAndStaysAtZero() {
+        val state = WorkoutState(view = view)
+        assertEquals(RestCountdown(61, 90), workoutScreenState(state, 39_500L, 0).set?.rest)
+        assertEquals(RestCountdown(0, 90), workoutScreenState(state, 200_000L, 0).set?.rest)
+        assertEquals(RestCountdown(100, 100), workoutScreenState(state, 0, 0).set?.rest)
+    }
+
+    @Test
+    fun noSetToDoWhenAllAreDone() {
+        val state = workoutScreenState(WorkoutState(view = view.copy(current = null)), 0, 0)
+        assertNull(state.set)
+        assertEquals(true, state.hasWorkout)
+    }
+}

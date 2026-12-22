@@ -41,6 +41,12 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // Android may have refused to start the watch link from the background.
+        (application as LiftTrackerApplication).container.watch.ensureService()
+    }
+
     override fun onStart() {
         super.onStart()
         val container = (application as LiftTrackerApplication).container

@@ -20,6 +20,7 @@ import io.github.lifttracker.app.treadmill.CardioSync
 import io.github.lifttracker.app.treadmill.TreadmillClock
 import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
+import io.github.lifttracker.app.watch.WatchLink
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -50,6 +51,9 @@ class AppContainer(
             sync = sync,
         )
     }
+
+    /** The workout in progress on the watch (docs/watch-protocol.md). */
+    val watch: WatchLink by lazy { WatchLink(appContext) }
 
     val workouts: WorkoutRepository by lazy {
         WorkoutRepository(

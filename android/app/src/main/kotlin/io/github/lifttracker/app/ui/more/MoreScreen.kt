@@ -55,6 +55,7 @@ fun MoreScreen(
         )
         MoreItem(Icons.Filled.People, R.string.profiles_title, R.string.more_profiles_desc, onOpenProfiles)
         MoreItem(Icons.Filled.Watch, R.string.more_sensors, R.string.more_sensors_desc, onOpenSensors)
+        WatchCard()
         MoreItem(Icons.Filled.Cloud, R.string.server_title, R.string.more_server_desc, onOpenServer)
         MoreItem(Icons.Filled.MonitorHeart, R.string.health_title, R.string.more_health_desc, onOpenHealth)
         MoreItem(

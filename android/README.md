@@ -4,9 +4,9 @@ Kotlin + Jetpack Compose app, single multi-module Gradle project:
 
 | Module | Content |
 | --- | --- |
-| `:core` | Pure Kotlin (no Android): data model, validation, ids, FTMS and sensor protocol codecs; later the algorithm. Tested on the JVM. |
+| `:core` | Pure Kotlin (no Android): data model, validation, ids, FTMS, sensor and watch protocol codecs; later the algorithm. Tested on the JVM. |
 | `:app` | Phone / tablet app: Compose UI, Room database, manual dependency injection (`AppContainer`). |
-| `:wear` | Wear OS app: turns the watch into a liftTracker BLE sensor (ADR 0013). |
+| `:wear` | Wear OS app: the workout on the wrist (ADR 0017), the liftTracker BLE sensor (ADR 0013) and a heart rate strap. |
 
 **Status:** project skeleton, the full database schema of `docs/data-model.md`, a
 profile screen, a treadmill (FTMS) test screen and the watch sensor app. Workouts and
@@ -34,8 +34,13 @@ The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 5. `adb install -r liftTracker-wear-X.Y.Z.apk` (or the debug APK).
 6. Turn Wireless debugging off again to save battery.
 
-On the watch open liftTracker, tap **Start sensor** and allow nearby devices and
-notifications. The phone then finds the watch like any liftTracker sensor.
+The watch app adds three entries to the app list:
+
+- **liftTracker**: the workout in progress on the phone, to confirm sets from the wrist
+  (see below);
+- **Sensor**: tap **Start sensor** and allow nearby devices and notifications. The phone
+  then finds the watch like any liftTracker sensor;
+- **HR strap**: broadcasts the heart rate like a Bluetooth chest strap.
 
 ## Health data (Health Connect, optional)
 
@@ -70,6 +75,24 @@ At the end a **Rest over** notification plays the notification sound and vibrate
 the screen off. Allow notifications when asked (Android 13 and later): without them the app
 gives no signal in the background. Sound and vibration can be changed per channel in the
 phone's notification settings.
+
+## Log sets from the watch (optional)
+
+The workout of the **Workout** tab can be followed and ticked off on a Wear OS watch
+(contract: [`docs/watch-protocol.md`](../docs/watch-protocol.md)). It needs a server, the
+watch app and Bluetooth on both; no pairing is needed for it.
+
+1. On the phone open **More** and turn on **Use the watch during workouts**; allow nearby
+   devices (location on Android 11 or older).
+2. On the watch open **liftTracker** and allow nearby devices and notifications.
+3. Start a workout on the phone. The watch shows the set to do: turn the crown or bezel to
+   change the selected number (tap the other one to select it), then tap the check mark.
+   For a few seconds the button undoes the confirmation. The watch vibrates when the rest
+   ends.
+
+Sets confirmed with the phone out of range are kept on the watch and sent later. Start and
+finish the workout on the phone. The phone remembers the first watch it finds; turn the
+option off and on to use another one.
 
 ## Record a treadmill session
 

@@ -1,0 +1,337 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.wear
+
+import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.PickerGroup
+import androidx.wear.compose.material3.PickerState
+import androidx.wear.compose.material3.Text
+import java.text.NumberFormat
+import java.util.Date
+
+private const val TEXT_WIDTH = 0.66f
+private const val MESSAGE_WIDTH = 0.76f
+private const val PICKER_WIDTH = 0.36f
+private const val PICKER_HEIGHT = 0.33f
+private const val LONG_VALUE = 4
+private const val SECONDS_PER_MINUTE = 60
+
+/** Everything is centred and symmetrical, for either hand and either wrist. */
+@Composable
+fun WorkoutScreen(
+    state: WorkoutScreenState,
+    onConfirm: (load: Double?, reps: Int?) -> Unit,
+    onUndo: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        val side = maxWidth
+        val set = state.set
+        when {
+            set != null -> SetContent(state, set, side, onConfirm, onUndo)
+            else -> MessageContent(state, side, onUndo)
+        }
+        if (state.hasWorkout && !state.connected) NotConnectedDot()
+    }
+}
+
+@Composable
+private fun BoxScope.SetContent(
+    state: WorkoutScreenState,
+    set: SetToDo,
+    side: Dp,
+    onConfirm: (load: Double?, reps: Int?) -> Unit,
+    onUndo: () -> Unit,
+) {
+    set.rest?.let { rest ->
+        CircularProgressIndicator(
+            progress = { rest.fraction },
+            modifier = Modifier.fillMaxSize().padding(2.dp),
+            startAngle = 130f,
+            endAngle = 50f,
+            strokeWidth = 4.dp,
+        )
+    }
+    Column(
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = side * 0.08f).width(side * TEXT_WIDTH),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        Text(
+            set.exercise,
+            style = MaterialTheme.typography.titleSmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.basicMarquee(),
+        )
+    }
+
+    // A new state only when this set or its values change, so turning is not undone by other snapshots.
+    val loadState =
+        remember(set.setId, set.load, set.loadOptions) {
+            PickerState(set.loadOptions.size, set.loadOptions.indexOf(set.load), false)
+        }
+    val repsState =
+        remember(set.setId, set.reps, set.repsOptions) {
+            PickerState(set.repsOptions.size, set.repsOptions.indexOf(set.reps), false)
+        }
+    ValuePickers(set, loadState, repsState, side)
+
+    ConfirmButton(
+        undo = state.undo,
+        onConfirm = {
+            val load = if (set.weighted) set.loadOptions.getOrNull(loadState.selectedOptionIndex) else set.load
+            onConfirm(load, set.repsOptions.getOrNull(repsState.selectedOptionIndex))
+        },
+        onUndo = onUndo,
+    )
+}
+
+@Composable
+private fun BoxScope.ValuePickers(
+    set: SetToDo,
+    loadState: PickerState,
+    repsState: PickerState,
+    side: Dp,
+) {
+    var repsSelected by remember { mutableStateOf(false) }
+    val loadActive = set.weighted && !repsSelected
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false } }
+    val none = stringResource(R.string.workout_no_value)
+    val loadText = { index: Int -> set.loadOptions.getOrNull(index)?.let(format::format) ?: none }
+    val repsText = { index: Int -> set.repsOptions.getOrNull(index)?.toString() ?: none }
+    val width = side * PICKER_WIDTH
+    Column(
+        modifier = Modifier.align(Alignment.Center),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (set.weighted) PickerLabel(set.loadLabel, width)
+            PickerLabel(set.repsLabel, width)
+        }
+        PickerGroup(
+            selectedPickerState = if (loadActive) loadState else repsState,
+            modifier = Modifier.height(side * PICKER_HEIGHT),
+            autoCenter = false,
+        ) {
+            if (set.weighted) {
+                PickerGroupItem(
+                    pickerState = loadState,
+                    selected = loadActive,
+                    onSelected = { repsSelected = false },
+                    modifier = Modifier.width(width),
+                    contentDescription = { "${set.loadLabel}: ${loadText(loadState.selectedOptionIndex)}" },
+                ) { index, selected -> PickerValue(loadText(index), selected) }
+            }
+            PickerGroupItem(
+                pickerState = repsState,
+                selected = !loadActive,
+                onSelected = { repsSelected = true },
+                modifier = Modifier.width(width),
+                contentDescription = { "${set.repsLabel}: ${repsText(repsState.selectedOptionIndex)}" },
+            ) { index, selected -> PickerValue(repsText(index), selected) }
+        }
+    }
+}
+
+@Composable
+private fun PickerLabel(
+    text: String,
+    width: Dp,
+) {
+    Text(
+        text,
+        modifier = Modifier.width(width),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun PickerValue(
+    text: String,
+    selected: Boolean,
+) {
+    Text(
+        text,
+        style =
+            if (text.length > LONG_VALUE) {
+                MaterialTheme.typography.numeralExtraSmall
+            } else {
+                MaterialTheme.typography.numeralSmall
+            },
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun BoxScope.ConfirmButton(
+    undo: UndoButton,
+    onConfirm: () -> Unit,
+    onUndo: () -> Unit,
+) {
+    val confirm = stringResource(R.string.workout_confirm)
+    EdgeButton(
+        onClick = {
+            when (undo) {
+                UndoButton.NONE -> onConfirm()
+                UndoButton.READY -> onUndo()
+                UndoButton.LOCKED -> Unit
+            }
+        },
+        buttonSize = EdgeButtonSize.Small,
+        colors =
+            if (undo == UndoButton.NONE) {
+                ButtonDefaults.buttonColors()
+            } else {
+                ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                )
+            },
+        modifier = Modifier.align(Alignment.BottomCenter),
+    ) {
+        if (undo == UndoButton.NONE) {
+            Icon(painterResource(R.drawable.ic_check), contentDescription = confirm)
+        } else {
+            Text(stringResource(R.string.workout_undo), maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.MessageContent(
+    state: WorkoutScreenState,
+    side: Dp,
+    onUndo: () -> Unit,
+) {
+    val message =
+        when {
+            state.hasWorkout -> stringResource(R.string.workout_complete)
+            state.permissionMissing -> stringResource(R.string.workout_permission)
+            else -> stringResource(R.string.workout_none)
+        }
+    Column(
+        modifier = Modifier.align(Alignment.Center).width(side * MESSAGE_WIDTH),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(message, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+        if (!state.hasWorkout && !state.permissionMissing) {
+            Text(
+                state.error
+                    ?: stringResource(
+                        if (state.connected) R.string.workout_connected else R.string.workout_waiting,
+                    ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+    if (state.undo != UndoButton.NONE) ConfirmButton(state.undo, onConfirm = {}, onUndo = onUndo)
+}
+
+@Composable
+private fun BoxScope.NotConnectedDot() {
+    val description = stringResource(R.string.workout_not_connected)
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .padding(top = 8.dp)
+            .size(6.dp)
+            .background(MaterialTheme.colorScheme.error, CircleShape)
+            .semantics { contentDescription = description },
+    )
+}
+
+/** Set, target and the countdown, on one line. */
+@Composable
+private fun statusLine(set: SetToDo): String {
+    val rest =
+        set.rest?.let {
+            if (it.leftS == 0L) {
+                stringResource(R.string.workout_rest_over)
+            } else {
+                "%d:%02d".format(it.leftS / SECONDS_PER_MINUTE, it.leftS % SECONDS_PER_MINUTE)
+            }
+        }
+    return listOfNotNull(set.label, set.target, rest).filter { it.isNotEmpty() }.joinToString(" · ")
+}
+
+/** Wrist down: black, little light, nothing that needs seconds. */
+@Composable
+fun AmbientWorkoutScreen(state: WorkoutScreenState) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+            val set = state.set
+            if (set == null) {
+                Text(
+                    stringResource(if (state.hasWorkout) R.string.workout_complete else R.string.workout_none),
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                )
+                return@Column
+            }
+            Text(set.exercise, color = Color.White, maxLines = 2, textAlign = TextAlign.Center)
+            val format = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
+            val none = stringResource(R.string.workout_no_value)
+            val reps = set.reps?.toString() ?: none
+            Text(
+                if (set.weighted) "${set.load?.let(format::format) ?: none} × $reps" else reps,
+                color = Color.White,
+                style = MaterialTheme.typography.numeralSmall,
+            )
+            val end = set.restEndMs
+            if (end != null && (set.rest?.leftS ?: 0) > 0) {
+                Text(
+                    stringResource(R.string.workout_rest_until, DateFormat.getTimeFormat(context).format(Date(end))),
+                    color = Color.White,
+                )
+            }
+        }
+    }
+}
