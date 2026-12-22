@@ -1,12 +1,21 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Build from the repository root: docker build -f backend/Dockerfile .
 FROM python:3.12-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
-COPY pyproject.toml uv.lock README.md ./
+COPY backend/pyproject.toml backend/uv.lock backend/README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY src ./src
+COPY backend/src ./src
 RUN uv sync --frozen --no-dev
+
+# The web app (ADR 0016) is built here and served by the backend as static files.
+FROM node:22-slim AS web
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY web ./
+RUN npm run build
 
 FROM python:3.12-slim
 LABEL org.opencontainers.image.source="https://github.com/GodOfPolenta/liftTracker" \
@@ -14,6 +23,7 @@ LABEL org.opencontainers.image.source="https://github.com/GodOfPolenta/liftTrack
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
 RUN useradd --system --uid 10001 --home-dir /app lifttracker && mkdir /data && chown lifttracker /data
 COPY --from=build --chown=lifttracker /app /app
+COPY --from=web /web/dist /app/web
 ENV PATH="/app/.venv/bin:$PATH" LIFTTRACKER_DATA_DIR=/data PYTHONUNBUFFERED=1
 USER lifttracker
 VOLUME /data

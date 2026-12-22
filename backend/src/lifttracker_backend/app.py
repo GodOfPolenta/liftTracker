@@ -24,6 +24,7 @@ from .config import Settings, load_settings
 from .db import Database, Principal, next_seq, now_iso
 from .hub import add_hub_routes
 from .mcp_server import AuthMiddleware, create_mcp
+from .web import add_web_routes
 
 WORKOUT_SCHEMA = "lifttracker.workout/1"
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -306,4 +307,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             filename=f"{recording_id}.lt-rec.zip",
         )
 
+    if settings.web_dir is not None and (settings.web_dir / "index.html").is_file():
+        add_web_routes(app, settings.web_dir)
     return app

@@ -10,6 +10,7 @@ from pathlib import Path
 class Settings:
     data_dir: Path
     max_recording_bytes: int
+    web_dir: Path | None = None
 
     @property
     def db_path(self) -> Path:
@@ -33,4 +34,5 @@ def load_settings() -> Settings:
     return Settings(
         data_dir=Path(os.environ.get("LIFTTRACKER_DATA_DIR", "/data")),
         max_recording_bytes=int(os.environ.get("LIFTTRACKER_MAX_RECORDING_MB", "200")) * 1024 * 1024,
+        web_dir=Path(os.environ.get("LIFTTRACKER_WEB_DIR", "/app/web")),
     )

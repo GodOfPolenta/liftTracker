@@ -3,7 +3,9 @@
 Self-hosted liftTracker backend: the hub for your **workouts, routines, gym
 equipment and sensor recordings** (ADR 0015). API: [`docs/api.md`](../docs/api.md).
 It also serves an MCP server (below), so an AI assistant can read your training and
-write routines. The web app is served by the same container in a later version.
+write routines. From version 0.4 the same container also serves the
+[web app](../web/README.md) at `/`: open `http://<server address>:8000/` on a phone or
+PC and paste your token.
 
 Italian: [README.it.md](README.it.md).
 
@@ -115,8 +117,30 @@ internet), so they are not covered yet.
 
 To stop access: `lifttracker-admin revoke <name> --label claude-pc`.
 
+## HTTPS (to install the web app and use it offline)
+
+Browsers only install a web app, and only let it work with no network, over HTTPS.
+You can get a real certificate without opening any port to the internet:
+
+1. Get a domain name you control (a few euros a year), or a free dynamic DNS name
+   whose provider supports DNS validation.
+2. Run a reverse proxy on the NAS next to the backend (Caddy, Traefik or Nginx Proxy
+   Manager) and let it request a Let's Encrypt certificate with the **DNS challenge**:
+   the certificate authority checks a DNS record, not your server, so nothing is
+   exposed.
+3. Point the name (for example `gym.example.org`) to the NAS's **private** address,
+   either on your router's local DNS or as a public DNS record with the private
+   address. The proxy forwards to `http://<NAS>:8000`.
+4. Open `https://gym.example.org/` at home, or from outside through your VPN.
+
+The name of the certificate appears in public certificate logs; the server stays
+unreachable from outside. Without HTTPS the web app still works in a browser tab at
+home.
+
 ## Security
 
+- The web app's own files are served without a token (they hold no data); everything
+  under `/api` and `/mcp` needs one.
 - Keep the port reachable **only from your home network**. Do not forward it on the
   router.
 - To reach it from outside, use a VPN (WireGuard, Tailscale) or an HTTPS tunnel

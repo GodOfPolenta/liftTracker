@@ -32,7 +32,8 @@ Sensors are **optional**: the app is fully usable with manual logging only.
 | [`firmware/`](firmware/) | PlatformIO firmware for the ESP32 + MPU-6050 sensor |
 | [`hardware/`](hardware/) | Wiring, bill of materials, parametric 3D-printable case (build123d) |
 | [`tools/`](tools/) | Python reference algorithm, sensor dump analysis, golden tests |
-| [`backend/`](backend/) | FastAPI backend and MCP server (phase 4; placeholder for now) |
+| [`backend/`](backend/) | FastAPI backend: the hub for all data, and the MCP server for an AI coach |
+| [`web/`](web/) | The logger as an installable web app, served by the backend (Android, iPhone, PC) |
 | [`deploy/`](deploy/) | Docker Compose and self-hosting guides |
 | [`docs/`](docs/) | Contracts between components, architecture decision records, user guides |
 

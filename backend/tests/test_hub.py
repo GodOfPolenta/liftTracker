@@ -272,3 +272,33 @@ def test_mcp_direct_apply_withdraw_and_read_only(env):
     )
     assert newer["revision"] == 2 and newer["base_revision"] == 1
     assert client.post("/mcp", json={}, headers=PROTOCOL).status_code == 401
+
+
+def test_web_app_files_are_served_without_a_token_and_never_hide_the_api(tmp_path: Path):
+    web = tmp_path / "web"
+    (web / "assets").mkdir(parents=True)
+    (web / "index.html").write_text("<!doctype html><title>app</title>")
+    (web / "assets" / "app-abc.js").write_text("console.log(1)")
+    (web / "sw.js").write_text("// sw")
+    (tmp_path / "secret.txt").write_text("no")
+    settings = Settings(data_dir=tmp_path / "data", max_recording_bytes=1024, web_dir=web)
+    with TestClient(create_app(settings)) as client:
+        home = client.get("/")
+        assert home.status_code == 200 and "<title>app</title>" in home.text
+        assert "script-src 'self'" in home.headers["content-security-policy"]
+        assert home.headers["cache-control"] == "no-cache"
+        asset = client.get("/assets/app-abc.js")
+        assert asset.text == "console.log(1)" and "immutable" in asset.headers["cache-control"]
+        assert client.get("/sw.js").headers["cache-control"] == "no-cache"
+        assert client.get("/assets/missing.js").status_code == 404
+        assert client.get("/..%2Fsecret.txt").status_code == 404
+        assert client.get("/%2e%2e/secret.txt").text != "no"
+        assert client.get("/api/v1/nothing").status_code == 404
+        assert client.get("/api/v1/workouts").status_code == 401
+        assert client.get("/healthz").json() == {"status": "ok"}
+        assert client.post("/mcp", json={}).status_code == 401
+
+
+def test_without_a_built_web_app_the_root_is_not_found(env):
+    client, _, _ = env
+    assert client.get("/").status_code == 404
