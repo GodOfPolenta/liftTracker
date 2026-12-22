@@ -53,6 +53,7 @@ Container Station, Unraid, TrueNAS o un PC Linux).
    services:
      backend:
        image: ghcr.io/godofpolenta/lifttracker-backend:latest
+       pull_policy: always
        restart: unless-stopped
        user: "568:568"
        ports:
@@ -67,9 +68,9 @@ Container Station, Unraid, TrueNAS o un PC Linux).
    rispondere `{"status":"ok"}`.
 4. **Apps → lifttracker → Workloads → Shell** (icona `>_`) ed esegui
    `lifttracker-admin create-user <nome>`; conserva il token stampato.
-5. Aggiornamento: **Apps → lifttracker → Update** quando proposto, oppure modifica
-   l'app e salva per riscaricare `latest`. I dati restano nel dataset: includilo negli
-   snapshot.
+5. Aggiornamento: modifica l'app e salva. Con `pull_policy: always` ogni salvataggio
+   scarica l'ultima `latest`; senza quella riga Docker continua a usare l'immagine che ha
+   già. I dati restano nel dataset: includilo negli snapshot.
 
 **Aggiornamento:** `docker compose pull && docker compose up -d` (Container Manager:
 Progetto → Azione → Compila / Aggiorna immagine).
