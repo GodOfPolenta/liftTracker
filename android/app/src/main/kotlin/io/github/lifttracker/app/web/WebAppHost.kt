@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.app.web
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.view.ViewGroup
+import android.webkit.ValueCallback
+import android.webkit.WebChromeClient
+import android.webkit.WebSettings
+import android.webkit.WebView
+import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import io.github.lifttracker.app.LiftTrackerApplication
+import io.github.lifttracker.app.sync.SyncSnapshot
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * The web view with the web app. It belongs to the activity and not to the screen, so a workout in progress
+ * is not reloaded when another tab is opened. Create it with the activity: it registers result launchers.
+ */
+class WebAppHost(
+    private val activity: ComponentActivity,
+) {
+    private val sync get() = (activity.application as LiftTrackerApplication).container.sync
+    private val rest by lazy { RestController(RestNotifications(activity), System::currentTimeMillis) }
+    private var loaded: String? = null
+    private var fileResult: ValueCallback<Array<Uri>>? = null
+    private var askedNotifications = false
+
+    var webView: WebView? by mutableStateOf(null)
+        private set
+    var failed by mutableStateOf(false)
+        private set
+    var canGoBack by mutableStateOf(false)
+        private set
+
+    val server: StateFlow<SyncSnapshot> get() = sync.snapshot
+
+    private val filePicker =
+        activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            fileResult?.onReceiveValue(uri?.let { arrayOf(it) })
+            fileResult = null
+        }
+    private val notificationPermission =
+        activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    /** Loads the server's page; does nothing when it is already there. */
+    fun open(serverUrl: String) {
+        if (webView != null && loaded == serverUrl) return
+        destroy()
+        loaded = serverUrl
+        webView = create(serverUrl).also { it.loadUrl("$serverUrl/") }
+    }
+
+    fun retry() {
+        val url = loaded ?: return
+        failed = false
+        val view = webView
+        if (view == null) open(url) else view.loadUrl("$url/")
+    }
+
+    fun goBack() {
+        webView?.goBack()
+    }
+
+    /** The server was removed: no page and no rest of it remain. */
+    fun close() {
+        if (loaded == null) return
+        rest.stop()
+        destroy()
+        loaded = null
+    }
+
+    fun destroy() {
+        fileResult?.onReceiveValue(null)
+        fileResult = null
+        webView?.let {
+            (it.parent as? ViewGroup)?.removeView(it)
+            it.destroy()
+        }
+        webView = null
+        failed = false
+        canGoBack = false
+    }
+
+    /** Once, on Android 13 and later; the workout works the same if it is denied. */
+    fun askNotificationPermission() {
+        if (askedNotifications || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        askedNotifications = true
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (activity.checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+            notificationPermission.launch(permission)
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun create(serverUrl: String): WebView {
+        val view = WebView(activity)
+        view.layoutParams =
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        with(view.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            allowFileAccess = false
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            // The page's own end-of-rest sound starts from a timer, not from a tap.
+            mediaPlaybackRequiresUserGesture = false
+        }
+        view.webViewClient =
+            WebAppClient(
+                serverUrl = serverUrl,
+                onFailed = { failed = true },
+                onHistory = { canGoBack = it },
+                onRendererGone = {
+                    destroy()
+                    failed = true
+                },
+            )
+        view.webChromeClient = chromeClient()
+        view.addJavascriptInterface(
+            WebAppBridge(
+                trusted = { WebOrigin.same(sync.config?.url, view.url) && webView === view },
+                configuredToken = { sync.config?.token.orEmpty() },
+                rest = rest,
+            ),
+            "LiftTrackerHost",
+        )
+        return view
+    }
+
+    /** The default client also shows the page's `alert` and `confirm` dialogs. */
+    private fun chromeClient() =
+        object : WebChromeClient() {
+            override fun onShowFileChooser(
+                webView: WebView,
+                filePathCallback: ValueCallback<Array<Uri>>,
+                fileChooserParams: FileChooserParams,
+            ): Boolean {
+                fileResult?.onReceiveValue(null)
+                fileResult = filePathCallback
+                try {
+                    // CSV files are labelled with many different types, so none is filtered out.
+                    filePicker.launch(arrayOf("*/*"))
+                } catch (_: ActivityNotFoundException) {
+                    fileResult = null
+                    return false
+                }
+                return true
+            }
+        }
+}

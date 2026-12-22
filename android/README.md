@@ -57,6 +57,20 @@ You can allow only some data types. The first sync sends the last 30 days; later
 the changes, including deletions. The app also syncs when it is opened, at most once every
 6 hours; it never reads in the background.
 
+## Workout tab and rest notification
+
+With a server configured (More → Server) the app opens on the **Workout** tab, which shows
+the web app served by that server (contract: [`docs/app-host.md`](../docs/app-host.md)).
+The token typed in the app signs the page in. Links to other sites open in the browser. If
+the server cannot be reached, tap **Retry**. Without a server the tab only offers the
+server settings; the other tabs work as before.
+
+While a rest is running a silent notification counts down with the next exercise and set.
+At the end a **Rest over** notification plays the notification sound and vibrates, also with
+the screen off. Allow notifications when asked (Android 13 and later): without them the app
+gives no signal in the background. Sound and vibration can be changed per channel in the
+phone's notification settings.
+
 ## Record a treadmill session
 
 Open **More → Treadmill** with the treadmill switched on and Bluetooth enabled (the

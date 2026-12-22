@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.app.ui.web
+
+import android.view.ViewGroup
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.lifttracker.app.R
+import io.github.lifttracker.app.web.WebAppHost
+
+/** The Workout tab: the web app of the configured server (docs/app-host.md). */
+@Composable
+fun WebAppScreen(
+    host: WebAppHost,
+    onOpenServer: () -> Unit,
+) {
+    val snapshot by host.server.collectAsStateWithLifecycle()
+    val url = snapshot.config?.url
+    LaunchedEffect(url) {
+        if (url == null) {
+            host.close()
+        } else {
+            host.open(url)
+            host.askNotificationPermission()
+        }
+    }
+    if (url == null) {
+        Message(R.string.web_no_server, R.string.web_open_settings, onOpenServer)
+        return
+    }
+    if (host.failed) {
+        Message(R.string.web_error, R.string.web_retry, host::retry)
+        return
+    }
+    BackHandler(enabled = host.canGoBack, onBack = host::goBack)
+    ResizeForKeyboard()
+    host.webView?.let { view ->
+        key(view) {
+            AndroidView(
+                factory = {
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    view
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** While the page is shown the keyboard shrinks it instead of panning the window over it. */
+@Composable
+private fun ResizeForKeyboard() {
+    val window = LocalActivity.current?.window ?: return
+    DisposableEffect(window) {
+        val previous = window.attributes.softInputMode
+        @Suppress("DEPRECATION")
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { window.setSoftInputMode(previous) }
+    }
+}
+
+@Composable
+private fun Message(
+    text: Int,
+    action: Int,
+    onAction: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(stringResource(text), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
+        Button(onClick = onAction) { Text(stringResource(action)) }
+    }
+}

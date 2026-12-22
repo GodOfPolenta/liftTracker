@@ -3,8 +3,11 @@ package io.github.lifttracker.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -14,6 +17,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -35,22 +39,26 @@ import io.github.lifttracker.app.ui.sensors.SensorsScreen
 import io.github.lifttracker.app.ui.settings.ServerSettingsScreen
 import io.github.lifttracker.app.ui.treadmill.TreadmillProbeScreen
 import io.github.lifttracker.app.ui.treadmill.TreadmillScreen
+import io.github.lifttracker.app.ui.web.WebAppScreen
 import io.github.lifttracker.app.ui.workout.WorkoutScreen
 import io.github.lifttracker.app.ui.workout.WorkoutViewModel
+import io.github.lifttracker.app.web.WebAppHost
 import io.github.lifttracker.core.model.User
 
 private enum class Tab(
     val label: Int,
     val icon: ImageVector,
 ) {
+    WORKOUT(R.string.tab_workout, Icons.Filled.FitnessCenter),
     TODAY(R.string.tab_today, Icons.Filled.Home),
     HISTORY(R.string.tab_history, Icons.Filled.History),
     MORE(R.string.tab_more, Icons.Filled.MoreHoriz),
 }
 
 /**
- * State-based navigation: three tabs with a bottom bar, and full-screen destinations
+ * State-based navigation: four tabs with a bottom bar, and full-screen destinations
  * (workout, sensors, server, treadmill, profiles) that replace the whole UI until back.
+ * The first tab, the web app, is where the app starts when a server is configured.
  */
 @Composable
 fun AppNavigation(
@@ -59,8 +67,13 @@ fun AppNavigation(
     onCreateProfile: (name: String, locale: String) -> Unit,
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
+    webApp: WebAppHost,
+    openWorkout: Boolean,
+    onWorkoutOpened: () -> Unit,
 ) {
-    var tab by rememberSaveable { mutableIntStateOf(Tab.TODAY.ordinal) }
+    val server by webApp.server.collectAsStateWithLifecycle()
+    val home = if (server.config != null) Tab.WORKOUT else Tab.TODAY
+    var tab by rememberSaveable { mutableIntStateOf(home.ordinal) }
     var showProfiles by rememberSaveable { mutableStateOf(false) }
     var showTreadmill by rememberSaveable { mutableStateOf(false) }
     var showProbe by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +81,20 @@ fun AppNavigation(
     var showServer by rememberSaveable { mutableStateOf(false) }
     var showWorkout by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(openWorkout) {
+        if (openWorkout) {
+            showProfiles = false
+            showTreadmill = false
+            showProbe = false
+            showSensors = false
+            showServer = false
+            showWorkout = false
+            showHealth = false
+            tab = Tab.WORKOUT.ordinal
+            onWorkoutOpened()
+        }
+    }
 
     if (active == null || showProfiles) {
         if (active != null) BackHandler { showProfiles = false }
@@ -105,6 +132,8 @@ fun AppNavigation(
             Tabs(
                 user = active,
                 selected = Tab.entries[tab],
+                home = home,
+                webApp = webApp,
                 onSelect = { tab = it.ordinal },
                 onOpenProfiles = { showProfiles = true },
                 onOpenWorkout = { showWorkout = true },
@@ -120,6 +149,8 @@ fun AppNavigation(
 private fun Tabs(
     user: User,
     selected: Tab,
+    home: Tab,
+    webApp: WebAppHost,
     onSelect: (Tab) -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenWorkout: () -> Unit,
@@ -131,7 +162,7 @@ private fun Tabs(
     val workoutVm: WorkoutViewModel = viewModel()
     val state by workoutVm.state.collectAsStateWithLifecycle()
     val sensor by workoutVm.sensorState.collectAsStateWithLifecycle()
-    BackHandler(enabled = selected != Tab.TODAY) { onSelect(Tab.TODAY) }
+    BackHandler(enabled = selected != home) { onSelect(home) }
 
     val startWorkout = {
         if (state.workout == null) workoutVm.startWorkout()
@@ -151,9 +182,12 @@ private fun Tabs(
             }
         },
     ) { padding ->
-        val modifier = Modifier.padding(padding)
+        var modifier = Modifier.padding(padding)
+        // The web page has to stay above the keyboard.
+        if (selected == Tab.WORKOUT) modifier = modifier.consumeWindowInsets(padding).imePadding()
         Box(modifier) {
             when (selected) {
+                Tab.WORKOUT -> WebAppScreen(host = webApp, onOpenServer = onOpenServer)
                 Tab.TODAY ->
                     HomeScreen(
                         user = user,
