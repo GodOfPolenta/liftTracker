@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.app
 
+import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -13,8 +17,30 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.lifttracker.app.ui.AppNavigation
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
+import io.github.lifttracker.app.web.WebAppHost
 
 class MainActivity : ComponentActivity() {
+    private val webApp = WebAppHost(this)
+
+    /** Set by a tap on the rest notification until the Workout tab is shown. */
+    private var openWorkout by mutableStateOf(false)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // The system bar icons follow a light/dark change without the activity being recreated.
+        enableEdgeToEdge()
+    }
+
+    override fun onDestroy() {
+        webApp.destroy()
+        super.onDestroy()
+    }
+
     override fun onStart() {
         super.onStart()
         val container = (application as LiftTrackerApplication).container
@@ -27,6 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as LiftTrackerApplication).container
+        if (savedInstanceState == null && intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         setContent {
             LiftTrackerTheme {
                 val vm: ProfilesViewModel =
@@ -39,8 +66,15 @@ class MainActivity : ComponentActivity() {
                     onCreateProfile = vm::create,
                     onSelectProfile = vm::select,
                     onDeleteProfile = vm::delete,
+                    webApp = webApp,
+                    openWorkout = openWorkout,
+                    onWorkoutOpened = { openWorkout = false },
                 )
             }
         }
+    }
+
+    companion object {
+        const val ACTION_OPEN_WORKOUT = "io.github.lifttracker.app.OPEN_WORKOUT"
     }
 }

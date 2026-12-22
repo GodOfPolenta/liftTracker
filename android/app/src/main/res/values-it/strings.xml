@@ -241,4 +241,12 @@
     <string name="treadmill_n_lost">La connessione non è tornata: la sessione termina all\'ultima lettura.</string>
     <string name="treadmill_n_nothing">Il tapis roulant non ha inviato dati: non è stato registrato nulla.</string>
     <string name="treadmill_n_notsaved">Impossibile scrivere la sessione sul telefono.</string>
+    <string name="tab_workout">Allenamento</string>
+    <string name="web_no_server">Configura il tuo server per allenarti qui con la web app. Le altre schermate funzionano anche senza.</string>
+    <string name="web_open_settings">Impostazioni server</string>
+    <string name="web_error">Server non raggiungibile. Controlla che il telefono sia sulla stessa rete.</string>
+    <string name="web_retry">Riprova</string>
+    <string name="rest_channel">Timer di recupero</string>
+    <string name="rest_over_channel">Recupero finito</string>
+    <string name="rest_over_title">Recupero finito</string>
 </resources>

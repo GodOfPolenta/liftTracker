@@ -30,6 +30,14 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Workout tab: the end of a rest is signalled by an exact alarm; the page may also vibrate.
+         Android 12 grants SCHEDULE_EXACT_ALARM, 13 and later USE_EXACT_ALARM (timer apps). -->
+    <uses-permission
+        android:name="android.permission.SCHEDULE_EXACT_ALARM"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+
     <!-- Health Connect, read only and optional: one permission per record type that is uploaded, plus
          the ones whose totals are added to an activity. -->
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
@@ -80,8 +88,14 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <receiver
+            android:name=".web.RestOverReceiver"
+            android:exported="false" />
+
+        <!-- Not recreated on rotation and the like, so the web view of a workout in progress stays. -->
         <activity
             android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

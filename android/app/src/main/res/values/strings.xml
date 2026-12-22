@@ -242,4 +242,12 @@
     <string name="treadmill_n_lost">The connection did not come back: the session ended at the last reading.</string>
     <string name="treadmill_n_nothing">The treadmill sent no data: nothing was recorded.</string>
     <string name="treadmill_n_notsaved">The session could not be written to the phone.</string>
+    <string name="tab_workout">Workout</string>
+    <string name="web_no_server">Set up your server to train here with the web app. The other screens work without it.</string>
+    <string name="web_open_settings">Server settings</string>
+    <string name="web_error">The server cannot be reached. Check that the phone is on the same network.</string>
+    <string name="web_retry">Retry</string>
+    <string name="rest_channel">Rest timer</string>
+    <string name="rest_over_channel">Rest over</string>
+    <string name="rest_over_title">Rest over</string>
 </resources>
