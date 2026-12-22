@@ -31,7 +31,7 @@ server to run.
 - **Authentication:** the per-user bearer token, entered once and kept in the app's
   storage on that device. No cookies, no passwords, no account system.
 - **Languages:** Italian and English from message files; no hard-coded UI strings.
-- **CI:** a path-filtered job runs type check, lint and unit tests for `web/`.
+- **CI:** a path-filtered job runs the strict type check, the unit tests and the build for `web/`.
 
 ## Consequences
 
