@@ -11,7 +11,7 @@ from . import catalog
 from .db import Database, Principal, next_seq, now_iso
 from .validation import validate_routine
 
-KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile")
+KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio")
 
 
 class StoreError(Exception):

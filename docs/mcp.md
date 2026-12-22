@@ -106,6 +106,13 @@ for later versions.
 | `get_health_overview` | | Per type of health record: count, first and last time, source apps (`api.md`, "Health data") |
 | `list_health_records` | `types`, `from_date`, `to_date`, `limit`, `with_samples` | Records newest first; heart rate as count, minimum, average and maximum unless `with_samples` is true |
 
+## Implemented in backend 0.8
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `list_cardio_sessions` | `from_date`, `to_date` | Cardio sessions (treadmill) newest first, with their summary and without samples |
+| `get_cardio_session` | `session_id`, `with_samples` (default false), `bucket_s` (default 60) | The session; with samples, averaged per `bucket_s` seconds so that an hour stays short |
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -209,3 +216,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.3 | Routine tools implemented in backend 0.3: search, equipment, read, validate, propose, withdraw; token scope and actor |
 | 0.4 | `get_stats` implemented in backend 0.6 (`stats.md`) |
 | 0.5 | Health tools implemented in backend 0.7 |
+| 0.6 | Cardio session tools implemented in backend 0.8 |

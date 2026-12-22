@@ -25,6 +25,9 @@ export function History() {
           {t("progress.weeks")} ›
         </button>
       )}
+      <button className="link" onClick={() => navigate("/history/cardio")}>
+        {t("cardio.title")} ›
+      </button>
       {workouts.map((w) => {
         const s = summarize(w);
         return (
