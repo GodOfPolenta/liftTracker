@@ -44,10 +44,21 @@ function fromPlan(plan: RoutineSet, last: WorkoutSet | undefined, mode: LoadMode
     load_kg: load,
     load_mode: load === null ? null : (plan.load_mode ?? last?.load_mode ?? mode),
     reps: plan.reps_max ?? plan.reps_min ?? last?.reps ?? null,
+    ...sides(last, plan.reps_max ?? plan.reps_min ?? last?.reps ?? null),
     duration_s: plan.duration_s ?? null,
     distance_m: plan.distance_m ?? null,
     planned: plan,
   };
+}
+
+/** A set whose reps are counted for each side (one arm or one leg at a time). */
+export function sided(s: WorkoutSet | undefined): boolean {
+  return s?.reps_left != null || s?.reps_right != null;
+}
+
+/** The per-side fields of a new set that follows `like`: the same reps on both sides. */
+function sides(like: WorkoutSet | undefined, reps: number | null): Partial<WorkoutSet> {
+  return sided(like) ? { reps_left: reps, reps_right: reps } : {};
 }
 
 /** The completed sets of the most recent finished workout that contains the exercise. */
@@ -145,7 +156,7 @@ export function addExercise(w: Workout, e: Exercise, history: Workout[], restS: 
     const prev = last[i];
     return newSet(
       i + 1,
-      { load_kg: prev?.load_kg ?? null, load_mode: prev?.load_mode ?? null, reps: prev?.reps ?? null, rest_planned_s: restS },
+      { load_kg: prev?.load_kg ?? null, load_mode: prev?.load_mode ?? null, reps: prev?.reps ?? null, ...sides(prev, prev?.reps ?? null), rest_planned_s: restS },
       now + i,
     );
   });
@@ -181,7 +192,7 @@ export function addSet(w: Workout, exerciseId: string, now = Date.now()): Workou
     (e) => {
       const last = e.sets.at(-1);
       const copy: Partial<WorkoutSet> = last
-        ? { set_type: last.set_type === "warmup" ? "normal" : last.set_type, load_kg: last.load_kg, load_mode: last.load_mode, reps: last.reps, rest_planned_s: last.rest_planned_s }
+        ? { set_type: last.set_type === "warmup" ? "normal" : last.set_type, load_kg: last.load_kg, load_mode: last.load_mode, reps: last.reps, ...sides(last, last.reps), rest_planned_s: last.rest_planned_s }
         : {};
       return { ...e, sets: [...e.sets, newSet(e.sets.length + 1, copy, now)] };
     },
@@ -223,12 +234,39 @@ export function updateSet(
           if (follow(s, i, "load_kg")) next.load_kg = change.load_kg ?? null;
           if (follow(s, i, "reps")) next.reps = change.reps ?? null;
           next.load_mode = next.load_kg === null ? null : (next.load_mode ?? defaultMode);
+          // The screen takes one number for a set done per side: the same on both.
+          if (sided(s) && next.reps !== s.reps) next.reps_left = next.reps_right = next.reps;
           return next;
         }),
       };
     },
     now,
   );
+}
+
+/** Says how the load of every set of the exercise is meant: the number typed stays, its meaning changes. */
+export function setLoadMode(w: Workout, exerciseId: string, mode: LoadMode, now = Date.now()): Workout {
+  return mapExercise(w, exerciseId, (e) => ({ ...e, sets: e.sets.map((s) => (s.load_kg === null ? s : { ...s, load_mode: mode })) }), now);
+}
+
+/** Counts the reps of every set of the exercise per side, or for the whole movement again. */
+export function setSided(w: Workout, exerciseId: string, on: boolean, now = Date.now()): Workout {
+  return mapExercise(
+    w,
+    exerciseId,
+    (e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, reps_left: on ? s.reps : null, reps_right: on ? s.reps : null })) }),
+    now,
+  );
+}
+
+/** Reps of the whole set: both sides together when it is logged per side. */
+export function totalReps(s: WorkoutSet): number | null {
+  return sided(s) ? (s.reps_left ?? 0) + (s.reps_right ?? 0) : s.reps;
+}
+
+/** The whole load of a set: both dumbbells, or the plates of both sides (the bar is not known). */
+export function totalLoadKg(s: WorkoutSet): number | null {
+  return s.load_kg === null ? null : s.load_kg * (s.load_mode === "per_hand" || s.load_mode === "per_side" ? 2 : 1);
 }
 
 /** Consecutive exercises with the same superset group are done as one block, round by round. */
@@ -383,9 +421,13 @@ export function restState(w: Workout, now = Date.now()): RestState | null {
   return { since, plannedS, remainingS: Math.round(plannedS - (now - since) / 1000), changeover };
 }
 
-/** Load lifted in one set, counting both hands or both sides (the bar of `per_side` is not known). */
+/**
+ * Load lifted in one set, counting both hands or both sides (the bar of `per_side` is not known).
+ * Per side, every rep moves one hand's load, so a per-hand load is not doubled.
+ */
 export function setVolumeKg(s: WorkoutSet): number {
   if (!s.completed || s.load_kg === null || s.reps === null) return 0;
+  if (sided(s)) return s.load_kg * (s.load_mode === "per_side" ? 2 : 1) * (totalReps(s) ?? 0);
   return s.load_kg * (s.load_mode === "total" ? 1 : 2) * s.reps;
 }
 

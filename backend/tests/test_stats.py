@@ -117,3 +117,12 @@ def test_stats_over_rest_and_mcp_are_per_user(env):  # noqa: F811
     recent = ok(client, h["coach"], "get_stats", kind="records", from_date="2026-12-01")["records"]
     assert recent and all(r["at"].startswith("2026-12-02") for r in recent)
     assert ok(client, h["coach"], "get_stats", kind="periods", group="month")["periods"][1]["workouts"] == 1
+
+
+def test_volume_of_a_set_logged_per_side():
+    from lifttracker_backend.stats import set_volume
+
+    one = {"completed": True, "set_type": "normal", "load_kg": 12, "reps": 8, "reps_left": 8, "reps_right": 8}
+    assert set_volume({**one, "load_mode": "per_hand"}) == 12 * 16
+    assert set_volume({**one, "load_mode": "total"}) == 12 * 16
+    assert set_volume({**one, "load_mode": "per_hand", "reps_left": None, "reps_right": None}) == 12 * 2 * 8

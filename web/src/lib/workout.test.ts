@@ -13,10 +13,16 @@ import {
   finishWorkout,
   lastPerformance,
   restState,
+  setLoadMode,
+  setSided,
+  setVolumeKg,
+  sided,
   startWorkout,
   summarize,
   timeline,
   toggleSet,
+  totalLoadKg,
+  totalReps,
   updateSet,
 } from "./workout";
 
@@ -239,4 +245,27 @@ test("a superset is done round by round and rests only after the round", () => {
   expect(w.exercises.map((e) => e.superset_group)).toEqual([null, 1]);
   for (const e of w.exercises) for (const s of e.sets) if (!s.completed) w = toggleSet(w, e.id, s.id, min(5));
   expect(nextSet(w)).toBeNull();
+});
+
+const loose = addExercise(startWorkout({ exercises: catalog, history: [], timeZone: "UTC", name: "x", now: T0 }), curl, [], 90, T0);
+const looseId = loose.exercises[0]!.id;
+const looseSet = loose.exercises[0]!.sets[0]!.id;
+
+test("a load keeps its number when its meaning changes to per hand", () => {
+  let w = updateSet(loose, looseId, looseSet, { load_kg: 12, reps: 10 }, "total", T0 + 1);
+  w = setLoadMode(w, looseId, "per_hand", T0 + 2);
+  const s = w.exercises[0]!.sets[0]!;
+  expect([s.load_kg, s.load_mode, totalLoadKg(s)]).toEqual([12, "per_hand", 24]);
+  expect(setVolumeKg({ ...s, completed: true })).toBe(240);
+});
+
+test("reps per side count both sides once each", () => {
+  let w = updateSet(loose, looseId, looseSet, { load_kg: 12, reps: 10 }, "per_hand", T0 + 1);
+  w = setSided(w, looseId, true, T0 + 2);
+  w = updateSet(w, looseId, looseSet, { reps: 8 }, "per_hand", T0 + 3);
+  const s = w.exercises[0]!.sets[0]!;
+  expect([s.reps, s.reps_left, s.reps_right, totalReps(s)]).toEqual([8, 8, 8, 16]);
+  expect(setVolumeKg({ ...s, completed: true })).toBe(12 * 16);
+  expect(sided(addSet(w, looseId, T0 + 4).exercises[0]!.sets.at(-1))).toBe(true);
+  expect(sided(setSided(w, looseId, false, T0 + 5).exercises[0]!.sets[0])).toBe(false);
 });
