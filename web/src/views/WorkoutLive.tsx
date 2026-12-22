@@ -18,7 +18,8 @@ import {
   toggleSet,
   updateSet,
 } from "../lib/workout";
-import { type T, Media, navigate, NumberField, useLocale, useNow, useStore, useT } from "../ui";
+import { artFor } from "../lib/art";
+import { type T, ExerciseArt, Media, navigate, NumberField, useLocale, useNow, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 
 const TYPES: SetType[] = ["warmup", "normal", "drop", "failure"];
@@ -200,6 +201,7 @@ function ExerciseCard(props: {
   return (
     <section className={`card exercise ${item.superset_group != null ? "superset" : ""}`}>
       <div className="row-line">
+        <ExerciseArt src={artFor(item.exercise)} initial={item.exercise.name} />
         <button className="grow left" onClick={() => setOpen(!open)} aria-expanded={open}>
           <b>{exerciseName(item.exercise, locale)}</b>
           {item.notes && <small className="muted">{item.notes}</small>}
@@ -207,7 +209,7 @@ function ExerciseCard(props: {
       </div>
       {open && (
         <div className="tools">
-          <Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} />
+          <Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} art={artFor(item.exercise)} />
           <button className="link" onClick={() => props.apply(moveExercise(w, item.id, -1))}>
             {t("workout.moveUp")}
           </button>

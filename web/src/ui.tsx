@@ -101,8 +101,15 @@ export function NumberField(props: {
   );
 }
 
-/** Image or clip of an exercise from the instance's media, if there is one. */
-export function Media(props: { exerciseId: string; mediaRef?: string | null }) {
+/** Line drawing of an exercise in the text colour, or its initial when the set has none. */
+export function ExerciseArt(props: { src: string | null; initial?: string; large?: boolean }) {
+  if (!props.src) return props.large ? null : <span className="art none">{(props.initial ?? "").slice(0, 1).toUpperCase()}</span>;
+  const image = `url("${props.src}")`;
+  return <span className={props.large ? "art large" : "art"} style={{ maskImage: image, WebkitMaskImage: image }} aria-hidden="true" />;
+}
+
+/** Image or clip of an exercise from the instance's media, if there is one; otherwise its drawing. */
+export function Media(props: { exerciseId: string; mediaRef?: string | null; art?: string | null }) {
   const token = useStore().token;
   const [media, setMedia] = useState<{ url: string; video: boolean } | null>(null);
   useEffect(() => {
@@ -121,7 +128,7 @@ export function Media(props: { exerciseId: string; mediaRef?: string | null }) {
       setMedia(null);
     };
   }, [token, props.exerciseId, props.mediaRef]);
-  if (!media) return null;
+  if (!media) return props.art ? <ExerciseArt src={props.art} large /> : null;
   return media.video ? (
     <video className="media" src={media.url} autoPlay loop muted playsInline />
   ) : (

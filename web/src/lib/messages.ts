@@ -187,6 +187,7 @@ export const en = {
   "muscle.shoulders": "Shoulders",
   "muscle.traps": "Traps",
   "muscle.triceps": "Triceps",
+  "more.artCredit": "Exercise illustrations:",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -377,4 +378,5 @@ export const it: Record<MessageKey, string> = {
   "muscle.shoulders": "Spalle",
   "muscle.traps": "Trapezi",
   "muscle.triceps": "Tricipiti",
+  "more.artCredit": "Illustrazioni degli esercizi:",
 };

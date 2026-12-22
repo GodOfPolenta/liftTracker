@@ -6,6 +6,8 @@ config:
   MD060: false        # table column style
 ignores:
   - "**/node_modules/**"
+  - "**/dist/**"
+  - "web/public/exercise-art/**"   # third-party licence texts, kept as published
   - "**/build/**"
   - "**/.pio/**"
   - "**/.venv/**"

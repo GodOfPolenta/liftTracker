@@ -2,7 +2,8 @@
 import { useMemo, useState } from "react";
 import { exerciseName, searchExercises } from "../lib/search";
 import type { Exercise } from "../lib/types";
-import { Media, useLocale, useStore, useT } from "../ui";
+import { artFor } from "../lib/art";
+import { ExerciseArt, Media, useLocale, useStore, useT } from "../ui";
 
 export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: () => void }) {
   const state = useStore();
@@ -45,6 +46,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
         {found.map((e) => (
           <div key={e.id} className="card">
             <div className="row-line">
+              <ExerciseArt src={artFor(e)} initial={e.name_en} />
               <button className="grow left" onClick={() => props.onPick(e)}>
                 <b>{exerciseName(e, locale)}</b>
                 <small className="muted">{e.primary_muscles.join(", ")}</small>
@@ -55,7 +57,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
             </div>
             {preview === e.id && (
               <div>
-                <Media exerciseId={e.id} mediaRef={e.media_ref} />
+                <Media exerciseId={e.id} mediaRef={e.media_ref} art={artFor(e)} />
                 <p className="muted pre">{(locale === "it" && e.instructions_it) || e.instructions_en}</p>
               </div>
             )}
