@@ -14,6 +14,7 @@ frame and 1 the last, eased between two entries; `cyclic` plays the frames in a 
 One file is written per side, next to this script, with the timing baked in.
 """
 
+import itertools
 import json
 import sys
 from pathlib import Path
@@ -32,7 +33,7 @@ def frame_at(anim: dict, second: float) -> int:
     keys, frames = anim["timeline"], anim["frames"]
     if anim.get("cyclic"):
         return int(second / keys[-1][0] * frames) % frames
-    for (t0, p0), (t1, p1) in zip(keys, keys[1:], strict=False):
+    for (t0, p0), (t1, p1) in itertools.pairwise(keys):
         if second <= t1:
             return round((p0 + (p1 - p0) * ease((second - t0) / ((t1 - t0) or 1))) * (frames - 1))
     return 0
