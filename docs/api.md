@@ -263,9 +263,9 @@ nothing is stored. The answer is the report:
 ```json
 {
   "dry_run": false,
-  "workouts": 69, "new": 67, "already_present": 2, "sets": 1702,
-  "first_started_at": "2026-06-27T18:02:00+02:00",
-  "last_started_at": "2026-11-29T10:15:00+01:00",
+  "workouts": 40, "new": 38, "already_present": 2, "sets": 900,
+  "first_started_at": "2026-03-02T18:00:00+01:00",
+  "last_started_at": "2026-06-30T07:30:00+02:00",
   "skipped_rows": 0,
   "exercises": [
     {"title": "…", "sets": 12, "exercise_id": "…", "name": "…", "matched": false}
