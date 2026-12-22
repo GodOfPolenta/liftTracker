@@ -10,3 +10,11 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+    groups:
+      web:
+        patterns: ["*"]

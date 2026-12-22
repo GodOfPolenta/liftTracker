@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Loads a gym's inventory can make (same rules as backend/src/lifttracker_backend/loads.py).
+
+import type { Equipment, Gym } from "./types";
+
+const EPS = 1e-6;
+
+function num(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function round(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}
+
+function items(gym: Gym, kind: string): Equipment[] {
+  return gym.equipment.filter((e) => e.kind === kind);
+}
+
+/** Plate masses available for one side: half of each plate size, heaviest first. */
+export function sidePlates(gym: Gym): number[] {
+  const plates: number[] = [];
+  for (const p of items(gym, "plate")) {
+    const mass = num(p.attributes.mass_kg);
+    if (mass === null || mass <= 0) continue;
+    for (let i = 0; i < Math.floor((p.quantity || 1) / 2); i++) plates.push(mass);
+  }
+  return plates.sort((a, b) => b - a);
+}
+
+function sums(plates: number[]): number[] {
+  let set = new Set<number>([0]);
+  for (const mass of plates) {
+    const next = new Set(set);
+    for (const s of set) next.add(round(s + mass));
+    set = next;
+  }
+  return [...set].sort((a, b) => a - b);
+}
+
+export function barbells(gym: Gym): { id: string; name: string; bar_kg: number }[] {
+  return items(gym, "barbell").flatMap((b) => {
+    const bar = num(b.attributes.bar_kg);
+    return bar === null ? [] : [{ id: b.id, name: b.name, bar_kg: bar }];
+  });
+}
+
+export function barbellTotals(gym: Gym, barKg?: number): number[] {
+  const side = sums(sidePlates(gym));
+  const bars = barKg === undefined ? barbells(gym).map((b) => b.bar_kg) : [barKg];
+  const totals = new Set<number>();
+  for (const bar of bars) for (const s of side) totals.add(round(bar + 2 * s));
+  return [...totals].sort((a, b) => a - b);
+}
+
+export function plateSideLoads(gym: Gym): number[] {
+  return sums(sidePlates(gym));
+}
+
+export function dumbbellLoads(gym: Gym): number[] {
+  const loads = new Set<number>();
+  for (const d of items(gym, "fixed_weight")) {
+    const mass = num(d.attributes.mass_kg);
+    if (mass !== null && (d.attributes.subkind ?? "dumbbell") === "dumbbell") loads.add(round(mass));
+  }
+  for (const d of items(gym, "adjustable_dumbbell")) {
+    const low = num(d.attributes.min_kg);
+    const high = num(d.attributes.max_kg);
+    const step = num(d.attributes.increment_kg);
+    if (low === null || high === null || step === null || step <= 0) continue;
+    for (let v = low; v <= high + EPS; v += step) loads.add(round(v));
+  }
+  for (const d of items(gym, "dumbbell_handle")) {
+    const handle = num(d.attributes.handle_kg);
+    if (handle === null) continue;
+    for (const s of sums(sidePlates(gym))) loads.add(round(handle + 2 * s));
+  }
+  return [...loads].sort((a, b) => a - b);
+}
+
+/**
+ * Plates to put on each side to reach `total` on a bar of `barKg`, heaviest first,
+ * or null when the inventory cannot make it exactly.
+ */
+export function platesPerSide(gym: Gym, total: number, barKg: number): number[] | null {
+  const target = round((total - barKg) / 2);
+  if (target < -EPS) return null;
+  const plates = sidePlates(gym);
+  const pick = (index: number, left: number): number[] | null => {
+    if (Math.abs(left) < 0.0005) return [];
+    if (left < 0 || index >= plates.length) return null;
+    const mass = plates[index]!;
+    const withIt = pick(index + 1, round(left - mass));
+    if (withIt) return [mass, ...withIt];
+    let next = index + 1;
+    while (next < plates.length && plates[next] === mass) next++;
+    return pick(next, left);
+  };
+  return pick(0, target);
+}
+
+/** The next achievable load above (`direction` 1) or below (-1) `current`; falls back to a fixed step. */
+export function stepLoad(loads: number[], current: number | null, direction: 1 | -1, fallbackStep = 2.5): number {
+  const value = current ?? 0;
+  if (loads.length === 0) return Math.max(0, round(value + direction * fallbackStep));
+  if (direction === 1) return loads.find((l) => l > value + EPS) ?? value;
+  return [...loads].reverse().find((l) => l < value - EPS) ?? value;
+}

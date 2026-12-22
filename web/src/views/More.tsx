@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { nowIso } from "../lib/ids";
+import { save, signOut, sync } from "../lib/store";
+import type { Profile } from "../lib/types";
+import { DEFAULT_REST_S } from "../lib/workout";
+import { navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+
+export function More() {
+  const state = useStore();
+  const t = useT();
+  const locale = useLocale();
+  const setProfile = (patch: Partial<Profile>) => save("profile", { ...state.profile, ...patch, updated_at: nowIso() });
+  const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
+  const status = state.sync.status;
+  return (
+    <Page title={t("nav.more")}>
+      <p className="muted">{t("more.user", { name: state.me?.name ?? "" })}</p>
+
+      <h2>{t("more.gym")}</h2>
+      {gyms.map((g) => (
+        <button key={g.id} className="card row" onClick={() => navigate(`/more/gym/${g.id}`)}>
+          <b>{g.name}</b>
+          <small className="muted">
+            {g.shared ? t("gym.shared") : ""}
+            {state.profile.default_gym_id === g.id ? ` · ${t("gym.default")}` : ""}
+          </small>
+        </button>
+      ))}
+      <button className="link" onClick={() => navigate("/more/gym")}>
+        + {t("gym.new")}
+      </button>
+
+      <h2>{t("more.sync")}</h2>
+      <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
+        {t(`sync.${status}`, { message: state.sync.message ?? "" })}
+        {state.pending.size > 0 && ` · ${t("sync.pending", { n: state.pending.size })}`}
+        {state.failed.size > 0 && ` · ${t("sync.failed", { n: state.failed.size })}`}
+      </p>
+      {[...state.failed].map(([key, message]) => (
+        <p key={key} className="error">
+          {key}: {message}
+        </p>
+      ))}
+      <button onClick={() => void sync()}>{t("more.syncNow")}</button>
+
+      <h2>{t("more.language")}</h2>
+      <select aria-label={t("more.language")} value={locale} onChange={(e) => setProfile({ locale: e.target.value as "it" | "en" })}>
+        <option value="it">Italiano</option>
+        <option value="en">English</option>
+      </select>
+      <label className="field">
+        {t("more.defaultRest")}
+        <NumberField
+          integer
+          label={t("more.defaultRest")}
+          value={state.profile.default_rest_s ?? DEFAULT_REST_S}
+          onChange={(v) => v !== null && setProfile({ default_rest_s: v })}
+        />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
+        {t("more.aiApply")}
+      </label>
+
+      <p className="muted">{t("more.install")}</p>
+      <button
+        className="link danger"
+        onClick={() => {
+          if (confirm(t("more.signOutConfirm"))) void signOut();
+        }}
+      >
+        {t("more.signOut")}
+      </button>
+    </Page>
+  );
+}

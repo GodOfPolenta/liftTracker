@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useState } from "react";
+import { type GymForm, fromForm, OTHER_KINDS, type OtherKind, toForm } from "../lib/gymform";
+import { nowIso, uuidv7 } from "../lib/ids";
+import { kg } from "../lib/format";
+import { barbellTotals } from "../lib/plates";
+import { save } from "../lib/store";
+import { navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+
+export function GymEdit(props: { id?: string }) {
+  const state = useStore();
+  const t = useT();
+  const locale = useLocale();
+  const [id] = useState(() => props.id ?? uuidv7());
+  const stored = state.gyms.get(id);
+  const [form, setForm] = useState<GymForm>(() => toForm(stored));
+  const [isDefault, setDefault] = useState(state.profile.default_gym_id === id || state.gyms.size === 0);
+  const [saved, setSaved] = useState(false);
+  const patch = (p: Partial<GymForm>) => {
+    setForm({ ...form, ...p });
+    setSaved(false);
+  };
+  const names = Object.fromEntries(OTHER_KINDS.map((k) => [k, t(`kind.${k}`)])) as Record<OtherKind, string>;
+  const preview = fromForm(form, stored, id, nowIso(), names);
+  const mine = !stored || stored.owner_user_id === undefined || stored.owner_user_id === state.me?.id;
+  const store = () => {
+    if (form.name.trim() === "") return;
+    save("gym", preview);
+    if (isDefault && state.profile.default_gym_id !== id) save("profile", { ...state.profile, default_gym_id: id, updated_at: nowIso() });
+    setSaved(true);
+  };
+  const totals = barbellTotals(preview);
+  return (
+    <Page
+      title={t("more.gym")}
+      back="/more"
+      actions={
+        <button className="primary" disabled={form.name.trim() === ""} onClick={store}>
+          {saved ? t("gym.saved") : t("gym.save")}
+        </button>
+      }
+    >
+      <input aria-label={t("gym.name")} placeholder={t("gym.name")} value={form.name} onChange={(e) => patch({ name: e.target.value })} />
+      <label className="check">
+        <input type="checkbox" checked={form.shared} disabled={!mine} onChange={(e) => patch({ shared: e.target.checked })} />
+        {t("gym.shared")}
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); }} />
+        {t("gym.default")}
+      </label>
+
+      <h2>{t("gym.bars")}</h2>
+      {form.bars.map((b, i) => (
+        <div key={b.id} className="set-line">
+          <input className="grow" aria-label={t("gym.bar")} placeholder={t("gym.bar")} value={b.name} onChange={(e) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+          <NumberField value={b.kg} label={t("gym.barKg")} placeholder="kg" onChange={(v) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
+          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ bars: form.bars.filter((_, j) => j !== i) })}>✕</button>
+        </div>
+      ))}
+      <button className="link" onClick={() => patch({ bars: [...form.bars, { id: uuidv7(), name: "", kg: 20 }] })}>+ {t("gym.add")}</button>
+
+      <h2>{t("gym.plates")}</h2>
+      {form.plates.map((p, i) => (
+        <div key={p.id} className="set-line">
+          <NumberField value={p.kg} label={t("gym.plateKg")} placeholder={t("gym.plateKg")} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
+          <span className="x">×</span>
+          <NumberField integer value={p.count} label={t("gym.count")} placeholder={t("gym.count")} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, count: v } : x)) })} />
+          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ plates: form.plates.filter((_, j) => j !== i) })}>✕</button>
+        </div>
+      ))}
+      <button className="link" onClick={() => patch({ plates: [...form.plates, { id: uuidv7(), kg: null, count: 2 }] })}>+ {t("gym.add")}</button>
+      {totals.length > 1 && <p className="muted">{t("gym.totals", { list: totals.slice(0, 40).map((v) => kg(v, locale)).join(", ") + (totals.length > 40 ? "…" : "") })}</p>}
+
+      <h2>{t("gym.dumbbells")}</h2>
+      {form.dumbbells.map((d, i) => (
+        <div key={d.id} className="set-line">
+          <NumberField value={d.from} label={t("gym.from")} placeholder={t("gym.from")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, from: v } : x)) })} />
+          <NumberField value={d.to} label={t("gym.to")} placeholder={t("gym.to")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, to: v } : x)) })} />
+          <NumberField value={d.step} label={t("gym.step")} placeholder={t("gym.step")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, step: v } : x)) })} />
+          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ dumbbells: form.dumbbells.filter((_, j) => j !== i) })}>✕</button>
+        </div>
+      ))}
+      <button className="link" onClick={() => patch({ dumbbells: [...form.dumbbells, { id: uuidv7(), from: 2, to: 30, step: 2 }] })}>+ {t("gym.add")}</button>
+
+      <h2>{t("gym.other")}</h2>
+      {OTHER_KINDS.map((k) => (
+        <label key={k} className="check">
+          <input
+            type="checkbox"
+            checked={form.others.includes(k)}
+            onChange={(e) => patch({ others: e.target.checked ? [...form.others, k] : form.others.filter((x) => x !== k) })}
+          />
+          {t(`kind.${k}`)}
+        </label>
+      ))}
+      <button className="link" onClick={() => navigate("/more")}>{t("common.back")}</button>
+    </Page>
+  );
+}
