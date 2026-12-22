@@ -18,6 +18,8 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("create-token", help="create another token for a user")
     p.add_argument("name")
     p.add_argument("--label", required=True)
+    p.add_argument("--read-only", action="store_true", help="the token can read but not write")
+    p.add_argument("--ai", action="store_true", help="the token is for an AI assistant: what it writes is marked so")
     p = sub.add_parser("revoke", help="revoke a user's tokens (all, or only those with a label)")
     p.add_argument("name")
     p.add_argument("--label")
@@ -42,7 +44,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"no user {args.name!r}", file=sys.stderr)
         return 1
     if args.command == "create-token":
-        print(f"token ({args.label}), shown only once:\n{db.create_token(user_id, args.label)}")
+        scope = "read" if args.read_only else "read_write"
+        token = db.create_token(user_id, args.label, scope, "ai" if args.ai else "user")
+        print(f"token ({args.label}, {scope}), shown only once:\n{token}")
     else:
         print(f"revoked {db.revoke_tokens(user_id, args.label)} token(s)")
     return 0

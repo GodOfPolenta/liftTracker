@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""HTTP API (docs/api.md, version 0.1)."""
+"""HTTP API (docs/api.md)."""
 
 import hashlib
 import hmac
@@ -21,7 +21,8 @@ from starlette.routing import Route
 
 from . import __version__
 from .config import Settings, load_settings
-from .db import Database, now_iso
+from .db import Database, Principal, next_seq, now_iso
+from .hub import add_hub_routes
 from .mcp_server import AuthMiddleware, create_mcp
 
 WORKOUT_SCHEMA = "lifttracker.workout/1"
@@ -121,23 +122,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def http_error(_: Request, e: HTTPException) -> JSONResponse:
         return JSONResponse({"error": "http_error", "message": str(e.detail)}, status_code=e.status_code)
 
-    def current_user(authorization: Annotated[str | None, Header()] = None) -> str:
+    def current_principal(authorization: Annotated[str | None, Header()] = None) -> Principal:
         scheme, _, token = (authorization or "").partition(" ")
         if scheme.lower() != "bearer" or not token:
             raise ApiError(401, "unauthorized", "a bearer token is required")
-        user_id = db.user_for_token(token.strip())
-        if user_id is None:
+        principal = db.principal_for_token(token.strip())
+        if principal is None:
             raise ApiError(401, "unauthorized", "unknown or revoked token")
-        return user_id
+        return principal
+
+    def current_user(principal: Annotated[Principal, Depends(current_principal)]) -> str:
+        return principal.user_id
+
+    def current_writer(principal: Annotated[Principal, Depends(current_principal)]) -> str:
+        if not principal.can_write:
+            raise ApiError(403, "forbidden", "this token cannot write")
+        return principal.user_id
 
     User = Annotated[str, Depends(current_user)]
+    Writer = Annotated[str, Depends(current_writer)]
+    add_hub_routes(app, db, settings, current_principal, ApiError)
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
     @app.put("/api/v1/workouts/{workout_id}")
-    async def put_workout(workout_id: str, request: Request, user_id: User) -> dict[str, str]:
+    async def put_workout(workout_id: str, request: Request, user_id: Writer) -> dict[str, str]:
         workout_id = check_id(workout_id)
         try:
             raw = await request.json()
@@ -165,17 +176,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 len(doc.recordings),
                 json.dumps(raw, ensure_ascii=False),
                 now_iso(),
+                next_seq(c),
             )
             if row is None:
                 c.execute(
                     "INSERT INTO workouts (name, started_at, ended_at, updated_at, exercise_count, set_count, "
-                    "recording_count, document, received_at, id, user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    "recording_count, document, received_at, seq, id, user_id) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     (*values, workout_id, user_id),
                 )
             else:
                 c.execute(
                     "UPDATE workouts SET name = ?, started_at = ?, ended_at = ?, updated_at = ?, exercise_count = ?, "
-                    "set_count = ?, recording_count = ?, document = ?, received_at = ? WHERE id = ?",
+                    "set_count = ?, recording_count = ?, document = ?, received_at = ?, seq = ? WHERE id = ?",
                     (*values, workout_id),
                 )
         return {"id": workout_id, "updated_at": updated_at}
@@ -210,7 +223,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def put_recording(
         recording_id: str,
         request: Request,
-        user_id: User,
+        user_id: Writer,
         x_sha256: Annotated[str, Header()],
         x_workout_id: Annotated[str | None, Header()] = None,
     ) -> dict[str, Any]:

@@ -7,6 +7,7 @@ import sqlite3
 import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -47,9 +48,71 @@ CREATE TABLE IF NOT EXISTS recordings (
     path TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS recordings_user_workout ON recordings(user_id, workout_id);
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value INTEGER NOT NULL
+);
+-- Synced documents other than workouts (docs/data-model.md, "Sync").
+CREATE TABLE IF NOT EXISTS docs (
+    kind TEXT NOT NULL,
+    id TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    shared INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    document TEXT NOT NULL,
+    seq INTEGER NOT NULL,
+    PRIMARY KEY (kind, id)
+);
+CREATE INDEX IF NOT EXISTS docs_user_seq ON docs(user_id, seq);
+CREATE TABLE IF NOT EXISTS routine_revisions (
+    routine_id TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    author TEXT NOT NULL,
+    comment TEXT,
+    content TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (routine_id, number)
+);
+CREATE TABLE IF NOT EXISTS proposals (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    routine_id TEXT,
+    base_revision INTEGER,
+    name TEXT NOT NULL,
+    content TEXT NOT NULL,
+    rationale TEXT,
+    validation TEXT NOT NULL,
+    status TEXT NOT NULL,
+    author TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    decided_at TEXT,
+    idempotency_key TEXT,
+    seq INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS proposals_user ON proposals(user_id, status);
 """
 
+# Columns added after the first release: (table, column, definition).
+MIGRATIONS = (
+    ("tokens", "scope", "TEXT NOT NULL DEFAULT 'read_write'"),
+    ("tokens", "actor", "TEXT NOT NULL DEFAULT 'user'"),
+    ("workouts", "seq", "INTEGER NOT NULL DEFAULT 0"),
+)
+
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
+
+
+@dataclass(frozen=True)
+class Principal:
+    user_id: str
+    user_name: str
+    scope: str  # read | read_write
+    actor: str  # user | ai
+
+    @property
+    def can_write(self) -> bool:
+        return self.scope == "read_write"
 
 
 def now_iso() -> str:
@@ -66,6 +129,9 @@ class Database:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as c:
             c.executescript(SCHEMA)
+            for table, column, definition in MIGRATIONS:
+                if column not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
+                    c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -99,12 +165,12 @@ class Database:
                 "FROM users u ORDER BY u.name"
             ).fetchall()
 
-    def create_token(self, user_id: str, label: str) -> str:
+    def create_token(self, user_id: str, label: str, scope: str = "read_write", actor: str = "user") -> str:
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
         with self.connect() as c:
             c.execute(
-                "INSERT INTO tokens (token_hash, user_id, label, created_at) VALUES (?, ?, ?, ?)",
-                (hash_token(token), user_id, label, now_iso()),
+                "INSERT INTO tokens (token_hash, user_id, label, created_at, scope, actor) VALUES (?, ?, ?, ?, ?, ?)",
+                (hash_token(token), user_id, label, now_iso(), scope, actor),
             )
         return token
 
@@ -117,9 +183,21 @@ class Database:
         with self.connect() as c:
             return c.execute(query, args).rowcount
 
-    def user_for_token(self, token: str) -> str | None:
+    def principal_for_token(self, token: str) -> Principal | None:
         with self.connect() as c:
             row = c.execute(
-                "SELECT user_id FROM tokens WHERE token_hash = ? AND revoked_at IS NULL", (hash_token(token),)
+                "SELECT t.user_id, t.scope, t.actor, u.name FROM tokens t JOIN users u ON u.id = t.user_id "
+                "WHERE t.token_hash = ? AND t.revoked_at IS NULL",
+                (hash_token(token),),
             ).fetchone()
-        return row["user_id"] if row else None
+        return Principal(row["user_id"], row["name"], row["scope"], row["actor"]) if row else None
+
+    def user_for_token(self, token: str) -> str | None:
+        principal = self.principal_for_token(token)
+        return principal.user_id if principal else None
+
+
+def next_seq(c: sqlite3.Connection) -> int:
+    """Next change number; call inside the transaction that stores the change."""
+    c.execute("INSERT INTO meta (key, value) VALUES ('seq', 1) ON CONFLICT(key) DO UPDATE SET value = value + 1")
+    return c.execute("SELECT value FROM meta WHERE key = 'seq'").fetchone()["value"]

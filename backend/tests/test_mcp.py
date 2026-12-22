@@ -82,7 +82,7 @@ def test_mcp_needs_a_valid_token(env):
     assert r.headers["www-authenticate"] == "Bearer"
 
 
-def test_tools_are_listed_and_read_only(env):
+def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
     client, h = env
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
     tools = client.post("/mcp", json=body, headers=h["alice"] | PROTOCOL).json()["result"]["tools"]
@@ -92,8 +92,17 @@ def test_tools_are_listed_and_read_only(env):
         "get_exercise_history",
         "list_recordings",
         "get_recording",
+        "search_exercises",
+        "get_equipment",
+        "list_routines",
+        "get_routine",
+        "validate_routine",
+        "propose_routine",
+        "list_proposals",
+        "withdraw_proposal",
     }
-    assert all(t["annotations"]["readOnlyHint"] for t in tools)
+    writers = {t["name"] for t in tools if not t["annotations"]["readOnlyHint"]}
+    assert writers == {"propose_routine", "withdraw_proposal"}
 
 
 def test_workouts_and_privacy(env):

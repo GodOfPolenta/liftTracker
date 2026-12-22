@@ -1,10 +1,10 @@
 # backend
 
-Backend di liftTracker da installare in casa. La versione 0.1 conserva gli
-**allenamenti e le registrazioni dei sensori** inviati dall'app, così hai una copia sul
-tuo server per le analisi. API: [`docs/api.md`](../docs/api.md) (in inglese).
-La versione 0.2 aggiunge un server MCP in sola lettura (sotto). Sincronizzazione e
-dashboard web arriveranno dopo.
+Backend di liftTracker da installare in casa: il punto unico per **allenamenti,
+routine, attrezzatura della palestra e registrazioni dei sensori** (ADR 0015). API:
+[`docs/api.md`](../docs/api.md) (in inglese). Espone anche un server MCP (sotto), così
+un assistente AI può leggere i tuoi allenamenti e scrivere le routine. La web app sarà
+servita dallo stesso container in una versione successiva.
 
 - Un solo container Docker; i dati stanno in un volume Docker (database SQLite e file
   delle registrazioni).
@@ -79,25 +79,30 @@ backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
 
 ## Server MCP (per Claude Code sul tuo PC)
 
-Il backend espone anche un server [MCP](https://modelcontextprotocol.io) in sola
-lettura su `/mcp` (contratto: [`docs/mcp.md`](../docs/mcp.md), in inglese). Un
-assistente AI può così elencare i tuoi allenamenti, leggere serie e storico di un
-esercizio e decodificare le registrazioni dei sensori, per esempio per confrontarle
-con un'altra app di allenamento. Usa gli stessi token dell'app e vede solo i dati
+Il backend espone anche un server [MCP](https://modelcontextprotocol.io) su `/mcp`
+(contratto: [`docs/mcp.md`](../docs/mcp.md), in inglese). Un assistente AI può così
+elencare i tuoi allenamenti, leggere serie e storico di un esercizio, decodificare le
+registrazioni dei sensori e, dalla versione 0.3, cercare nel catalogo degli esercizi,
+leggere l'attrezzatura della palestra e scrivere le routine. Una routine scritta
+dall'assistente aspetta la tua approvazione, a meno che tu non attivi le modifiche
+dirette nel profilo. Usa lo stesso tipo di token dell'app e vede solo i dati
 dell'utente del token.
 
 È pensato per restare nella rete di casa: ti colleghi da Claude Code su un PC di casa.
 claude.ai e le sue app non raggiungono un indirizzo della LAN (le loro richieste
 arrivano da internet), quindi per ora non sono coperti.
 
-1. Aggiorna il backend alla versione 0.2 o successiva (TrueNAS: **Apps → lifttracker →
+1. Aggiorna il backend alla versione 0.3 o successiva (TrueNAS: **Apps → lifttracker →
    Update**, oppure `docker compose pull && docker compose up -d`).
 2. Crea un token solo per Claude, così puoi revocarlo da solo (nella shell dell'app,
    come nei passi di installazione):
 
    ```sh
-   lifttracker-admin create-token <nome> --label claude-pc
+   lifttracker-admin create-token <nome> --label claude-pc --ai
    ```
+
+   `--ai` segna come scritto da un assistente ciò che il token scrive. Aggiungi
+   `--read-only` per un token che può solo leggere.
 
 3. Sul PC, in PowerShell, registra il server per il tuo utente Windows (sostituisci
    indirizzo e token):
