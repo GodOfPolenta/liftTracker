@@ -36,6 +36,8 @@ You need none of it in particular. To make liftTracker yours:
 3. **Make the animations match.** The bundled ones show the equipment above. If your
    machine has another shape, replace just that one: see
    [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym).
+   You can also [open an issue](https://github.com/GodOfPolenta/liftTracker/issues/new/choose)
+   to ask for another exercise or piece of equipment: it may be added.
 4. **Leave out what you do not have.** Sensors, watch and treadmill are all optional.
 
 ## What it will do
