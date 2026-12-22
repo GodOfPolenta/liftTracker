@@ -90,7 +90,7 @@ the case).
 | LiPo 500 mAh | About 35 × 30 × 5 mm |
 | Olympic barbell shaft | Ø 28–29 mm |
 | Olympic barbell sleeve | Ø 50 mm |
-| Dumbbell handle | To measure (Decathlon plate-loaded dumbbells) |
+| Dumbbell handle | To measure (plate-loaded dumbbells) |
 
 ## Direction for v2 (not in phase 0)
 

@@ -8,9 +8,37 @@ logger da palestra. In più, se vuoi, dei piccoli sensori ESP32 + IMU fissati al
 o ai manubri misurano velocità e qualità di ogni ripetizione, contano le ripetizioni e
 riconoscono da soli inizio e fine di ogni serie.
 
-> **Stato: sviluppo iniziale (fase 0).** Non c'è ancora niente di utilizzabile. Per ora il
-> repository contiene lo scheletro del progetto, le decisioni architetturali e la CI.
+> **Stato: sviluppo iniziale.** Il diario web, il backend e l'app Android si possono
+> installare e sono in prova in una home gym; i sensori ESP32 non esistono ancora.
 > L'avanzamento è in [`docs/backlog.md`](docs/backlog.md).
+
+## Nato per una home gym, aperto alla tua
+
+liftTracker è pensato per la home gym di chi lo mantiene, ed è condiviso perché qualcun
+altro potrebbe volere la stessa cosa per la propria. È un progetto personale e senza scopo
+di lucro: non si vende niente, non ci sono pubblicità, versioni a pagamento o aziende
+dietro. È tutto aperto: prendilo, modificalo e fanne la tua versione, attorno alla tua
+attrezzatura.
+
+La palestra attorno a cui è costruito ha:
+
+- un power rack con fermi di sicurezza, sbarra per trazioni e jammer arms (due bracci a leva indipendenti);
+- una lat machine caricata a dischi, con carrucola alta e bassa;
+- una panca regolabile con leg extension / leg curl e panca Scott;
+- una panca per hyperextension, una stazione per dip, anelli, elastici e cintura per zavorra;
+- un bilanciere olimpico, un bilanciere EZ, una landmine e manubri caricabili;
+- un tapis roulant con Bluetooth (FTMS) e un vogatore.
+
+Non serve avere proprio queste cose. Per farlo diventare tuo:
+
+1. **Descrivi la tua palestra.** Inserisci bilancieri, dischi, manubri e macchine nella web
+   app: i carichi calcolati, e le schede proposte da un assistente AI, seguono quello che hai.
+2. **Usa i tuoi esercizi.** Aggiungi esercizi personalizzati accanto a quelli del catalogo,
+   con la [REST API](docs/api.md) (in inglese).
+3. **Adatta le animazioni.** Quelle incluse mostrano l'attrezzatura qui sopra. Se la tua
+   macchina ha un'altra forma, sostituisci solo quella: vedi
+   [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym) (in inglese).
+4. **Lascia fuori quello che non hai.** Sensori, orologio e tapis roulant sono opzionali.
 
 ## Cosa farà
 
@@ -49,7 +77,8 @@ tramite variabili d'ambiente; vedi [`.env.example`](.env.example).
 
 Il catalogo incluso viene da
 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (pubblico dominio).
-Le animazioni di terze parti **non** sono mai incluse nel repository né nelle immagini
+Le animazioni degli esercizi sono disegni del progetto, con la licenza del progetto: puoi
+modificarle e condividerle. Le animazioni di terze parti **non** sono mai incluse nel repository né nelle immagini
 Docker; un passo opzionale dell'installazione può scaricarle sulla tua istanza per uso
 personale, secondo i termini del proprietario.
 
@@ -63,10 +92,12 @@ decisioni prese finora. La documentazione tecnica è in inglese.
 | Cosa | Licenza |
 | --- | --- |
 | Software (app, firmware, tools, backend) e documentazione | [GNU AGPL v3.0 o successive](LICENSE) |
+| Animazioni degli esercizi (ramo [`media`](https://github.com/GodOfPolenta/liftTracker/tree/media)) | [GNU AGPL v3.0 o successive](LICENSE), del progetto |
 | File di progetto hardware in [`hardware/`](hardware/) (case, cablaggio) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Dati degli esercizi da `free-exercise-db` | Pubblico dominio (Unlicense), invariati |
 | Disegni degli esercizi in [`web/public/exercise-art/`](web/public/exercise-art/) | [CC BY-SA 4.0](web/public/exercise-art/LICENSE-ARTWORK.md), Open Exercise Art / Alex Mollard, invariati |
 
 In breve: puoi usare, studiare, modificare e installare liftTracker liberamente. Se lo
 distribuisci, o fai usare ad altri una versione modificata tramite rete, devi condividere
-il codice sorgente con la stessa licenza. Vedi [ADR 0010](docs/adr/0010-licensing.md).
+il codice sorgente con la stessa licenza. Il progetto è senza scopo di lucro; la licenza
+non vieta ad altri di chiedere soldi, ma impedisce di chiudere il codice. Vedi [ADR 0010](docs/adr/0010-licensing.md).

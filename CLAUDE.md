@@ -7,7 +7,11 @@ maintainer reviews, tests in the gym and decides.
 ## Golden rules
 
 1. **Nothing personal or secret in the repo.** No keys, tokens, passwords, LAN
-   addresses or hostnames, real training data, names of real users. Configuration
+   addresses or hostnames, real training data, names of real users. The same holds
+   for commit messages, issues, PR titles and bodies and release notes: no "requested
+   by" line, no first names, no details about the people who use the maintainer's
+   instance. Their gym equipment is described by type (rack, treadmill), without
+   brands or models. Configuration
    only through environment variables (`.env`, with `.env.example` committed).
    Anonymous sensor sample dumps in `tools/samples/` are allowed.
 2. **No third-party protected media.** Only data and artwork that may be
