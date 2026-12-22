@@ -12,9 +12,10 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import __version__, loads, stats
+from . import __version__, health, loads, stats
 from .config import Settings
 from .db import Database, Principal
+from .health import HealthStore
 from .store import Store, StoreError
 
 USER_KEY = "lifttracker_user_id"
@@ -297,6 +298,29 @@ def create_mcp(db: Database, settings: Settings) -> MCPServer:
             exercises = Store(db).exercises(user_id)
             return {"group": group, "periods": stats.periods(chosen, exercises, group)}
         raise ToolError("validation_failed: kind is 'periods', 'workout', 'exercise' or 'records'")
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_health_overview(ctx: Context) -> dict[str, Any]:
+        """Which health data the phone has uploaded: per type, how many records, from when to when, from which apps."""
+        return HealthStore(db).status(user_of(ctx))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_health_records(
+        ctx: Context,
+        types: Annotated[
+            list[str] | None,
+            Field(description="any of: " + ", ".join(health.TYPES) + "; default all"),
+        ] = None,
+        from_date: DateArg = None,
+        to_date: DateArg = None,
+        limit: Annotated[int, Field(ge=1, le=1000)] = 200,
+        with_samples: Annotated[bool, Field(description="heart rate sample by sample instead of min/avg/max")] = False,
+    ) -> dict[str, Any]:
+        """Health records from the phone (body composition, heart rate, sleep, activities), newest first, SI units."""
+        if types and not set(types) <= set(health.TYPES):
+            raise ToolError("validation_failed: unknown type")
+        start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
+        return HealthStore(db).read(user_of(ctx), types, start, end, limit, with_samples)
 
     @mcp.tool(annotations=READ_ONLY)
     def list_recordings(

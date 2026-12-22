@@ -376,7 +376,40 @@ A raw sensor dump (format in `recording-format.md`).
 | `started_at`, `ended_at` | instant | |
 | `devices` | list\<uuid> | |
 
-Heart-rate samples (phase 5) will get their own table with the source of each sample.
+Heart-rate samples recorded by the app during a workout (phase 5) will get their own
+table with the source of each sample.
+
+### Health records
+
+What the Android app copies from the phone's health store (`api.md`, "Health data").
+They are kept as the store gives them, one row per record, never merged with what the
+user logs by hand: a body mass typed into the app stays a `body_measurement`.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | text | The record's id in the health store |
+| `type` | enum | See below |
+| `start_at` | instant | For a single reading, its time |
+| `end_at` | instant? | For intervals and sessions |
+| `source` | text? | App or device that wrote the record (package name), so that readings of different devices can be told apart |
+| `data` | json | By type, SI units |
+
+| `type` | `data` |
+| --- | --- |
+| `body_mass`, `lean_mass`, `bone_mass`, `body_water_mass` | `{"kg"}` |
+| `body_fat` | `{"percent"}` |
+| `height` | `{"m"}` |
+| `heart_rate` | `{"samples": [{"at", "bpm"}]}` |
+| `resting_heart_rate` | `{"bpm"}` |
+| `hrv_rmssd` | `{"ms"}` |
+| `vo2_max` | `{"ml_per_kg_min"}` |
+| `steps` | `{"count"}` over the interval |
+| `active_energy`, `total_energy` | `{"kcal"}` over the interval |
+| `sleep` | `{"stages": [{"stage": "awake" \| "light" \| "deep" \| "rem" \| "sleeping" \| "out_of_bed" \| "unknown", "start_at", "end_at"}]}` |
+| `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
+
+The route of an outdoor session is not stored yet (it needs a consent per session on
+the phone; backlog step C9).
 
 ## Coaching
 
@@ -445,3 +478,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.3 | `wrist` sensor configuration and `left_wrist` / `right_wrist` roles (watch as a sensor) |
 | 0.4 | Built-in exercise id namespace fixed; one-off import rules generalised (manual mapping, loads as logged, deterministic ids); workout `source` for imports is now the brand-neutral `import` |
 | 0.5 | Equipment belongs to a gym that can be shared by the users of an installation; `default_gym_id` and `ai_can_apply` on the user; token `scope` and `actor`; document sync with a server `seq` |
+| 0.6 | Health records copied from the phone's health store |

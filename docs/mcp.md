@@ -99,6 +99,13 @@ for later versions.
 | --- | --- | --- |
 | `get_stats` | `kind` = `periods` (`group` = `week` or `month`), `workout` (`workout_id`), `exercise` (`exercise_id`) or `records`; `from_date`, `to_date` | The aggregates of `stats.md`, in the shapes of `api.md` ("Statistics"): totals per period with sets per muscle; a workout's summary, records and set-by-set timing (rest, changeover, time over the planned rest); an exercise's trend, records and their history; every record beaten in the range |
 
+## Implemented in backend 0.7
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `get_health_overview` | | Per type of health record: count, first and last time, source apps (`api.md`, "Health data") |
+| `list_health_records` | `types`, `from_date`, `to_date`, `limit`, `with_samples` | Records newest first; heart rate as count, minimum, average and maximum unless `with_samples` is true |
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -201,3 +208,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.2 | Read-only subset implemented in backend 0.2: endpoint, auth, five tools, `from_date`/`to_date` |
 | 0.3 | Routine tools implemented in backend 0.3: search, equipment, read, validate, propose, withdraw; token scope and actor |
 | 0.4 | `get_stats` implemented in backend 0.6 (`stats.md`) |
+| 0.5 | Health tools implemented in backend 0.7 |
