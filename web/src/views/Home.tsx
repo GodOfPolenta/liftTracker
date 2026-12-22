@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { clock, time } from "../lib/format";
+import { loadsFor } from "../lib/plates";
 import { exerciseName } from "../lib/search";
 import { getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine } from "../lib/types";
@@ -20,6 +21,7 @@ export function begin(routine: Routine | undefined, name: string): void {
     exercises: s.exercises,
     history: [...s.workouts.values()],
     defaultRestS: s.profile.default_rest_s,
+    loadsFor: (e) => loadsFor(s.profile.default_gym_id ? s.gyms.get(s.profile.default_gym_id) : [...s.gyms.values()][0], e),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     name,
   });

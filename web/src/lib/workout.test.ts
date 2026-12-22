@@ -4,6 +4,11 @@ import type { Exercise, Routine, Workout } from "./types";
 import {
   addExercise,
   addSet,
+  addWarmups,
+  adjustRest,
+  nextSet,
+  toggleSuperset,
+  warmupRamp,
   e1rm,
   finishWorkout,
   lastPerformance,
@@ -79,7 +84,7 @@ test("a workout started from a routine copies targets, rests and the routine rev
   expect(w.exercises.map((e) => e.exercise.name)).toEqual(["Squat", "Curl"]);
   const sets = w.exercises[0]!.sets;
   expect(sets.map((s) => [s.set_type, s.load_kg, s.reps, s.rest_planned_s])).toEqual([
-    ["warmup", 60, 5, 180],
+    ["warmup", 60, 5, 60],
     ["normal", 100, 5, 180],
     ["normal", 100, 5, 240],
   ]);
@@ -128,7 +133,7 @@ test("the timeline shows the time before each set and marks changeovers", () => 
   const rows = timeline(finishWorkout(doAll(start()), min(20)));
   expect(rows.map((r) => [r.exerciseName, r.sincePreviousS, r.plannedRestS, r.changeover])).toEqual([
     ["Squat", 180, null, false],
-    ["Squat", 240, 180, false],
+    ["Squat", 240, 60, false],
     ["Squat", 300, 180, false],
     ["Curl", 240, 240, true],
   ]);
@@ -144,4 +149,94 @@ test("the next workout prefills what was done last time when the routine gives n
     [100, 5, 90],
     [100, 5, 90],
   ]);
+});
+
+const BAR_LOADS = [20, 22.5, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];
+
+test("a correction to a set follows down the sets still to do, not the ones already done", () => {
+  let w = start();
+  const sq = w.exercises[0]!;
+  w = toggleSet(w, sq.id, sq.sets[0]!.id, min(1));
+  w = updateSet(w, sq.id, sq.sets[1]!.id, { load_kg: 105 }, "total", min(2));
+  expect(w.exercises[0]!.sets.map((s) => s.load_kg)).toEqual([60, 105, 105]);
+  w = updateSet(w, sq.id, sq.sets[2]!.id, { reps: 4 }, "total", min(3));
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 5, 4]);
+});
+
+test("warm-up ramps use loads the gym can make, rising and below the working load", () => {
+  expect(warmupRamp(100, BAR_LOADS)).toEqual([
+    { load_kg: 40, reps: 8 },
+    { load_kg: 60, reps: 5 },
+    { load_kg: 80, reps: 3 },
+  ]);
+  expect(warmupRamp(25, BAR_LOADS)).toEqual([{ load_kg: 20, reps: 8 }]);
+  expect(warmupRamp(20, BAR_LOADS)).toEqual([]);
+  expect(warmupRamp(50, [], 2)).toEqual([
+    { load_kg: 25, reps: 8 },
+    { load_kg: 37.5, reps: 3 },
+  ]);
+});
+
+test("warm-ups are added once before the working sets, with a short rest", () => {
+  let w = start();
+  const cu = w.exercises[1]!;
+  expect(addWarmups(w, cu.id, []).exercises).toEqual(w.exercises);
+  w = updateSet(w, cu.id, cu.sets[0]!.id, { load_kg: 20 }, "per_hand", min(1));
+  w = addWarmups(w, cu.id, [4, 8, 12, 16, 20], min(2));
+  const sets = w.exercises[1]!.sets;
+  expect(sets.map((s) => [s.set_type, s.load_kg, s.position])).toEqual([
+    ["warmup", 8, 1],
+    ["warmup", 12, 2],
+    ["warmup", 16, 3],
+    ["normal", 20, 4],
+  ]);
+  expect(sets[0]!.rest_planned_s).toBe(60);
+  expect(sets[0]!.load_mode).toBe("per_hand");
+  expect(addWarmups(w, cu.id, [4, 8], min(3)).exercises[1]!.sets).toHaveLength(4);
+});
+
+test("planned warm-ups without a load are aimed at the first working set", () => {
+  const planned: Routine = {
+    ...routine,
+    content: {
+      exercises: [
+        {
+          key: "e1",
+          exercise_id: squat.id,
+          sets: [
+            { set_type: "warmup" },
+            { set_type: "warmup", reps_min: 2, reps_max: 2 },
+            { set_type: "normal", reps_min: 5, reps_max: 5, load_kg: 100, load_mode: "total" },
+          ],
+        },
+      ],
+    },
+  };
+  const w = startWorkout({ routine: planned, exercises: catalog, history: [], loadsFor: () => BAR_LOADS, timeZone: "UTC", name: "x", now: T0 });
+  expect(w.exercises[0]!.sets.map((s) => [s.load_kg, s.reps, s.rest_planned_s])).toEqual([
+    [50, 8, 60],
+    [75, 2, 60],
+    [100, 5, 120],
+  ]);
+});
+
+test("a superset is done round by round and rests only after the round", () => {
+  let w = start();
+  const [sq, cu] = w.exercises;
+  w = addSet(w, cu!.id, min(0));
+  expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 1 } });
+  w = toggleSuperset(w, sq!.id, min(0));
+  expect(w.exercises.map((e) => e.superset_group)).toEqual([1, 1]);
+  w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(1));
+  expect(nextSet(w)).toMatchObject({ exercise: { id: cu!.id }, set: { position: 1 } });
+  expect(restState(w, min(1))).toMatchObject({ changeover: true, plannedS: 0 });
+  w = toggleSet(w, cu!.id, cu!.sets[0]!.id, min(2));
+  expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 2 } });
+  expect(restState(w, min(2))).toMatchObject({ changeover: false, plannedS: 120 });
+  w = adjustRest(w, 15, min(2));
+  expect(restState(w, min(2))!.plannedS).toBe(135);
+  w = toggleSuperset(w, sq!.id, min(3));
+  expect(w.exercises.map((e) => e.superset_group)).toEqual([null, 1]);
+  for (const e of w.exercises) for (const s of e.sets) if (!s.completed) w = toggleSet(w, e.id, s.id, min(5));
+  expect(nextSet(w)).toBeNull();
 });

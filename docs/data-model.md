@@ -228,10 +228,16 @@ Immutable snapshot of a routine.
 ```
 
 - `key` is stable across revisions so diffs can match exercises after reordering.
-- `superset_group` is a small integer; exercises with the same value form a superset.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
-- A set's `rest_s` overrides the exercise's.
+- `superset_group`: consecutive exercises with the same value are done round by round
+  (one set of each, then the rest); the rest of a set applies after the round.
+- A set's `rest_s` overrides the exercise's. The exercise's `rest_s` is for the working
+  sets: a warm-up set without its own `rest_s` gets 60 seconds.
+- A `warmup` set may carry no `load_kg`: the app then aims it at the first working set
+  when the workout starts (two warm-ups: about 50% and 75% of that load, three: 40%,
+  60%, 80%; rounded to what the gym can load), so a routine keeps working as the
+  working load grows.
 
 ### `routine_proposal`
 
@@ -505,3 +511,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.6 | Health records copied from the phone's health store |
 | 0.7 | Cardio session (treadmill) |
 | 0.8 | `change_log` replaces the planned `ai_change_log` |
+| 0.9 | Routine content: warm-up sets without a load, warm-up rest, supersets done round by round |
