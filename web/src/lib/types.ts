@@ -83,6 +83,9 @@ export interface WorkoutSet {
   load_kg: number | null;
   load_mode: LoadMode | null;
   reps: number | null;
+  /** Set only on a set logged per side; `reps` then holds the lower of the two. */
+  reps_left?: number | null;
+  reps_right?: number | null;
   duration_s?: number | null;
   distance_m?: number | null;
   rpe?: number | null;

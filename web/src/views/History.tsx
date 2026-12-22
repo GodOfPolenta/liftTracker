@@ -117,6 +117,7 @@ export function WorkoutDetail(props: { id: string }) {
                     {x.set_type !== "normal" && <span className="muted">{t(`set.${x.set_type}`)} </span>}
                     {x.load_kg !== null && `${kg(x.load_kg, locale)} kg ${x.load_mode && x.load_mode !== "total" ? t(`mode.${x.load_mode}`) : ""} × `}
                     {x.reps ?? ""}
+                    {x.reps_left != null || x.reps_right != null ? ` ${t("set.eachSide")}` : ""}
                     {x.duration_s ? ` ${clock(x.duration_s)}` : ""}
                     {x.distance_m ? ` ${kg(x.distance_m / 1000, locale)} km` : ""}
                   </li>
