@@ -10,10 +10,10 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import catalog, importer, loads, stats
+from . import cardio, catalog, importer, loads, stats
 from .config import Settings
 from .db import Database, Principal, now_iso
-from .store import Store, StoreError
+from .store import Store, StoreError, parse_time
 
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 MEDIA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -74,6 +74,16 @@ def add_hub_routes(
         if doc is None:
             raise api_error(404, "not_found", f"{what} not found")
         return doc
+
+    def cardio_list(user_id: str, start: datetime | None, end: datetime | None) -> list[dict[str, Any]]:
+        sessions = []
+        for doc in store.all("cardio", user_id):
+            begun = parse_time(doc.get("started_at"))
+            if (start is None or begun >= start) and (end is None or begun < end):
+                sessions.append(cardio.without_samples(doc))
+        return sorted(sessions, key=lambda d: parse_time(d["started_at"]), reverse=True)
+
+    app.state.cardio_list = cardio_list
 
     @app.get("/api/v1/changes")
     def changes(
@@ -249,6 +259,30 @@ def add_hub_routes(
         return store.put("measurement", uid(measurement_id), who, await body(request))
 
     # Proposals.
+
+    def when(value: str | None, what: str) -> datetime | None:
+        try:
+            return parse_time(value) if value else None
+        except (StoreError, ValueError) as e:
+            raise api_error(400, "invalid_instant", f"{what} is not an instant") from e
+
+    @app.get("/api/v1/cardio")
+    def cardio_sessions(
+        who: Who,
+        from_: Annotated[str | None, Query(alias="from")] = None,
+        to: Annotated[str | None, Query()] = None,
+    ) -> dict[str, Any]:
+        return {"sessions": cardio_list(who.user_id, when(from_, "from"), when(to, "to"))}
+
+    @app.get("/api/v1/cardio/{session_id}")
+    def cardio_session(session_id: str, who: Who) -> dict[str, Any]:
+        return found(store.get("cardio", uid(session_id), who.user_id), "cardio session")
+
+    @app.put("/api/v1/cardio/{session_id}")
+    async def put_cardio_session(session_id: str, request: Request, who: Who) -> dict[str, Any]:
+        doc = await body(request)
+        cardio.check(doc)
+        return store.put("cardio", uid(session_id), who, doc)
 
     @app.post("/api/v1/import/workouts-csv")
     async def import_workouts_csv(

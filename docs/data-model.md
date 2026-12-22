@@ -379,6 +379,28 @@ A raw sensor dump (format in `recording-format.md`).
 Heart-rate samples recorded by the app during a workout (phase 5) will get their own
 table with the source of each sample.
 
+### Cardio session
+
+One session on a cardio machine, recorded by the app from the machine's own data.
+
+| Field | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | |
+| `schema` | text | `lifttracker.cardio/1` |
+| `kind` | enum | `treadmill` (others later) |
+| `name` | text | |
+| `started_at`, `ended_at` | instant | |
+| `time_zone` | text | IANA name |
+| `machine` | text? | Name the machine advertises |
+| `hr_source` | enum? | `machine` (the value the machine reports, from its own sensors or a strap paired with it), `strap`, `watch`; null without heart rate |
+| `summary` | json | `duration_s`, `distance_m`, `avg_speed_mps`, `max_speed_mps`, `avg_incline_percent`, `elevation_gain_m`, `avg_hr_bpm`, `max_hr_bpm`, `energy_kcal`; any may be null |
+| `samples` | json | Columns of equal length: `t_s` (seconds from `started_at`, increasing) and any of `speed_mps`, `incline_percent`, `distance_m`, `hr_bpm`; a value may be null. At most 20000 rows |
+| `notes` | text? | |
+| `updated_at`, `deleted_at` | instant | |
+
+The app writes one row every 5 seconds. The `summary` is computed by the app when the
+session ends, from the same samples.
+
 ### Health records
 
 What the Android app copies from the phone's health store (`api.md`, "Health data").
@@ -479,3 +501,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.4 | Built-in exercise id namespace fixed; one-off import rules generalised (manual mapping, loads as logged, deterministic ids); workout `source` for imports is now the brand-neutral `import` |
 | 0.5 | Equipment belongs to a gym that can be shared by the users of an installation; `default_gym_id` and `ai_can_apply` on the user; token `scope` and `actor`; document sync with a server `seq` |
 | 0.6 | Health records copied from the phone's health store |
+| 0.7 | Cardio session (treadmill) |

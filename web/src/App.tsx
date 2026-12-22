@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
 import { navigate, useLocale, useRoute, useStore, useT } from "./ui";
+import { CardioDetail, CardioList } from "./views/Cardio";
 import { GymEdit } from "./views/GymEdit";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
@@ -36,6 +37,8 @@ export function App() {
   else if (section === "routines" && id) view = <RoutineEdit id={id} />;
   else if (section === "routines") view = <Routines />;
   else if (section === "history" && id === "weeks") view = <Weeks />;
+  else if (section === "history" && id === "cardio") view = <CardioList />;
+  else if (section === "cardio" && id) view = <CardioDetail id={id} />;
   else if (section === "exercise" && id) view = <ExerciseProgress id={id} />;
   else if (section === "history" && id) view = <WorkoutDetail id={id} />;
   else if (section === "history") view = <History />;

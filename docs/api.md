@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.6. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.7. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -307,6 +307,21 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   "sets_per_muscle": {"<muscle>": <sets>}}]}`, oldest first. `time_zone` is used only
   for workouts that carry none.
 
+## Cardio sessions
+
+A session on a cardio machine recorded by the Android app (`data-model.md`, "Cardio
+session"), for now the treadmill over its Bluetooth fitness machine service.
+
+- `PUT /api/v1/cardio/{session_id}` stores the document; the newest `updated_at`
+  wins (`409 stale_document` otherwise) and a `deleted_at` removes it, as for the other
+  documents. Answers `{"id", "updated_at"}`. `400 invalid_document` when `kind`,
+  `started_at` or the sample columns are wrong.
+- `GET /api/v1/cardio?from=<instant>&to=<instant>` lists the sessions newest first,
+  without `samples`.
+- `GET /api/v1/cardio/{session_id}` returns the whole document.
+
+Changes appear in the sync feed with kind `cardio`.
+
 ## Health data
 
 Measurements that other apps and devices keep on the phone (body composition, heart
@@ -355,3 +370,4 @@ are more. `type` may be repeated. Without `samples=true` a `heart_rate` record c
 - 0.4 (2026-12-22): one-off history import from a CSV export.
 - 0.5 (2026-12-22): statistics (workout summary with records and timing, exercise trend, periods).
 - 0.6 (2026-12-22): health records uploaded from the phone's health store.
+- 0.7 (2026-12-22): cardio sessions (treadmill).

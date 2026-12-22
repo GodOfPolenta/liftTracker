@@ -188,6 +188,14 @@ export const en = {
   "muscle.traps": "Traps",
   "muscle.triceps": "Triceps",
   "more.artCredit": "Exercise illustrations:",
+  "cardio.title": "Cardio",
+  "cardio.empty": "No cardio sessions yet. They are recorded by the Android app.",
+  "cardio.distance": "Distance",
+  "cardio.speed": "Speed",
+  "cardio.incline": "Incline",
+  "cardio.climb": "Climb",
+  "cardio.heartRate": "Heart rate",
+  "cardio.energy": "Energy",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -379,4 +387,12 @@ export const it: Record<MessageKey, string> = {
   "muscle.traps": "Trapezi",
   "muscle.triceps": "Tricipiti",
   "more.artCredit": "Illustrazioni degli esercizi:",
+  "cardio.title": "Cardio",
+  "cardio.empty": "Ancora nessuna sessione cardio. Le registra l'app Android.",
+  "cardio.distance": "Distanza",
+  "cardio.speed": "Velocità",
+  "cardio.incline": "Pendenza",
+  "cardio.climb": "Dislivello",
+  "cardio.heartRate": "Frequenza cardiaca",
+  "cardio.energy": "Energia",
 };

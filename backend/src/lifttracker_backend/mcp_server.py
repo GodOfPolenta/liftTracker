@@ -12,7 +12,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import __version__, health, loads, stats
+from . import __version__, cardio, health, loads, stats
 from .config import Settings
 from .db import Database, Principal
 from .health import HealthStore
@@ -321,6 +321,34 @@ def create_mcp(db: Database, settings: Settings) -> MCPServer:
             raise ToolError("validation_failed: unknown type")
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
         return HealthStore(db).read(user_of(ctx), types, start, end, limit, with_samples)
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_cardio_sessions(ctx: Context, from_date: DateArg = None, to_date: DateArg = None) -> dict[str, Any]:
+        """Cardio sessions recorded on a machine (treadmill), newest first, with their summary and without samples."""
+        start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
+        sessions = [
+            cardio.without_samples(d)
+            for d in Store(db).all("cardio", user_of(ctx))
+            if in_range(d.get("started_at"), start, end)
+        ]
+        return {"sessions": sorted(sessions, key=lambda d: d["started_at"], reverse=True)}
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_cardio_session(
+        ctx: Context,
+        session_id: str,
+        with_samples: Annotated[
+            bool, Field(description="include speed, incline, distance and heart rate over time")
+        ] = False,
+        bucket_s: Annotated[int, Field(ge=5, le=600, description="seconds averaged into one row of the samples")] = 60,
+    ) -> dict[str, Any]:
+        """One cardio session: summary and, on request, its samples averaged per bucket_s seconds."""
+        doc = Store(db).get("cardio", session_id.strip().lower(), user_of(ctx))
+        if doc is None or doc.get("deleted_at"):
+            raise ToolError("not_found: cardio session not found")
+        if not with_samples:
+            return cardio.without_samples(doc)
+        return {**doc, "samples": cardio.bucketed(doc.get("samples") or {}, bucket_s)}
 
     @mcp.tool(annotations=READ_ONLY)
     def list_recordings(

@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+from test_hub import env  # noqa: F401
+from test_mcp import call, ok
+
+SID = "0192f3a4-0000-7000-8000-0000000000c1"
+URL = f"/api/v1/cardio/{SID}"
+
+
+def session(updated_at: str = "2026-12-22T08:00:00Z", **changes) -> dict:
+    times = list(range(0, 300, 5))
+    return {
+        "id": SID,
+        "schema": "lifttracker.cardio/1",
+        "kind": "treadmill",
+        "name": "Treadmill",
+        "started_at": "2026-12-22T07:00:00+01:00",
+        "ended_at": "2026-12-22T07:05:00+01:00",
+        "time_zone": "Europe/Rome",
+        "hr_source": "machine",
+        "summary": {"duration_s": 300, "distance_m": 750.0, "avg_hr_bpm": 130},
+        "samples": {
+            "t_s": times,
+            "speed_mps": [2.5] * len(times),
+            "incline_percent": [1.0] * 30 + [3.0] * 30,
+            "distance_m": [t * 2.5 for t in times],
+            "hr_bpm": [None] * 2 + [120 + t // 30 for t in times[2:]],
+        },
+        "updated_at": updated_at,
+    } | changes
+
+
+def test_cardio_sessions_are_stored_listed_without_samples_and_private(env):  # noqa: F811
+    client, h, _ = env
+    assert client.put(URL, json=session()).status_code == 401
+    assert client.put(URL, json=session(), headers=h["viewer"]).status_code == 403
+    assert client.put(URL, json=session(), headers=h["alice"]).is_success
+    assert client.put(URL, json=session("2026-12-22T07:59:00Z"), headers=h["alice"]).status_code == 409
+    listed = client.get("/api/v1/cardio", headers=h["alice"]).json()["sessions"]
+    assert len(listed) == 1 and "samples" not in listed[0] and listed[0]["summary"]["distance_m"] == 750.0
+    assert len(client.get(URL, headers=h["alice"]).json()["samples"]["t_s"]) == 60
+    assert client.get(URL, headers=h["bob"]).status_code == 404
+    assert client.get("/api/v1/cardio", headers=h["bob"]).json()["sessions"] == []
+    assert client.get("/api/v1/cardio?to=2026-12-01T00:00:00Z", headers=h["alice"]).json()["sessions"] == []
+    assert any(c["kind"] == "cardio" for c in client.get("/api/v1/changes", headers=h["alice"]).json()["changes"])
+
+    assert ok(client, h["coach"], "list_cardio_sessions")["sessions"][0]["id"] == SID
+    assert "samples" not in ok(client, h["coach"], "get_cardio_session", session_id=SID)
+    minutes = ok(client, h["coach"], "get_cardio_session", session_id=SID, with_samples=True)["samples"]
+    assert minutes["t_s"] == [0, 60, 120, 180, 240] and minutes["incline_percent"] == [1.0, 1.0, 2.0, 3.0, 3.0]
+    assert minutes["distance_m"][0] == 137.5 and minutes["hr_bpm"][0] == 120.6
+    missing = call(client, h["coach"], "get_cardio_session", session_id="0192f3a4-0000-7000-8000-0000000000c9")
+    assert missing["isError"] and "not_found" in missing["content"][0]["text"]
+
+
+def test_a_malformed_cardio_session_is_refused(env):  # noqa: F811
+    client, h, _ = env
+    good = session()
+    bad = [
+        good | {"kind": "bike_on_mars"},
+        good | {"schema": "other/1"},
+        good | {"started_at": "yesterday"},
+        good | {"samples": good["samples"] | {"speed_mps": [1.0]}},
+        good | {"samples": good["samples"] | {"t_s": list(reversed(good["samples"]["t_s"]))}},
+        good | {"samples": good["samples"] | {"power_w": [1] * 60}},
+        good | {"samples": good["samples"] | {"hr_bpm": ["high"] * 60}},
+    ]
+    for doc in bad:
+        r = client.put(URL, json=doc, headers=h["alice"])
+        assert r.status_code == 400 and r.json()["error"] == "invalid_document", doc.get("kind")
+    gone = {"id": SID, "updated_at": "2026-12-22T09:00:00Z", "deleted_at": "2026-12-22T09:00:00Z"}
+    assert client.put(URL, json=good, headers=h["alice"]).is_success
+    assert client.put(URL, json=gone, headers=h["alice"]).is_success
+    assert client.get("/api/v1/cardio", headers=h["alice"]).json()["sessions"] == []
