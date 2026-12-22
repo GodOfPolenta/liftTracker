@@ -88,8 +88,8 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   useEffect(() => {
     if (rest && !rest.changeover && rest.remainingS <= 0 && rest.remainingS > -3 && rang.current !== rest.since) {
       rang.current = rest.since;
-      // Hidden inside the app, the app's own notification gives the signal.
-      if (!(host()?.restStart && document.visibilityState === "hidden")) beep();
+      // Inside the app, the app's own notification gives the signal.
+      if (!host()?.restStart) beep();
     }
   });
   const nextId = next?.set.id;
@@ -99,7 +99,6 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   useEffect(() => {
     reportRest(restEnd !== null && restEnd > Date.now() ? { endMs: restEnd, title: nextTitle, text: nextText } : null);
   }, [restEnd, nextTitle, nextText]);
-  useEffect(() => () => reportRest(null), []);
   useEffect(() => {
     if (nextId) document.getElementById(`set-${nextId}`)?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [nextId]);
@@ -348,6 +347,7 @@ export function WorkoutLive() {
     if (!confirm(t("workout.finishConfirm"))) return;
     const done = finishWorkout(w);
     leaving.current = true;
+    reportRest(null);
     save("workout", done);
     setActiveWorkout(null);
     navigate(`/history/${done.id}`);
@@ -355,6 +355,7 @@ export function WorkoutLive() {
   const discard = () => {
     if (!confirm(t("workout.discardConfirm"))) return;
     leaving.current = true;
+    reportRest(null);
     discardLocalWorkout(w.id);
     navigate("/");
   };

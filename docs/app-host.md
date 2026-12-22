@@ -28,9 +28,10 @@ numbers only.
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
-and `restStop` when there is none. It keeps its own countdown and its own sound: the
-app's signal is for when the page is not visible, so the page does not ring while it
-is hidden inside the app.
+and `restStop` when the next set is ticked or the workout is finished or discarded.
+Leaving the workout screen for another page of the web app does not stop the rest.
+Inside the app the page keeps its countdown but does not ring: the app gives the one
+end signal, whether the page is visible or not.
 
 Tapping the notification brings the app back to the workout.
 
