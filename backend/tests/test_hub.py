@@ -156,6 +156,8 @@ def test_routine_revisions_stale_write_and_isolation(env):
     renamed = routine(T2, name="Upper A1")
     assert client.put(f"/api/v1/routines/{ROUTINE}", json=renamed, headers=h["alice"]).json()["revision"] == 1
     changed = routine(T3, content=content(load=100), comment="heavier")
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=changed, headers=h["coach"]).status_code == 403
+    client.put("/api/v1/me/profile", json={"ai_can_apply": True, "updated_at": T1}, headers=h["alice"])
     assert client.put(f"/api/v1/routines/{ROUTINE}", json=changed, headers=h["coach"]).json()["revision"] == 2
     stale = client.put(f"/api/v1/routines/{ROUTINE}", json=routine(T2), headers=h["alice"])
     assert (stale.status_code, stale.json()["error"], stale.json()["updated_at"]) == (409, "stale_document", T3)
@@ -241,6 +243,18 @@ def test_mcp_propose_validate_approve(env):
     assert listed[0]["name"] == "Upper A" and listed[0]["exercises"][1] == "Dumbbell Bicep Curl"
     got = ok(client, h["coach"], "get_routine", routine_id=listed[0]["id"])
     assert (got["revision"], got["author"], got["comment"]) == (1, "ai", "start")
+
+
+def test_an_assistant_token_cannot_widen_its_own_rights(env):
+    client, h, _ = env
+    profile = {"ai_can_apply": True, "updated_at": T1}
+    assert client.put("/api/v1/me/profile", json=profile, headers=h["coach"]).status_code == 403
+    pending = ok(client, h["coach"], "propose_routine", name="Upper A", content=content())
+    decision = {"decision": "approve"}
+    r = client.post(f"/api/v1/proposals/{pending['id']}/decision", json=decision, headers=h["coach"])
+    assert r.status_code == 403
+    assert client.put(f"/api/v1/routines/{ROUTINE}", json=routine(), headers=h["coach"]).status_code == 403
+    assert client.get("/api/v1/routines", headers=h["alice"]).json() == {"routines": []}
 
 
 def test_mcp_direct_apply_withdraw_and_read_only(env):

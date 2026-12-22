@@ -21,6 +21,9 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
 - A token has a `scope` (`read` or `read_write`) and an `actor` (`user` or `ai`).
   Writing with a `read` token gets `403` `forbidden`. Tokens created before 0.3 are
   `read_write` / `user`.
+- An `ai` token cannot change the profile, decide a proposal, or store a routine
+  directly unless the user's `ai_can_apply` is on (`403`): an assistant must not be
+  able to widen its own rights.
 - `GET /healthz` needs no token, for the container health check. It returns
   `{"status": "ok"}` and nothing else.
 - The web app's own files (HTML, scripts, styles, icons) under `/` are served without

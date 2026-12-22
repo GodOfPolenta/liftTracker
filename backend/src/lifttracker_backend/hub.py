@@ -62,6 +62,11 @@ def add_hub_routes(
         except ValueError as e:
             raise api_error(400, "invalid_document", "the body is not JSON") from e
 
+    def person(who: Principal, what: str) -> None:
+        """Things only the user's own devices may do, so an assistant cannot widen its own rights."""
+        if who.actor != "user":
+            raise api_error(403, "forbidden", f"{what} needs a token of the user, not of an assistant")
+
     def found(doc: dict[str, Any] | None, what: str) -> dict[str, Any]:
         if doc is None:
             raise api_error(404, "not_found", f"{what} not found")
@@ -86,6 +91,7 @@ def add_hub_routes(
 
     @app.put("/api/v1/me/profile")
     async def put_profile(request: Request, who: Who) -> dict[str, Any]:
+        person(who, "changing the profile")
         doc = await body(request)
         if isinstance(doc, dict):
             doc = {**doc, "id": who.user_id}
@@ -211,6 +217,8 @@ def add_hub_routes(
 
     @app.put("/api/v1/routines/{routine_id}")
     async def put_routine(routine_id: str, request: Request, who: Who) -> dict[str, Any]:
+        if not store.profile(who.user_id).get("ai_can_apply"):
+            person(who, "changing a routine without a proposal")
         return store.put("routine", uid(routine_id), who, await body(request))
 
     @app.get("/api/v1/routines/{routine_id}/revisions")
@@ -249,6 +257,7 @@ def add_hub_routes(
 
     @app.post("/api/v1/proposals/{proposal_id}/decision")
     async def decide(proposal_id: str, request: Request, who: Who) -> dict[str, Any]:
+        person(who, "deciding a proposal")
         doc = await body(request)
         decision = doc.get("decision") if isinstance(doc, dict) else None
         if decision not in ("approve", "reject"):
