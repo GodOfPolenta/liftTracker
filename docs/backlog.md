@@ -1,6 +1,23 @@
 # Roadmap and backlog
 
-Sensors are optional: the manual logger and the sensor track proceed in parallel.
+Sensors are optional. Direction since ADR 0015 (proposed): the backend is the hub for
+every data source, logging stays in an external tracking app for now, Android is
+native and other platforms get an installable web app.
+
+## Data hub (ADR 0015) — next
+
+| Step | Content | Status |
+| --- | --- | --- |
+| H1 | Contracts: periodic sync from the external tracking app, health samples, external exercise sessions, MCP tools | Planned |
+| H2 | Backend: periodic sync of workouts from the external app, per user | Planned |
+| H3 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload | Planned |
+| H4 | Backend and MCP: store and expose health samples and sessions | Planned |
+| H5 | Web app served by the backend: review screens for both users, installable over HTTPS | Planned |
+| H6 | Treadmill session recording with heart rate (was phase 5) | Planned |
+| H7 | Set timing reconstructed from watch recordings, matched to synced workouts | To be proven on real sessions |
+| H8 | Winter sports: exercise sessions and routes from Health Connect, per-run statistics | To be proven on a real session |
+
+The logger steps below (L2–L7) are paused by ADR 0015.
 
 ## Phase 0 — current
 
