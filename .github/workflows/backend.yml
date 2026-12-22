@@ -63,6 +63,25 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Start the image the way a NAS does (another user id, an empty data folder) before publishing it.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          load: true
+          tags: lifttracker-backend:smoke
+      - name: Smoke test
+        run: |
+          mkdir -p "$RUNNER_TEMP/data" && chmod 777 "$RUNNER_TEMP/data"
+          docker run -d --name smoke --user 568:568 -p 8000:8000 -v "$RUNNER_TEMP/data:/data" lifttracker-backend:smoke
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/healthz | grep -q '"ok"'
+          curl -fsS http://127.0.0.1:8000/ | grep -qi '<!doctype html'
+          curl -fsS -o /dev/null http://127.0.0.1:8000/manifest.webmanifest
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/me)" = 401
+          docker exec smoke lifttracker-admin create-user smoke | grep -q '^lt_'
+          docker logs smoke
+          docker rm -f smoke
       - uses: docker/build-push-action@v6
         with:
           context: .
