@@ -84,3 +84,15 @@ table.timeline td { padding: 5px 4px; border-top: 1px solid var(--line); vertica
 table.timeline td.right { text-align: right; white-space: nowrap; }
 table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--warm); }
 .setup form { display: flex; flex-direction: column; gap: 10px; }
+
+/* Charts: one series in the accent colour, recessive grid and axis. */
+.chart { margin: 0 0 12px; }
+.chart figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .axis { fill: var(--muted); font-size: 10px; }
+.chart .series { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
+.chart .mark { fill: var(--accent); opacity: 0.75; }
+.chart .mark.picked { opacity: 1; }
+.records { margin: 6px 0 0; padding-left: 18px; }

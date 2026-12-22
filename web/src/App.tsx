@@ -5,6 +5,7 @@ import { GymEdit } from "./views/GymEdit";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
 import { More } from "./views/More";
+import { ExerciseProgress, Weeks } from "./views/Progress";
 import { RoutineEdit } from "./views/RoutineEdit";
 import { Routines } from "./views/Routines";
 import { Setup } from "./views/Setup";
@@ -34,6 +35,8 @@ export function App() {
   if (section === "workout") view = <WorkoutLive />;
   else if (section === "routines" && id) view = <RoutineEdit id={id} />;
   else if (section === "routines") view = <Routines />;
+  else if (section === "history" && id === "weeks") view = <Weeks />;
+  else if (section === "exercise" && id) view = <ExerciseProgress id={id} />;
   else if (section === "history" && id) view = <WorkoutDetail id={id} />;
   else if (section === "history") view = <History />;
   else if (section === "more" && id === "gym") view = <GymEdit id={route[2]} />;

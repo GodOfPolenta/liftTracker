@@ -9,6 +9,6 @@ export function pickLocale(preferred: string | undefined, browser: readonly stri
 }
 
 export function translate(locale: Locale, key: MessageKey, vars: Record<string, string | number> = {}): string {
-  const text: string = (locale === "it" ? it : en)[key];
+  const text: string = (locale === "it" ? it : en)[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? ""));
 }

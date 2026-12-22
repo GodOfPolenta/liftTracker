@@ -90,6 +90,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "list_workouts",
         "get_workout",
         "get_exercise_history",
+        "get_stats",
         "list_recordings",
         "get_recording",
         "search_exercises",

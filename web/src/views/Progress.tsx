@@ -1,0 +1,256 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useEffect, useState } from "react";
+import { request } from "../lib/api";
+import { scale } from "../lib/chart";
+import { clock, day, kg } from "../lib/format";
+import type { MessageKey } from "../lib/messages";
+import { exerciseName } from "../lib/search";
+import { navigate, Page, useLocale, useStore, useT } from "../ui";
+
+export interface RecordEvent {
+  exercise_id: string;
+  exercise: string | null;
+  kind: "max_load" | "e1rm" | "set_volume" | "session_volume" | "reps_at_load";
+  value: number;
+  previous: number | null;
+  workout_id: string;
+  at: string;
+  reps?: number;
+  load_kg?: number;
+}
+
+interface RecordValue {
+  value: number;
+  at: string;
+  reps?: number;
+}
+
+interface ExerciseStats {
+  sessions: { workout_id: string; started_at: string; sets: number; reps: number; max_load_kg: number | null; e1rm_kg: number | null; volume_kg: number }[];
+  records: Partial<Record<"max_load" | "e1rm" | "set_volume" | "session_volume", RecordValue>> & { reps_at_load?: Record<string, RecordValue> };
+  record_history: RecordEvent[];
+}
+
+interface Period {
+  start: string;
+  workouts: number;
+  duration_s: number;
+  sets: number;
+  volume_kg: number;
+  sets_per_muscle: Record<string, number>;
+}
+
+/** Reads one statistics document from the server; they are not kept on the device. */
+export function useStats<T>(path: string | null): { data: T | null; failed: boolean } {
+  const token = useStore().token;
+  const [result, setResult] = useState<{ path: string; data: T | null; failed: boolean } | null>(null);
+  useEffect(() => {
+    if (!token || !path) return;
+    let current = true;
+    request<T>(token, "GET", path)
+      .then((r) => current && setResult({ path, data: r.body, failed: false }))
+      .catch(() => current && setResult({ path, data: null, failed: true }));
+    return () => {
+      current = false;
+    };
+  }, [token, path]);
+  return result && result.path === path ? result : { data: null, failed: false };
+}
+
+const W = 340;
+const H = 150;
+const LEFT = 38;
+const BOTTOM = 20;
+
+/** One series over time, as a line or as bars. Touch or hover a point to read its value. */
+export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string }) {
+  const locale = useLocale();
+  const [picked, setPicked] = useState<number | null>(null);
+  const { points } = props;
+  if (points.length === 0) return null;
+  const s = scale(points.map((p) => p.value), W - LEFT, H - BOTTOM, props.kind === "bars");
+  const slot = (W - LEFT) / points.length;
+  const bar = Math.min(24, Math.max(2, slot - 2));
+  const shown = picked ?? points.length - 1;
+  const chosen = points[shown]!;
+  const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${LEFT + s.x(i)},${s.y(p.value)}`).join(" ");
+  const pick = (event: React.PointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = ((event.clientX - box.left) / box.width) * W - LEFT;
+    setPicked(Math.max(0, Math.min(points.length - 1, Math.floor(x / slot))));
+  };
+  return (
+    <figure className="chart">
+      <figcaption>
+        <span className="muted">{props.title}</span>
+        <span>
+          <b>
+            {kg(chosen.value, locale)} {props.unit}
+          </b>{" "}
+          <small className="muted">{chosen.label}</small>
+        </span>
+      </figcaption>
+      <svg viewBox={`0 -8 ${W} ${H + 8}`} role="img" aria-label={props.title} onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setPicked(null)}>
+        {s.ticks.map((v) => (
+          <g key={v}>
+            <line className="grid" x1={LEFT} x2={W} y1={s.y(v)} y2={s.y(v)} />
+            <text className="axis" x={LEFT - 6} y={s.y(v) + 4} textAnchor="end">
+              {kg(v, locale)}
+            </text>
+          </g>
+        ))}
+        {props.kind === "bars" &&
+          points.map((p, i) => {
+            const top = s.y(p.value);
+            const height = H - BOTTOM - top;
+            const r = Math.min(4, bar / 2, height);
+            const x = LEFT + s.x(i) - bar / 2;
+            return (
+              <path
+                key={i}
+                className={i === shown ? "mark picked" : "mark"}
+                d={`M${x},${H - BOTTOM} V${top + r} Q${x},${top} ${x + r},${top} H${x + bar - r} Q${x + bar},${top} ${x + bar},${top + r} V${H - BOTTOM} Z`}
+              />
+            );
+          })}
+        {props.kind === "line" && (
+          <>
+            <path className="series" d={path} />
+            {points.length <= 40 && points.map((p, i) => <circle key={i} className="dot" cx={LEFT + s.x(i)} cy={s.y(p.value)} r={i === shown ? 5 : 3} />)}
+            {points.length > 40 && <circle className="dot" cx={LEFT + s.x(shown)} cy={s.y(chosen.value)} r={5} />}
+          </>
+        )}
+        <text className="axis" x={LEFT} y={H - 4}>
+          {points[0]!.label}
+        </text>
+        {points.length > 1 && (
+          <text className="axis" x={W} y={H - 4} textAnchor="end">
+            {points[points.length - 1]!.label}
+          </text>
+        )}
+      </svg>
+    </figure>
+  );
+}
+
+export function recordText(t: ReturnType<typeof useT>, locale: string, r: RecordEvent): string {
+  const value = r.kind === "reps_at_load" ? String(r.value) : kg(r.value, locale);
+  return t(`record.${r.kind}` as MessageKey, { value, load: kg(r.load_kg ?? 0, locale), reps: r.reps ?? "", previous: kg(r.previous ?? 0, locale) });
+}
+
+export function ExerciseProgress(props: { id: string }) {
+  const state = useStore();
+  const t = useT();
+  const locale = useLocale();
+  const exercise = state.exercises.get(props.id);
+  const { data, failed } = useStats<ExerciseStats>(`/api/v1/stats/exercises/${props.id}`);
+  const short = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
+  const kinds = ["max_load", "e1rm", "set_volume", "session_volume"] as const;
+  return (
+    <Page title={exercise ? exerciseName(exercise, locale) : t("progress.title")} back="/history">
+      {failed && <p className="muted">{t("progress.offline")}</p>}
+      {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
+      {data && data.sessions.length > 0 && (
+        <>
+          <section className="card">
+            <Chart
+              kind="line"
+              title={t("progress.e1rm")}
+              unit="kg"
+              points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: x.e1rm_kg! }))}
+            />
+            <Chart kind="bars" title={t("progress.volume")} unit="kg" points={data.sessions.map((x) => ({ label: short(x.started_at), value: x.volume_kg }))} />
+          </section>
+          <section className="card">
+            <b>{t("progress.records")}</b>
+            <table className="timeline">
+              <tbody>
+                {kinds.map((k) => {
+                  const r = data.records[k];
+                  return r ? (
+                    <tr key={k}>
+                      <td>{t(`progress.${k}`)}</td>
+                      <td className="right">
+                        <b>{kg(Math.round(r.value * 10) / 10, locale)} kg</b>
+                        {r.reps ? ` × ${r.reps}` : ""}
+                      </td>
+                      <td className="right muted">{short(r.at)}</td>
+                    </tr>
+                  ) : null;
+                })}
+                {Object.entries(data.records.reps_at_load ?? {})
+                  .reverse()
+                  .slice(0, 8)
+                  .map(([load, r]) => (
+                    <tr key={load}>
+                      <td>{kg(Number(load), locale)} kg</td>
+                      <td className="right">× {r.value}</td>
+                      <td className="right muted">{short(r.at)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </section>
+          <section className="card">
+            <b>{t("progress.sessions")}</b>
+            <table className="timeline">
+              <tbody>
+                {[...data.sessions].reverse().map((x) => (
+                  <tr key={x.workout_id} onClick={() => navigate(`/history/${x.workout_id}`)}>
+                    <td>{day(x.started_at, locale)}</td>
+                    <td className="right">
+                      {x.sets} × {x.max_load_kg !== null ? `${kg(x.max_load_kg, locale)} kg` : x.reps}
+                    </td>
+                    <td className="right muted">{x.e1rm_kg !== null ? kg(x.e1rm_kg, locale) : ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        </>
+      )}
+    </Page>
+  );
+}
+
+export function Weeks() {
+  const t = useT();
+  const locale = useLocale();
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+  const { data, failed } = useStats<{ periods: Period[] }>(`/api/v1/stats/periods?group=week&time_zone=${encodeURIComponent(zone)}`);
+  const weeks = data?.periods.slice(-12) ?? [];
+  const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
+  const last = weeks[weeks.length - 1];
+  return (
+    <Page title={t("progress.weeks")} back="/history">
+      {failed && <p className="muted">{t("progress.offline")}</p>}
+      {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
+      {weeks.length > 0 && last && (
+        <>
+          <section className="card">
+            <Chart kind="bars" title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w) => ({ label: short(w.start), value: w.sets }))} />
+            <Chart kind="bars" title={t("progress.hoursPerWeek")} unit="h" points={weeks.map((w) => ({ label: short(w.start), value: Math.round(w.duration_s / 360) / 10 }))} />
+          </section>
+          <section className="card">
+            <b>{t("progress.lastWeek", { date: short(last.start) })}</b>
+            <p className="muted">
+              {last.workouts} {t("progress.workouts")} · {clock(last.duration_s)} · {kg(last.volume_kg, locale)} kg
+            </p>
+            <table className="timeline">
+              <tbody>
+                {Object.entries(last.sets_per_muscle)
+                  .sort((a, b) => b[1] - a[1])
+                  .map(([muscle, sets]) => (
+                    <tr key={muscle}>
+                      <td>{t(`muscle.${muscle}` as MessageKey)}</td>
+                      <td className="right">{kg(sets, locale)}</td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </section>
+        </>
+      )}
+    </Page>
+  );
+}

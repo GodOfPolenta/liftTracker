@@ -1,0 +1,119 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+from test_hub import BENCH, CURL, env  # noqa: F401
+from test_mcp import ok
+
+from lifttracker_backend import stats
+
+ROUTINE = "0192f3a4-0000-7000-8000-0000000000b1"
+
+
+def a_set(position: int, load: float | None, reps: int, ended: str | None = None, **more) -> dict:
+    base = {"id": f"s{position}", "position": position, "completed": True, "set_type": "normal", "load_mode": "total"}
+    return base | {"load_kg": load, "reps": reps, "ended_at": ended} | more
+
+
+def a_workout(number: int, day: str, bench: list[dict], curl: list[dict] | None = None) -> dict:
+    exercises = [{"id": f"e{number}b", "position": 1, "exercise": {"id": BENCH, "name": "Bench"}, "sets": bench}]
+    if curl:
+        exercises.append({"id": f"e{number}c", "position": 2, "exercise": {"id": CURL, "name": "Curl"}, "sets": curl})
+    return {
+        "schema": "lifttracker.workout/1",
+        "id": f"0192f3a4-0000-7000-8000-00000000010{number}",
+        "name": f"W{number}",
+        "started_at": f"{day}T18:00:00+01:00",
+        "ended_at": f"{day}T19:00:00+01:00",
+        "time_zone": "Europe/Rome",
+        "routine_id": ROUTINE,
+        "updated_at": f"{day}T19:00:01+01:00",
+        "exercises": exercises,
+        "recordings": [],
+    }
+
+
+def history() -> list[dict]:
+    first = a_workout(1, "2026-11-30", [a_set(1, 40, 8, set_type="warmup"), a_set(2, 80, 5), a_set(3, 80, 5)])
+    second = a_workout(
+        2,
+        "2026-12-02",
+        [
+            a_set(1, 100, 5, set_type="warmup"),
+            a_set(2, 82.5, 5, "2026-12-02T18:05:00+01:00", rest_planned_s=120),
+            a_set(3, 80, 7, "2026-12-02T18:09:00+01:00", rest_planned_s=120),
+            a_set(4, 60, 20, "2026-12-02T18:11:00+01:00"),
+        ],
+        [a_set(1, 12, 10, "2026-12-02T18:20:00+01:00", load_mode="per_hand"), a_set(2, 12, 9, completed=False)],
+    )
+    return [second, first]
+
+
+def test_records_ignore_warmups_and_remember_when_they_fell():
+    best, events = stats.records(history())
+    bench = best[BENCH]["records"]
+    assert bench["max_load"]["value"] == 82.5 and bench["max_load"]["reps"] == 5
+    assert bench["e1rm"]["value"] == 98.67 and bench["e1rm"]["reps"] == 7
+    assert bench["set_volume"]["value"] == 1200 and bench["session_volume"]["value"] == 82.5 * 5 + 560 + 1200
+    assert bench["reps_at_load"] == {
+        "60": {"value": 20, "workout_id": history()[0]["id"], "at": "2026-12-02T18:00:00+01:00"},
+        "80": {"value": 7, "workout_id": history()[0]["id"], "at": "2026-12-02T18:00:00+01:00"},
+        "82.5": {"value": 5, "workout_id": history()[0]["id"], "at": "2026-12-02T18:00:00+01:00"},
+    }
+    assert best[CURL]["records"]["set_volume"]["value"] == 240
+    beaten = [(e["kind"], e["previous"], e["value"]) for e in events if e["exercise_id"] == BENCH and e["previous"]]
+    assert ("max_load", 80.0, 82.5) in beaten and ("reps_at_load", 5, 7) in beaten
+    assert all(e["value"] != 100 for e in events)
+
+
+def test_exercise_sessions_and_periods():
+    sessions = stats.exercise_sessions(history(), BENCH)
+    assert [(s["sets"], s["max_load_kg"], s["e1rm_kg"]) for s in sessions] == [(2, 80.0, 93.3), (3, 82.5, 98.7)]
+    catalog = {
+        BENCH: {"primary_muscles": ["chest"], "secondary_muscles": ["triceps"]},
+        CURL: {"primary_muscles": ["biceps"]},
+    }
+    weeks = stats.periods(history(), catalog, "week")
+    assert [(w["start"], w["workouts"], w["sets"]) for w in weeks] == [("2026-11-30", 2, 6)]
+    assert weeks[0]["sets_per_muscle"] == {"biceps": 1, "chest": 5, "triceps": 2.5}
+    months = stats.periods(history(), catalog, "month")
+    assert [(m["start"], m["workouts"]) for m in months] == [("2026-11-01", 1), ("2026-12-01", 1)]
+
+
+def test_workout_stats_say_where_the_time_went():
+    result = stats.workout_stats(history(), history()[0]["id"])
+    assert (result["sets"], result["exercises"], result["duration_s"]) == (4, 2, 3600)
+    assert result["previous_same_routine"]["name"] == "W1" and result["first_time"] == ["Curl"]
+    assert {r["kind"] for r in result["records"]} == {
+        "max_load",
+        "e1rm",
+        "set_volume",
+        "session_volume",
+        "reps_at_load",
+    }
+    timing = result["timing"]
+    assert (timing["before_first_set_s"], timing["rest_total_s"], timing["rest_median_s"]) == (300, 360, 180)
+    assert (timing["rest_over_planned_s"], timing["changeover_total_s"], timing["after_last_set_s"]) == (120, 540, 2400)
+    assert timing["longest"][0]["kind"] == "changeover" and timing["longest"][0]["exercise"] == "Curl"
+    assert stats.workout_stats(history(), "missing") is None
+    assert stats.timing(history()[1]) is None
+
+
+def test_stats_over_rest_and_mcp_are_per_user(env):  # noqa: F811
+    client, h, _ = env
+    for w in history():
+        assert client.put(f"/api/v1/workouts/{w['id']}", json=w, headers=h["alice"]).is_success
+    wid = history()[0]["id"]
+    assert client.get(f"/api/v1/stats/workouts/{wid}").status_code == 401
+    assert client.get(f"/api/v1/stats/workouts/{wid}", headers=h["bob"]).status_code == 404
+    assert client.get(f"/api/v1/stats/workouts/{wid}", headers=h["alice"]).json()["timing"]["sets_timed"] == 4
+    exercise = client.get(f"/api/v1/stats/exercises/{BENCH}", headers=h["alice"]).json()
+    assert len(exercise["sessions"]) == 2 and exercise["records"]["max_load"]["value"] == 82.5
+    assert all(e["kind"] != "reps_at_load" for e in exercise["record_history"])
+    assert client.get(f"/api/v1/stats/exercises/{BENCH}", headers=h["bob"]).json()["sessions"] == []
+    weeks = client.get("/api/v1/stats/periods?time_zone=Europe/Rome", headers=h["alice"]).json()["periods"]
+    assert weeks[0]["sets_per_muscle"]["chest"] == 5
+    assert client.get("/api/v1/stats/periods?group=year", headers=h["alice"]).status_code == 422
+
+    assert ok(client, h["coach"], "get_stats", kind="workout", workout_id=wid)["timing"]["changeover_total_s"] == 540
+    assert len(ok(client, h["coach"], "get_stats", kind="exercise", exercise_id=BENCH)["sessions"]) == 2
+    recent = ok(client, h["coach"], "get_stats", kind="records", from_date="2026-12-01")["records"]
+    assert recent and all(r["at"].startswith("2026-12-02") for r in recent)
+    assert ok(client, h["coach"], "get_stats", kind="periods", group="month")["periods"][1]["workouts"] == 1

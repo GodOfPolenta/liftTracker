@@ -123,6 +123,7 @@ Rules:
 | `docs/ble-protocol.md` | Sensor BLE GATT protocol |
 | `docs/recording-format.md` | Raw sensor dump format |
 | `docs/algorithm.md` | Rep / set detection and VBT algorithm spec |
+| `docs/stats.md` | Rules for records, volume, e1RM and session timing |
 | `docs/api.md` | Backend REST API (phase 4) |
 
 Files listed here may not exist yet; they are created by the PR that introduces them.

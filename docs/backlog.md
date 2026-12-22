@@ -13,7 +13,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | H3 | Web app: routines and live workout with time per set, rest timer, history; installable and offline | Done (web 0.1, backend 0.4); to be tried in the gym |
 | H4 | One-off history import from another app's export, per user | Done (backend 0.5, web 0.2): CSV file import from the web app |
 | H5 | Exercise media: catalog metadata and clips fetched onto the instance (#36) | Planned |
-| H6 | Web app: summaries, charts and records (#27, #29, #31) | Planned |
+| H6 | Summaries, charts and records (#27, #29, #31): rules in `stats.md`, computed by the backend for the web app and MCP | Done (backend 0.6, web 0.3); sharing as an image, body charts and velocity are left for later |
 | T2 | Treadmill: test the watch as a heart rate strap on the heart-rate-controlled program (ADR 0014) | Waiting for a test on the treadmill |
 | T3 | Treadmill: record a session in the Android app (FTMS speed, incline, distance plus heart rate), upload, show in the web app and through MCP | Planned |
 | T4 | Treadmill: incline profiles proposed by the assistant and applied over FTMS (speed stays manual or heart-rate controlled) | Later |
