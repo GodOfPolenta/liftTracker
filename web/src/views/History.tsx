@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { clock, day, kg, time } from "../lib/format";
 import { exerciseName } from "../lib/search";
+import { muscleSets } from "../lib/muscles";
 import { e1rm, summarize, timeline } from "../lib/workout";
+import { BodyMap } from "./BodyMap";
 import { type RecordEvent, recordText, useStats } from "./Progress";
 import { navigate, Page, useLocale, useStore, useT } from "../ui";
 
@@ -55,6 +57,7 @@ export function WorkoutDetail(props: { id: string }) {
   if (!w) return <Page title={t("nav.history")} back="/history">{null}</Page>;
   const s = summarize(w);
   const rows = timeline(w);
+  const worked = muscleSets([w], state.exercises);
   return (
     <Page title={w.name} back="/history">
       <p className="muted">
@@ -72,6 +75,11 @@ export function WorkoutDetail(props: { id: string }) {
         </div>
       </section>
       {w.notes && <p>{w.notes}</p>}
+      {Object.keys(worked).length > 0 && (
+        <section className="card">
+          <BodyMap sets={worked} full={6} />
+        </section>
+      )}
       {stats?.previous_same_routine && (
         <p className="muted">
           {t("history.previous", {
