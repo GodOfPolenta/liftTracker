@@ -38,6 +38,8 @@ Non serve avere proprio queste cose. Per farlo diventare tuo:
 3. **Adatta le animazioni.** Quelle incluse mostrano l'attrezzatura qui sopra. Se la tua
    macchina ha un'altra forma, sostituisci solo quella: vedi
    [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym) (in inglese).
+   Puoi anche [aprire una issue](https://github.com/GodOfPolenta/liftTracker/issues/new/choose)
+   per chiedere un altro esercizio o un altro attrezzo: potrebbe essere aggiunto.
 4. **Lascia fuori quello che non hai.** Sensori, orologio e tapis roulant sono opzionali.
 
 ## Cosa farà
