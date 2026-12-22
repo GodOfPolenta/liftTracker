@@ -57,6 +57,21 @@ You can allow only some data types. The first sync sends the last 30 days; later
 the changes, including deletions. The app also syncs when it is opened, at most once every
 6 hours; it never reads in the background.
 
+## Record a treadmill session
+
+Open **More → Treadmill** with the treadmill switched on and Bluetooth enabled (the
+treadmill must offer the standard fitness machine service, FTMS). Tap **Search**, pick the
+treadmill, then **Start recording**. The app only reads: start and control the belt from
+the treadmill itself. A foreground notification shows the elapsed time and a **Stop**
+action, and the recording goes on with the screen off. If the Bluetooth link drops, the
+app tries to reconnect for 2 minutes, then ends the session at the last reading.
+
+After **Stop**, choose **Save** or **Discard**. Saved sessions stay on the phone and, with a
+server configured (More → Server), are uploaded to it; the ones still waiting are retried
+when the Treadmill screen or the app is opened. Deleting one on the phone does not delete
+it on the server. Heart rate is recorded only when the treadmill reports it. The previous
+test screen is under **Bluetooth test** on the same page.
+
 ## Build from Windows
 
 You need about 10 GB of free disk space.

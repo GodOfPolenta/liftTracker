@@ -34,6 +34,7 @@ import io.github.lifttracker.app.ui.profiles.ProfilesState
 import io.github.lifttracker.app.ui.sensors.SensorsScreen
 import io.github.lifttracker.app.ui.settings.ServerSettingsScreen
 import io.github.lifttracker.app.ui.treadmill.TreadmillProbeScreen
+import io.github.lifttracker.app.ui.treadmill.TreadmillScreen
 import io.github.lifttracker.app.ui.workout.WorkoutScreen
 import io.github.lifttracker.app.ui.workout.WorkoutViewModel
 import io.github.lifttracker.core.model.User
@@ -62,6 +63,7 @@ fun AppNavigation(
     var tab by rememberSaveable { mutableIntStateOf(Tab.TODAY.ordinal) }
     var showProfiles by rememberSaveable { mutableStateOf(false) }
     var showTreadmill by rememberSaveable { mutableStateOf(false) }
+    var showProbe by rememberSaveable { mutableStateOf(false) }
     var showSensors by rememberSaveable { mutableStateOf(false) }
     var showServer by rememberSaveable { mutableStateOf(false) }
     var showWorkout by rememberSaveable { mutableStateOf(false) }
@@ -92,7 +94,13 @@ fun AppNavigation(
                 onOpenSensors = { showSensors = true },
                 onOpenServer = { showServer = true },
             )
-        showTreadmill -> TreadmillProbeScreen(vm = viewModel(), onBack = { showTreadmill = false })
+        showProbe -> TreadmillProbeScreen(vm = viewModel(), onBack = { showProbe = false })
+        showTreadmill ->
+            TreadmillScreen(
+                vm = viewModel(),
+                onBack = { showTreadmill = false },
+                onOpenProbe = { showProbe = true },
+            )
         else ->
             Tabs(
                 user = active,

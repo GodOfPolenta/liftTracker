@@ -59,7 +59,7 @@ fun MoreScreen(
         MoreItem(Icons.Filled.MonitorHeart, R.string.health_title, R.string.more_health_desc, onOpenHealth)
         MoreItem(
             Icons.AutoMirrored.Filled.DirectionsRun,
-            R.string.treadmill_title,
+            R.string.treadmill_record_title,
             R.string.more_treadmill_desc,
             onOpenTreadmill,
         )
