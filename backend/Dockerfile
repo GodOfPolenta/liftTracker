@@ -24,6 +24,8 @@ LABEL org.opencontainers.image.source="https://github.com/GodOfPolenta/liftTrack
 RUN useradd --system --uid 10001 --home-dir /app lifttracker && mkdir /data && chown lifttracker /data
 COPY --from=build --chown=lifttracker /app /app
 COPY --from=web /web/dist /app/web
+# The project's own exercise animations: early and on their own, so the layer is reused between releases.
+COPY backend/animations/index.json backend/animations/*.webp /app/animations/
 ENV PATH="/app/.venv/bin:$PATH" LIFTTRACKER_DATA_DIR=/data PYTHONUNBUFFERED=1
 USER lifttracker
 VOLUME /data

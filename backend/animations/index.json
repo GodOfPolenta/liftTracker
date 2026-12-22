@@ -1,0 +1,191 @@
+{
+  "back-squat": {
+    "main": "front",
+    "exercise_ids": [
+      "7af91668-6d67-52f1-84e4-70b96a7ccb58"
+    ],
+    "names": []
+  },
+  "bench-press": {
+    "main": "front",
+    "exercise_ids": [
+      "ef16a443-7590-5c10-96da-5162424ed4bd",
+      "a58044ff-100b-584d-ac05-7f150cd3ab98"
+    ],
+    "names": []
+  },
+  "overhead-press": {
+    "main": "front",
+    "exercise_ids": [
+      "08283056-c4ef-5849-92f9-840d4b204132"
+    ],
+    "names": []
+  },
+  "romanian-deadlift": {
+    "main": "back",
+    "exercise_ids": [
+      "69384efe-f42d-5800-a658-6fa7e9c292e4"
+    ],
+    "names": []
+  },
+  "hip-thrust": {
+    "main": "back",
+    "exercise_ids": [
+      "3a845ecd-0f16-5464-b904-e63903d348c9"
+    ],
+    "names": []
+  },
+  "curl-21": {
+    "main": "front",
+    "exercise_ids": [],
+    "names": [
+      "curl 21"
+    ]
+  },
+  "hammer-curl": {
+    "main": "front",
+    "exercise_ids": [
+      "88902125-e784-5b29-bc45-ba622b1ef750"
+    ],
+    "names": []
+  },
+  "lateral-raise": {
+    "main": "front",
+    "exercise_ids": [
+      "488b397d-6c4f-5ed7-a4e0-6ef363afd8ce"
+    ],
+    "names": []
+  },
+  "dumbbell-reverse-lunge": {
+    "main": "front",
+    "exercise_ids": [
+      "6dfaf2e8-583d-5693-9a72-156c58d58022"
+    ],
+    "names": []
+  },
+  "dumbbell-calf-raise": {
+    "main": "back",
+    "exercise_ids": [
+      "14160262-b587-5488-a198-cd5b4e32186a"
+    ],
+    "names": []
+  },
+  "jammer-chest-press": {
+    "main": "front",
+    "exercise_ids": [
+      "e52830af-0b7f-57bb-bf11-981c31e55ec1"
+    ],
+    "names": []
+  },
+  "jammer-shoulder-press": {
+    "main": "back",
+    "exercise_ids": [
+      "7b739e5a-857a-5e9c-a66c-4d3f3a44a887"
+    ],
+    "names": []
+  },
+  "jammer-row": {
+    "main": "back",
+    "exercise_ids": [
+      "b9772f91-e1cf-513a-bf26-8c190c51f4ea"
+    ],
+    "names": []
+  },
+  "lat-pulldown": {
+    "main": "back",
+    "exercise_ids": [
+      "cc8b1da6-4caf-55fa-a4ff-cf4d42f3bc7d"
+    ],
+    "names": []
+  },
+  "seated-cable-row": {
+    "main": "back",
+    "exercise_ids": [
+      "e5525994-694c-54b6-a360-299e48fca167"
+    ],
+    "names": []
+  },
+  "overhead-cable-triceps": {
+    "main": "front",
+    "exercise_ids": [
+      "0bc8b777-77e5-5172-a3d2-b0b7eb116420"
+    ],
+    "names": []
+  },
+  "cable-lateral-raise": {
+    "main": "front",
+    "exercise_ids": [],
+    "names": [
+      "alzate laterali a braccio singolo cavo",
+      "one arm cable lateral raise"
+    ]
+  },
+  "cable-crunch": {
+    "main": "front",
+    "exercise_ids": [
+      "a991df09-90bf-5b5e-afcb-412dae2c24fe"
+    ],
+    "names": [
+      "crunch ai cavi"
+    ]
+  },
+  "pull-up": {
+    "main": "back",
+    "exercise_ids": [
+      "b9a84ecc-683f-574c-86dd-84617f34c6a2"
+    ],
+    "names": []
+  },
+  "hanging-leg-raise": {
+    "main": "front",
+    "exercise_ids": [
+      "ed095e8f-6b0d-5f3b-8e03-9265c45a83a7"
+    ],
+    "names": []
+  },
+  "landmine-row": {
+    "main": "back",
+    "exercise_ids": [
+      "1ea03a20-9a38-50e9-832d-021b48789a88"
+    ],
+    "names": []
+  },
+  "triceps-dip": {
+    "main": "back",
+    "exercise_ids": [
+      "458e174c-afbe-51a7-8327-92976da7028c"
+    ],
+    "names": []
+  },
+  "lying-leg-curl": {
+    "main": "back",
+    "exercise_ids": [
+      "8f5e35ef-d8ae-5563-8fef-5cf9b799f7bd"
+    ],
+    "names": []
+  },
+  "leg-extension": {
+    "main": "front",
+    "exercise_ids": [
+      "76a0d5e0-893c-5811-9df3-ee11e101f69c"
+    ],
+    "names": []
+  },
+  "weighted-back-extension": {
+    "main": "back",
+    "exercise_ids": [
+      "13f4d9c3-38f4-56e8-8f8a-8264082f07b8"
+    ],
+    "names": []
+  },
+  "side-plank": {
+    "main": "front",
+    "exercise_ids": [
+      "8770f8a8-29ed-53a3-9a5e-7f07d168b2c3"
+    ],
+    "names": [
+      "plank laterale",
+      "side plank"
+    ]
+  }
+}

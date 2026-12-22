@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 from test_api import workout
 from test_mcp import PROTOCOL, call, ok
 
-from lifttracker_backend import loads
+from lifttracker_backend import catalog, loads
 from lifttracker_backend.admin import main as admin_main
 from lifttracker_backend.app import create_app
 from lifttracker_backend.config import Settings
@@ -417,3 +417,17 @@ def test_validation_names_what_the_format_does_not_have(env):
     assert sorted(e["code"] for e in result["errors"]) == ["invalid_reps", "invalid_set_type"]
     assert sorted(w["code"] for w in result["warnings"]) == ["load_mode_unusual", "unknown_field", "unknown_field"]
     assert ok(client, h["coach"], "validate_routine", content=content()) == {"ok": True, "errors": [], "warnings": []}
+
+
+def test_shipped_animations_point_at_catalog_exercises_and_existing_files():
+    folder = Path(__file__).parents[1] / "animations"
+    index = json.loads((folder / "index.json").read_text(encoding="utf-8"))
+    known = catalog.builtin()[0]
+    assert index
+    for name, entry in index.items():
+        assert entry["main"] in ("front", "back"), name
+        assert entry["exercise_ids"] or entry["names"], name
+        assert all(i in known for i in entry["exercise_ids"]), name
+        assert all(n == n.lower().strip() for n in entry["names"]), name
+        assert all((folder / f"{name}-{side}.webp").is_file() for side in ("front", "back")), name
+    assert {p.name.rsplit("-", 1)[0] for p in folder.glob("*.webp")} == set(index)
