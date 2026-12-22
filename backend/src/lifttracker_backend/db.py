@@ -74,6 +74,18 @@ CREATE TABLE IF NOT EXISTS routine_revisions (
     created_at TEXT NOT NULL,
     PRIMARY KEY (routine_id, number)
 );
+CREATE TABLE IF NOT EXISTS health_records (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    id TEXT NOT NULL,
+    type TEXT NOT NULL,
+    start_at TEXT NOT NULL,
+    source TEXT,
+    document TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+);
+CREATE INDEX IF NOT EXISTS health_records_by_time ON health_records (user_id, type, start_at);
+
 CREATE TABLE IF NOT EXISTS proposals (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),

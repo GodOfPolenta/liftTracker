@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.5. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.6. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -307,6 +307,46 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   "sets_per_muscle": {"<muscle>": <sets>}}]}`, oldest first. `time_zone` is used only
   for workouts that carry none.
 
+## Health data
+
+Measurements that other apps and devices keep on the phone (body composition, heart
+rate, sleep, activities). The Android app reads them from the phone's health store and
+uploads them; the backend only stores and serves them. Field meanings are in
+`data-model.md` ("Health records").
+
+### `POST /api/v1/health/records`
+
+Body `{"records": [...], "deleted_ids": ["<id>", ...]}`, at most 1000 records and
+2 MB per request. Needs a read-write token of the user (not of an assistant). A record:
+
+```json
+{
+  "id": "5f0c…",
+  "type": "heart_rate",
+  "start_at": "2026-12-20T18:02:00+01:00",
+  "end_at": "2026-12-20T19:05:00+01:00",
+  "source": "com.example.watch",
+  "data": {"samples": [{"at": "2026-12-20T18:02:05+01:00", "bpm": 92}]}
+}
+```
+
+`id` is the record's id in the health store (1 to 128 characters of `A-Z a-z 0-9 . _ : -`),
+so sending a record again replaces it. `deleted_ids` removes records the store no
+longer has. Answers `{"stored": <n>, "deleted": <n>}`; one invalid record rejects the
+whole request with `400 invalid_document` and its index.
+
+### `GET /api/v1/health/records?type=<type>&from=<instant>&to=<instant>&limit=<n>&samples=<bool>`
+
+Records whose `start_at` is in `[from, to)`, newest first, `limit` up to 1000 (default
+200), with `next_before` (the `start_at` to pass as `to` for the next page) when there
+are more. `type` may be repeated. Without `samples=true` a `heart_rate` record carries
+`{"count", "min_bpm", "avg_bpm", "max_bpm"}` in place of its samples.
+
+### `GET /api/v1/health/status`
+
+`{"types": {"<type>": {"count": <n>, "first_at": "…", "last_at": "…", "sources":
+["…"]}}}`: what the backend holds, for the app's sync screen and for the assistant.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
@@ -314,3 +354,4 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
 - 0.3 (2026-12-22): token `scope` and `actor`; sync feed; profile, exercise catalog and media, gyms with achievable loads, routines with revisions, folders, proposals.
 - 0.4 (2026-12-22): one-off history import from a CSV export.
 - 0.5 (2026-12-22): statistics (workout summary with records and timing, exercise trend, periods).
+- 0.6 (2026-12-22): health records uploaded from the phone's health store.

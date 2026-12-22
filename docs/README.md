@@ -7,11 +7,11 @@ Contracts are written before the code that implements them.
 | --- | --- |
 | [`adr/`](adr/) | Architecture decision records |
 | [`backlog.md`](backlog.md) | Roadmap by phase and backlog |
-| [`data-model.md`](data-model.md) | Draft 0.5 |
-| [`mcp.md`](mcp.md) | Draft 0.4 |
+| [`data-model.md`](data-model.md) | Draft 0.6 |
+| [`mcp.md`](mcp.md) | Draft 0.5 |
 | [`ble-protocol.md`](ble-protocol.md) | Draft 0.3 |
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
 | [`algorithm.md`](algorithm.md) | Draft 0.2 |
 | [`stats.md`](stats.md) | 0.1 |
-| [`api.md`](api.md) | 0.5 |
+| [`api.md`](api.md) | 0.6 |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |
