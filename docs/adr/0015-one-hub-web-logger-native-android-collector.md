@@ -5,16 +5,15 @@ Date: 2026-12-22 · Status: Accepted
 ## Context
 
 The goal of the project, restated by the maintainer: own all the training data, keep it
-on hardware he controls, let an AI assistant coach from it, and see data from several
-sources (strength workouts, watch, treadmill, scale, other sports) in one place. Two
-athletes share one home gym; one uses Android with a Wear OS watch, the other an iPhone.
+on their own hardware, let an AI assistant coach from it, and see data from several
+sources (strength workouts, watch, treadmill, scale, other sports) in one place. Several
+people can share one home gym, some on Android with a Wear OS watch, some on an iPhone.
 
 What was tried and learned:
 
-- Both athletes currently log their strength sessions in a third-party tracking app.
-  Letting an assistant write routines into it needs its paid tier for each athlete,
-  which the maintainer wants to stop paying. Its free export (CSV) is enough to seed
-  the history.
+- Strength sessions were logged in a third-party tracking app. Letting an assistant
+  write routines into it needs its paid tier for each person. Its free export (CSV) is
+  enough to seed the history.
 - Adopting a third-party self-hosted tracker as the logging base was tried in early
   December 2026 and dropped: too many features that are not needed and exercise media
   the maintainer does not like.
@@ -36,7 +35,7 @@ What was tried and learned:
    source-tagged, so the same quantity from two sources can be told apart.
 2. **The logger is ours and is built once, as a web app.** The backend serves an
    installable, offline-capable web app with routines, the live workout and history.
-   Both athletes use the same one, on Android and on iOS. Every set stores its own
+   Everyone uses the same one, on Android and on iOS. Every set stores its own
    start and end time (`data-model.md`), so time lost between sets can be reviewed
    afterwards without any in-app feature.
 3. **Routines are written through the MCP server** (`mcp.md`, proposals validated

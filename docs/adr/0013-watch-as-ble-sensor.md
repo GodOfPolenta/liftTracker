@@ -5,7 +5,7 @@ Date: 2026-11-30 · Status: Accepted
 ## Context
 
 The maintainer wants to collect real movement data before the ESP32 sensors are built,
-using a Galaxy Watch (Wear OS). The usual watch-to-phone channel, the Wearable Data Layer
+using a Wear OS watch. The usual watch-to-phone channel, the Wearable Data Layer
 API, is part of Google Play services, which is proprietary and not compatible with the
 project's dependency rule (ADR 0010).
 

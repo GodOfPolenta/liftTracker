@@ -7,9 +7,36 @@ You log workouts by hand, like any other gym logger. Optionally, small ESP32 + I
 sensors clipped to the barbell or dumbbells measure the speed and quality of every
 rep, count reps and detect the start and end of each set on their own.
 
-> **Status: early development (phase 0).** Nothing is usable yet. This repository
-> currently contains the project skeleton, the architecture decisions and the CI.
+> **Status: early development.** The web logger, the backend and the Android app can be
+> installed and are being tried in one home gym; the ESP32 sensors do not exist yet.
 > Follow the progress in [`docs/backlog.md`](docs/backlog.md).
+
+## Built for one home gym, open to yours
+
+liftTracker is made for the maintainer's own home gym, and shared because someone else
+may want the same thing for theirs. It is a personal, non-profit project: nothing is
+sold, and there are no ads, no paid tier and no company behind it. Everything is open, so
+take it, change it and grow your own version around your own equipment.
+
+The gym it is built around has:
+
+- a power rack with safeties, a pull-up bar and jammer arms (two independent lever arms);
+- a plate-loaded lat pulldown with a high and a low pulley;
+- an adjustable bench with a leg extension / leg curl and a preacher curl attachment;
+- a back extension bench, a dip station, gymnastic rings, bands and a dip belt;
+- an Olympic barbell, an EZ bar, a landmine and plate-loaded dumbbells;
+- a treadmill with Bluetooth (FTMS) and a rower.
+
+You need none of it in particular. To make liftTracker yours:
+
+1. **Describe your gym.** Enter your bars, plates, dumbbells and machines in the web app:
+   the loads it works out, and the routines an AI assistant proposes, follow what you own.
+2. **Use your own exercises.** Add custom exercises next to the built-in catalog,
+   through the [REST API](docs/api.md).
+3. **Make the animations match.** The bundled ones show the equipment above. If your
+   machine has another shape, replace just that one: see
+   [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym).
+4. **Leave out what you do not have.** Sensors, watch and treadmill are all optional.
 
 ## What it will do
 
@@ -48,7 +75,8 @@ only through environment variables; see [`.env.example`](.env.example).
 
 The bundled exercise catalog comes from
 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain).
-Third-party exercise animations are **never** included in this repository or in the
+The exercise animations are the project's own drawings, under the project's licence, so
+you may change and share them. Third-party exercise animations are **never** included in this repository or in the
 Docker images; an optional installer step can download them onto your own instance
 for personal use under their owner's terms.
 
@@ -62,10 +90,13 @@ applies to humans too) and [`docs/adr/`](docs/adr/) for the decisions taken so f
 | What | License |
 | --- | --- |
 | Software (app, firmware, tools, backend) and docs | [GNU AGPL v3.0 or later](LICENSE) |
+| Exercise animations (branch [`media`](https://github.com/GodOfPolenta/liftTracker/tree/media)) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | Hardware design files in [`hardware/`](hardware/) (case, wiring) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Bundled exercise data from `free-exercise-db` | Public domain (Unlicense), unchanged |
 | Exercise drawings in [`web/public/exercise-art/`](web/public/exercise-art/) | [CC BY-SA 4.0](web/public/exercise-art/LICENSE-ARTWORK.md), Open Exercise Art / Alex Mollard, unchanged |
 
 In short: you can use, study, modify and self-host liftTracker freely. If you
 distribute it, or let other people use a modified version over a network, you must
-share your source code under the same license. See [ADR 0010](docs/adr/0010-licensing.md).
+share your source code under the same license. The project itself is non-profit; the
+license does not forbid others from charging money, but it stops them from closing the
+code. See [ADR 0010](docs/adr/0010-licensing.md).

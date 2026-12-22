@@ -18,7 +18,7 @@ Date: 2026-11-30 · Status: Accepted
 | Background work | Foreground service for the workout session, rest timer and sensor streaming | Survives screen off and app in background |
 
 `minSdk` 29 (Android 10), `targetSdk` and `compileSdk` = latest stable. The reference
-devices are recent Samsung Galaxy phones and tablets on the latest Android.
+devices are recent phones and tablets on the latest Android.
 
 ## Consequences
 

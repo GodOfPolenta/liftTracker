@@ -30,3 +30,50 @@ move backend\animations\<animation>-*.webp ..\liftTracker-media\animations\
 `index.json` on `media`, commit and push there, and put the new commit in
 `ANIMATIONS_COMMIT` in `backend/Dockerfile` with a pull request on `main`. The image
 build checks that every id of the index is in the catalog and every file is there.
+
+## Animations for your own gym
+
+The bundled animations show the equipment of one home gym (see the main README). If yours
+is different, for example a leg press of another shape, you can replace or add single
+exercises on your own server, without changing the code.
+
+**One exercise, for one person.** Upload an image or a short clip with
+`PUT /api/v1/exercises/{exercise_id}/media` (`docs/api.md`, "Exercise media"). It is
+private to that user and wins over the bundled animation.
+
+**A set for the whole server.** Give the backend your own copy of the animations folder:
+
+1. Download the folder `animations/` of the branch `media` and put it next to your
+   `compose.yaml`.
+2. Draw the exercise with any tool that can export frames: a 3D program, a drawing
+   program, a script. Show the start position, the end position and your real equipment,
+   from the front and from the back.
+3. Save each side as `<animation>-front.webp` and `<animation>-back.webp`, animated, with
+   a transparent background. If your tool exports still frames, put them in one sheet per
+   side and let `build.py` make the animated files; it writes them next to itself.
+4. Add or correct the entry in `index.json`: `main` is the side to show first,
+   `exercise_ids` the catalog exercises, `names` your custom exercises in lower case.
+5. Mount the folder over the bundled one and restart:
+
+   ```yaml
+   services:
+     backend:
+       volumes:
+         - ./animations:/app/animations:ro
+   ```
+
+For `build.py`, the folder of an animation holds `front-dark.webp`, `back-dark.webp` (the
+sheets) and an `anim.json` like this one: 32 frames of 560 px, 8 per row, still for half a
+second, down in about two, a short pause, back up.
+
+```json
+{
+  "frame": 560,
+  "cols": 8,
+  "frames": 32,
+  "timeline": [[0, 0], [0.5, 0], [2.4, 1], [2.65, 1], [3.85, 0]]
+}
+```
+
+The scripts that draw the bundled animations are not published yet: the drawing style is
+still changing. Only share artwork you made yourself or that its licence lets you share.
