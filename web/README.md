@@ -29,6 +29,15 @@ On iPhone and iPad: open the address in Safari, then Share → Add to Home Scree
 Vibration is not available there and the rest timer only rings while the app is on
 screen.
 
+## Bring in your history from another app
+
+Export your workouts from the other app as a CSV file (one row per set), then in the
+web app open **More → Import a history** and choose the file. You first see what
+would be imported (workouts, period, exercises not found in the catalog) and nothing
+is stored until you confirm. Workouts you already have are skipped, so the same file
+can be sent twice without duplicates. The backend must be version 0.5 or later; the
+format is in [`docs/api.md`](../docs/api.md) ("Import").
+
 ## Develop on Windows (PowerShell)
 
 1. Install Node.js 22 LTS: `winget install OpenJS.NodeJS.LTS`, then open a new

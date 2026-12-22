@@ -53,6 +53,38 @@ export async function request<T>(
   return { status: response.status, body: parsed as T, etag: response.headers.get("ETag") };
 }
 
+export interface ImportReport {
+  dry_run: boolean;
+  workouts: number;
+  new: number;
+  already_present: number;
+  sets: number;
+  first_started_at: string | null;
+  last_started_at: string | null;
+  skipped_rows: number;
+  exercises: { title: string; sets: number; exercise_id: string; name: string; matched: boolean }[];
+}
+
+/** Sends a history file exported by another app; with dryRun nothing is stored (docs/api.md, "Import"). */
+export async function importHistory(token: string, file: Blob, timeZone: string, dryRun: boolean): Promise<ImportReport> {
+  const query = `time_zone=${encodeURIComponent(timeZone)}&dry_run=${dryRun}`;
+  let response: Response;
+  try {
+    response = await fetch(`/api/v1/import/workouts-csv?${query}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "text/csv" },
+      body: file,
+    });
+  } catch {
+    throw new ApiFailure(null, "offline", "the server cannot be reached");
+  }
+  const parsed = (await response.json().catch(() => null)) as (ImportReport & { error?: string; message?: string }) | null;
+  if (!response.ok || parsed === null) {
+    throw new ApiFailure(response.status, parsed?.error ?? "http_error", parsed?.message ?? response.statusText);
+  }
+  return parsed;
+}
+
 export async function fetchMedia(token: string, ref: string): Promise<Blob | null> {
   try {
     const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}`, {

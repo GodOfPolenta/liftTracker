@@ -137,6 +137,17 @@ export const en = {
   "a11y.details": "Details",
   "a11y.less": "Lighter",
   "a11y.more": "Heavier",
+  "import.title": "Import a history",
+  "import.help": "Export your workouts from the other app as a CSV file and choose it here. Nothing is stored until you confirm.",
+  "import.choose": "CSV file",
+  "import.reading": "Reading the file…",
+  "import.summary": "{workouts} workouts, {sets} sets, from {first} to {last}.",
+  "import.new": "{n} to import, {present} already here.",
+  "import.unmatched": "{n} exercises not found in the catalog. They will be added as your own exercises:",
+  "import.confirm": "Import {n} workouts",
+  "import.done": "{n} workouts imported.",
+  "import.nothing": "Nothing new to import.",
+  "import.error": "Import failed: {message}",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -277,4 +288,15 @@ export const it: Record<MessageKey, string> = {
   "a11y.details": "Dettagli",
   "a11y.less": "Più leggero",
   "a11y.more": "Più pesante",
+  "import.title": "Importa lo storico",
+  "import.help": "Esporta gli allenamenti dall'altra app come file CSV e sceglilo qui. Non viene salvato niente finché non confermi.",
+  "import.choose": "File CSV",
+  "import.reading": "Lettura del file…",
+  "import.summary": "{workouts} allenamenti, {sets} serie, dal {first} al {last}.",
+  "import.new": "{n} da importare, {present} già presenti.",
+  "import.unmatched": "{n} esercizi non trovati nel catalogo. Verranno aggiunti come esercizi tuoi:",
+  "import.confirm": "Importa {n} allenamenti",
+  "import.done": "{n} allenamenti importati.",
+  "import.nothing": "Niente di nuovo da importare.",
+  "import.error": "Importazione non riuscita: {message}",
 };

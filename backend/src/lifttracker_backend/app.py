@@ -142,17 +142,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     User = Annotated[str, Depends(current_user)]
     Writer = Annotated[str, Depends(current_writer)]
-    add_hub_routes(app, db, settings, current_principal, ApiError)
 
-    @app.get("/healthz")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
-
-    @app.put("/api/v1/workouts/{workout_id}")
-    async def put_workout(workout_id: str, request: Request, user_id: Writer) -> dict[str, str]:
-        workout_id = check_id(workout_id)
+    def save_workout(user_id: str, workout_id: str, raw: Any) -> dict[str, str]:
         try:
-            raw = await request.json()
             doc = WorkoutDoc.model_validate(raw)
         except (ValueError, ValidationError) as e:
             raise ApiError(400, "invalid_document", f"not a valid workout document: {e}") from e
@@ -193,6 +185,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     (*values, workout_id),
                 )
         return {"id": workout_id, "updated_at": updated_at}
+
+    add_hub_routes(app, db, settings, current_principal, ApiError, save_workout)
+
+    @app.get("/healthz")
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.put("/api/v1/workouts/{workout_id}")
+    async def put_workout(workout_id: str, request: Request, user_id: Writer) -> dict[str, str]:
+        workout_id = check_id(workout_id)
+        try:
+            raw = await request.json()
+        except ValueError as e:
+            raise ApiError(400, "invalid_document", f"not a valid workout document: {e}") from e
+        return save_workout(user_id, workout_id, raw)
 
     @app.get("/api/v1/workouts")
     def list_workouts(

@@ -430,8 +430,10 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 - Loads are kept as the user logged them, with `load_mode = total` unless the source
   says otherwise; a logged load of 0 becomes null.
 - Workout, workout-exercise and set ids are UUIDv5 values derived from the source
-  record's ids, so running the import again replaces the same workouts instead of
-  duplicating them. The source ids themselves are not stored.
+  record's ids (for a file export without ids: from the user, the start time and the
+  title), so running the import again does not duplicate them. The source ids
+  themselves are not stored. The file import of `api.md` also leaves alone any workout
+  the user already has with the same start, to the minute.
 - Data the model has no field for is dropped. Data loss is accepted.
 
 ## Change log

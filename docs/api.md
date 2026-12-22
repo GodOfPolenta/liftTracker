@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.3. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.4. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -244,8 +244,48 @@ user's `ai_can_apply` is on.
   routine if it is new) and answers with the routine `id` and `revision`. A proposal
   that is not `pending` answers `409`.
 
+## Import
+
+### `POST /api/v1/import/workouts-csv?time_zone=<IANA name>&dry_run=<bool>`
+
+One-off import of a workout history exported by another tracking app
+(`data-model.md`, "Import from another app"). The body is the CSV file itself (UTF-8,
+at most 20 MB), one row per set, with at least the columns `title`, `start_time`,
+`exercise_title` and `set_index`. Also read when present: `end_time`, `description`,
+`superset_id`, `exercise_notes`, `set_type` (`normal`, `warmup`, `dropset`,
+`failure`), `weight_kg` or `weight_lbs`, `reps`, `distance_km` or `distance_miles`,
+`duration_seconds`, `rpe`. Dates are local times (`29 Nov 2026, 18:30` or ISO 8601)
+read in `time_zone` (default `UTC`).
+
+Needs a read-write token of the user (not of an assistant). With `dry_run=true`
+nothing is stored. The answer is the report:
+
+```json
+{
+  "dry_run": false,
+  "workouts": 69, "new": 67, "already_present": 2, "sets": 1702,
+  "first_started_at": "2026-06-27T18:02:00+02:00",
+  "last_started_at": "2026-11-29T10:15:00+01:00",
+  "skipped_rows": 0,
+  "exercises": [
+    {"title": "…", "sets": 12, "exercise_id": "…", "name": "…", "matched": false}
+  ]
+}
+```
+
+- A workout whose start (to the minute) the user already has is left alone and counted
+  in `already_present`, so sending the same file twice, or a file that overlaps an
+  earlier import, adds nothing.
+- `matched` says whether the title was found in the catalog (a hand-made alias list,
+  then the exact name, then the same words in any order). Unmatched titles become
+  custom exercises of the user, named as in the file.
+- Rows without a readable start time or exercise title are counted in `skipped_rows`.
+- Errors: `400 unsupported_file`, `400 invalid_time_zone`, `403 forbidden`,
+  `413 too_large`.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
 - 0.2 (2026-12-01): optional `name_it` on the embedded exercise, optional `superset_group` on a workout exercise; app download of history.
 - 0.3 (2026-12-22): token `scope` and `actor`; sync feed; profile, exercise catalog and media, gyms with achievable loads, routines with revisions, folders, proposals.
+- 0.4 (2026-12-22): one-off history import from a CSV export.

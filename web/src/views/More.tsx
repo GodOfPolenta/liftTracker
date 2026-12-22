@@ -3,6 +3,7 @@ import { nowIso } from "../lib/ids";
 import { save, signOut, sync } from "../lib/store";
 import type { Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
+import { ImportHistory } from "./ImportHistory";
 import { navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
 
 export function More() {
@@ -61,6 +62,8 @@ export function More() {
         <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
         {t("more.aiApply")}
       </label>
+
+      <ImportHistory />
 
       <p className="muted">{t("more.install")}</p>
       <button
