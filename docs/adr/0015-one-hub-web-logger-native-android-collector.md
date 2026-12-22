@@ -1,6 +1,6 @@
 # 0015. One data hub: our own logger as a web app, native Android as collector
 
-Date: 2026-12-22 · Status: Proposed
+Date: 2026-12-22 · Status: Accepted
 
 ## Context
 

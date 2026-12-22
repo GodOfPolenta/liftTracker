@@ -1,6 +1,6 @@
 # Roadmap and backlog
 
-Sensors are optional. Direction since ADR 0015 (proposed): the backend is the hub for
+Sensors are optional. Direction since ADR 0015: the backend is the hub for
 every data source, the logger is one web app served by the backend, and the Android
 app is the native collector for health data, the treadmill, the watch and the sensors.
 
