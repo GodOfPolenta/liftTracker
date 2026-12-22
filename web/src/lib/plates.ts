@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Loads a gym's inventory can make (same rules as backend/src/lifttracker_backend/loads.py).
 
-import type { Equipment, Gym } from "./types";
+import type { Equipment, Exercise, Gym } from "./types";
 
 const EPS = 1e-6;
 
@@ -105,4 +105,16 @@ export function stepLoad(loads: number[], current: number | null, direction: 1 |
   if (loads.length === 0) return Math.max(0, round(value + direction * fallbackStep));
   if (direction === 1) return loads.find((l) => l > value + EPS) ?? value;
   return [...loads].reverse().find((l) => l < value - EPS) ?? value;
+}
+
+const DUMBBELL = ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"];
+
+/** The loads the gym can make for an exercise, in the exercise's own load mode; empty when unknown. */
+export function loadsFor(gym: Gym | undefined, exercise: Exercise | undefined): number[] {
+  if (!gym || !exercise) return [];
+  const mode = exercise.default_load_mode;
+  if (mode === "total" && exercise.equipment_kinds.includes("barbell")) return barbellTotals(gym);
+  if (mode === "per_hand" && exercise.equipment_kinds.some((k) => DUMBBELL.includes(k))) return dumbbellLoads(gym);
+  if (mode === "per_side") return plateSideLoads(gym);
+  return [];
 }

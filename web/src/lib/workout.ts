@@ -69,6 +69,8 @@ export interface StartOptions {
   exercises: Map<string, Exercise>;
   history: Workout[];
   defaultRestS?: number;
+  /** Loads the gym can make for an exercise, to aim planned warm-ups that carry no load. */
+  loadsFor?: (e: Exercise) => number[];
   timeZone: string;
   name: string;
   now?: number;
@@ -85,9 +87,21 @@ export function startWorkout(o: StartOptions): Workout {
     let workIndex = 0;
     const sets = planned.sets.map((plan, i) => {
       const previous = plan.set_type === "warmup" ? undefined : (work[workIndex++] ?? work.at(-1));
-      const rest = plan.rest_s ?? planned.rest_s ?? o.defaultRestS ?? DEFAULT_REST_S;
+      const rest = plan.rest_s ?? (plan.set_type === "warmup" ? WARMUP_REST_S : (planned.rest_s ?? o.defaultRestS ?? DEFAULT_REST_S));
       return newSet(i + 1, { ...fromPlan(plan, previous, exercise.default_load_mode), rest_planned_s: rest }, now + i);
     });
+    const target = sets.find((s) => s.set_type !== "warmup")?.load_kg ?? null;
+    const open = sets.filter((s) => s.set_type === "warmup" && s.load_kg === null);
+    if (target !== null && open.length > 0) {
+      const ramp = warmupRamp(target, o.loadsFor?.(exercise) ?? [], open.length);
+      open.forEach((s, i) => {
+        const step = ramp[i - (open.length - ramp.length)];
+        if (!step) return;
+        s.load_kg = step.load_kg;
+        s.load_mode = sets.find((x) => x.set_type !== "warmup")?.load_mode ?? exercise.default_load_mode;
+        s.reps = s.planned?.reps_max ?? s.planned?.reps_min ?? step.reps;
+      });
+    }
     items.push({
       id: uuidv7(now + items.length),
       position: items.length + 1,
@@ -195,17 +209,134 @@ export function updateSet(
   return mapExercise(
     w,
     exerciseId,
-    (e) => ({
-      ...e,
-      sets: e.sets.map((s) => {
-        if (s.id !== setId) return s;
-        const next = { ...s, ...change };
-        next.load_mode = next.load_kg === null ? null : (next.load_mode ?? defaultMode);
-        return next;
-      }),
-    }),
+    (e) => {
+      const index = e.sets.findIndex((s) => s.id === setId);
+      const edited = e.sets[index];
+      if (!edited) return e;
+      const follow = (s: WorkoutSet, i: number, key: "load_kg" | "reps"): boolean =>
+        i > index && !s.completed && !edited.completed && s.set_type === edited.set_type && key in change && s[key] === edited[key];
+      return {
+        ...e,
+        sets: e.sets.map((s, i) => {
+          const next = s.id === setId ? { ...s, ...change } : { ...s };
+          // The same correction is not typed again on the sets still to do.
+          if (follow(s, i, "load_kg")) next.load_kg = change.load_kg ?? null;
+          if (follow(s, i, "reps")) next.reps = change.reps ?? null;
+          next.load_mode = next.load_kg === null ? null : (next.load_mode ?? defaultMode);
+          return next;
+        }),
+      };
+    },
     now,
   );
+}
+
+/** Consecutive exercises with the same superset group are done as one block, round by round. */
+export function blockOf(w: Workout, exerciseId: string): WorkoutExercise[] {
+  const index = w.exercises.findIndex((e) => e.id === exerciseId);
+  const item = w.exercises[index];
+  if (!item) return [];
+  if (item.superset_group == null) return [item];
+  let from = index;
+  let to = index;
+  while (from > 0 && w.exercises[from - 1]!.superset_group === item.superset_group) from--;
+  while (to < w.exercises.length - 1 && w.exercises[to + 1]!.superset_group === item.superset_group) to++;
+  return w.exercises.slice(from, to + 1);
+}
+
+export interface NextSet {
+  exercise: WorkoutExercise;
+  set: WorkoutSet;
+}
+
+/** The set to do now: straight through an exercise, alternating through a superset. */
+export function nextSet(w: Workout): NextSet | null {
+  const seen = new Set<string>();
+  for (const item of w.exercises) {
+    if (seen.has(item.id)) continue;
+    const block = blockOf(w, item.id);
+    block.forEach((e) => seen.add(e.id));
+    const rounds = Math.max(...block.map((e) => e.sets.length));
+    for (let round = 0; round < rounds; round++) {
+      for (const exercise of block) {
+        const set = exercise.sets[round];
+        if (set && !set.completed) return { exercise, set };
+      }
+    }
+  }
+  return null;
+}
+
+/** Links an exercise with the one after it in a superset, or takes it out of its superset. */
+export function toggleSuperset(w: Workout, exerciseId: string, now = Date.now()): Workout {
+  const index = w.exercises.findIndex((e) => e.id === exerciseId);
+  const item = w.exercises[index];
+  if (!item) return w;
+  if (item.superset_group != null) return mapExercise(w, exerciseId, (e) => ({ ...e, superset_group: null }), now);
+  const after = w.exercises[index + 1];
+  if (!after) return w;
+  const group = after.superset_group ?? Math.max(0, ...w.exercises.map((e) => e.superset_group ?? 0)) + 1;
+  return touch(w, w.exercises.map((e, i) => (i === index || i === index + 1 ? { ...e, superset_group: group } : e)), now);
+}
+
+export const WARMUP_REST_S = 60;
+const RAMPS: Record<number, [number, number][]> = {
+  1: [[0.6, 5]],
+  2: [[0.5, 8], [0.75, 3]],
+  3: [[0.4, 8], [0.6, 5], [0.8, 3]],
+  4: [[0.3, 10], [0.5, 6], [0.7, 4], [0.85, 2]],
+};
+
+/** Warm-up sets leading to `target`: rising loads the equipment can make, fewer reps each time. */
+export function warmupRamp(target: number, loads: number[], count = 3, step = 2.5): { load_kg: number; reps: number }[] {
+  const ramp = RAMPS[Math.min(4, Math.max(1, count))]!;
+  const lower = loads.filter((l) => l < target - 0.001);
+  const out: { load_kg: number; reps: number }[] = [];
+  for (const [fraction, reps] of ramp) {
+    const wanted = target * fraction;
+    const load = loads.length
+      ? lower.reduce<number | null>((best, l) => (best === null || Math.abs(l - wanted) < Math.abs(best - wanted) ? l : best), null)
+      : Math.round(wanted / step) * step;
+    if (load === null || load <= 0 || load >= target) continue;
+    if (out.some((o) => o.load_kg >= load)) continue;
+    out.push({ load_kg: load, reps });
+  }
+  return out;
+}
+
+/** Puts warm-up sets before the first working set of an exercise that has none. */
+export function addWarmups(w: Workout, exerciseId: string, loads: number[], now = Date.now()): Workout {
+  return mapExercise(
+    w,
+    exerciseId,
+    (e) => {
+      const first = e.sets.find((s) => s.set_type !== "warmup");
+      if (!first || first.load_kg === null || e.sets.some((s) => s.set_type === "warmup")) return e;
+      const warm = warmupRamp(first.load_kg, loads).map((r, i) =>
+        newSet(i + 1, { ...r, set_type: "warmup", load_mode: first.load_mode, rest_planned_s: WARMUP_REST_S }, now + i),
+      );
+      return { ...e, sets: [...warm, ...e.sets].map((s, i) => ({ ...s, position: i + 1 })) };
+    },
+    now,
+  );
+}
+
+/** Lengthens or shortens the rest that is running (the planned rest of the last completed set). */
+export function adjustRest(w: Workout, deltaS: number, now = Date.now()): Workout {
+  const last = lastCompleted(w);
+  if (!last) return w;
+  const planned = Math.max(0, (last.set.rest_planned_s ?? DEFAULT_REST_S) + deltaS);
+  return updateSet(w, last.exercise.id, last.set.id, { rest_planned_s: planned }, last.set.load_mode ?? "total", now);
+}
+
+function lastCompleted(w: Workout): NextSet | null {
+  let last: NextSet | null = null;
+  for (const exercise of w.exercises) {
+    for (const set of exercise.sets) {
+      if (set.completed && set.ended_at && (!last || set.ended_at > last.set.ended_at!)) last = { exercise, set };
+    }
+  }
+  return last;
 }
 
 /** Marks the moment the user starts a set (optional: without it only the end is known). */
@@ -235,20 +366,21 @@ export interface RestState {
   since: number;
   plannedS: number;
   remainingS: number;
+  /** True inside a superset round: go to the next exercise, the rest comes after the round. */
+  changeover: boolean;
 }
 
 /** The rest running after the most recently completed set, or null when nothing was completed yet. */
 export function restState(w: Workout, now = Date.now()): RestState | null {
-  let last: WorkoutSet | null = null;
-  for (const e of w.exercises) {
-    for (const s of e.sets) {
-      if (s.completed && s.ended_at && (!last || s.ended_at > last.ended_at!)) last = s;
-    }
-  }
-  if (!last?.ended_at) return null;
-  const since = Date.parse(last.ended_at);
-  const plannedS = last.rest_planned_s ?? DEFAULT_REST_S;
-  return { since, plannedS, remainingS: Math.round(plannedS - (now - since) / 1000) };
+  const last = lastCompleted(w);
+  if (!last?.set.ended_at) return null;
+  const since = Date.parse(last.set.ended_at);
+  const block = blockOf(w, last.exercise.id);
+  const round = last.exercise.sets.indexOf(last.set);
+  const after = block.slice(block.indexOf(last.exercise) + 1);
+  const changeover = after.some((e) => e.sets[round] && !e.sets[round]!.completed);
+  const plannedS = changeover ? 0 : (last.set.rest_planned_s ?? DEFAULT_REST_S);
+  return { since, plannedS, remainingS: Math.round(plannedS - (now - since) / 1000), changeover };
 }
 
 /** Load lifted in one set, counting both hands or both sides (the bar of `per_side` is not known). */

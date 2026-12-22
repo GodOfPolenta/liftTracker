@@ -7,6 +7,12 @@ una volta aperta e si può installare nella schermata Home.
 
 English (con le istruzioni per sviluppare): [README.md](README.md).
 
+Durante l'allenamento la barra in basso mostra il recupero in corso e la prossima serie
+da fare, con un solo pulsante per spuntarla. Le serie di avvicinamento si regolano sul
+carico di lavoro, una correzione a una serie vale anche per quelle ancora da fare, un
+superset alterna gli esercizi e fa recuperare dopo ogni giro, e gli esercizi finiti si
+richiudono.
+
 ## Come si usa
 
 1. Installa o aggiorna il backend (versione 0.4 o successiva): vedi

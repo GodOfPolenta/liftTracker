@@ -90,6 +90,10 @@ achievable loads), exercise needs equipment the gym does not have (warning), dup
 `key` (error). Loads on machines and cables are checked only against `increment_kg`
 when the gym gives one.
 
+Warm-up sets can be written without a load and supersets with `superset_group`
+(`data-model.md`, "Routine content"); the app aims the warm-ups and alternates the
+superset.
+
 Full replacement only: `propose_routine` always carries the whole content.
 `propose_routine_patch`, programs, progression rules, coach memory and comments stay
 for later versions.

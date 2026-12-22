@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { afterEach, expect, test } from "vitest";
+import { host, reportRest } from "./host";
+
+const g = globalThis as { LiftTrackerHost?: unknown };
+afterEach(() => delete g.LiftTrackerHost);
+
+test("without the app around it, reporting a rest does nothing", () => {
+  expect(host()).toBeUndefined();
+  expect(() => reportRest({ endMs: 1, title: "a", text: "b" })).not.toThrow();
+});
+
+test("the app is told when a rest starts and stops, and its errors stay there", () => {
+  const calls: unknown[] = [];
+  g.LiftTrackerHost = {
+    restStart: (...a: unknown[]) => calls.push(a),
+    restStop: () => {
+      throw new Error("bridge gone");
+    },
+  };
+  reportRest({ endMs: 5000, title: "Squat", text: "100 kg × 5" });
+  expect(calls).toEqual([[5000, "Squat", "100 kg × 5"]]);
+  expect(() => reportRest(null)).not.toThrow();
+});

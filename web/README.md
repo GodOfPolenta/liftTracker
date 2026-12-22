@@ -8,6 +8,11 @@ opened, and can be installed to the home screen. Decisions: ADR 0015 and ADR 001
 
 Italian: [README.it.md](README.it.md).
 
+During a workout the bar at the bottom shows the rest that is running and the set to
+do next, with one button to tick it. Warm-up sets are aimed at the working load,
+a correction to a set follows down the sets still to do, a superset alternates its
+exercises and rests after each round, and finished exercises fold away.
+
 ## Use it
 
 1. Install or update the backend (version 0.4 or later): see
