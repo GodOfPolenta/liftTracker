@@ -26,3 +26,12 @@ del backend).
 
 Su iPhone e iPad: apri l'indirizzo in Safari, poi Condividi → Aggiungi a Home. Lì la
 vibrazione non è disponibile e il timer di recupero suona solo con l'app in primo piano.
+
+## Portare lo storico da un'altra app
+
+Esporta gli allenamenti dall'altra app come file CSV (una riga per serie), poi nella
+web app apri **Altro → Importa lo storico** e scegli il file. Prima vedi che cosa
+verrebbe importato (allenamenti, periodo, esercizi non trovati nel catalogo) e non
+viene salvato niente finché non confermi. Gli allenamenti che hai già vengono saltati,
+quindi lo stesso file si può inviare due volte senza doppioni. Serve il backend 0.5 o
+successivo; il formato è in [`docs/api.md`](../docs/api.md) ("Import").

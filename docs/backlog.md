@@ -11,7 +11,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | H1 | Contracts: routines, catalog and shared equipment on the backend; MCP write tools; offline sync; ADR for the web stack | Done (ADR 0016) |
 | H2 | Backend: catalog, equipment, routines and proposals; MCP tools to read and propose routines | Done (backend 0.3) |
 | H3 | Web app: routines and live workout with time per set, rest timer, history; installable and offline | Done (web 0.1, backend 0.4); to be tried in the gym |
-| H4 | One-off history import from another app's export, per user | Planned (API import already done for one user) |
+| H4 | One-off history import from another app's export, per user | Done (backend 0.5, web 0.2): CSV file import from the web app |
 | H5 | Exercise media: catalog metadata and clips fetched onto the instance (#36) | Planned |
 | H6 | Web app: summaries, charts and records (#27, #29, #31) | Planned |
 | T2 | Treadmill: test the watch as a heart rate strap on the heart-rate-controlled program (ADR 0014) | Waiting for a test on the treadmill |

@@ -302,3 +302,67 @@ def test_web_app_files_are_served_without_a_token_and_never_hide_the_api(tmp_pat
 def test_without_a_built_web_app_the_root_is_not_found(env):
     client, _, _ = env
     assert client.get("/").status_code == 404
+
+
+CSV = (
+    '"title","start_time","end_time","description","exercise_title","superset_id","exercise_notes",'
+    '"set_index","set_type","weight_kg","reps","distance_km","duration_seconds","rpe"\n'
+    '"Upper","1 Dec 2026, 18:30","1 Dec 2026, 19:40","good day\\nreally","Panca Piana (Bilanciere)",,"slow",'
+    "0,warmup,40,8,,,\n"
+    '"Upper","1 Dec 2026, 18:30","1 Dec 2026, 19:40","good day\\nreally","Panca Piana (Bilanciere)",,"slow",'
+    "1,normal,80,5,,,8.5\n"
+    '"Upper","1 Dec 2026, 18:30","1 Dec 2026, 19:40","","Bench Press (Barbell, Medium Grip)",,"",0,dropset,0,12,,,\n'
+    '"Upper","1 Dec 2026, 18:30","1 Dec 2026, 19:40","","Jammer strano",1,"",0,failure,30,10,,,\n'
+    '"Run","3 lug 2026, 07:05","3 lug 2026, 07:35","","Corsa indoor",,"",0,normal,,,4.2,1800,\n'
+    '"Broken","not a date","","","Plank",,"",0,normal,,,,60,\n'
+)
+
+
+def test_history_import_from_csv_is_previewed_stored_once_and_private(env):
+    client, h, _ = env
+    url = "/api/v1/import/workouts-csv?time_zone=Europe/Rome"
+    assert client.post(url, content=CSV).status_code == 401
+    assert client.post(url, content=CSV, headers=h["coach"]).status_code == 403
+    assert client.post(url, content=CSV, headers=h["viewer"]).status_code == 403
+    assert client.post(url, content="a,b\n1,2\n", headers=h["alice"]).json()["error"] == "unsupported_file"
+    bad_zone = client.post("/api/v1/import/workouts-csv?time_zone=Mars/Base", content=CSV, headers=h["alice"])
+    assert bad_zone.json()["error"] == "invalid_time_zone"
+
+    preview = client.post(url + "&dry_run=true", content=CSV, headers=h["alice"]).json()
+    assert (preview["workouts"], preview["new"], preview["sets"], preview["skipped_rows"]) == (2, 2, 5, 1)
+    assert preview["first_started_at"] == "2026-07-03T07:05:00+02:00"
+    matched = {e["title"]: e["matched"] for e in preview["exercises"]}
+    assert matched == {
+        "Panca Piana (Bilanciere)": True,
+        "Bench Press (Barbell, Medium Grip)": True,
+        "Jammer strano": False,
+        "Corsa indoor": False,
+    }
+    assert client.get("/api/v1/workouts", headers=h["alice"]).json()["workouts"] == []
+
+    done = client.post(url, content=CSV, headers=h["alice"]).json()
+    assert done["new"] == 2 and done["already_present"] == 0
+    listed = client.get("/api/v1/workouts", headers=h["alice"]).json()["workouts"]
+    upper = client.get(f"/api/v1/workouts/{listed[0]['id']}", headers=h["alice"]).json()
+    if upper["name"] != "Upper":
+        upper = client.get(f"/api/v1/workouts/{listed[1]['id']}", headers=h["alice"]).json()
+    assert upper["started_at"] == "2026-12-01T18:30:00+01:00" and upper["source"] == "import"
+    assert upper["notes"] == "good day\nreally"
+    bench, bench_again, jammer = upper["exercises"]
+    assert bench["exercise"]["id"] == bench_again["exercise"]["id"] == BENCH
+    assert [s["set_type"] for s in bench["sets"]] == ["warmup", "normal"] and bench["sets"][1]["rpe"] == 8.5
+    assert bench_again["sets"][0]["load_kg"] is None and bench_again["sets"][0]["set_type"] == "drop"
+    assert jammer["exercise"]["source"] == "custom" and jammer["superset_group"] == 1
+    customs = [
+        e for e in client.get("/api/v1/exercises", headers=h["alice"]).json()["exercises"] if e["source"] == "custom"
+    ]
+    assert {e["name_en"]: e["tracking_type"] for e in customs} == {
+        "Jammer strano": "weight_reps",
+        "Corsa indoor": "distance",
+    }
+
+    again = client.post(url, content=CSV, headers=h["alice"]).json()
+    assert again["new"] == 0 and again["already_present"] == 2
+    assert len(client.get("/api/v1/workouts", headers=h["alice"]).json()["workouts"]) == 2
+    assert client.get("/api/v1/workouts", headers=h["bob"]).json()["workouts"] == []
+    assert client.post(url, content=CSV, headers=h["bob"]).json()["new"] == 2
