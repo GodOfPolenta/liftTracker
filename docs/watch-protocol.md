@@ -1,0 +1,119 @@
+# Workout on the watch
+
+Contract version: **0.1** · Status: draft
+
+How the workout in progress reaches a Wear OS watch and how sets confirmed there come
+back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
+snapshots and applies events, the Android app carries both without reading them, the
+watch app (`:wear`, logic in `:core`) shows snapshots and makes events.
+
+## Snapshot (web app → watch)
+
+JSON, always complete: a new one replaces the previous one.
+
+```json
+{
+  "schema": "lifttracker.watch/1",
+  "acks": { "4f1c2a9be07d": 12 },
+  "workout": {
+    "id": "0198…",
+    "name": "Push",
+    "rest_end_ms": 1797955200000,
+    "loads": [[2, 4, 6, 8]],
+    "exercises": [
+      { "name": "Dumbbell bench press", "weighted": true, "load_label": "kg per hand", "reps_label": "reps", "loads": 0 }
+    ],
+    "sets": [
+      {
+        "id": "0198…", "ex": 0, "label": "2/4", "type": "normal", "target": "8–10",
+        "load": 20, "reps": 10, "rest_s": 120, "done": false
+      }
+    ]
+  }
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `acks` | Per watch id, the last event `seq` already applied. The watch drops those events |
+| `workout` | `null` when no workout is in progress |
+| `rest_end_ms` | End of the running rest (Unix time, ms), or `null` |
+| `loads` | Lists of loads the gym can make, ascending, shared by the exercises that use the same one |
+| `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5 |
+| `exercises[].weighted` | `false`: no load is shown |
+| `load_label`, `reps_label` | Ready to show, in the user's language |
+| `sets` | In the order they are done, supersets already interleaved. The set to do is the first with `done` false |
+| `sets[].ex` | Index into `exercises` |
+| `sets[].label` | Position to show, for example `2/4` or `Warm-up` |
+| `sets[].target` | Planned reps to show, or `null` |
+| `load`, `reps` | Numbers exactly as stored in the set (`data-model.md`), or `null` |
+| `rest_s` | Rest after this set, `0` when the next exercise of a superset follows at once |
+
+## Events (watch → web app)
+
+```json
+{
+  "schema": "lifttracker.watch-events/1",
+  "watch": "4f1c2a9be07d",
+  "events": [
+    { "seq": 13, "workout": "0198…", "set": "0198…", "type": "done", "load": 22, "reps": 9, "at_ms": 1797955080000 },
+    { "seq": 14, "workout": "0198…", "set": "0198…", "type": "undo", "at_ms": 1797955083000 }
+  ]
+}
+```
+
+`watch` is a random id made at first launch; `seq` starts at 1 and grows by 1 per event.
+The message always holds every event not yet acknowledged, oldest first.
+
+Rules for the watch:
+
+- An event is stored before it is sent and removed only when `acks[watch] >= seq`.
+- All events in the queue are sent when the phone subscribes, after each new event, and
+  after a snapshot that still leaves some in the queue (at most once every 2 s).
+- What is shown is the last snapshot with the queue applied on top. A done set starts
+  the rest of its `rest_s` from `at_ms`; an undone set removes it. A load or reps changed
+  while confirming is carried to the later sets not done of the same exercise and `type`
+  that had the same value, as the web app does.
+- The last snapshot is stored too, so the watch app can restart without the phone.
+
+Rules for the web app:
+
+- Events with `seq` up to the stored acknowledgement are skipped; the others are applied
+  in order and the acknowledgement is stored, whether they could be applied or not.
+- `done` on a set still to do sets load and reps and ticks it, with `at_ms` as its end
+  (never later than now). On a set already ticked it does nothing: the first
+  confirmation wins.
+- `undo` unticks a set.
+- A `done` for a workout that was finished in the meantime puts the set back into it:
+  finishing drops the sets not ticked, so the page keeps the last workout as it was
+  before finishing.
+
+## Bluetooth transport
+
+The watch is the peripheral. Conventions of `ble-protocol.md` apply.
+
+| Item | UUID | Properties |
+| --- | --- | --- |
+| Service | `4ff20010-c796-44ac-b4b4-f42325e1e2ac` | |
+| `snapshot` | `4ff20011-c796-44ac-b4b4-f42325e1e2ac` | write (with response) |
+| `events` | `4ff20012-c796-44ac-b4b4-f42325e1e2ac` | notify |
+
+- Advertising: service UUID in the advertisement; service data for it with the 6-byte
+  watch id in the scan response. No pairing. The watch stops advertising while a phone
+  is subscribed to `events`.
+- A message is the gzip of its UTF-8 JSON, cut into frames no longer than ATT MTU − 3.
+  The first byte of a frame holds flags: bit 0 first frame, bit 1 last frame. The rest is
+  data. A first frame discards an unfinished message. A message is at most 64 KiB
+  compressed and 512 KiB uncompressed; a larger or broken one is dropped.
+- After connecting the phone requests an MTU of 247, subscribes to `events`, then writes
+  the current snapshot, and again whenever it changes. A snapshot that changed while
+  another was being written is sent once, in its latest form.
+- The phone looks for the watch only while a workout is in progress and the option is
+  on. It connects to the first watch found and remembers its id; from then on only to
+  that one, until the option is turned off and on again.
+
+## Change log
+
+| Version | Change |
+| --- | --- |
+| 0.1 | First version |
