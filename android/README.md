@@ -37,6 +37,26 @@ The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 On the watch open liftTracker, tap **Start sensor** and allow nearby devices and
 notifications. The phone then finds the watch like any liftTracker sensor.
 
+## Health data (Health Connect, optional)
+
+With a server configured (More → Server), the app can copy what other apps and devices
+store in [Health Connect](https://developer.android.com/health-and-fitness/health-connect)
+to your own server, read only:
+
+- body mass, lean, bone and body water mass, body fat, height;
+- heart rate, resting heart rate, heart rate variability, VO₂ max;
+- sleep with its stages, steps, active and total energy;
+- activities (type, title and, when the recording app wrote them, energy, steps, distance
+  and elevation gain). Routes are not read.
+- distance and elevation gain are read only as totals of an activity.
+
+To enable it: on Android 13 or older install **Health Connect** from the Play Store (it is
+part of the system from Android 14), check that your watch or scale app writes to it, then
+in liftTracker open **More → Health data**, tap **Grant permissions** and **Sync now**.
+You can allow only some data types. The first sync sends the last 30 days; later ones only
+the changes, including deletions. The app also syncs when it is opened, at most once every
+6 hours; it never reads in the background.
+
 ## Build from Windows
 
 You need about 10 GB of free disk space.

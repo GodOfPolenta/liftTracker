@@ -17,7 +17,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | T2 | Treadmill: test the watch as a heart rate strap on the heart-rate-controlled program (ADR 0014) | Waiting for a test on the treadmill |
 | T3 | Treadmill: record a session in the Android app (FTMS speed, incline, distance plus heart rate), upload, show in the web app and through MCP | Planned |
 | T4 | Treadmill: incline profiles proposed by the assistant and applied over FTMS (speed stays manual or heart-rate controlled) | Later |
-| C7 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload; MCP tools for them | Backend done (0.7: health records, `get_health_overview`, `list_health_records`); Android app next |
+| C7 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload; MCP tools for them | Done (backend 0.7, Android: More → Health data); to be tried on a phone |
 | C8 | Android: web logger inside the app; retire the Compose workout screens | Planned |
 | C9 | Winter sports: exercise sessions and routes from Health Connect, per-run statistics | To be proven on a real session |
 

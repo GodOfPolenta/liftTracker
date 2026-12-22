@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.MonitorHeart
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Watch
 import androidx.compose.material3.Card
@@ -39,6 +40,7 @@ fun MoreScreen(
     onOpenSensors: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenTreadmill: () -> Unit,
+    onOpenHealth: () -> Unit,
 ) {
     val context = LocalContext.current
     val version = remember { appVersion(context) }
@@ -54,6 +56,7 @@ fun MoreScreen(
         MoreItem(Icons.Filled.People, R.string.profiles_title, R.string.more_profiles_desc, onOpenProfiles)
         MoreItem(Icons.Filled.Watch, R.string.more_sensors, R.string.more_sensors_desc, onOpenSensors)
         MoreItem(Icons.Filled.Cloud, R.string.server_title, R.string.more_server_desc, onOpenServer)
+        MoreItem(Icons.Filled.MonitorHeart, R.string.health_title, R.string.more_health_desc, onOpenHealth)
         MoreItem(
             Icons.AutoMirrored.Filled.DirectionsRun,
             R.string.treadmill_title,

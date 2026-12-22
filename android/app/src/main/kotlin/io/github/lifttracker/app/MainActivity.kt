@@ -15,6 +15,12 @@ import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 
 class MainActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        // Health Connect can only be read in the foreground; throttled inside.
+        (application as LiftTrackerApplication).container.syncHealth(onlyIfDue = true)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

@@ -54,6 +54,19 @@ open class ServerApi {
         workoutId: String,
     ): HttpResult = request(config, "GET", "/api/v1/workouts/$workoutId", readBody = true)
 
+    /** `POST /api/v1/health/records`. */
+    open suspend fun postHealthRecords(
+        config: ServerConfig,
+        json: String,
+    ): HttpResult =
+        request(
+            config,
+            "POST",
+            "/api/v1/health/records",
+            contentType = "application/json",
+            body = json.toByteArray(Charsets.UTF_8),
+        )
+
     suspend fun putWorkout(
         config: ServerConfig,
         workoutId: String,
@@ -107,15 +120,9 @@ open class ServerApi {
                 val code = conn.responseCode
                 val stream = if (code >= HTTP_ERROR_MIN) conn.errorStream else conn.inputStream
                 // Drain so the connection can be reused.
-                val text =
-                    stream?.use {
-                        if (readBody && code < HTTP_ERROR_MIN) {
-                            it.readBytes().toString(Charsets.UTF_8)
-                        } else {
-                            it.copyTo(java.io.OutputStream.nullOutputStream())
-                            null
-                        }
-                    }
+                // Always read to the end so the connection can be reused (nullOutputStream() needs API 33).
+                val bytes = stream?.use { it.readBytes() }
+                val text = bytes?.takeIf { readBody && code < HTTP_ERROR_MIN }?.toString(Charsets.UTF_8)
                 HttpResult(code, text)
             } catch (_: IOException) {
                 HttpResult(null)

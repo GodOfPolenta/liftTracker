@@ -25,6 +25,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.ui.health.HealthDataScreen
 import io.github.lifttracker.app.ui.history.HistoryScreen
 import io.github.lifttracker.app.ui.home.HomeScreen
 import io.github.lifttracker.app.ui.more.MoreScreen
@@ -64,6 +65,7 @@ fun AppNavigation(
     var showSensors by rememberSaveable { mutableStateOf(false) }
     var showServer by rememberSaveable { mutableStateOf(false) }
     var showWorkout by rememberSaveable { mutableStateOf(false) }
+    var showHealth by rememberSaveable { mutableStateOf(false) }
 
     if (active == null || showProfiles) {
         if (active != null) BackHandler { showProfiles = false }
@@ -81,6 +83,7 @@ fun AppNavigation(
     }
     when {
         showServer -> ServerSettingsScreen(vm = viewModel(), onBack = { showServer = false })
+        showHealth -> HealthDataScreen(vm = viewModel(), onBack = { showHealth = false })
         showSensors -> SensorsScreen(vm = viewModel(), onBack = { showSensors = false })
         showWorkout ->
             WorkoutScreen(
@@ -100,6 +103,7 @@ fun AppNavigation(
                 onOpenSensors = { showSensors = true },
                 onOpenServer = { showServer = true },
                 onOpenTreadmill = { showTreadmill = true },
+                onOpenHealth = { showHealth = true },
             )
     }
 }
@@ -114,6 +118,7 @@ private fun Tabs(
     onOpenSensors: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenTreadmill: () -> Unit,
+    onOpenHealth: () -> Unit,
 ) {
     val workoutVm: WorkoutViewModel = viewModel()
     val state by workoutVm.state.collectAsStateWithLifecycle()
@@ -159,6 +164,7 @@ private fun Tabs(
                         onOpenSensors = onOpenSensors,
                         onOpenServer = onOpenServer,
                         onOpenTreadmill = onOpenTreadmill,
+                        onOpenHealth = onOpenHealth,
                     )
             }
         }

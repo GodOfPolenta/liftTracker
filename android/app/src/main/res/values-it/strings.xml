@@ -178,4 +178,23 @@
     <string name="workout_reps_step_plus">+1</string>
     <string name="workout_load_step_minus">−2,5</string>
     <string name="workout_load_step_plus">+2,5</string>
+    <string name="health_title">Dati sulla salute</string>
+    <string name="more_health_desc">Copia i dati di Health Connect sul tuo server</string>
+    <string name="health_intro">Legge composizione corporea, battito, sonno, passi, energia e attività da Health Connect e li invia al tuo server. Facoltativo: l\'app funziona anche senza.</string>
+    <string name="health_unavailable">Health Connect non è disponibile su questo telefono.</string>
+    <string name="health_update_required">Health Connect va installato o aggiornato dallo store.</string>
+    <string name="health_permissions_needed">Servono i permessi.</string>
+    <string name="health_permissions_partial">Tipi di dati consentiti: %1$d di %2$d.</string>
+    <string name="health_permissions_all">Tutti i tipi di dati consentiti.</string>
+    <string name="health_grant">Concedi i permessi</string>
+    <string name="health_grant_hint">Se la richiesta non compare, consenti liftTracker nelle impostazioni di Health Connect.</string>
+    <string name="health_no_server">Configura prima il tuo server (Altro → Server).</string>
+    <string name="health_sync_now">Sincronizza ora</string>
+    <string name="health_syncing">Sincronizzazione…</string>
+    <string name="health_never_synced">Mai sincronizzato.</string>
+    <string name="health_last_sync">Ultima sincronizzazione: %1$s, record inviati: %2$d</string>
+    <string name="health_skipped">Record che non è stato possibile inviare: %1$d</string>
+    <string name="health_error">Ultimo tentativo non riuscito: %1$s</string>
+    <string name="health_error_read">impossibile leggere Health Connect</string>
+    <string name="health_rationale">liftTracker legge i dati che consenti (composizione corporea, altezza, battito e sua variabilità, VO₂ max, sonno, passi, energia, attività, distanza e dislivello positivo) solo per copiarli sul server che hai configurato. Non li invia altrove e non legge i percorsi delle attività. Puoi revocare i permessi in qualsiasi momento da Health Connect.</string>
 </resources>
