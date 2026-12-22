@@ -287,8 +287,9 @@ export interface NextSet {
   set: WorkoutSet;
 }
 
-/** The set to do now: straight through an exercise, alternating through a superset. */
-export function nextSet(w: Workout): NextSet | null {
+/** Every set in the order it is done: straight through an exercise, alternating through a superset. */
+export function setsInOrder(w: Workout): NextSet[] {
+  const out: NextSet[] = [];
   const seen = new Set<string>();
   for (const item of w.exercises) {
     if (seen.has(item.id)) continue;
@@ -298,11 +299,16 @@ export function nextSet(w: Workout): NextSet | null {
     for (let round = 0; round < rounds; round++) {
       for (const exercise of block) {
         const set = exercise.sets[round];
-        if (set && !set.completed) return { exercise, set };
+        if (set) out.push({ exercise, set });
       }
     }
   }
-  return null;
+  return out;
+}
+
+/** The set to do now. */
+export function nextSet(w: Workout): NextSet | null {
+  return setsInOrder(w).find((s) => !s.set.completed) ?? null;
 }
 
 /** Links an exercise with the one after it in a superset, or takes it out of its superset. */

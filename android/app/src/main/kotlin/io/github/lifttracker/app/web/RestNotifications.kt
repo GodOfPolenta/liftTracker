@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.MainActivity
 import io.github.lifttracker.app.R
 
@@ -89,6 +90,8 @@ class RestOverReceiver : BroadcastReceiver() {
                 .joinToString(" · ")
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.cancel(TIMER_ID)
+        // With the watch connected it vibrates by itself: this must not be mirrored to it as well.
+        val onWatch = (context.applicationContext as LiftTrackerApplication).container.watch.isConnected
         manager.notify(
             OVER_ID,
             builder(context, OVER_CHANNEL, context.getString(R.string.rest_over_title), next)
@@ -96,6 +99,7 @@ class RestOverReceiver : BroadcastReceiver() {
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setDefaults(NotificationCompat.DEFAULT_ALL)
                 .setAutoCancel(true)
+                .setLocalOnly(onWatch)
                 .build(),
         )
     }

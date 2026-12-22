@@ -1,0 +1,133 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.wear
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.wear.compose.material3.MaterialTheme
+import kotlinx.coroutines.delay
+
+private const val TICK_MS = 200L
+private const val ASKED = "asked_permissions"
+
+/** The workout on the wrist: the main entry of the watch app. */
+class WorkoutActivity : ComponentActivity() {
+    private var ambient by mutableStateOf(false)
+
+    /** Changes once a minute in ambient mode, to draw again. */
+    private var ambientUpdates by mutableLongStateOf(0L)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        setContent {
+            MaterialTheme {
+                AskPermissionsOnce(::startService)
+                Content(ambient, ambientUpdates)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        WorkoutStatus.screenOpen = true
+        startService()
+    }
+
+    override fun onStop() {
+        WorkoutStatus.screenOpen = false
+        super.onStop()
+    }
+
+    private val ambientCallback =
+        object : AmbientLifecycleObserver.AmbientLifecycleCallback {
+            override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
+                ambient = true
+            }
+
+            override fun onUpdateAmbient() {
+                ambientUpdates++
+            }
+
+            override fun onExitAmbient() {
+                ambient = false
+            }
+        }
+
+    private fun startService() {
+        val ready =
+            granted(Manifest.permission.BLUETOOTH_ADVERTISE) && granted(Manifest.permission.BLUETOOTH_CONNECT)
+        WorkoutStatus.update { it.copy(permissionMissing = !ready) }
+        if (ready) WorkoutService.start(this)
+    }
+
+    private fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+}
+
+@Composable
+private fun AskPermissionsOnce(onAnswer: () -> Unit) {
+    val context = LocalContext.current
+    val launcher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onAnswer() }
+    LaunchedEffect(Unit) {
+        val prefs = context.getSharedPreferences("workout_activity", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(ASKED, false)) return@LaunchedEffect
+        prefs.edit().putBoolean(ASKED, true).apply()
+        val missing =
+            listOf(
+                Manifest.permission.BLUETOOTH_ADVERTISE,
+                Manifest.permission.BLUETOOTH_CONNECT,
+                Manifest.permission.POST_NOTIFICATIONS,
+            ).filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) launcher.launch(missing.toTypedArray())
+    }
+}
+
+@Composable
+private fun Content(
+    ambient: Boolean,
+    ambientUpdates: Long,
+) {
+    val context = LocalContext.current
+    val status by WorkoutStatus.state.collectAsStateWithLifecycle()
+    val screen by produceState(current(status), status, ambient, ambientUpdates) {
+        value = current(status)
+        // Nothing needs seconds in ambient mode.
+        while (!ambient) {
+            delay(TICK_MS)
+            value = current(status)
+        }
+    }
+    if (ambient) {
+        AmbientWorkoutScreen(screen)
+    } else {
+        WorkoutScreen(
+            state = screen,
+            onConfirm = { load, reps ->
+                screen.set?.let { WorkoutService.confirm(context, it.workoutId, it.setId, load, reps) }
+            },
+            onUndo = {
+                status.confirmation?.let { WorkoutService.undo(context, it.workoutId, it.setId) }
+            },
+        )
+    }
+}
+
+private fun current(status: WorkoutState) =
+    workoutScreenState(status, System.currentTimeMillis(), SystemClock.elapsedRealtime())

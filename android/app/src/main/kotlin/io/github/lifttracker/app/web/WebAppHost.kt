@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.sync.SyncSnapshot
+import io.github.lifttracker.app.watch.eventsScript
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -28,11 +29,15 @@ import kotlinx.coroutines.flow.StateFlow
 class WebAppHost(
     private val activity: ComponentActivity,
 ) {
-    private val sync get() = (activity.application as LiftTrackerApplication).container.sync
+    private val container get() = (activity.application as LiftTrackerApplication).container
+    private val sync get() = container.sync
     private val rest by lazy { RestController(RestNotifications(activity), System::currentTimeMillis) }
     private var loaded: String? = null
     private var fileResult: ValueCallback<Array<Uri>>? = null
     private var askedNotifications = false
+
+    /** What this page gave the watch link, to take back only its own. */
+    private var watchEvents: ((String) -> Unit)? = null
 
     var webView: WebView? by mutableStateOf(null)
         private set
@@ -74,6 +79,7 @@ class WebAppHost(
     fun close() {
         if (loaded == null) return
         rest.stop()
+        container.watch.forgetSnapshot()
         destroy()
         loaded = null
     }
@@ -82,6 +88,8 @@ class WebAppHost(
         fileResult?.onReceiveValue(null)
         fileResult = null
         webView?.let {
+            if (container.watch.page === watchEvents) container.watch.page = null
+            watchEvents = null
             (it.parent as? ViewGroup)?.removeView(it)
             it.destroy()
         }
@@ -124,11 +132,16 @@ class WebAppHost(
                 },
             )
         view.webChromeClient = chromeClient()
+        val trusted = { WebOrigin.same(sync.config?.url, view.url) && webView === view }
+        val deliver = { message: String -> if (trusted()) view.evaluateJavascript(eventsScript(message), null) }
+        watchEvents = deliver
+        container.watch.page = deliver
         view.addJavascriptInterface(
             WebAppBridge(
-                trusted = { WebOrigin.same(sync.config?.url, view.url) && webView === view },
+                trusted = trusted,
                 configuredToken = { sync.config?.token.orEmpty() },
                 rest = rest,
+                watch = container.watch::publish,
             ),
             "LiftTrackerHost",
         )

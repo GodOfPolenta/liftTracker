@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.wear
+
+import io.github.lifttracker.core.watch.WatchView
+import io.github.lifttracker.core.watch.WatchWorkout
+
+/** How long the button offers to undo, and how long it ignores taps after a confirmation. */
+const val UNDO_WINDOW_MS = 4_000L
+const val TAP_GUARD_MS = 800L
+
+private const val MS_PER_S = 1_000L
+
+enum class UndoButton {
+    /** Nothing to undo: the button confirms. */
+    NONE,
+
+    /** Shown, but a tap does nothing yet. */
+    LOCKED,
+    READY,
+}
+
+/** The running rest in whole seconds; [leftS] 0 means it has ended. */
+data class RestCountdown(
+    val leftS: Long,
+    val totalS: Long,
+) {
+    val fraction: Float get() = if (totalS > 0) leftS.toFloat() / totalS else 0f
+}
+
+/** The set to do, ready to draw. */
+data class SetToDo(
+    val workoutId: String,
+    val setId: String,
+    val exercise: String,
+    val label: String,
+    val target: String?,
+    val weighted: Boolean,
+    val loadLabel: String,
+    val repsLabel: String,
+    val load: Double?,
+    val reps: Int?,
+    val loadOptions: List<Double?>,
+    val repsOptions: List<Int?>,
+    val rest: RestCountdown?,
+    val restEndMs: Long?,
+)
+
+/** Everything the workout screen draws. */
+data class WorkoutScreenState(
+    val hasWorkout: Boolean,
+    /** Null with a workout when every set is done. */
+    val set: SetToDo?,
+    val connected: Boolean,
+    val undo: UndoButton,
+    val permissionMissing: Boolean = false,
+    val error: String? = null,
+)
+
+fun undoButton(
+    confirmation: Confirmation?,
+    view: WatchView?,
+    nowElapsedMs: Long,
+): UndoButton {
+    if (confirmation == null || view == null || confirmation.workoutId != view.workout.id) return UndoButton.NONE
+    // The phone or an earlier tap may have unticked it already.
+    if (view.workout.sets.none { it.id == confirmation.setId && it.done }) return UndoButton.NONE
+    val since = nowElapsedMs - confirmation.atElapsedMs
+    return when {
+        since >= UNDO_WINDOW_MS -> UndoButton.NONE
+        since < TAP_GUARD_MS -> UndoButton.LOCKED
+        else -> UndoButton.READY
+    }
+}
+
+fun workoutScreenState(
+    state: WorkoutState,
+    nowMs: Long,
+    nowElapsedMs: Long,
+): WorkoutScreenState =
+    WorkoutScreenState(
+        hasWorkout = state.view != null,
+        set = state.view?.let { setToDo(it, nowMs) },
+        connected = state.connected,
+        undo = undoButton(state.confirmation, state.view, nowElapsedMs),
+        permissionMissing = state.permissionMissing,
+        error = state.error,
+    )
+
+private fun setToDo(
+    view: WatchView,
+    nowMs: Long,
+): SetToDo? {
+    val set = view.current?.let(view.workout.sets::get) ?: return null
+    val exercise = view.workout.exercises[set.ex]
+    val rest =
+        view.restEndMs?.let { end ->
+            val leftS = ((end - nowMs).coerceAtLeast(0) + MS_PER_S - 1) / MS_PER_S
+            RestCountdown(leftS, maxOf(view.restS.toLong(), leftS))
+        }
+    return SetToDo(
+        workoutId = view.workout.id,
+        setId = set.id,
+        exercise = exercise.name,
+        label = set.label,
+        target = set.target,
+        weighted = exercise.weighted,
+        loadLabel = exercise.loadLabel,
+        repsLabel = exercise.repsLabel,
+        load = set.load,
+        reps = set.reps,
+        loadOptions = WatchWorkout.loadOptions(WatchWorkout.loadsOf(view.workout, set), set.load),
+        repsOptions = WatchWorkout.repsOptions(set.reps),
+        rest = rest,
+        restEndMs = view.restEndMs,
+    )
+}

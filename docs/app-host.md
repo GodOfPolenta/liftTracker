@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.1** · Status: draft
+Contract version: **0.2** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -26,12 +26,25 @@ numbers only.
 | `token()` | The token configured in the app, so the user does not type it again. The page uses it once, when it is not signed in |
 | `restStart(endEpochMs, title, text)` | A rest is running and ends at `endEpochMs` (Unix time, ms). The app shows an ongoing notification with a countdown, `title` (the next exercise) and `text` (the next set), and at the end plays the notification sound and vibrates, also with the screen off or the app in the background. A new call replaces the previous rest |
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
+| `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
 and `restStop` when the next set is ticked or the workout is finished or discarded.
 Leaving the workout screen for another page of the web app does not stop the rest.
 Inside the app the page keeps its countdown but does not ring: the app gives the one
 end signal, whether the page is visible or not.
+
+## Calls into the page
+
+When the watch sends events, the app calls `window.LiftTrackerWatch.receive(json)` with
+the message as a string (`watch-protocol.md`), only on a page of the configured server.
+The page answers by publishing a new snapshot. Without a page, or if the function does
+not exist, the message is dropped: the watch sends it again after the next snapshot.
+
+While the watch option is on and a workout is in progress the app keeps a foreground
+service, so the page goes on working with the screen off.
+
+## Notification
 
 Tapping the notification brings the app back to the workout.
 
@@ -40,3 +53,4 @@ Tapping the notification brings the app back to the workout.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version: loading rules, token, rest notification |
+| 0.2 | Workout on the watch: `watchPublish`, `LiftTrackerWatch.receive` |

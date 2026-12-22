@@ -128,5 +128,6 @@ Rules:
 | `docs/stats.md` | Rules for records, volume, e1RM and session timing |
 | `docs/api.md` | Backend REST API (phase 4) |
 | `docs/app-host.md` | What the Android app gives the web app it shows |
+| `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
 
 Files listed here may not exist yet; they are created by the PR that introduces them.

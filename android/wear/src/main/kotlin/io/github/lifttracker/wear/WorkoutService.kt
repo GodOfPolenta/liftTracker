@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.wear
+
+import android.app.NotificationManager
+import android.app.Service
+import android.bluetooth.BluetoothAdapter
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.SystemClock
+import io.github.lifttracker.core.watch.EventQueue
+import io.github.lifttracker.core.watch.WatchLifetime
+import io.github.lifttracker.core.watch.WatchSnapshot
+import io.github.lifttracker.core.watch.WatchView
+import io.github.lifttracker.core.watch.WatchWorkout
+
+/**
+ * Foreground service of the workout on the wrist (`docs/watch-protocol.md`): holds the last snapshot and the
+ * queue of events, talks to the phone and signals the end of a rest.
+ *
+ * All state lives on one handler thread. The permissions are checked by [WorkoutActivity] before it starts.
+ */
+@Suppress("TooManyFunctions")
+class WorkoutService :
+    Service(),
+    WorkoutGattServer.Listener {
+    private lateinit var thread: HandlerThread
+    private lateinit var handler: Handler
+    private lateinit var store: WorkoutStore
+    private lateinit var gatt: WorkoutGattServer
+    private lateinit var buzzer: WorkoutBuzzer
+    private lateinit var notification: WorkoutNotification
+
+    private var snapshot: WatchSnapshot? = null
+    private var queue = EventQueue()
+    private var view: WatchView? = null
+    private var watch = ""
+    private var lastSentAt = 0L
+    private var lastActive = 0L
+    private var lastUsed = 0L
+
+    @Volatile
+    private var lastStartId = 0
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        notification = WorkoutNotification(this)
+        notification.createChannel()
+        thread = HandlerThread("lifttracker-workout").apply { start() }
+        handler = Handler(thread.looper)
+        lastActive = SystemClock.elapsedRealtime()
+        lastUsed = lastActive
+        registerReceiver(bluetoothState, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+        handler.post { begin() }
+    }
+
+    override fun onStartCommand(
+        intent: Intent?,
+        flags: Int,
+        startId: Int,
+    ): Int {
+        lastStartId = startId
+        try {
+            startForeground(
+                WorkoutNotification.ID,
+                notification.build(WorkoutStatus.state.value.view),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            )
+        } catch (_: SecurityException) {
+            // The Bluetooth permission was taken away.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        handler.post { onAction(intent) }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        unregisterReceiver(bluetoothState)
+        handler.post {
+            handler.removeCallbacksAndMessages(null)
+            buzzer.cancel()
+            gatt.close()
+            WorkoutStatus.update { it.copy(connected = false) }
+        }
+        thread.quitSafely()
+        super.onDestroy()
+    }
+
+    private fun begin() {
+        store = WorkoutStore(this)
+        watch = store.watchId.toHexString()
+        queue = store.loadQueue()
+        snapshot = store.loadSnapshot()?.let(WatchSnapshot::parse)
+        buzzer = WorkoutBuzzer(this, handler) { showNotification() }
+        gatt = WorkoutGattServer(this, handler, store.watchId, this)
+        gatt.open()
+        refresh()
+        handler.postDelayed(lifetime, LIFETIME_PERIOD_MS)
+    }
+
+    private val bluetoothState =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                when (intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, BluetoothAdapter.ERROR)) {
+                    BluetoothAdapter.STATE_ON -> handler.post { gatt.open() }
+                    BluetoothAdapter.STATE_TURNING_OFF ->
+                        handler.post {
+                            gatt.close()
+                            WorkoutStatus.update { it.copy(connected = false) }
+                        }
+                }
+            }
+        }
+
+    // region Taps
+
+    private fun onAction(intent: Intent?) {
+        val action = intent?.action ?: return
+        val current = view ?: return
+        val workout = intent.getStringExtra(EXTRA_WORKOUT)
+        val set = intent.getStringExtra(EXTRA_SET)
+        if (workout != current.workout.id || set == null) return
+        // Guards against a tap that arrives twice, or after the phone changed the set.
+        val done =
+            current.workout.sets
+                .find { it.id == set }
+                ?.done ?: return
+        lastUsed = SystemClock.elapsedRealtime()
+        when {
+            action == ACTION_CONFIRM && !done -> {
+                val load = if (intent.hasExtra(EXTRA_LOAD)) intent.getDoubleExtra(EXTRA_LOAD, 0.0) else null
+                val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
+                commit(queue.done(workout, set, load, reps, System.currentTimeMillis()))
+                buzzer.tick()
+                WorkoutStatus.update { it.copy(confirmation = Confirmation(workout, set, lastUsed)) }
+            }
+
+            action == ACTION_UNDO && done -> {
+                commit(queue.undo(workout, set, System.currentTimeMillis()))
+                WorkoutStatus.update { it.copy(confirmation = null) }
+            }
+        }
+    }
+
+    /** Stores the event before it is shown or sent. */
+    private fun commit(next: EventQueue) {
+        queue = next
+        store.saveQueue(next)
+        refresh()
+        sendQueue()
+    }
+
+    // endregion
+
+    // region Phone
+
+    override fun onSnapshot(json: String) {
+        val parsed = WatchSnapshot.parse(json) ?: return
+        store.saveSnapshot(json)
+        snapshot = parsed
+        val left = queue.acknowledge(parsed.acks[watch])
+        if (left != queue) {
+            queue = left
+            store.saveQueue(left)
+        }
+        refresh()
+        // Still unacknowledged: send again, but not in a tight loop with the phone.
+        handler.removeCallbacks(resend)
+        handler.postDelayed(resend, (lastSentAt + RESEND_GAP_MS - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+    }
+
+    override fun onSubscriber(subscribed: Boolean) {
+        lastUsed = SystemClock.elapsedRealtime()
+        WorkoutStatus.update { it.copy(connected = subscribed, error = null) }
+        if (subscribed) sendQueue()
+    }
+
+    override fun onError(message: String) = WorkoutStatus.update { it.copy(error = message) }
+
+    private val resend = Runnable { sendQueue() }
+
+    private fun sendQueue() {
+        if (queue.events.isEmpty() || !gatt.subscribed) return
+        lastSentAt = SystemClock.elapsedRealtime()
+        gatt.send(queue.message(watch))
+    }
+
+    // endregion
+
+    private fun refresh() {
+        view = WatchWorkout.view(snapshot, queue, watch)
+        if (view != null) lastActive = SystemClock.elapsedRealtime()
+        WorkoutStatus.update { it.copy(view = view) }
+        buzzer.schedule(view?.restEndMs)
+        showNotification()
+    }
+
+    private fun showNotification() {
+        getSystemService(NotificationManager::class.java).notify(WorkoutNotification.ID, notification.build(view))
+    }
+
+    private val lifetime: Runnable =
+        object : Runnable {
+            override fun run() {
+                val now = SystemClock.elapsedRealtime()
+                if (view != null || WorkoutStatus.screenOpen) lastActive = now
+                if (gatt.subscribed) lastUsed = now
+                val stop =
+                    WatchLifetime.shouldStop(
+                        now = now,
+                        hasWorkout = view != null,
+                        screenOpen = WorkoutStatus.screenOpen,
+                        subscribed = gatt.subscribed,
+                        lastActive = lastActive,
+                        lastUsed = lastUsed,
+                    )
+                // Not if a tap has started the service again in the meantime.
+                if (stop) stopSelf(lastStartId)
+                handler.postDelayed(this, LIFETIME_PERIOD_MS)
+            }
+        }
+
+    companion object {
+        private const val ACTION_CONFIRM = "io.github.lifttracker.wear.CONFIRM"
+        private const val ACTION_UNDO = "io.github.lifttracker.wear.UNDO"
+        private const val EXTRA_WORKOUT = "workout"
+        private const val EXTRA_SET = "set"
+        private const val EXTRA_LOAD = "load"
+        private const val EXTRA_REPS = "reps"
+        private const val LIFETIME_PERIOD_MS = 30_000L
+        private const val RESEND_GAP_MS = 2_000L
+
+        fun start(context: Context) {
+            context.startForegroundService(Intent(context, WorkoutService::class.java))
+        }
+
+        fun confirm(
+            context: Context,
+            workout: String,
+            set: String,
+            load: Double?,
+            reps: Int?,
+        ) {
+            val intent = intent(context, ACTION_CONFIRM, workout, set)
+            if (load != null) intent.putExtra(EXTRA_LOAD, load)
+            if (reps != null) intent.putExtra(EXTRA_REPS, reps)
+            context.startForegroundService(intent)
+        }
+
+        fun undo(
+            context: Context,
+            workout: String,
+            set: String,
+        ) {
+            context.startForegroundService(intent(context, ACTION_UNDO, workout, set))
+        }
+
+        private fun intent(
+            context: Context,
+            action: String,
+            workout: String,
+            set: String,
+        ) = Intent(context, WorkoutService::class.java)
+            .setAction(action)
+            .putExtra(EXTRA_WORKOUT, workout)
+            .putExtra(EXTRA_SET, set)
+    }
+}

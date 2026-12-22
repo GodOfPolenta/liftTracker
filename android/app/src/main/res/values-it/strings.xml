@@ -249,4 +249,12 @@
     <string name="rest_channel">Timer di recupero</string>
     <string name="rest_over_channel">Recupero finito</string>
     <string name="rest_over_title">Recupero finito</string>
+    <string name="watch_title">Usa l\'orologio durante gli allenamenti</string>
+    <string name="watch_desc">Conferma le serie dall\'orologio Wear OS.</string>
+    <string name="watch_channel">Allenamento sull\'orologio</string>
+    <string name="watch_state_off">Spento finché non c\'è un allenamento in corso</string>
+    <string name="watch_state_searching">Ricerca dell\'orologio</string>
+    <string name="watch_state_connected">Orologio collegato</string>
+    <string name="watch_state_no_permission">Manca il permesso Bluetooth: tocca per consentirlo</string>
+    <string name="watch_state_bluetooth_off">Bluetooth spento</string>
 </resources>

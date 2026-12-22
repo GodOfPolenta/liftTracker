@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.core.watch
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.longOrNull
+
+/** A snapshot of `docs/watch-protocol.md`. Unknown keys are ignored. */
+data class WatchSnapshot(
+    /** Per watch id, the last event applied by the web app. */
+    val acks: Map<String, Long>,
+    val workout: SnapshotWorkout?,
+) {
+    companion object {
+        /** Null when [json] is malformed or has another major version. */
+        fun parse(json: String): WatchSnapshot? =
+            try {
+                read(Json.parseToJsonElement(json).obj())
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+    }
+}
+
+data class SnapshotWorkout(
+    val id: String,
+    val name: String,
+    val restEndMs: Long?,
+    val loads: List<List<Double>>,
+    val exercises: List<SnapshotExercise>,
+    val sets: List<SnapshotSet>,
+)
+
+data class SnapshotExercise(
+    val name: String,
+    val weighted: Boolean,
+    val loadLabel: String,
+    val repsLabel: String,
+    /** Index into [SnapshotWorkout.loads], or null when unknown. */
+    val loads: Int?,
+)
+
+data class SnapshotSet(
+    val id: String,
+    val ex: Int,
+    val label: String,
+    val type: String,
+    val target: String?,
+    val load: Double?,
+    val reps: Int?,
+    val restS: Int,
+    val done: Boolean,
+)
+
+private fun read(root: JsonObject): WatchSnapshot {
+    val schema = root.text("schema")
+    require(schema != null && majorOf(schema) == majorOf(WatchProtocol.SNAPSHOT_SCHEMA)) { "schema" }
+    require("workout" in root) { "workout" }
+    val acks =
+        root.value("acks")?.obj()?.mapValues { (_, v) -> requireNotNull((v as? JsonPrimitive)?.longOrNull) }
+    return WatchSnapshot(acks.orEmpty(), root.value("workout")?.let { workout(it.obj()) })
+}
+
+/** `name/1` and `name/1.2` are both `name/1`. */
+private fun majorOf(schema: String) = schema.substringBefore('/') to schema.substringAfter('/', "").substringBefore('.')
+
+private fun workout(o: JsonObject): SnapshotWorkout {
+    val exercises = o.array("exercises").map { exercise(it.obj()) }
+    val sets = o.array("sets").map { set(it.obj()) }
+    require(sets.all { it.ex in exercises.indices }) { "ex" }
+    return SnapshotWorkout(
+        id = requireNotNull(o.text("id")),
+        name = o.text("name").orEmpty(),
+        restEndMs = o.number("rest_end_ms")?.toLong(),
+        loads =
+            o.value("loads")?.array()?.map { list ->
+                list.array().mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
+            } ?: emptyList(),
+        exercises = exercises,
+        sets = sets,
+    )
+}
+
+private fun exercise(o: JsonObject) =
+    SnapshotExercise(
+        name = requireNotNull(o.text("name")),
+        weighted = o.flag("weighted") ?: true,
+        loadLabel = o.text("load_label").orEmpty(),
+        repsLabel = o.text("reps_label").orEmpty(),
+        loads = o.number("loads")?.toInt(),
+    )
+
+private fun set(o: JsonObject) =
+    SnapshotSet(
+        id = requireNotNull(o.text("id")),
+        ex = requireNotNull(o.number("ex")).toInt(),
+        label = o.text("label").orEmpty(),
+        type = o.text("type") ?: "normal",
+        target = o.text("target"),
+        load = o.number("load"),
+        reps = o.number("reps")?.toInt(),
+        restS = o.number("rest_s")?.toInt() ?: 0,
+        done = o.flag("done") ?: false,
+    )

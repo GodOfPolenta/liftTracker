@@ -11,7 +11,8 @@ Italian: [README.it.md](README.it.md).
 During a workout the bar at the bottom shows the rest that is running and the set to
 do next, with one button to tick it. Warm-up sets are aimed at the working load,
 a correction to a set follows down the sets still to do, a superset alternates its
-exercises and rests after each round, and finished exercises fold away.
+exercises and rests after each round, and finished exercises fold away. Inside the Android app, sets can
+also be confirmed from a Wear OS watch (see [`android/README.md`](../android/README.md)).
 
 ## Use it
 

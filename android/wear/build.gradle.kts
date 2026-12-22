@@ -77,4 +77,8 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.wear.compose.material3)
     implementation(libs.wear.compose.foundation)
+    implementation(libs.androidx.wear)
+    implementation(libs.androidx.wear.ongoing)
+
+    testImplementation(libs.junit4)
 }
