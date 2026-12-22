@@ -185,6 +185,15 @@ the user's own instance (golden rule 2). A user can also upload their own clip f
 exercise with `PUT /api/v1/exercises/{exercise_id}/media` (raw body, image or video,
 at most 50 MB); it is private to that user and wins over the installed set.
 
+When neither exists, an exercise id falls back to the **shipped animations**: the
+project's own drawings, a folder inside the image (`LIFTTRACKER_ANIMATIONS_DIR`,
+default `/app/animations`) with `<animation>-front.webp`, `<animation>-back.webp` and
+an `index.json` of `{"<animation>": {"main": "front" | "back", "exercise_ids": [...],
+"names": [...]}}`. A catalog exercise is matched by id, a custom one by its name in
+lower case. The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
+sides that exist); `?view=front|back` asks for one side, otherwise `main` is sent.
+Without the folder the fallback is simply absent.
+
 ## Gyms
 
 `GET /api/v1/gyms` lists the gyms the user owns plus the shared ones;

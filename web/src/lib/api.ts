@@ -85,12 +85,23 @@ export async function importHistory(token: string, file: Blob, timeZone: string,
   return parsed;
 }
 
-export async function fetchMedia(token: string, ref: string): Promise<Blob | null> {
+export type MediaView = "front" | "back";
+
+/** A shipped animation says which side it shows and which sides exist; other media carry neither. */
+export interface FetchedMedia {
+  blob: Blob;
+  view: MediaView | null;
+  views: MediaView[];
+}
+
+export async function fetchMedia(token: string, ref: string, view?: MediaView): Promise<FetchedMedia | null> {
   try {
-    const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}`, {
+    const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}${view ? `?view=${view}` : ""}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    return response.ok ? await response.blob() : null;
+    if (!response.ok) return null;
+    const sides = (value: string | null) => (value ?? "").split(",").filter((v): v is MediaView => v === "front" || v === "back");
+    return { blob: await response.blob(), view: sides(response.headers.get("X-Media-View"))[0] ?? null, views: sides(response.headers.get("X-Media-Views")) };
   } catch {
     return null;
   }

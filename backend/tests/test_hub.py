@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import json
 import uuid
 from pathlib import Path
 
@@ -86,7 +87,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureF
     assert admin_main(["create-token", "alice", "--label", "viewer", "--read-only"]) == 0
     tokens["viewer"] = capsys.readouterr().out.strip().splitlines()[-1]
     headers = {n: {"Authorization": f"Bearer {t}"} for n, t in tokens.items()}
-    with TestClient(create_app(Settings(data_dir=tmp_path, max_recording_bytes=1 << 20))) as client:
+    settings = Settings(data_dir=tmp_path, max_recording_bytes=1 << 20, animations_dir=tmp_path / "animations")
+    with TestClient(create_app(settings)) as client:
         yield client, headers, tmp_path
 
 
@@ -207,6 +209,41 @@ def test_media_from_installed_set_and_own_upload(env):
         f"/api/v1/exercises/{BENCH}/media", content=b"x", headers=h["alice"] | {"Content-Type": "text/html"}
     )
     assert bad.status_code == 415
+
+
+def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
+    client, h, data = env
+    own = "0195f000-0000-7000-8000-00000000c021"
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).status_code == 404
+    folder = data / "animations"
+    folder.mkdir()
+    for name in ("bench-press-front", "bench-press-back", "curl-21-front"):
+        (folder / f"{name}.webp").write_bytes(name.encode())
+    index = {
+        "bench-press": {"main": "back", "exercise_ids": [BENCH], "names": []},
+        "curl-21": {"main": "front", "exercise_ids": [], "names": ["curl 21"]},
+    }
+    (folder / "index.json").write_text(json.dumps(index))
+    main = client.get(f"/api/v1/media/{BENCH}", headers=h["alice"])
+    assert (main.content, main.headers["x-media-view"], main.headers["x-media-views"]) == (
+        b"bench-press-back",
+        "back",
+        "front,back",
+    )
+    assert client.get(f"/api/v1/media/{BENCH}?view=front", headers=h["alice"]).content == b"bench-press-front"
+    assert client.get(f"/api/v1/media/{BENCH}").status_code == 401
+    made = client.put(
+        f"/api/v1/exercises/{own}", json={"id": own, "name_en": "Curl 21", "updated_at": T1}, headers=h["alice"]
+    )
+    assert made.status_code == 200
+    mine = client.get(f"/api/v1/media/{own}?view=back", headers=h["alice"])
+    assert (mine.content, mine.headers["x-media-views"]) == (b"curl-21-front", "front")
+    assert client.get(f"/api/v1/media/{own}", headers=h["bob"]).status_code == 404
+    # A set installed on the instance still wins over the shipped animation.
+    (data / "media").mkdir()
+    (data / "media" / "bench.webp").write_bytes(b"installed")
+    (data / "media" / "media.json").write_text(f'{{"{BENCH}": "bench.webp"}}')
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"installed"
 
 
 def test_mcp_propose_validate_approve(env):

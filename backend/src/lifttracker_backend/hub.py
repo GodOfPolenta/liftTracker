@@ -144,9 +144,41 @@ def add_hub_routes(
         folder = settings.user_media_dir / user_id
         return next(iter(sorted(folder.glob(f"{exercise_id}.*"))), None) if folder.is_dir() else None
 
+    def animations() -> dict[str, dict[str, Any]]:
+        folder = settings.animations_dir
+        try:
+            data = json.loads((folder / "index.json").read_text(encoding="utf-8")) if folder else {}
+        except (OSError, ValueError):
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def animation(user_id: str, exercise_id: str, view: str | None) -> FileResponse | None:
+        """The shipped animation of an exercise: by catalog id, or by the name of a custom exercise."""
+        folder = settings.animations_dir
+        if folder is None:
+            return None
+        names: set[str] = set()
+        if not catalog.is_builtin(exercise_id):
+            doc = store.exercises(user_id).get(exercise_id) or {}
+            names = {str(doc[k]).strip().lower() for k in ("name_en", "name_it") if doc.get(k)}
+        for key, entry in animations().items():
+            if exercise_id not in entry.get("exercise_ids", []) and not names & set(entry.get("names", [])):
+                continue
+            views = [v for v in ("front", "back") if MEDIA_RE.match(key) and (folder / f"{key}-{v}.webp").is_file()]
+            if not views:
+                return None
+            shown = view if view in views else entry.get("main") if entry.get("main") in views else views[0]
+            headers = {
+                "Cache-Control": "private, max-age=86400",
+                "X-Media-View": shown,
+                "X-Media-Views": ",".join(views),
+            }
+            return FileResponse(folder / f"{key}-{shown}.webp", headers=headers)
+        return None
+
     @app.get("/api/v1/media/{media_ref}")
-    def get_media(media_ref: str, who: Who) -> FileResponse:
-        """The user's own clip for an exercise id, else the installed file the reference or media.json names."""
+    def get_media(media_ref: str, who: Who, view: str | None = None) -> FileResponse:
+        """The user's own clip for an exercise id, else the installed file, else the shipped animation."""
         if not MEDIA_RE.match(media_ref):
             raise api_error(404, "not_found", "media not found")
         own = user_media(who.user_id, media_ref.lower()) if UUID_RE.match(media_ref) else None
@@ -155,7 +187,10 @@ def add_hub_routes(
         name = media_index().get(media_ref.lower(), media_ref)
         path = settings.media_dir / name
         if not MEDIA_RE.match(name) or name == "media.json" or not path.is_file():
-            raise api_error(404, "not_found", "media not found")
+            shipped = animation(who.user_id, media_ref.lower(), view) if UUID_RE.match(media_ref) else None
+            if shipped is None:
+                raise api_error(404, "not_found", "media not found")
+            return shipped
         return FileResponse(path, headers={"Cache-Control": "private, max-age=86400"})
 
     @app.put("/api/v1/exercises/{exercise_id}/media")
