@@ -9,6 +9,15 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/src ./src
 RUN uv sync --frozen --no-dev
 
+# The project's own exercise animations live on the `media` branch, so that this branch stays small.
+# The commit is named exactly: change it to ship added or replaced animations (backend/animations/README.md).
+FROM python:3.12-slim AS animations
+ARG ANIMATIONS_COMMIT=52ffbd3584ccdc4eec527d594e324e187c73e3f1
+ADD https://codeload.github.com/GodOfPolenta/liftTracker/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
+RUN mkdir /animations \
+    && tar -xzf /tmp/media.tar.gz -C /animations --strip-components=2 --wildcards '*/animations/*' \
+    && test -s /animations/index.json
+
 # The web app (ADR 0016) is built here and served by the backend as static files.
 FROM node:22-slim AS web
 WORKDIR /web
@@ -23,6 +32,7 @@ LABEL org.opencontainers.image.source="https://github.com/GodOfPolenta/liftTrack
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
 RUN useradd --system --uid 10001 --home-dir /app lifttracker && mkdir /data && chown lifttracker /data
 COPY --from=build --chown=lifttracker /app /app
+COPY --from=animations /animations /app/animations
 COPY --from=web /web/dist /app/web
 ENV PATH="/app/.venv/bin:$PATH" LIFTTRACKER_DATA_DIR=/data PYTHONUNBUFFERED=1
 USER lifttracker
