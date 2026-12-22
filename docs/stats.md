@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.1. The rules behind every aggregate the backend computes
+Version 0.2. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -14,7 +14,9 @@ sets to failure count. Planned sets that were not done never count.
   `reps_right`.
 - **Volume** of a set is `load_kg × reps`, doubled when `load_mode` is `per_hand` or
   `per_side` (the bar of a `per_side` load is unknown and left out). A set without a
-  load has no volume.
+  load has no volume. A set logged per side has done `reps_left + reps_right` reps, each
+  with one hand's load: its volume is `load_kg × (reps_left + reps_right)`, and a
+  `per_hand` load is not doubled.
 - **Estimated 1RM** (e1RM) uses Epley, `load_kg × (1 + reps / 30)`, on sets of 1 to 12
   reps with a load; a single rep is its own load. `load_kg` is taken as logged, so a
   per-hand load gives a per-hand e1RM.

@@ -317,7 +317,7 @@ history, and stored on the workout when it starts.
 | `load_kg` | real? | Null for bodyweight-only or unloaded sets |
 | `load_mode` | enum? | Required when `load_kg` is set |
 | `reps` | int? | Bilateral exercises |
-| `reps_left`, `reps_right` | int? | Unilateral exercises: reps **per side** |
+| `reps_left`, `reps_right` | int? | Set logged per side (one arm or leg at a time): reps **per side**. `reps` then holds the lower of the two, so a reader that knows only `reps` still sees the set |
 | `duration_s`, `distance_m` | real? | |
 | `rpe` | real? | 1–10, half steps |
 | `rir` | int? | |
@@ -512,3 +512,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.7 | Cardio session (treadmill) |
 | 0.8 | `change_log` replaces the planned `ai_change_log` |
 | 0.9 | Routine content: warm-up sets without a load, warm-up rest, supersets done round by round |
+| 0.10 | Sets logged per side: `reps` holds the lower of `reps_left` and `reps_right` |

@@ -19,8 +19,13 @@ import {
   removeExercise,
   removeSet,
   restState,
+  setLoadMode,
+  setSided,
+  sided,
   toggleSet,
   toggleSuperset,
+  totalLoadKg,
+  totalReps,
   updateSet,
 } from "../lib/workout";
 import { artFor } from "../lib/art";
@@ -33,8 +38,10 @@ function modeFor(exercise: Exercise | undefined): LoadMode {
   return exercise?.default_load_mode ?? "total";
 }
 
-function setText(s: WorkoutSet, locale: Parameters<typeof kg>[1]): string {
-  return `${s.load_kg !== null ? `${kg(s.load_kg, locale)} kg × ` : ""}${s.reps ?? "–"}`;
+function setText(s: WorkoutSet, locale: Parameters<typeof kg>[1], t: ReturnType<typeof useT>): string {
+  const mode = s.load_mode && s.load_mode !== "total" ? ` ${t(`mode.${s.load_mode}`)}` : "";
+  const load = s.load_kg !== null ? `${kg(s.load_kg, locale)} kg${mode} × ` : "";
+  return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : ""}`;
 }
 
 /** Keeps the screen on while the workout is open, where the browser allows it. */
@@ -95,7 +102,7 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   const nextId = next?.set.id;
   const restEnd = rest && !rest.changeover && next ? rest.since + rest.plannedS * 1000 : null;
   const nextTitle = next ? exerciseName(next.exercise.exercise, locale) : "";
-  const nextText = next ? setText(next.set, locale) : "";
+  const nextText = next ? setText(next.set, locale, t) : "";
   useEffect(() => {
     reportRest(restEnd !== null && restEnd > Date.now() ? { endMs: restEnd, title: nextTitle, text: nextText } : null);
   }, [restEnd, nextTitle, nextText]);
@@ -109,37 +116,39 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   if (!next) label = t("workout.allDone");
   return (
     <div className={`dock ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
-      <div className="grow">
-        <div className="dock-top">
-          {resting ? (
-            <span className="count">
-              {rest.remainingS > 0 ? t("workout.rest") : t("workout.restOver")} <b>{clock(Math.abs(rest.remainingS))}</b>
-            </span>
-          ) : (
-            <span className="muted">{label}</span>
-          )}
-          <span className="muted">{clock(elapsed)}</span>
-        </div>
-        {next && (
-          <div className="dock-next">
-            <b>{exerciseName(next.exercise.exercise, locale)}</b>
-            <span>
-              {next.set.set_type === "warmup" ? `${t("set.warmup")} · ` : ""}
-              {setText(next.set, locale)}
-            </span>
+      <div className="dock-info">
+        <div className="grow">
+          <div className="dock-top">
+            {resting ? (
+              <span className="count">
+                {rest.remainingS > 0 ? t("workout.rest") : t("workout.restOver")} <b>{clock(Math.abs(rest.remainingS))}</b>
+              </span>
+            ) : (
+              <span className="muted">{label}</span>
+            )}
+            <span className="muted">{clock(elapsed)}</span>
           </div>
+          {next && (
+            <div className="dock-next">
+              <b>{exerciseName(next.exercise.exercise, locale)}</b>
+              <span>
+                {next.set.set_type === "warmup" ? `${t("set.warmup")} · ` : ""}
+                {setText(next.set, locale, t)}
+              </span>
+            </div>
+          )}
+        </div>
+        {resting && (
+          <>
+            <button className="step" aria-label={t("a11y.restLess")} onClick={() => props.apply(adjustRest(w, -15))}>
+              −15
+            </button>
+            <button className="step" aria-label={t("a11y.restMore")} onClick={() => props.apply(adjustRest(w, 15))}>
+              +15
+            </button>
+          </>
         )}
       </div>
-      {resting && (
-        <>
-          <button className="step" aria-label={t("a11y.restLess")} onClick={() => props.apply(adjustRest(w, -15))}>
-            −15
-          </button>
-          <button className="step" aria-label={t("a11y.restMore")} onClick={() => props.apply(adjustRest(w, 15))}>
-            +15
-          </button>
-        </>
-      )}
       {next ? (
         <button className="tick big-tick" aria-label={t("workout.done")} onClick={() => props.apply(toggleSet(w, next.exercise.id, next.set.id))}>
           ✓
@@ -165,6 +174,7 @@ function SetRow(props: {
   onChange: (change: Partial<WorkoutSet>) => void;
   onToggle: () => void;
   onRemove: () => void;
+  onMode: (mode: LoadMode) => void;
 }) {
   const { set: s } = props;
   const t = useT();
@@ -205,7 +215,12 @@ function SetRow(props: {
         </button>
       </div>
       <div className="set-hint muted">
-        {props.weighted && s.load_kg !== null && <span>{t(`mode.${s.load_mode ?? props.mode}`)}</span>}
+        {props.weighted && s.load_kg !== null && <LoadHint set={s} mode={s.load_mode ?? props.mode} fixed={props.plates !== null} onMode={props.onMode} />}
+        {sided(s) && s.reps !== null && (
+          <span>
+            {s.reps} {t("set.eachSide")} = {totalReps(s)} {t("set.inAll")}
+          </span>
+        )}
         {props.plates && <span>{props.plates}</span>}
         {target && (
           <span>
@@ -225,6 +240,26 @@ function SetRow(props: {
         )}
       </div>
     </div>
+  );
+}
+
+/** What the number typed as load means, and the whole load it gives. A tap switches between the two readings. */
+function LoadHint(props: { set: WorkoutSet; mode: LoadMode; fixed: boolean; onMode: (mode: LoadMode) => void }) {
+  const t = useT();
+  const locale = useLocale();
+  const { set: s, mode } = props;
+  const whole = totalLoadKg({ ...s, load_mode: mode });
+  return (
+    <span>
+      {mode === "per_side" || props.fixed ? (
+        t(`mode.${mode}`)
+      ) : (
+        <button className="link mode" onClick={() => props.onMode(mode === "total" ? "per_hand" : "total")}>
+          {t(`mode.${mode}`)} ⇄
+        </button>
+      )}
+      {mode !== "total" && whole !== null && ` = ${kg(whole, locale)} kg ${t("set.inAll")}`}
+    </span>
   );
 }
 
@@ -269,7 +304,7 @@ function ExerciseCard(props: {
               ✓{" "}
               {item.sets
                 .filter((s) => s.set_type !== "warmup")
-                .map((s) => setText(s, locale))
+                .map((s) => setText(s, locale, t))
                 .join(" · ")}
             </small>
           )}
@@ -289,6 +324,9 @@ function ExerciseCard(props: {
               {item.superset_group != null ? t("workout.unlink") : t("workout.linkNext")}
             </button>
           )}
+          <button className="link" onClick={() => props.apply(setSided(w, item.id, !item.sets.some(sided)))}>
+            {item.sets.some(sided) ? t("workout.repsWhole") : t("workout.repsEachSide")}
+          </button>
           <button className="link danger" onClick={() => props.apply(removeExercise(w, item.id))}>
             {t("workout.removeExercise")}
           </button>
@@ -313,6 +351,7 @@ function ExerciseCard(props: {
           onChange={(change) => props.apply(updateSet(w, item.id, s.id, change, mode))}
           onToggle={() => props.apply(toggleSet(w, item.id, s.id))}
           onRemove={() => props.apply(removeSet(w, item.id, s.id))}
+          onMode={(next) => props.apply(setLoadMode(w, item.id, next))}
         />
       ))}
       {!folded && (

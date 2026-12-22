@@ -36,7 +36,12 @@ def set_volume(s: dict[str, Any]) -> float:
     reps, load = reps_of(s), s.get("load_kg")
     if not counted(s) or not load or not reps:
         return 0.0
-    return float(load) * (1 if s.get("load_mode", "total") == "total" else 2) * reps
+    mode = s.get("load_mode", "total")
+    left, right = s.get("reps_left"), s.get("reps_right")
+    if left is not None or right is not None:
+        # Per side, every rep moves one hand's load: a per-hand load is not doubled.
+        return float(load) * (2 if mode == "per_side" else 1) * (int(left or 0) + int(right or 0))
+    return float(load) * (1 if mode == "total" else 2) * reps
 
 
 def set_e1rm(s: dict[str, Any]) -> float | None:
