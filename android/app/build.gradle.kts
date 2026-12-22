@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.compose.material.icons)
     debugImplementation(libs.compose.ui.tooling)
 
+    implementation(libs.androidx.health.connect)
     implementation(libs.kable.core)
     implementation(libs.androidx.work.runtime)
 

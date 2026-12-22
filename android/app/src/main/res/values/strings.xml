@@ -179,4 +179,23 @@
     <string name="workout_reps_step_plus">+1</string>
     <string name="workout_load_step_minus">−2.5</string>
     <string name="workout_load_step_plus">+2.5</string>
+    <string name="health_title">Health data</string>
+    <string name="more_health_desc">Copy Health Connect data to your server</string>
+    <string name="health_intro">Reads body composition, heart rate, sleep, steps, energy and activities from Health Connect and sends them to your own server. Optional: the app works without it.</string>
+    <string name="health_unavailable">Health Connect is not available on this phone.</string>
+    <string name="health_update_required">Health Connect must be installed or updated from the app store.</string>
+    <string name="health_permissions_needed">Permissions needed.</string>
+    <string name="health_permissions_partial">Allowed data types: %1$d of %2$d.</string>
+    <string name="health_permissions_all">All data types allowed.</string>
+    <string name="health_grant">Grant permissions</string>
+    <string name="health_grant_hint">If no permission request appears, allow liftTracker in the Health Connect settings.</string>
+    <string name="health_no_server">Set up your server first (More → Server).</string>
+    <string name="health_sync_now">Sync now</string>
+    <string name="health_syncing">Syncing…</string>
+    <string name="health_never_synced">Never synced.</string>
+    <string name="health_last_sync">Last sync: %1$s, records sent: %2$d</string>
+    <string name="health_skipped">Records that could not be sent: %1$d</string>
+    <string name="health_error">Last attempt failed: %1$s</string>
+    <string name="health_error_read">could not read Health Connect</string>
+    <string name="health_rationale">liftTracker reads the data you allow (body composition, height, heart rate and its variability, VO₂ max, sleep, steps, energy, activities, distance and elevation gain) only to copy it to the server that you configured. It is never sent anywhere else, and activity routes are not read. You can withdraw the permissions at any time in Health Connect.</string>
 </resources>
