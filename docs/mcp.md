@@ -94,6 +94,12 @@ Warm-up sets can be written without a load and supersets with `superset_group`
 (`data-model.md`, "Routine content"); the app aims the warm-ups and alternates the
 superset.
 
+Since backend 0.10 the validation also names what the format does not have, instead of
+accepting it silently: a `set_type` outside `warmup`, `normal`, `drop`, `failure` and
+`reps_min` above `reps_max` are errors; a field the format does not know (warning
+`unknown_field`, the field is ignored) and a dumbbell exercise with a `total` load
+(warning `load_mode_unusual`) are warnings.
+
 Full replacement only: `propose_routine` always carries the whole content.
 `propose_routine_patch`, programs, progression rules, coach memory and comments stay
 for later versions.
@@ -130,6 +136,7 @@ log with the document as it was before, so it can be undone by saving that copy 
 | `save_workout_correction` | `workout` (the whole document, as `get_workout` returns it), `note` (what and why) | `id`, `updated_at`, `change_id`. Only a workout that exists; the server sets `updated_at`, so the corrected copy reaches every device with the next sync |
 | `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note` | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` is kept as it was and a gym cannot be deleted here |
 | `list_changes` | `limit` (default 20), `with_before` | Corrections newest first: `id`, `at`, `actor`, `tool`, `kind`, `doc_id`, `note`, and with `with_before` the previous document |
+| `correct_loads_to_per_hand` | `exercise_id`, `total_loads` (the loads to halve), `note`, `dry_run` (default true) | For history where a pair of dumbbells was stored as its total: in every workout of the user, sets of that exercise with `load_mode` `total` and one of those loads get half the load and `per_hand`. Returns the workouts and sets concerned; with `dry_run` false each changed workout is one change-log entry |
 
 Creating or deleting a workout, and creating a gym, stay in the app.
 
@@ -238,3 +245,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.5 | Health tools implemented in backend 0.7 |
 | 0.6 | Cardio session tools implemented in backend 0.8 |
 | 0.7 | Direct corrections implemented in backend 0.9: `save_workout_correction`, `save_gym`, `list_changes` and the change log |
+| 0.8 | Backend 0.10: `correct_loads_to_per_hand`; stricter routine validation |

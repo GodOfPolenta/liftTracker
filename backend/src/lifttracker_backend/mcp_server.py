@@ -597,6 +597,66 @@ def create_mcp(
         return saved | {"change_id": change}
 
     @mcp.tool(annotations=CORRECTS)
+    def correct_loads_to_per_hand(
+        ctx: Context,
+        exercise_id: str,
+        total_loads: Annotated[
+            list[float],
+            Field(description="the `total` loads to halve, e.g. [24, 28]; sets with another load stay as they are"),
+        ],
+        note: Annotated[str, Field(description="why, kept in the change log")],
+        dry_run: Annotated[bool, Field(description="true (default) only counts what would change")] = True,
+    ) -> dict[str, Any]:
+        """Dumbbell sets stored as the total of the pair become half the load with `load_mode` `per_hand`.
+
+        Works on every workout of the user that contains the exercise. Each changed workout is one entry
+        in the change log, so it can be undone.
+        """
+        principal = writer_of(ctx)
+        wanted = {round(float(x), 3) for x in total_loads}
+        with db.connect() as c:
+            rows = c.execute(
+                "SELECT id, document FROM workouts WHERE user_id = ? ORDER BY started_at", (principal.user_id,)
+            ).fetchall()
+        changed: list[dict[str, Any]] = []
+        for row in rows:
+            before = json.loads(row["document"])
+            doc = json.loads(row["document"])
+            count = 0
+            for item in doc.get("exercises", []):
+                if str((item.get("exercise") or {}).get("id", "")).lower() != exercise_id.lower():
+                    continue
+                for one in item.get("sets", []):
+                    load = one.get("load_kg")
+                    if (
+                        one.get("load_mode") == "total"
+                        and isinstance(load, int | float)
+                        and round(float(load), 3) in wanted
+                    ):
+                        one["load_kg"] = load / 2
+                        one["load_mode"] = "per_hand"
+                        count += 1
+            if count == 0:
+                continue
+            entry: dict[str, Any] = {"workout_id": row["id"], "started_at": doc.get("started_at"), "sets": count}
+            if not dry_run:
+                doc["updated_at"] = now_iso()
+                try:
+                    save_workout(principal.user_id, row["id"], doc)
+                except api_error as e:
+                    raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
+                entry["change_id"] = log_change(
+                    principal, "correct_loads_to_per_hand", "workout", row["id"], note, before
+                )
+            changed.append(entry)
+        return {
+            "dry_run": dry_run,
+            "workouts": len(changed),
+            "sets": sum(e["sets"] for e in changed),
+            "changed": changed,
+        }
+
+    @mcp.tool(annotations=CORRECTS)
     def save_gym(
         ctx: Context,
         gym: Annotated[dict[str, Any], Field(description="the whole gym document, as get_equipment returns it")],
