@@ -14,7 +14,10 @@ Map of the repository:
   sensor). Strings in `res/values` (English) and `res/values-it` (Italian).
 - `docs/` - contracts (`data-model.md`, `ble-protocol.md`, `recording-format.md`,
   `algorithm.md`, `mcp.md`), ADRs in `docs/adr/`, roadmap in `docs/backlog.md`.
-- `tools/`, `backend/`, `deploy/`, `firmware/`, `hardware/` - mostly READMEs for now.
+- `web/` - the web app (the logger): TypeScript, React, Vite; logic in `web/src/lib`.
+- `backend/` - FastAPI server in `backend/src/lifttracker_backend` (REST API, MCP
+  server, serves the web app), tests in `backend/tests`.
+- `tools/`, `deploy/`, `firmware/`, `hardware/` - only READMEs for now.
 - `.github/workflows/` - CI (`ci.yml`, `android.yml`, `release.yml`).
 
 How to work:
