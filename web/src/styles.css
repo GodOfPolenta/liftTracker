@@ -282,6 +282,9 @@ button.tick .icon { stroke-width: 2.8; }
 .chart .axis { fill: var(--muted); font-size: 11px; }
 .chart .series { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+/* Lines that do not come from muscle work stay out of the red. */
+.plain .chart .series { stroke: var(--text); }
+.plain .chart .dot { fill: var(--text); }
 .chart .mark { fill: color-mix(in srgb, var(--text) 24%, var(--bg)); }
 .chart .mark.picked { fill: var(--text); }
 /* Small phones: the figure gives way to the words, the big numbers shrink a little. */

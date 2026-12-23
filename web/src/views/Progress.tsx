@@ -295,6 +295,15 @@ export function Progress() {
           </section>
         </>
       )}
+      <div className="rows">
+        <button className="row" onClick={() => navigate("/progress/health")}>
+          <span className="grow">
+            <b>{t("health.title")}</b>
+            <small>{t("health.about")}</small>
+          </span>
+          <Icon name="next" size={20} />
+        </button>
+      </div>
       <ExerciseList />
     </Page>
   );

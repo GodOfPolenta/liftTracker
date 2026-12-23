@@ -12,7 +12,7 @@ altre. Una routine e un allenamento hanno come icona la parte del corpo che alle
 più, colorata in base alle serie di ogni muscolo; una sessione di cardio o un allenamento
 con un solo esercizio ha la figura di quell'esercizio. **Storico** elenca insieme pesi e
 cardio, settimana per settimana, e **Progressi** ha i muscoli della settimana, gli
-andamenti e ogni esercizio. L'app segue il tema chiaro o scuro del dispositivo.
+andamenti, ogni esercizio e i dati di salute inviati dal telefono (passi, sonno, peso). L'app segue il tema chiaro o scuro del dispositivo.
 
 Un allenamento è una pagina sola con tutti gli esercizi richiusi: quello in corso è
 aperto, il successivo si apre da solo, e con un tocco apri o chiudi quello che vuoi.
