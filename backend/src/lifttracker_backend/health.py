@@ -4,12 +4,14 @@
 import json
 import re
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Query, Request
 
+from . import health_summary
 from .db import Database, Principal, now_iso
+from .store import Store
 
 ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 MAX_RECORDS = 1000
@@ -188,6 +190,30 @@ class HealthStore:
             }
         }
 
+    def summary(self, user_id: str, days: int, now: datetime | None = None) -> dict[str, Any]:
+        """docs/health-summary.md: days, trends and heart rate per workout for the last `days` days."""
+        now = now or datetime.now(UTC)
+        since = (now - timedelta(days=max(days, health_summary.HISTORY_DAYS) + 2)).isoformat()
+        kinds = health_summary.USED_TYPES
+        with self.db.connect() as c:
+            rows = c.execute(
+                f"SELECT document FROM health_records WHERE user_id = ? AND start_at >= ? "  # noqa: S608
+                f"AND type IN ({','.join('?' * len(kinds))}) ORDER BY start_at",
+                (user_id, since, *kinds),
+            ).fetchall()
+            logged = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
+        records = [json.loads(r["document"]) for r in rows]
+        store = Store(self.db)
+        typed = {"body_mass": ("body_mass", "kg", 1), "body_fat_ratio": ("body_fat", "percent", 100)}
+        for m in store.all("measurement", user_id):
+            value = m.get("value")
+            if m.get("kind") in typed and m.get("measured_at") and isinstance(value, int | float):
+                kind, field, factor = typed[m["kind"]]
+                records.append({"type": kind, "start_at": m["measured_at"], "data": {field: value * factor}})
+        sessions = [json.loads(r["document"]) | {"kind": "workout"} for r in logged]
+        sessions += [d | {"kind": "cardio"} for d in store.all("cardio", user_id)]
+        return health_summary.summarize(records, sessions, self.status(user_id)["types"], now, days)
+
 
 def add_health_routes(
     app: FastAPI, db: Database, current_principal: Callable[..., Principal], api_error: type[Exception]
@@ -242,3 +268,7 @@ def add_health_routes(
     @app.get("/api/v1/health/status")
     def get_status(who: Who) -> dict[str, Any]:
         return store.status(who.user_id)
+
+    @app.get("/api/v1/health/summary")
+    def get_summary(who: Who, days: Annotated[int, Query(ge=1, le=90)] = 14) -> dict[str, Any]:
+        return store.summary(who.user_id, days)

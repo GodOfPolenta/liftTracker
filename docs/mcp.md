@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.3** (draft) · Status: under review · Implementation: the subset
+Contract version: **0.9** (draft) · Status: under review · Implementation: the subset
 in "Implemented in backend 0.2" and "Implemented in backend 0.3"; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -144,6 +144,12 @@ Since backend 0.14 `list_changes` also shows what an `ai` token wrote through th
 API, with `tool` = `rest` and no note. `before` is `null` for a document that did not
 exist.
 
+## Implemented in backend 0.15
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `get_health_summary` | `days` (default 14, max 90) | The summary of `health-summary.md`, in the shape of `api.md` ("Health data"): days, trends against the user's own normal, body mass, heart rate per workout, other activities, what is missing or stale. The first tool to call for health data; `list_health_records` is for a detail |
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -250,3 +256,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.6 | Cardio session tools implemented in backend 0.8 |
 | 0.7 | Direct corrections implemented in backend 0.9: `save_workout_correction`, `save_gym`, `list_changes` and the change log |
 | 0.8 | Backend 0.10: `correct_loads_to_per_hand`; stricter routine validation |
+| 0.9 | `get_health_summary` implemented in backend 0.15 |
