@@ -170,8 +170,9 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
   records set and the number of comments already written;
 - `routines`: name, revision, `last_done_at`, `times_done` in those weeks, and per
   exercise the `status` of `get_progression` without its sessions;
-- `next_routine_id`: the routine done longest ago, so that a rotation goes on from what
-  was done and not from the day of the week;
+- `next_routine_id`: of the routines done in the last four weeks, the one done longest
+  ago (the one the app proposes), so that a rotation goes on from what was done and not
+  from the day of the week;
 - `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and
   `sessions_since_best`;
 - `proposals`: the pending ones (`outdated` = true when the routine changed after the

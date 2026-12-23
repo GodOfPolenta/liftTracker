@@ -19,6 +19,7 @@ from .validation import DUMBBELL_KINDS
 
 CATEGORIES = ("goal", "limitation", "preference", "principle", "decision", "other")
 BASES = ("person", "coach", "to_confirm")
+IN_USE = timedelta(weeks=4)
 MAX_WORKOUT = timedelta(hours=4)
 MAX_TREADMILL_MPS = 7.0  # 25 km/h
 MAX_TITLE = 120
@@ -603,7 +604,7 @@ class CoachStore:
             "weeks": rows,
             "recent_workouts": latest,
             "routines": sorted(plans, key=lambda r: r["name"] or ""),
-            "next_routine_id": _next_routine(plans),
+            "next_routine_id": _next_routine(plans, now),
             "exercises": exercise_trends(workouts, since),
             "proposals": {"pending": pending, "decided": decided},
             "health": health,
@@ -611,10 +612,10 @@ class CoachStore:
         }
 
 
-def _next_routine(plans: list[Doc]) -> str | None:
-    """The routine done longest ago: a rotation that follows what was done, not the days of the week."""
-    done = [p for p in plans if p["last_done_at"]]
-    return min(done, key=lambda p: stats._instant(p["last_done_at"]))["id"] if done else None
+def _next_routine(plans: list[Doc], now: datetime) -> str | None:
+    """Of the routines in use (done in the last four weeks), the one done longest ago, as the app proposes."""
+    in_use = [(at, p["id"]) for p in plans if (at := stats._instant(p["last_done_at"])) and now - at < IN_USE]
+    return min(in_use)[1] if in_use else None
 
 
 def _since(doc: Doc, since: datetime) -> bool:

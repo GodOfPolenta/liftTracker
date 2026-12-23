@@ -114,6 +114,13 @@ def test_increases_in_a_row():
     assert status(history[:2])["increases_in_a_row"] == 0
 
 
+def test_next_routine_skips_the_ones_out_of_use():
+    now = datetime(2026, 12, 23, tzinfo=UTC)
+    dates = {"old": "2026-10-01T18:00:00Z", "a": "2026-12-20T18:00:00Z", "b": "2026-12-22T18:00:00Z", "new": None}
+    assert coach._next_routine([{"id": k, "last_done_at": v} for k, v in dates.items()], now) == "a"
+    assert coach._next_routine([{"id": "new", "last_done_at": None}], now) is None
+
+
 def test_implausible_sessions_are_named():
     endless = session("2026-12-20", [8]) | {"ended_at": "2026-12-21T18:00:00Z"}
     rocket = {"started_at": "2026-12-20T07:00:00Z", "name": "Walk", "summary": {"max_speed_mps": 116}}
