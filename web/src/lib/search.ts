@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { en, it, type MessageKey } from "./messages";
-import type { Exercise, ExerciseRef } from "./types";
+import type { Exercise, ExerciseRef, Workout } from "./types";
 
 export function exerciseName(e: { name_en?: string; name?: string; name_it?: string | null }, locale: string): string {
   const english = e.name_en ?? e.name ?? "";
@@ -67,6 +67,16 @@ const names = (e: Exercise) => fold(`${e.name_en} ${e.name_it ?? ""}`);
 /** Muscles of an exercise in the data's words and in both languages. */
 function muscles(e: Exercise): string {
   return fold(e.primary_muscles.flatMap((m) => [m, en[`muscle.${m}` as MessageKey], it[`muscle.${m}` as MessageKey]]).join(" "));
+}
+
+/** In how many workouts each exercise appears; a deleted workout does not count. */
+export function timesUsed(workouts: Iterable<Workout>): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const w of workouts) {
+    if (w.deleted_at) continue;
+    for (const e of w.exercises) counts.set(e.exercise.id, (counts.get(e.exercise.id) ?? 0) + 1);
+  }
+  return counts;
 }
 
 /**

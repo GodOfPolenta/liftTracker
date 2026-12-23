@@ -38,6 +38,16 @@ class WatchSnapshotTest {
     }
 
     @Test
+    fun `reps follow is read and false when absent`() {
+        val snapshot =
+            WatchSnapshot.parse(
+                """{"schema":"lifttracker.watch/1","workout":{"id":"w","exercises":[{"name":"Press"}],
+                "sets":[{"id":"a","ex":0,"reps_follow":true},{"id":"b","ex":0}]}}""",
+            )!!
+        assertEquals(listOf(true, false), snapshot.workout!!.sets.map { it.repsFollow })
+    }
+
+    @Test
     fun `no workout in progress`() {
         val snapshot = WatchSnapshot.parse("""{"schema":"lifttracker.watch/1","acks":{},"workout":null}""")
         assertNotNull(snapshot)

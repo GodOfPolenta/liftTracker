@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { exerciseName, searchExercises } from "./search";
-import type { Exercise } from "./types";
+import { exerciseName, searchExercises, timesUsed } from "./search";
+import type { Exercise, Workout } from "./types";
 
 function ex(id: string, name_en: string, kinds: string[], name_it: string | null = null): Exercise {
   return {
@@ -57,4 +57,11 @@ test("names follow the locale when a translation exists", () => {
   expect(exerciseName(all[0]!, "it")).toBe("Panca piana");
   expect(exerciseName(all[1]!, "it")).toBe("Machine Bench Press");
   expect(exerciseName({ name: "Squat", name_it: "Squat con bilanciere" }, "en")).toBe("Squat");
+});
+
+test("a deleted workout does not make its exercises recent", () => {
+  const workout = (id: string, exercise: string, deleted_at: string | null) =>
+    ({ id, deleted_at, exercises: [{ exercise: { id: exercise } }] }) as unknown as Workout;
+  const counts = timesUsed([workout("a", "1", null), workout("b", "1", "2026-01-01T10:00:00Z"), workout("c", "2", "2026-01-01T10:00:00Z")]);
+  expect([...counts]).toEqual([["1", 1]]);
 });

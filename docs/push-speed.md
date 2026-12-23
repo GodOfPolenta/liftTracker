@@ -15,7 +15,8 @@ made to be taken out again (see the end).
 - For the exercises the web app marks with `speed` (`watch-protocol.md`): squat, bench press and
   overhead press with a barbell. There the hands stay on the bar, so the wrist moves with it.
 - When the set is confirmed on the watch, with the reps confirmed. It needs at least
-  `min_reps`. A set confirmed on the phone has no speed.
+  `min_reps`. A set confirmed on the phone, or undone and confirmed again,
+  has no speed.
 - Knowing how many reps were done is what makes it work: the pushes are chosen, not counted.
 
 ## Input
