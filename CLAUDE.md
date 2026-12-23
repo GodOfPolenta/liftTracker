@@ -130,6 +130,7 @@ Rules:
 | `docs/recording-format.md` | Raw sensor dump format |
 | `docs/algorithm.md` | Rep / set detection and VBT algorithm spec |
 | `docs/stats.md` | Rules for records, volume, e1RM and session timing |
+| `docs/design.md` | Look and behaviour of every screen: web, Android, watch. Read it before any UI work |
 | `docs/health-summary.md` | Rules for daily health data, trends and heart rate per workout |
 | `docs/api.md` | Backend REST API (phase 4) |
 | `docs/app-host.md` | What the Android app gives the web app it shows |

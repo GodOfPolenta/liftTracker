@@ -16,5 +16,6 @@ Contracts are written before the code that implements them.
 | [`api.md`](api.md) | 0.8 |
 | [`app-host.md`](app-host.md) | Draft 0.3 |
 | [`watch-protocol.md`](watch-protocol.md) | Draft 0.2 |
+| [`design.md`](design.md) | 1.0, look and behaviour of web, Android and watch |
 | [`treadmill.md`](treadmill.md) | Draft 0.1 |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |
