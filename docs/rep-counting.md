@@ -73,9 +73,9 @@ tried at each `shape_stretch` of the learned length (none shorter than 8 samples
 ends in the last two rows). It is resampled like the shape, its angular velocity
 multiplied by the stretch, and compared:
 
-- distance² = (mean square difference once the mean of each axis is removed
-  + `shape_posture_weight` × square of the mean difference of the three acceleration axes)
-  / (mean square of the shape around its mean + `shape_floor`);
+- distance² = (M + `shape_posture_weight` · P) / (S + `shape_floor`), with M the mean square
+  difference once the mean of each axis is removed, P the sum of the squared mean differences
+  of the three acceleration axes, S the mean square of the shape around its mean;
 - gain = `1 − distance / shape_distance − shape_tempo_weight · |ln(stretch)|`; a rep needs
   a gain above zero.
 
