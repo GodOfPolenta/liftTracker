@@ -48,7 +48,18 @@ export function focus(sets: Record<string, number>): { side: Side; zone: Zone } 
   return { side: front >= back ? "front" : "back", zone };
 }
 
-/** Part of the 558 × 1372 figure each area shows, as an SVG viewBox. */
+type Box = readonly [x: number, y: number, width: number, height: number];
+
+/** Size of the rendered figure, and the part of it each area shows. */
+export const RENDERED: { width: number; height: number; tile: Record<Zone, Box>; card: Record<Zone, Box> } = {
+  width: 664,
+  height: 1371,
+  tile: { upper: [62, 170, 540, 540], lower: [92, 600, 480, 480], full: [-354, 0, 1371, 1371] },
+  // With room for the arms: beside text a cut would show.
+  card: { upper: [2, 130, 660, 660], lower: [92, 600, 480, 480], full: [-354, 0, 1371, 1371] },
+};
+
+/** Part of the drawn figure, 558 × 1372, that each area shows, as an SVG viewBox. */
 export const VIEW_BOX: Record<Zone, string> = {
   upper: "9 150 540 540",
   lower: "9 640 540 540",

@@ -78,7 +78,7 @@ function setCount(r: Routine): number {
 function Hero(props: { label: string; name: string; sets: Record<string, number>; lines: string[]; action: string; onAction: () => void }) {
   return (
     <section className="hero">
-      <FocusFigure sets={props.sets} />
+      <FocusFigure card sets={props.sets} />
       <div className="words">
         <small className="muted">{props.label}</small>
         <div className={props.name.length > 12 ? "name long" : "name"}>{props.name}</div>
