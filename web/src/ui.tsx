@@ -3,7 +3,7 @@
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { fetchMedia, type MediaView } from "./lib/api";
-import { artFor } from "./lib/art";
+import { artFor, iconFor } from "./lib/art";
 import { parseNumber } from "./lib/format";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
@@ -148,13 +148,14 @@ export function NumberField(props: {
   );
 }
 
-/** Drawing of an exercise on its tile, or its initial when the set has none. */
+/** Picture of an exercise on its tile, in the style of the muscle figure; its initial when there is none. */
 export function ExerciseTile(props: { exercise: Parameters<typeof artFor>[0]; small?: boolean }) {
   const src = artFor(props.exercise);
+  const icon = useStore().profile.figure_style === "drawn" ? null : iconFor(props.exercise);
   const name = props.exercise.name_it ?? props.exercise.name_en ?? props.exercise.name ?? "";
   return (
     <span className={`tile light ${props.small ? "small" : ""}`} aria-hidden="true">
-      {src ? <ExerciseArt src={src} /> : name.slice(0, 1).toUpperCase()}
+      {icon ? <img src={icon} alt="" loading="lazy" /> : src ? <ExerciseArt src={src} /> : name.slice(0, 1).toUpperCase()}
     </span>
   );
 }

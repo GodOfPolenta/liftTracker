@@ -95,6 +95,7 @@ decisioni prese finora. La documentazione tecnica è in inglese.
 | --- | --- |
 | Software (app, firmware, tools, backend) e documentazione | [GNU AGPL v3.0 o successive](LICENSE) |
 | Animazioni degli esercizi (ramo [`media`](https://github.com/GodOfPolenta/liftTracker/tree/media)) | [GNU AGPL v3.0 o successive](LICENSE), del progetto |
+| Icone degli esercizi in [`web/public/exercise-icons/`](web/public/exercise-icons/) | [GNU AGPL v3.0 o successive](LICENSE), del progetto |
 | File di progetto hardware in [`hardware/`](hardware/) (case, cablaggio) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Dati degli esercizi da `free-exercise-db` | Pubblico dominio (Unlicense), invariati |
 | Disegni degli esercizi in [`web/public/exercise-art/`](web/public/exercise-art/) | [CC BY-SA 4.0](web/public/exercise-art/LICENSE-ARTWORK.md), Open Exercise Art / Alex Mollard, invariati |
