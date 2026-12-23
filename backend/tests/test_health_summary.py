@@ -7,6 +7,7 @@ from test_api import workout
 from test_hub import env  # noqa: F401
 from test_mcp import ok
 
+from lifttracker_backend.coach import leg_workouts
 from lifttracker_backend.health_summary import USED_TYPES, body_mass_trend, heart_rate_in, summarize, trend
 
 NOW = datetime(2026, 6, 30, 18, 0, tzinfo=UTC)
@@ -126,6 +127,36 @@ def test_a_device_activity_inside_a_workout_is_the_same_session():
     assert got["days"][1]["workouts"] == 1 and got["days"][1]["workout_min"] == 30
 
 
+def test_a_snow_day_has_its_own_numbers_and_is_not_hidden_by_a_workout_left_open():
+    ride = {"exercise_type": "snowboarding", "distance_m": 21000.0, "max_speed_mps": 14.2}
+    records = [
+        record("exercise", "2026-06-29T10:00:00", ride, "2026-06-29T14:00:00"),
+        pulse("2026-06-29T10:00:00", [115] * 240),
+    ]
+    got = summary(records, [session("2026-06-29T08:00:00", "2026-06-29T23:00:00")])
+    (day,) = got["activities"]
+    assert day["type"] == "snowboarding" and day["loads_legs"] and day["duration_min"] == 240
+    assert day["max_speed_mps"] == 14.2 and day["heart_rate"]["avg_bpm"] == 115 and day["elevation_gain_m"] is None
+    assert got["workouts"][0]["distance_m"] is None
+
+
+def test_leg_workouts_around_a_snow_day():
+    def lift(start: str, exercise: str, done: int = 3) -> dict:
+        sets = [{"set_type": "working", "completed": True, "reps": 5, "position": i} for i in range(done)]
+        started = {"id": start, "name": exercise, "started_at": f"{start}+02:00"}
+        return started | {"exercises": [{"exercise": {"id": exercise}, "sets": sets}]}
+
+    known = {"squat": {"primary_muscles": ["quadriceps"]}, "bench": {"primary_muscles": ["chest"]}}
+    day = {"started_at": "2026-06-20T09:00:00+02:00", "ended_at": "2026-06-20T15:00:00+02:00"}
+    lifts = [
+        lift("2026-06-15T09:00:00", "squat"),
+        lift("2026-06-19T09:00:00", "squat"),
+        lift("2026-06-21T09:00:00", "bench"),
+        lift("2026-06-21T15:00:00", "squat", 2),
+    ]
+    assert [(w["hours"], w["leg_sets"]) for w in leg_workouts(day, lifts, known)] == [(-24, 3), (24, 2)]
+
+
 def test_trends_need_enough_days_and_compare_with_the_users_own_normal():
     def daily(recent: float, before: list[float]) -> dict[date, float]:
         week = {TODAY - timedelta(days=i): recent for i in range(7)}
@@ -158,8 +189,10 @@ def test_body_mass_slope_needs_two_weeks():
 def test_missing_and_stale_types_are_named():
     status = {"steps": {"last_at": "2026-06-30T10:00:00+00:00"}, "sleep": {"last_at": "2026-06-20T06:00:00+00:00"}}
     got = summary([], status=status)
-    assert got["missing"] == ["resting_heart_rate", "hrv_rmssd", "body_mass", "heart_rate"]
-    assert got["stale"] == [{"type": "sleep", "last_at": "2026-06-20T06:00:00+00:00"}]
+    assert got["missing"] == ["body_mass", "heart_rate"]  # sleep, resting heart rate and HRV are optional
+    assert got["stale"] == []
+    status["steps"]["last_at"] = "2026-06-20T06:00:00+00:00"
+    assert summary([], status=status)["stale"] == [{"type": "steps", "last_at": "2026-06-20T06:00:00+00:00"}]
     assert not any("energy" in t for t in USED_TYPES)
 
 

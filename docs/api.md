@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.11. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.12. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -441,13 +441,15 @@ The last `n` days (1 to 90, default 14), today included, as specified in
   "workouts": [{"id": "…", "kind": "workout", "name": "…", "started_at": "…",
                 "duration_min": 74, "distance_m": null,
                 "heart_rate": {"coverage": 0.97, "avg_bpm": 118, "max_bpm": 151, "source": "…"}}],
-  "activities": [{"type": "walking", "title": null, "started_at": "…", "duration_min": 31,
-                  "distance_m": 2400, "elevation_gain_m": null, "source": "…"}],
-  "missing": ["hrv_rmssd"], "stale": [{"type": "sleep", "last_at": "…"}]
+  "activities": [{"type": "walking", "title": null, "started_at": "…", "ended_at": "…", "duration_min": 31,
+                  "distance_m": 2400, "elevation_gain_m": null, "max_speed_mps": 1.9,
+                  "loads_legs": false, "source": "…",
+                  "heart_rate": {"coverage": 0.9, "avg_bpm": 104, "max_bpm": 122, "source": "…"}}],
+  "missing": ["steps"], "stale": [{"type": "body_mass", "last_at": "…"}]
 }
 ```
 
-`days` is newest first. `body_mass` and a workout's `heart_rate` are `null` without data;
+`days` is newest first. `body_mass` and the `heart_rate` of a workout or activity are `null` without data;
 `trends` entries all have the shape of `steps`.
 
 ## Change log
@@ -463,3 +465,4 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 - 0.9 (2026-12-23): health summary per day, with trends and heart rate per workout.
 - 0.10 (2026-12-23): heart rate in the workout document (kept when a `PUT` leaves it out); `heart` in the workout statistics; `stats/heart`.
 - 0.11 (2026-12-23): coach notes and comments; a new proposal supersedes the pending ones of the same routine.
+- 0.12 (2026-12-23): `max_speed_mps` of an activity; health summary: activities with heart rate and `loads_legs`, sleep, resting heart rate and HRV no longer listed as missing.

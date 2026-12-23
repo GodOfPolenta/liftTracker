@@ -40,6 +40,9 @@ Start with get_coach_context: it holds the notes kept from earlier conversations
 with what is ready for more load, and the gaps to ask about. When the person tells you something that will
 matter next time (a goal, an injury, a preference, a decision and its reason), save it with save_coach_note;
 update the note that already covers it instead of adding a second one.
+Activities with loads_legs (snowboarding, skiing, hiking) tire the legs: by default no heavy leg workout the
+day before or after, and a weaker leg workout right after one is not a stall. Sleep data is optional: use it
+when it is there, never ask for it.
 Units are SI (load_kg, seconds); times are ISO 8601 UTC unless a field says otherwise.
 Sets carry started_at/ended_at when known; recording events carry a wall-clock 'at'.
 Writing a routine: call get_equipment first, pick exercises with search_exercises (use their ids), then
@@ -353,9 +356,11 @@ def create_mcp(
     ) -> dict[str, Any]:
         """Start here for health data: per day steps, sleep, resting heart rate, HRV and body mass, already
         de-duplicated across apps; trends of the last 7 days against the user's own previous 28; heart rate per
-        workout; other activities. null means no data, never zero; `missing` and `stale` say what does not
-        arrive. Do not change a routine because of one bad night: look at `trends`, and weigh them less than the
-        sets actually done. Energy (kcal) is left out because the estimates are not reliable.
+        workout; other activities (walks, days on the snow) with heart rate and maximum speed. null means no
+        data, never zero; `missing` and `stale` say what does not arrive. Sleep, resting heart rate and HRV are
+        optional: without them advise on the rest, and never ask the person to measure them. Do not change a
+        routine because of one bad night: look at `trends`, and weigh them less than the sets actually done.
+        Energy (kcal) is left out because the estimates are not reliable.
         """
         return HealthStore(db).summary(user_of(ctx), days)
 

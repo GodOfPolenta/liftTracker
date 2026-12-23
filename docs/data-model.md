@@ -440,7 +440,7 @@ user logs by hand: a body mass typed into the app stays a `body_measurement`.
 | `steps` | `{"count"}` over the interval |
 | `active_energy`, `total_energy` | `{"kcal"}` over the interval |
 | `sleep` | `{"stages": [{"stage": "awake" \| "light" \| "deep" \| "rem" \| "sleeping" \| "out_of_bed" \| "unknown", "start_at", "end_at"}]}` |
-| `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
+| `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "max_speed_mps", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
 
 The route of an outdoor session is not stored yet (it needs a consent per session on
 the phone; backlog step C9).
@@ -527,3 +527,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.12 | Workout `feedback`; coach memory and comments: categories, limits, only workouts can be commented for now |
 | 0.13 | `reps_counted` on a set |
 | 0.14 | `figure_style` on the profile |
+| 0.15 | `max_speed_mps` on an activity of the health store |
