@@ -129,6 +129,7 @@ Rules:
 | `docs/ble-protocol.md` | Sensor BLE GATT protocol |
 | `docs/recording-format.md` | Raw sensor dump format |
 | `docs/algorithm.md` | Rep / set detection and VBT algorithm spec |
+| `docs/rep-counting.md` | How the watch counts the reps of a set |
 | `docs/stats.md` | Rules for records, volume, e1RM and session timing |
 | `docs/health-summary.md` | Rules for daily health data, trends and heart rate per workout |
 | `docs/api.md` | Backend REST API (phase 4) |
