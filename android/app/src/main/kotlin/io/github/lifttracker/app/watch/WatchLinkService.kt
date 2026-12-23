@@ -79,7 +79,9 @@ class WatchLinkService : Service() {
             .collectLatest { (on, snapshot) ->
                 if (on && snapshot?.running == true) return@collectLatest
                 if (on && snapshot != null) {
-                    // Leave time for the last snapshot to be written, and for the watch to answer it.
+                    // Leave time for the last snapshot to be written, and for the watch to answer it: it sends its
+                    // last heart rate samples then, and the page publishes their `heart_acks`, which starts
+                    // this wait again.
                     withTimeoutOrNull(LINGER_MS) {
                         link.written.first { it >= snapshot.version }
                         delay(ANSWER_MS)
@@ -125,7 +127,7 @@ class WatchLinkService : Service() {
         const val CHANNEL_ID = "watch_link"
         const val NOTIFICATION_ID = 30
         const val LINGER_MS = 60_000L
-        const val ANSWER_MS = 5_000L
+        const val ANSWER_MS = 10_000L
     }
 }
 

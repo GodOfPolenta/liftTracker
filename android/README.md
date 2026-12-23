@@ -84,7 +84,8 @@ watch app and Bluetooth on both; no pairing is needed for it.
 
 1. On the phone open **More** and turn on **Use the watch during workouts**; allow nearby
    devices (location on Android 11 or older).
-2. On the watch open **liftTracker** and allow nearby devices and notifications.
+2. On the watch open **liftTracker** and allow nearby devices, notifications and, if you
+   want the heart rate, body sensors (heart rate). Everything else works without it.
 3. Start a workout on the phone. The watch shows the set to do: turn the crown or bezel to
    change the selected number (tap the other one to select it), then tap the check mark.
    For a few seconds the button undoes the confirmation. The watch vibrates when the rest
@@ -93,6 +94,12 @@ watch app and Bluetooth on both; no pairing is needed for it.
 Sets confirmed with the phone out of range are kept on the watch and sent later. Start and
 finish the workout on the phone. The phone remembers the first watch it finds; turn the
 option off and on to use another one.
+
+With the permission, the watch measures the heart rate while a workout is in progress,
+shows it at the top of the screen and sends it to the workout on the phone; samples not
+yet confirmed stay on the watch. This costs battery: the optical sensor stays on and the
+watch does not sleep deeply, for at most 4 hours per workout. To stop it, take the
+permission away in the watch settings.
 
 ## Record a treadmill session
 

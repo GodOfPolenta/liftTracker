@@ -32,3 +32,7 @@ internal fun JsonObject.number(key: String): Double? =
 
 internal fun JsonObject.flag(key: String): Boolean? =
     value(key)?.let { requireNotNull((it as? JsonPrimitive)?.booleanOrNull) { key } }
+
+/** Whole numbers are written without a decimal part, as the web app does. */
+internal fun plainNumber(value: Double): JsonPrimitive =
+    if (value == Math.rint(value)) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
