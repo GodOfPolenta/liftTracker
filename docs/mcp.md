@@ -182,7 +182,7 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
   profile that describe the person, only those filled in);
 - `notes`: the whole coach memory;
 - `weeks`: one row per calendar week, empty ones included, with the totals of
-  `stats.md` plus `cardio_sessions` and `cardio_duration_s`; the current week has
+  `stats.md`, weights and cardio apart; the current week has
   `partial` = true;
 - `recent_workouts`: the last 5, with the person's own `notes` and `feedback`, the
   records set and the number of comments already written;

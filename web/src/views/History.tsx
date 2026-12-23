@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from "react";
 import { capital, clock, dates, day, kg, minutes, time } from "../lib/format";
+import { type CardioPart, cardioPart, separateSessions, weightsOf } from "../lib/cardio";
 import { muscleSets } from "../lib/muscles";
 import { byWeek, monday, sameDay } from "../lib/plan";
 import { mainRecords } from "../lib/records";
@@ -12,7 +13,7 @@ import type { WorkoutHeart } from "../lib/heart";
 import type { Workout } from "../lib/types";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
-import { cardioLine, type CardioSession, useCardio } from "./Cardio";
+import { cardioLine, type CardioSession, partLine, useCardio } from "./Cardio";
 import { HeartCard } from "./Heart";
 import { WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { type RecordEvent, recordText, useStats } from "./Progress";
@@ -27,7 +28,7 @@ interface WorkoutStats {
 
 const FILTERS = ["all", "weights", "cardio"] as const;
 
-type Entry = { started_at: string } & ({ workout: Workout } | { cardio: CardioSession });
+type Entry = { started_at: string } & ({ workout: Workout; part: CardioPart | null } | { cardio: CardioSession });
 
 function weekTitle(start: Date, t: ReturnType<typeof useT>, locale: string): string {
   if (sameDay(start, monday(new Date()))) return t("history.thisWeek");
@@ -36,7 +37,7 @@ function weekTitle(start: Date, t: ReturnType<typeof useT>, locale: string): str
   return new Intl.DateTimeFormat(dates(locale), { day: "numeric", month: "long", year: start.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).formatRange(start, end);
 }
 
-/** Weights and cardio in one list, week by week. */
+/** Weights and cardio in one list, week by week. A workout with both is under both filters. */
 export function History() {
   const state = useStore();
   const t = useT();
@@ -45,8 +46,10 @@ export function History() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const workouts = [...state.workouts.values()].filter((w) => !w.deleted_at && w.id !== state.activeWorkoutId);
   const entries: Entry[] = [
-    ...(filter === "cardio" ? [] : workouts.map((workout) => ({ started_at: workout.started_at, workout }))),
-    ...(filter === "weights" ? [] : cardio.sessions.map((c) => ({ started_at: c.started_at, cardio: c }))),
+    ...workouts
+      .map((workout) => ({ started_at: workout.started_at, workout, part: cardioPart(workout, state.exercises) }))
+      .filter(({ part }) => (filter === "cardio" ? part : filter === "weights" ? !part?.only : true)),
+    ...(filter === "weights" ? [] : separateSessions(cardio.sessions, workouts, state.exercises).map((c) => ({ started_at: c.started_at, cardio: c }))),
   ];
   const weekday = (iso: string) => capital(new Date(iso).toLocaleDateString(dates(locale), { weekday: "short", day: "numeric" }));
   return (
@@ -64,7 +67,9 @@ export function History() {
         <section key={week.monday.getTime()}>
           <h2>
             {weekTitle(week.monday, t, locale)}
-            <small>{week.items.length === 1 ? t("history.countOne") : t("history.count", { n: week.items.length })}</small>
+            <small>{week.items.length === 1
+              ? t(filter === "cardio" ? "progress.cardioOne" : "history.countOne")
+              : t(filter === "cardio" ? "progress.cardioCount" : "history.count", { n: week.items.length })}</small>
           </h2>
           <div className="rows many">
             {week.items.map((entry) => {
@@ -82,7 +87,22 @@ export function History() {
                   </button>
                 );
               }
-              const w = entry.workout;
+              const { workout: w, part } = entry;
+              if (part && (part.only || filter === "cardio")) {
+                const first = part.exercises[0]!.exercise;
+                return (
+                  <button key={w.id} className="row" onClick={() => navigate(`/history/${w.id}`)}>
+                    <ExerciseTile exercise={first} />
+                    <span className="grow">
+                      <b>{part.only ? w.name : loggedName(first, state.exercises, locale)}</b>
+                      <small>
+                        {[weekday(w.started_at), partLine(part, locale), part.only ? "" : w.name].filter(Boolean).join(" · ")}
+                        {state.pending.has(`workout:${w.id}`) ? " · ↑" : ""}
+                      </small>
+                    </span>
+                  </button>
+                );
+              }
               const s = summarize(w);
               return (
                 <button key={w.id} className="row" onClick={() => navigate(`/history/${w.id}`)}>
@@ -91,7 +111,7 @@ export function History() {
                     <b>{w.name}</b>
                     <small>
                       {weekday(w.started_at)} · {s.durationS !== null ? minutes(s.durationS) : t("history.inProgress")}
-                      {s.volumeKg > 0 ? ` · ${kg(s.volumeKg, locale)} kg` : ` · ${s.sets} ${t("home.sets")}`}
+                      {s.volumeKg > 0 ? ` · ${kg(s.volumeKg, locale)} kg` : ` · ${summarize(weightsOf(w, state.exercises)).sets} ${t("home.sets")}`}
                       {state.pending.has(`workout:${w.id}`) ? " · ↑" : ""}
                     </small>
                   </span>
@@ -114,6 +134,7 @@ export function WorkoutDetail(props: { id: string }) {
   const { data: stats } = useStats<WorkoutStats>(synced ? `/api/v1/stats/workouts/${w.id}?v=${encodeURIComponent(w.updated_at)}` : null);
   if (!w || w.deleted_at) return <Page title={t("nav.history")} back="/history">{null}</Page>;
   const s = summarize(w);
+  const part = cardioPart(w, state.exercises);
   const rows = timeline(w);
   const recordings = w.exercises.flatMap((e) => e.sets.filter((x) => x.cardio_session_id));
   const worked = muscleSets([w], state.exercises);
@@ -141,16 +162,26 @@ export function WorkoutDetail(props: { id: string }) {
           <b>{s.durationS !== null ? minutes(s.durationS) : "–"}</b>
           <span>{t("history.duration")}</span>
         </div>
-        <div>
-          <b>{s.sets}</b>
-          <span>{capital(t("home.sets"))}</span>
-        </div>
-        <div>
-          <b>{kg(s.volumeKg, locale)} kg</b>
-          <span>{t("history.volume")}</span>
-        </div>
+        {!part?.only && (
+          <>
+            <div>
+              <b>{summarize(weightsOf(w, state.exercises)).sets}</b>
+              <span>{capital(t("home.sets"))}</span>
+            </div>
+            <div>
+              <b>{kg(s.volumeKg, locale)} kg</b>
+              <span>{t("history.volume")}</span>
+            </div>
+          </>
+        )}
+        {part && partLine(part, locale) && (
+          <div>
+            <b>{part.only && part.distanceM ? partLine({ durationS: 0, distanceM: part.distanceM }, locale) : partLine(part, locale)}</b>
+            <span>{t(part.only && part.distanceM ? "cardio.distance" : "cardio.title")}</span>
+          </div>
+        )}
       </div>
-      {stats?.previous_same_routine && (
+      {stats?.previous_same_routine && !part?.only && (
         <p className="muted">
           {t("history.previous", {
             duration: stats.previous_same_routine.duration_s !== null ? minutes(stats.previous_same_routine.duration_s) : "–",

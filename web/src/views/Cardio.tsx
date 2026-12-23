@@ -19,6 +19,7 @@ export interface CardioSession {
   id: string;
   name: string;
   started_at: string;
+  ended_at?: string | null;
   time_zone?: string;
   machine?: string | null;
   /** Range the treadmill kept with the incline. */
@@ -51,6 +52,11 @@ export function useCardio(): { sessions: CardioSession[]; failed: boolean } {
   const { data, failed } = useStats<{ sessions: CardioSession[] }>("/api/v1/cardio");
   if (data) known = data.sessions;
   return { sessions: known, failed };
+}
+
+/** "30 min · 2,8 km" of the cardio done inside a workout. */
+export function partLine(part: { durationS: number; distanceM: number }, locale: string): string {
+  return [part.durationS ? minutes(part.durationS) : "", part.distanceM ? `${kg(km(part.distanceM)!, locale)} km` : ""].filter(Boolean).join(" · ");
 }
 
 export function cardioLine(s: CardioSession, locale: string): string {

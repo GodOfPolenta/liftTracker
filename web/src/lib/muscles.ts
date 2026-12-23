@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Work per muscle (docs/stats.md, "Periods") and how the catalog's muscle names map onto the body figure.
 
+import { isCardio } from "./cardio";
 import type { Exercise, Workout } from "./types";
 
 /** Catalog muscle name to the muscles of the figure in `src/assets/body-*.svg` that show it. */
@@ -24,14 +25,14 @@ export const FIGURE: Record<string, string[]> = {
   triceps: ["triceps"],
 };
 
-/** Counted sets per catalog muscle: 1 for each primary muscle of the exercise, 0.5 for each secondary one. */
+/** Counted sets per catalog muscle: 1 for each primary muscle of the exercise, 0.5 for each secondary one; none for cardio. */
 export function muscleSets(workouts: Workout[], exercises: Map<string, Exercise>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const w of workouts) {
     for (const item of w.exercises) {
       const known = exercises.get(item.exercise.id);
       const done = item.sets.filter((s) => s.completed && s.set_type !== "warmup").length;
-      if (!known || done === 0) continue;
+      if (!known || done === 0 || isCardio(item, exercises)) continue;
       for (const m of known.primary_muscles) out[m] = (out[m] ?? 0) + done;
       for (const m of known.secondary_muscles) out[m] = (out[m] ?? 0) + done / 2;
     }

@@ -128,7 +128,7 @@ class Matcher:
             "equipment_kinds": [],
             "primary_muscles": [],
             "secondary_muscles": [],
-            "category": "strength",
+            "category": "cardio" if tracking_type == "distance" else "strength",
             "tracking_type": tracking_type,
             "unilateral": False,
             "default_load_mode": "total",

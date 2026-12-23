@@ -78,7 +78,7 @@ def test_exercise_sessions_and_periods():
 
 
 def test_workout_stats_say_where_the_time_went():
-    result = stats.workout_stats(history(), history()[0]["id"])
+    result = stats.workout_stats(history(), history()[0]["id"], {})
     assert (result["sets"], result["exercises"], result["duration_s"]) == (4, 2, 3600)
     assert result["previous_same_routine"]["name"] == "W1" and result["first_time"] == ["Curl"]
     assert {r["kind"] for r in result["records"]} == {
@@ -92,7 +92,7 @@ def test_workout_stats_say_where_the_time_went():
     assert (timing["before_first_set_s"], timing["rest_total_s"], timing["rest_median_s"]) == (300, 360, 180)
     assert (timing["rest_over_planned_s"], timing["changeover_total_s"], timing["after_last_set_s"]) == (120, 540, 2400)
     assert timing["longest"][0]["kind"] == "changeover" and timing["longest"][0]["exercise"] == "Curl"
-    assert stats.workout_stats(history(), "missing") is None
+    assert stats.workout_stats(history(), "missing", {}) is None
     assert stats.timing(history()[1]) is None
 
 
@@ -139,3 +139,49 @@ def test_a_deleted_workout_leaves_the_statistics_and_the_assistant(env):  # noqa
     assert [s["workout_id"] for s in seen["sessions"]] == [second["id"]]
     listed = ok(client, h["coach"], "list_workouts")["workouts"]
     assert [w["id"] for w in listed] == [second["id"]]
+
+
+WALK, PLAIN = "0192f3a4-0000-7000-8000-0000000000c1", "0192f3a4-0000-7000-8000-0000000000c2"
+KNOWN = {
+    BENCH: {"primary_muscles": ["chest"], "category": "strength", "tracking_type": "weight_reps"},
+    WALK: {"primary_muscles": ["quadriceps"], "category": "cardio", "tracking_type": "distance"},
+    PLAIN: {"primary_muscles": [], "category": "strength", "tracking_type": "distance"},  # as older imports made it
+}
+
+
+def a_walk(exercise: str, minutes: int | None, metres: int, **more) -> dict:
+    done = a_set(1, None, None, duration_s=minutes and minutes * 60, distance_m=metres, **more)
+    return {"id": f"walk-{exercise}", "position": 9, "exercise": {"id": exercise, "name": "Walk"}, "sets": [done]}
+
+
+def test_cardio_is_counted_apart_from_the_weights():
+    lifting = a_workout(1, "2026-11-30", [a_set(1, 80, 5)])
+    mixed = a_workout(2, "2026-12-01", [a_set(1, 80, 5)])
+    mixed["exercises"].append(a_walk(WALK, 20, 1500))
+    walk = a_workout(3, "2026-12-02", [])
+    walk["exercises"] = [a_walk(PLAIN, None, 2800)]
+    assert stats.cardio_part(lifting, KNOWN) is None
+    assert stats.cardio_part(mixed, KNOWN) == {"only": False, "duration_s": 1200, "distance_m": 1500}
+    assert stats.cardio_part(walk, KNOWN) == {"only": True, "duration_s": 3600, "distance_m": 2800}
+    [week] = stats.periods([lifting, mixed, walk], KNOWN)
+    assert (week["workouts"], week["sets"], week["duration_s"]) == (2, 2, 3600 + 2400)
+    assert (week["cardio_sessions"], week["cardio_duration_s"], week["cardio_distance_m"]) == (2, 4800, 4300)
+    assert week["sets_per_muscle"] == {"chest": 2}
+    assert stats.summary(mixed, KNOWN)["sets"] == 1
+
+
+def test_a_recorded_session_held_by_a_workout_is_not_counted_twice():
+    def session(number: int, start: str, end: str) -> dict:
+        return {"id": f"c{number}", "started_at": start, "ended_at": end, "summary": {"duration_s": 1800}}
+
+    mixed = a_workout(1, "2026-12-01", [a_set(1, 80, 5)])
+    mixed["exercises"].append(a_walk(WALK, 30, 2000, cardio_session_id="c1"))
+    walk = a_workout(2, "2026-12-02", [])
+    walk["exercises"] = [a_walk(WALK, 30, 2000)]
+    recorded = [
+        session(1, "2026-12-01T18:20:00+01:00", "2026-12-01T18:50:00+01:00"),
+        session(2, "2026-12-02T18:05:00+01:00", "2026-12-02T18:35:00+01:00"),
+        session(3, "2026-12-03T18:05:00+01:00", "2026-12-03T18:35:00+01:00"),
+    ]
+    assert [c["id"] for c in stats.separate_sessions([mixed, walk], recorded, KNOWN)] == ["c3"]
+    assert stats.periods([mixed, walk], KNOWN, cardio=recorded)[0]["cardio_sessions"] == 3

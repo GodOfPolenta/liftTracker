@@ -402,13 +402,14 @@ def add_hub_routes(
     @app.get("/api/v1/stats/workouts/{workout_id}")
     def workout_stats(workout_id: str, who: Who) -> dict[str, Any]:
         workouts = history(who.user_id)
-        result = found(stats.workout_stats(workouts, uid(workout_id)), "workout")
+        result = found(stats.workout_stats(workouts, uid(workout_id), store.exercises(who.user_id)), "workout")
         document = next(w for w in workouts if str(w.get("id", "")).lower() == uid(workout_id))
         return result | {"heart": HeartReader(db, who.user_id).workout(document)}
 
     @app.get("/api/v1/stats/heart")
     def heart_stats(who: Who) -> dict[str, Any]:
-        return HeartReader(db, who.user_id).trend(history(who.user_id), store.all("cardio", who.user_id))
+        everything, exercises = history(who.user_id), store.exercises(who.user_id)
+        return HeartReader(db, who.user_id).trend(everything, store.all("cardio", who.user_id), exercises)
 
     @app.get("/api/v1/stats/exercises/{exercise_id}")
     def exercise_stats(exercise_id: str, who: Who) -> dict[str, Any]:
@@ -428,7 +429,8 @@ def add_hub_routes(
         group: Annotated[str, Query(pattern="^(week|month)$")] = "week",
         time_zone: Annotated[str, Query()] = "UTC",
     ) -> dict[str, Any]:
-        periods = stats.periods(history(who.user_id), store.exercises(who.user_id), group, time_zone)
+        cardio = store.all("cardio", who.user_id)
+        periods = stats.periods(history(who.user_id), store.exercises(who.user_id), group, time_zone, cardio)
         return {"group": group, "periods": periods}
 
     # Coach notes and comments: the assistant writes them through MCP, the person here.

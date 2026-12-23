@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.4. The rules behind every aggregate the backend computes
+Version 0.5. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -20,6 +20,20 @@ sets to failure count. Planned sets that were not done never count.
 - **Estimated 1RM** (e1RM) uses Epley, `load_kg × (1 + reps / 30)`, on sets of 1 to 12
   reps with a load; a single rep is its own load. `load_kg` is taken as logged, so a
   per-hand load gives a per-hand e1RM.
+
+## Cardio and weights
+
+An exercise of a workout is **cardio** when its catalog entry has `category` `cardio`, when it is
+tracked by distance alone (`tracking_type` `distance`), or when a cardio machine recorded one of
+its sets (`cardio_session_id`). Everything else is weights.
+
+- A workout with only cardio is a cardio session, not a weights workout. A workout with both counts
+  as both, each with its own part.
+- The cardio of a workout has the time and the distance of its completed sets. When they carry no
+  time and nothing else was done, the time is the length of the workout.
+- Cardio adds no sets, reps, volume or muscles to a workout or a period.
+- A recorded cardio session (`data-model.md`) counts on its own, unless a workout already holds it:
+  one of its sets is linked to it, or a workout of cardio only was going on at the same time.
 
 ## Records
 
@@ -57,9 +71,9 @@ Workouts without set times (imports, old data) have `timing = null`.
 ## Periods
 
 Totals per calendar week (starting on Monday) or month, in the workout's own
-`time_zone`: workouts, duration, counted sets, reps, volume, and **sets per muscle**,
+`time_zone`. Weights: workouts, duration (without the time of their cardio), counted sets, reps, volume, and **sets per muscle**,
 where a counted set adds 1 to each primary muscle of its exercise and 0.5 to each
-secondary one.
+secondary one. Cardio: sessions, time and distance.
 
 ## Heart rate of a workout
 
@@ -95,7 +109,7 @@ Efficiency = 1000 × mean of these ÷ mean heart rate. It is comparable only bet
 sessions of the same person and not when holding the handrails.
 
 The trend lists, oldest first: per workout average and highest bpm and recovery; per cardio
-session heart rate and efficiency; and per day the resting heart rate and VO₂ max of the
+session heart rate and efficiency, workouts of cardio only included (without efficiency); and per day the resting heart rate and VO₂ max of the
 health records (the last of the day).
 
 ## Progression
@@ -143,3 +157,4 @@ program, body measurements.
 | 0.1 | First version: counted sets, records, session timing, periods |
 | 0.3 | Heart rate of a workout, cardio efficiency, heart trend |
 | 0.4 | Progression: status per routine exercise, next load, sessions since the best e1RM |
+| 0.5 | Cardio and weights are counted apart |

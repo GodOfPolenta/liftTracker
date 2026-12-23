@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.12. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.13. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -337,7 +337,8 @@ nothing is stored. The answer is the report:
 Read-only aggregates computed by the backend with the rules of `stats.md`.
 
 - `GET /api/v1/stats/workouts/{workout_id}`: `{"workout_id", "name", "started_at",
-  "duration_s", "exercises", "sets", "reps", "volume_kg", "records": [...],
+  "duration_s", "exercises", "sets", "reps", "volume_kg", "cardio": {"only", "duration_s",
+  "distance_m"} | null, "records": [...],
   "first_time": [<exercise names>], "timing": {...} | null, "previous_same_routine":
   {<the same summary fields>} | null}`. A record is `{"exercise_id", "exercise",
   "kind", "value", "previous", "workout_id", "at"}` plus `reps` or `load_kg` where it
@@ -348,12 +349,13 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   "since_previous_s", "kind", "planned_rest_s", "set_duration_s"}]}`.
 - `GET /api/v1/stats/exercises/{exercise_id}`: `{"exercise_id", "sessions":
   [{"workout_id", "started_at", "sets", "reps", "max_load_kg", "e1rm_kg",
-  "volume_kg"}], "records": {"max_load", "e1rm", "set_volume", "session_volume",
+  "volume_kg", "duration_s", "distance_m"}], "records": {"max_load", "e1rm", "set_volume", "session_volume",
   "reps_at_load": {"<load_kg>": {...}}}, "record_history": [...]}`, sessions oldest
   first.
 - `GET /api/v1/stats/periods?group=week|month&time_zone=<IANA name>`: `{"group",
   "periods": [{"start", "workouts", "duration_s", "sets", "reps", "volume_kg",
-  "sets_per_muscle": {"<muscle>": <sets>}}]}`, oldest first. `time_zone` is used only
+  "sets_per_muscle": {"<muscle>": <sets>}, "cardio_sessions", "cardio_duration_s",
+  "cardio_distance_m"}]}`, oldest first; all but the last three are weights only. `time_zone` is used only
   for workouts that carry none.
 
 - `GET /api/v1/stats/workouts/{workout_id}` also carries `heart`: `{"source": "watch" |
@@ -362,7 +364,7 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   [{"exercise", "sets", "avg_bpm", "peak_bpm", "recovery_bpm"}], "series": {"t_s", "bpm"}}`
   or `null`; `series.t_s` counts from the start of the workout.
 - `GET /api/v1/stats/heart`: `{"workouts": [{"workout_id", "name", "started_at", "avg_bpm",
-  "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "name", "started_at", "duration_s",
+  "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "workout_id", "name", "started_at", "duration_s",
   "distance_m", "avg_bpm", "max_bpm", "efficiency"}], "resting": [{"date", "bpm"}], "vo2_max":
   [{"date", "ml_per_kg_min"}]}`, oldest first; only what has a heart rate.
 
@@ -467,3 +469,4 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 - 0.10 (2026-12-23): heart rate in the workout document (kept when a `PUT` leaves it out); `heart` in the workout statistics; `stats/heart`.
 - 0.11 (2026-12-23): coach notes and comments; a new proposal supersedes the pending ones of the same routine.
 - 0.12 (2026-12-23): `max_speed_mps` of an activity; health summary: activities with heart rate and `loads_legs`, sleep, resting heart rate and HRV no longer listed as missing.
+- 0.13 (2026-12-23): statistics count cardio apart from weights (`cardio` of a workout, `cardio_*` of a period, cardio-only workouts under `cardio` in `stats/heart`).
