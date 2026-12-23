@@ -23835,7 +23835,7 @@
 "source": "builtin",
 "source_ref": "V-Bar_Pullup",
 "name_en": "V-Bar Pullup",
-"name_it": null,
+"name_it": "Trazioni a presa neutra",
 "equipment_kinds": [],
 "primary_muscles": [
 "lats"
@@ -24086,7 +24086,7 @@
 "source": "builtin",
 "source_ref": "Weighted_Pull_Ups",
 "name_en": "Weighted Pull Ups",
-"name_it": null,
+"name_it": "Trazioni con sovraccarico",
 "equipment_kinds": [
 "other"
 ],

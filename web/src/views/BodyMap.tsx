@@ -4,7 +4,7 @@ import backMap from "../assets/figure-back-map.png";
 import back from "../assets/figure-back.webp";
 import frontMap from "../assets/figure-front-map.png";
 import front from "../assets/figure-front.webp";
-import { focus, RENDERED, type Side, VIEW_BOX } from "../lib/focus";
+import { mainSide, RENDERED, type Side } from "../lib/focus";
 import { figureLevels } from "../lib/muscles";
 import { paint } from "../lib/paint";
 import { useStore, useT } from "../ui";
@@ -48,25 +48,25 @@ function useDark(): boolean {
 
 const FADE_MS = 220;
 
-/** The rendered figure, or a part of it, `width` CSS pixels wide at most. */
-function Rendered(props: { side: Side; box: readonly [number, number, number, number]; width: number; levels: Record<string, number>; className?: string }) {
+/** The rendered figure, `width` CSS pixels wide at most. */
+function Rendered(props: { side: Side; width: number; levels: Record<string, number> }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   // What the canvas shows now: new muscle colours on the same picture fade in.
   const shown = useRef("");
   const theme = useDark() ? "dark" : "light";
-  const [x, y, w, h] = props.box;
+  const { width: w, height: h } = RENDERED;
   const scale = (props.width * Math.min(3, devicePixelRatio)) / w;
   const levels = JSON.stringify(props.levels);
   useEffect(() => {
     let alive = true;
     let frame = 0;
-    const picture = [props.side, x, y, w, h, scale, theme].join();
+    const picture = [props.side, scale, theme].join();
     loadSide(props.side).then(
       ({ body, map }) => {
         const target = canvas.current?.getContext("2d");
         if (!alive || !target) return;
-        const pixels = body.getImageData(x, y, w, h);
-        paint(pixels.data, map.getImageData(x, y, w, h).data, JSON.parse(levels) as Record<string, number>, theme);
+        const pixels = body.getImageData(0, 0, w, h);
+        paint(pixels.data, map.getImageData(0, 0, w, h).data, JSON.parse(levels) as Record<string, number>, theme);
         const part = document.createElement("canvas");
         part.width = w;
         part.height = h;
@@ -103,8 +103,8 @@ function Rendered(props: { side: Side; box: readonly [number, number, number, nu
       alive = false;
       cancelAnimationFrame(frame);
     };
-  }, [props.side, x, y, w, h, scale, levels, theme]);
-  return <canvas ref={canvas} className={`figure ${props.className ?? ""}`} width={Math.round(w * scale)} height={Math.round(h * scale)} aria-hidden="true" />;
+  }, [props.side, w, h, scale, levels, theme]);
+  return <canvas ref={canvas} className="figure" width={Math.round(w * scale)} height={Math.round(h * scale)} aria-hidden="true" />;
 }
 
 const useDrawn = () => useStore().profile.figure_style === "drawn";
@@ -158,35 +158,23 @@ function colours(sets: Record<string, number>, full: number): CSSProperties {
   return style as CSSProperties;
 }
 
-function Figure(props: { side: Side; viewBox: string; className?: string; style?: CSSProperties }) {
+function Figure(props: { side: Side; style?: CSSProperties }) {
   return (
-    <svg className={`figure ${props.className ?? ""}`} viewBox={props.viewBox} style={props.style} aria-hidden="true">
+    <svg className="figure" viewBox="0 0 558 1372" style={props.style} aria-hidden="true">
       <use href={`#figure-${props.side}`} width="558" height="1372" />
     </svg>
   );
 }
 
-/** The part of the body that worked most, or null when no muscle is known. The hardest-worked muscle gets the full colour. */
-export function FocusFigure(props: { sets: Record<string, number>; card?: boolean }) {
+/** The whole body from the side that worked most, or null when no muscle is known. The hardest-worked muscle gets the full colour. */
+export function MainFigure(props: { sets: Record<string, number>; card?: boolean }) {
   const drawn = useDrawn();
   const ready = useFigures(drawn);
-  const at = focus(props.sets);
-  if (!at) return null;
+  const side = mainSide(props.sets);
+  if (!side) return null;
   const most = Math.max(...Object.values(props.sets));
-  const whole = at.zone === "full" ? "whole" : "";
-  if (!drawn) {
-    const box = RENDERED[props.card ? "card" : "tile"][at.zone];
-    return <Rendered side={at.side} box={box} width={props.card ? 248 : 60} levels={figureLevels(props.sets, most)} className={whole} />;
-  }
-  if (!ready) return null;
-  return (
-    <Figure
-      side={at.side}
-      viewBox={VIEW_BOX[at.zone]}
-      className={whole}
-      style={colours(props.sets, most)}
-    />
-  );
+  if (!drawn) return <Rendered side={side} width={props.card ? 160 : 42} levels={figureLevels(props.sets, most)} />;
+  return ready ? <Figure side={side} style={colours(props.sets, most)} /> : null;
 }
 
 /** Front and back of the body with each muscle coloured by the work it got. */
@@ -202,9 +190,9 @@ export function BodyMap(props: { sets: Record<string, number>; full: number }) {
       <div className="bodies">
         {(["front", "back"] as const).map((side) =>
           drawn ? (
-            <Figure key={side} side={side} viewBox="0 0 558 1372" style={style} />
+            <Figure key={side} side={side} style={style} />
           ) : (
-            <Rendered key={side} side={side} box={[0, 0, RENDERED.width, RENDERED.height]} width={200} levels={levels} />
+            <Rendered key={side} side={side} width={200} levels={levels} />
           ),
         )}
       </div>

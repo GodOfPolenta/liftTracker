@@ -68,8 +68,10 @@ successivo; il formato è in [`docs/api.md`](../docs/api.md) ("Import").
 
 Ogni esercizio mostra un'icona di `public/exercise-icons/` (render di questo progetto da un
 corpo MakeHuman, CC0; le icone sono AGPL), altrimenti un disegno al tratto di
-`public/exercise-art/`, altrimenti la sua iniziale. Chi sceglie la figura disegnata nelle
-**Impostazioni** vede solo i disegni al tratto. I disegni sono di
+`public/exercise-art/`, altrimenti la figura con i suoi muscoli. `exercise-icons/drawn/` contiene
+le stesse icone per chi sceglie la figura disegnata nelle **Impostazioni**, prese dalle animazioni
+disegnate di [exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
+I disegni al tratto sono di
 [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) di Alex Mollard,
 con licenza CC BY-SA 4.0 (non AGPL): licenza, crediti e provenienza sono in quella
 cartella e vengono serviti con l'app. `src/lib/art.ts` dice quale immagine appartiene a
@@ -85,8 +87,8 @@ nelle settimane. La figura in `src/assets/figure-*.webp` è una resa 3D di quest
 (AGPL) di un corpo MakeHuman (CC0); accanto a ogni lato, `figure-*-map.png` contiene il
 numero del muscolo di ogni pixel e `src/lib/paint.ts` lo colora. Nelle impostazioni si può
 scegliere la figura disegnata (`body-*.svg`). `src/lib/muscles.ts` dice quali parti della
-figura colora ogni muscolo del catalogo. `src/lib/focus.ts` sceglie la parte della figura
-usata come icona di una routine o di un allenamento.
+figura colora ogni muscolo del catalogo. `src/lib/focus.ts` sceglie il lato della figura
+usato come icona di una routine o di un allenamento.
 
 ## Aspetto
 

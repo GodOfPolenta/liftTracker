@@ -68,8 +68,10 @@ format is in [`docs/api.md`](../docs/api.md) ("Import").
 
 Each exercise shows an icon from `public/exercise-icons/` (this project's own renders of a
 MakeHuman body, CC0; the icons are AGPL), else a line drawing from `public/exercise-art/`,
-else its initial. Who picks the drawn figure in **Settings** gets the line drawings only.
-The drawings are from
+else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
+the drawn figure in **Settings**, taken from the drawn animations of
+[exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
+The line drawings are from
 [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) by Alex Mollard,
 licensed CC BY-SA 4.0 (not AGPL): the licence, the credit and the provenance are in
 that folder and are served with the app. `src/lib/art.ts` says which picture belongs
@@ -85,7 +87,7 @@ primary muscle, 0.5 per secondary one). The figure in
 beside each side, `figure-*-map.png` holds the number of the muscle of every pixel, and
 `src/lib/paint.ts` colours it. Arrows and a slider go back through the weeks. The settings offer the drawn
 figure (`body-*.svg`) instead. `src/lib/muscles.ts` says which parts of the figure
-each catalog muscle colours. `src/lib/focus.ts` picks the part of the figure used as the
+each catalog muscle colours. `src/lib/focus.ts` picks the side of the figure used as the
 icon of a routine or a workout.
 
 ## Look
