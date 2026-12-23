@@ -45,4 +45,5 @@
     <string name="workout_bpm">♥ %1$d</string>
     <string name="workout_bpm_description">Battiti %1$d</string>
     <string name="workout_counted">contate</string>
+    <string name="workout_more">Altro</string>
 </resources>

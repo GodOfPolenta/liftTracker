@@ -79,6 +79,8 @@ and margins of the web pages they are opened from.
 
 ## Workout in progress
 
+- Looking never starts anything: a tap on a routine opens its exercises. A workout starts only from a
+  button that says so, in the lists, on the home page and inside the routine, where it stays in sight.
 - The exercise to do is open, the others closed; a tap opens or closes any of them. When the last set
   of an exercise is done, the next one opens and comes into view.
 - The current set has large controls; the others are one line: number, load × reps, last time, tick.
@@ -105,6 +107,8 @@ and margins of the web pages they are opened from.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
   counting on. Name of the exercise on one line, no pictures, no charts.
+- The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from
+  a small "More" ("Altro") button, shown only when there is no workout.
 
 ## Words
 

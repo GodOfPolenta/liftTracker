@@ -4,9 +4,7 @@ package io.github.lifttracker.wear
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.wear.ongoing.OngoingActivity
@@ -29,13 +27,7 @@ class WorkoutNotification(
 
     /** The status is the running rest, or else the next exercise. */
     fun build(view: WatchView?): Notification {
-        val open =
-            PendingIntent.getActivity(
-                context,
-                0,
-                Intent(context, WorkoutActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-                PendingIntent.FLAG_IMMUTABLE,
-            )
+        val open = openWorkoutScreen(context)
         val next =
             view?.current?.let { view.workout.exercises[view.workout.sets[it].ex].name }
                 ?: context.getString(if (view == null) R.string.workout_none else R.string.workout_complete)

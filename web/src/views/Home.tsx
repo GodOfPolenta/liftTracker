@@ -11,6 +11,7 @@ import { startWorkout, summarize } from "../lib/workout";
 import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { MainFigure } from "./BodyMap";
 import { useCardio } from "./Cardio";
+import { RoutineRow } from "./RoutineRow";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 
 export function begin(routine: Routine | undefined, name: string): void {
@@ -72,7 +73,8 @@ function setCount(r: Routine): number {
   return r.content.exercises.reduce((n, e) => n + e.sets.filter((s) => s.set_type !== "warmup").length, 0);
 }
 
-function Hero(props: { label: string; name: string; sets: Record<string, number>; lines: string[]; action: string; onAction: () => void }) {
+function Hero(props: { label: string; name: string; sets: Record<string, number>; lines: string[]; action: string; onAction: () => void; onOpen?: () => void }) {
+  const t = useT();
   return (
     <section className="hero">
       <MainFigure card sets={props.sets} />
@@ -84,6 +86,12 @@ function Hero(props: { label: string; name: string; sets: Record<string, number>
             <small>{line}</small>
           </div>
         ))}
+        {props.onOpen && (
+          <button className="link open" aria-label={`${t("home.look")}: ${props.name}`} onClick={props.onOpen}>
+            {t("home.look")}
+            <Icon name="next" size={18} />
+          </button>
+        )}
       </div>
       <button className="primary big" onClick={props.onAction}>
         {props.action}
@@ -101,11 +109,6 @@ export function Home() {
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
-  const exerciseRefs = (r: Routine) =>
-    r.content.exercises.flatMap((e) => {
-      const x = state.exercises.get(e.exercise_id);
-      return x ? [{ name: x.name_en, name_it: x.name_it, source_ref: x.source_ref }] : [];
-    });
   const last = next && lastOf(next, done);
   const lastTime = last && summarize(last).durationS;
   return (
@@ -148,6 +151,7 @@ export function Home() {
               ]}
               action={t("home.start")}
               onAction={() => begin(next, next.name)}
+              onOpen={() => navigate(`/routines/${next.id}`)}
             />
           )
       )}
@@ -165,16 +169,7 @@ export function Home() {
           )}
           <div className="rows">
             {others.map((r) => (
-              <button key={r.id} className="row" onClick={() => begin(r, r.name)}>
-                <WorkoutIcon sets={plannedMuscles(r, state.exercises)} exercises={exerciseRefs(r)} />
-                <span className="grow">
-                  <b>{r.name}</b>
-                  <small>
-                    {exerciseCount(t, r)} · {when(lastOf(r, done))}
-                  </small>
-                </span>
-                <Icon name="next" size={20} />
-              </button>
+              <RoutineRow key={r.id} routine={r} note={when(lastOf(r, done))} />
             ))}
           </div>
           <button className="link" onClick={() => begin(undefined, t("workout.defaultName"))}>

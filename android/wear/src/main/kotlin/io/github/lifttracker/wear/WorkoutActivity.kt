@@ -3,6 +3,7 @@ package io.github.lifttracker.wear
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.SystemClock
@@ -138,6 +139,7 @@ private fun Content(
             },
             onRepsTurned = { turned -> WorkoutStatus.update { it.copy(turned = turned) } },
             onLoadTurned = { turned -> WorkoutStatus.update { it.copy(turnedLoad = turned) } },
+            onMore = { context.startActivity(Intent(context, MoreActivity::class.java)) },
         )
     }
 }

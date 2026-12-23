@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { plannedMuscles } from "../lib/plan";
+import type { Routine } from "../lib/types";
+import { exerciseCount, navigate, useStore, useT } from "../ui";
+import { begin } from "./Home";
+import { WorkoutIcon } from "./WorkoutIcon";
+
+/** A routine in a list: a tap opens it to look inside, only its button starts it. */
+export function RoutineRow(props: { routine: Routine; note?: string }) {
+  const state = useStore();
+  const t = useT();
+  const r = props.routine;
+  const refs = r.content.exercises.flatMap((e) => {
+    const x = state.exercises.get(e.exercise_id);
+    return x ? [{ name: x.name_en, name_it: x.name_it, source_ref: x.source_ref }] : [];
+  });
+  return (
+    <div className="row-with">
+      <button className="row" onClick={() => navigate(`/routines/${r.id}`)}>
+        <WorkoutIcon sets={plannedMuscles(r, state.exercises)} exercises={refs} />
+        <span className="grow">
+          <b>{r.name}</b>
+          <small>{[exerciseCount(t, r), props.note].filter(Boolean).join(" · ")}</small>
+        </span>
+      </button>
+      {!state.activeWorkoutId && (
+        <button aria-label={`${t("home.start")}: ${r.name}`} onClick={() => begin(r, r.name)}>
+          {t("home.start")}
+        </button>
+      )}
+    </div>
+  );
+}

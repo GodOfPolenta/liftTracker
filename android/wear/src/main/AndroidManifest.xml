@@ -59,25 +59,17 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true"
-            android:label="@string/sensor_app_name"
-            android:taskAffinity="io.github.lifttracker.wear.sensor">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:label="@string/sensor_app_name" />
 
         <activity
             android:name=".HeartRateActivity"
-            android:exported="true"
-            android:label="@string/hr_app_name"
-            android:taskAffinity="io.github.lifttracker.wear.heartrate">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
+            android:exported="false"
+            android:label="@string/hr_app_name" />
+
+        <activity
+            android:name=".MoreActivity"
+            android:exported="false" />
 
         <service
             android:name=".HeartRateService"

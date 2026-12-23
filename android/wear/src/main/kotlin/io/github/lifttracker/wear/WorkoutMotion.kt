@@ -30,6 +30,7 @@ class WorkoutMotion(
     private val onProposal: (CountedReps?) -> Unit,
 ) : SensorEventListener {
     private val proposer = RepProposer()
+    private val log = MotionLog(COUNT_PERIOD_MS)
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val wakeLock =
         context
@@ -54,6 +55,7 @@ class WorkoutMotion(
             workout = workoutId
             measuringSince = null
         }
+        log.setToDo(set)
         proposer.setToDo(set)
         val wanted = set != null && !expired()
         if (wanted && !registered) start()
@@ -81,6 +83,7 @@ class WorkoutMotion(
         val gyroscope = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
         gyro = null
         registered = register(gyroscope) && register(accelerometer)
+        log.sensors(if (registered) "on" else "refused")
         if (!registered) {
             sensors.unregisterListener(this)
             return
@@ -97,6 +100,7 @@ class WorkoutMotion(
         handler.removeCallbacks(counting)
         sensors.unregisterListener(this)
         registered = false
+        log.sensors("off")
         if (wakeLock.isHeld) wakeLock.release()
     }
 
@@ -107,7 +111,7 @@ class WorkoutMotion(
                     stop()
                     return
                 }
-                proposer.count()
+                log.counted(proposer.count())
                 publish()
                 handler.postDelayed(this, COUNT_PERIOD_MS)
             }
@@ -126,6 +130,7 @@ class WorkoutMotion(
             Sensor.TYPE_GYROSCOPE -> gyro = event.values.copyOf()
             Sensor.TYPE_ACCELEROMETER -> {
                 val rotation = gyro ?: return
+                log.sample()
                 for (axis in 0 until AXES) {
                     sample[axis] = event.values[axis].toDouble()
                     sample[AXES + axis] = rotation[axis].toDouble()

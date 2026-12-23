@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
@@ -76,13 +77,14 @@ fun WorkoutScreen(
     onUndo: () -> Unit,
     onRepsTurned: (TurnedReps) -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
+    onMore: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val side = maxWidth
         val set = state.set
         when {
             set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned, onLoadTurned)
-            else -> MessageContent(state, side, onUndo)
+            else -> MessageContent(state, side, onUndo, onMore)
         }
         TopLine(state, side)
     }
@@ -334,6 +336,7 @@ private fun BoxScope.MessageContent(
     state: WorkoutScreenState,
     side: Dp,
     onUndo: () -> Unit,
+    onMore: () -> Unit,
 ) {
     val message =
         when {
@@ -357,6 +360,13 @@ private fun BoxScope.MessageContent(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+        }
+        // The undo button takes the bottom of the screen: no room for both.
+        if (!state.hasWorkout && state.undo == UndoButton.NONE) {
+            // Drawn small; the component keeps a touch target of 48dp.
+            CompactButton(onClick = onMore, colors = ButtonDefaults.filledTonalButtonColors()) {
+                Text(stringResource(R.string.workout_more), maxLines = 1)
+            }
         }
     }
     if (state.undo != UndoButton.NONE) ConfirmButton(state.undo, onConfirm = {}, onUndo = onUndo)
