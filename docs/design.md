@@ -79,6 +79,8 @@ and margins of the web pages they are opened from.
 
 ## Workout in progress
 
+- Looking never starts anything: a tap on a routine opens its exercises. A workout starts only from a
+  button that says so, in the lists, on the home page and inside the routine, where it stays in sight.
 - The exercise to do is open, the others closed; a tap opens or closes any of them. When the last set
   of an exercise is done, the next one opens and comes into view.
 - The current set has large controls; the others are one line: number, load × reps, last time, tick.
