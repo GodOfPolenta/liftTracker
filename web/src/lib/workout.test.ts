@@ -145,6 +145,12 @@ test("the timeline shows the time before each set and marks changeovers", () => 
     ["Squat", 300, 180, false],
     ["Curl", 240, 240, true],
   ]);
+  expect(rows.map((r) => [r.number, r.warmup])).toEqual([
+    [1, true],
+    [1, false],
+    [2, false],
+    [1, false],
+  ]);
 });
 
 test("the next workout prefills what was done last time when the routine gives no load", () => {

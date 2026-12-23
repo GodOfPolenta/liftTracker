@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { capital, dates, minutes, time } from "../lib/format";
+import { capital, dates, minutes, pastDay, time } from "../lib/format";
 import { muscleSets } from "../lib/muscles";
 import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
@@ -27,16 +27,10 @@ export function begin(routine: Routine | undefined, name: string): void {
   navigate("/workout");
 }
 
-/** "Saturday" within the last week, "12 Dec" before. */
 function useWhen(): (w: Workout | undefined) => string {
   const t = useT();
   const locale = useLocale();
-  return (w) => {
-    if (!w) return t("home.never");
-    const at = new Date(w.started_at);
-    const near = Date.now() - at.getTime() < 6 * 86_400_000;
-    return t("home.last", { day: at.toLocaleDateString(dates(locale), near ? { weekday: "long" } : { day: "numeric", month: "short" }) });
-  };
+  return (w) => (w ? t("home.last", { day: pastDay(w.started_at, locale) }) : t("home.never"));
 }
 
 /** The days of this week, each with what was done on it. */

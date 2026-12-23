@@ -26,6 +26,7 @@ import {
   removeSet,
   restState,
   setLoadMode,
+  setNumber,
   setSided,
   sided,
   toggleSet,
@@ -164,12 +165,6 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
       )}
     </div>
   );
-}
-
-/** Number of a set among those of its kind: warm-ups are counted apart from the working sets. */
-function setNumber(item: WorkoutExercise, set: WorkoutSet): number {
-  const kind = (s: WorkoutSet) => s.set_type === "warmup";
-  return item.sets.filter((s) => kind(s) === kind(set)).findIndex((s) => s.id === set.id) + 1;
 }
 
 /** One set: a line to read, or large controls when it is the next one or the user is correcting it. */

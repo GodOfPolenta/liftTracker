@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { capital, clock, day, kg, minutes, parseNumber, time } from "./format";
+import { capital, clock, day, kg, minutes, parseNumber, pastDay, time } from "./format";
 
 test("English dates are written day first with a 24-hour clock", () => {
   expect(day("2026-12-21T19:05:00Z", "en", "UTC")).toBe("Mon, 21 Dec 2026");
@@ -12,6 +12,16 @@ test("clock", () => {
   expect(clock(125)).toBe("2:05");
   expect(clock(-61)).toBe("-1:01");
   expect(clock(5756)).toBe("1:35:56");
+});
+
+test("a past day is named by how near it is", () => {
+  const now = new Date(2026, 11, 23, 8, 0);
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
+  expect(pastDay(at(23, 7), "it", now)).toBe("oggi");
+  expect(pastDay(at(22, 23), "it", now)).toBe("ieri");
+  expect(pastDay(at(22, 23), "en", now)).toBe("yesterday");
+  expect(pastDay(at(17, 7), "en", now)).toBe("Thursday");
+  expect(pastDay(at(16, 20), "en", now)).toBe("16 Dec");
 });
 
 test("numbers typed with a comma or a dot", () => {
