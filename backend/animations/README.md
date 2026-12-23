@@ -11,13 +11,13 @@ history with `main`, so that cloning the code stays light. `backend/Dockerfile` 
 the exact commit of `media` the image is built from (`ANIMATIONS_COMMIT`).
 
 - `<animation>-front.webp`, `<animation>-back.webp`: animated WebP, 560 px, transparent
-  background, drawn for a dark page.
+  background, drawn for a light panel.
 - `index.json`: for each animation, the side to show first (`main`), the catalog
   exercises it belongs to (`exercise_ids`) and the names of custom exercises it also
   fits (`names`, lower case).
-- `3d/`: the same animations rendered from a 3D model, with the same file names, for a
-  light background. Optional: with at least one file there, the app lets each user choose
-  the style, and an exercise present in one style only is shown in that one.
+- `3d/`: the same animations rendered from a 3D model, with the same file names, for the
+  same light panel. Optional: with at least one file there, the app lets each user choose
+  the style (`drawn` unless they do), and an exercise present in one style only is shown in that one.
 
 ## Add or replace one animation
 
