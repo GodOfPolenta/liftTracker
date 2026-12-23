@@ -500,7 +500,7 @@ export function WorkoutLive() {
   const block = current ? blockOf(w, current.exercise.id).map((e) => e.id) : [];
   const turn = turnId ?? "";
   const byHand = hand.turn === turn ? hand.open : {};
-  const isOpen = (id: string) => byHand[id] ?? block.includes(id);
+  const isOpen = (id: string) => byHand[id] ?? (reopened !== null || block.includes(id));
   const finish = () => {
     if (!w.exercises.some((e) => e.sets.some((s) => s.completed))) {
       alert(t("workout.finishEmpty"));
@@ -550,10 +550,12 @@ export function WorkoutLive() {
           />
         ))}
         <div className="workout-end">
-          <button className="big" onClick={() => setPicking(true)}>
-            <Icon name="plus" size={22} />
-            {t("workout.addExercise")}
-          </button>
+          {w.exercises.length > 0 && (
+            <button className="big" onClick={() => setPicking(true)}>
+              <Icon name="plus" size={22} />
+              {t("workout.addExercise")}
+            </button>
+          )}
           <textarea
             aria-label={t("workout.notes")}
             placeholder={t("workout.notes")}
