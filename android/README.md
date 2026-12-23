@@ -34,10 +34,10 @@ The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 5. `adb install -r liftTracker-wear-X.Y.Z.apk` (or the debug APK).
 6. Turn Wireless debugging off again to save battery.
 
-The watch app adds three entries to the app list:
+The watch app adds one entry to the app list, **liftTracker**: the workout in progress on the
+phone, to confirm sets from the wrist (see below). When no workout is in progress, **More**
+opens its two other uses:
 
-- **liftTracker**: the workout in progress on the phone, to confirm sets from the wrist
-  (see below);
 - **Sensor**: tap **Start sensor** and allow nearby devices and notifications. The phone
   then finds the watch like any liftTracker sensor;
 - **HR strap**: broadcasts the heart rate like a Bluetooth chest strap.

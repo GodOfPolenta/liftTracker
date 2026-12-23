@@ -219,8 +219,9 @@ the algorithm always uses the measured `dt`.
 The Wear OS app has a second, independent mode that turns the watch into a standard
 Bluetooth heart rate monitor, so gym equipment (for example a treadmill console with a
 heart-rate-controlled program) and other apps can pair it like a chest strap. It uses the
-Bluetooth SIG profile, not the liftTracker sensor service, and runs from its own launcher
-entry and foreground service. The sensor mode above is unchanged.
+Bluetooth SIG profile, not the liftTracker sensor service, and runs in its own foreground
+service. It has no icon of its own: it opens from **More** on the watch app's screen, when no
+workout is in progress. The sensor mode above is unchanged.
 
 | Item | Behaviour |
 | --- | --- |
