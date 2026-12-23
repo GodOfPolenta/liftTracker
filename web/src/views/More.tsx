@@ -96,6 +96,13 @@ export function More() {
           </select>
         </label>
       )}
+      <label className="field">
+        {t("more.figure")}
+        <select value={state.profile.figure_style ?? "3d"} onChange={(e) => setProfile({ figure_style: e.target.value as AnimationStyle })}>
+          <option value="3d">{t("more.figure.3d")}</option>
+          <option value="drawn">{t("more.figure.drawn")}</option>
+        </select>
+      </label>
       <label className="check">
         <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
         {t("more.aiApply")}

@@ -7,7 +7,7 @@ Contracts are written before the code that implements them.
 | --- | --- |
 | [`adr/`](adr/) | Architecture decision records |
 | [`backlog.md`](backlog.md) | Roadmap by phase and backlog |
-| [`data-model.md`](data-model.md) | Draft 0.13 |
+| [`data-model.md`](data-model.md) | Draft 0.14 |
 | [`mcp.md`](mcp.md) | Draft 0.9 |
 | [`ble-protocol.md`](ble-protocol.md) | Draft 0.3 |
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
