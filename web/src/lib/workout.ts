@@ -179,6 +179,46 @@ export function removeExercise(w: Workout, exerciseId: string, now = Date.now())
   return touch(w, withoutLoneGroups(w.exercises.filter((e) => e.id !== exerciseId)), now);
 }
 
+/**
+ * Another exercise in the place of this one, for a machine that is taken: as many working sets as
+ * were left, with their goal and rest, and the loads of its own last time. Sets already done stay
+ * with the first exercise, and the new one follows it.
+ */
+export function replaceExercise(w: Workout, exerciseId: string, e: Exercise, history: Workout[], now = Date.now()): Workout {
+  const old = w.exercises.find((x) => x.id === exerciseId);
+  if (!old) return w;
+  const last = lastPerformance(history, e.id).filter((s) => !isWarmup(s));
+  const work = old.sets.filter((s) => !isWarmup(s));
+  const left = work.filter((s) => !s.completed);
+  const sets = (left.length > 0 ? left : work.slice(-1)).map((s, i) => {
+    const plan: RoutineSet = { set_type: s.set_type, reps_min: s.planned?.reps_min ?? null, reps_max: s.planned?.reps_max ?? null };
+    return newSet(i + 1, { ...fromPlan(plan, last[i] ?? last.at(-1), e), duration_s: last[i]?.duration_s ?? null, rest_planned_s: s.rest_planned_s }, now + i);
+  });
+  const item: WorkoutExercise = {
+    id: uuidv7(now),
+    position: old.position,
+    exercise: exerciseRef(e),
+    planned_key: null,
+    superset_group: old.superset_group ?? null,
+    notes: null,
+    sets,
+  };
+  const list = w.exercises.map((x) => (x.id === exerciseId ? item : x));
+  const done = old.sets.filter((s) => s.completed);
+  // The sets done stand on their own, before the new exercise and the superset it may be in.
+  if (done.length > 0) {
+    const before = w.exercises.findIndex((x) => x.id === blockOf(w, exerciseId)[0]!.id);
+    list.splice(before, 0, { ...old, superset_group: null, sets: done.map((s, i) => ({ ...s, position: i + 1 })) });
+  }
+  const current = w.now_id === old.id || nextSet(w)?.exercise.id === old.id;
+  return touch({ ...w, now_id: current ? item.id : w.now_id }, list, now);
+}
+
+/** Brings an exercise before its turn; when it is done the workout goes on from where it was. */
+export function doNow(w: Workout, exerciseId: string, now = Date.now()): Workout {
+  return { ...w, now_id: exerciseId, updated_at: nowIso(now) };
+}
+
 export function moveExercise(w: Workout, exerciseId: string, by: 1 | -1, now = Date.now()): Workout {
   const from = w.exercises.findIndex((e) => e.id === exerciseId);
   const to = from + by;
@@ -244,8 +284,10 @@ export function updateSet(
   now = Date.now(),
   followers = followersOf(w, exerciseId, setId),
 ): Workout {
+  // A set done elsewhere says where the user went: what was asked for no longer comes first.
+  const elsewhere = change.completed && w.now_id && !blockOf(w, w.now_id).some((e) => e.id === exerciseId);
   return mapExercise(
-    w,
+    elsewhere ? { ...w, now_id: null } : w,
     exerciseId,
     (e) => {
       if (!e.sets.some((s) => s.id === setId)) return e;
@@ -320,7 +362,8 @@ export function setNumber(item: WorkoutExercise, set: WorkoutSet): number {
 /**
  * Every set in the order it is done: straight through an exercise; through a superset the warm-ups
  * first, then the working sets in rounds. An exercise begun before its turn is finished first, so
- * the first set not done is always the one to do now.
+ * the first set not done is always the one to do now. An exercise asked for with doNow() comes
+ * before all of them until it is done.
  */
 export function setsInOrder(w: Workout): NextSet[] {
   const blocks: WorkoutExercise[][] = [];
@@ -336,6 +379,8 @@ export function setsInOrder(w: Workout): NextSet[] {
   const begun = last ? blocks.findIndex((b) => b.some((e) => e.id === last.exercise.id)) : -1;
   const first = blocks.findIndex(open);
   if (begun > first && first >= 0 && open(blocks[begun]!)) blocks.splice(first, 0, ...blocks.splice(begun, 1));
+  const asked = w.now_id ? blocks.findIndex((b) => b.some((e) => e.id === w.now_id)) : -1;
+  if (asked > 0 && open(blocks[asked]!)) blocks.unshift(...blocks.splice(asked, 1));
   return blocks.flatMap((block) => {
     const work = block.map((e) => e.sets.filter((s) => !isWarmup(s)));
     const rounds = Math.max(0, ...work.map((sets) => sets.length));
@@ -452,7 +497,8 @@ export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | nu
   const exercises = w.exercises
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.completed).map((s, i) => ({ ...s, position: i + 1 })) }))
     .filter((e) => e.sets.length > 0);
-  return { ...touch(w, exercises, now), ended_at: endedAt ?? nowIso(now) };
+  const { now_id: _, ...rest } = w;
+  return { ...touch(rest, exercises, now), ended_at: endedAt ?? nowIso(now) };
 }
 
 export interface RestState {

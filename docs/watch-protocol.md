@@ -46,7 +46,7 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].count` | `true`: the watch counts the reps (`rep-counting.md`). `false` for exercises without reps: the watch then shows no reps and confirms the set as it is, while with `true` it confirms no set without them. Absent: nothing is counted, reps are shown |
 | `exercises[].each_side` | `true` when the reps are those of one side. Absent: `false` |
 | `load_label`, `reps_label` | Ready to show, in the user's language |
-| `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun. The set to do is the first with `done` false |
+| `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
 | `sets[].ex` | Index into `exercises` |
 | `sets[].label` | Position to show, for example `2/4` or `Warm-up` |
 | `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |

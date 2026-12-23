@@ -145,6 +145,8 @@ export interface Workout {
   routine_revision?: number | null;
   exercises: WorkoutExercise[];
   recordings: unknown[];
+  /** Exercise brought before its turn. Only while the workout is in progress on this device, never sent. */
+  now_id?: string | null;
   heart_rate?: HeartRate | null;
   updated_at: string;
   deleted_at?: string | null;

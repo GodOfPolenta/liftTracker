@@ -15,6 +15,7 @@ import {
   adjustRest,
   blockOf,
   DEFAULT_REST_S,
+  doNow,
   finishWorkout,
   type Followers,
   followersOf,
@@ -24,6 +25,7 @@ import {
   nextSet,
   removeExercise,
   removeSet,
+  replaceExercise,
   restState,
   setLoadMode,
   setNumber,
@@ -351,7 +353,10 @@ function ExerciseCard(props: {
   gym: Gym | undefined;
   currentSetId: string | undefined;
   open: boolean;
+  /** Its turn comes later: another exercise, outside its superset, is the one to do. */
+  waiting: boolean;
   onToggle: () => void;
+  onReplace: () => void;
   apply: (next: Workout) => void;
 }) {
   const state = useStore();
@@ -446,6 +451,7 @@ function ExerciseCard(props: {
         />
       ))}
       <div className="tools">
+        {props.waiting && !finished && item.sets.length > 0 && <button onClick={() => props.apply(doNow(w, item.id))}>{t("workout.doNow")}</button>}
         <button onClick={() => props.apply(addSet(w, item.id))}>{t("workout.addSet")}</button>
         <button aria-expanded={options} onClick={() => setOptions(!options)}>
           {t("workout.options")}
@@ -453,6 +459,7 @@ function ExerciseCard(props: {
       </div>
       {options && (
         <div className="tools">
+          {!finished && <button onClick={props.onReplace}>{t("workout.replace")}</button>}
           {canWarm && <button onClick={() => props.apply(addWarmups(w, item.id, loads))}>{t("workout.addWarmups")}</button>}
           <button onClick={() => props.apply(moveExercise(w, item.id, -1))}>{t("workout.moveUp")}</button>
           <button onClick={() => props.apply(moveExercise(w, item.id, 1))}>{t("workout.moveDown")}</button>
@@ -486,6 +493,7 @@ export function WorkoutLive() {
   const state = useStore();
   const t = useT();
   const [picking, setPicking] = useState(false);
+  const [replacing, setReplacing] = useState<string | null>(null);
   const [hand, setHand] = useState<{ turn: string; open: Record<string, boolean> }>({ turn: "", open: {} });
   useWakeLock();
   const w = state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
@@ -555,6 +563,8 @@ export function WorkoutLive() {
             gym={gym}
             currentSetId={current?.set.id}
             open={isOpen(item.id)}
+            waiting={reopened === null && !block.includes(item.id)}
+            onReplace={() => setReplacing(item.id)}
             onToggle={() => setHand({ turn, open: { ...byHand, [item.id]: !isOpen(item.id) } })}
             apply={apply}
           />
@@ -578,6 +588,15 @@ export function WorkoutLive() {
         </div>
       </main>
       <Dock workout={w} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
+      {replacing && (
+        <ExercisePicker
+          onClose={() => setReplacing(null)}
+          onPick={(e) => {
+            apply(replaceExercise(w, replacing, e, [...state.workouts.values()]));
+            setReplacing(null);
+          }}
+        />
+      )}
       {picking && (
         <ExercisePicker
           onClose={() => setPicking(false)}
