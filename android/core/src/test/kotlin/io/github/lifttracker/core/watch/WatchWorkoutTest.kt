@@ -66,7 +66,7 @@ class WatchWorkoutTest {
     }
 
     @Test
-    fun `changed values are carried to later sets that had the same`() {
+    fun `a changed load is carried to later sets that had the same, reps stay on their set`() {
         val start =
             snapshot(
                 set("warm", type = "warmup"),
@@ -78,7 +78,12 @@ class WatchWorkoutTest {
             )
         val sets = view(start, EventQueue().done("w", "a", 22.0, 9, 0)).workout.sets
         assertEquals(listOf(20.0, 22.0, 20.0, 22.0, 30.0, 22.0), sets.map { it.load })
-        assertEquals(listOf(10, 9, 10, 6, 9, 9), sets.map { it.reps })
+        assertEquals(listOf(10, 9, 10, 6, 10, 10), sets.map { it.reps })
+
+        // The first reps fill later sets that have none.
+        val empty = snapshot(set("a", reps = null), set("b", reps = null), set("c", reps = 6))
+        val filled = view(empty, EventQueue().done("w", "a", 20.0, 9, 0)).workout.sets
+        assertEquals(listOf(9, 9, 6), filled.map { it.reps })
     }
 
     @Test

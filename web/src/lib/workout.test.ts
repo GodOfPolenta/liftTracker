@@ -175,21 +175,38 @@ test("a correction to a set follows down the sets still to do, not the ones alre
   w = toggleSet(w, sq.id, sq.sets[0]!.id, min(1));
   w = updateSet(w, sq.id, sq.sets[1]!.id, { load_kg: 105 }, "total", min(2));
   expect(w.exercises[0]!.sets.map((s) => s.load_kg)).toEqual([60, 105, 105]);
-  w = updateSet(w, sq.id, sq.sets[2]!.id, { reps: 4 }, "total", min(3));
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 5, 4]);
+});
+
+test("corrected reps stay on their set, the first ones typed fill the sets that have none", () => {
+  let w = start();
+  const id = w.exercises[0]!.id;
+  const [, a, b] = w.exercises[0]!.sets.map((s) => s.id);
+  w = updateSet(w, id, a!, { reps: 4 }, "total", min(1));
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 4, 5]);
+  w = updateSet(w, id, b!, { reps: null }, "total", min(2));
+  w = updateSet(w, id, a!, { reps: null }, "total", min(2));
+  // Typed one digit at a time.
+  let followers = followersOf(w, id, a!);
+  for (const reps of [1, 12]) {
+    followers = followersOf(w, id, a!, followers);
+    w = updateSet(w, id, a!, { reps }, "total", min(3), followers);
+  }
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 12, 12]);
+  w = updateSet(w, id, a!, { reps: 10 }, "total", min(4));
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 10, 12]);
 });
 
 test("a value that passes by another set's own value does not attach that set", () => {
   let w = start();
   const [, a, b] = w.exercises[0]!.sets.map((s) => s.id);
   const id = w.exercises[0]!.id;
-  w = updateSet(w, id, b!, { reps: 4 }, "total", min(1));
+  w = updateSet(w, id, b!, { load_kg: 90 }, "total", min(1));
   let followers = followersOf(w, id, a!);
-  for (const reps of [4, 3]) {
+  for (const load_kg of [90, 80]) {
     followers = followersOf(w, id, a!, followers);
-    w = updateSet(w, id, a!, { reps }, "total", min(2), followers);
+    w = updateSet(w, id, a!, { load_kg }, "total", min(2), followers);
   }
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 3, 4]);
+  expect(w.exercises[0]!.sets.map((s) => s.load_kg)).toEqual([60, 80, 90]);
 });
 
 test("an exercise begun before its turn is finished before going back to the skipped one", () => {

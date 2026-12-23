@@ -78,9 +78,10 @@ Rules for the watch:
 - All events in the queue are sent when the phone subscribes, after each new event, and
   after a snapshot that still leaves some in the queue (at most once every 2 s).
 - What is shown is the last snapshot with the queue applied on top. A done set starts
-  the rest of its `rest_s` from `at_ms`; an undone set removes it. A load or reps changed
+  the rest of its `rest_s` from `at_ms`; an undone set removes it. A load changed
   while confirming is carried to the later sets not done of the same exercise and `type`
-  that had the same value, as the web app does.
+  that had the same one. Reps stay on their set; if it had none, they also fill those
+  later sets that have none. The web app does the same.
 - The last snapshot is stored too, so the watch app can restart without the phone.
 
 Rules for the web app:

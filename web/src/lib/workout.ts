@@ -258,9 +258,10 @@ export interface Followers {
 }
 
 /**
- * The sets still to do after this one that hold the same load, or the same reps: a correction is
- * carried down to them. `among` keeps only sets that already followed when the correction began,
- * so that a value passing by another set's own value does not attach that set.
+ * The sets still to do after this one that take its correction: a load goes down to the sets that
+ * hold the same one. Reps say how this set went and stay on it, except that the first number typed
+ * also fills the sets that have none. `among` keeps only sets that already followed when the
+ * correction began, so that a value passing by another set's own value does not attach that set.
  */
 export function followersOf(w: Workout, exerciseId: string, setId: string, among?: Followers): Followers {
   const sets = w.exercises.find((e) => e.id === exerciseId)?.sets ?? [];
@@ -272,7 +273,7 @@ export function followersOf(w: Workout, exerciseId: string, setId: string, among
       : sets
           .filter((s, i) => i > index && !s.completed && s.set_type === edited.set_type && s[key] === edited[key] && (!among || among[key].includes(s.id)))
           .map((s) => s.id);
-  return { load_kg: same("load_kg"), reps: same("reps") };
+  return { load_kg: same("load_kg"), reps: among || edited?.reps === null ? same("reps") : [] };
 }
 
 export function updateSet(
@@ -295,7 +296,7 @@ export function updateSet(
         ...e,
         sets: e.sets.map((s) => {
           const next = s.id === setId ? { ...s, ...change } : { ...s };
-          // The same correction is not typed again on the sets still to do.
+          // The same load is not typed again on the sets still to do.
           if ("load_kg" in change && followers.load_kg.includes(s.id)) next.load_kg = change.load_kg ?? null;
           if ("reps" in change && followers.reps.includes(s.id)) next.reps = change.reps ?? null;
           next.load_mode = next.load_kg === null ? null : (next.load_mode ?? defaultMode);
