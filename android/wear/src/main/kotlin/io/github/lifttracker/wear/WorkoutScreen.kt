@@ -380,11 +380,18 @@ private fun BoxScope.TopLine(
 ) {
     val dot = state.hasWorkout && !state.connected
     val bpm = state.bpm
-    if (bpm == null) {
+    if (bpm == null && !state.heartMissing) {
         if (dot) NotConnectedDot(Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
         return
     }
-    val description = stringResource(R.string.workout_bpm_description, bpm)
+    val text =
+        if (bpm != null) stringResource(R.string.workout_bpm, bpm) else stringResource(R.string.workout_bpm_missing)
+    val description =
+        if (bpm != null) {
+            stringResource(R.string.workout_bpm_description, bpm)
+        } else {
+            stringResource(R.string.workout_bpm_missing_description)
+        }
     Row(
         modifier = Modifier.align(Alignment.TopCenter).padding(top = side * BPM_TOP),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -392,7 +399,7 @@ private fun BoxScope.TopLine(
     ) {
         if (dot) NotConnectedDot()
         Text(
-            stringResource(R.string.workout_bpm, bpm),
+            text,
             modifier = Modifier.semantics { contentDescription = description },
             fontSize = 11.sp,
             lineHeight = 12.sp,

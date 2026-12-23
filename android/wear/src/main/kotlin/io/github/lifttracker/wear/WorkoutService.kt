@@ -133,7 +133,12 @@ class WorkoutService :
         buzzer = WorkoutBuzzer(this, handler) { showNotification() }
         gatt = WorkoutGattServer(this, handler, store.watchId, this)
         heart =
-            WorkoutHeartRate(this, handler) { reading -> WorkoutStatus.update { it.copy(heart = reading) } }
+            WorkoutHeartRate(
+                this,
+                handler,
+                onReading = { reading -> WorkoutStatus.update { it.copy(heart = reading) } },
+                onMeasuring = { since -> WorkoutStatus.update { it.copy(measuringSinceElapsedMs = since) } },
+            )
         motion = WorkoutMotion(this, handler, store) { counted -> WorkoutStatus.update { it.copy(counted = counted) } }
         gatt.open()
         refresh()

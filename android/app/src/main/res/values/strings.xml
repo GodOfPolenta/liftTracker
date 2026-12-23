@@ -258,7 +258,7 @@
     <string name="treadmill_range_holding">On: keeping the incline as it is.</string>
     <string name="treadmill_range_raising">On: raising the incline.</string>
     <string name="treadmill_range_lowering">On: lowering the incline.</string>
-    <string name="treadmill_range_no_heart">On, waiting: there is no recent heart rate.</string>
+    <string name="treadmill_range_no_heart">On, waiting: there is no recent heart rate. Wear the watch tight, a little above the wrist bone.</string>
     <string name="treadmill_range_no_incline">On, waiting: the treadmill does not say its incline.</string>
     <string name="treadmill_range_still">On, waiting: the belt is not moving.</string>
     <string name="treadmill_off_manual">Turned off: the incline was changed on the treadmill.</string>

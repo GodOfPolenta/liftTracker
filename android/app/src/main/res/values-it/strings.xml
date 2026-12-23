@@ -257,7 +257,7 @@
     <string name="treadmill_range_holding">Accesa: la pendenza resta così.</string>
     <string name="treadmill_range_raising">Accesa: sto alzando la pendenza.</string>
     <string name="treadmill_range_lowering">Accesa: sto abbassando la pendenza.</string>
-    <string name="treadmill_range_no_heart">Accesa, in attesa: non arrivano i battiti.</string>
+    <string name="treadmill_range_no_heart">Accesa, in attesa: non arrivano i battiti. Porta l\'orologio stretto, poco sopra l\'osso del polso.</string>
     <string name="treadmill_range_no_incline">Accesa, in attesa: il tapis roulant non comunica la pendenza.</string>
     <string name="treadmill_range_still">Accesa, in attesa: il nastro è fermo.</string>
     <string name="treadmill_off_manual">Si è spenta: hai cambiato la pendenza dal tapis roulant.</string>
