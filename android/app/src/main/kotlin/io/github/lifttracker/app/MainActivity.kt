@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
+        if (intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -63,6 +64,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val container = (application as LiftTrackerApplication).container
         if (savedInstanceState == null && intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
+        if (savedInstanceState == null && intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
         setContent {
             LiftTrackerTheme {
                 val vm: ProfilesViewModel =
@@ -85,5 +87,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_OPEN_WORKOUT = "io.github.lifttracker.app.OPEN_WORKOUT"
+
+        /** A tap on the notification of a treadmill recording. */
+        const val ACTION_OPEN_TREADMILL = "io.github.lifttracker.app.OPEN_TREADMILL"
     }
 }

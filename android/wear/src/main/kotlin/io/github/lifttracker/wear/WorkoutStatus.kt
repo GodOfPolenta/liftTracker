@@ -29,6 +29,14 @@ data class TurnedReps(
     val reps: Int?,
 )
 
+/** The load the person turned to by hand, kept while the workout screen is not drawn. */
+data class TurnedLoad(
+    val setId: String,
+    /** The load of the set when it was turned: a new value from the phone replaces the hand's. */
+    val planned: Double?,
+    val load: Double?,
+)
+
 data class WorkoutState(
     val view: WatchView? = null,
     /** A phone is subscribed to the events. */
@@ -41,6 +49,7 @@ data class WorkoutState(
     val heart: HeartReading? = null,
     val counted: CountedReps? = null,
     val turned: TurnedReps? = null,
+    val turnedLoad: TurnedLoad? = null,
 )
 
 /** State shared by [WorkoutService] and [WorkoutActivity] (same process). */

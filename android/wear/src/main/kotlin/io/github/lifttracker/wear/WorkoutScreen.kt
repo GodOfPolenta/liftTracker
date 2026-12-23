@@ -55,6 +55,7 @@ import androidx.wear.compose.material3.PickerGroup
 import androidx.wear.compose.material3.PickerState
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.flow.drop
 import java.text.NumberFormat
 import java.util.Date
 
@@ -74,12 +75,13 @@ fun WorkoutScreen(
     onConfirm: (load: Double?, reps: Int?) -> Unit,
     onUndo: () -> Unit,
     onRepsTurned: (TurnedReps) -> Unit,
+    onLoadTurned: (TurnedLoad) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val side = maxWidth
         val set = state.set
         when {
-            set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned)
+            set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned, onLoadTurned)
             else -> MessageContent(state, side, onUndo)
         }
         TopLine(state, side)
@@ -94,6 +96,7 @@ private fun BoxScope.SetContent(
     onConfirm: (load: Double?, reps: Int?) -> Unit,
     onUndo: () -> Unit,
     onRepsTurned: (TurnedReps) -> Unit,
+    onLoadTurned: (TurnedLoad) -> Unit,
 ) {
     set.rest?.let { rest ->
         CircularProgressIndicator(
@@ -128,20 +131,26 @@ private fun BoxScope.SetContent(
     // A new state only when this set or its values change, so turning is not undone by other snapshots.
     val loadState =
         remember(set.setId, set.load, set.loadOptions) {
-            PickerState(set.loadOptions.size, set.loadOptions.indexOf(set.load), false)
+            PickerState(set.loadOptions.size, set.loadOptions.indexOf(set.shownLoad), false)
         }
     val repsState =
         remember(set.setId, set.reps, set.repsOptions) {
             PickerState(set.repsOptions.size, set.repsOptions.indexOf(set.shownReps), false)
         }
-    FollowCount(set, repsState, onRepsTurned)
-    ValuePickers(set, loadState, repsState, side)
+    var repsSelected by remember { mutableStateOf(false) }
+    if (!set.noReps) FollowCount(set, repsState, onRepsTurned)
+    if (set.weighted) FollowLoad(set, loadState, onLoadTurned)
+    if (set.weighted || !set.noReps) {
+        ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
+    }
 
     ConfirmButton(
         undo = state.undo,
         onConfirm = {
             val load = if (set.weighted) set.loadOptions.getOrNull(loadState.selectedOptionIndex) else set.load
-            onConfirm(load, set.repsOptions.getOrNull(repsState.selectedOptionIndex))
+            val reps = if (set.noReps) set.reps else set.repsOptions.getOrNull(repsState.selectedOptionIndex)
+            // Without reps the set would be empty: the reps column is selected instead.
+            if (set.missingReps(reps)) repsSelected = true else onConfirm(load, reps)
         },
         onUndo = onUndo,
     )
@@ -176,15 +185,32 @@ private fun FollowCount(
     }
 }
 
+/** Reports the load turned by hand, so that it outlives this screen (ambient mode). */
+@Composable
+private fun FollowLoad(
+    set: SetToDo,
+    loadState: PickerState,
+    onLoadTurned: (TurnedLoad) -> Unit,
+) {
+    val turned by rememberUpdatedState(onLoadTurned)
+    LaunchedEffect(loadState) {
+        // The first value is the one the wheel was built with.
+        snapshotFlow { loadState.selectedOptionIndex }.drop(1).collect { index ->
+            turned(TurnedLoad(set.setId, set.load, set.loadOptions.getOrNull(index)))
+        }
+    }
+}
+
 @Composable
 private fun BoxScope.ValuePickers(
     set: SetToDo,
     loadState: PickerState,
     repsState: PickerState,
     side: Dp,
+    repsSelected: Boolean,
+    onRepsSelected: (Boolean) -> Unit,
 ) {
-    var repsSelected by remember { mutableStateOf(false) }
-    val loadActive = set.weighted && !repsSelected
+    val loadActive = set.weighted && (set.noReps || !repsSelected)
     val locale = LocalConfiguration.current.locales[0]
     val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false } }
     val none = stringResource(R.string.workout_no_value)
@@ -198,7 +224,9 @@ private fun BoxScope.ValuePickers(
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             if (set.weighted) PickerLabel(set.loadLabel, width)
             // Only the label changes with a count, so that nothing else moves.
-            if (set.counted != null && set.repsOptions.getOrNull(repsState.selectedOptionIndex) == set.counted) {
+            if (set.noReps) {
+                Unit
+            } else if (set.counted != null && set.repsOptions.getOrNull(repsState.selectedOptionIndex) == set.counted) {
                 PickerLabel(stringResource(R.string.workout_counted), width, MaterialTheme.colorScheme.primary)
             } else {
                 PickerLabel(set.repsLabel, width)
@@ -213,18 +241,20 @@ private fun BoxScope.ValuePickers(
                 PickerGroupItem(
                     pickerState = loadState,
                     selected = loadActive,
-                    onSelected = { repsSelected = false },
+                    onSelected = { onRepsSelected(false) },
                     modifier = Modifier.width(width),
                     contentDescription = { "${set.loadLabel}: ${loadText(loadState.selectedOptionIndex)}" },
                 ) { index, selected -> PickerValue(loadText(index), selected) }
             }
-            PickerGroupItem(
-                pickerState = repsState,
-                selected = !loadActive,
-                onSelected = { repsSelected = true },
-                modifier = Modifier.width(width),
-                contentDescription = { "${set.repsLabel}: ${repsText(repsState.selectedOptionIndex)}" },
-            ) { index, selected -> PickerValue(repsText(index), selected) }
+            if (!set.noReps) {
+                PickerGroupItem(
+                    pickerState = repsState,
+                    selected = !loadActive,
+                    onSelected = { onRepsSelected(true) },
+                    modifier = Modifier.width(width),
+                    contentDescription = { "${set.repsLabel}: ${repsText(repsState.selectedOptionIndex)}" },
+                ) { index, selected -> PickerValue(repsText(index), selected) }
+            }
         }
     }
 }
@@ -434,11 +464,14 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
             val format = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
             val none = stringResource(R.string.workout_no_value)
             val reps = set.shownReps?.toString() ?: none
-            Text(
-                if (set.weighted) "${set.load?.let(format::format) ?: none} × $reps" else reps,
-                color = Color.White,
-                style = MaterialTheme.typography.numeralSmall,
-            )
+            val load = set.shownLoad?.let(format::format) ?: none
+            val values =
+                when {
+                    set.noReps -> load.takeIf { set.weighted }
+                    set.weighted -> "$load × $reps"
+                    else -> reps
+                }
+            values?.let { Text(it, color = Color.White, style = MaterialTheme.typography.numeralSmall) }
             val end = set.restEndMs
             if (end != null && (set.rest?.leftS ?: 0) > 0) {
                 Text(

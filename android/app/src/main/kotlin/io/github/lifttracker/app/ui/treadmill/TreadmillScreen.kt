@@ -94,6 +94,7 @@ fun TreadmillScreen(
     val scan by vm.scan.collectAsStateWithLifecycle()
     val sessions by vm.sessions.collectAsStateWithLifecycle()
     var toDelete by remember { mutableStateOf<String?>(null) }
+    var askDiscard by remember { mutableStateOf(false) }
     val name = stringResource(R.string.treadmill_record_title)
     // However the screen is left, the link is dropped unless a session is being recorded.
     DisposableEffect(Unit) {
@@ -150,11 +151,13 @@ fun TreadmillScreen(
                     )
                 }
             }
-            state.finished?.let { item { SummaryCard(it, onSave = save, onDiscard = vm.recording::discard) } }
+            state.finished?.let { item { SummaryCard(it, onSave = save, onDiscard = { askDiscard = true }) } }
             connectedCards(state, vm)
             savedSessions(sessions, onDelete = { toDelete = it })
         }
     }
+
+    if (askDiscard) DiscardDialog(onDiscard = vm.recording::discard, onDismiss = { askDiscard = false })
 
     toDelete?.let { id ->
         AlertDialog(
@@ -171,6 +174,24 @@ fun TreadmillScreen(
             },
         )
     }
+}
+
+@Composable
+private fun DiscardDialog(
+    onDiscard: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(R.string.treadmill_discard_q)) },
+        confirmButton = {
+            TextAction(stringResource(R.string.treadmill_discard), danger = true, onClick = {
+                onDiscard()
+                onDismiss()
+            })
+        },
+        dismissButton = { TextAction(stringResource(R.string.treadmill_cancel), onClick = onDismiss) },
+    )
 }
 
 /** The live values and, when the machine takes an incline, the heart rate range. */

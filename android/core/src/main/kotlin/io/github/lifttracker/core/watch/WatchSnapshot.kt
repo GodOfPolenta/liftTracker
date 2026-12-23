@@ -46,6 +46,8 @@ data class SnapshotExercise(
     val count: Boolean = false,
     /** The reps are those of one side. */
     val eachSide: Boolean = false,
+    /** The snapshot says the exercise has no reps (`count: false`); not set when `count` is absent. */
+    val noReps: Boolean = false,
 )
 
 data class SnapshotSet(
@@ -110,6 +112,7 @@ private fun exercise(o: JsonObject) =
         loads = o.number("loads")?.toInt(),
         count = o.flag("count") ?: false,
         eachSide = o.flag("each_side") ?: false,
+        noReps = o.flag("count") == false,
     )
 
 private fun set(o: JsonObject) =

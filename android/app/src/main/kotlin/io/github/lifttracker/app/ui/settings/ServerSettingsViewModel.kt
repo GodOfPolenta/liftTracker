@@ -21,6 +21,8 @@ data class ServerSettingsState(
     val token: String = "",
     val showToken: Boolean = false,
     val urlInvalid: Boolean = false,
+    /** Save was tapped without a token. */
+    val tokenMissing: Boolean = false,
     val cleartextWarning: Boolean = false,
     val testing: Boolean = false,
     val status: ConnectionStatus? = null,
@@ -83,7 +85,8 @@ class ServerSettingsViewModel(
             )
         }
 
-    fun onTokenChange(value: String) = _state.update { it.copy(token = value.trim(), status = null, saved = false) }
+    fun onTokenChange(value: String) =
+        _state.update { it.copy(token = value.trim(), tokenMissing = false, status = null, saved = false) }
 
     fun toggleToken() = _state.update { it.copy(showToken = !it.showToken) }
 
@@ -94,8 +97,13 @@ class ServerSettingsViewModel(
             _state.update { it.copy(urlInvalid = true) }
             return
         }
-        if (s.token.isEmpty()) store.clearConfig() else store.saveConfig(url, s.token)
-        _state.update { it.copy(url = url, saved = s.token.isNotEmpty()) }
+        // Removing the server is its own button, which asks first.
+        if (s.token.isEmpty()) {
+            _state.update { it.copy(tokenMissing = true) }
+            return
+        }
+        store.saveConfig(url, s.token)
+        _state.update { it.copy(url = url, saved = true) }
     }
 
     fun clear() {

@@ -53,7 +53,7 @@ class WebAppHost(
 
     val server: StateFlow<SyncSnapshot> get() = sync.snapshot
 
-    /** Set by the page's `treadmillOpen` until the treadmill screen is shown. */
+    /** Set by the page's `treadmillOpen` or [showTreadmill] until the treadmill screen is shown. */
     var treadmillRequested by mutableStateOf(false)
         private set
 
@@ -85,6 +85,11 @@ class WebAppHost(
 
     fun goBack() {
         webView?.goBack()
+    }
+
+    /** Shows the treadmill screen; a set of the workout waiting for the session stays waiting. */
+    fun showTreadmill() {
+        treadmillRequested = true
     }
 
     fun treadmillShown() {

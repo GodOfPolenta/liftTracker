@@ -49,7 +49,7 @@
     <string name="treadmill_speed_test_hint">Con il nastro in movimento, prova il comando di velocità in vari modi (circa 25 s) e scrive i risultati nel log. Il nastro cambia al massimo di 0,1 km/h.</string>
     <string name="home_sensors">Sensori e orologio (Bluetooth)</string>
     <string name="sensors_title">Sensori</string>
-    <string name="sensors_intro">Collega un sensore liftTracker o l\'orologio (apri liftTracker sull\'orologio e tocca Avvia sensore), poi registra. Segna inizio e fine di ogni serie: i segni servono a mettere a punto il conteggio delle ripetizioni.</string>
+    <string name="sensors_intro">Collega un sensore liftTracker o l\'orologio (sull\'orologio apri l\'app Sensore e tocca Avvia sensore), poi registra. Segna inizio e fine di ogni serie: i segni servono a mettere a punto il conteggio delle ripetizioni.</string>
     <string name="sensors_kind_watch">Orologio</string>
     <string name="sensors_kind_esp32">Sensore liftTracker</string>
     <string name="sensors_battery">Batteria: %1$d mV</string>
@@ -114,8 +114,10 @@
     <string name="server_cleartext_warning">Questo indirizzo non è nella tua rete locale e non usa HTTPS: il token e i tuoi dati viaggerebbero senza cifratura. Usa un indirizzo https://.</string>
     <string name="server_token">Token di accesso</string>
     <string name="server_token_toggle">Mostra o nascondi il token</string>
+    <string name="server_token_missing">Inserisci il token di accesso</string>
     <string name="server_test">Prova la connessione</string>
     <string name="server_remove">Rimuovi</string>
+    <string name="server_remove_q">Rimuovere il server? Indirizzo e token vengono cancellati da questo telefono, l\'app web si chiude e non viene inviato più nulla. I dati già sul server restano lì.</string>
     <string name="server_saved">Salvato.</string>
     <string name="server_testing">Prova in corso…</string>
     <string name="server_test_ok">Connessione riuscita.</string>
@@ -227,6 +229,7 @@
     <string name="treadmill_energy_label">Energia</string>
     <string name="treadmill_save">Salva</string>
     <string name="treadmill_discard">Scarta</string>
+    <string name="treadmill_discard_q">Scartare questa sessione? La registrazione va persa: non viene salvata sul telefono né caricata.</string>
     <string name="treadmill_saved">Sessioni salvate</string>
     <string name="treadmill_none">Ancora nessuna sessione</string>
     <string name="treadmill_uploaded">caricata</string>
@@ -273,7 +276,7 @@
     <string name="rest_over_channel">Recupero finito</string>
     <string name="rest_over_title">Recupero finito</string>
     <string name="watch_title">Usa l\'orologio durante gli allenamenti</string>
-    <string name="watch_desc">Conferma le serie dall\'orologio Wear OS.</string>
+    <string name="watch_desc">Conferma le serie dall\'orologio Wear OS. Serve un server: l\'allenamento arriva dall\'app web.</string>
     <string name="watch_channel">Allenamento sull\'orologio</string>
     <string name="watch_state_off">Spento finché non c\'è un allenamento in corso</string>
     <string name="watch_state_searching">Ricerca dell\'orologio</string>

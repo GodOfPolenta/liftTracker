@@ -173,7 +173,13 @@ class WorkoutService :
                 // Read before the commit, which moves on to the next set.
                 val counted = motion.counted(set)
                 // Before the next set is shown, so that the button is already locked on it.
-                WorkoutStatus.update { it.copy(confirmation = Confirmation(workout, set, lastUsed), turned = null) }
+                WorkoutStatus.update {
+                    it.copy(
+                        confirmation = Confirmation(workout, set, lastUsed),
+                        turned = null,
+                        turnedLoad = null,
+                    )
+                }
                 val now = System.currentTimeMillis()
                 commit(queue.done(workout, set, load, reps, now, counted?.reps, counted?.startedMs))
                 buzzer.tick()
@@ -181,7 +187,7 @@ class WorkoutService :
 
             action == ACTION_UNDO && done -> {
                 commit(queue.undo(workout, set, System.currentTimeMillis()))
-                WorkoutStatus.update { it.copy(confirmation = null, turned = null) }
+                WorkoutStatus.update { it.copy(confirmation = null, turned = null, turnedLoad = null) }
             }
         }
     }

@@ -50,7 +50,7 @@
     <string name="treadmill_speed_test_hint">With the belt running, tries the speed command in several ways (about 25 s) and writes the results in the log. The belt changes by 0.1 km/h at most.</string>
     <string name="home_sensors">Sensors and watch (Bluetooth)</string>
     <string name="sensors_title">Sensors</string>
-    <string name="sensors_intro">Connect a liftTracker sensor or the watch (open liftTracker on the watch and tap Start sensor), then record. Mark the start and end of each set: the marks help tune rep detection.</string>
+    <string name="sensors_intro">Connect a liftTracker sensor or the watch (on the watch open the app called Sensor and tap Start sensor), then record. Mark the start and end of each set: the marks help tune rep detection.</string>
     <string name="sensors_kind_watch">Watch</string>
     <string name="sensors_kind_esp32">liftTracker sensor</string>
     <string name="sensors_battery">Battery: %1$d mV</string>
@@ -115,8 +115,10 @@
     <string name="server_cleartext_warning">This address is not on your local network and does not use HTTPS: the token and your data would travel unencrypted. Use an https:// address.</string>
     <string name="server_token">Access token</string>
     <string name="server_token_toggle">Show or hide the token</string>
+    <string name="server_token_missing">Enter the access token</string>
     <string name="server_test">Test connection</string>
     <string name="server_remove">Remove</string>
+    <string name="server_remove_q">Remove the server? The address and the token are deleted from this phone, the web app closes and nothing more is sent. Data already on the server stays there.</string>
     <string name="server_saved">Saved.</string>
     <string name="server_testing">Testing…</string>
     <string name="server_test_ok">Connection OK.</string>
@@ -228,6 +230,7 @@
     <string name="treadmill_energy_label">Energy</string>
     <string name="treadmill_save">Save</string>
     <string name="treadmill_discard">Discard</string>
+    <string name="treadmill_discard_q">Discard this session? The recording is lost: it is neither saved on the phone nor uploaded.</string>
     <string name="treadmill_saved">Saved sessions</string>
     <string name="treadmill_none">No sessions yet</string>
     <string name="treadmill_uploaded">uploaded</string>
@@ -274,7 +277,7 @@
     <string name="rest_over_channel">Rest over</string>
     <string name="rest_over_title">Rest over</string>
     <string name="watch_title">Use the watch during workouts</string>
-    <string name="watch_desc">Confirm sets from the Wear OS watch.</string>
+    <string name="watch_desc">Confirm sets from the Wear OS watch. Needs a server: the workout comes from the web app.</string>
     <string name="watch_channel">Workout on the watch</string>
     <string name="watch_state_off">Off until a workout is in progress</string>
     <string name="watch_state_searching">Searching for the watch</string>
