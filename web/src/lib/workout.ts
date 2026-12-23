@@ -309,6 +309,11 @@ export interface NextSet {
 
 const isWarmup = (s: WorkoutSet) => s.set_type === "warmup";
 
+/** Number of a set among those of its kind: warm-ups are counted apart from the working sets. */
+export function setNumber(item: WorkoutExercise, set: WorkoutSet): number {
+  return item.sets.filter((s) => isWarmup(s) === isWarmup(set)).findIndex((s) => s.id === set.id) + 1;
+}
+
 /**
  * Every set in the order it is done: straight through an exercise; through a superset the warm-ups
  * first, then the working sets in rounds. An exercise begun before its turn is finished first, so
@@ -506,7 +511,9 @@ export interface TimelineRow {
   exerciseId: string;
   exerciseName: string;
   setId: string;
-  setPosition: number;
+  /** Among the sets of its kind, see `setNumber`. */
+  number: number;
+  warmup: boolean;
   endedAt: string;
   /** Seconds since the previous completed set (or the start of the workout) ended. */
   sincePreviousS: number;
@@ -529,7 +536,8 @@ export function timeline(w: Workout): TimelineRow[] {
       exerciseId: e.exercise.id,
       exerciseName: e.exercise.name,
       setId: s.id,
-      setPosition: s.position,
+      number: setNumber(e, s),
+      warmup: isWarmup(s),
       endedAt: s.ended_at!,
       sincePreviousS: Math.max(0, Math.round((end - previousEnd) / 1000)),
       plannedRestS: previousRest,

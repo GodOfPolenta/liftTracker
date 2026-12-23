@@ -222,7 +222,8 @@ export function WorkoutDetail(props: { id: string }) {
                   <tr key={r.setId} className={over > 60 ? "slow" : ""}>
                     <td>{time(r.endedAt, locale, w.time_zone)}</td>
                     <td>
-                      {state.exercises.has(r.exerciseId) || refs.has(r.exerciseId) ? loggedName(refs.get(r.exerciseId)!, state.exercises, locale) : r.exerciseName} {r.setPosition}
+                      {state.exercises.has(r.exerciseId) || refs.has(r.exerciseId) ? loggedName(refs.get(r.exerciseId)!, state.exercises, locale) : r.exerciseName} {r.number}
+                      {r.warmup && <small className="muted"> · {t("set.warmup")}</small>}
                       {r.changeover && <small className="muted"> · {t("history.changeover")}</small>}
                       {over > 60 && <small> · {t("history.over", { time: clock(over) })}</small>}
                     </td>

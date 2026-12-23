@@ -31,6 +31,15 @@ export function day(iso: string, locale: string, timeZone?: string): string {
   );
 }
 
+/** A past day in a sentence: "today", "yesterday", "Saturday" within the last week, "12 Dec" before. */
+export function pastDay(iso: string, locale: string, now = new Date()): string {
+  const at = new Date(iso);
+  const midnight = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const ago = Math.round((midnight(now) - midnight(at)) / 86_400_000);
+  if (ago === 0 || ago === 1) return new Intl.RelativeTimeFormat(dates(locale), { numeric: "auto" }).format(-ago, "day");
+  return at.toLocaleDateString(dates(locale), ago > 0 && ago < 7 ? { weekday: "long" } : { day: "numeric", month: "short" });
+}
+
 export function time(iso: string, locale: string, timeZone?: string): string {
   return new Intl.DateTimeFormat(dates(locale), { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
 }

@@ -3,6 +3,7 @@ import { capital, clock, dates, kg } from "../lib/format";
 import { change, type HeartTrend, setMarks, type WorkoutHeart } from "../lib/heart";
 import { loggedName } from "../lib/search";
 import type { Workout } from "../lib/types";
+import { setNumber } from "../lib/workout";
 import { Page, useLocale, useStore, useT } from "../ui";
 import { Chart, useStats } from "./Progress";
 
@@ -18,6 +19,14 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
   const nameOf = (logged: string | null) => {
     const ref = w.exercises.find((e) => e.exercise.name === logged)?.exercise;
     return ref ? loggedName(ref, exercises, locale) : logged;
+  };
+  // The server gives the place of a set in its exercise, warm-ups included.
+  const numberOf = (s: WorkoutHeart["sets"][number]) => {
+    for (const e of w.exercises) {
+      const set = e.exercise.name === s.exercise && e.sets.find((x) => x.position === s.set && x.ended_at === s.ended_at);
+      if (set) return setNumber(e, set);
+    }
+    return s.set;
   };
   const points = h.series.t_s.map((s, i) => ({ label: clock(s), value: Math.round(h.series.bpm[i]!) }));
   return (
@@ -81,7 +90,7 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
                 {h.sets.map((s, i) => (
                   <tr key={i}>
                     <td>
-                      {nameOf(s.exercise)} {s.set}
+                      {nameOf(s.exercise)} {numberOf(s)}
                       {s.warmup && <small className="muted"> · {t("set.warmup")}</small>}
                     </td>
                     <td className="right">{bpm(s.peak_bpm)}</td>
