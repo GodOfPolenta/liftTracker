@@ -29,8 +29,8 @@ data class HeartRange(
         const val MIN_BPM = 80
         const val MAX_BPM = 200
         const val MIN_WIDTH = 5
-        const val DEFAULT_LOW = 120
-        const val DEFAULT_HIGH = 140
-        const val DEFAULT_MAX_INCLINE = 10.0
+        const val DEFAULT_LOW = 115
+        const val DEFAULT_HIGH = 135
+        const val DEFAULT_MAX_INCLINE = 6.0
     }
 }

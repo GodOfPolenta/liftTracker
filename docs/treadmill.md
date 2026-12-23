@@ -39,7 +39,7 @@ The first one with a reading younger than 10 s, in this order:
 ## Holding a heart rate range
 
 Offered when the machine says it accepts a target incline. The user sets the range (low
-and high, 80 to 200 bpm, at least 5 apart) and the highest incline allowed (default 10 %,
+and high, 80 to 200 bpm, at least 5 apart) and the highest incline allowed (default 6 %,
 never above the machine's own maximum). It is off until turned on, and for each session
 again. **The speed is never changed.**
 

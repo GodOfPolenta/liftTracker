@@ -295,7 +295,7 @@ class InclineControlTest {
 
     @Test
     fun `a refused command turns it off`() {
-        val control = InclineControl(InclinationRange(0.0, 15.0, 0.5), HeartRange())
+        val control = InclineControl(InclinationRange(0.0, 15.0, 0.5), HeartRange(120, 140, 10.0))
         control.turnOn(0)
         assertEquals(7.0, control.tick(InclineInput(0, 145, 2.0, 8.0)))
         assertNull(control.tick(InclineInput(40_000, 145, 2.0, 7.0)), "nothing while unanswered")
