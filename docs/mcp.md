@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.12** (draft) · Status: under review · Implementation: the
+Contract version: **0.13** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -334,3 +334,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.10 | Backend 0.16: heart rate in `get_workout` and `get_stats` |
 | 0.11 | Backend 0.17: `import_workouts` |
 | 0.12 | Backend 0.18: `get_coach_context`, `get_progression`, `compare_with_plan`, coach notes and comments, `propose_routine_patch`, two prompts; a new proposal supersedes the pending ones of the same routine |
+| 0.13 | Backend 0.20: `same_station` warning in the routine validation |

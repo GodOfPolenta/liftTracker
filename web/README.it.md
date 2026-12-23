@@ -29,6 +29,11 @@ richiudono. Dentro l'app Android le serie si possono confermare anche da un orol
 (vedi [`android/README.md`](../android/README.md)),
 che registra anche i battiti: lo **Storico** li mostra per esercizio, nei recuperi e nel tempo.
 
+Finito l'allenamento, la sua pagina chiede com'è andata: ripetizioni rimaste dopo l'ultima
+serie di ogni esercizio, energia, dolore, altro. Ogni risposta è facoltativa. Nella stessa
+pagina compaiono i commenti di un assistente collegato con MCP, e in **Impostazioni →
+Coach** ci sono le note che tiene su di te, da correggere o eliminare.
+
 ## Come si usa
 
 1. Installa o aggiorna il backend (versione 0.4 o successiva): vedi

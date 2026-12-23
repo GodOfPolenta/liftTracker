@@ -173,7 +173,7 @@ export function WorkoutComments(props: { id: string }) {
   if (!data || data.comments.length === 0) return null;
   return (
     <section className="panel">
-      <b className="tag">{t("coach.said")}</b>
+      <b>{t("coach.said")}</b>
       {data.comments.map((c) => (
         <p key={c.id} className="pre">
           {c.body}
