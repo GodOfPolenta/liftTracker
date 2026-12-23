@@ -316,6 +316,10 @@ export function Progress() {
         {t("heart.title")}
         <Icon name="next" size={20} />
       </button>
+      <button className="banner" onClick={() => navigate("/progress/health")}>
+        {t("health.title")}
+        <Icon name="next" size={20} />
+      </button>
       <ExerciseList />
     </Page>
   );
