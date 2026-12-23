@@ -5,6 +5,8 @@ import {
   addExercise,
   addSet,
   addWarmups,
+  doNow,
+  replaceExercise,
   adjustRest,
   nextSet,
   toggleSuperset,
@@ -325,4 +327,39 @@ test("reps planned for an exercise done by time stay out of its sets", () => {
   const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: plank.id, sets: [{ set_type: "normal" as const, reps_min: 8, reps_max: 10, duration_s: 30 }] }] } };
   const w = startWorkout({ routine: plan, exercises: new Map([[plank.id, plank]]), history: [], timeZone: "UTC", name: "", now: T0 });
   expect(w.exercises[0]!.sets[0]).toMatchObject({ reps: null, duration_s: 30 });
+});
+
+const press: Exercise = { ...exercise("ex-press", "Leg press"), equipment_kinds: ["machine"] };
+
+test("an exercise asked for comes first until it is done, then the workout goes back to where it was", () => {
+  let w = start();
+  const [first, second] = [w.exercises[0]!, w.exercises[1]!];
+  w = toggleSet(w, first.id, first.sets[0]!.id, min(1));
+  w = doNow(w, second.id, min(2));
+  expect(nextSet(w)!.exercise.id).toBe(second.id);
+  for (const s of second.sets) w = toggleSet(w, second.id, s.id, min(3));
+  expect(nextSet(w)!.exercise.id).toBe(first.id);
+  expect(finishWorkout(w, min(9))).not.toHaveProperty("now_id");
+});
+
+test("a set done elsewhere ends the request", () => {
+  let w = start();
+  const [first, second] = [w.exercises[0]!, w.exercises[1]!];
+  w = doNow(w, second.id, min(1));
+  w = toggleSet(w, first.id, first.sets[0]!.id, min(2));
+  expect(nextSet(w)!.exercise.id).toBe(first.id);
+});
+
+test("a replaced exercise keeps its place, the sets left and their goal, not the loads", () => {
+  let w = start();
+  const old = w.exercises[0]!;
+  const work = old.sets.filter((s) => s.set_type !== "warmup");
+  const untouched = replaceExercise(w, old.id, press, [], min(1));
+  expect(untouched.exercises.map((e) => e.exercise.id)).toEqual([press.id, ...w.exercises.slice(1).map((e) => e.exercise.id)]);
+  expect(untouched.exercises[0]!.sets).toHaveLength(work.length);
+  expect(untouched.exercises[0]!.sets[0]).toMatchObject({ load_kg: null, completed: false, planned: { reps_max: work[0]!.planned!.reps_max } });
+  w = toggleSet(w, old.id, work[0]!.id, min(1));
+  w = replaceExercise(w, old.id, press, [], min(2));
+  expect(w.exercises.slice(0, 2).map((e) => [e.exercise.id, e.sets.length])).toEqual([[old.exercise.id, 1], [press.id, Math.max(1, work.length - 1)]]);
+  expect(nextSet(w)!.exercise.exercise.id).toBe(press.id);
 });
