@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { type GymForm, fromForm, OTHER_KINDS, type OtherKind, toForm } from "../lib/gymform";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { kg } from "../lib/format";
 import { barbellTotals } from "../lib/plates";
-import { save } from "../lib/store";
-import { Icon, NumberField, Page, useLocale, useStore, useT } from "../ui";
+import { save, saveLeaving } from "../lib/store";
+import { Icon, type Leave, NumberField, Page, useLeaving, useLocale, useStore, useT } from "../ui";
 
 export function GymEdit(props: { id?: string }) {
   const state = useStore();
@@ -33,18 +33,13 @@ export function GymEdit(props: { id?: string }) {
     setDirty(false);
   };
   // As in a routine, leaving the page keeps the changes.
-  const leave = useRef(() => {});
-  leave.current = () => {
-    if (dirty) store();
+  const leave = useRef<Leave>(() => {});
+  leave.current = (closing) => {
+    if (!dirty) return;
+    store();
+    if (closing && form.name.trim() !== "") saveLeaving("gym", preview);
   };
-  useEffect(() => {
-    const on = () => leave.current();
-    addEventListener("pagehide", on);
-    return () => {
-      removeEventListener("pagehide", on);
-      on();
-    };
-  }, []);
+  useLeaving(leave);
   const totals = barbellTotals(preview);
   return (
     <Page

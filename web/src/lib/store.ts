@@ -83,6 +83,27 @@ function placeDoc(kind: DocKind, doc: Doc): Partial<State> {
   return { profile: doc as Profile };
 }
 
+const LEFT = "lifttracker.left";
+
+/** For a page being closed or reloaded, where the database may not finish: kept aside until the next start. */
+export function saveLeaving(kind: "routine" | "gym", doc: Routine | Gym): void {
+  try {
+    localStorage.setItem(LEFT, JSON.stringify({ kind, doc }));
+  } catch {
+    // No room or no permission: save() below is still tried.
+  }
+  save(kind, doc);
+}
+
+function restoreLeft(): void {
+  const text = localStorage.getItem(LEFT);
+  if (text === null) return;
+  localStorage.removeItem(LEFT);
+  const { kind, doc } = JSON.parse(text) as { kind: "routine" | "gym"; doc: Routine | Gym };
+  const kept = (kind === "routine" ? state.routines : state.gyms).get(doc.id);
+  if (state.token && (!kept || Date.parse(kept.updated_at) < Date.parse(doc.updated_at))) save(kind, doc);
+}
+
 /** Loads everything kept on the device. Call once at start. */
 export async function load(): Promise<void> {
   try {
@@ -118,6 +139,7 @@ export async function load(): Promise<void> {
       pending: new Set(outbox.filter(([, v]) => !v.error).map(([k]) => k)),
       failed: new Map(outbox.filter(([, v]) => v.error).map(([k, v]) => [k, v.error!])),
     });
+    restoreLeft();
   } catch (e) {
     set({ ready: true });
     persistError(e);
@@ -137,6 +159,7 @@ export async function signIn(token: string): Promise<void> {
 /** Forgets the token and everything stored on this device. Data already on the server stays there. */
 export async function signOut(): Promise<void> {
   await idb.clear();
+  localStorage.removeItem(LEFT);
   set({
     token: null,
     me: null,

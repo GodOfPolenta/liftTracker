@@ -37,9 +37,7 @@ def exercise_id(source_ref: str) -> str:
 def convert(e: dict) -> dict:
     equipment = e.get("equipment")
     category = e.get("category")
-    if category in ("stretching", "cardio"):
-        tracking = "duration"
-    elif e["id"] in HELD:
+    if category in ("stretching", "cardio") or e["id"] in HELD:
         tracking = "duration"
     elif equipment in ("body only", None):
         tracking = "reps_only"

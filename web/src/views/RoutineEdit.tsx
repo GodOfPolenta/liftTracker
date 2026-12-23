@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { kg } from "../lib/format";
 import { nowIso } from "../lib/ids";
 import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
-import { save } from "../lib/store";
+import { save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { artFor } from "../lib/art";
-import { Fold, Icon, Media, navigate, NumberField, Page, SetTypeSelect, useLocale, useStore, useT } from "../ui";
+import { Fold, Icon, type Leave, Media, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 
@@ -53,20 +53,13 @@ export function RoutineEdit(props: { id: string }) {
     return doc;
   };
   // Leaving the page keeps the changes: nothing typed is lost by a tap on a tab.
-  const leave = useRef(() => {});
+  const leave = useRef<Leave>(() => {});
   const deleted = useRef(false);
-  leave.current = () => {
+  leave.current = (closing) => {
     if (!dirty || deleted.current || (!stored && content.exercises.length === 0)) return;
-    save("routine", build(name.trim() || stored?.name || t("routines.new")));
+    (closing ? saveLeaving : save)("routine", build(name.trim() || stored?.name || t("routines.new")));
   };
-  useEffect(() => {
-    const on = () => leave.current();
-    addEventListener("pagehide", on);
-    return () => {
-      removeEventListener("pagehide", on);
-      on();
-    };
-  }, []);
+  useLeaving(leave);
   const setSet = (key: string, index: number, patch: Partial<RoutineSet> | null) =>
     change(
       changeRoutineExercise(content, key, (e) => ({

@@ -76,6 +76,21 @@ export function useRoute(): string[] {
   return route;
 }
 
+/** Told whether the whole app is being closed or reloaded, not only the page left for another. */
+export type Leave = (closing: boolean) => void;
+
+/** Calls `leave` when the page is left in any way, so that it can keep what was changed. */
+export function useLeaving(leave: { readonly current: Leave }): void {
+  useEffect(() => {
+    const closing = () => leave.current(true);
+    addEventListener("pagehide", closing);
+    return () => {
+      removeEventListener("pagehide", closing);
+      leave.current(false);
+    };
+  }, [leave]);
+}
+
 /** A ticking clock for countdowns; re-renders every second while mounted. */
 export function useNow(): number {
   const [now, setNow] = useState(Date.now);

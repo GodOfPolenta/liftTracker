@@ -22,6 +22,7 @@ const SAME: Record<string, readonly string[]> = {
   affondi: ["affondo", "lunge"],
   affondo: ["affondi", "lunge"],
   alzate: ["raise"],
+  basso: ["seated"],
   bilanciere: ["barbell"],
   bulgari: ["split squat"],
   bulgarian: ["split squat"],
@@ -36,7 +37,7 @@ const SAME: Record<string, readonly string[]> = {
   elastici: ["band"],
   elastico: ["band"],
   flessioni: ["piegamenti", "push-up", "pushup"],
-  french: ["triceps"],
+  french: ["triceps press", "skull"],
   gambe: ["quadriceps", "hamstrings", "glutes", "calves"],
   inclinata: ["incline"],
   inversa: ["reverse"],
@@ -87,11 +88,9 @@ export function searchExercises(
   for (const e of all) {
     if (e.archived || e.deleted_at) continue;
     const name = names(e);
-    if (words.every((w) => name.includes(w))) {
-      named.add(e.id);
-      found.push(e);
-      continue;
-    }
+    // From the start of a word: "rdl" is not what "hurdle" means.
+    const starts = ` ${name.replace(/[^a-z0-9]+/g, " ")}`;
+    if (words.every((w) => starts.includes(` ${w}`))) named.add(e.id);
     const all = `${name} ${muscles(e)}`;
     if (words.every((w) => all.includes(w) || SAME[w]?.some((other) => all.includes(other)))) found.push(e);
   }
