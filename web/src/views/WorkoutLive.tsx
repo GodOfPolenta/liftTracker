@@ -500,7 +500,7 @@ export function WorkoutLive() {
   const block = current ? blockOf(w, current.exercise.id).map((e) => e.id) : [];
   const turn = turnId ?? "";
   const byHand = hand.turn === turn ? hand.open : {};
-  const isOpen = (id: string) => byHand[id] ?? block.includes(id);
+  const isOpen = (id: string) => byHand[id] ?? (reopened !== null || block.includes(id));
   const finish = () => {
     if (!w.exercises.some((e) => e.sets.some((s) => s.completed))) {
       alert(t("workout.finishEmpty"));
