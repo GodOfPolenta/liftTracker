@@ -1,6 +1,6 @@
 # Health summary
 
-Version 0.1. How the backend turns the health records copied from the phone
+Version 0.2. How the backend turns the health records copied from the phone
 (`data-model.md`, "Health records") into something a person or an assistant can use:
 one row per day, trends against the user's own normal, heart rate per workout. The rules
 live here and in `backend/src/lifttracker_backend/health_summary.py`; the web app
@@ -17,6 +17,9 @@ request, so a record that arrives late corrects the past.
   before them.
 - **Missing is not zero.** A day without data is `null`, and what never arrives is
   listed, so nobody reads "no sleep data" as "no sleep".
+- **Sleep, resting heart rate and HRV are optional.** They need a watch worn at night,
+  which not everybody wants. When they arrive they are used; when they do not, they stay
+  `null`, are not listed as missing, and neither the app nor the assistant asks for them.
 - **Energy is left out.** Records of energy are kept, but wrist and step based estimates
   for the same activity differ by several times; they are not used for any conclusion.
 
@@ -60,11 +63,43 @@ A device's activity that overlaps a logged workout for at least half of the shor
 the two is the same session: it is not repeated, and its distance is given as
 `distance_m`. The others are listed under `activities` (walks, winter sports). When two
 activities overlap in the same way only one is kept, preferring one with a distance.
+Snow sports (`snowboarding`, `skiing`, `snowshoeing`) are never taken for a logged
+workout, so a workout left open by mistake cannot hide a day on the snow.
+
+## Activities
+
+A day on the snow is recorded by the watch's own app and read from the health store; it
+is not a workout of this app. Each activity has:
+
+- `duration_min`, `distance_m`, `elevation_gain_m`, `max_speed_mps`: what the device
+  wrote, `null` when it did not. On the snow the duration holds lifts and breaks, and the
+  distance may hold the lifts. The maximum speed is the device's own and can hold a GPS
+  error;
+- `heart_rate`: as for a workout, over the whole activity;
+- `loads_legs`: true for `snowboarding`, `skiing`, `snowshoeing`, `hiking`: activities
+  long and hard enough on the legs to matter for a leg workout nearby.
+
+For those the assistant also gets, in `get_coach_context`, `leg_workouts`: the workouts
+with leg sets within 72 hours before the start or after the end, each with `hours`
+(negative before, positive after, to the start of the workout) and `leg_sets` (completed
+working sets whose primary muscles are quadriceps, hamstrings, glutes, calves, adductors
+or abductors). How the assistant uses them:
+
+- studies on recreational and mountain skiers found the legs a little weaker (roughly
+  5 to 10 %) for about a day afterwards; there is little on snowboarding. So by
+  default no heavy leg workout the day before or the day after, moved rather than
+  cancelled;
+- a lower result in `leg_workouts` right after such a day is not a stall, and is no
+  reason to lower the loads of the routine;
+- after a few such days the person's own results count more than this default.
+
+Single runs, vertical drop and the route are not read: they need the GPS route, which
+the health store hands over only with a separate consent.
 
 ## Data quality
 
-`missing` lists the types worth having that never arrived (`sleep`,
-`resting_heart_rate`, `hrv_rmssd`, `body_mass`, `heart_rate`, `steps`); `stale` those
+`missing` lists the types worth having that never arrived (`body_mass`, `heart_rate`,
+`steps`); `stale` those
 whose latest record is older than 3 days (14 for body mass). A body mass typed into the app counts as arrived. Not every phone or watch
 shares every type.
 
@@ -73,3 +108,4 @@ shares every type.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
+| 0.2 | Sleep, resting heart rate and HRV are optional and never listed as missing or stale; activities with heart rate, maximum speed and `loads_legs`; snow sports never merged with a workout |

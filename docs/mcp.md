@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.13** (draft) · Status: under review · Implementation: the
+Contract version: **0.14** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -196,8 +196,11 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
 - `proposals`: the pending ones (`outdated` = true when the routine changed after the
   proposal was written) and the last 5 decided, so that a rejected idea is not
   proposed again unchanged;
-- `health`: `trends`, `body_mass`, `missing` and `stale` of `get_health_summary`; the
-  single days are in that tool;
+- `health`: `trends`, `body_mass`, `missing`, `stale` and the `activities` of the last 14
+  days of `get_health_summary`; those with `loads_legs` also have `leg_workouts`
+  (`health-summary.md`, "Activities"). The single days are in that tool. Sleep, resting
+  heart rate and HRV are optional: without them an assistant advises on the rest and does
+  not ask for them;
 - `gaps`: what is missing for good advice, as `{"code", "message"}`: `no_goal`,
   `no_limitations`, `no_gym`, `no_effort` (no set of the last weeks has an RPE or RIR),
   `workouts_without_routine`, `exercises_without_muscles`, `implausible_data` (a workout
@@ -335,3 +338,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.11 | Backend 0.17: `import_workouts` |
 | 0.12 | Backend 0.18: `get_coach_context`, `get_progression`, `compare_with_plan`, coach notes and comments, `propose_routine_patch`, two prompts; a new proposal supersedes the pending ones of the same routine |
 | 0.13 | Backend 0.20: `same_station` warning in the routine validation |
+| 0.14 | Backend 0.22: `activities` with `leg_workouts` in `get_coach_context`; sleep, resting heart rate and HRV never asked for |

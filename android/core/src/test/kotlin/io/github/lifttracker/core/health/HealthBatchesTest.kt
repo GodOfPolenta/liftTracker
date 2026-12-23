@@ -62,8 +62,8 @@ class HealthBatchesTest {
         assertNull(HealthRules.sanitize(record("a", HealthData.Value(-1.0))))
         assertNull(HealthRules.sanitize(record("a").copy(endAt = at.minusSeconds(1))))
         assertNull(HealthRules.sanitize(record("a", HealthData.HeartRate(listOf(HeartRateSample(at, 0))))))
-        val cleaned = HealthRules.sanitize(record("a", HealthData.Exercise("running", elevationGainM = -3.0)))
-        assertEquals(HealthData.Exercise("running"), cleaned?.data)
+        val invalid = HealthData.Exercise("running", elevationGainM = -3.0, maxSpeedMps = Double.NaN)
+        assertEquals(HealthData.Exercise("running"), HealthRules.sanitize(record("a", invalid))?.data)
     }
 
     @Test

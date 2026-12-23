@@ -97,7 +97,7 @@ def check(record: Any) -> dict[str, Any]:
         name = data.get("exercise_type")
         if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_]{1,64}", name):
             raise Invalid("data.exercise_type must be a lower case name")
-        for field in ("distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "steps"):
+        for field in ("distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "max_speed_mps", "steps"):
             if data.get(field) is not None:
                 _number(data[field], f"data.{field}")
     return {

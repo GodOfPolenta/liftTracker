@@ -22,6 +22,8 @@ BASES = ("person", "coach", "to_confirm")
 IN_USE = timedelta(weeks=4)
 MAX_WORKOUT = timedelta(hours=4)
 MAX_TREADMILL_MPS = 7.0  # 25 km/h
+LEG_MUSCLES = {"quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors"}
+NEAR = timedelta(hours=72)
 MAX_TITLE = 120
 MAX_BODY = 4000
 MAX_NOTES = 200
@@ -591,6 +593,10 @@ class CoachStore:
         decided = sorted(decided, key=lambda p: p["decided_at"] or "", reverse=True)[:5]
         summary = HealthStore(self.db).summary(user_id, 14, now)
         health = {k: summary[k] for k in ("trends", "body_mass", "missing", "stale")}
+        health["activities"] = [
+            a | {"leg_workouts": leg_workouts(a, workouts, exercises)} if a["loads_legs"] else a
+            for a in summary["activities"]
+        ]
         return {
             "now": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
             "permissions": {"can_write": principal.can_write, "ai_can_apply": bool(profile.get("ai_can_apply"))},
@@ -608,6 +614,26 @@ class CoachStore:
             "health": health,
             "gaps": _gaps(profile, notes, gym, recent, exercises, [c for c in cardio if _since(c, since)]),
         }
+
+
+def leg_workouts(activity: Doc, workouts: list[Doc], exercises: dict[str, Doc]) -> list[Doc]:
+    """Workouts with leg sets around a day that loads the legs (docs/health-summary.md, "Activities")."""
+    began, ended = stats._instant(activity["started_at"]), stats._instant(activity["ended_at"])
+    rows = []
+    for w in workouts:
+        at = stats._instant(w.get("started_at"))
+        if at is None or began is None or ended is None or not began - NEAR <= at <= ended + NEAR:
+            continue
+        sets = 0
+        for e in w.get("exercises", []):
+            known = exercises.get(str((e.get("exercise") or {}).get("id", "")).lower()) or {}
+            if LEG_MUSCLES & set(known.get("primary_muscles") or []):
+                sets += sum(1 for s in e.get("sets", []) if stats.counted(s))
+        if sets:
+            gap = at - began if at < began else max(at - ended, timedelta())
+            hours = round(gap.total_seconds() / 3600)
+            rows.append({"workout_id": w.get("id"), "name": w.get("name"), "hours": hours, "leg_sets": sets})
+    return rows
 
 
 def _next_routine(plans: list[Doc], now: datetime) -> str | None:

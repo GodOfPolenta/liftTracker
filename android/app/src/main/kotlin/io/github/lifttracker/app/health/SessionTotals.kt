@@ -8,4 +8,5 @@ data class SessionTotals(
     val steps: Long? = null,
     val distanceM: Double? = null,
     val elevationGainM: Double? = null,
+    val maxSpeedMps: Double? = null,
 )

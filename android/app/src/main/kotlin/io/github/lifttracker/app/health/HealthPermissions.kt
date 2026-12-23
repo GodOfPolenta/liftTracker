@@ -17,6 +17,7 @@ import androidx.health.connect.client.records.LeanBodyMassRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.records.Vo2MaxRecord
@@ -47,12 +48,13 @@ val HealthType.recordClass: KClass<out Record>
 
 val HealthType.readPermission: String get() = HealthPermission.getReadPermission(recordClass)
 
-/** Records that are not uploaded by themselves, only as totals of an activity. Both are optional. */
+/** Records that are not uploaded by themselves, only as totals of an activity. All are optional. */
 enum class SessionMetric(
     val recordClass: KClass<out Record>,
 ) {
     DISTANCE(DistanceRecord::class),
     ELEVATION_GAINED(ElevationGainedRecord::class),
+    MAX_SPEED(SpeedRecord::class),
 }
 
 val SessionMetric.readPermission: String get() = HealthPermission.getReadPermission(recordClass)
@@ -72,4 +74,5 @@ fun sessionAggregates(
         if (HealthType.STEPS in types) add(StepsRecord.COUNT_TOTAL)
         if (SessionMetric.DISTANCE in metrics) add(DistanceRecord.DISTANCE_TOTAL)
         if (SessionMetric.ELEVATION_GAINED in metrics) add(ElevationGainedRecord.ELEVATION_GAINED_TOTAL)
+        if (SessionMetric.MAX_SPEED in metrics) add(SpeedRecord.SPEED_MAX)
     }

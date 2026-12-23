@@ -36,6 +36,7 @@ object HealthRules {
                         activeKcal = it.activeKcal?.takeIf(::isAmount),
                         totalKcal = it.totalKcal?.takeIf(::isAmount),
                         elevationGainM = it.elevationGainM?.takeIf(::isAmount),
+                        maxSpeedMps = it.maxSpeedMps?.takeIf(::isAmount),
                         steps = it.steps?.takeIf { n -> n >= 0 },
                     )
                 }

@@ -70,6 +70,7 @@ sealed interface HealthData {
         val activeKcal: Double? = null,
         val totalKcal: Double? = null,
         val elevationGainM: Double? = null,
+        val maxSpeedMps: Double? = null,
         val steps: Long? = null,
     ) : HealthData
 }

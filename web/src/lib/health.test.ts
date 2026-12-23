@@ -22,9 +22,9 @@ describe("health page", () => {
     expect(points(days, (d) => d.sleep?.asleep_min)).toEqual([]);
   });
 
-  it("names what never arrived and what stopped", () => {
-    const summary = { missing: ["sleep"], stale: [{ type: "body_mass", last_at: "" }] } as unknown as HealthSummary;
-    expect(silent(summary)).toEqual(["sleep", "body_mass"]);
+  it("names what never arrived and what stopped, and never asks for sleep", () => {
+    const summary = { missing: ["sleep", "steps"], stale: [{ type: "body_mass", last_at: "" }] } as unknown as HealthSummary;
+    expect(silent(summary)).toEqual(["steps", "body_mass"]);
   });
 
   it("translates the common activities and spells out the others", () => {

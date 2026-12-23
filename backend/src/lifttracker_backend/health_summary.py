@@ -20,7 +20,11 @@ USED_TYPES = (
     "heart_rate",
     "exercise",
 )
-WANTED_TYPES = ("sleep", "resting_heart_rate", "hrv_rmssd", "body_mass", "heart_rate", "steps")
+# Sleep, resting heart rate and HRV are optional: used when they arrive, never listed as missing.
+WANTED_TYPES = ("body_mass", "heart_rate", "steps")
+# Never the same session as a logged workout, even one left open by mistake.
+SNOW = {"snowboarding", "skiing", "snowshoeing"}
+LOADS_LEGS = SNOW | {"hiking"}
 AWAKE = {"awake", "out_of_bed"}
 RECENT_DAYS, BASELINE_DAYS = 7, 28
 MIN_RECENT, MIN_BASELINE = 4, 14
@@ -209,7 +213,11 @@ def _sessions(sessions: list[dict[str, Any]], records: list[Record]) -> tuple[li
     activities.sort(key=lambda a: a[0]["data"].get("distance_m") is None)
     rows = []
     for s, span in logged:
-        distances = [r["data"].get("distance_m") for r, other in activities if _overlap(span, other) >= 0.5]
+        distances = [
+            r["data"].get("distance_m")
+            for r, other in activities
+            if r["data"]["exercise_type"] not in SNOW and _overlap(span, other) >= 0.5
+        ]
         rows.append(
             {
                 "id": s.get("id"),
@@ -224,7 +232,8 @@ def _sessions(sessions: list[dict[str, Any]], records: list[Record]) -> tuple[li
     kept: list[Span] = [span for _, span in logged]
     others = []
     for r, span in activities:
-        if any(_overlap(span, k) >= 0.5 for k in kept):
+        rivals = kept[len(logged) :] if r["data"]["exercise_type"] in SNOW else kept
+        if any(_overlap(span, k) >= 0.5 for k in rivals):
             continue
         kept.append(span)
         others.append(
@@ -232,9 +241,13 @@ def _sessions(sessions: list[dict[str, Any]], records: list[Record]) -> tuple[li
                 "type": r["data"]["exercise_type"],
                 "title": r["data"].get("title"),
                 "started_at": r["start_at"],
+                "ended_at": r["end_at"],
                 "duration_min": round((span[1] - span[0]).total_seconds() / 60),
                 "distance_m": r["data"].get("distance_m"),
                 "elevation_gain_m": r["data"].get("elevation_gain_m"),
+                "max_speed_mps": r["data"].get("max_speed_mps"),
+                "loads_legs": r["data"]["exercise_type"] in LOADS_LEGS,
+                "heart_rate": heart_rate_in(span, records),
                 "source": r.get("source"),
             }
         )

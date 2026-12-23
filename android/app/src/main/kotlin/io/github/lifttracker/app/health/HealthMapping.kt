@@ -119,6 +119,7 @@ private fun Record.activityRecord(totals: SessionTotals): HealthRecord? =
                     steps = totals.steps,
                     distanceM = totals.distanceM,
                     elevationGainM = totals.elevationGainM,
+                    maxSpeedMps = totals.maxSpeedMps,
                 ),
             )
         else -> null
