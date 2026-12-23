@@ -297,6 +297,7 @@ history, and stored on the workout when it starts.
 | `notes` | text? | |
 | `source` | enum | `app`, `import`, `mcp` |
 | `planned_duration_s` | int? | Estimated from the routine |
+| `heart_rate` | json? | `{"source": "watch", "started_at": <instant>, "t_s": [0, 5, …], "bpm": [96, 98.5, …]}`: two columns of equal length, `t_s` in seconds from its own `started_at`, strictly increasing, at most 20000. A `PUT` without the key leaves the stored one as it is; `null` removes it |
 
 ### `workout_exercise`
 
@@ -320,6 +321,7 @@ history, and stored on the workout when it starts.
 | `reps` | int? | Bilateral exercises |
 | `reps_left`, `reps_right` | int? | Set logged per side (one arm or leg at a time): reps **per side**. `reps` then holds the lower of the two, so a reader that knows only `reps` still sees the set |
 | `duration_s`, `distance_m` | real? | |
+| `cardio_session_id` | uuid? | The cardio session this set was filled in from |
 | `rpe` | real? | 1–10, half steps |
 | `rir` | int? | |
 | `notes` | text? | |
@@ -383,9 +385,6 @@ A raw sensor dump (format in `recording-format.md`).
 | `started_at`, `ended_at` | instant | |
 | `devices` | list\<uuid> | |
 
-Heart-rate samples recorded by the app during a workout (phase 5) will get their own
-table with the source of each sample.
-
 ### Cardio session
 
 One session on a cardio machine, recorded by the app from the machine's own data.
@@ -402,6 +401,7 @@ One session on a cardio machine, recorded by the app from the machine's own data
 | `hr_source` | enum? | `machine` (the value the machine reports, from its own sensors or a strap paired with it), `strap`, `watch`; null without heart rate |
 | `summary` | json | `duration_s`, `distance_m`, `avg_speed_mps`, `max_speed_mps`, `avg_incline_percent`, `elevation_gain_m`, `avg_hr_bpm`, `max_hr_bpm`, `energy_kcal`; any may be null |
 | `samples` | json | Columns of equal length: `t_s` (seconds from `started_at` at which each window begins, increasing) and any of `speed_mps`, `incline_percent`, `distance_m` (covered since the start of the session), `hr_bpm`; a value may be null. At most 20000 rows |
+| `hr_target` | json? | `{"low_bpm", "high_bpm", "max_incline_percent"}` when the app held a heart rate range with the incline (`treadmill.md`); the last one used |
 | `notes` | text? | |
 | `updated_at`, `deleted_at` | instant | |
 
@@ -514,3 +514,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.8 | `change_log` replaces the planned `ai_change_log` |
 | 0.9 | Routine content: warm-up sets without a load, warm-up rest, supersets done round by round |
 | 0.10 | Sets logged per side: `reps` holds the lower of `reps_left` and `reps_right` |
+| 0.11 | Heart rate of a workout (`heart_rate`); `cardio_session_id` on a set; `hr_target` on a cardio session |

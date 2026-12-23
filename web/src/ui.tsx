@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Shared hooks and small components.
 
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { fetchMedia, type MediaView } from "./lib/api";
 import { artFor } from "./lib/art";
 import { parseNumber } from "./lib/format";
@@ -25,8 +25,39 @@ export function useT(): T {
   return (key, vars) => translate(locale, key, vars);
 }
 
-export function navigate(path: string): void {
-  location.hash = path;
+interface Place {
+  /** Set on every page but the first one opened: the back arrow then returns to the page before. */
+  inside?: boolean;
+  /** Where the page was scrolled when it was left. */
+  y?: number;
+}
+
+const place = (): Place => (history.state as Place | null) ?? {};
+
+/** Opens a page. `replace` leaves no way back to the current one (it ended, or was deleted). */
+export function navigate(path: string, options: { replace?: boolean } = {}): void {
+  if (location.hash === `#${path}`) return;
+  const { inside } = place();
+  if (options.replace) history.replaceState({ inside }, "", `#${path}`);
+  else {
+    history.replaceState({ ...place(), y: scrollY }, "");
+    history.pushState({ inside: true }, "", `#${path}`);
+  }
+  dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+/** Back to the page this one was opened from, or to `otherwise` when it was opened directly. */
+export function goBack(otherwise: string): void {
+  if (place().inside) history.back();
+  else navigate(otherwise, { replace: true });
+}
+
+/** A new page starts from the top; going back finds the page where it was left. */
+export function useScrollPlace(route: string): void {
+  useLayoutEffect(() => {
+    history.scrollRestoration = "manual";
+    scrollTo(0, place().y ?? 0);
+  }, [route]);
 }
 
 export function useRoute(): string[] {
@@ -56,7 +87,7 @@ export function Page(props: { title: string; back?: string; actions?: ReactNode;
     <>
       <header className={props.back === undefined ? "bar" : "bar back"}>
         {props.back !== undefined && (
-          <button className="ghost" onClick={() => navigate(props.back!)} aria-label={t("common.back")}>
+          <button className="ghost" onClick={() => goBack(props.back!)} aria-label={t("common.back")}>
             <Icon name="back" />
           </button>
         )}
@@ -75,6 +106,10 @@ export function NumberField(props: {
   label: string;
   placeholder?: string;
   integer?: boolean;
+  /** Enter: go to the next field, or confirm. */
+  onEnter?: (field: HTMLInputElement) => void;
+  /** Up and down arrows. */
+  onStep?: (by: 1 | -1) => void;
 }) {
   const shown = props.value === null || props.value === undefined ? "" : String(props.value).replace(".", ",");
   const [text, setText] = useState(shown);
@@ -94,6 +129,16 @@ export function NumberField(props: {
         e.target.select();
       }}
       onBlur={() => setFocused(false)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" && props.onEnter) {
+          e.preventDefault();
+          props.onEnter(e.currentTarget);
+        } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && props.onStep) {
+          e.preventDefault();
+          props.onStep(e.key === "ArrowUp" ? 1 : -1);
+          setFocused(false);
+        }
+      }}
       onChange={(e) => {
         setText(e.target.value);
         const parsed = parseNumber(e.target.value);

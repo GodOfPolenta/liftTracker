@@ -7,13 +7,14 @@ Contracts are written before the code that implements them.
 | --- | --- |
 | [`adr/`](adr/) | Architecture decision records |
 | [`backlog.md`](backlog.md) | Roadmap by phase and backlog |
-| [`data-model.md`](data-model.md) | Draft 0.9 |
-| [`mcp.md`](mcp.md) | Draft 0.8 |
+| [`data-model.md`](data-model.md) | Draft 0.11 |
+| [`mcp.md`](mcp.md) | Draft 0.9 |
 | [`ble-protocol.md`](ble-protocol.md) | Draft 0.3 |
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
 | [`algorithm.md`](algorithm.md) | Draft 0.2 |
-| [`stats.md`](stats.md) | 0.1 |
-| [`api.md`](api.md) | 0.7 |
-| [`app-host.md`](app-host.md) | Draft 0.2 |
-| [`watch-protocol.md`](watch-protocol.md) | Draft 0.1 |
+| [`stats.md`](stats.md) | 0.3 |
+| [`api.md`](api.md) | 0.8 |
+| [`app-host.md`](app-host.md) | Draft 0.3 |
+| [`watch-protocol.md`](watch-protocol.md) | Draft 0.2 |
+| [`treadmill.md`](treadmill.md) | Draft 0.1 |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |

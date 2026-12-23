@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
+import { kg } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
 import { exerciseName } from "../lib/search";
 import { decideProposal, sync } from "../lib/store";
@@ -38,7 +39,7 @@ function ProposalCard(props: { proposal: Proposal }) {
             <li key={e.key}>
               {ex ? exerciseName(ex, locale) : e.exercise_id}:{" "}
               {e.sets
-                .map((s) => `${s.load_kg != null ? `${s.load_kg} kg × ` : ""}${[s.reps_min, s.reps_max].filter((v, i, a) => v != null && a.indexOf(v) === i).join("–")}`)
+                .map((s) => `${s.load_kg != null ? `${kg(s.load_kg, locale)} kg × ` : ""}${[s.reps_min, s.reps_max].filter((v, i, a) => v != null && a.indexOf(v) === i).join("–")}`)
                 .join(", ")}
             </li>
           );
@@ -50,7 +51,7 @@ function ProposalCard(props: { proposal: Proposal }) {
         </p>
       ))}
       {error && <p className="error">{t("routines.needsServer")}</p>}
-      <div className="row-line">
+      <div className="tools">
         <button className="primary" disabled={busy} onClick={() => void decide("approve")}>
           {t("routines.approve")}
         </button>

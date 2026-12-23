@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { exerciseName, searchExercises } from "../lib/search";
 import type { MessageKey } from "../lib/messages";
 import type { Exercise } from "../lib/types";
@@ -10,6 +10,8 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const recent = useMemo(() => {
@@ -24,7 +26,13 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
     [state.exercises, query, recent, kinds],
   );
   return (
-    <div className="sheet" role="dialog" aria-label={t("picker.title")}>
+    <dialog
+      ref={dialog}
+      className="sheet"
+      aria-label={t("picker.title")}
+      onCancel={props.onClose}
+      onClick={(e) => e.target === dialog.current && props.onClose()}
+    >
       <header className="bar">
         <h1>{t("picker.title")}</h1>
         <div className="actions">
@@ -67,6 +75,6 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
           </section>
         ))}
       </div>
-    </div>
+    </dialog>
   );
 }

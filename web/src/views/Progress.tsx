@@ -3,10 +3,11 @@ import { useEffect, useState } from "react";
 import { request } from "../lib/api";
 import { artFor } from "../lib/art";
 import { scale } from "../lib/chart";
-import { day, kg, minutes } from "../lib/format";
+import { dates, day, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { finished } from "../lib/plan";
 import { exerciseName, loggedName } from "../lib/search";
+import { type ExerciseSession, exerciseSessions } from "../lib/workout";
 import type { ExerciseRef } from "../lib/types";
 import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { BodyMap } from "./BodyMap";
@@ -30,7 +31,7 @@ interface RecordValue {
 }
 
 interface ExerciseStats {
-  sessions: { workout_id: string; started_at: string; sets: number; reps: number; max_load_kg: number | null; e1rm_kg: number | null; volume_kg: number }[];
+  sessions: ExerciseSession[];
   records: Partial<Record<"max_load" | "e1rm" | "set_volume" | "session_volume", RecordValue>> & { reps_at_load?: Record<string, RecordValue> };
   record_history: RecordEvent[];
 }
@@ -66,8 +67,8 @@ const H = 150;
 const LEFT = 38;
 const BOTTOM = 20;
 
-/** One series over time, as a line or as bars. Touch or hover a point to read its value. */
-export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string }) {
+/** One series over time, as a line or as bars. Touch or hover a point to read its value. `marks` are points to notice. */
+export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[] }) {
   const locale = useLocale();
   const [picked, setPicked] = useState<number | null>(null);
   const { points } = props;
@@ -119,6 +120,7 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
           })}
         {props.kind === "line" && (
           <>
+            {props.marks?.map((i) => <line key={i} className="set-end" x1={LEFT + s.x(i)} x2={LEFT + s.x(i)} y1={0} y2={H - BOTTOM} />)}
             <path className="series" d={path} />
             {points.length <= 40 && points.map((p, i) => <circle key={i} className="dot" cx={LEFT + s.x(i)} cy={s.y(p.value)} r={i === shown ? 5 : 3} />)}
             {points.length > 40 && <circle className="dot" cx={LEFT + s.x(shown)} cy={s.y(chosen.value)} r={5} />}
@@ -147,8 +149,11 @@ export function ExerciseProgress(props: { id: string }) {
   const t = useT();
   const locale = useLocale();
   const exercise = state.exercises.get(props.id);
-  const { data, failed } = useStats<ExerciseStats>(`/api/v1/stats/exercises/${props.id}`);
-  const short = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
+  const answer = useStats<ExerciseStats>(`/api/v1/stats/exercises/${props.id}`);
+  // Without the server the sessions still come from the workouts on the device; only the records are missing.
+  const data = answer.data ?? (answer.failed ? { sessions: exerciseSessions(state.workouts.values(), props.id), records: {}, record_history: [] } : null);
+  const { failed } = answer;
+  const short = (iso: string) => new Date(iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   const kinds = ["max_load", "e1rm", "set_volume", "session_volume"] as const;
   return (
     <Page title={exercise ? exerciseName(exercise, locale) : t("progress.title")} back="/progress">
@@ -157,7 +162,7 @@ export function ExerciseProgress(props: { id: string }) {
         <div>
           <Media exerciseId={props.id} mediaRef={exercise?.media_ref} art={exercise ? artFor(exercise) : null} />
           {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
-          {data && data.sessions.length > 0 && (
+          {data && Object.keys(data.records).length > 0 && data.sessions.length > 0 && (
             <section>
               <h2>{t("progress.records")}</h2>
               <table className="timeline">
@@ -176,7 +181,7 @@ export function ExerciseProgress(props: { id: string }) {
                     ) : null;
                   })}
                   {Object.entries(data.records.reps_at_load ?? {})
-                    .reverse()
+                    .sort((a, b) => Number(b[0]) - Number(a[0]))
                     .slice(0, 8)
                     .map(([load, r]) => (
                       <tr key={load}>
@@ -206,8 +211,12 @@ export function ExerciseProgress(props: { id: string }) {
               <table className="timeline">
                 <tbody>
                   {[...data.sessions].reverse().map((x) => (
-                    <tr key={x.workout_id} onClick={() => navigate(`/history/${x.workout_id}`)}>
-                      <td>{day(x.started_at, locale)}</td>
+                    <tr key={x.workout_id}>
+                      <td>
+                        <a className="cell" href={`#/history/${x.workout_id}`}>
+                          {day(x.started_at, locale)}
+                        </a>
+                      </td>
                       <td className="right">
                         {x.sets} × {x.max_load_kg !== null ? `${kg(x.max_load_kg, locale)} kg` : x.reps}
                       </td>
@@ -268,7 +277,7 @@ export function Progress() {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   const { data, failed } = useStats<{ periods: Period[] }>(`/api/v1/stats/periods?group=week&time_zone=${encodeURIComponent(zone)}`);
   const weeks = data?.periods.slice(-12) ?? [];
-  const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
+  const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short" });
   const last = weeks[weeks.length - 1];
   return (
     <Page title={t("nav.progress")}>
@@ -303,6 +312,10 @@ export function Progress() {
           </section>
         </div>
       )}
+      <button className="banner" onClick={() => navigate("/progress/heart")}>
+        {t("heart.title")}
+        <Icon name="next" size={20} />
+      </button>
       <ExerciseList />
     </Page>
   );

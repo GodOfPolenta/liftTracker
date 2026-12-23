@@ -4,7 +4,6 @@ package io.github.lifttracker.wear
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -39,12 +38,6 @@ class HeartRateActivity : ComponentActivity() {
         setContent { MaterialTheme { HeartRateScreen() } }
     }
 }
-
-private const val READ_HEART_RATE = "android.permission.health.READ_HEART_RATE"
-private const val HEALTH_PERMISSION_SDK = 36
-
-private val heartRatePermission =
-    if (Build.VERSION.SDK_INT >= HEALTH_PERMISSION_SDK) READ_HEART_RATE else Manifest.permission.BODY_SENSORS
 
 private val heartRatePermissions =
     arrayOf(

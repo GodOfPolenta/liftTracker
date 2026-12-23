@@ -21,6 +21,8 @@ export interface State {
   token: string | null;
   me: Me | null;
   profile: Profile;
+  /** The finished workout being corrected, as it was before. */
+  reopened: Workout | null;
   workouts: Map<string, Workout>;
   routines: Map<string, Routine>;
   gyms: Map<string, Gym>;
@@ -41,6 +43,7 @@ let state: State = {
   token: null,
   me: null,
   profile: {},
+  reopened: null,
   workouts: new Map(),
   routines: new Map(),
   gyms: new Map(),
@@ -111,6 +114,7 @@ export async function load(): Promise<void> {
       me: (values.get("me") as Me | undefined) ?? null,
       proposals: (values.get("proposals") as Proposal[] | undefined) ?? [],
       activeWorkoutId: (values.get("activeWorkoutId") as string | undefined) ?? null,
+      reopened: (values.get("reopened") as Workout | undefined) ?? null,
       pending: new Set(outbox.filter(([, v]) => !v.error).map(([k]) => k)),
       failed: new Map(outbox.filter(([, v]) => v.error).map(([k, v]) => [k, v.error!])),
     });
@@ -145,6 +149,7 @@ export async function signOut(): Promise<void> {
     pending: new Set(),
     failed: new Map(),
     activeWorkoutId: null,
+    reopened: null,
     sync: { status: "idle", message: null, at: null },
   });
 }
@@ -176,8 +181,28 @@ export function setActiveWorkout(id: string | null): void {
   (id === null ? idb.delete("kv", "activeWorkoutId") : idb.set("kv", "activeWorkoutId", id)).catch(persistError);
 }
 
-/** Removes a workout that was never sent (the one in progress, when the user discards it). */
+/** Opens a finished workout again to correct it. It stays as it was on the server until it is finished again. */
+export function reopenWorkout(w: Workout): void {
+  set({ reopened: w });
+  idb.set("kv", "reopened", w).catch(persistError);
+  save("workout", { ...w, ended_at: null }, { local: true });
+  setActiveWorkout(w.id);
+}
+
+/** Forgets the copy kept while a finished workout is being corrected. */
+export function closeReopened(): void {
+  set({ reopened: null });
+  idb.delete("kv", "reopened").catch(persistError);
+}
+
+/** Removes a workout that was never sent (the one in progress, when the user discards it); one reopened goes back to how it was. */
 export function discardLocalWorkout(id: string): void {
+  if (state.reopened?.id === id) {
+    save("workout", state.reopened, { local: true });
+    setActiveWorkout(null);
+    closeReopened();
+    return;
+  }
   const workouts = new Map(state.workouts);
   workouts.delete(id);
   set({ workouts, activeWorkoutId: state.activeWorkoutId === id ? null : state.activeWorkoutId });

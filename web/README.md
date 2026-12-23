@@ -26,7 +26,8 @@ During a workout the bar at the bottom shows the rest that is running and the se
 do next, with one button to tick it. Warm-up sets are aimed at the working load,
 a correction to a set follows down the sets still to do, a superset alternates its
 exercises and rests after each round, and finished exercises fold away. Inside the Android app, sets can
-also be confirmed from a Wear OS watch (see [`android/README.md`](../android/README.md)).
+also be confirmed from a Wear OS watch (see [`android/README.md`](../android/README.md)),
+which records the heart rate too: **History** shows it per exercise, per rest and over time.
 
 ## Use it
 

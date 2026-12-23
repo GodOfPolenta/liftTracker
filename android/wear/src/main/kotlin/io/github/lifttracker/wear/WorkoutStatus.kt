@@ -23,6 +23,8 @@ data class WorkoutState(
     /** The user did not allow nearby devices. */
     val permissionMissing: Boolean = false,
     val error: String? = null,
+    /** The heart rate read last, while measuring. */
+    val heart: HeartReading? = null,
 )
 
 /** State shared by [WorkoutService] and [WorkoutActivity] (same process). */

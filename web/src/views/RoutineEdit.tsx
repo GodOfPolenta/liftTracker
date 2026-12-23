@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { kg } from "../lib/format";
 import { nowIso } from "../lib/ids";
 import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent, repsText } from "../lib/routine";
@@ -26,15 +26,11 @@ export function RoutineEdit(props: { id: string }) {
     setContent(next);
     setDirty(true);
   };
-  const build = (): Routine | null => {
-    if (name.trim() === "") {
-      alert(t("routine.unnamed"));
-      return null;
-    }
+  const build = (title: string): Routine => {
     return {
       ...stored,
       id: props.id,
-      name: name.trim(),
+      name: title,
       folder_id: stored?.folder_id ?? null,
       position: stored?.position ?? 0,
       content: normalizeContent(content, (id) => state.exercises.get(id)?.default_load_mode ?? "total"),
@@ -44,13 +40,25 @@ export function RoutineEdit(props: { id: string }) {
     };
   };
   const store = (): Routine | null => {
-    const doc = build();
-    if (doc && dirty) {
+    if (name.trim() === "") {
+      alert(t("routine.unnamed"));
+      return null;
+    }
+    const doc = build(name.trim());
+    if (dirty) {
       save("routine", doc);
       setDirty(false);
     }
     return doc;
   };
+  // Leaving the page keeps the changes: nothing typed is lost by a tap on a tab.
+  const leave = useRef(() => {});
+  const deleted = useRef(false);
+  leave.current = () => {
+    if (!dirty || deleted.current || (!stored && content.exercises.length === 0)) return;
+    save("routine", build(name.trim() || stored?.name || t("routines.new")));
+  };
+  useEffect(() => () => leave.current(), []);
   const setSet = (key: string, index: number, patch: Partial<RoutineSet> | null) =>
     change(
       changeRoutineExercise(content, key, (e) => ({
@@ -155,8 +163,9 @@ export function RoutineEdit(props: { id: string }) {
           onClick={() => {
             if (!confirm(t("routine.deleteConfirm"))) return;
             const now = nowIso();
+            deleted.current = true;
             save("routine", { ...stored, updated_at: now, deleted_at: now });
-            navigate("/routines");
+            navigate("/routines", { replace: true });
           }}
         >
           {t("routine.delete")}

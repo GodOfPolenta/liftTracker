@@ -2,6 +2,7 @@
 package io.github.lifttracker.core.cardio
 
 import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.heartrate.HeartSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
@@ -12,6 +13,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 import java.time.Instant
 
+@Suppress("TooManyFunctions")
 class CardioRecorderTest {
     private val recorder = CardioRecorder()
 
@@ -148,6 +150,51 @@ class CardioRecorderTest {
     }
 
     @Test
+    fun `a session cut at an end leaves out later rows and keeps its totals`() {
+        add(0, speed = 2.0, distance = 100, energy = 10)
+        add(10, speed = 2.0, distance = 120, energy = 12)
+        add(11, speed = 0.0)
+        add(60, speed = 0.0, distance = 0, energy = 20)
+        recorder.addHeartRate(60_000, 90, HeartSource.STRAP)
+
+        val cut = recorder.upTo(10_000)
+
+        assertEquals(listOf(0, 10), cut.samples().map { it.tS })
+        assertEquals(20.0, cut.summary(10).distanceM)
+        assertEquals(2, cut.summary(10).energyKcal)
+        assertNull(cut.summary(10).avgHrBpm)
+        assertNull(cut.heartSource)
+        assertEquals(10_000L, cut.lastReadingMs)
+    }
+
+    @Test
+    fun `heart rate from outside fills the rows and the most used source is named`() {
+        add(0, speed = 2.0)
+        recorder.addHeartRate(1_000, 100, HeartSource.STRAP)
+        recorder.addHeartRate(2_000, 110, HeartSource.WATCH)
+        recorder.addHeartRate(3_000, 120, HeartSource.WATCH)
+        recorder.addHeartRate(20_000, 130, HeartSource.STRAP)
+        recorder.addHeartRate(21_000, 130, HeartSource.WATCH)
+
+        assertEquals(listOf(110.0, 130.0), recorder.samples().map { it.hrBpm })
+        assertEquals(HeartSource.WATCH, recorder.heartSource)
+        assertEquals(0L, recorder.lastReadingMs)
+    }
+
+    @Test
+    fun `the range held is part of the document`() {
+        add(0, speed = 2.0)
+        val json = CardioJson.encode(session(recorder).copy(hrTarget = HeartRange(125, 135, 8.0)))
+
+        val target = Json.parseToJsonElement(json).jsonObject.getValue("hr_target")
+
+        assertEquals(
+            Json.parseToJsonElement("""{"low_bpm":125,"high_bpm":135,"max_incline_percent":8.0}"""),
+            target,
+        )
+    }
+
+    @Test
     fun `heart rate from the treadmill names its source`() {
         add(0, heartRate = 100)
 
@@ -168,4 +215,5 @@ private fun session(recorder: CardioRecorder) =
         summary = recorder.summary(5),
         samples = recorder.samples(),
         updatedAt = Instant.parse("2026-12-22T10:00:05Z"),
+        hrSource = recorder.heartSource,
     )

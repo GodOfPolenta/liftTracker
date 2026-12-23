@@ -21,6 +21,8 @@ export interface CardioSession {
   started_at: string;
   time_zone?: string;
   machine?: string | null;
+  /** Range the treadmill kept with the incline. */
+  hr_target?: { low_bpm: number; high_bpm: number; max_incline_percent?: number } | null;
   summary?: CardioSummary;
   samples?: { t_s: number[]; speed_mps?: (number | null)[]; incline_percent?: (number | null)[]; hr_bpm?: (number | null)[] };
 }
@@ -76,6 +78,7 @@ export function CardioDetail(props: { id: string }) {
     [t("cardio.climb"), sum.elevation_gain_m != null ? `${Math.round(sum.elevation_gain_m)} m` : null],
     [t("cardio.avgHeartRate"), sum.avg_hr_bpm != null ? `${Math.round(sum.avg_hr_bpm)} bpm` : null],
     [t("cardio.maxHeartRate"), sum.max_hr_bpm != null ? `${Math.round(sum.max_hr_bpm)} bpm` : null],
+    [t("cardio.target"), s?.hr_target ? `${s.hr_target.low_bpm}–${s.hr_target.high_bpm} bpm` : null],
     [t("cardio.energy"), sum.energy_kcal != null ? `${Math.round(sum.energy_kcal)} kcal` : null],
   ];
   return (

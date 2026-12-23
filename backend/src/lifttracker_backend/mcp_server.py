@@ -17,6 +17,7 @@ from . import __version__, cardio, health, loads, stats
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .health import HealthStore
+from .heart import HeartReader
 from .store import Store, StoreError
 
 USER_KEY = "lifttracker_user_id"
@@ -174,7 +175,7 @@ def create_mcp(
         with db.connect() as c:
             rows = c.execute(
                 "SELECT id, name, started_at, ended_at, updated_at, exercise_count, set_count, recording_count, "
-                "document FROM workouts WHERE user_id = ? ORDER BY started_at DESC",
+                "document FROM live_workouts WHERE user_id = ? ORDER BY started_at DESC",
                 (user_id,),
             ).fetchall()
         return [dict(r) for r in rows if in_range(r["started_at"], start, end)]
@@ -212,7 +213,7 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_workout(ctx: Context, workout_id: str) -> dict[str, Any]:
-        """Full workout: exercises and sets as logged in the app, plus its uploaded sensor recordings."""
+        """Full workout: exercises and sets as logged in the app, heart rate statistics, uploaded sensor recordings."""
         user_id = user_of(ctx)
         with db.connect() as c:
             row = c.execute(
@@ -225,7 +226,14 @@ def create_mcp(
             ).fetchall()
         if row is None:
             raise ToolError("not_found: workout not found")
-        return {"workout": json.loads(row["document"]), "recordings_stored": [dict(r) for r in recs]}
+        doc = json.loads(row["document"])
+        heart = HeartReader(db, user_id).workout(doc)
+        doc.pop("heart_rate", None)
+        return {
+            "workout": doc,
+            "heart": heart and {k: v for k, v in heart.items() if k != "series"},
+            "recordings_stored": [dict(r) for r in recs],
+        }
 
     @mcp.tool(annotations=READ_ONLY)
     def get_exercise_history(
@@ -271,8 +279,9 @@ def create_mcp(
             str,
             Field(
                 description="'periods' (totals per week or month with sets per muscle), 'workout' (summary, records "
-                "set, and where the time went set by set), 'exercise' (trend per session, records and their history) "
-                "or 'records' (every record set or beaten in the date range)"
+                "set, where the time went set by set, heart rate), 'exercise' (trend per session, records and their "
+                "history), 'records' (every record set or beaten in the date range) or 'heart' (heart rate and "
+                "recovery per workout, heart rate and efficiency per cardio session, resting heart rate, VO2 max)"
             ),
         ],
         workout_id: Annotated[str | None, Field(description="for kind 'workout'")] = None,
@@ -289,7 +298,15 @@ def create_mcp(
             result = stats.workout_stats(everything, (workout_id or "").strip().lower())
             if result is None:
                 raise ToolError("not_found: workout not found")
-            return result
+            doc = next(w for w in everything if str(w.get("id", "")).lower() == result["workout_id"].lower())
+            heart = HeartReader(db, user_id).workout(doc)
+            return result | {"heart": heart and {k: v for k, v in heart.items() if k != "series"}}
+        if kind == "heart":
+            trend = HeartReader(db, user_id).trend(everything, Store(db).all("cardio", user_id))
+            return {
+                name: [r for r in rows if in_range(r.get("started_at") or r["date"] + "T12:00:00+00:00", start, end)]
+                for name, rows in trend.items()
+            }
         if kind == "exercise":
             wanted = (exercise_id or "").strip().lower()
             if not wanted:
@@ -619,7 +636,8 @@ def create_mcp(
         wanted = {round(float(x), 3) for x in total_loads}
         with db.connect() as c:
             rows = c.execute(
-                "SELECT id, document FROM workouts WHERE user_id = ? ORDER BY started_at", (principal.user_id,)
+                "SELECT id, document FROM live_workouts WHERE user_id = ? ORDER BY started_at",
+                (principal.user_id,),
             ).fetchall()
         changed: list[dict[str, Any]] = []
         for row in rows:

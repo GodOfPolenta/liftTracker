@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
-import { Icon, navigate, useLocale, useRoute, useStore, useT } from "./ui";
+import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { GymEdit } from "./views/GymEdit";
+import { HeartPage } from "./views/Heart";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
 import { More } from "./views/More";
@@ -10,6 +11,7 @@ import { ExerciseProgress, Progress } from "./views/Progress";
 import { RoutineEdit } from "./views/RoutineEdit";
 import { Routines } from "./views/Routines";
 import { Setup } from "./views/Setup";
+import { RestBar } from "./views/Rest";
 import { WorkoutLive } from "./views/WorkoutLive";
 
 const TABS = [
@@ -28,6 +30,8 @@ export function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  useScrollPlace(route.join("/"));
+
   if (!state.ready) return null;
   if (!state.token || state.sync.status === "unauthorized") return <Setup />;
 
@@ -37,6 +41,7 @@ export function App() {
   if (section === "workout") view = <WorkoutLive />;
   else if (section === "routines" && id) view = <RoutineEdit id={id} />;
   else if (section === "routines") view = <Routines />;
+  else if (section === "progress" && id === "heart") view = <HeartPage />;
   else if (section === "progress") view = <Progress />;
   else if (section === "cardio" && id) view = <CardioDetail id={id} />;
   else if (section === "exercise" && id) view = <ExerciseProgress id={id} />;
@@ -49,6 +54,7 @@ export function App() {
   return (
     <div className="app">
       {view}
+      <RestBar hidden={section === "workout" || section === ""} />
       <nav className={section === "workout" ? "tabs live" : "tabs"}>
           {TABS.map(([path, label, icon]) => (
             <button key={path} className={tab === path ? "on" : ""} aria-current={tab === path ? "page" : undefined} onClick={() => navigate(`/${path}`)}>

@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "vitest";
+import { addHeart, change, parseWatchHeart, setMarks, type WorkoutHeart } from "./heart";
+import { fieldsOf, isTreadmill, shownDuration, storedDuration, timedText } from "./tracking";
+import { applyTreadmill, parseTreadmill } from "./treadmill";
+import type { Exercise, Workout } from "./types";
+
+const T0 = Date.parse("2026-12-22T18:00:00Z") / 1000;
+
+const workout = {
+  schema: "lifttracker.workout/1", id: "w", name: "Push", started_at: "2026-12-22T18:00:00Z", ended_at: null, time_zone: "UTC",
+  notes: null, source: "app", app_version: "t", recordings: [], updated_at: "2026-12-22T18:00:00Z",
+  exercises: [
+    {
+      id: "i", position: 1, exercise: { id: "walk", name: "Walk", source: "builtin" }, notes: null,
+      sets: [
+        { id: "s", position: 1, set_type: "normal", load_kg: null, load_mode: null, reps: null, completed: false, started_at: null, ended_at: null, origin: "manual" },
+      ],
+    },
+  ],
+} as Workout;
+
+const message = (samples: unknown, more = {}) => JSON.stringify({ schema: "lifttracker.watch-heart/1", watch: "aa", workout: "w", samples, ...more });
+
+test("only a well formed heart rate message is read", () => {
+  expect(parseWatchHeart(message([[T0, 100], [T0 + 5, 101]]))?.samples).toHaveLength(2);
+  for (const bad of [message([]), message([[T0, 100], [T0, 101]]), message([[T0, 0]]), message([[T0]]), message(null), message([[T0, 90]], { schema: "x" }), "{"]) {
+    expect(parseWatchHeart(bad)).toBeNull();
+  }
+});
+
+test("samples are added once, in order, also when older ones come later", () => {
+  const first = addHeart(workout, [[T0 + 10, 110], [T0 + 15, 112]]);
+  expect(first.heart_rate).toMatchObject({ source: "watch", t_s: [0, 5], bpm: [110, 112] });
+  expect(addHeart(first, [[T0 + 15, 99]])).toBe(first);
+  const second = addHeart(first, [[T0, 100], [T0 + 15, 99], [T0 + 20, 120]]);
+  expect(second.heart_rate).toMatchObject({ t_s: [0, 10, 15, 20], bpm: [100, 110, 112, 120] });
+  expect(Date.parse(second.heart_rate!.started_at) / 1000).toBe(T0);
+  expect(workout.heart_rate).toBeUndefined();
+});
+
+test("the end of each set is marked on the nearest point", () => {
+  const heart = {
+    series: { t_s: [0, 10, 20, 30], bpm: [1, 1, 1, 1] },
+    sets: [{ ended_at: "2026-12-22T18:00:12Z" }, { ended_at: "2026-12-22T18:00:29Z" }, { ended_at: "2026-12-22T18:09:00Z" }],
+  } as unknown as WorkoutHeart;
+  expect(setMarks(heart, workout.started_at)).toEqual([1, 3]);
+});
+
+test("the change over time needs a few values", () => {
+  expect(change([100, 110])).toBeNull();
+  expect(change([100, 100, 110, 110])).toBe(10);
+});
+
+test("a treadmill session fills in and ticks its set", () => {
+  const json = JSON.stringify({ workout: "w", set: "s", session: "c", duration_s: 1500.4, distance_m: 2310.6, ended_at: "2026-12-22T18:30:00Z" });
+  const next = applyTreadmill(workout, parseTreadmill(json)!, (T0 + 3600) * 1000);
+  expect(next.exercises[0]!.sets[0]).toMatchObject({ duration_s: 1500, distance_m: 2311, cardio_session_id: "c", completed: true, reps: null });
+  expect(Date.parse(next.exercises[0]!.sets[0]!.ended_at!) / 1000).toBe(T0 + 1800);
+  expect(applyTreadmill(workout, { ...parseTreadmill(json)!, set: "gone" })).toBe(workout);
+  expect(parseTreadmill("")).toBeNull();
+  expect(parseTreadmill(JSON.stringify({ workout: "w" }))).toBeNull();
+});
+
+test("cardio is logged in minutes and km, a hold in seconds, weights in load and reps", () => {
+  const exercise = (more: Partial<Exercise>) => ({ source: "builtin", ...more }) as Exercise;
+  const treadmill = exercise({ tracking_type: "duration", category: "cardio", source_ref: "Walking_Treadmill" });
+  expect(fieldsOf(treadmill)).toEqual({ weight: false, reps: false, duration: "min", distance: true });
+  expect(isTreadmill(treadmill)).toBe(true);
+  expect(fieldsOf(exercise({ tracking_type: "duration", category: "stretching" }))).toMatchObject({ duration: "s", distance: false });
+  expect(fieldsOf(undefined)).toEqual({ weight: true, reps: true, duration: null, distance: false });
+  expect(storedDuration(12.5, "min")).toBe(750);
+  expect(shownDuration(750, "min")).toBe(12.5);
+  expect(timedText({ duration_s: 1500, distance_m: 2310 }, "it")).toBe("25:00 · 2,31 km");
+  expect(timedText({}, "it")).toBe("");
+});

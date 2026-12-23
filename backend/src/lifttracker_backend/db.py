@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS workouts (
     received_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS workouts_user_updated ON workouts(user_id, updated_at);
+-- A deleted workout stays as a document, for the other devices; readers of the history use this view.
+CREATE VIEW IF NOT EXISTS live_workouts AS
+    SELECT * FROM workouts WHERE json_extract(document, '$.deleted_at') IS NULL;
 CREATE TABLE IF NOT EXISTS recordings (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),

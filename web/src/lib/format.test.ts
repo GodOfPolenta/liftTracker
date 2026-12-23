@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { capital, clock, kg, minutes, parseNumber } from "./format";
+import { capital, clock, day, kg, minutes, parseNumber, time } from "./format";
+
+test("English dates are written day first with a 24-hour clock", () => {
+  expect(day("2026-12-21T19:05:00Z", "en", "UTC")).toBe("Mon, 21 Dec 2026");
+  expect(time("2026-12-21T19:05:00Z", "en", "UTC")).toBe("19:05");
+});
 
 test("clock", () => {
   expect(clock(0)).toBe("0:00");
