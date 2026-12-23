@@ -95,6 +95,7 @@ applies to humans too) and [`docs/adr/`](docs/adr/) for the decisions taken so f
 | Software (app, firmware, tools, backend) and docs | [GNU AGPL v3.0 or later](LICENSE) |
 | Exercise animations ([exercise-animations](https://github.com/GodOfPolenta/exercise-animations)) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | Exercise icons in [`web/public/exercise-icons/`](web/public/exercise-icons/) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
+| App icon (`web/public/app-icon-*.png`, `ic_launcher_*` in `android/`), made by [`tools/app-icon/`](tools/app-icon/) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | Hardware design files in [`hardware/`](hardware/) (case, wiring) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Bundled exercise data from `free-exercise-db` | Public domain (Unlicense), unchanged |
 | Exercise drawings in [`web/public/exercise-art/`](web/public/exercise-art/) | [CC BY-SA 4.0](web/public/exercise-art/LICENSE-ARTWORK.md), Open Exercise Art / Alex Mollard, unchanged |

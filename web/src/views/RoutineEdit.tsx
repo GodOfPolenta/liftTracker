@@ -165,15 +165,17 @@ export function RoutineEdit(props: { id: string }) {
         <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>
       {stored && !state.activeWorkoutId && (
-        <button
-          className="primary big"
-          onClick={() => {
-            const doc = store();
-            if (doc) begin(doc, doc.name);
-          }}
-        >
-          {t("routine.start")}
-        </button>
+        <div className="stays">
+          <button
+            className="primary big"
+            onClick={() => {
+              const doc = store();
+              if (doc) begin(doc, doc.name);
+            }}
+          >
+            {t("routine.start")}
+          </button>
+        </div>
       )}
       {stored?.revision !== undefined && stored.revision > 1 && <RoutineVersions id={props.id} current={stored.revision} content={content} onRestore={change} />}
       {stored && (

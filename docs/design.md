@@ -79,6 +79,8 @@ and margins of the web pages they are opened from.
 
 ## Workout in progress
 
+- Looking never starts anything: a tap on a routine opens its exercises. A workout starts only from a
+  button that says so, in the lists, on the home page and inside the routine, where it stays in sight.
 - The exercise to do is open, the others closed; a tap opens or closes any of them. When the last set
   of an exercise is done, the next one opens and comes into view.
 - The current set has large controls; the others are one line: number, load × reps, last time, tick.
@@ -131,6 +133,9 @@ comma. Buttons that delete ask first, and say what is lost. Leaving a page keeps
 
 ## Pictures
 
+- The app icon is the 3D man from behind, arms flexed, with the muscles of the back in red-orange on a
+  dark tile: the same on the phone, the watch and the installed web app. Notifications and themed icons
+  use its silhouette in one colour. It is made by `tools/app-icon/`, never edited by hand.
 - A workout is shown by the whole muscle figure, on a tile taller than wide, from the side (front or
   back) where most of its sets went, with the muscles it worked coloured; cardio by the
   icon of its machine, and a workout of one exercise by the icon of that exercise. The figure is never cut. The figure is the man of the `3d` animations, or the drawing for who prefers

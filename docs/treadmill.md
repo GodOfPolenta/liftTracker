@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.1** · Status: draft
+Contract version: **0.2** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -12,6 +12,11 @@ session of `data-model.md`.
 - The app remembers the last treadmill it connected to. Opening the treadmill screen looks
   for it and connects by itself; another one can be chosen from the list at any time.
 - Leaving the screen drops the link unless a session is being recorded.
+- While a session is being recorded the treadmill screen keeps the phone's display on, so the
+  values and the button that stops the belt stay in reach. The power button still turns it off
+  and the recording goes on.
+- The web app offers the recording on the catalog's treadmill exercises and on the user's own
+  exercises logged by distance without a load.
 
 ## Automatic recording
 
@@ -75,3 +80,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
+| 0.2 | The display stays on while recording; offered on the user's own exercises logged by distance |
