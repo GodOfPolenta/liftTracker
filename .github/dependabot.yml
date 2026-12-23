@@ -1,5 +1,4 @@
-# Ecosystems are added here as their code lands (Gradle in android/, uv in tools/
-# and backend/, Docker in backend/). PlatformIO is updated by hand.
+# Ecosystems are added here as their code lands (uv in tools/). PlatformIO is updated by hand.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -17,4 +16,28 @@ updates:
     labels: [dependencies]
     groups:
       web:
+        patterns: ["*"]
+  - package-ecosystem: uv
+    directory: /backend
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+    groups:
+      backend:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+    groups:
+      docker:
+        patterns: ["*"]
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: weekly
+    labels: [dependencies]
+    groups:
+      android:
         patterns: ["*"]

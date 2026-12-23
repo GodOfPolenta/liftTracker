@@ -18,6 +18,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | T3 | Treadmill: record a session in the Android app (FTMS speed, incline, distance plus heart rate), upload, show in the web app and through MCP | Done (backend 0.8, web 0.5, Android: More → Treadmill); never tried on the treadmill |
 | T4 | Treadmill: incline profiles proposed by the assistant and applied over FTMS (speed stays manual or heart-rate controlled) | Later |
 | C7 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload; MCP tools for them | Done (backend 0.7, Android: More → Health data); to be tried on a phone |
+| C10 | Health summary: days, trends, heart rate per workout (`health-summary.md`), for the assistant and for a page in the web app | Backend done (0.15); the web page follows the new look |
 | C8 | Android: web logger inside the app; retire the Compose workout screens | Planned |
 | W2 | Watch: confirm the sets of the workout in progress from the wrist (ADR 0017, #12) | Done (web 0.9, Android and watch app); never tried on a real watch. Live heart rate per set is left for later |
 | H7 | Web app: new look with light and dark theme, icon of a workout from the muscle map, one history for weights and cardio, foldable exercises in the live workout | Web 0.10; new exercise pictures and muscle figure to follow |
