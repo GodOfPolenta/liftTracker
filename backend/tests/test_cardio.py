@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from test_hub import env  # noqa: F401
 from test_mcp import call, ok
+from test_stats import a_set, a_workout
 
 SID = "0192f3a4-0000-7000-8000-0000000000c1"
 URL = f"/api/v1/cardio/{SID}"
@@ -71,3 +72,31 @@ def test_a_malformed_cardio_session_is_refused(env):  # noqa: F811
     assert client.put(URL, json=good, headers=h["alice"]).is_success
     assert client.put(URL, json=gone, headers=h["alice"]).is_success
     assert client.get("/api/v1/cardio", headers=h["alice"]).json()["sessions"] == []
+
+
+def test_a_deleted_workout_takes_its_cardio_session_along(env):  # noqa: F811
+    client, h, _ = env
+    held = a_workout(1, "2026-12-22", [a_set(1, None, 0, cardio_session_id=SID.upper())])
+    other = "0192f3a4-0000-7000-8000-0000000000c2"
+    assert client.put(URL, json=session(), headers=h["alice"]).is_success
+    assert client.put(f"/api/v1/cardio/{other}", json=session(id=other), headers=h["alice"]).is_success
+
+    def put(workout: dict, second: int, deleted: bool) -> None:
+        at = f"2026-12-23T10:00:0{second}Z"
+        doc = workout | {"updated_at": at, "deleted_at": at if deleted else None}
+        assert client.put(f"/api/v1/workouts/{doc['id']}", json=doc, headers=h["alice"]).is_success
+
+    def listed() -> list[str]:
+        ids = sorted(s["id"] for s in client.get("/api/v1/cardio", headers=h["alice"]).json()["sessions"])
+        assert ids == sorted(s["id"] for s in ok(client, h["coach"], "list_cardio_sessions")["sessions"])
+        return ids
+
+    put(held, 1, deleted=False)
+    assert listed() == [SID, other]
+    put(held, 2, deleted=True)
+    assert listed() == [other]
+    [week] = ok(client, h["coach"], "get_stats", kind="periods")["periods"]
+    assert week["cardio_sessions"] == 1
+    copy = held | {"id": "0192f3a4-0000-7000-8000-000000000102"}
+    put(copy, 3, deleted=False)
+    assert listed() == [SID, other]

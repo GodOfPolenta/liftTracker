@@ -14,6 +14,20 @@ from .validation import validate_routine
 KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio", "coach_note", "coach_comment")
 
 
+def _with_deleted_workouts(c: sqlite3.Connection, user_id: str) -> set[str]:
+    """Ids of the cardio sessions that were part of a deleted workout and of no other: they leave with it."""
+    ids: dict[bool, set[str]] = {True: set(), False: set()}
+    rows = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
+    for workout in (json.loads(r["document"]) for r in rows):
+        ids[bool(workout.get("deleted_at"))] |= {
+            str(s["cardio_session_id"]).lower()
+            for e in workout.get("exercises", [])
+            for s in e.get("sets", [])
+            if s.get("cardio_session_id")
+        }
+    return ids[True] - ids[False]
+
+
 class StoreError(Exception):
     """An error with a stable code (docs/api.md, docs/mcp.md)."""
 
@@ -67,7 +81,8 @@ class Store:
             query += " AND deleted = 0"
         with self.db.connect() as c:
             rows = c.execute(query + " ORDER BY id", (kind, user_id)).fetchall()
-        return [json.loads(r["document"]) for r in rows]
+            gone = _with_deleted_workouts(c, user_id) if kind == "cardio" and not include_deleted else set()
+        return [d for r in rows if str((d := json.loads(r["document"])).get("id", "")).lower() not in gone]
 
     def put(self, kind: str, doc_id: str, principal: Principal, doc: Any) -> dict[str, Any]:
         """Stores a document (newest updated_at wins). Returns {"id", "updated_at"} plus "revision" for routines."""
