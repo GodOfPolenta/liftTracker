@@ -49,7 +49,6 @@ data class SetToDo(
     val loadOptions: List<Double?>,
     val repsOptions: List<Int?>,
     val rest: RestCountdown?,
-    val restEndMs: Long?,
     /** The reps the watch counted for this set, or null. */
     val counted: Int? = null,
     /** The person turned the reps of this set by hand. */
@@ -149,7 +148,6 @@ private fun setToDo(
         loadOptions = loadOptions,
         repsOptions = WatchWorkout.repsOptions(set.reps, counted),
         rest = rest,
-        restEndMs = view.restEndMs,
         counted = counted,
         turned = turned != null,
         shownReps = shownReps,

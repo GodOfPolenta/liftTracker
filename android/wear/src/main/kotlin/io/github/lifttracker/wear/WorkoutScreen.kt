@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.wear
 
-import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -58,7 +56,6 @@ import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.flow.drop
 import java.text.NumberFormat
-import java.util.Date
 
 private const val TEXT_WIDTH = 0.66f
 private const val MESSAGE_WIDTH = 0.76f
@@ -447,10 +444,20 @@ private fun statusLine(set: SetToDo): AnnotatedString {
     }
 }
 
+@Composable
+private fun duration(seconds: Long): String {
+    val minutes = seconds / SECONDS_PER_MINUTE
+    val rest = seconds % SECONDS_PER_MINUTE
+    return when {
+        minutes == 0L -> stringResource(R.string.workout_seconds, rest)
+        rest == 0L -> stringResource(R.string.workout_minutes, minutes)
+        else -> stringResource(R.string.workout_minutes_seconds, minutes, rest)
+    }
+}
+
 /** Wrist down: black, little light, nothing that needs seconds. */
 @Composable
 fun AmbientWorkoutScreen(state: WorkoutScreenState) {
-    val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
@@ -482,12 +489,9 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                     else -> reps
                 }
             values?.let { Text(it, color = Color.White, style = MaterialTheme.typography.numeralSmall) }
-            val end = set.restEndMs
-            if (end != null && (set.rest?.leftS ?: 0) > 0) {
-                Text(
-                    stringResource(R.string.workout_rest_until, DateFormat.getTimeFormat(context).format(Date(end))),
-                    color = Color.White,
-                )
+            // Its whole length: what is left would be old within seconds. The watch vibrates at the end.
+            set.rest?.takeIf { it.leftS > 0 }?.let {
+                Text(stringResource(R.string.workout_rest_length, duration(it.totalS)), color = Color.White)
             }
             state.bpm?.let {
                 Text(

@@ -41,7 +41,10 @@
     <string name="workout_confirm">Set done</string>
     <string name="workout_undo">Undo</string>
     <string name="workout_rest_over">Go</string>
-    <string name="workout_rest_until">Rest until %1$s</string>
+    <string name="workout_rest_length">Rest of %1$s</string>
+    <string name="workout_seconds">%1$d s</string>
+    <string name="workout_minutes">%1$d min</string>
+    <string name="workout_minutes_seconds">%1$d min %2$d s</string>
     <string name="workout_no_value">–</string>
     <string name="workout_bpm">♥ %1$d</string>
     <string name="workout_bpm_description">Heart rate %1$d</string>
