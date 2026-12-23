@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { save, signOut, sync } from "../lib/store";
 import type { AnimationStyle, Profile } from "../lib/types";
@@ -19,6 +20,13 @@ export function More() {
   return (
     <Page title={t("more.title")} back="/" narrow>
       <p className="muted">{t("more.user", { name: state.me?.name ?? "" })}</p>
+
+      {host()?.settingsOpen && (
+        <button className="banner" onClick={() => host()?.settingsOpen?.()}>
+          {t("more.app")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
 
       <h2>{t("more.gym")}</h2>
       <div className="rows">

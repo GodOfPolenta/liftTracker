@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import io.github.lifttracker.app.LiftTrackerApplication
+import io.github.lifttracker.app.R
 import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.watch.eventsScript
 import kotlinx.coroutines.flow.StateFlow
@@ -55,6 +56,9 @@ class WebAppHost(
     /** Set by the page's `treadmillOpen` until the treadmill screen is shown. */
     var treadmillRequested by mutableStateOf(false)
         private set
+
+    /** The page's own tabs and its request for the app's settings. */
+    val chrome = PageChrome()
 
     private val filePicker =
         activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -96,6 +100,11 @@ class WebAppHost(
         if (WebOrigin.same(sync.config?.url, view.url)) view.evaluateJavascript(TREADMILL_CHANGED, null)
     }
 
+    /** The system switched between light and dark: what is under the page follows. */
+    fun themeChanged() {
+        webView?.setBackgroundColor(activity.getColor(R.color.window_background))
+    }
+
     /** The server was removed: no page and no rest of it remain. */
     fun close() {
         if (loaded == null) return
@@ -106,6 +115,7 @@ class WebAppHost(
     }
 
     fun destroy() {
+        chrome.pageGone()
         fileResult?.onReceiveValue(null)
         fileResult = null
         webView?.let {
@@ -134,6 +144,8 @@ class WebAppHost(
         val view = WebView(activity)
         view.layoutParams =
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        // The theme's colour until the page paints, not white.
+        view.setBackgroundColor(activity.getColor(R.color.window_background))
         with(view.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true
@@ -145,12 +157,16 @@ class WebAppHost(
         view.webViewClient =
             WebAppClient(
                 serverUrl = serverUrl,
-                onFailed = { failed = true },
+                onFailed = {
+                    failed = true
+                    chrome.pageGone()
+                },
                 onHistory = { canGoBack = it },
                 onRendererGone = {
                     destroy()
                     failed = true
                 },
+                onPageStarted = chrome::pageGone,
             )
         view.webChromeClient = chromeClient()
         val trusted = { WebOrigin.same(sync.config?.url, view.url) && webView === view }
@@ -171,6 +187,7 @@ class WebAppHost(
                         },
                         take = { container.treadmillHandoff.take() },
                     ),
+                frame = FrameBridge(ownTabs = chrome::ownTabs, settingsOpen = chrome::settingsOpen),
             ),
             "LiftTrackerHost",
         )

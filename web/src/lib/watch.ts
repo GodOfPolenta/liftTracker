@@ -75,9 +75,10 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
     return {
       id: set.id,
       ex: w.exercises.indexOf(exercise),
-      label: set.set_type === "warmup" ? t("set.warmup") : `${work.indexOf(set) + 1}/${work.length}`,
+      label: set.set_type === "warmup" ? t("watch.warmup") : `${work.indexOf(set) + 1}/${work.length}`,
       type: set.set_type,
-      target: targetOf(set),
+      // A warm-up has its reps in the picker: on a small screen the line is for its rest.
+      target: set.set_type === "warmup" ? null : targetOf(set),
       load: set.load_kg,
       reps: set.reps,
       rest_s: restAfter(w, exercise, set),

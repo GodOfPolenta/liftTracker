@@ -25,10 +25,10 @@
     <string name="hr_status_connected">Collegato a %1$d dispositivi</string>
     <string name="hr_bpm_unit">bpm</string>
     <string name="hr_no_value">--</string>
-    <string name="hr_channel_name">Frequenza cardiaca</string>
-    <string name="hr_notification_text">L\'orologio condivide la frequenza cardiaca</string>
-    <string name="hr_error_sensor">Questo orologio non ha un sensore di frequenza cardiaca.</string>
-    <string name="hr_error_permission">Consenti Bluetooth e frequenza cardiaca per avviare.</string>
+    <string name="hr_channel_name">Battiti</string>
+    <string name="hr_notification_text">L\'orologio condivide i battiti</string>
+    <string name="hr_error_sensor">Questo orologio non ha un sensore per i battiti.</string>
+    <string name="hr_error_permission">Consenti Bluetooth e rilevamento dei battiti per avviare.</string>
     <string name="sensor_app_name">Sensore</string>
     <string name="workout_channel">Allenamento</string>
     <string name="workout_none">Avvia l\'allenamento sul telefono</string>
@@ -37,11 +37,11 @@
     <string name="workout_waiting">In attesa del telefono</string>
     <string name="workout_not_connected">Telefono non collegato</string>
     <string name="workout_permission">Consenti i dispositivi nelle vicinanze a liftTracker dalle impostazioni dell\'orologio.</string>
-    <string name="workout_confirm">Conferma serie</string>
+    <string name="workout_confirm">Serie fatta</string>
     <string name="workout_undo">Annulla</string>
     <string name="workout_rest_over">Via</string>
     <string name="workout_rest_until">Recupero fino alle %1$s</string>
     <string name="workout_no_value">–</string>
     <string name="workout_bpm">♥ %1$d</string>
-    <string name="workout_bpm_description">Frequenza cardiaca %1$d</string>
+    <string name="workout_bpm_description">Battiti %1$d</string>
 </resources>

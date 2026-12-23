@@ -31,7 +31,7 @@ the two is changed in the same PR. Values are implemented in `web/src/styles.css
 | accent text | `#c22a14` | `#ff7a60` | A new record, rest that is over |
 | ok | `#177a4c` | `#4cc38a` | Tick of a set that is done |
 | warm | `#8a5a00` | `#e0b341` | Warm-up sets, rest longer than planned |
-| danger | `#b3261e` | `#ff8a80` | Text of a button that deletes, errors |
+| danger | `#b3261e` | `#ff8a80` | Text of a button that deletes, errors. Filled only for "Stop the belt" of the treadmill |
 | stage | `#eef0f2` | `#eef0f2` | Behind exercise pictures, light in both themes |
 
 The theme follows the system. No dynamic (wallpaper) colours on Android. Text reaches a contrast of
@@ -90,7 +90,8 @@ and margins of the web pages they are opened from.
 - A set done by reps is not ticked without its reps: the field opens instead.
 - A finished workout can be corrected or deleted from its page.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
-  those of the dark theme on black. Name of the exercise on one line, no pictures, no charts.
+  those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
+  counting on. Name of the exercise on one line, no pictures, no charts.
 
 ## Words
 

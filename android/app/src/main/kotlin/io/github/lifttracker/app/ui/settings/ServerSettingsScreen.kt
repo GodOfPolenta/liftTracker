@@ -12,20 +12,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -37,9 +29,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.sync.DownloadResult
+import io.github.lifttracker.app.ui.components.AppTextField
+import io.github.lifttracker.app.ui.components.PageMargin
+import io.github.lifttracker.app.ui.components.PageScaffold
+import io.github.lifttracker.app.ui.components.PrimaryButton
+import io.github.lifttracker.app.ui.components.SecondaryButton
+import io.github.lifttracker.app.ui.components.TextAction
+import io.github.lifttracker.app.ui.theme.extraColors
 import io.github.lifttracker.core.sync.ConnectionStatus
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServerSettingsScreen(
     vm: ServerSettingsViewModel,
@@ -47,42 +45,28 @@ fun ServerSettingsScreen(
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     BackHandler(onBack = onBack)
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.server_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    PageScaffold(title = { Text(stringResource(R.string.server_title)) }, onBack = onBack) { padding ->
         Column(
             modifier =
                 Modifier
                     .padding(padding)
-                    .padding(16.dp)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = PageMargin, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.server_intro), style = MaterialTheme.typography.bodyMedium)
-            OutlinedTextField(
+            Text(
+                stringResource(R.string.server_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            AppTextField(
                 value = state.url,
                 onValueChange = vm::onUrlChange,
-                label = { Text(stringResource(R.string.server_url)) },
-                supportingText = {
-                    Text(
-                        stringResource(if (state.urlInvalid) R.string.server_url_invalid else R.string.server_url_hint),
-                    )
-                },
+                label = stringResource(R.string.server_url),
+                supportingText =
+                    stringResource(if (state.urlInvalid) R.string.server_url_invalid else R.string.server_url_hint),
                 isError = state.urlInvalid,
-                singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -93,11 +77,10 @@ fun ServerSettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            OutlinedTextField(
+            AppTextField(
                 value = state.token,
                 onValueChange = vm::onTokenChange,
-                label = { Text(stringResource(R.string.server_token)) },
-                singleLine = true,
+                label = stringResource(R.string.server_token),
                 visualTransformation =
                     if (state.showToken) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -111,12 +94,14 @@ fun ServerSettingsScreen(
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
+            PrimaryButton(stringResource(R.string.action_save), vm::save)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = vm::save) { Text(stringResource(R.string.action_save)) }
-                OutlinedButton(onClick = vm::test, enabled = !state.testing && state.token.isNotEmpty()) {
-                    Text(stringResource(R.string.server_test))
-                }
-                TextButton(onClick = vm::clear) { Text(stringResource(R.string.server_remove)) }
+                SecondaryButton(
+                    stringResource(R.string.server_test),
+                    onClick = vm::test,
+                    enabled = !state.testing && state.token.isNotEmpty(),
+                )
+                TextAction(stringResource(R.string.server_remove), onClick = vm::clear, danger = true)
             }
             if (state.saved) Text(stringResource(R.string.server_saved))
             if (state.testing) Text(stringResource(R.string.server_testing))
@@ -140,10 +125,12 @@ private fun DownloadSection(
         },
         style = MaterialTheme.typography.bodyMedium,
     )
-    OutlinedButton(
+    SecondaryButton(
+        stringResource(R.string.download_action),
         onClick = onDownload,
         enabled = !state.downloading && state.saved && state.profileName != null,
-    ) { Text(stringResource(R.string.download_action)) }
+        modifier = Modifier.fillMaxWidth(),
+    )
     if (state.downloading) {
         Text(stringResource(R.string.download_progress, state.downloadDone, state.downloadTotal))
     }
@@ -157,10 +144,8 @@ private fun DownloadSection(
                     r.summary.failed,
                 ),
                 color =
-                    if (r.summary.failed ==
-                        0
-                    ) {
-                        MaterialTheme.colorScheme.primary
+                    if (r.summary.failed == 0) {
+                        MaterialTheme.extraColors.ok
                     } else {
                         MaterialTheme.colorScheme.error
                     },
@@ -193,10 +178,8 @@ private fun StatusText(
             ConnectionStatus.OTHER -> stringResource(R.string.server_test_other, httpCode ?: 0)
         },
         color =
-            if (status ==
-                ConnectionStatus.OK
-            ) {
-                MaterialTheme.colorScheme.primary
+            if (status == ConnectionStatus.OK) {
+                MaterialTheme.extraColors.ok
             } else {
                 MaterialTheme.colorScheme.error
             },

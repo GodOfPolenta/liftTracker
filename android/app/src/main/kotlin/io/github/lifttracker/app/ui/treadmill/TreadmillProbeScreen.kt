@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,20 +16,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -43,6 +33,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.treadmill.FoundDevice
 import io.github.lifttracker.app.treadmill.blePermissions
+import io.github.lifttracker.app.ui.components.Busy
+import io.github.lifttracker.app.ui.components.PageMargin
+import io.github.lifttracker.app.ui.components.PageScaffold
+import io.github.lifttracker.app.ui.components.Panel
+import io.github.lifttracker.app.ui.components.PrimaryButton
+import io.github.lifttracker.app.ui.components.SecondaryButton
+import io.github.lifttracker.app.ui.components.SettingsRow
 import io.github.lifttracker.core.ftms.TreadmillData
 import java.util.Locale
 
@@ -50,7 +47,6 @@ private const val MPS_TO_KMH = 3.6
 private const val SECONDS_PER_MINUTE = 60
 private const val SHOWN_LOG_LINES = 60
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TreadmillProbeScreen(
     vm: TreadmillProbeViewModel,
@@ -84,24 +80,13 @@ fun TreadmillProbeScreen(
     }
     BackHandler(onBack = leave)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.treadmill_title)) },
-                navigationIcon = {
-                    IconButton(onClick = leave) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = share) {
-                        Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.treadmill_share))
-                    }
-                },
-            )
+    PageScaffold(
+        title = { Text(stringResource(R.string.treadmill_title)) },
+        onBack = leave,
+        actions = {
+            IconButton(onClick = share) {
+                Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.treadmill_share))
+            }
         },
     ) { padding ->
         LazyColumn(
@@ -110,14 +95,14 @@ fun TreadmillProbeScreen(
         ) {
             item {
                 Column(
-                    modifier = Modifier.padding(horizontal = 16.dp),
+                    modifier = Modifier.padding(horizontal = PageMargin),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(stringResource(R.string.treadmill_intro), style = MaterialTheme.typography.bodyMedium)
                     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Actions(state.phase, startScan, vm::stopScan, vm::disconnect)
                     if (state.phase == ProbePhase.SCANNING || state.phase == ProbePhase.CONNECTING) {
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        Busy()
                     }
                 }
             }
@@ -139,20 +124,12 @@ private fun Actions(
     onStop: () -> Unit,
     onDisconnect: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        when (phase) {
-            ProbePhase.IDLE -> {
-                Button(onClick = onScan) { Text(stringResource(R.string.treadmill_scan)) }
-            }
-
-            ProbePhase.SCANNING -> {
-                OutlinedButton(onClick = onStop) { Text(stringResource(R.string.treadmill_stop)) }
-            }
-
-            ProbePhase.CONNECTING, ProbePhase.CONNECTED -> {
-                OutlinedButton(onClick = onDisconnect) { Text(stringResource(R.string.treadmill_disconnect)) }
-            }
-        }
+    val wide = Modifier.fillMaxWidth()
+    when (phase) {
+        ProbePhase.IDLE -> PrimaryButton(stringResource(R.string.treadmill_scan), onScan)
+        ProbePhase.SCANNING -> SecondaryButton(stringResource(R.string.treadmill_stop), onStop, wide)
+        ProbePhase.CONNECTING, ProbePhase.CONNECTED ->
+            SecondaryButton(stringResource(R.string.treadmill_disconnect), onDisconnect, wide)
     }
 }
 
@@ -161,11 +138,11 @@ private fun LazyListScope.deviceList(
     onConnect: (FoundDevice) -> Unit,
 ) {
     items(devices, key = { it.id }) { d ->
-        ListItem(
-            modifier = Modifier.fillMaxWidth().clickable { onConnect(d) },
-            headlineContent = { Text(d.name ?: d.id) },
-            supportingContent = { Text("${d.id} · ${d.rssi} dBm") },
-            trailingContent = { if (d.advertisesFtms) Text(stringResource(R.string.treadmill_ftms_badge)) },
+        SettingsRow(
+            title = d.name ?: d.id,
+            description = "${d.id} · ${d.rssi} dBm",
+            onClick = { onConnect(d) },
+            trailing = { if (d.advertisesFtms) Text(stringResource(R.string.treadmill_ftms_badge)) },
         )
     }
 }
@@ -225,25 +202,23 @@ private fun ControlSection(
 ) {
     Section(stringResource(R.string.treadmill_control)) {
         Text(stringResource(R.string.treadmill_control_warning), color = MaterialTheme.colorScheme.error)
-        Button(onClick = vm::stopBelt, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.treadmill_stop_belt))
-        }
+        PrimaryButton(stringResource(R.string.treadmill_stop_belt), vm::stopBelt)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = vm::requestControl) { Text(stringResource(R.string.treadmill_request_control)) }
-            OutlinedButton(onClick = vm::startBelt, enabled = state.controlGranted) {
+            SecondaryButton(onClick = vm::requestControl) { Text(stringResource(R.string.treadmill_request_control)) }
+            SecondaryButton(onClick = vm::startBelt, enabled = state.controlGranted) {
                 Text(stringResource(R.string.treadmill_start_belt))
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { vm.changeSpeed(-0.5) }, enabled = state.controlGranted) { Text("− 0.5 km/h") }
-            OutlinedButton(onClick = { vm.changeSpeed(0.5) }, enabled = state.controlGranted) { Text("+ 0.5 km/h") }
+            SecondaryButton(onClick = { vm.changeSpeed(-0.5) }, enabled = state.controlGranted) { Text("− 0.5 km/h") }
+            SecondaryButton(onClick = { vm.changeSpeed(0.5) }, enabled = state.controlGranted) { Text("+ 0.5 km/h") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { vm.changeIncline(-1.0) }, enabled = state.controlGranted) { Text("− 1 %") }
-            OutlinedButton(onClick = { vm.changeIncline(1.0) }, enabled = state.controlGranted) { Text("+ 1 %") }
+            SecondaryButton(onClick = { vm.changeIncline(-1.0) }, enabled = state.controlGranted) { Text("− 1 %") }
+            SecondaryButton(onClick = { vm.changeIncline(1.0) }, enabled = state.controlGranted) { Text("+ 1 %") }
         }
         Text(stringResource(R.string.treadmill_speed_test_hint))
-        OutlinedButton(
+        SecondaryButton(
             onClick = vm::runSpeedTest,
             enabled = state.controlGranted && !state.speedTestRunning,
             modifier = Modifier.fillMaxWidth(),
@@ -293,11 +268,9 @@ private fun Section(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
+    Panel(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        content()
     }
 }
 

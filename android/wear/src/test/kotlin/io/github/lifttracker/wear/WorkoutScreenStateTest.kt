@@ -36,6 +36,19 @@ class WorkoutScreenStateTest {
         assertEquals(UndoButton.NONE, undoButton(Confirmation("old", "a", 1_000L), view, 2_000L))
     }
 
+    /** `docs/design.md`: a second tap within 0.7 s does nothing. */
+    @Test
+    fun aSecondTapCannotConfirmTheNextSetForAtLeast700Ms() {
+        assertEquals(UndoButton.LOCKED, undoButton(confirmation, view, 1_000L + 700L))
+    }
+
+    @Test
+    fun aWarmUpSetIsMarked() {
+        val warmup = view.copy(workout = workout.copy(sets = listOf(sets[0], sets[1].copy(type = "warmup"))))
+        assertEquals(true, workoutScreenState(WorkoutState(view = warmup), 0, 0).set?.warmup)
+        assertEquals(false, workoutScreenState(WorkoutState(view = view), 0, 0).set?.warmup)
+    }
+
     @Test
     fun theRestCountsDownInWholeSecondsAndStaysAtZero() {
         val state = WorkoutState(view = view)

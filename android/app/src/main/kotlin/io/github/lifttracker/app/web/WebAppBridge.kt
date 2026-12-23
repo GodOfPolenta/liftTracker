@@ -18,6 +18,12 @@ class TreadmillBridge(
     val take: () -> String,
 )
 
+/** What the page says about the app's own frame; called on the main thread. */
+class FrameBridge(
+    val ownTabs: () -> Unit,
+    val settingsOpen: () -> Unit,
+)
+
 /**
  * `window.LiftTrackerHost` (docs/app-host.md). Calls arrive on a WebView thread; every method first checks on
  * the main thread that the page shown is one of the configured server, and does nothing otherwise.
@@ -28,6 +34,7 @@ class WebAppBridge(
     private val rest: RestController,
     private val watch: (String) -> Unit,
     private val treadmill: TreadmillBridge,
+    private val frame: FrameBridge,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -69,6 +76,16 @@ class WebAppBridge(
     fun watchPublish(json: String?) {
         val snapshot = json?.takeIf(::fitsWatch) ?: return
         main.post { if (trusted()) watch(snapshot) }
+    }
+
+    @JavascriptInterface
+    fun ownTabs() {
+        main.post { if (trusted()) frame.ownTabs() }
+    }
+
+    @JavascriptInterface
+    fun settingsOpen() {
+        main.post { if (trusted()) frame.settingsOpen() }
     }
 
     @JavascriptInterface

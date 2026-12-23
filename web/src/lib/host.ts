@@ -8,6 +8,8 @@ export interface Host {
   watchPublish?: (json: string) => void;
   treadmillOpen?: (workoutId: string, setId: string) => void;
   treadmillTake?: () => string;
+  ownTabs?: () => void;
+  settingsOpen?: () => void;
 }
 
 export function host(): Host | undefined {

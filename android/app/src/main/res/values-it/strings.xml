@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="action_done">Fatto</string>
     <string name="action_save">Salva</string>
     <string name="action_cancel">Annulla</string>
     <string name="action_delete">Elimina</string>
@@ -29,7 +28,7 @@
     <string name="treadmill_incline">Pendenza: %1$s %%</string>
     <string name="treadmill_elapsed">Tempo trascorso: %1$s</string>
     <string name="treadmill_energy">Energia: %1$d kcal</string>
-    <string name="treadmill_heart_rate">Frequenza cardiaca: %1$d bpm</string>
+    <string name="treadmill_heart_rate">Battiti: %1$d bpm</string>
     <string name="treadmill_features">Funzioni supportate</string>
     <string name="treadmill_targets">Controllabili: %1$s</string>
     <string name="treadmill_speed_range">Velocità: %1$s–%2$s km/h, passo %3$s</string>
@@ -180,7 +179,7 @@
     <string name="workout_load_step_plus">+2,5</string>
     <string name="health_title">Dati sulla salute</string>
     <string name="more_health_desc">Copia i dati di Health Connect sul tuo server</string>
-    <string name="health_intro">Legge composizione corporea, battito, sonno, passi, energia e attività da Health Connect e li invia al tuo server. Facoltativo: l\'app funziona anche senza.</string>
+    <string name="health_intro">Legge composizione corporea, battiti, sonno, passi, energia e attività da Health Connect e li invia al tuo server. Facoltativo: l\'app funziona anche senza.</string>
     <string name="health_unavailable">Health Connect non è disponibile su questo telefono.</string>
     <string name="health_update_required">Health Connect va installato o aggiornato dallo store.</string>
     <string name="health_permissions_needed">Servono i permessi.</string>
@@ -196,7 +195,7 @@
     <string name="health_skipped">Record che non è stato possibile inviare: %1$d</string>
     <string name="health_error">Ultimo tentativo non riuscito: %1$s</string>
     <string name="health_error_read">impossibile leggere Health Connect</string>
-    <string name="health_rationale">liftTracker legge i dati che consenti (composizione corporea, altezza, battito e sua variabilità, VO₂ max, sonno, passi, energia, attività, distanza e dislivello positivo) solo per copiarli sul server che hai configurato. Non li invia altrove e non legge i percorsi delle attività. Puoi revocare i permessi in qualsiasi momento da Health Connect.</string>
+    <string name="health_rationale">liftTracker legge i dati che consenti (composizione corporea, altezza, battiti e loro variabilità, VO₂ max, sonno, passi, energia, attività, distanza e dislivello positivo) solo per copiarli sul server che hai configurato. Non li invia altrove e non legge i percorsi delle attività. Puoi revocare i permessi in qualsiasi momento da Health Connect.</string>
     <string name="treadmill_record_title">Tapis roulant</string>
     <string name="treadmill_record_intro">Il tapis roulant si collega da solo e la registrazione parte quando il nastro si muove. La velocità si regola dal tapis: tieni agganciata la chiave di sicurezza.</string>
     <string name="treadmill_open_probe">Prova Bluetooth</string>
@@ -211,7 +210,7 @@
     <string name="treadmill_speed_label">Velocità</string>
     <string name="treadmill_incline_label">Pendenza</string>
     <string name="treadmill_dist">Distanza</string>
-    <string name="treadmill_hr">Frequenza cardiaca</string>
+    <string name="treadmill_hr">Battiti</string>
     <string name="treadmill_kmh">%1$s km/h</string>
     <string name="treadmill_pct">%1$s %%</string>
     <string name="treadmill_km">%1$s km</string>
@@ -223,8 +222,8 @@
     <string name="treadmill_max_speed">Velocità massima</string>
     <string name="treadmill_avg_incline">Pendenza media</string>
     <string name="treadmill_gain">Dislivello positivo</string>
-    <string name="treadmill_avg_hr">Frequenza cardiaca media</string>
-    <string name="treadmill_max_hr">Frequenza cardiaca massima</string>
+    <string name="treadmill_avg_hr">Battiti medi</string>
+    <string name="treadmill_max_hr">Battiti massimi</string>
     <string name="treadmill_energy_label">Energia</string>
     <string name="treadmill_save">Salva</string>
     <string name="treadmill_discard">Scarta</string>
@@ -242,9 +241,9 @@
     <string name="treadmill_n_nothing">Il tapis roulant non ha inviato dati: non è stato registrato nulla.</string>
     <string name="treadmill_confirm_save">Conferma e salva</string>
     <string name="treadmill_source_watch">dall\'orologio</string>
-    <string name="treadmill_source_strap">da un sensore cardio</string>
+    <string name="treadmill_source_strap">da un sensore dei battiti</string>
     <string name="treadmill_source_machine">dal tapis roulant</string>
-    <string name="treadmill_range_title">Fascia di frequenza cardiaca</string>
+    <string name="treadmill_range_title">Fascia dei battiti</string>
     <string name="treadmill_range_low">Minimo</string>
     <string name="treadmill_range_high">Massimo</string>
     <string name="treadmill_range_incline">Pendenza massima</string>
@@ -256,14 +255,14 @@
     <string name="treadmill_range_raising">Accesa: sto alzando la pendenza.</string>
     <string name="treadmill_range_lowering">Accesa: sto abbassando la pendenza.</string>
     <string name="treadmill_range_no_heart">Accesa, in attesa: non arrivano i battiti.</string>
-    <string name="treadmill_range_no_incline">Accesa, in attesa: il tapis non comunica la pendenza.</string>
+    <string name="treadmill_range_no_incline">Accesa, in attesa: il tapis roulant non comunica la pendenza.</string>
     <string name="treadmill_range_still">Accesa, in attesa: il nastro è fermo.</string>
-    <string name="treadmill_off_manual">Si è spenta: hai cambiato la pendenza dal tapis.</string>
-    <string name="treadmill_off_failed">Si è spenta: il tapis non ha accettato il comando.</string>
-    <string name="treadmill_off_link">Si è spenta: il collegamento con il tapis è caduto. La pendenza resta dov\'è.</string>
+    <string name="treadmill_off_manual">Si è spenta: hai cambiato la pendenza dal tapis roulant.</string>
+    <string name="treadmill_off_failed">Si è spenta: il tapis roulant non ha accettato il comando.</string>
+    <string name="treadmill_off_link">Si è spenta: il collegamento con il tapis roulant è caduto. La pendenza resta dov\'è.</string>
     <string name="treadmill_off_ended">Si è spenta: la sessione è finita. La pendenza resta dov\'è.</string>
     <string name="treadmill_record_stop_belt">Ferma il nastro</string>
-    <string name="treadmill_n_stop_failed">Il tapis non si è fermato. Usa i suoi comandi o la chiave di sicurezza.</string>
+    <string name="treadmill_n_stop_failed">Il tapis roulant non si è fermato. Usa i suoi comandi o la chiave di sicurezza.</string>
     <string name="treadmill_n_notsaved">Impossibile scrivere la sessione sul telefono.</string>
     <string name="tab_workout">Allenamento</string>
     <string name="web_no_server">Configura il tuo server per allenarti qui con la web app. Le altre schermate funzionano anche senza.</string>
@@ -281,4 +280,6 @@
     <string name="watch_state_connected">Orologio collegato</string>
     <string name="watch_state_no_permission">Manca il permesso Bluetooth: tocca per consentirlo</string>
     <string name="watch_state_bluetooth_off">Bluetooth spento</string>
+    <string name="settings_app_title">Orologio, tapis roulant e telefono</string>
+    <string name="workout_set_done">Serie fatta</string>
 </resources>

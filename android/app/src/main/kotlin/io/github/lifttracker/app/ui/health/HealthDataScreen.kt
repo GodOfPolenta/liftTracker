@@ -6,20 +6,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -33,12 +25,15 @@ import io.github.lifttracker.app.health.HealthAvailability
 import io.github.lifttracker.app.health.HealthError
 import io.github.lifttracker.app.health.HealthSyncStatus
 import io.github.lifttracker.app.health.requestedPermissions
+import io.github.lifttracker.app.ui.components.PageMargin
+import io.github.lifttracker.app.ui.components.PageScaffold
+import io.github.lifttracker.app.ui.components.PrimaryButton
+import io.github.lifttracker.app.ui.components.SecondaryButton
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HealthDataScreen(
     vm: HealthDataViewModel,
@@ -51,31 +46,21 @@ fun HealthDataScreen(
         vm.refresh()
         onPauseOrDispose {}
     }
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.health_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    PageScaffold(title = { Text(stringResource(R.string.health_title)) }, onBack = onBack) { padding ->
         Column(
             modifier =
                 Modifier
                     .padding(padding)
-                    .padding(16.dp)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = PageMargin, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.health_intro), style = MaterialTheme.typography.bodyMedium)
+            Text(
+                stringResource(R.string.health_intro),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             access?.let {
                 when (it.availability) {
                     HealthAvailability.UNAVAILABLE -> Text(stringResource(R.string.health_unavailable))
@@ -108,16 +93,19 @@ private fun Available(
         style = MaterialTheme.typography.titleMedium,
     )
     if (allowed < total) {
-        OutlinedButton(onClick = { request.launch(requestedPermissions) }) {
-            Text(stringResource(R.string.health_grant))
-        }
+        SecondaryButton(
+            stringResource(R.string.health_grant),
+            onClick = { request.launch(requestedPermissions) },
+            modifier = Modifier.fillMaxWidth(),
+        )
         Text(stringResource(R.string.health_grant_hint), style = MaterialTheme.typography.bodySmall)
     }
     if (!access.serverConfigured) Text(stringResource(R.string.health_no_server))
-    Button(
+    PrimaryButton(
+        stringResource(R.string.health_sync_now),
         onClick = vm::syncNow,
         enabled = !status.running && access.serverConfigured && access.granted.isNotEmpty(),
-    ) { Text(stringResource(R.string.health_sync_now)) }
+    )
     SyncResult(status)
 }
 

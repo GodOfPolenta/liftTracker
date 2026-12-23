@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#0E1320</color>
+    <color name="ic_launcher_background">#121315</color>
+    <!-- The background of docs/design.md, for what is painted before Compose or the page. -->
+    <color name="window_background">#FFFFFF</color>
 </resources>

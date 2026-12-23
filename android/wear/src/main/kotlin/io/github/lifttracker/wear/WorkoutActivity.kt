@@ -20,7 +20,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
-import androidx.wear.compose.material3.MaterialTheme
 import kotlinx.coroutines.delay
 
 private const val TICK_MS = 200L
@@ -40,7 +39,7 @@ class WorkoutActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         setContent {
-            MaterialTheme {
+            LiftTrackerWearTheme {
                 AskPermissionsOnce(::startService)
                 Content(ambient, ambientUpdates)
             }

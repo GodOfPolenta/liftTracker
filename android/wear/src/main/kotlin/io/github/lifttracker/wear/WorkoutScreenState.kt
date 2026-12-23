@@ -13,6 +13,9 @@ const val HEART_FRESH_MS = 10_000L
 
 private const val MS_PER_S = 1_000L
 
+/** `sets[].type` of a warm-up set in the snapshot. */
+private const val WARMUP_TYPE = "warmup"
+
 enum class UndoButton {
     /** Nothing to undo: the button confirms. */
     NONE,
@@ -36,6 +39,7 @@ data class SetToDo(
     val setId: String,
     val exercise: String,
     val label: String,
+    val warmup: Boolean,
     val target: String?,
     val weighted: Boolean,
     val loadLabel: String,
@@ -108,6 +112,7 @@ private fun setToDo(
         setId = set.id,
         exercise = exercise.name,
         label = set.label,
+        warmup = set.type == WARMUP_TYPE,
         target = set.target,
         weighted = exercise.weighted,
         loadLabel = exercise.loadLabel,

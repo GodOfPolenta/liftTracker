@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
+import { host } from "./lib/host";
 import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { GymEdit } from "./views/GymEdit";
@@ -31,6 +32,11 @@ export function App() {
   }, [locale]);
 
   useScrollPlace(route.join("/"));
+
+  const signedIn = state.ready && state.token !== null;
+  useEffect(() => {
+    if (signedIn) host()?.ownTabs?.();
+  }, [signedIn]);
 
   if (!state.ready) return null;
   if (!state.token || state.sync.status === "unauthorized") return <Setup />;

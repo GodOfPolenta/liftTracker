@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.ui.components.PrimaryButton
 import io.github.lifttracker.app.web.WebAppHost
 
 /** The Workout tab: the web app of the configured server (docs/app-host.md). */
@@ -90,6 +90,6 @@ private fun Message(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(stringResource(text), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
-        Button(onClick = onAction) { Text(stringResource(action)) }
+        PrimaryButton(stringResource(action), onAction)
     }
 }

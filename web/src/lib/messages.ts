@@ -278,6 +278,8 @@ export const en = {
   "history.deleteConfirm": "Delete this workout? It also leaves records and statistics.",
   "home.proposalOne": "1 routine proposal to review",
   "history.recording": "Treadmill recording",
+  "more.app": "Watch, treadmill and phone",
+  "watch.warmup": "Warm-up",
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -559,4 +561,6 @@ export const it: Record<MessageKey, string> = {
   "history.deleteConfirm": "Eliminare questo allenamento? Sparisce anche da record e statistiche.",
   "home.proposalOne": "1 proposta di routine da rivedere",
   "history.recording": "Registrazione del tapis roulant",
+  "more.app": "Orologio, tapis roulant e telefono",
+  "watch.warmup": "Riscald.",
 };
