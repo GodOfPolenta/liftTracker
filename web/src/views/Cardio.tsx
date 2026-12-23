@@ -15,6 +15,7 @@ interface CardioSummary {
 }
 
 interface CardioSession {
+  hr_target?: { low_bpm: number; high_bpm: number; max_incline_percent: number } | null;
   id: string;
   name: string;
   started_at: string;
@@ -76,6 +77,7 @@ export function CardioDetail(props: { id: string }) {
     [t("cardio.incline"), sum.avg_incline_percent != null ? `${kg(Math.round(sum.avg_incline_percent * 10) / 10, locale)} %` : null],
     [t("cardio.climb"), sum.elevation_gain_m != null ? `${Math.round(sum.elevation_gain_m)} m` : null],
     [t("cardio.heartRate"), sum.avg_hr_bpm != null ? `${Math.round(sum.avg_hr_bpm)} bpm${sum.max_hr_bpm != null ? ` (max ${Math.round(sum.max_hr_bpm)})` : ""}` : null],
+    [t("cardio.target"), s?.hr_target ? `${s.hr_target.low_bpm}–${s.hr_target.high_bpm} bpm` : null],
     [t("cardio.energy"), sum.energy_kcal != null ? `${Math.round(sum.energy_kcal)} kcal` : null],
   ];
   return (

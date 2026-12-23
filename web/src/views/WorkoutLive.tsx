@@ -4,6 +4,7 @@ import { clock, kg } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { host, reportRest } from "../lib/host";
 import { exerciseName } from "../lib/search";
+import { type Fields, fieldsOf, hasRecording, isTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
 import { discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import {
@@ -41,6 +42,8 @@ function modeFor(exercise: Exercise | undefined): LoadMode {
 function setText(s: WorkoutSet, locale: Parameters<typeof kg>[1], t: ReturnType<typeof useT>): string {
   const mode = s.load_mode && s.load_mode !== "total" ? ` ${t(`mode.${s.load_mode}`)}` : "";
   const load = s.load_kg !== null ? `${kg(s.load_kg, locale)} kg${mode} × ` : "";
+  const timed = timedText(s, locale);
+  if (timed && s.reps === null) return `${load}${timed}`;
   return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : ""}`;
 }
 
@@ -167,7 +170,7 @@ function SetRow(props: {
   previous: WorkoutSet | undefined;
   loads: number[];
   mode: LoadMode;
-  weighted: boolean;
+  fields: Fields;
   current: boolean;
   editing: boolean;
   plates: string | null;
@@ -175,11 +178,14 @@ function SetRow(props: {
   onToggle: () => void;
   onRemove: () => void;
   onMode: (mode: LoadMode) => void;
+  /** Opens the app's treadmill screen for this set, where there is one. */
+  onTreadmill?: () => void;
 }) {
-  const { set: s } = props;
+  const { set: s, fields } = props;
   const t = useT();
   const locale = useLocale();
-  const target = s.planned
+  const unit = fields.duration;
+  const target = s.planned && fields.reps
     ? [s.planned.reps_min, s.planned.reps_max].filter((v) => v !== null && v !== undefined).filter((v, i, a) => a.indexOf(v) === i).join("–")
     : "";
   return (
@@ -197,7 +203,7 @@ function SetRow(props: {
             </option>
           ))}
         </select>
-        {props.weighted && (
+        {fields.weight && (
           <>
             <button className="step" aria-label={t("a11y.less")} onClick={() => props.onChange({ load_kg: stepLoad(props.loads, s.load_kg, -1) })}>
               −
@@ -209,13 +215,38 @@ function SetRow(props: {
             <span className="x">×</span>
           </>
         )}
-        <NumberField value={s.reps} integer label={t("set.reps")} placeholder={target || t("set.reps")} onChange={(v) => props.onChange({ reps: v })} />
+        {fields.reps && (
+          <NumberField value={s.reps} integer label={t("set.reps")} placeholder={target || t("set.reps")} onChange={(v) => props.onChange({ reps: v })} />
+        )}
+        {unit && (
+          <NumberField
+            value={shownDuration(s.duration_s, unit)}
+            label={t(`set.${unit}`)}
+            placeholder={t(`set.${unit}`)}
+            onChange={(v) => props.onChange({ duration_s: storedDuration(v, unit) })}
+          />
+        )}
+        {fields.distance && (
+          <NumberField
+            value={shownKm(s.distance_m)}
+            label={t("set.km")}
+            placeholder={t("set.km")}
+            onChange={(v) => props.onChange({ distance_m: v === null ? null : Math.round(v * 1000) })}
+          />
+        )}
         <button className={`tick ${s.completed ? "on" : ""}`} aria-label={t("workout.done")} aria-pressed={s.completed} onClick={props.onToggle}>
           ✓
         </button>
       </div>
+      {props.onTreadmill && !s.completed && (
+        <button className="treadmill" onClick={props.onTreadmill}>
+          {t("workout.treadmill")}
+        </button>
+      )}
       <div className="set-hint muted">
-        {props.weighted && s.load_kg !== null && <LoadHint set={s} mode={s.load_mode ?? props.mode} fixed={props.plates !== null} onMode={props.onMode} />}
+        {unit && <span>{[t(`set.${unit}`), fields.distance ? t("set.km") : ""].filter(Boolean).join(" · ")}</span>}
+        {hasRecording(s) && <span>{t("workout.fromTreadmill")}</span>}
+        {fields.weight && s.load_kg !== null && <LoadHint set={s} mode={s.load_mode ?? props.mode} fixed={props.plates !== null} onMode={props.onMode} />}
         {sided(s) && s.reps !== null && (
           <span>
             {s.reps} {t("set.eachSide")} = {totalReps(s)} {t("set.inAll")}
@@ -230,7 +261,7 @@ function SetRow(props: {
         {props.previous && (
           <span>
             {t("workout.previous")}: {props.previous.load_kg !== null ? `${kg(props.previous.load_kg, locale)} × ` : ""}
-            {props.previous.reps ?? ""}
+            {props.previous.reps ?? timedText(props.previous, locale)}
           </span>
         )}
         {props.editing && !s.completed && (
@@ -281,7 +312,8 @@ function ExerciseCard(props: {
   const finished = item.sets.length > 0 && item.sets.every((s) => s.completed);
   const folded = finished && !open;
   const canWarm = item.sets.some((s) => s.set_type !== "warmup" && s.load_kg !== null) && !item.sets.some((s) => s.set_type === "warmup");
-  const weighted = !exercise || exercise.tracking_type.startsWith("weight");
+  const fields = fieldsOf(exercise);
+  const treadmill = isTreadmill(exercise) ? host()?.treadmillOpen : undefined;
   const previous = lastPerformance([...state.workouts.values()], item.exercise.id, w.started_at).filter((s) => s.set_type !== "warmup");
   const bar = props.gym && exercise?.equipment_kinds.includes("barbell") ? barbells(props.gym)[0] : undefined;
   let workIndex = 0;
@@ -346,12 +378,13 @@ function ExerciseCard(props: {
           previous={s.set_type === "warmup" ? undefined : (previous[workIndex++] ?? previous.at(-1))}
           loads={loads}
           mode={mode}
-          weighted={weighted}
+          fields={fields}
           plates={plateText(s)}
           onChange={(change) => props.apply(updateSet(w, item.id, s.id, change, mode))}
           onToggle={() => props.apply(toggleSet(w, item.id, s.id))}
           onRemove={() => props.apply(removeSet(w, item.id, s.id))}
           onMode={(next) => props.apply(setLoadMode(w, item.id, next))}
+          onTreadmill={treadmill && (() => host()?.treadmillOpen?.(w.id, s.id))}
         />
       ))}
       {!folded && (

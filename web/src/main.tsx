@@ -3,10 +3,12 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { load, sync } from "./lib/store";
+import { startTreadmill } from "./lib/treadmill";
 import { startWatch } from "./lib/watch-link";
 import "./styles.css";
 
 void load().then(() => {
+  startTreadmill();
   void startWatch();
   return sync();
 });

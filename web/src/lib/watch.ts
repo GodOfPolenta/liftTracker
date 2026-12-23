@@ -31,6 +31,8 @@ export interface SnapshotContext {
   gym: Gym | undefined;
   locale: Locale;
   acks: Acks;
+  /** Per watch, the time (Unix, s) of the last heart rate sample stored. */
+  heartAcks?: Acks;
 }
 
 function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): number {
@@ -47,7 +49,7 @@ function targetOf(set: WorkoutSet): string | null {
 
 /** What the watch shows of the workout, complete and ready to display. */
 export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): object {
-  const base = { schema: "lifttracker.watch/1", acks: c.acks };
+  const base = { schema: "lifttracker.watch/1", acks: c.acks, heart_acks: c.heartAcks ?? {} };
   if (!w || w.ended_at) return { ...base, workout: null };
   const t = (key: MessageKey) => translate(c.locale, key);
   const loads: number[][] = [];
