@@ -21,10 +21,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,8 +41,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.data.WorkoutExport
 import io.github.lifttracker.app.db.WorkoutSummary
+import io.github.lifttracker.app.ui.components.PageMargin
+import io.github.lifttracker.app.ui.components.PrimaryButton
+import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.StatusChip
 import io.github.lifttracker.app.ui.components.StatusTone
+import io.github.lifttracker.app.ui.components.TabTitle
 import io.github.lifttracker.app.ui.components.UploadStatusChip
 import io.github.lifttracker.app.ui.workout.WorkoutViewModel
 import io.github.lifttracker.core.sync.UploadRules
@@ -79,19 +80,15 @@ fun HistoryScreen(
     }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = PageMargin, end = PageMargin, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item(key = "title") {
-            Text(
-                stringResource(R.string.workout_history),
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+            TabTitle(stringResource(R.string.workout_history))
         }
         if (anyPending) {
             item(key = "send-all") {
-                FilledTonalButton(onClick = vm::sendAllPending, modifier = Modifier.fillMaxWidth()) {
+                SecondaryButton(onClick = vm::sendAllPending, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Text(stringResource(R.string.upload_send_all), modifier = Modifier.padding(start = 8.dp))
                 }
@@ -105,7 +102,6 @@ fun HistoryScreen(
                         .format(monthFormat)
                         .replaceFirstChar { it.titlecase(Locale.getDefault()) },
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 8.dp),
                 )
             }
@@ -131,53 +127,46 @@ private fun WorkoutCard(
     onSend: () -> Unit,
     onShare: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        Column(
-            Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(workout.name, style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        whenText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (UploadRules.needsUpload(upload)) {
-                    IconButton(onClick = onSend) {
-                        Icon(Icons.Filled.CloudUpload, contentDescription = stringResource(R.string.upload_send))
-                    }
-                }
-                IconButton(onClick = onShare) {
-                    Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.workout_share))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(workout.name, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    whenText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (UploadRules.needsUpload(upload)) {
+                IconButton(onClick = onSend) {
+                    Icon(Icons.Filled.CloudUpload, contentDescription = stringResource(R.string.upload_send))
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusChip(
-                    stringResource(R.string.history_chip_exercises, workout.exerciseCount),
-                    StatusTone.NEUTRAL,
-                    icon = Icons.Filled.FitnessCenter,
-                )
-                StatusChip(
-                    stringResource(R.string.history_chip_sets, workout.setCount),
-                    StatusTone.NEUTRAL,
-                    icon = Icons.Filled.Layers,
-                )
-                if (workout.recordingCount > 0) {
-                    StatusChip(
-                        stringResource(R.string.history_chip_recordings, workout.recordingCount),
-                        StatusTone.INFO,
-                        icon = Icons.Filled.Sensors,
-                    )
-                }
+            IconButton(onClick = onShare) {
+                Icon(Icons.Filled.Share, contentDescription = stringResource(R.string.workout_share))
             }
-            UploadStatusChip(upload)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatusChip(
+                stringResource(R.string.history_chip_exercises, workout.exerciseCount),
+                StatusTone.NEUTRAL,
+                icon = Icons.Filled.FitnessCenter,
+            )
+            StatusChip(
+                stringResource(R.string.history_chip_sets, workout.setCount),
+                StatusTone.NEUTRAL,
+                icon = Icons.Filled.Layers,
+            )
+            if (workout.recordingCount > 0) {
+                StatusChip(
+                    stringResource(R.string.history_chip_recordings, workout.recordingCount),
+                    StatusTone.INFO,
+                    icon = Icons.Filled.Sensors,
+                )
+            }
+        }
+        UploadStatusChip(upload)
+        HorizontalDivider()
     }
 }
 
@@ -191,7 +180,6 @@ private fun EmptyHistory(onStart: () -> Unit) {
         Icon(
             Icons.Filled.History,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.size(72.dp),
         )
         Text(
@@ -205,7 +193,7 @@ private fun EmptyHistory(onStart: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onStart) { Text(stringResource(R.string.workout_start)) }
+        PrimaryButton(stringResource(R.string.workout_start), onStart)
     }
 }
 

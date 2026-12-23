@@ -173,7 +173,7 @@ export function addExercise(w: Workout, e: Exercise, history: Workout[], restS: 
 }
 
 export function removeExercise(w: Workout, exerciseId: string, now = Date.now()): Workout {
-  return touch(w, w.exercises.filter((e) => e.id !== exerciseId), now);
+  return touch(w, withoutLoneGroups(w.exercises.filter((e) => e.id !== exerciseId)), now);
 }
 
 export function moveExercise(w: Workout, exerciseId: string, by: 1 | -1, now = Date.now()): Workout {
@@ -182,7 +182,7 @@ export function moveExercise(w: Workout, exerciseId: string, by: 1 | -1, now = D
   if (from < 0 || to < 0 || to >= w.exercises.length) return w;
   const list = [...w.exercises];
   [list[from], list[to]] = [list[to]!, list[from]!];
-  return touch(w, list, now);
+  return touch(w, withoutLoneGroups(list), now);
 }
 
 export function addSet(w: Workout, exerciseId: string, now = Date.now()): Workout {
@@ -209,6 +209,29 @@ export function removeSet(w: Workout, exerciseId: string, setId: string, now = D
   );
 }
 
+export interface Followers {
+  load_kg: string[];
+  reps: string[];
+}
+
+/**
+ * The sets still to do after this one that hold the same load, or the same reps: a correction is
+ * carried down to them. `among` keeps only sets that already followed when the correction began,
+ * so that a value passing by another set's own value does not attach that set.
+ */
+export function followersOf(w: Workout, exerciseId: string, setId: string, among?: Followers): Followers {
+  const sets = w.exercises.find((e) => e.id === exerciseId)?.sets ?? [];
+  const index = sets.findIndex((s) => s.id === setId);
+  const edited = sets[index];
+  const same = (key: "load_kg" | "reps"): string[] =>
+    !edited || edited.completed
+      ? []
+      : sets
+          .filter((s, i) => i > index && !s.completed && s.set_type === edited.set_type && s[key] === edited[key] && (!among || among[key].includes(s.id)))
+          .map((s) => s.id);
+  return { load_kg: same("load_kg"), reps: same("reps") };
+}
+
 export function updateSet(
   w: Workout,
   exerciseId: string,
@@ -216,23 +239,20 @@ export function updateSet(
   change: Partial<WorkoutSet>,
   defaultMode: LoadMode = "total",
   now = Date.now(),
+  followers = followersOf(w, exerciseId, setId),
 ): Workout {
   return mapExercise(
     w,
     exerciseId,
     (e) => {
-      const index = e.sets.findIndex((s) => s.id === setId);
-      const edited = e.sets[index];
-      if (!edited) return e;
-      const follow = (s: WorkoutSet, i: number, key: "load_kg" | "reps"): boolean =>
-        i > index && !s.completed && !edited.completed && s.set_type === edited.set_type && key in change && s[key] === edited[key];
+      if (!e.sets.some((s) => s.id === setId)) return e;
       return {
         ...e,
-        sets: e.sets.map((s, i) => {
+        sets: e.sets.map((s) => {
           const next = s.id === setId ? { ...s, ...change } : { ...s };
           // The same correction is not typed again on the sets still to do.
-          if (follow(s, i, "load_kg")) next.load_kg = change.load_kg ?? null;
-          if (follow(s, i, "reps")) next.reps = change.reps ?? null;
+          if ("load_kg" in change && followers.load_kg.includes(s.id)) next.load_kg = change.load_kg ?? null;
+          if ("reps" in change && followers.reps.includes(s.id)) next.reps = change.reps ?? null;
           next.load_mode = next.load_kg === null ? null : (next.load_mode ?? defaultMode);
           // The screen takes one number for a set done per side: the same on both.
           if (sided(s) && next.reps !== s.reps) next.reps_left = next.reps_right = next.reps;
@@ -287,23 +307,44 @@ export interface NextSet {
   set: WorkoutSet;
 }
 
-/** Every set in the order it is done: straight through an exercise, alternating through a superset. */
+const isWarmup = (s: WorkoutSet) => s.set_type === "warmup";
+
+/**
+ * Every set in the order it is done: straight through an exercise; through a superset the warm-ups
+ * first, then the working sets in rounds. An exercise begun before its turn is finished first, so
+ * the first set not done is always the one to do now.
+ */
 export function setsInOrder(w: Workout): NextSet[] {
-  const out: NextSet[] = [];
+  const blocks: WorkoutExercise[][] = [];
   const seen = new Set<string>();
   for (const item of w.exercises) {
     if (seen.has(item.id)) continue;
     const block = blockOf(w, item.id);
     block.forEach((e) => seen.add(e.id));
-    const rounds = Math.max(...block.map((e) => e.sets.length));
-    for (let round = 0; round < rounds; round++) {
-      for (const exercise of block) {
-        const set = exercise.sets[round];
-        if (set) out.push({ exercise, set });
-      }
-    }
+    blocks.push(block);
   }
-  return out;
+  const open = (block: WorkoutExercise[]) => block.some((e) => e.sets.some((s) => !s.completed));
+  const last = lastCompleted(w);
+  const begun = last ? blocks.findIndex((b) => b.some((e) => e.id === last.exercise.id)) : -1;
+  const first = blocks.findIndex(open);
+  if (begun > first && first >= 0 && open(blocks[begun]!)) blocks.splice(first, 0, ...blocks.splice(begun, 1));
+  return blocks.flatMap((block) => {
+    const work = block.map((e) => e.sets.filter((s) => !isWarmup(s)));
+    const rounds = Math.max(0, ...work.map((sets) => sets.length));
+    return [
+      ...block.flatMap((exercise) => exercise.sets.filter(isWarmup).map((set) => ({ exercise, set }))),
+      ...Array.from({ length: rounds }, (_, round) => block.flatMap((exercise, i) => (work[i]![round] ? [{ exercise, set: work[i]![round]! }] : []))).flat(),
+    ];
+  });
+}
+
+/** A superset is at least two exercises in a row: one left alone is an ordinary exercise again. */
+function withoutLoneGroups(exercises: WorkoutExercise[]): WorkoutExercise[] {
+  return exercises.map((e, i) =>
+    e.superset_group == null || exercises[i - 1]?.superset_group === e.superset_group || exercises[i + 1]?.superset_group === e.superset_group
+      ? e
+      : { ...e, superset_group: null },
+  );
 }
 
 /** The set to do now. */
@@ -316,7 +357,7 @@ export function toggleSuperset(w: Workout, exerciseId: string, now = Date.now())
   const index = w.exercises.findIndex((e) => e.id === exerciseId);
   const item = w.exercises[index];
   if (!item) return w;
-  if (item.superset_group != null) return mapExercise(w, exerciseId, (e) => ({ ...e, superset_group: null }), now);
+  if (item.superset_group != null) return touch(w, withoutLoneGroups(w.exercises.map((e) => (e.id === exerciseId ? { ...e, superset_group: null } : e))), now);
   const after = w.exercises[index + 1];
   if (!after) return w;
   const group = after.superset_group ?? Math.max(0, ...w.exercises.map((e) => e.superset_group ?? 0)) + 1;
@@ -398,11 +439,12 @@ export function toggleSet(w: Workout, exerciseId: string, setId: string, now = D
   return updateSet(w, exerciseId, setId, change, set.load_mode ?? "total", now);
 }
 
-export function finishWorkout(w: Workout, now = Date.now()): Workout {
+/** Ends the workout with the sets that were done. One reopened to be corrected keeps the end it had. */
+export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | null = null): Workout {
   const exercises = w.exercises
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.completed).map((s, i) => ({ ...s, position: i + 1 })) }))
     .filter((e) => e.sets.length > 0);
-  return { ...touch(w, exercises, now), ended_at: nowIso(now) };
+  return { ...touch(w, exercises, now), ended_at: endedAt ?? nowIso(now) };
 }
 
 export interface RestState {
@@ -414,15 +456,20 @@ export interface RestState {
   changeover: boolean;
 }
 
+/** True when the next exercise of the superset follows this set at once, without a rest. */
+export function goesOn(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): boolean {
+  const work = (e: WorkoutExercise) => e.sets.filter((s) => !isWarmup(s));
+  const round = work(exercise).indexOf(set);
+  const block = blockOf(w, exercise.id);
+  return round >= 0 && block.slice(block.indexOf(exercise) + 1).some((e) => work(e)[round] && !work(e)[round]!.completed);
+}
+
 /** The rest running after the most recently completed set, or null when nothing was completed yet. */
 export function restState(w: Workout, now = Date.now()): RestState | null {
   const last = lastCompleted(w);
   if (!last?.set.ended_at) return null;
   const since = Date.parse(last.set.ended_at);
-  const block = blockOf(w, last.exercise.id);
-  const round = last.exercise.sets.indexOf(last.set);
-  const after = block.slice(block.indexOf(last.exercise) + 1);
-  const changeover = after.some((e) => e.sets[round] && !e.sets[round]!.completed);
+  const changeover = goesOn(w, last.exercise, last.set);
   const plannedS = changeover ? 0 : (last.set.rest_planned_s ?? DEFAULT_REST_S);
   return { since, plannedS, remainingS: Math.round(plannedS - (now - since) / 1000), changeover };
 }
@@ -505,4 +552,35 @@ export function e1rm(sets: WorkoutSet[]): number | null {
     best = best === null ? value : Math.max(best, value);
   }
   return best === null ? null : Math.round(best * 10) / 10;
+}
+
+export interface ExerciseSession {
+  workout_id: string;
+  started_at: string;
+  sets: number;
+  reps: number;
+  max_load_kg: number | null;
+  e1rm_kg: number | null;
+  volume_kg: number;
+}
+
+/** What the server says about the sessions of an exercise (docs/stats.md), from the workouts on the device. */
+export function exerciseSessions(workouts: Iterable<Workout>, exerciseId: string): ExerciseSession[] {
+  const found: ExerciseSession[] = [];
+  for (const w of workouts) {
+    if (!w.ended_at || w.deleted_at) continue;
+    const sets = w.exercises.filter((e) => e.exercise.id === exerciseId).flatMap((e) => e.sets.filter((s) => s.completed && s.set_type !== "warmup"));
+    if (sets.length === 0) continue;
+    const loads = sets.map((s) => s.load_kg).filter((v) => v !== null);
+    found.push({
+      workout_id: w.id,
+      started_at: w.started_at,
+      sets: sets.length,
+      reps: sets.reduce((sum, s) => sum + (totalReps(s) ?? 0), 0),
+      max_load_kg: loads.length ? Math.max(...loads) : null,
+      e1rm_kg: e1rm(sets),
+      volume_kg: Math.round(sets.reduce((sum, s) => sum + setVolumeKg(s), 0)),
+    });
+  }
+  return found.sort((a, b) => a.started_at.localeCompare(b.started_at));
 }

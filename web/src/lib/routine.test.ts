@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, nextKey, normalizeContent } from "./routine";
+import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, nextKey, normalizeContent, repsText } from "./routine";
 import type { Exercise, RoutineContent } from "./types";
 
 const curl: Exercise = {
@@ -44,4 +44,11 @@ test("moving and normalising", () => {
   const sets = normalizeContent(c, () => "per_hand").exercises[0]!.sets;
   expect(sets[0]).toMatchObject({ load_kg: 12, load_mode: "per_hand", reps_min: 8, reps_max: 12 });
   expect(sets[1]).toMatchObject({ load_kg: null, load_mode: null, reps_min: 10, reps_max: 10 });
+});
+
+test("planned reps read as a range or a single number", () => {
+  expect(repsText({ reps_min: 8, reps_max: 10 })).toBe("8–10");
+  expect(repsText({ reps_min: 5, reps_max: 5 })).toBe("5");
+  expect(repsText({ reps_max: 12 })).toBe("12");
+  expect(repsText(null)).toBe("");
 });

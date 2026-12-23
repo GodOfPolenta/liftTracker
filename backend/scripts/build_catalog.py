@@ -10,6 +10,8 @@ import sys
 import uuid
 from pathlib import Path
 
+from names_it import NAMES_IT
+
 EQUIPMENT = {
     "barbell": ["barbell"],
     "e-z curl bar": ["barbell"],
@@ -42,7 +44,7 @@ def convert(e: dict) -> dict:
         "source": "builtin",
         "source_ref": e["id"],
         "name_en": e["name"],
-        "name_it": None,
+        "name_it": NAMES_IT.get(e["id"]),
         "equipment_kinds": EQUIPMENT.get(equipment, ["other"]),
         "primary_muscles": e.get("primaryMuscles", []),
         "secondary_muscles": e.get("secondaryMuscles", []),

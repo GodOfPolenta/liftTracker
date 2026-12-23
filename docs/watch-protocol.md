@@ -46,10 +46,10 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].count` | `true`: the watch counts the reps (`rep-counting.md`). `false` for exercises without reps. Absent: `false` |
 | `exercises[].each_side` | `true` when the reps are those of one side. Absent: `false` |
 | `load_label`, `reps_label` | Ready to show, in the user's language |
-| `sets` | In the order they are done, supersets already interleaved. The set to do is the first with `done` false |
+| `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun. The set to do is the first with `done` false |
 | `sets[].ex` | Index into `exercises` |
 | `sets[].label` | Position to show, for example `2/4` or `Warm-up` |
-| `sets[].target` | Planned reps to show, or `null` |
+| `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |
 | `load`, `reps` | Numbers exactly as stored in the set (`data-model.md`), or `null` |
 | `rest_s` | Rest after this set, `0` when the next exercise of a superset follows at once |
 
@@ -70,7 +70,7 @@ JSON, always complete: a new one replaces the previous one.
 The message always holds every event not yet acknowledged, oldest first.
 
 `counted` and `started_ms` are there only when the watch counted the set: the reps it
-counted, whatever was confirmed, and the start of the first one.
+counted (those of one side for `each_side`), whatever was confirmed, and the start of the first one.
 
 Rules for the watch:
 

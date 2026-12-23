@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">liftTracker</string>
-    <string name="action_done">Done</string>
     <string name="action_save">Save</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_delete">Delete</string>
@@ -282,4 +281,6 @@
     <string name="watch_state_connected">Watch connected</string>
     <string name="watch_state_no_permission">Bluetooth permission missing: tap to allow</string>
     <string name="watch_state_bluetooth_off">Bluetooth is off</string>
+    <string name="settings_app_title">Watch, treadmill and phone</string>
+    <string name="workout_set_done">Set done</string>
 </resources>

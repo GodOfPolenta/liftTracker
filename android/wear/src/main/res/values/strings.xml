@@ -38,7 +38,7 @@
     <string name="workout_waiting">Waiting for the phone</string>
     <string name="workout_not_connected">Phone not connected</string>
     <string name="workout_permission">Allow nearby devices for liftTracker in the watch settings.</string>
-    <string name="workout_confirm">Confirm set</string>
+    <string name="workout_confirm">Set done</string>
     <string name="workout_undo">Undo</string>
     <string name="workout_rest_over">Go</string>
     <string name="workout_rest_until">Rest until %1$s</string>

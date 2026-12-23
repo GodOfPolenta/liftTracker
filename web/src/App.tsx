@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
-import { navigate, useLocale, useRoute, useStore, useT } from "./ui";
-import { CardioDetail, CardioList } from "./views/Cardio";
+import { host } from "./lib/host";
+import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
+import { CardioDetail } from "./views/Cardio";
 import { GymEdit } from "./views/GymEdit";
 import { HeartPage } from "./views/Heart";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
 import { More } from "./views/More";
-import { ExerciseProgress, Weeks } from "./views/Progress";
+import { ExerciseProgress, Progress } from "./views/Progress";
 import { RoutineEdit } from "./views/RoutineEdit";
 import { Routines } from "./views/Routines";
 import { Setup } from "./views/Setup";
+import { RestBar } from "./views/Rest";
 import { WorkoutLive } from "./views/WorkoutLive";
 
 const TABS = [
-  ["", "nav.train"],
-  ["routines", "nav.routines"],
-  ["history", "nav.history"],
-  ["more", "nav.more"],
+  ["", "nav.train", "train"],
+  ["routines", "nav.routines", "routines"],
+  ["history", "nav.history", "history"],
+  ["progress", "nav.progress", "progress"],
 ] as const;
 
 export function App() {
@@ -29,17 +31,24 @@ export function App() {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  useScrollPlace(route.join("/"));
+
+  const signedIn = state.ready && state.token !== null;
+  useEffect(() => {
+    if (signedIn) host()?.ownTabs?.();
+  }, [signedIn]);
+
   if (!state.ready) return null;
   if (!state.token || state.sync.status === "unauthorized") return <Setup />;
 
   const [section = "", id] = route;
+  const tab = section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
   let view;
   if (section === "workout") view = <WorkoutLive />;
   else if (section === "routines" && id) view = <RoutineEdit id={id} />;
   else if (section === "routines") view = <Routines />;
-  else if (section === "history" && id === "weeks") view = <Weeks />;
-  else if (section === "history" && id === "cardio") view = <CardioList />;
-  else if (section === "history" && id === "heart") view = <HeartPage />;
+  else if (section === "progress" && id === "heart") view = <HeartPage />;
+  else if (section === "progress") view = <Progress />;
   else if (section === "cardio" && id) view = <CardioDetail id={id} />;
   else if (section === "exercise" && id) view = <ExerciseProgress id={id} />;
   else if (section === "history" && id) view = <WorkoutDetail id={id} />;
@@ -51,15 +60,19 @@ export function App() {
   return (
     <div className="app">
       {view}
-      {section !== "workout" && (
-        <nav className="tabs">
-          {TABS.map(([path, label]) => (
-            <button key={path} className={section === path ? "on" : ""} onClick={() => navigate(`/${path}`)}>
+      <RestBar hidden={section === "workout" || section === ""} />
+      <nav className={section === "workout" ? "tabs live" : "tabs"}>
+          {TABS.map(([path, label, icon]) => (
+            <button key={path} className={tab === path ? "on" : ""} aria-current={tab === path ? "page" : undefined} onClick={() => navigate(`/${path}`)}>
+              <Icon name={icon} />
               {t(label)}
             </button>
           ))}
-        </nav>
-      )}
+          <button className={tab === "more" ? "wide-only on" : "wide-only"} aria-current={tab === "more" ? "page" : undefined} onClick={() => navigate("/more")}>
+            <Icon name="settings" />
+            {t("more.title")}
+          </button>
+      </nav>
     </div>
   );
 }

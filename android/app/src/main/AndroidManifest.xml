@@ -72,7 +72,7 @@
         android:localeConfig="@xml/locales_config"
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.LiftTracker">
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

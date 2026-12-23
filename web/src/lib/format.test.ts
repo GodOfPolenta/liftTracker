@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { clock, kg, parseNumber } from "./format";
+import { capital, clock, day, kg, minutes, parseNumber, time } from "./format";
+
+test("English dates are written day first with a 24-hour clock", () => {
+  expect(day("2026-12-21T19:05:00Z", "en", "UTC")).toBe("Mon, 21 Dec 2026");
+  expect(time("2026-12-21T19:05:00Z", "en", "UTC")).toBe("19:05");
+});
 
 test("clock", () => {
   expect(clock(0)).toBe("0:00");
@@ -17,4 +22,11 @@ test("numbers typed with a comma or a dot", () => {
   expect(parseNumber("-5")).toBeNull();
   expect(kg(72.5, "it")).toBe("72,5");
   expect(kg(null, "it")).toBe("");
+});
+
+test("lengths of time and capitals for summaries", () => {
+  expect(minutes(2757)).toBe("46 min");
+  expect(minutes(3900)).toBe("1 h 05");
+  expect(minutes(3590)).toBe("1 h 00");
+  expect(capital("lunedì")).toBe("Lunedì");
 });

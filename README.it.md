@@ -98,6 +98,7 @@ decisioni prese finora. La documentazione tecnica è in inglese.
 | File di progetto hardware in [`hardware/`](hardware/) (case, cablaggio) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Dati degli esercizi da `free-exercise-db` | Pubblico dominio (Unlicense), invariati |
 | Disegni degli esercizi in [`web/public/exercise-art/`](web/public/exercise-art/) | [CC BY-SA 4.0](web/public/exercise-art/LICENSE-ARTWORK.md), Open Exercise Art / Alex Mollard, invariati |
+| Carattere Barlow in [`web/src/assets/fonts/`](web/src/assets/fonts/) e `res/font` in `android/` | [SIL Open Font License 1.1](web/public/licenses/barlow-OFL.txt), The Barlow Project Authors, disegni invariati |
 
 In breve: puoi usare, studiare, modificare e installare liftTracker liberamente. Se lo
 distribuisci, o fai usare ad altri una versione modificata tramite rete, devi condividere

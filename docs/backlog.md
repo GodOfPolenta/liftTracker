@@ -20,7 +20,10 @@ app is the native collector for health data, the treadmill, the watch and the se
 | C7 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload; MCP tools for them | Done (backend 0.7, Android: More → Health data); to be tried on a phone |
 | C10 | Health summary: days, trends, heart rate per workout (`health-summary.md`), for the assistant and for a page in the web app | Backend done (0.15); the web page follows the new look |
 | C8 | Android: web logger inside the app; retire the Compose workout screens | Planned |
+| K1 | Coach: starting context, notes, comments, progression, plan against result, partial routine changes through MCP | Done (backend 0.18); the app screens follow with the new look |
+| K2 | Coach: how the workout went (reps in reserve, pain, energy) asked in the app after the workout | Next |
 | W2 | Watch: confirm the sets of the workout in progress from the wrist (ADR 0017, #12) | Done (web 0.9, Android and watch app); never tried on a real watch. Live heart rate per set is left for later |
+| H7 | Web app: new look with light and dark theme, icon of a workout from the muscle map, one history for weights and cardio, foldable exercises in the live workout | Web 0.11, on phone, tablet and PC; the Android app and the watch follow the same style (`design.md`). New exercise pictures and muscle figure to follow |
 | C9 | Winter sports: exercise sessions and routes from Health Connect, per-run statistics | To be proven on a real session |
 | W3 | Heart rate from the watch in every workout, statistics and charts (ADR 0018) | Done (backend 0.16, web 0.10, Android and watch app); never tried on a real watch |
 | W4 | Reps counted by the watch and filled in, to be confirmed (ADR 0019) | Done (watch app, web); checked on public recordings, never tried on a real watch |

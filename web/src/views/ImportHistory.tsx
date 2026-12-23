@@ -58,7 +58,7 @@ export function ImportHistory() {
       {busy && <p className="muted">{t("import.reading")}</p>}
       {message && <p className={message.error ? "error" : "muted"}>{message.text}</p>}
       {preview && (
-        <div className="card">
+        <div className="panel">
           {preview.first_started_at && preview.last_started_at && (
             <p>
               {t("import.summary", {

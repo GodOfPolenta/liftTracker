@@ -172,10 +172,11 @@ class WorkoutService :
                 val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
                 // Read before the commit, which moves on to the next set.
                 val counted = motion.counted(set)
-                val at = System.currentTimeMillis()
-                commit(queue.done(workout, set, load, reps, at, counted?.reps, counted?.startedMs))
-                buzzer.tick()
+                // Before the next set is shown, so that the button is already locked on it.
                 WorkoutStatus.update { it.copy(confirmation = Confirmation(workout, set, lastUsed), turned = null) }
+                val now = System.currentTimeMillis()
+                commit(queue.done(workout, set, load, reps, now, counted?.reps, counted?.startedMs))
+                buzzer.tick()
             }
 
             action == ACTION_UNDO && done -> {

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import type { AnimationStyle } from "./types";
+
 // The only place that talks to the backend (docs/api.md).
 
 export class ApiFailure extends Error {
@@ -94,9 +96,10 @@ export interface FetchedMedia {
   views: MediaView[];
 }
 
-export async function fetchMedia(token: string, ref: string, view?: MediaView): Promise<FetchedMedia | null> {
+export async function fetchMedia(token: string, ref: string, view?: MediaView, style?: AnimationStyle): Promise<FetchedMedia | null> {
   try {
-    const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}${view ? `?view=${view}` : ""}`, {
+    const query = new URLSearchParams({ ...(view && { view }), ...(style && { style }) }).toString();
+    const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}${query && `?${query}`}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     if (!response.ok) return null;

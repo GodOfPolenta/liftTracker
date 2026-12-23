@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { Exercise } from "./types";
+import type { Exercise, ExerciseRef } from "./types";
 
 export function exerciseName(e: { name_en?: string; name?: string; name_it?: string | null }, locale: string): string {
   const english = e.name_en ?? e.name ?? "";
   return locale === "it" && e.name_it ? e.name_it : english;
+}
+
+/** Name of a logged exercise: today's catalog name when it is known, otherwise the one stored with the workout. */
+export function loggedName(ref: ExerciseRef, exercises: ReadonlyMap<string, Exercise>, locale: string): string {
+  return exerciseName(exercises.get(ref.id) ?? ref, locale);
 }
 
 function fold(text: string): string {
