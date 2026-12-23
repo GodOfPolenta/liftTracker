@@ -73,7 +73,14 @@ Container Station, Unraid, TrueNAS or a Linux PC).
    `lifttracker-admin create-user <name>` and keep the printed token.
 5. Updating: edit the app and save. With `pull_policy: always` that downloads the newest
    `latest` every time; without that line Docker keeps using the image it already has.
-   Data stays in the dataset; include it in your snapshot tasks.
+   Data stays in the dataset.
+6. **Automatic copies:** **Data Protection → Periodic Snapshot Tasks → Add**. Dataset: the
+   one mounted on `/data`; Snapshot Lifetime: `1 month`; Schedule: Daily; Save. The server can
+   keep running: a ZFS snapshot is taken in one instant and holds the database together with
+   its journal, so SQLite opens it as it would after a power cut. This needs all of `/data` in
+   one dataset. To go back, stop the app, then **Datasets → (dataset) → Manage Snapshots →
+   Rollback** (everything saved later is lost), then start it. Snapshots live on the same
+   disks: for a copy that survives a broken pool, add a **Replication Task** to another one.
 
 **Updating:** `docker compose pull && docker compose up -d` (Container Manager:
 Project → Action → Build / Update image).
