@@ -5,6 +5,11 @@ services:
     image: ghcr.io/godofpolenta/lifttracker-backend:${LIFTTRACKER_IMAGE_TAG:-latest}
     pull_policy: always
     restart: unless-stopped
+    # The server needs no privileges and writes only to /data.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: [/tmp]
     ports:
       - "${LIFTTRACKER_PORT:-8000}:8000"
     volumes:

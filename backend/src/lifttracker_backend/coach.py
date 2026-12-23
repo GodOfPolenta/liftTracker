@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""What an AI coach needs (docs/mcp.md, "Implemented in backend 0.14"; docs/stats.md, "Progression").
+"""What an AI coach needs (docs/mcp.md, "Implemented in backend 0.15"; docs/stats.md, "Progression").
 
 Pure functions first, then CoachStore, which reads and writes the notes and comments.
 """

@@ -36,6 +36,14 @@ def parse_time(value: Any) -> datetime:
     return parsed.astimezone(UTC)
 
 
+def check_numbers(doc: Any) -> None:
+    """NaN and Infinity are not JSON: stored once, they would break every later read of the document."""
+    try:
+        json.dumps(doc, allow_nan=False)
+    except ValueError as e:
+        raise StoreError("invalid_document", "numbers must be finite") from e
+
+
 def _visible(row: sqlite3.Row | None, user_id: str) -> bool:
     return row is not None and (row["user_id"] == user_id or bool(row["shared"]))
 
@@ -71,6 +79,7 @@ class Store:
             raise StoreError("id_mismatch", "the document id differs from the path")
         updated = parse_time(doc.get("updated_at"))
         doc = {**doc, "id": doc_id}
+        check_numbers(doc)
         user_id = principal.user_id
         with self.db.connect() as c:
             row = c.execute(

@@ -24,6 +24,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("name")
     p.add_argument("--label")
     sub.add_parser("list-users", help="list users and their active token count")
+    p = sub.add_parser("list-tokens", help="list a user's active tokens: label, rights, when last used")
+    p.add_argument("name")
     args = parser.parse_args(argv)
 
     db = Database(load_settings().db_path)
@@ -43,6 +45,11 @@ def main(argv: list[str] | None = None) -> int:
     if user_id is None:
         print(f"no user {args.name!r}", file=sys.stderr)
         return 1
+    if args.command == "list-tokens":
+        for t in db.list_tokens(user_id):
+            used = t["last_used_at"] or "never (or before 0.14)"
+            print(f"{t['label']}\t{t['scope']}\t{t['actor']}\tcreated {t['created_at']}\tlast used {used}")
+        return 0
     if args.command == "create-token":
         scope = "read" if args.read_only else "read_write"
         token = db.create_token(user_id, args.label, scope, "ai" if args.ai else "user")
