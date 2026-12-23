@@ -37,7 +37,8 @@ Container Station, Unraid, TrueNAS or a Linux PC).
 
    The token (`lt_…`) is printed **only once**: put it in the app settings (or a
    password manager) right away. Other commands: `create-token alice --label pc`,
-   `revoke alice` (all tokens) or `revoke alice --label phone`, `list-users`.
+   `revoke alice` (all tokens) or `revoke alice --label phone`, `list-users`,
+   `list-tokens alice` (labels and when each was last used).
    On Synology without SSH, open the container → Terminal → Create → `bash`, and run
    the same command without `docker compose exec backend`.
 
@@ -54,6 +55,10 @@ Container Station, Unraid, TrueNAS or a Linux PC).
        pull_policy: always
        restart: unless-stopped
        user: "568:568"
+       cap_drop: [ALL]
+       security_opt: ["no-new-privileges:true"]
+       read_only: true
+       tmpfs: [/tmp]
        ports:
          - "8000:8000"
        volumes:
@@ -157,7 +162,8 @@ home.
   (Cloudflare Tunnel, Tailscale Funnel) in front of it, never plain HTTP on the
   internet. The token is required anyway, but without HTTPS it travels in clear.
 - Revoke a token immediately if a phone is lost: `lifttracker-admin revoke <name>
-  --label phone`.
+  --label phone`. `lifttracker-admin list-tokens <name>` shows the labels and when each
+  token was last used: revoke the ones nobody uses any more.
 
 ## Develop and test on Windows (PowerShell)
 

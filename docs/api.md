@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.8. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.9. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -29,6 +29,21 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
 - The web app's own files (HTML, scripts, styles, icons) under `/` are served without
   a token: they contain no user data. The app asks for the token on first start and
   keeps it on the device.
+
+### Limits and headers
+
+Since backend 0.14:
+
+- A request body is at most 10 MB, 20 MB for an import; larger ones get `413`
+  `too_large`. Recordings and exercise media have their own limits (below), counted
+  while they are written to disk.
+- Numbers must be finite: `NaN` and `Infinity` get `400` `invalid_document`.
+- Answers under `/api` and `/mcp` carry `X-Content-Type-Options: nosniff` and, except
+  media, `Cache-Control: no-store`, so training and health data stay out of shared caches.
+- What an `ai` token writes through these endpoints is kept in the change log of
+  `mcp.md` (`tool` = `rest`) with the previous document. Routines have revisions instead.
+- The server notes when a token was last used, to the hour (`lifttracker-admin
+  list-tokens`).
 
 Errors are `{"error": "<snake_case_code>", "message": "<text>"}` with a 4xx or 5xx
 status.
@@ -410,4 +425,5 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 - 0.5 (2026-12-22): statistics (workout summary with records and timing, exercise trend, periods).
 - 0.6 (2026-12-22): health records uploaded from the phone's health store.
 - 0.7 (2026-12-22): cardio sessions (treadmill).
-- 0.8 (2026-12-23): health summary per day, with trends and heart rate per workout.
+- 0.8 (2026-12-23): request size limits, private answers, assistant writes in the change log.
+- 0.9 (2026-12-23): health summary per day, with trends and heart rate per workout.
