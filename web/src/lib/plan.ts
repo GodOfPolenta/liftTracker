@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What the home page proposes: the next routine and the days of the week.
 
+import { isCardioExercise } from "./cardio";
 import type { Exercise, Routine, Workout } from "./types";
 
 const RECENT_MS = 28 * 86_400_000;
@@ -37,7 +38,7 @@ export function plannedMuscles(routine: Routine, exercises: Map<string, Exercise
   for (const item of routine.content.exercises) {
     const e = exercises.get(item.exercise_id);
     const sets = item.sets.filter((s) => s.set_type !== "warmup").length;
-    if (!e || sets === 0) continue;
+    if (!e || sets === 0 || isCardioExercise(e)) continue;
     for (const m of e.primary_muscles) out[m] = (out[m] ?? 0) + sets;
     for (const m of e.secondary_muscles) out[m] = (out[m] ?? 0) + sets / 2;
   }

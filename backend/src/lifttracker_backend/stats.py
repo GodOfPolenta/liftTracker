@@ -8,6 +8,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 E1RM_MAX_REPS = 12
+Exercises = dict[str, dict[str, Any]]
 RECORD_KINDS = ("max_load", "e1rm", "set_volume", "session_volume", "reps_at_load")
 Workout = dict[str, Any]
 
@@ -23,6 +24,51 @@ def _instant(value: Any) -> datetime | None:
 def counted(s: dict[str, Any]) -> bool:
     """Sets that count for records and volume: completed, not warm-ups."""
     return bool(s.get("completed")) and s.get("set_type") != "warmup"
+
+
+def is_cardio(entry: dict[str, Any], exercises: Exercises) -> bool:
+    """Whether an exercise of a workout is cardio: by its catalog entry, or because a cardio machine recorded it."""
+    known = exercises.get(str((entry.get("exercise") or {}).get("id", "")).lower()) or {}
+    if known.get("category") == "cardio" or known.get("tracking_type") == "distance":
+        return True
+    return any(s.get("cardio_session_id") for s in entry.get("sets", []))
+
+
+def cardio_part(w: Workout, exercises: Exercises) -> dict[str, Any] | None:
+    """Time and distance of the cardio in a workout; `only` when nothing else was done in it."""
+    done = [e for e in w.get("exercises", []) if any(s.get("completed") for s in e.get("sets", []))]
+    entries = [e for e in done if is_cardio(e, exercises)]
+    if not entries:
+        return None
+    sets = [s for e in entries for s in e.get("sets", []) if s.get("completed")]
+    only = len(entries) == len(done)
+    seconds = sum(s.get("duration_s") or 0 for s in sets)
+    if not seconds and only:
+        seconds = _duration(w) or 0
+    return {
+        "only": only,
+        "duration_s": round(seconds),
+        "distance_m": round(sum(s.get("distance_m") or 0 for s in sets)),
+    }
+
+
+def separate_sessions(workouts: list[Workout], cardio: list[Workout], exercises: Exercises) -> list[Workout]:
+    """Recorded cardio sessions that no workout already holds: neither linked to a set, nor at the time of a
+    workout of cardio only."""
+    linked = {
+        str(s["cardio_session_id"]).lower()
+        for w in workouts
+        for e in w.get("exercises", [])
+        for s in e.get("sets", [])
+        if s.get("cardio_session_id")
+    }
+    spans = [_span(w) for w in workouts if (cardio_part(w, exercises) or {}).get("only")]
+
+    def logged(session: Workout) -> bool:
+        own = _span(session)
+        return own is not None and any(s is not None and own[0] < s[1] and s[0] < own[1] for s in spans)
+
+    return [c for c in cardio if str(c.get("id", "")).lower() not in linked and not logged(c)]
 
 
 def reps_of(s: dict[str, Any]) -> int | None:
@@ -83,6 +129,8 @@ def exercise_sessions(workouts: list[Workout], exercise_id: str) -> list[dict[st
                 "max_load_kg": max(loads) if loads else None,
                 "e1rm_kg": _r(max(e1rms)) if e1rms else None,
                 "volume_kg": _r(sum(map(set_volume, sets))),
+                "duration_s": round(sum(s.get("duration_s") or 0 for s in sets)) or None,
+                "distance_m": round(sum(s.get("distance_m") or 0 for s in sets)) or None,
             }
         )
     return rows
@@ -214,22 +262,34 @@ def timing(w: Workout) -> dict[str, Any] | None:
     }
 
 
-def summary(w: Workout) -> dict[str, Any]:
+def _span(w: Workout) -> tuple[datetime, datetime] | None:
     start, end = _instant(w.get("started_at")), _instant(w.get("ended_at"))
-    sets = [s for e in w.get("exercises", []) for s in e.get("sets", []) if counted(s)]
+    return (start, end) if start and end and end >= start else None
+
+
+def _duration(w: Workout) -> int | None:
+    span = _span(w)
+    return round((span[1] - span[0]).total_seconds()) if span else None
+
+
+def summary(w: Workout, exercises: Exercises) -> dict[str, Any]:
+    """Totals of a workout; cardio is in the duration only, and in `cardio`."""
+    lifted = [e for e in w.get("exercises", []) if not is_cardio(e, exercises)]
+    sets = [s for e in lifted for s in e.get("sets", []) if counted(s)]
     return {
         "workout_id": w.get("id"),
         "name": w.get("name"),
         "started_at": w.get("started_at"),
-        "duration_s": round((end - start).total_seconds()) if start and end and end >= start else None,
+        "duration_s": _duration(w),
         "exercises": sum(1 for e in w.get("exercises", []) if any(counted(s) for s in e.get("sets", []))),
         "sets": len(sets),
         "reps": sum(reps_of(s) or 0 for s in sets),
         "volume_kg": _r(sum(map(set_volume, sets))),
+        "cardio": cardio_part(w, exercises),
     }
 
 
-def workout_stats(workouts: list[Workout], workout_id: str) -> dict[str, Any] | None:
+def workout_stats(workouts: list[Workout], workout_id: str, exercises: Exercises) -> dict[str, Any] | None:
     """Summary, timing, records set in it and the previous session of the same routine."""
     history = ordered(workouts)
     target = next((w for w in history if str(w.get("id", "")).lower() == workout_id), None)
@@ -240,7 +300,7 @@ def workout_stats(workouts: list[Workout], workout_id: str) -> dict[str, Any] | 
     routine = target.get("routine_id")
     previous = next((w for w in reversed(before) if routine and w.get("routine_id") == routine), None)
     return {
-        **summary(target),
+        **summary(target, exercises),
         "records": [e for e in events if e["workout_id"] == target.get("id") and e["previous"] is not None],
         "first_time": sorted(
             {
@@ -250,7 +310,7 @@ def workout_stats(workouts: list[Workout], workout_id: str) -> dict[str, Any] | 
             }
         ),
         "timing": timing(target),
-        "previous_same_routine": summary(previous) if previous else None,
+        "previous_same_routine": summary(previous, exercises) if previous else None,
     }
 
 
@@ -265,20 +325,25 @@ def _period_start(instant: datetime, zone_name: str | None, group: str, fallback
 
 
 def periods(
-    workouts: list[Workout], exercises: dict[str, dict[str, Any]], group: str = "week", time_zone: str = "UTC"
+    workouts: list[Workout],
+    exercises: Exercises,
+    group: str = "week",
+    time_zone: str = "UTC",
+    cardio: list[Workout] | None = None,
 ) -> list[dict[str, Any]]:
-    """Totals per calendar week (from Monday) or month, oldest first, with sets per muscle."""
+    """Totals per calendar week (from Monday) or month, oldest first: weights with sets per muscle, and cardio."""
     try:
         fallback = ZoneInfo(time_zone)
     except (KeyError, ValueError):
         fallback = ZoneInfo("UTC")
     buckets: dict[str, dict[str, Any]] = {}
-    for w in ordered(workouts):
-        start = _instant(w.get("started_at"))
+
+    def bucket_of(doc: Workout) -> dict[str, Any] | None:
+        start = _instant(doc.get("started_at"))
         if start is None:
-            continue
-        key = _period_start(start, w.get("time_zone"), group, fallback)
-        bucket = buckets.setdefault(
+            return None
+        key = _period_start(start, doc.get("time_zone"), group, fallback)
+        return buckets.setdefault(
             key,
             {
                 "start": key,
@@ -288,15 +353,38 @@ def periods(
                 "reps": 0,
                 "volume_kg": 0.0,
                 "sets_per_muscle": {},
+                "cardio_sessions": 0,
+                "cardio_duration_s": 0,
+                "cardio_distance_m": 0,
             },
         )
-        one = summary(w)
+
+    def add_cardio(bucket: dict[str, Any], seconds: float | None, metres: float | None) -> None:
+        bucket["cardio_sessions"] += 1
+        bucket["cardio_duration_s"] += round(seconds or 0)
+        bucket["cardio_distance_m"] += round(metres or 0)
+
+    for session in separate_sessions(workouts, cardio or [], exercises):
+        if (bucket := bucket_of(session)) is not None:
+            totals = session.get("summary") or {}
+            add_cardio(bucket, totals.get("duration_s"), totals.get("distance_m"))
+    for w in ordered(workouts):
+        if (bucket := bucket_of(w)) is None:
+            continue
+        one = summary(w, exercises)
+        part = one["cardio"]
+        if part:
+            add_cardio(bucket, part["duration_s"], part["distance_m"])
+            if part["only"]:
+                continue
         bucket["workouts"] += 1
-        bucket["duration_s"] += one["duration_s"] or 0
+        bucket["duration_s"] += max(0, (one["duration_s"] or 0) - (part["duration_s"] if part else 0))
         bucket["sets"] += one["sets"]
         bucket["reps"] += one["reps"]
         bucket["volume_kg"] += one["volume_kg"] or 0
         for e in w.get("exercises", []):
+            if is_cardio(e, exercises):
+                continue
             known = exercises.get(str((e.get("exercise") or {}).get("id", "")).lower()) or {}
             done = sum(1 for s in e.get("sets", []) if counted(s))
             for muscle in known.get("primary_muscles") or []:

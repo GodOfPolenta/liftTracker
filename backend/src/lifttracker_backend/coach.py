@@ -279,20 +279,14 @@ def weekly(workouts: list[Doc], cardio: list[Doc], exercises: dict[str, Doc], we
         zone = ZoneInfo(zone_name or "UTC")
     except (KeyError, ValueError):
         zone = ZoneInfo("UTC")
-    totals = {p["start"]: p for p in stats.periods(workouts, exercises, "week", zone.key)}
+    totals = {p["start"]: p for p in stats.periods(workouts, exercises, "week", zone.key, cardio)}
     this_week = date.fromisoformat(stats._period_start(now, None, "week", zone))
-    empty = {"workouts": 0, "duration_s": 0, "sets": 0, "reps": 0, "volume_kg": 0.0, "sets_per_muscle": {}}
+    empty: Doc = {"workouts": 0, "duration_s": 0, "sets": 0, "reps": 0, "volume_kg": 0.0, "sets_per_muscle": {}}
+    empty |= {"cardio_sessions": 0, "cardio_duration_s": 0, "cardio_distance_m": 0}
     rows: dict[str, Doc] = {}
     for back in range(weeks - 1, -1, -1):
         start = (this_week - timedelta(weeks=back)).isoformat()
-        rows[start] = {"start": start, **copy.deepcopy(empty), **totals.get(start, {})}
-        rows[start] |= {"cardio_sessions": 0, "cardio_duration_s": 0, "partial": back == 0}
-    for session in cardio:
-        begun = stats._instant(session.get("started_at"))
-        row = rows.get(stats._period_start(begun, session.get("time_zone"), "week", zone)) if begun else None
-        if row is not None:
-            row["cardio_sessions"] += 1
-            row["cardio_duration_s"] += round((session.get("summary") or {}).get("duration_s") or 0)
+        rows[start] = {"start": start, **copy.deepcopy(empty), **totals.get(start, {}), "partial": back == 0}
     return list(rows.values())
 
 
@@ -542,7 +536,7 @@ class CoachStore:
         comments = self.comments(user_id)
         latest = [
             {
-                **stats.summary(w),
+                **stats.summary(w, exercises),
                 "routine_id": w.get("routine_id"),
                 "notes": w.get("notes"),
                 "feedback": w.get("feedback"),

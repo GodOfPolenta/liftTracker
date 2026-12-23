@@ -9,7 +9,7 @@ from statistics import fmean, median
 from typing import Any
 
 from .db import Database
-from .stats import _instant, _r
+from .stats import _instant, _r, cardio_part, separate_sessions
 
 MAX_ROWS = 20000
 MIN_READINGS = 12
@@ -213,11 +213,32 @@ class HeartReader:
         days = {r["start_at"][:10]: r["data"][field] for r in self._records(kind)}
         return [{"date": day, field: days[day]} for day in sorted(days)]
 
-    def trend(self, workouts: list[dict[str, Any]], cardio: list[dict[str, Any]]) -> dict[str, Any]:
-        rows = []
+    def trend(
+        self, workouts: list[dict[str, Any]], cardio: list[dict[str, Any]], exercises: dict[str, dict[str, Any]]
+    ) -> dict[str, Any]:
+        recorded = [s for s in cardio if (s.get("summary") or {}).get("avg_hr_bpm") is not None]
+        rows, logged = [], []
         for w in workouts:
             heart = None if w.get("deleted_at") else self.workout(w)
-            if heart:
+            part = cardio_part(w, exercises)
+            if heart and part and part["only"]:
+                # Already in the list when the machine recorded it too.
+                if len(separate_sessions([w], recorded, exercises)) < len(recorded):
+                    continue
+                logged.append(
+                    {
+                        "session_id": None,
+                        "workout_id": w.get("id"),
+                        "name": w.get("name"),
+                        "started_at": w.get("started_at"),
+                        "duration_s": part["duration_s"],
+                        "distance_m": part["distance_m"] or None,
+                        "avg_bpm": heart["avg_bpm"],
+                        "max_bpm": heart["max_bpm"],
+                        "efficiency": None,
+                    }
+                )
+            elif heart:
                 rows.append(
                     {"workout_id": w.get("id"), "name": w.get("name"), "started_at": w.get("started_at")}
                     | {k: heart[k] for k in ("avg_bpm", "max_bpm", "recovery_bpm")}
@@ -225,6 +246,7 @@ class HeartReader:
         sessions = [
             {
                 "session_id": s.get("id"),
+                "workout_id": None,
                 "name": s.get("name"),
                 "started_at": s.get("started_at"),
                 "duration_s": s["summary"].get("duration_s"),
@@ -233,12 +255,11 @@ class HeartReader:
                 "max_bpm": s["summary"].get("max_hr_bpm"),
                 "efficiency": efficiency(s),
             }
-            for s in cardio
-            if (s.get("summary") or {}).get("avg_hr_bpm") is not None
+            for s in recorded
         ]
         return {
             "workouts": _oldest_first(rows),
-            "cardio": _oldest_first(sessions),
+            "cardio": _oldest_first(sessions + logged),
             "resting": self._daily("resting_heart_rate", "bpm"),
             "vo2_max": self._daily("vo2_max", "ml_per_kg_min"),
         }

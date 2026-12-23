@@ -308,15 +308,17 @@ def create_mcp(
         user_id = user_of(ctx)
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
         everything = [json.loads(r["document"]) for r in workout_rows(user_id, None, None)]
+        store = Store(db)
+        exercises = store.exercises(user_id)
         if kind == "workout":
-            result = stats.workout_stats(everything, (workout_id or "").strip().lower())
+            result = stats.workout_stats(everything, (workout_id or "").strip().lower(), exercises)
             if result is None:
                 raise ToolError("not_found: workout not found")
             doc = next(w for w in everything if str(w.get("id", "")).lower() == result["workout_id"].lower())
             heart = HeartReader(db, user_id).workout(doc)
             return result | {"heart": heart and {k: v for k, v in heart.items() if k != "series"}}
         if kind == "heart":
-            trend = HeartReader(db, user_id).trend(everything, Store(db).all("cardio", user_id))
+            trend = HeartReader(db, user_id).trend(everything, store.all("cardio", user_id), exercises)
             return {
                 name: [r for r in rows if in_range(r.get("started_at") or r["date"] + "T12:00:00+00:00", start, end)]
                 for name, rows in trend.items()
@@ -340,8 +342,8 @@ def create_mcp(
             if group not in ("week", "month"):
                 raise ToolError("validation_failed: group is 'week' or 'month'")
             chosen = [w for w in everything if in_range(w.get("started_at"), start, end)]
-            exercises = Store(db).exercises(user_id)
-            return {"group": group, "periods": stats.periods(chosen, exercises, group)}
+            cardio = [c for c in store.all("cardio", user_id) if in_range(c.get("started_at"), start, end)]
+            return {"group": group, "periods": stats.periods(chosen, exercises, group, cardio=cardio)}
         raise ToolError("validation_failed: kind is 'periods', 'workout', 'exercise' or 'records'")
 
     @mcp.tool(annotations=READ_ONLY)

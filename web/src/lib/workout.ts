@@ -570,6 +570,8 @@ export interface ExerciseSession {
   max_load_kg: number | null;
   e1rm_kg: number | null;
   volume_kg: number;
+  duration_s?: number | null;
+  distance_m?: number | null;
 }
 
 /** What the server says about the sessions of an exercise (docs/stats.md), from the workouts on the device. */
@@ -588,6 +590,8 @@ export function exerciseSessions(workouts: Iterable<Workout>, exerciseId: string
       max_load_kg: loads.length ? Math.max(...loads) : null,
       e1rm_kg: e1rm(sets),
       volume_kg: Math.round(sets.reduce((sum, s) => sum + setVolumeKg(s), 0)),
+      duration_s: sets.reduce((sum, s) => sum + (s.duration_s ?? 0), 0) || null,
+      distance_m: sets.reduce((sum, s) => sum + (s.distance_m ?? 0), 0) || null,
     });
   }
   return found.sort((a, b) => a.started_at.localeCompare(b.started_at));

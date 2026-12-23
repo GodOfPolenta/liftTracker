@@ -12,8 +12,8 @@ Contracts are written before the code that implements them.
 | [`ble-protocol.md`](ble-protocol.md) | Draft 0.3 |
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
 | [`algorithm.md`](algorithm.md) | Draft 0.2 |
-| [`stats.md`](stats.md) | 0.3 |
-| [`api.md`](api.md) | 0.8 |
+| [`stats.md`](stats.md) | 0.5 |
+| [`api.md`](api.md) | 0.13 |
 | [`app-host.md`](app-host.md) | Draft 0.4 |
 | [`watch-protocol.md`](watch-protocol.md) | Draft 0.3 |
 | [`rep-counting.md`](rep-counting.md) | 0.1 |

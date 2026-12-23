@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { cardioPart } from "../lib/cardio";
 import { capital, dates, minutes, pastDay, time } from "../lib/format";
 import { muscleSets } from "../lib/muscles";
 import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
@@ -42,7 +43,8 @@ function Week(props: { done: Workout[] }) {
   return (
     <div className="week">
       {weekDays(today).map((d) => {
-        const w = props.done.find((x) => sameDay(new Date(x.started_at), d));
+        const that = props.done.filter((x) => sameDay(new Date(x.started_at), d));
+        const w = that.find((x) => !cardioPart(x, state.exercises)?.only) ?? that[0];
         const c = w ? undefined : cardio.sessions.find((x) => sameDay(new Date(x.started_at), d));
         const name = capital(d.toLocaleDateString(dates(locale), { weekday: "short" }));
         const cls = sameDay(d, today) ? "today" : "";
