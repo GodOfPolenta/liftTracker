@@ -286,4 +286,12 @@
     <string name="watch_state_bluetooth_off">Bluetooth is off</string>
     <string name="settings_app_title">Watch, treadmill and phone</string>
     <string name="workout_set_done">Set done</string>
+    <string name="test_mode_title">Test mode</string>
+    <string name="test_mode_desc">Records movements, heart rate and Bluetooth messages in a file on this phone, to find problems.</string>
+    <string name="test_mode_share">Share the test data</string>
+    <string name="test_mode_share_desc">All test files in one ZIP.</string>
+    <string name="test_mode_delete">Delete the test data</string>
+    <string name="test_mode_delete_desc">Removes the test files from this phone.</string>
+    <string name="test_mode_delete_confirm">The test files on this phone will be removed. This cannot be undone.</string>
+    <string name="test_mode_share_failed">The test data could not be prepared.</string>
 </resources>

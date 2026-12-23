@@ -18,6 +18,7 @@ import io.github.lifttracker.core.heartrate.HeartRate
 import io.github.lifttracker.core.heartrate.HeartSource
 import io.github.lifttracker.core.heartrate.chooseHeartRate
 import io.github.lifttracker.core.id.UuidV7
+import io.github.lifttracker.core.testlog.TestLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -30,9 +31,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.put
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
+import java.util.Locale
 
 enum class TreadmillPhase { IDLE, CONNECTING, CONNECTED, RECORDING }
 
@@ -113,6 +116,7 @@ class TreadmillRecording(
     private val sources: HeartSources = HeartSources(),
     private val memory: TreadmillMemory = TreadmillMemory(MemoryKeyValues()),
     private val handoff: TreadmillHandoff = TreadmillHandoff(MemoryKeyValues()),
+    private val testLog: () -> TestLog? = { null },
 ) {
     private val flow =
         MutableStateFlow(TreadmillState(finished = store.draft(), control = RangeState(range = memory.range)))
@@ -124,7 +128,8 @@ class TreadmillRecording(
     private var link: TreadmillLink? = null
     private val feed = TreadmillFeed()
     private val watcher = BeltWatcher()
-    private val incline = InclineRunner(scope, ::publishControl)
+    private val incline = InclineRunner(scope, ::publishControl, testLog)
+    private var loggedState: Triple<TreadmillPhase, TreadmillNotice?, InclineOff?>? = null
 
     /** Set when the screen was left during a session: the link is dropped when it ends. */
     private var left = false
@@ -143,7 +148,7 @@ class TreadmillRecording(
         dropLink()
         this.link = link
         watcher.newConnection()
-        flow.update {
+        change {
             it.copy(
                 phase = TreadmillPhase.CONNECTING,
                 deviceName = link.name,
@@ -186,11 +191,11 @@ class TreadmillRecording(
         try {
             store.save(finished.id)
         } catch (_: IOException) {
-            flow.update { it.copy(notice = TreadmillNotice.NOT_SAVED) }
+            change { it.copy(notice = TreadmillNotice.NOT_SAVED) }
             return false
         }
         watcher.sessionClosed()
-        flow.update { it.copy(finished = store.draft(), notice = null) }
+        change { it.copy(finished = store.draft(), notice = null) }
         return handoff.saved(finished)
     }
 
@@ -199,7 +204,7 @@ class TreadmillRecording(
         store.discard(id)
         handoff.discarded(id)
         watcher.sessionClosed()
-        flow.update { it.copy(finished = store.draft(), notice = null) }
+        change { it.copy(finished = store.draft(), notice = null) }
     }
 
     /** The web app opened the screen for a set of the workout. */
@@ -232,8 +237,15 @@ class TreadmillRecording(
         incline.turnOff()
         publishControl()
         scope.launch {
+            val sentMs = clock.elapsedMs()
             val stopped = control.stopBelt()
-            flow.update {
+            testLog()?.event("treadmill_command") {
+                put("command", "stop")
+                put("value", null as Double?)
+                put("result", stopped)
+                put("answer_ms", clock.elapsedMs() - sentMs)
+            }
+            change {
                 val kept = it.notice.takeIf { notice -> notice != TreadmillNotice.STOP_FAILED }
                 it.copy(notice = if (stopped) kept else TreadmillNotice.STOP_FAILED)
             }
@@ -262,7 +274,7 @@ class TreadmillRecording(
         watcher.sessionStarted(sinceMs?.let { now })
         handoff.started(session.id)
         incline.reset()
-        flow.update {
+        change {
             it.copy(
                 phase = TreadmillPhase.RECORDING,
                 startedElapsedMs = session.startedElapsedMs,
@@ -317,7 +329,7 @@ class TreadmillRecording(
                 TreadmillNotice.DISCONNECTED
             }
         forgetLink()
-        flow.update { it.copy(notice = notice) }
+        change { it.copy(notice = notice) }
     }
 
     private fun onConnected() {
@@ -325,7 +337,7 @@ class TreadmillRecording(
         deadline = null
         val phase = if (running != null) TreadmillPhase.RECORDING else TreadmillPhase.CONNECTED
         link?.let { connected -> connected.id?.let { memory.treadmill = RememberedTreadmill(it, connected.name) } }
-        flow.update {
+        change {
             it.copy(
                 phase = phase,
                 reconnecting = false,
@@ -333,6 +345,13 @@ class TreadmillRecording(
                 canStopBelt = link?.control != null,
                 control = it.control.copy(machine = link?.control?.inclinationRange),
             )
+        }
+        testLog()?.event("treadmill_machine") {
+            val range = link?.control?.inclinationRange
+            put("control", link?.control != null)
+            put("min_percent", range?.minPercent)
+            put("max_percent", range?.maxPercent)
+            put("increment_percent", range?.incrementPercent)
         }
     }
 
@@ -345,7 +364,7 @@ class TreadmillRecording(
             record(session, now, data)
             distance = session.recorder.distanceM
         }
-        flow.update {
+        change {
             // A machine may split its values over several notifications.
             val live = it.live
             it.copy(
@@ -370,7 +389,8 @@ class TreadmillRecording(
         if (session != null && heart != null) {
             session.recorder.addHeartRate(now - session.startedElapsedMs, heart.bpm, heart.source)
         }
-        flow.update { it.copy(live = it.live.copy(heartRateBpm = heart?.bpm, heartSource = heart?.source)) }
+        change { it.copy(live = it.live.copy(heartRateBpm = heart?.bpm, heartSource = heart?.source)) }
+        testLog()?.let(::logTreadmill)
         if (!connected) return
         val speed = feed.speed(now)
         when (val event = watcher.update(now, speed, session != null, flow.value.finished != null)) {
@@ -379,6 +399,38 @@ class TreadmillRecording(
             null -> hold(now, heart?.bpm, speed)
         }
     }
+
+    private fun change(transform: (TreadmillState) -> TreadmillState) {
+        flow.update(transform)
+        val log = testLog() ?: return
+        val now = flow.value
+        val next = Triple(now.phase, now.notice, now.control.offReason)
+        if (next == loggedState) return
+        loggedState = next
+        log.event("treadmill_state") {
+            put("phase", now.phase.logName())
+            put("notice", now.notice?.logName())
+            put("off_reason", now.control.offReason?.logName())
+        }
+    }
+
+    private fun logTreadmill(log: TestLog) {
+        val now = flow.value
+        if (now.phase != TreadmillPhase.CONNECTED && now.phase != TreadmillPhase.RECORDING) return
+        log.event("treadmill") {
+            put("phase", now.phase.logName())
+            put("reconnecting", now.reconnecting)
+            put("speed_mps", now.live.speedMps)
+            put("incline_percent", now.live.inclinePercent)
+            put("distance_m", now.live.distanceM)
+            put("bpm", now.live.heartRateBpm)
+            put("bpm_source", now.live.heartSource?.logName())
+            put("control", now.control.on)
+            put("status", now.control.status.logName())
+        }
+    }
+
+    private fun Enum<*>.logName() = name.lowercase(Locale.ROOT)
 
     private fun heartRate(
         now: Long,
@@ -406,7 +458,7 @@ class TreadmillRecording(
     }
 
     private fun publishControl() {
-        flow.update {
+        change {
             it.copy(
                 control =
                     it.control.copy(
@@ -424,7 +476,7 @@ class TreadmillRecording(
         sources.strap.setWanted(false, null)
         feed.clear()
         publishControl()
-        flow.update {
+        change {
             it.copy(
                 reconnecting = true,
                 live = LiveTreadmill(),
@@ -439,7 +491,7 @@ class TreadmillRecording(
                 deadline = null
                 finish(running?.recorder?.lastReadingMs ?: 0)
                 dropLink()
-                flow.update { it.copy(notice = TreadmillNotice.LINK_LOST) }
+                change { it.copy(notice = TreadmillNotice.LINK_LOST) }
             }
     }
 
@@ -454,7 +506,7 @@ class TreadmillRecording(
         left = false
         feed.clear()
         sources.strap.setWanted(false, null)
-        flow.update {
+        change {
             it.copy(
                 phase = TreadmillPhase.IDLE,
                 reconnecting = false,
@@ -488,7 +540,7 @@ class TreadmillRecording(
                 notice = TreadmillNotice.NOT_SAVED
             }
         }
-        flow.update {
+        change {
             it.copy(
                 phase = TreadmillPhase.CONNECTED,
                 startedElapsedMs = null,

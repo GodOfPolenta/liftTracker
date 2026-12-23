@@ -41,6 +41,7 @@ fun MoreScreen(
         MoreItem(R.string.server_title, R.string.more_server_desc, onOpenServer)
         MoreItem(R.string.health_title, R.string.more_health_desc, onOpenHealth)
         MoreItem(R.string.treadmill_record_title, R.string.more_treadmill_desc, onOpenTreadmill)
+        TestModeRows()
         Version()
     }
     if (onBack == null) {

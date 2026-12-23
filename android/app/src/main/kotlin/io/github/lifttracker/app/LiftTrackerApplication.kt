@@ -5,4 +5,10 @@ import android.app.Application
 
 class LiftTrackerApplication : Application() {
     val container: AppContainer by lazy { AppContainer(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        // With the test mode on, its log starts with the app.
+        container.testMode
+    }
 }

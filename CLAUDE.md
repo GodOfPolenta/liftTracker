@@ -135,6 +135,7 @@ Rules:
 | `docs/health-summary.md` | Rules for daily health data, trends and heart rate per workout |
 | `docs/api.md` | Backend REST API (phase 4) |
 | `docs/app-host.md` | What the Android app gives the web app it shows |
+| `docs/test-mode.md` | Test mode: what the apps write down during a test, and where |
 | `docs/treadmill.md` | Treadmill in the Android app: automatic recording, heart rate held with the incline |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
 

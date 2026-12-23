@@ -13,14 +13,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
+import io.github.lifttracker.core.testlog.TestMode
 
 /** The other uses of the watch: sensor and heart rate strap. */
 class MoreActivity : ComponentActivity() {
@@ -51,5 +56,23 @@ private fun MoreScreen() {
             onClick = { context.startActivity(Intent(context, HeartRateActivity::class.java)) },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.hr_app_name)) }
+        WearTestMode.mode?.let { TestModeSwitch(it) }
     }
+}
+
+@Composable
+private fun TestModeSwitch(mode: TestMode) {
+    val on by mode.enabled.collectAsStateWithLifecycle()
+    SwitchButton(
+        checked = on,
+        onCheckedChange = mode::setEnabled,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.test_mode_title)) },
+    )
+    Text(
+        stringResource(R.string.test_mode_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
 }

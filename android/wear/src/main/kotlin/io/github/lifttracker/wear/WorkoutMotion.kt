@@ -42,6 +42,7 @@ class WorkoutMotion(
     private var measuringSince: Long? = null
     private var registered = false
     private var gyro: FloatArray? = null
+    private var gyroNs = 0L
     private val sample = DoubleArray(SAMPLE_SIZE)
 
     /** Starts or stops counting for the set to do; calling it again changes nothing. */
@@ -127,14 +128,17 @@ class WorkoutMotion(
         // An event may still be queued after unregistering.
         if (!registered) return
         when (event.sensor.type) {
-            Sensor.TYPE_GYROSCOPE -> gyro = event.values.copyOf()
+            Sensor.TYPE_GYROSCOPE -> {
+                gyro = event.values.copyOf()
+                gyroNs = event.timestamp
+            }
             Sensor.TYPE_ACCELEROMETER -> {
                 val rotation = gyro ?: return
-                log.sample()
                 for (axis in 0 until AXES) {
                     sample[axis] = event.values[axis].toDouble()
                     sample[AXES + axis] = rotation[axis].toDouble()
                 }
+                log.sample(event.timestamp, gyroNs, sample)
                 proposer.add(event.timestamp / NANOS_PER_S, sample)
             }
         }

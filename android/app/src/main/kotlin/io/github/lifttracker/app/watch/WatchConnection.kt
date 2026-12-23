@@ -128,7 +128,7 @@ class WatchConnection(
                 },
             ) { "write timed out" }
         }
-        link.written.value = snapshot.version
+        link.confirmWritten(snapshot.version)
     }
 
     private suspend fun release(peripheral: Peripheral) {
