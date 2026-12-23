@@ -204,6 +204,12 @@ export function setActiveWorkout(id: string | null): void {
   (id === null ? idb.delete("kv", "activeWorkoutId") : idb.set("kv", "activeWorkoutId", id)).catch(persistError);
 }
 
+/** The workout in progress, if this device really has it. */
+export function activeWorkout(s: State = state): Workout | undefined {
+  const w = s.activeWorkoutId ? s.workouts.get(s.activeWorkoutId) : undefined;
+  return w?.deleted_at ? undefined : w;
+}
+
 /** Opens a finished workout again to correct it. It stays as it was on the server until it is finished again. */
 export function reopenWorkout(w: Workout): void {
   set({ reopened: w });

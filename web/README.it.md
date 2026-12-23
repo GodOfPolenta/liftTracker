@@ -52,6 +52,9 @@ l'app funziona in una scheda del browser finché il server è raggiungibile. Per
 installarla e usarla senza rete, metti il backend dietro HTTPS (vedi "HTTPS" nel README
 del backend).
 
+Dopo un aggiornamento del server l'app passa da sola alla versione nuova, nella pagina
+iniziale o nell'elenco degli allenamenti, mai durante un allenamento.
+
 Su iPhone e iPad: apri l'indirizzo in Safari, poi Condividi → Aggiungi a Home. Lì la
 vibrazione non è disponibile e il timer di recupero suona solo con l'app in primo piano.
 

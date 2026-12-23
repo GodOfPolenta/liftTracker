@@ -7,7 +7,7 @@ import { byWeek, monday, weeksAgo } from "../lib/plan";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
 import { nowIso } from "../lib/ids";
-import { reopenWorkout, save } from "../lib/store";
+import { activeWorkout, reopenWorkout, save } from "../lib/store";
 import { timedText } from "../lib/tracking";
 import type { WorkoutHeart } from "../lib/heart";
 import type { Workout } from "../lib/types";
@@ -303,7 +303,7 @@ export function WorkoutDetail(props: { id: string }) {
       {w.ended_at && (
         <div className="tools">
           <button
-            disabled={state.activeWorkoutId !== null || !synced}
+            disabled={activeWorkout(state) !== undefined || !synced}
             onClick={() => {
               reopenWorkout(w);
               navigate("/workout");

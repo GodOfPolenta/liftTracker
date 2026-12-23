@@ -6,7 +6,7 @@ import { host, reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
 import { loggedName } from "../lib/search";
 import { type Fields, fieldsOf, hasRecording, isTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
-import { closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
+import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import {
   addExercise,
@@ -496,7 +496,7 @@ export function WorkoutLive() {
   const [replacing, setReplacing] = useState<string | null>(null);
   const [hand, setHand] = useState<{ turn: string; open: Record<string, boolean> }>({ turn: "", open: {} });
   useWakeLock();
-  const w = state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
+  const w = activeWorkout(state);
   const leaving = useRef(false);
   const currentId = w ? nextSet(w)?.exercise.id : undefined;
   const turnId = w && currentId ? blockOf(w, currentId)[0]?.id : undefined;

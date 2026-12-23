@@ -4,7 +4,7 @@ import { kg } from "../lib/format";
 import { nowIso } from "../lib/ids";
 import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
-import { save, saveLeaving } from "../lib/store";
+import { activeWorkout, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
@@ -19,6 +19,7 @@ export function RoutineEdit(props: { id: string }) {
   const t = useT();
   const locale = useLocale();
   const stored = state.routines.get(props.id);
+  const active = activeWorkout(state);
   const [name, setName] = useState(stored?.name ?? "");
   const [content, setContent] = useState<RoutineContent>(stored?.content ?? { notes: "", exercises: [] });
   const [dirty, setDirty] = useState(!stored);
@@ -87,6 +88,14 @@ export function RoutineEdit(props: { id: string }) {
           setDirty(true);
         }}
       />
+      {stored && active && (
+        <section className="panel">
+          <p>{active.routine_id === stored.id ? t("routine.running") : t("routine.otherRunning", { name: active.name })}</p>
+          <button className="primary" onClick={() => navigate("/workout")}>
+            {t(state.reopened?.id === active.id ? "home.resumeCorrecting" : "home.resume")}
+          </button>
+        </section>
+      )}
       {content.exercises.map((item) => {
         const exercise = state.exercises.get(item.exercise_id);
         const work = item.sets.filter((x) => x.set_type !== "warmup");
@@ -164,7 +173,7 @@ export function RoutineEdit(props: { id: string }) {
       <button className="big" onClick={() => setPicking(true)}>
         <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>
-      {stored && !state.activeWorkoutId && (
+      {stored && !active && (
         <div className="stays">
           <button
             className="primary big"

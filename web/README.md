@@ -51,6 +51,9 @@ network the app works in a browser tab while the server is reachable. To install
 and use it with no network, put the backend behind HTTPS (see "HTTPS" in the backend
 README).
 
+After an update of the server the app moves to the new version by itself, on the home
+page or on the list of routines, never during a workout.
+
 On iPhone and iPad: open the address in Safari, then Share → Add to Home Screen.
 Vibration is not available there and the rest timer only rings while the app is on
 screen.
@@ -128,6 +131,7 @@ of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. 
 | `src/lib/` | Pure logic with a unit test beside each file: plate maths, the workout in progress, timings, routine editing, sync decisions, search, strings |
 | `src/lib/store.ts`, `idb.ts`, `api.ts` | State, IndexedDB and the only code that talks to the backend |
 | `src/views/` | One file per screen |
+| `src/lib/update.ts` | Moves an open page to the version the server has now |
 | `src/sw.template.js` | Service worker; the build fills in the list of files |
 
 Rules: no UI string outside `src/lib/messages.ts` (Italian and English), nothing that
