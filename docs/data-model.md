@@ -75,6 +75,7 @@ device, recording (sensor dumps), change_log, api_token
 | `default_gym_id` | uuid? | See "Equipment" |
 | `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
 | `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
+| `figure_style` | enum? | `drawn` \| `3d`: the body of the muscle map and of the workout icons; absent means `3d` |
 
 ### `body_measurement`
 
@@ -525,3 +526,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.11 | Heart rate of a workout (`heart_rate`); `cardio_session_id` on a set; `hr_target` on a cardio session |
 | 0.12 | Workout `feedback`; coach memory and comments: categories, limits, only workouts can be commented for now |
 | 0.13 | `reps_counted` on a set |
+| 0.14 | `figure_style` on the profile |

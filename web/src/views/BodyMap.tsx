@@ -9,8 +9,7 @@ import { figureLevels } from "../lib/muscles";
 import { paint } from "../lib/paint";
 import { useStore, useT } from "../ui";
 
-// Two figures, one per style of the exercise animations: the rendered man, and the drawing for who
-// chose the drawn style.
+// Two figures, chosen in the settings: the rendered man and the drawing.
 
 const PICTURES = { front: [front, frontMap], back: [back, backMap] } as const;
 const loaded: Partial<Record<Side, Promise<{ body: CanvasRenderingContext2D; map: CanvasRenderingContext2D }>>> = {};
@@ -80,8 +79,7 @@ function Rendered(props: { side: Side; box: readonly [number, number, number, nu
   return <canvas ref={canvas} className={`figure ${props.className ?? ""}`} width={Math.round(w * scale)} height={Math.round(h * scale)} aria-hidden="true" />;
 }
 
-/** The drawn figure goes with the drawn animations. */
-const useDrawn = () => useStore().profile.animation_style === "drawn";
+const useDrawn = () => useStore().profile.figure_style === "drawn";
 
 let figures: Promise<void> | null = null;
 

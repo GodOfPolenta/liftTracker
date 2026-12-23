@@ -77,8 +77,8 @@ the body, with every muscle coloured by the sets it got (`docs/stats.md`: 1 per
 primary muscle, 0.5 per secondary one). The figure in
 `src/assets/figure-*.webp` is this project's own render (AGPL) of a MakeHuman body (CC0);
 beside each side, `figure-*-map.png` holds the number of the muscle of every pixel, and
-`src/lib/paint.ts` colours it. Who chooses the drawn animations sees the drawn figure
-(`body-*.svg`) instead. `src/lib/muscles.ts` says which parts of the figure
+`src/lib/paint.ts` colours it. The settings offer the drawn
+figure (`body-*.svg`) instead. `src/lib/muscles.ts` says which parts of the figure
 each catalog muscle colours. `src/lib/focus.ts` picks the part of the figure used as the
 icon of a routine or a workout.
 

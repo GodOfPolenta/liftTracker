@@ -194,6 +194,8 @@ export interface Profile {
   ai_can_apply?: boolean;
   default_rest_s?: number;
   animation_style?: AnimationStyle;
+  /** Body of the muscle map; the rendered one unless told otherwise. */
+  figure_style?: AnimationStyle;
   updated_at?: string;
 }
 

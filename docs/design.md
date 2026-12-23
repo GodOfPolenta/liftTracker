@@ -117,8 +117,8 @@ comma. Buttons that delete ask first, and say what is lost.
 ## Pictures
 
 - A workout is shown by the part of the muscle figure where most of its sets went; cardio by the
-  drawing of its machine. The figure is the man of the `3d` animations, or the drawing for who chose
-  `drawn`. In dark theme its body is dimmed, the worked muscles are not.
+  drawing of its machine. The figure is the man of the `3d` animations, or the drawing for who prefers
+  it in the settings. In dark theme its body is dimmed, the worked muscles are not.
 - An exercise is shown by its drawing on a tile and, when open, by its animation on the light stage:
   the main side first, the other on request.
 - The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
