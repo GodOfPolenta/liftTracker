@@ -22,6 +22,41 @@ def _entry(code: str, key: Any, set_index: int | None, message: str, suggested: 
     }
 
 
+def _only_station(exercise: dict[str, Any], gym: dict[str, Any]) -> str | None:
+    """The one station where this gym lets the exercise be done; None when there is a choice or no way to tell.
+
+    The kinds of an exercise are alternatives, so one usable item without a station, elsewhere or
+    owned more than once leaves the exercise free. "other" says nothing about what is needed.
+    """
+    kinds = set(exercise.get("equipment_kinds") or []) - {"other"}
+    usable = [e for e in gym.get("equipment", []) if e.get("kind") in kinds]
+    stations = {e.get("station_id") for e in usable}
+    if len(stations) != 1 or any((e.get("quantity") or 1) > 1 for e in usable):
+        return None
+    return stations.pop()
+
+
+def _shared_stations(content: dict[str, Any], exercises: dict[str, dict[str, Any]], gym: dict[str, Any]) -> list[dict]:
+    """Exercises of one superset that need the same station: nobody can alternate them without a queue."""
+    names = {s.get("id"): s.get("name") for s in gym.get("stations", [])}
+    taken: dict[tuple[str, str], str] = {}
+    warnings = []
+    for item in content["exercises"]:
+        group = item.get("superset_group") if isinstance(item, dict) else None
+        exercise = None if group is None else exercises.get(str(item.get("exercise_id", "")).lower())
+        station = _only_station(exercise, gym) if exercise else None
+        if exercise is None or station is None:
+            continue
+        name = exercise.get("name_en")
+        place = (str(group), station)
+        if place in taken:
+            message = f"{name} and {taken[place]} are in one superset but both need {names.get(station) or station}"
+            warnings.append(_entry("same_station", item.get("key"), None, message))
+        else:
+            taken[place] = str(name)
+    return warnings
+
+
 def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: dict[str, Any] | None) -> dict[str, Any]:
     errors: list[dict] = []
     warnings: list[dict] = []
@@ -106,4 +141,6 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
                         loads.nearest(options, load),
                     )
                 )
+    if gym:
+        warnings.extend(_shared_stations(content, exercises, gym))
     return {"ok": not errors, "errors": errors, "warnings": warnings}

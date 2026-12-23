@@ -297,7 +297,7 @@ the proposal's `validation` field:
 | --- | --- |
 | Every exercise exists and its `equipment_kinds` are available to the user | error |
 | Every load is achievable with the user's equipment and increments (e.g. dumbbells in 2 kg steps per hand); the nearest achievable loads are suggested | error |
-| Supersets do not use the same station twice | error |
+| Two exercises of one superset can only be done at the same station (`same_station`). Equipment without a station, or owned more than once, never triggers it: stations are set with `save_gym` | warning |
 | `load_mode` matches the exercise and is present when `load_kg` is set | error |
 | Estimated session duration (sets, reps, rest, changeovers) exceeds the user's limit | warning |
 | Exercises the user marked as disliked or that conflict with stated limitations | warning |
