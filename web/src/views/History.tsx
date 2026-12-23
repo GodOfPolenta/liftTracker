@@ -1,14 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from "react";
-import { capital, clock, day, kg, minutes, time } from "../lib/format";
+import { capital, clock, dates, day, kg, minutes, time } from "../lib/format";
 import { muscleSets } from "../lib/muscles";
 import { byWeek, monday, sameDay } from "../lib/plan";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
+import { nowIso } from "../lib/ids";
+import { reopenWorkout, save } from "../lib/store";
+import { timedText } from "../lib/tracking";
+import type { WorkoutHeart } from "../lib/heart";
 import type { Workout } from "../lib/types";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
 import { cardioLine, type CardioSession, useCardio } from "./Cardio";
+import { HeartCard } from "./Heart";
 import { type RecordEvent, recordText, useStats } from "./Progress";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 import { ExerciseTile, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -16,6 +21,7 @@ import { ExerciseTile, Icon, navigate, Page, useLocale, useStore, useT } from ".
 interface WorkoutStats {
   records: RecordEvent[];
   previous_same_routine: { duration_s: number | null; sets: number; volume_kg: number } | null;
+  heart?: WorkoutHeart | null;
 }
 
 const FILTERS = ["all", "weights", "cardio"] as const;
@@ -26,7 +32,7 @@ function weekTitle(start: Date, t: ReturnType<typeof useT>, locale: string): str
   if (sameDay(start, monday(new Date()))) return t("history.thisWeek");
   if (sameDay(start, monday(new Date(), 1))) return t("history.lastWeek");
   const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: start.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).formatRange(start, end);
+  return new Intl.DateTimeFormat(dates(locale), { day: "numeric", month: "long", year: start.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).formatRange(start, end);
 }
 
 /** Weights and cardio in one list, week by week. */
@@ -41,7 +47,7 @@ export function History() {
     ...(filter === "cardio" ? [] : workouts.map((workout) => ({ started_at: workout.started_at, workout }))),
     ...(filter === "weights" ? [] : cardio.sessions.map((c) => ({ started_at: c.started_at, cardio: c }))),
   ];
-  const weekday = (iso: string) => capital(new Date(iso).toLocaleDateString(locale, { weekday: "short", day: "numeric" }));
+  const weekday = (iso: string) => capital(new Date(iso).toLocaleDateString(dates(locale), { weekday: "short", day: "numeric" }));
   return (
     <Page title={t("nav.history")}>
       <div className="chips">
@@ -59,7 +65,7 @@ export function History() {
             {weekTitle(week.monday, t, locale)}
             <small>{week.items.length === 1 ? t("history.countOne") : t("history.count", { n: week.items.length })}</small>
           </h2>
-          <div className="rows">
+          <div className="rows many">
             {week.items.map((entry) => {
               if ("cardio" in entry) {
                 const c = entry.cardio;
@@ -105,9 +111,10 @@ export function WorkoutDetail(props: { id: string }) {
   const w = state.workouts.get(props.id);
   const synced = w !== undefined && !state.pending.has(`workout:${w.id}`);
   const { data: stats } = useStats<WorkoutStats>(synced ? `/api/v1/stats/workouts/${w.id}?v=${encodeURIComponent(w.updated_at)}` : null);
-  if (!w) return <Page title={t("nav.history")} back="/history">{null}</Page>;
+  if (!w || w.deleted_at) return <Page title={t("nav.history")} back="/history">{null}</Page>;
   const s = summarize(w);
   const rows = timeline(w);
+  const recordings = w.exercises.flatMap((e) => e.sets.filter((x) => x.cardio_session_id));
   const worked = muscleSets([w], state.exercises);
   const refs = new Map(w.exercises.map((e) => [e.exercise.id, e.exercise]));
   const recordName = (r: RecordEvent) => {
@@ -119,6 +126,8 @@ export function WorkoutDetail(props: { id: string }) {
       <p className="muted">
         {capital(day(w.started_at, locale, w.time_zone))} · {time(w.started_at, locale, w.time_zone)}
       </p>
+      <div className="cols">
+      <div>
       {Object.keys(worked).length > 0 && (
         <section className="stagewide">
           <BodyMap sets={worked} full={6} />
@@ -160,6 +169,8 @@ export function WorkoutDetail(props: { id: string }) {
           </ul>
         </section>
       )}
+      </div>
+      <div>
       <h2>{t("history.sets")}</h2>
       <div className="rows">
         {w.exercises.map((e) => {
@@ -178,8 +189,7 @@ export function WorkoutDetail(props: { id: string }) {
                         {x.load_kg !== null && `${kg(x.load_kg, locale)} kg ${x.load_mode && x.load_mode !== "total" ? `${t(`mode.${x.load_mode}`)} ` : ""}× `}
                         {x.reps ?? ""}
                         {x.reps_left != null || x.reps_right != null ? ` ${t("set.eachSide")}` : ""}
-                        {x.duration_s ? ` ${clock(x.duration_s)}` : ""}
-                        {x.distance_m ? ` ${kg(x.distance_m / 1000, locale)} km` : ""}
+                        {` ${timedText(x, locale)}`}
                       </span>
                     ))}
                 </small>
@@ -190,6 +200,13 @@ export function WorkoutDetail(props: { id: string }) {
           );
         })}
       </div>
+      {recordings.map((x) => (
+        <button key={x.id} className="banner" onClick={() => navigate(`/cardio/${x.cardio_session_id}`)}>
+          {t("history.recording")} · {timedText(x, locale)}
+          <Icon name="next" size={20} />
+        </button>
+      ))}
+      {stats?.heart && <HeartCard heart={stats.heart} workout={w} />}
       {rows.length > 1 && (
         <section>
           <h2>{t("history.timeline")}</h2>
@@ -213,6 +230,33 @@ export function WorkoutDetail(props: { id: string }) {
             </tbody>
           </table>
         </section>
+      )}
+      </div>
+      </div>
+      {/* One at a time: another workout may be in progress, or this one still waiting to be sent. */}
+      {w.ended_at && (
+        <div className="tools">
+          <button
+            disabled={state.activeWorkoutId !== null || !synced}
+            onClick={() => {
+              reopenWorkout(w);
+              navigate("/workout");
+            }}
+          >
+            {t("history.reopen")}
+          </button>
+          <button
+            className="danger"
+            onClick={() => {
+              if (!confirm(t("history.deleteConfirm"))) return;
+              const now = nowIso();
+              save("workout", { ...w, updated_at: now, deleted_at: now });
+              navigate("/history", { replace: true });
+            }}
+          >
+            {t("history.delete")}
+          </button>
+        </div>
       )}
     </Page>
   );

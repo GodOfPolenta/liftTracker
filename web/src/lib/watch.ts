@@ -7,7 +7,7 @@ import type { MessageKey } from "./messages";
 import { loadsFor } from "./plates";
 import { exerciseName } from "./search";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { blockOf, DEFAULT_REST_S, nextSet, restState, setsInOrder, sided, updateSet } from "./workout";
+import { DEFAULT_REST_S, goesOn, nextSet, restState, setsInOrder, sided, updateSet } from "./workout";
 
 export type Acks = Record<string, number>;
 
@@ -31,13 +31,12 @@ export interface SnapshotContext {
   gym: Gym | undefined;
   locale: Locale;
   acks: Acks;
+  /** Per watch, the time (Unix, s) of the last heart rate sample stored. */
+  heartAcks?: Acks;
 }
 
 function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): number {
-  const block = blockOf(w, exercise.id);
-  const round = exercise.sets.indexOf(set);
-  const goesOn = block.slice(block.indexOf(exercise) + 1).some((e) => e.sets[round] && !e.sets[round]!.completed);
-  return goesOn ? 0 : (set.rest_planned_s ?? DEFAULT_REST_S);
+  return goesOn(w, exercise, set) ? 0 : (set.rest_planned_s ?? DEFAULT_REST_S);
 }
 
 function targetOf(set: WorkoutSet): string | null {
@@ -47,7 +46,7 @@ function targetOf(set: WorkoutSet): string | null {
 
 /** What the watch shows of the workout, complete and ready to display. */
 export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): object {
-  const base = { schema: "lifttracker.watch/1", acks: c.acks };
+  const base = { schema: "lifttracker.watch/1", acks: c.acks, heart_acks: c.heartAcks ?? {} };
   if (!w || w.ended_at) return { ...base, workout: null };
   const t = (key: MessageKey) => translate(c.locale, key);
   const loads: number[][] = [];
@@ -76,9 +75,10 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
     return {
       id: set.id,
       ex: w.exercises.indexOf(exercise),
-      label: set.set_type === "warmup" ? t("set.warmup") : `${work.indexOf(set) + 1}/${work.length}`,
+      label: set.set_type === "warmup" ? t("watch.warmup") : `${work.indexOf(set) + 1}/${work.length}`,
       type: set.set_type,
-      target: targetOf(set),
+      // A warm-up has its reps in the picker: on a small screen the line is for its rest.
+      target: set.set_type === "warmup" ? null : targetOf(set),
       load: set.load_kg,
       reps: set.reps,
       rest_s: restAfter(w, exercise, set),

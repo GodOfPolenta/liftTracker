@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { capital, minutes, time } from "../lib/format";
+import { capital, dates, minutes, time } from "../lib/format";
 import { muscleSets } from "../lib/muscles";
 import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
@@ -35,7 +35,7 @@ function useWhen(): (w: Workout | undefined) => string {
     if (!w) return t("home.never");
     const at = new Date(w.started_at);
     const near = Date.now() - at.getTime() < 6 * 86_400_000;
-    return t("home.last", { day: at.toLocaleDateString(locale, near ? { weekday: "long" } : { day: "numeric", month: "short" }) });
+    return t("home.last", { day: at.toLocaleDateString(dates(locale), near ? { weekday: "long" } : { day: "numeric", month: "short" }) });
   };
 }
 
@@ -50,7 +50,7 @@ function Week(props: { done: Workout[] }) {
       {weekDays(today).map((d) => {
         const w = props.done.find((x) => sameDay(new Date(x.started_at), d));
         const c = w ? undefined : cardio.sessions.find((x) => sameDay(new Date(x.started_at), d));
-        const name = capital(d.toLocaleDateString(locale, { weekday: "short" }));
+        const name = capital(d.toLocaleDateString(dates(locale), { weekday: "short" }));
         const cls = sameDay(d, today) ? "today" : "";
         if (!w && !c) {
           return (
@@ -112,17 +112,19 @@ export function Home() {
   const lastTime = last && summarize(last).durationS;
   return (
     <Page
-      title={capital(new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric" }))}
+      title={`${capital(new Date().toLocaleDateString(dates(locale), { weekday: "long" }))} ${new Date().getDate()}`}
       actions={
-        <button className="ghost" aria-label={t("more.title")} onClick={() => navigate("/more")}>
+        <button className="ghost narrow-only" aria-label={t("more.title")} onClick={() => navigate("/more")}>
           <Icon name="settings" />
         </button>
       }
     >
+      <div className="cols">
+      <div>
       <Week done={done} />
       {state.proposals.length > 0 && (
         <button className="banner" onClick={() => navigate("/routines")}>
-          {t("home.proposals", { n: state.proposals.length })}
+          {state.proposals.length === 1 ? t("home.proposalOne") : t("home.proposals", { n: state.proposals.length })}
           <Icon name="next" size={20} />
         </button>
       )}
@@ -136,8 +138,7 @@ export function Home() {
           onAction={() => navigate("/workout")}
         />
       ) : (
-        <>
-          {next && (
+          next && (
             <Hero
               label={t("home.next")}
               name={next.name}
@@ -150,7 +151,11 @@ export function Home() {
               action={t("home.start")}
               onAction={() => begin(next, next.name)}
             />
-          )}
+          )
+      )}
+      </div>
+      {!active && (
+        <div>
           {next && <h2>{t("home.or")}</h2>}
           {!next && <p className="muted">{t("home.noRoutines")}</p>}
           <div className="rows">
@@ -171,8 +176,9 @@ export function Home() {
             <Icon name="plus" size={22} />
             {t("home.empty")}
           </button>
-        </>
+        </div>
       )}
+      </div>
     </Page>
   );
 }

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { save, signOut, sync } from "../lib/store";
-import type { Profile } from "../lib/types";
+import type { AnimationStyle, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { ImportHistory } from "./ImportHistory";
+import { useStats } from "./Progress";
 import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
 
 export function More() {
@@ -13,9 +15,18 @@ export function More() {
   const setProfile = (patch: Partial<Profile>) => save("profile", { ...state.profile, ...patch, updated_at: nowIso() });
   const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
   const status = state.sync.status;
+  // Asked to the server each time: an update may have brought a second style.
+  const styles = useStats<{ animation_styles?: AnimationStyle[] }>("/api/v1/me").data?.animation_styles ?? [];
   return (
-    <Page title={t("more.title")} back="/">
+    <Page title={t("more.title")} back="/" narrow>
       <p className="muted">{t("more.user", { name: state.me?.name ?? "" })}</p>
+
+      {host()?.settingsOpen && (
+        <button className="banner" onClick={() => host()?.settingsOpen?.()}>
+          {t("more.app")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
 
       <h2>{t("more.gym")}</h2>
       <div className="rows">
@@ -62,6 +73,18 @@ export function More() {
           onChange={(v) => v !== null && setProfile({ default_rest_s: v })}
         />
       </label>
+      {styles.length > 1 && (
+        <label className="field">
+          {t("more.animations")}
+          <select value={state.profile.animation_style ?? styles[0]} onChange={(e) => setProfile({ animation_style: e.target.value as AnimationStyle })}>
+            {styles.map((s) => (
+              <option key={s} value={s}>
+                {t(`more.animations.${s}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <label className="check">
         <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
         {t("more.aiApply")}

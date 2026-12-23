@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.2** · Status: draft
+Contract version: **0.4** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -27,6 +27,10 @@ numbers only.
 | `restStart(endEpochMs, title, text)` | A rest is running and ends at `endEpochMs` (Unix time, ms). The app shows an ongoing notification with a countdown, `title` (the next exercise) and `text` (the next set), and at the end plays the notification sound and vibrates, also with the screen off or the app in the background. A new call replaces the previous rest |
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
 | `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
+| `treadmillOpen(workoutId, setId)` | Opens the app's treadmill screen (`treadmill.md`) for a set of the workout in progress |
+| `treadmillTake()` | The result of the last session saved after `treadmillOpen`, once: the next call returns an empty string. JSON: `{"workout", "set", "session", "duration_s", "distance_m", "ended_at"}`; `distance_m` may be null |
+| `ownTabs()` | The page shows its own tabs and a way to the app's settings. The app then hides its bottom bar, so there is only one, until another page is loaded or loading fails |
+| `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
 and `restStop` when the next set is ticked or the workout is finished or discarded.
@@ -44,6 +48,22 @@ not exist, the message is dropped: the watch sends it again after the next snaps
 While the watch option is on and a workout is in progress the app keeps a foreground
 service, so the page goes on working with the screen off.
 
+## Treadmill
+
+When the user saves a session recorded after `treadmillOpen`, the app keeps the result for
+`treadmillTake`, goes back to the page and calls `window.LiftTrackerTreadmill.changed()` if
+it exists. The page calls `treadmillTake` then, and once when it starts. It fills in
+the set with duration, distance and `cardio_session_id` and ticks it. A session
+discarded, or recorded without `treadmillOpen`, gives no result.
+
+## One set of tabs
+
+With a server configured the web app is the whole interface: training, routines, history and
+progress are its pages, in the look of `design.md`. The page calls `ownTabs` once the user is
+signed in. Its settings page has a row that calls `settingsOpen`. An older page never calls
+`ownTabs`, and an older app does not have it: in both cases the app keeps its bottom bar and the row
+is not shown. With no server configured the app shows its own pages, as before.
+
 ## Notification
 
 Tapping the notification brings the app back to the workout.
@@ -54,3 +74,5 @@ Tapping the notification brings the app back to the workout.
 | --- | --- |
 | 0.1 | First version: loading rules, token, rest notification |
 | 0.2 | Workout on the watch: `watchPublish`, `LiftTrackerWatch.receive` |
+| 0.3 | Treadmill for a set: `treadmillOpen`, `treadmillTake`, `LiftTrackerTreadmill.changed` |
+| 0.4 | One set of tabs: `ownTabs`, `settingsOpen` |

@@ -5,7 +5,8 @@ import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { host, reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
 import { loggedName } from "../lib/search";
-import { discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
+import { type Fields, fieldsOf, hasRecording, isTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
+import { closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import {
   addExercise,
@@ -15,8 +16,11 @@ import {
   blockOf,
   DEFAULT_REST_S,
   finishWorkout,
+  type Followers,
+  followersOf,
   lastPerformance,
   moveExercise,
+  type NextSet,
   nextSet,
   removeExercise,
   removeSet,
@@ -41,6 +45,8 @@ function modeFor(exercise: Exercise | undefined): LoadMode {
 function setText(s: WorkoutSet, locale: Parameters<typeof kg>[1], t: ReturnType<typeof useT>): string {
   const mode = s.load_mode && s.load_mode !== "total" ? ` ${t(`mode.${s.load_mode}`)}` : "";
   const load = s.load_kg !== null ? `${kg(s.load_kg, locale)} kg${mode} × ` : "";
+  const timed = timedText(s, locale);
+  if (timed && s.reps === null) return `${load}${timed}`;
   return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : ""}`;
 }
 
@@ -65,40 +71,25 @@ function useWakeLock(): void {
   }, []);
 }
 
-function beep(): void {
-  try {
-    const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.frequency.value = 880;
-    gain.gain.setValueAtTime(0.2, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.6);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.6);
-    osc.onended = () => void ctx.close();
-  } catch {
-    // No audio: the countdown on screen is enough.
-  }
-  navigator.vibrate?.([200, 100, 200]);
+/** A set done by reps needs them: opens its field instead of ticking it empty. */
+function missingReps(set: WorkoutSet, exercise: Exercise | undefined): boolean {
+  return !set.completed && fieldsOf(exercise).reps && set.reps === null && !timedText(set, "en");
+}
+
+function focusReps(setId: string): void {
+  // After the row has been drawn with its fields.
+  setTimeout(() => document.querySelector<HTMLInputElement>(`#set-${setId} .reps input`)?.focus());
 }
 
 /** The one place to look during a workout: the rest that is running, the set to do next, one button to tick it. */
-function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinish: () => void }) {
+function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
   const t = useT();
   const locale = useLocale();
   const now = useNow();
   const { workout: w } = props;
-  const rest = restState(w, now);
+  const reopened = useStore().reopened?.id === w.id;
+  const rest = reopened ? null : restState(w, now);
   const next = nextSet(w);
-  const rang = useRef<number | null>(null);
-  useEffect(() => {
-    if (rest && !rest.changeover && rest.remainingS <= 0 && rest.remainingS > -3 && rang.current !== rest.since) {
-      rang.current = rest.since;
-      // Inside the app, the app's own notification gives the signal.
-      if (!host()?.restStart) beep();
-    }
-  });
   const nextId = next?.set.id;
   const nextExercise = next?.exercise.id;
   const scrolledIn = useRef<string | undefined>(undefined);
@@ -115,11 +106,19 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
     scrolledIn.current = nextExercise;
     if (nextId && !moved) document.getElementById(`set-${nextId}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [nextId, nextExercise]);
+  // The button keeps its place while its set changes: a double tap must not tick two.
+  const tickedAt = useRef(0);
+  const tick = (item: NextSet) => {
+    if (Date.now() - tickedAt.current < 700) return;
+    if (missingReps(item.set, exercises.get(item.exercise.exercise.id))) return focusReps(item.set.id);
+    tickedAt.current = Date.now();
+    props.apply(toggleSet(w, item.exercise.id, item.set.id));
+  };
   const resting = rest !== null && !rest.changeover && next !== null;
   const warmup = next?.set.set_type === "warmup";
   let label = t("workout.ready");
   if (rest?.changeover) label = t("workout.nowSuperset");
-  if (!next) label = t("workout.allDone");
+  if (!next) label = t(w.exercises.length ? "workout.allDone" : "workout.noExercises");
   return (
     <div className={`dock ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
       <div className="dock-info">
@@ -149,13 +148,18 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
         )}
       </div>
       {next ? (
-        <button className="primary big big-tick" onClick={() => props.apply(toggleSet(w, next.exercise.id, next.set.id))}>
+        <button className="primary big big-tick" onClick={() => tick(next)}>
           <Icon name="check" size={26} />
           {t(warmup ? "workout.warmupDone" : "workout.setDone", { n: setNumber(next.exercise, next.set) })}
         </button>
-      ) : (
+      ) : w.exercises.length ? (
         <button className="primary big" onClick={props.onFinish}>
           {t("workout.finish")}
+        </button>
+      ) : (
+        <button className="primary big" onClick={props.onAdd}>
+          <Icon name="plus" size={24} />
+          {t("workout.addExercise")}
         </button>
       )}
     </div>
@@ -175,7 +179,7 @@ function SetRow(props: {
   previous: WorkoutSet | undefined;
   loads: number[];
   mode: LoadMode;
-  weighted: boolean;
+  fields: Fields;
   current: boolean;
   editing: boolean;
   /** The bar is loaded with plates, so the load can only be the whole one. */
@@ -185,12 +189,16 @@ function SetRow(props: {
   onToggle: () => void;
   onRemove: () => void;
   onMode: (mode: LoadMode) => void;
+  onClose: () => void;
+  /** Opens the app's treadmill screen for this set, where there is one. */
+  onTreadmill?: () => void;
 }) {
-  const { set: s } = props;
+  const { set: s, fields } = props;
   const t = useT();
   const locale = useLocale();
   const { onChange } = props;
-  const previous = props.previous && `${t("workout.previous")} ${props.previous.load_kg !== null ? `${kg(props.previous.load_kg, locale)} × ` : ""}${props.previous.reps ?? ""}`;
+  const previous = props.previous && `${t("workout.previous")} ${props.previous.load_kg !== null ? `${kg(props.previous.load_kg, locale)} × ` : ""}${props.previous.reps ?? timedText(props.previous, locale)}`;
+  const unit = fields.duration;
   const label = s.set_type === "normal" ? props.number : `${t(`set.${s.set_type}`).slice(0, 1)}${s.set_type === "warmup" ? props.number : ""}`;
   if (!props.current && !props.editing) {
     return (
@@ -209,13 +217,20 @@ function SetRow(props: {
   return (
     <div id={`set-${s.id}`} className={`set-now ${props.current ? "current" : ""}`}>
       <div className="steppers">
-        {props.weighted && (
-          <div className="stepper">
+        {fields.weight && (
+          <div className="stepper load">
             <button aria-label={t("a11y.less")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, -1) })}>
               <Icon name="minus" size={22} />
             </button>
             <label>
-              <NumberField value={s.load_kg} label={t("set.kg")} placeholder="–" onChange={(v) => onChange({ load_kg: v })} />
+              <NumberField
+                value={s.load_kg}
+                label={t("set.kg")}
+                placeholder="–"
+                onChange={(v) => onChange({ load_kg: v })}
+                onEnter={() => focusReps(s.id)}
+                onStep={(by) => onChange({ load_kg: stepLoad(props.loads, s.load_kg, by) })}
+              />
               {t("set.kg")}
             </label>
             <button aria-label={t("a11y.more")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, 1) })}>
@@ -223,22 +238,64 @@ function SetRow(props: {
             </button>
           </div>
         )}
-        <div className="stepper reps">
-          <button aria-label={t("a11y.fewer")} onClick={() => onChange({ reps: Math.max(0, (s.reps ?? 1) - 1) })}>
-            <Icon name="minus" size={22} />
-          </button>
-          <label>
-            <NumberField value={s.reps} integer label={t("set.reps")} placeholder={repsText(s.planned) || "–"} onChange={(v) => onChange({ reps: v })} />
-            {t("set.reps")}
+        {fields.reps && (
+          <div className="stepper reps">
+            <button aria-label={t("a11y.fewer")} onClick={() => onChange({ reps: Math.max(0, (s.reps ?? 1) - 1) })}>
+              <Icon name="minus" size={22} />
+            </button>
+            <label>
+              <NumberField
+                value={s.reps}
+                integer
+                label={t("set.reps")}
+                placeholder={repsText(s.planned) || "–"}
+                onChange={(v) => onChange({ reps: v })}
+                onEnter={(field) => {
+                  field.blur();
+                  if (props.current) props.onToggle();
+                  else props.onClose();
+                }}
+                onStep={(by) => onChange({ reps: Math.max(0, (s.reps ?? 0) + by) })}
+              />
+              {t("set.reps")}
+            </label>
+            <button aria-label={t("a11y.moreReps")} onClick={() => onChange({ reps: (s.reps ?? 0) + 1 })}>
+              <Icon name="plus" size={22} />
+            </button>
+          </div>
+        )}
+        {unit && (
+          <label className="big-field">
+            <NumberField
+              value={shownDuration(s.duration_s, unit)}
+              label={t(`set.${unit}`)}
+              placeholder="–"
+              onChange={(v) => onChange({ duration_s: storedDuration(v, unit) })}
+            />
+            {t(`set.${unit}`)}
           </label>
-          <button aria-label={t("a11y.moreReps")} onClick={() => onChange({ reps: (s.reps ?? 0) + 1 })}>
-            <Icon name="plus" size={22} />
-          </button>
-        </div>
+        )}
+        {fields.distance && (
+          <label className="big-field">
+            <NumberField
+              value={shownKm(s.distance_m)}
+              label={t("set.km")}
+              placeholder="–"
+              onChange={(v) => onChange({ distance_m: v === null ? null : Math.round(v * 1000) })}
+            />
+            {t("set.km")}
+          </label>
+        )}
       </div>
+      {props.onTreadmill && !s.completed && (
+        <button className="big" onClick={props.onTreadmill}>
+          {t("workout.treadmill")}
+        </button>
+      )}
       <div className="set-hint">
         <SetTypeSelect type={s.set_type} position={props.number} onChange={(set_type) => onChange({ set_type })} />
-        {props.weighted && s.load_kg !== null && <LoadHint set={s} mode={s.load_mode ?? props.mode} fixed={props.plates} onMode={props.onMode} />}
+        {hasRecording(s) && <span>{t("workout.fromTreadmill")}</span>}
+        {fields.weight && s.load_kg !== null && <LoadHint set={s} mode={s.load_mode ?? props.mode} fixed={props.plates} onMode={props.onMode} />}
         {sided(s) && s.reps !== null && (
           <span>
             {s.reps} {t("set.eachSide")} = {totalReps(s)} {t("set.inAll")}
@@ -248,6 +305,11 @@ function SetRow(props: {
         {props.editing && (
           <button className="danger" onClick={props.onRemove}>
             {t("workout.removeSet")}
+          </button>
+        )}
+        {props.editing && (
+          <button onClick={props.onClose}>
+            {t("workout.editDone")}
           </button>
         )}
       </div>
@@ -298,7 +360,17 @@ function ExerciseCard(props: {
   const doneCount = work.filter((s) => s.completed).length;
   const finished = item.sets.length > 0 && item.sets.every((s) => s.completed);
   const canWarm = work.some((s) => s.load_kg !== null) && !item.sets.some((s) => s.set_type === "warmup");
-  const weighted = !exercise || exercise.tracking_type.startsWith("weight");
+  const fields = fieldsOf(exercise);
+  const treadmill = isTreadmill(exercise) ? host()?.treadmillOpen : undefined;
+  // Which later sets take the same correction is decided when it begins, see followersOf.
+  const following = useRef<{ set: string; sets: Followers } | null>(null);
+  const correct = (setId: string, change: Partial<WorkoutSet>) => {
+    const before = following.current?.set === setId ? following.current.sets : undefined;
+    const sets = followersOf(w, item.id, setId, before);
+    following.current = { set: setId, sets };
+    props.apply(updateSet(w, item.id, setId, change, mode, Date.now(), sets));
+  };
+  useEffect(() => setEditing(null), [props.currentSetId]);
   const previous = lastPerformance([...state.workouts.values()], item.exercise.id, w.started_at).filter((s) => s.set_type !== "warmup");
   const bar = props.gym && exercise?.equipment_kinds.includes("barbell") ? barbells(props.gym)[0] : undefined;
   const onBar = (s: WorkoutSet) => bar !== undefined && (s.load_mode ?? mode) === "total";
@@ -332,8 +404,8 @@ function ExerciseCard(props: {
       open={props.open}
       onToggle={props.onToggle}
       className={item.superset_group != null ? "superset" : ""}
+      media={<Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} art={artFor(item.exercise)} />}
     >
-      <Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} art={artFor(item.exercise)} />
       {item.notes && <p className="muted">{item.notes}</p>}
       {item.sets.map((s) => (
         <SetRow
@@ -346,11 +418,20 @@ function ExerciseCard(props: {
           previous={s.set_type === "warmup" ? undefined : (previous[workIndex++] ?? previous.at(-1))}
           loads={loads}
           mode={mode}
-          weighted={weighted}
+          fields={fields}
           plates={onBar(s)}
-          onChange={(change) => props.apply(updateSet(w, item.id, s.id, change, mode))}
-          onToggle={() => props.apply(toggleSet(w, item.id, s.id))}
-          onRemove={() => props.apply(removeSet(w, item.id, s.id))}
+          onChange={(change) => correct(s.id, change)}
+          onToggle={() => {
+            if (missingReps(s, exercise)) {
+              setEditing(s.id);
+              focusReps(s.id);
+            } else props.apply(toggleSet(w, item.id, s.id));
+          }}
+          onRemove={() => {
+            if (!s.completed || confirm(t("workout.removeDone"))) props.apply(removeSet(w, item.id, s.id));
+          }}
+          onClose={() => setEditing(null)}
+          onTreadmill={treadmill && (() => host()?.treadmillOpen?.(w.id, s.id))}
           onMode={(next) => props.apply(setLoadMode(w, item.id, next))}
         />
       ))}
@@ -371,7 +452,12 @@ function ExerciseCard(props: {
           <button onClick={() => props.apply(setSided(w, item.id, !item.sets.some(sided)))}>
             {item.sets.some(sided) ? t("workout.repsWhole") : t("workout.repsEachSide")}
           </button>
-          <button className="danger" onClick={() => props.apply(removeExercise(w, item.id))}>
+          <button
+            className="danger"
+            onClick={() => {
+              if (doneCount === 0 || confirm(t("workout.removeDone"))) props.apply(removeExercise(w, item.id));
+            }}
+          >
             {t("workout.removeExercise")}
           </button>
         </div>
@@ -402,37 +488,39 @@ export function WorkoutLive() {
   }, [currentId]);
   useEffect(() => {
     // Opened with no workout in progress (for example from an old link): go home.
-    if (!w && !leaving.current) navigate("/");
+    if (!w && !leaving.current) navigate("/", { replace: true });
   }, [w]);
   if (!w) return null;
   const gym = state.profile.default_gym_id ? state.gyms.get(state.profile.default_gym_id) : [...state.gyms.values()][0];
   const apply = (next: Workout) => save("workout", next, { local: true });
   const current = nextSet(w);
+  const reopened = state.reopened?.id === w.id ? state.reopened : null;
   // The exercise in progress (or its whole superset) is open, the others closed; what the user opens
   // or closes by hand holds until the workout moves on.
   const block = current ? blockOf(w, current.exercise.id).map((e) => e.id) : [];
   const turn = turnId ?? "";
   const byHand = hand.turn === turn ? hand.open : {};
-  const isOpen = (id: string) => byHand[id] ?? block.includes(id);
+  const isOpen = (id: string) => byHand[id] ?? (reopened !== null || block.includes(id));
   const finish = () => {
     if (!w.exercises.some((e) => e.sets.some((s) => s.completed))) {
       alert(t("workout.finishEmpty"));
       return;
     }
-    if (!confirm(t("workout.finishConfirm"))) return;
-    const done = finishWorkout(w);
+    if (!confirm(t(current ? "workout.finishConfirm" : "workout.finishAll"))) return;
+    const done = finishWorkout(w, Date.now(), reopened?.ended_at);
+    if (reopened) closeReopened();
     leaving.current = true;
     reportRest(null);
     save("workout", done);
     setActiveWorkout(null);
-    navigate(`/history/${done.id}`);
+    navigate(`/history/${done.id}`, { replace: true });
   };
   const discard = () => {
-    if (!confirm(t("workout.discardConfirm"))) return;
+    if (!confirm(t(reopened ? "workout.discardChanges" : "workout.discardConfirm"))) return;
     leaving.current = true;
     reportRest(null);
     discardLocalWorkout(w.id);
-    navigate("/");
+    navigate(reopened ? `/history/${w.id}` : "/", { replace: true });
   };
   return (
     <>
@@ -441,7 +529,7 @@ export function WorkoutLive() {
           <Icon name="back" />
         </button>
         <input className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
-        <Elapsed since={w.started_at} />
+        {!reopened && <Elapsed since={w.started_at} />}
         <div className="actions">
           <button className="text" onClick={finish}>
             {t("workout.finish")}
@@ -462,10 +550,12 @@ export function WorkoutLive() {
           />
         ))}
         <div className="workout-end">
-          <button className="big" onClick={() => setPicking(true)}>
-            <Icon name="plus" size={22} />
-            {t("workout.addExercise")}
-          </button>
+          {w.exercises.length > 0 && (
+            <button className="big" onClick={() => setPicking(true)}>
+              <Icon name="plus" size={22} />
+              {t("workout.addExercise")}
+            </button>
+          )}
           <textarea
             aria-label={t("workout.notes")}
             placeholder={t("workout.notes")}
@@ -473,17 +563,21 @@ export function WorkoutLive() {
             onChange={(e) => apply({ ...w, notes: e.target.value || null })}
           />
           <button className="link danger" onClick={discard}>
-            {t("workout.discard")}
+            {t(reopened ? "workout.undoChanges" : "workout.discard")}
           </button>
         </div>
       </main>
-      <Dock workout={w} apply={apply} onFinish={finish} />
+      <Dock workout={w} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
       {picking && (
         <ExercisePicker
           onClose={() => setPicking(false)}
           onPick={(e) => {
-            apply(addExercise(w, e, [...state.workouts.values()], state.profile.default_rest_s ?? DEFAULT_REST_S));
+            const next = addExercise(w, e, [...state.workouts.values()], state.profile.default_rest_s ?? DEFAULT_REST_S);
+            const added = next.exercises.at(-1)!.id;
+            apply(next);
             setPicking(false);
+            setHand({ turn: next.exercises.length === 1 ? added : turn, open: { ...byHand, [added]: true } });
+            setTimeout(() => document.getElementById(`exercise-${added}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
           }}
         />
       )}

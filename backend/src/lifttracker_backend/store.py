@@ -11,7 +11,7 @@ from . import catalog
 from .db import Database, Principal, next_seq, now_iso
 from .validation import validate_routine
 
-KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio")
+KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio", "coach_note", "coach_comment")
 
 
 class StoreError(Exception):
@@ -34,6 +34,14 @@ def parse_time(value: Any) -> datetime:
     if parsed.tzinfo is None:
         raise StoreError("invalid_document", "updated_at needs a time zone")
     return parsed.astimezone(UTC)
+
+
+def check_numbers(doc: Any) -> None:
+    """NaN and Infinity are not JSON: stored once, they would break every later read of the document."""
+    try:
+        json.dumps(doc, allow_nan=False)
+    except ValueError as e:
+        raise StoreError("invalid_document", "numbers must be finite") from e
 
 
 def _visible(row: sqlite3.Row | None, user_id: str) -> bool:
@@ -71,6 +79,7 @@ class Store:
             raise StoreError("id_mismatch", "the document id differs from the path")
         updated = parse_time(doc.get("updated_at"))
         doc = {**doc, "id": doc_id}
+        check_numbers(doc)
         user_id = principal.user_id
         with self.db.connect() as c:
             row = c.execute(
@@ -270,6 +279,17 @@ class Store:
         if not validation["ok"]:
             return {**proposal, "id": None, "status": "rejected", "saved": False}
         with self.db.connect() as c:
+            if routine_id:
+                # One version to decide on: approving an older proposal later would undo the newer one.
+                older = c.execute(
+                    "SELECT id FROM proposals WHERE user_id = ? AND routine_id = ? AND status = 'pending'",
+                    (user_id, routine_id),
+                ).fetchall()
+                for row in older:
+                    c.execute(
+                        "UPDATE proposals SET status = 'superseded', decided_at = ?, seq = ? WHERE id = ?",
+                        (proposal["created_at"], next_seq(c), row["id"]),
+                    )
             c.execute(
                 "INSERT INTO proposals (id, user_id, routine_id, base_revision, name, content, rationale, validation, "
                 "status, author, created_at, idempotency_key, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",

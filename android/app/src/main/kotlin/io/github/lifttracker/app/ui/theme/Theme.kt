@@ -4,14 +4,24 @@ package io.github.lifttracker.app.ui.theme
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 
-/** Brand colours (no dynamic colour, so the app keeps its own identity); follows the system dark mode. */
+/** The look of docs/design.md (no dynamic colour); follows the system dark mode. */
 @Composable
 fun LiftTrackerTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) DarkColors else LightColors,
-        typography = AppTypography,
-        shapes = AppShapes,
-        content = content,
-    )
+    val dark = isSystemInDarkTheme()
+    CompositionLocalProvider(LocalExtraColors provides if (dark) DarkExtraColors else LightExtraColors) {
+        MaterialTheme(
+            colorScheme = if (dark) DarkColors else LightColors,
+            typography = AppTypography,
+            shapes = AppShapes,
+            content = content,
+        )
+    }
 }
+
+val MaterialTheme.extraColors: ExtraColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalExtraColors.current

@@ -36,6 +36,19 @@ class WorkoutScreenStateTest {
         assertEquals(UndoButton.NONE, undoButton(Confirmation("old", "a", 1_000L), view, 2_000L))
     }
 
+    /** `docs/design.md`: a second tap within 0.7 s does nothing. */
+    @Test
+    fun aSecondTapCannotConfirmTheNextSetForAtLeast700Ms() {
+        assertEquals(UndoButton.LOCKED, undoButton(confirmation, view, 1_000L + 700L))
+    }
+
+    @Test
+    fun aWarmUpSetIsMarked() {
+        val warmup = view.copy(workout = workout.copy(sets = listOf(sets[0], sets[1].copy(type = "warmup"))))
+        assertEquals(true, workoutScreenState(WorkoutState(view = warmup), 0, 0).set?.warmup)
+        assertEquals(false, workoutScreenState(WorkoutState(view = view), 0, 0).set?.warmup)
+    }
+
     @Test
     fun theRestCountsDownInWholeSecondsAndStaysAtZero() {
         val state = WorkoutState(view = view)
@@ -49,5 +62,13 @@ class WorkoutScreenStateTest {
         val state = workoutScreenState(WorkoutState(view = view.copy(current = null)), 0, 0)
         assertNull(state.set)
         assertEquals(true, state.hasWorkout)
+    }
+
+    @Test
+    fun theHeartRateIsShownOnlyWhileFresh() {
+        val state = WorkoutState(view = view, heart = HeartReading(128, 1_000L))
+        assertEquals(128, workoutScreenState(state, 0, 1_000L + HEART_FRESH_MS - 1).bpm)
+        assertNull(workoutScreenState(state, 0, 1_000L + HEART_FRESH_MS).bpm)
+        assertNull(workoutScreenState(state.copy(view = null), 0, 1_000L).bpm)
     }
 }

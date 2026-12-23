@@ -6,9 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.PowerManager
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.lifttracker.app.treadmill.blePermissions
+import io.github.lifttracker.core.watch.WatchLive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +27,12 @@ enum class WatchLinkState {
     NO_PERMISSION,
     BLUETOOTH_OFF,
 }
+
+/** The heart rate the watch sent last; [atElapsedMs] is when it arrived, on `elapsedRealtime`. */
+data class LiveHeart(
+    val bpm: Int,
+    val atElapsedMs: Long,
+)
 
 /** The latest snapshot of the page. [version] changes on every publish, also of the same text. */
 data class Published(
@@ -58,6 +66,11 @@ class WatchLink(
     private val _published = MutableStateFlow<Published?>(null)
     val published: StateFlow<Published?> = _published.asStateFlow()
 
+    private val _live = MutableStateFlow<LiveHeart?>(null)
+
+    /** The live value of the connected watch, or null. It may be old: check [LiveHeart.atElapsedMs]. */
+    val live: StateFlow<LiveHeart?> = _live.asStateFlow()
+
     /** Version of the last snapshot written to the watch. */
     val written = MutableStateFlow(0L)
 
@@ -66,7 +79,7 @@ class WatchLink(
     /** Set by the service while it runs. */
     var serviceRunning = false
 
-    /** Hands an events message to the page; null without a page. */
+    /** Hands a message of the watch to the page; null without a page. */
     var page: ((String) -> Unit)? = null
 
     val isConnected: Boolean get() = _state.value == WatchLinkState.CONNECTED
@@ -135,8 +148,21 @@ class WatchLink(
         _state.value = state
     }
 
-    /** An events message from the watch. Without a page it is dropped: the watch sends it again. */
+    /** The connection is gone, and its live value with it. */
+    fun clearLive() {
+        _live.value = null
+    }
+
+    /**
+     * A message from the watch. The live value stays here; the others are for the page, and without one they are
+     * dropped: the watch sends them again.
+     */
     fun receive(message: String) {
+        val reading = WatchLive.parse(message)
+        if (reading != null) {
+            _live.value = LiveHeart(reading.bpm, SystemClock.elapsedRealtime())
+            return
+        }
         val deliver = page ?: return
         // Time for the page to store it, with the screen off too.
         wakeLock.acquire(RECEIVE_WAKE_MS)

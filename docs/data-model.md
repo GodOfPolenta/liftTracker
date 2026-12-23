@@ -74,6 +74,7 @@ device, recording (sensor dumps), change_log, api_token
 | `preferences` | json? | `{"liked_exercise_ids": [], "disliked_exercise_ids": [], "max_session_s": 4500}` |
 | `default_gym_id` | uuid? | See "Equipment" |
 | `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
+| `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
 
 ### `body_measurement`
 
@@ -294,8 +295,10 @@ history, and stored on the workout when it starts.
 | `started_at`, `ended_at` | instant | `ended_at` null while in progress |
 | `time_zone` | text | IANA name |
 | `notes` | text? | |
+| `feedback` | json? | How it went, answered by the person after the workout; every field optional: `{"pain": 0–10, "pain_where": text, "energy": 1–5}` (`pain` 0 = none, `energy` 1 = drained, 5 = fresh). How hard an exercise was is the `rir` of its last working set |
 | `source` | enum | `app`, `import`, `mcp` |
 | `planned_duration_s` | int? | Estimated from the routine |
+| `heart_rate` | json? | `{"source": "watch", "started_at": <instant>, "t_s": [0, 5, …], "bpm": [96, 98.5, …]}`: two columns of equal length, `t_s` in seconds from its own `started_at`, strictly increasing, at most 20000. A `PUT` without the key leaves the stored one as it is; `null` removes it |
 
 ### `workout_exercise`
 
@@ -319,6 +322,7 @@ history, and stored on the workout when it starts.
 | `reps` | int? | Bilateral exercises |
 | `reps_left`, `reps_right` | int? | Set logged per side (one arm or leg at a time): reps **per side**. `reps` then holds the lower of the two, so a reader that knows only `reps` still sees the set |
 | `duration_s`, `distance_m` | real? | |
+| `cardio_session_id` | uuid? | The cardio session this set was filled in from |
 | `rpe` | real? | 1–10, half steps |
 | `rir` | int? | |
 | `notes` | text? | |
@@ -382,9 +386,6 @@ A raw sensor dump (format in `recording-format.md`).
 | `started_at`, `ended_at` | instant | |
 | `devices` | list\<uuid> | |
 
-Heart-rate samples recorded by the app during a workout (phase 5) will get their own
-table with the source of each sample.
-
 ### Cardio session
 
 One session on a cardio machine, recorded by the app from the machine's own data.
@@ -401,6 +402,7 @@ One session on a cardio machine, recorded by the app from the machine's own data
 | `hr_source` | enum? | `machine` (the value the machine reports, from its own sensors or a strap paired with it), `strap`, `watch`; null without heart rate |
 | `summary` | json | `duration_s`, `distance_m`, `avg_speed_mps`, `max_speed_mps`, `avg_incline_percent`, `elevation_gain_m`, `avg_hr_bpm`, `max_hr_bpm`, `energy_kcal`; any may be null |
 | `samples` | json | Columns of equal length: `t_s` (seconds from `started_at` at which each window begins, increasing) and any of `speed_mps`, `incline_percent`, `distance_m` (covered since the start of the session), `hr_bpm`; a value may be null. At most 20000 rows |
+| `hr_target` | json? | `{"low_bpm", "high_bpm", "max_incline_percent"}` when the app held a heart rate range with the incline (`treadmill.md`); the last one used |
 | `notes` | text? | |
 | `updated_at`, `deleted_at` | instant | |
 
@@ -445,21 +447,27 @@ the phone; backlog step C9).
 
 ### `coach_memory`
 
-Notes that any AI coach reads first: programming principles, decisions with reasons,
-conventions. Editable by the user in the app and by the AI.
+Notes that any AI coach reads first: goals, limitations, preferences, programming
+principles, decisions with reasons. Editable by the user in the app and by the AI. They
+are private to the user: a shared gym never exposes them.
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id`, `user_id` | uuid | |
-| `category` | enum | `principle`, `decision`, `convention`, `other` |
-| `title` | text | |
-| `body` | text | Markdown |
-| `updated_by` | enum | `user` \| `ai` |
+| `category` | enum | `goal`, `limitation`, `preference`, `principle`, `decision`, `other` |
+| `basis` | enum | Where it comes from: `person` (they said it; default), `coach` (the assistant's decision), `to_confirm` (a guess to check with the person) |
+| `title` | text | At most 120 characters |
+| `body` | text | Plain text, at most 4000 characters |
+| `updated_by` | enum | `user` \| `ai`, set by the server from the token |
+| `created_at`, `updated_at`, `deleted_at` | instant | |
+
+At most 200 notes per user: a memory that is not read is not a memory.
 
 ### `coach_comment`
 
-`id`, `user_id`, `target_type` (`workout`, `workout_set`, `routine`), `target_id`,
-`body`, `author`, `created_at`. Shown in the app next to the target.
+`id`, `user_id`, `target_type` (`workout`; later `workout_set`, `routine`), `target_id`,
+`body` (plain text, at most 4000 characters), `author` (`user` \| `ai`), `created_at`,
+`updated_at`, `deleted_at`. Shown in the app next to the target.
 
 ## Sync
 
@@ -477,7 +485,7 @@ both versions.
 | Table | Purpose |
 | --- | --- |
 | `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
-| `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
+| `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -513,3 +521,5 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.8 | `change_log` replaces the planned `ai_change_log` |
 | 0.9 | Routine content: warm-up sets without a load, warm-up rest, supersets done round by round |
 | 0.10 | Sets logged per side: `reps` holds the lower of `reps_left` and `reps_right` |
+| 0.11 | Heart rate of a workout (`heart_rate`); `cardio_session_id` on a set; `hr_target` on a cardio session |
+| 0.12 | Workout `feedback`; coach memory and comments: categories, limits, only workouts can be commented for now |

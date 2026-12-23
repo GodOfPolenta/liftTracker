@@ -11,12 +11,17 @@ from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import cardio, catalog, importer, loads, stats
+from .coach import CoachStore
 from .config import Settings
 from .db import Database, Principal, now_iso
+from .guard import MAX_IMPORT
+from .heart import HeartReader
 from .store import Store, StoreError, parse_time
 
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 MEDIA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+# Folder of each style inside the animations folder.
+ANIMATION_STYLES = {"drawn": "", "3d": "3d"}
 MEDIA_TYPES = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -26,7 +31,6 @@ MEDIA_TYPES = {
     "video/webm": ".webm",
 }
 MAX_USER_MEDIA = 50 * 1024 * 1024
-MAX_IMPORT = 20 * 1024 * 1024
 STATUS = {
     "forbidden": 403,
     "not_found": 404,
@@ -70,6 +74,15 @@ def add_hub_routes(
         if who.actor != "user":
             raise api_error(403, "forbidden", f"{what} needs a token of the user, not of an assistant")
 
+    def put_logged(kind: str, doc_id: str, who: Principal, doc: Any) -> dict[str, Any]:
+        """What an assistant writes here is kept in the change log like its corrections through MCP."""
+        if who.actor == "user":
+            return store.put(kind, doc_id, who, doc)
+        before = store.get(kind, doc_id, who.user_id)
+        saved = store.put(kind, doc_id, who, doc)
+        db.log_change(who, "rest", kind, doc_id, None, before)
+        return saved
+
     def found(doc: dict[str, Any] | None, what: str) -> dict[str, Any]:
         if doc is None:
             raise api_error(404, "not_found", f"{what} not found")
@@ -100,6 +113,7 @@ def add_hub_routes(
             "name": who.user_name,
             "token": {"scope": who.scope, "actor": who.actor},
             "profile": store.profile(who.user_id),
+            "animation_styles": animation_styles(),
         }
 
     @app.put("/api/v1/me/profile")
@@ -131,7 +145,7 @@ def add_hub_routes(
         doc = await body(request)
         if isinstance(doc, dict) and not (isinstance(doc.get("name_en"), str) and doc["name_en"].strip()):
             raise api_error(400, "invalid_document", "an exercise needs name_en")
-        return store.put("exercise", exercise_id, who, doc)
+        return put_logged("exercise", exercise_id, who, doc)
 
     def media_index() -> dict[str, str]:
         try:
@@ -152,8 +166,17 @@ def add_hub_routes(
             return {}
         return data if isinstance(data, dict) else {}
 
-    def animation(user_id: str, exercise_id: str, view: str | None) -> FileResponse | None:
-        """The shipped animation of an exercise: by catalog id, or by the name of a custom exercise."""
+    def animation_styles() -> list[str]:
+        """Styles with at least one shipped file; `drawn` is the default one."""
+        folder = settings.animations_dir
+        if folder is None:
+            return []
+        return [style for style, sub in ANIMATION_STYLES.items() if next((folder / sub).glob("*.webp"), None)]
+
+    def animation(user_id: str, exercise_id: str, view: str | None, style: str | None) -> FileResponse | None:
+        """The shipped animation of an exercise: by catalog id, or by the name of a custom exercise.
+
+        An exercise that lacks the style asked for is shown in the one it has."""
         folder = settings.animations_dir
         if folder is None:
             return None
@@ -164,20 +187,29 @@ def add_hub_routes(
         for key, entry in animations().items():
             if exercise_id not in entry.get("exercise_ids", []) and not names & set(entry.get("names", [])):
                 continue
-            views = [v for v in ("front", "back") if MEDIA_RE.match(key) and (folder / f"{key}-{v}.webp").is_file()]
-            if not views:
+            if not MEDIA_RE.match(key):
                 return None
+            found = {
+                name: [v for v in ("front", "back") if (folder / sub / f"{key}-{v}.webp").is_file()]
+                for name, sub in ANIMATION_STYLES.items()
+            }
+            styles = [name for name, sides in found.items() if sides]
+            if not styles:
+                return None
+            used = style if style in styles else styles[0]
+            views = found[used]
             shown = view if view in views else entry.get("main") if entry.get("main") in views else views[0]
             headers = {
                 "Cache-Control": "private, max-age=86400",
                 "X-Media-View": shown,
                 "X-Media-Views": ",".join(views),
+                "X-Media-Style": used,
             }
-            return FileResponse(folder / f"{key}-{shown}.webp", headers=headers)
+            return FileResponse(folder / ANIMATION_STYLES[used] / f"{key}-{shown}.webp", headers=headers)
         return None
 
     @app.get("/api/v1/media/{media_ref}")
-    def get_media(media_ref: str, who: Who, view: str | None = None) -> FileResponse:
+    def get_media(media_ref: str, who: Who, view: str | None = None, style: str | None = None) -> FileResponse:
         """The user's own clip for an exercise id, else the installed file, else the shipped animation."""
         if not MEDIA_RE.match(media_ref):
             raise api_error(404, "not_found", "media not found")
@@ -187,7 +219,7 @@ def add_hub_routes(
         name = media_index().get(media_ref.lower(), media_ref)
         path = settings.media_dir / name
         if not MEDIA_RE.match(name) or name == "media.json" or not path.is_file():
-            shipped = animation(who.user_id, media_ref.lower(), view) if UUID_RE.match(media_ref) else None
+            shipped = animation(who.user_id, media_ref.lower(), view, style) if UUID_RE.match(media_ref) else None
             if shipped is None:
                 raise api_error(404, "not_found", "media not found")
             return shipped
@@ -235,9 +267,13 @@ def add_hub_routes(
     @app.put("/api/v1/gyms/{gym_id}")
     async def put_gym(gym_id: str, request: Request, who: Who) -> dict[str, Any]:
         doc = await body(request)
-        if isinstance(doc, dict) and not isinstance(doc.get("equipment", []), list):
-            raise api_error(400, "invalid_document", "equipment must be a list")
-        return store.put("gym", uid(gym_id), who, doc)
+        # A shared gym is read by other users too: a malformed one must not reach them.
+        items = doc.get("equipment", []) if isinstance(doc, dict) else []
+        if not isinstance(items, list) or not all(
+            isinstance(i, dict) and isinstance(i.get("attributes") or {}, dict) for i in items
+        ):
+            raise api_error(400, "invalid_document", "equipment must be a list of objects")
+        return put_logged("gym", uid(gym_id), who, doc)
 
     @app.get("/api/v1/gyms/{gym_id}/loads")
     def gym_loads(
@@ -283,7 +319,7 @@ def add_hub_routes(
 
     @app.put("/api/v1/folders/{folder_id}")
     async def put_folder(folder_id: str, request: Request, who: Who) -> dict[str, Any]:
-        return store.put("folder", uid(folder_id), who, await body(request))
+        return put_logged("folder", uid(folder_id), who, await body(request))
 
     @app.get("/api/v1/measurements")
     def measurements(who: Who) -> dict[str, Any]:
@@ -291,7 +327,7 @@ def add_hub_routes(
 
     @app.put("/api/v1/measurements/{measurement_id}")
     async def put_measurement(measurement_id: str, request: Request, who: Who) -> dict[str, Any]:
-        return store.put("measurement", uid(measurement_id), who, await body(request))
+        return put_logged("measurement", uid(measurement_id), who, await body(request))
 
     # Proposals.
 
@@ -317,7 +353,7 @@ def add_hub_routes(
     async def put_cardio_session(session_id: str, request: Request, who: Who) -> dict[str, Any]:
         doc = await body(request)
         cardio.check(doc)
-        return store.put("cardio", uid(session_id), who, doc)
+        return put_logged("cardio", uid(session_id), who, doc)
 
     @app.post("/api/v1/import/workouts-csv")
     async def import_workouts_csv(
@@ -335,35 +371,38 @@ def add_hub_routes(
         try:
             text = raw.decode("utf-8-sig")
             now = now_iso()
-            documents, customs, report = importer.read_csv(
-                text, time_zone, who.user_id, store.exercises(who.user_id), now
+            with db.connect() as c:
+                rows = c.execute("SELECT started_at FROM workouts WHERE user_id = ?", (who.user_id,)).fetchall()
+            new, customs, report = importer.plan(
+                text, time_zone, who.user_id, store.exercises(who.user_id), now, [r["started_at"] for r in rows]
             )
         except UnicodeDecodeError as e:
             raise api_error(400, "unsupported_file", "the file is not UTF-8 text") from e
         except importer.ImportFailed as e:
             raise api_error(400, e.code, e.message) from e
-        with db.connect() as c:
-            rows = c.execute("SELECT started_at FROM workouts WHERE user_id = ?", (who.user_id,)).fetchall()
-        present = {importer.minute(datetime.fromisoformat(r["started_at"])) for r in rows}
-        new = [d for d in documents if importer.minute(datetime.fromisoformat(d["started_at"])) not in present]
-        report |= {"dry_run": dry_run, "new": len(new), "already_present": len(documents) - len(new)}
+        report |= {"dry_run": dry_run}
         if not dry_run:
-            used = {e["exercise"]["id"] for d in new for e in d["exercises"]}
             for exercise in customs:
-                if exercise["id"] in used:
-                    store.put("exercise", exercise["id"], who, exercise)
+                store.put("exercise", exercise["id"], who, exercise)
             for document in new:
                 save_workout(who.user_id, document["id"], document)
         return report
 
     def history(user_id: str) -> list[dict[str, Any]]:
         with db.connect() as c:
-            rows = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
+            rows = c.execute("SELECT document FROM live_workouts WHERE user_id = ?", (user_id,)).fetchall()
         return [json.loads(r["document"]) for r in rows]
 
     @app.get("/api/v1/stats/workouts/{workout_id}")
     def workout_stats(workout_id: str, who: Who) -> dict[str, Any]:
-        return found(stats.workout_stats(history(who.user_id), uid(workout_id)), "workout")
+        workouts = history(who.user_id)
+        result = found(stats.workout_stats(workouts, uid(workout_id)), "workout")
+        document = next(w for w in workouts if str(w.get("id", "")).lower() == uid(workout_id))
+        return result | {"heart": HeartReader(db, who.user_id).workout(document)}
+
+    @app.get("/api/v1/stats/heart")
+    def heart_stats(who: Who) -> dict[str, Any]:
+        return HeartReader(db, who.user_id).trend(history(who.user_id), store.all("cardio", who.user_id))
 
     @app.get("/api/v1/stats/exercises/{exercise_id}")
     def exercise_stats(exercise_id: str, who: Who) -> dict[str, Any]:
@@ -385,6 +424,28 @@ def add_hub_routes(
     ) -> dict[str, Any]:
         periods = stats.periods(history(who.user_id), store.exercises(who.user_id), group, time_zone)
         return {"group": group, "periods": periods}
+
+    # Coach notes and comments: the assistant writes them through MCP, the person here.
+
+    coach = CoachStore(db)
+
+    @app.get("/api/v1/coach/notes")
+    def coach_notes(who: Who) -> dict[str, Any]:
+        return {"notes": coach.notes(who.user_id)}
+
+    @app.put("/api/v1/coach/notes/{note_id}")
+    async def put_coach_note(note_id: str, request: Request, who: Who) -> dict[str, Any]:
+        person(who, "editing the notes here")
+        return coach.put_note(who, uid(note_id), await body(request))
+
+    @app.get("/api/v1/coach/comments")
+    def coach_comments(who: Who, target_id: Annotated[str | None, Query()] = None) -> dict[str, Any]:
+        return {"comments": coach.comments(who.user_id, target_id)}
+
+    @app.put("/api/v1/coach/comments/{comment_id}")
+    async def put_coach_comment(comment_id: str, request: Request, who: Who) -> dict[str, Any]:
+        person(who, "editing the comments here")
+        return coach.put_comment(who, uid(comment_id), await body(request))
 
     @app.get("/api/v1/proposals")
     def proposals(who: Who, status: Annotated[str | None, Query()] = None) -> dict[str, Any]:

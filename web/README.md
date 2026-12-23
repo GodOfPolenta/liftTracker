@@ -15,6 +15,10 @@ the picture of that exercise. **History** lists weights and cardio together, wee
 and **Progress** has the week's muscles, the trends, each exercise and the health data the phone sends (steps, sleep, body mass). The app follows the
 light or dark theme of the device.
 
+Phone and PC run the same app: on a wide screen the tabs move to the left, pages use two
+columns and the picture of an exercise stands beside its sets. If the server ships two
+styles of exercise animations, **Settings** lets you choose one.
+
 A workout is one page with all its exercises folded: the one in progress is open, the
 next one opens by itself, and a tap opens or closes any of them.
 
@@ -22,7 +26,8 @@ During a workout the bar at the bottom shows the rest that is running and the se
 do next, with one button to tick it. Warm-up sets are aimed at the working load,
 a correction to a set follows down the sets still to do, a superset alternates its
 exercises and rests after each round, and finished exercises fold away. Inside the Android app, sets can
-also be confirmed from a Wear OS watch (see [`android/README.md`](../android/README.md)).
+also be confirmed from a Wear OS watch (see [`android/README.md`](../android/README.md)),
+which records the heart rate too: **History** shows it per exercise, per rest and over time.
 
 ## Use it
 

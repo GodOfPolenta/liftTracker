@@ -4,6 +4,7 @@ package io.github.lifttracker.app.web
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.http.SslError
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
@@ -22,7 +23,14 @@ class WebAppClient(
     private val onFailed: () -> Unit,
     private val onHistory: (canGoBack: Boolean) -> Unit,
     private val onRendererGone: () -> Unit,
+    private val onPageStarted: () -> Unit,
 ) : WebViewClient() {
+    override fun onPageStarted(
+        view: WebView,
+        url: String?,
+        favicon: Bitmap?,
+    ) = onPageStarted()
+
     override fun shouldOverrideUrlLoading(
         view: WebView,
         request: WebResourceRequest,

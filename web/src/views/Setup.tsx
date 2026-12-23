@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ApiFailure } from "../lib/api";
 import { host } from "../lib/host";
 import { signIn } from "../lib/store";
-import { useT } from "../ui";
+import { Icon, useT } from "../ui";
 
 export function Setup() {
   const t = useT();
@@ -49,6 +49,12 @@ export function Setup() {
           {t("setup.connect")}
         </button>
       </form>
+      {host()?.settingsOpen && (
+        <button className="banner" onClick={() => host()?.settingsOpen?.()}>
+          {t("more.app")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
       {error && <p className="error">{error}</p>}
     </main>
   );

@@ -1,0 +1,191 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Synthetic records only (docs/health-summary.md)."""
+
+from datetime import UTC, date, datetime, timedelta
+
+from test_api import workout
+from test_hub import env  # noqa: F401
+from test_mcp import ok
+
+from lifttracker_backend.health_summary import USED_TYPES, body_mass_trend, heart_rate_in, summarize, trend
+
+NOW = datetime(2026, 6, 30, 18, 0, tzinfo=UTC)
+TODAY = NOW.date()
+
+
+def record(kind: str, start: str, data: dict, end: str | None = None, source: str = "watch.app") -> dict:
+    return {
+        "id": f"{kind}:{source}:{start}",
+        "type": kind,
+        "start_at": f"{start}+02:00",
+        "end_at": f"{end}+02:00" if end else None,
+        "source": source,
+        "data": data,
+    }
+
+
+def steps(start: str, end: str, count: int, source: str) -> dict:
+    return record("steps", start, {"count": count}, end, source)
+
+
+def pulse(start: str, bpms: list[int], every_s: int = 60, source: str = "watch.app") -> dict:
+    t0 = datetime.fromisoformat(start)
+    at = [(t0 + timedelta(seconds=i * every_s)).isoformat() for i in range(len(bpms))]
+    samples = [{"at": f"{a}+02:00", "bpm": b} for a, b in zip(at, bpms, strict=True)]
+    return record("heart_rate", start, {"samples": samples}, at[-1], source)
+
+
+def session(start: str, end: str, kind: str = "workout") -> dict:
+    return {"id": start, "kind": kind, "name": "S", "started_at": f"{start}+02:00", "ended_at": f"{end}+02:00"}
+
+
+def summary(records: list, sessions: list | None = None, days: int = 3, status: dict | None = None) -> dict:
+    return summarize(records, sessions or [], status or {}, NOW, days)
+
+
+def test_steps_of_two_apps_are_not_added_and_missing_days_are_null():
+    got = summary(
+        [
+            steps("2026-06-29T00:00:00", "2026-06-29T23:59:59", 9000, "watch.app"),
+            steps("2026-06-29T10:00:00", "2026-06-29T10:10:00", 1000, "phone"),
+            steps("2026-06-29T15:00:00", "2026-06-29T15:10:00", 1500, "phone"),
+        ]
+    )
+    assert [(d["date"], d["steps"], d["partial"]) for d in got["days"]] == [
+        ("2026-06-30", None, True),
+        ("2026-06-29", 9000, False),
+        ("2026-06-28", None, False),
+    ]
+
+
+def test_sleep_belongs_to_the_day_of_waking_and_overlaps_count_once():
+    def stage(name: str, start: str, end: str) -> dict:
+        return {"stage": name, "start_at": f"{start}+02:00", "end_at": f"{end}+02:00"}
+
+    night = [
+        stage("light", "2026-06-28T23:00:00", "2026-06-29T03:00:00"),
+        stage("awake", "2026-06-29T03:00:00", "2026-06-29T03:30:00"),
+        stage("deep", "2026-06-29T03:30:00", "2026-06-29T06:00:00"),
+    ]
+    got = summary(
+        [
+            record("sleep", "2026-06-28T23:00:00", {"stages": night}, "2026-06-29T06:00:00"),
+            record("sleep", "2026-06-29T05:00:00", {"stages": []}, "2026-06-29T07:00:00"),
+            record("sleep", "2026-06-29T00:00:00", {}, "2026-06-29T05:00:00", "other.app"),
+        ]
+    )
+    sleep = got["days"][1]["sleep"]
+    assert sleep["asleep_min"] == 450 and sleep["awake_min"] == 30 and sleep["deep_min"] == 150
+    assert sleep["rem_min"] is None and sleep["started_at"].startswith("2026-06-28T23")
+    assert got["days"][2]["sleep"] is None
+
+
+def test_heart_rate_is_cut_to_the_workout_and_thin_data_gives_no_average():
+    walk = session("2026-06-29T18:00:00", "2026-06-29T18:10:00", "cardio")
+    lift = session("2026-06-30T10:00:00", "2026-06-30T11:00:00")
+    records = [
+        pulse("2026-06-29T17:58:00", [60, 60, *[120] * 10, 180, 180]),
+        pulse("2026-06-29T18:00:00", [90], source="other.app"),
+        pulse("2026-06-30T10:00:00", [100, 110]),
+    ]
+    got = summary(records, [walk, lift])
+    assert got["workouts"][1]["heart_rate"] == {"coverage": 1.0, "avg_bpm": 120, "max_bpm": 120, "source": "watch.app"}
+    assert got["workouts"][0]["heart_rate"] == {
+        "coverage": 0.03,
+        "avg_bpm": None,
+        "max_bpm": None,
+        "source": "watch.app",
+    }
+    assert summary([], [lift])["workouts"][0]["heart_rate"] is None
+
+
+def test_one_wrong_reading_is_not_the_maximum():
+    start = datetime(2026, 6, 30, 8, tzinfo=UTC)
+    beats = [110] * 120
+    beats[30] = 200
+    got = heart_rate_in((start, start + timedelta(minutes=2)), [pulse("2026-06-30T10:00:00", beats, 1)])
+    assert got["max_bpm"] == 112 and got["avg_bpm"] == 111
+
+
+def test_a_device_activity_inside_a_workout_is_the_same_session():
+    def walk(start: str, end: str, meters: float | None, source: str = "watch.app") -> dict:
+        return record("exercise", start, {"exercise_type": "walking", "distance_m": meters}, end, source)
+
+    got = summary(
+        [
+            walk("2026-06-29T18:02:00", "2026-06-29T18:30:00", 2200.0),
+            record("exercise", "2026-06-29T18:00:00", {"exercise_type": "x"}, "2026-06-29T18:30:00", "logger"),
+            walk("2026-06-29T12:00:00", "2026-06-29T12:20:00", None, "phone"),
+            walk("2026-06-29T12:01:00", "2026-06-29T12:21:00", 1500.0),
+            walk("2026-06-20T12:00:00", "2026-06-20T12:20:00", 900.0),
+        ],
+        [session("2026-06-29T18:00:00", "2026-06-29T18:30:00")],
+    )
+    assert got["workouts"][0]["distance_m"] == 2200.0
+    assert [(a["started_at"][:16], a["distance_m"]) for a in got["activities"]] == [("2026-06-29T12:01", 1500.0)]
+    assert got["days"][1]["workouts"] == 1 and got["days"][1]["workout_min"] == 30
+
+
+def test_trends_need_enough_days_and_compare_with_the_users_own_normal():
+    def daily(recent: float, before: list[float]) -> dict[date, float]:
+        week = {TODAY - timedelta(days=i): recent for i in range(7)}
+        return week | {TODAY - timedelta(days=7 + i): v for i, v in enumerate(before)}
+
+    normal = [400.0, 440.0] * 10
+    assert trend(daily(420, normal), TODAY)["state"] == "usual"
+    assert trend(daily(400, normal), TODAY) == {
+        "last_7": 400.0,
+        "last_7_days": 7,
+        "baseline": 420.0,
+        "baseline_days": 20,
+        "state": "below",
+    }
+    assert trend(daily(450, normal), TODAY)["state"] == "above"
+    assert trend(daily(450, normal[:10]), TODAY)["state"] == "unknown"
+    assert trend({TODAY: 1.0}, TODAY)["last_7"] is None
+
+
+def test_body_mass_slope_needs_two_weeks():
+    def falling(days: list[int]) -> dict[date, float]:
+        return {TODAY - timedelta(days=d): 80 + d * 0.1 for d in days}
+
+    got = body_mass_trend(falling([0, 7, 14, 21]), TODAY)
+    assert got["change_kg_per_week"] == -0.7 and got["latest_kg"] == 80 and got["days_with_reading"] == 4
+    assert body_mass_trend(falling([0, 1, 2, 3]), TODAY)["change_kg_per_week"] is None
+    assert body_mass_trend({}, TODAY) is None
+
+
+def test_missing_and_stale_types_are_named():
+    status = {"steps": {"last_at": "2026-06-30T10:00:00+00:00"}, "sleep": {"last_at": "2026-06-20T06:00:00+00:00"}}
+    got = summary([], status=status)
+    assert got["missing"] == ["resting_heart_rate", "hrv_rmssd", "body_mass", "heart_rate"]
+    assert got["stale"] == [{"type": "sleep", "last_at": "2026-06-20T06:00:00+00:00"}]
+    assert not any("energy" in t for t in USED_TYPES)
+
+
+def test_the_summary_is_served_over_rest_and_mcp_and_is_private(env):  # noqa: F811
+    client, h, _ = env
+    now = datetime.now(UTC).replace(microsecond=0)
+    start = now - timedelta(hours=1)
+    doc = workout() | {"started_at": start.isoformat(), "ended_at": now.isoformat()}
+    assert client.put(f"/api/v1/workouts/{doc['id']}", json=doc, headers=h["alice"]).status_code == 200
+    beats = [{"at": (start + timedelta(minutes=i)).isoformat(), "bpm": 100} for i in range(60)]
+    mass = {"id": "m", "type": "body_mass", "start_at": start.isoformat(), "data": {"kg": 80}}
+    heart = {"id": "h", "type": "heart_rate", "start_at": start.isoformat(), "data": {"samples": beats}}
+    posted = client.post("/api/v1/health/records", json={"records": [mass, heart]}, headers=h["alice"])
+    assert posted.status_code == 200
+    url = "/api/v1/health/summary"
+    got = client.get(url + "?days=7", headers=h["alice"]).json()
+    assert len(got["days"]) == 7 and got["body_mass"]["latest_kg"] == 80
+    assert got["workouts"][0]["heart_rate"]["avg_bpm"] == 100
+    assert ok(client, h["coach"], "get_health_summary", days=7) == got
+    other = client.get(url, headers=h["bob"]).json()
+    assert other["workouts"] == [] and other["body_mass"] is None and len(other["days"]) == 14
+    mid = "0192f3a4-0000-7000-8000-0000000000e1"
+    fat = {"id": mid, "kind": "body_fat_ratio", "value": 0.2, "measured_at": start.isoformat()}
+    fat["updated_at"] = now.isoformat()
+    assert client.put(f"/api/v1/measurements/{mid}", json=fat, headers=h["bob"]).status_code == 200
+    typed = client.get(url, headers=h["bob"]).json()["days"]
+    assert [d["body_fat_percent"] for d in typed if d["body_fat_percent"]] == [20]
+    assert client.get(url).status_code == 401
+    assert client.get(url + "?days=0", headers=h["alice"]).status_code == 422

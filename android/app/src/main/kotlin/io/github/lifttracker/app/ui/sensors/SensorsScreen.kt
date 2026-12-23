@@ -9,7 +9,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,25 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -59,7 +46,18 @@ import io.github.lifttracker.app.sensor.SavedRecording
 import io.github.lifttracker.app.sensor.SessionPhase
 import io.github.lifttracker.app.sensor.SessionState
 import io.github.lifttracker.app.sync.SyncSnapshot
+import io.github.lifttracker.app.ui.components.AppTextField
+import io.github.lifttracker.app.ui.components.Busy
+import io.github.lifttracker.app.ui.components.ChoiceButton
+import io.github.lifttracker.app.ui.components.PageMargin
+import io.github.lifttracker.app.ui.components.PageScaffold
+import io.github.lifttracker.app.ui.components.Panel
+import io.github.lifttracker.app.ui.components.PrimaryButton
+import io.github.lifttracker.app.ui.components.SecondaryButton
+import io.github.lifttracker.app.ui.components.SettingsRow
 import io.github.lifttracker.app.ui.components.uploadErrorText
+import io.github.lifttracker.app.ui.theme.extraColors
+import io.github.lifttracker.app.ui.theme.tabular
 import io.github.lifttracker.core.sensor.DeviceKind
 import io.github.lifttracker.core.sensor.RoleCode
 import io.github.lifttracker.core.sync.RecordingUploadState
@@ -68,6 +66,7 @@ import io.github.lifttracker.core.sync.UploadRules
 private const val CHART_MAX_G = 4f
 private const val CHART_MAX_RAD_S = 10f
 private const val SECONDS_PER_MINUTE = 60
+private const val GRID_ALPHA = 0.3f
 
 private fun blePermissions(): Array<String> =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -76,7 +75,6 @@ private fun blePermissions(): Array<String> =
         arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
     }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SensorsScreen(
     vm: SensorSessionViewModel,
@@ -120,41 +118,39 @@ fun SensorsScreen(
     }
     BackHandler(onBack = leave)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.sensors_title)) },
-                navigationIcon = {
-                    IconButton(onClick = leave, enabled = !recording) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
-            )
-        },
+    PageScaffold(
+        title = { Text(stringResource(R.string.sensors_title)) },
+        onBack = leave,
+        backEnabled = !recording,
     ) { padding ->
         LazyColumn(
             modifier = Modifier.padding(padding).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.sensors_intro), style = MaterialTheme.typography.bodyMedium)
+                Column(Modifier.padding(horizontal = PageMargin), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.sensors_intro),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     state.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     when (state.phase) {
                         SessionPhase.IDLE -> {
-                            Button(onClick = startScan) { Text(stringResource(R.string.treadmill_scan)) }
+                            PrimaryButton(stringResource(R.string.treadmill_scan), startScan)
                         }
 
                         SessionPhase.SCANNING -> {
-                            OutlinedButton(onClick = vm::stopScan) { Text(stringResource(R.string.treadmill_stop)) }
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            SecondaryButton(
+                                stringResource(R.string.treadmill_stop),
+                                onClick = vm::stopScan,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            Busy()
                         }
 
                         SessionPhase.CONNECTING, SessionPhase.SAVING -> {
-                            LinearProgressIndicator(Modifier.fillMaxWidth())
+                            Busy()
                         }
 
                         else -> {
@@ -187,10 +183,10 @@ private fun LazyListScope.foundList(
     onConnect: (FoundSensor) -> Unit,
 ) {
     items(found, key = { it.id }) { s ->
-        ListItem(
-            modifier = Modifier.fillMaxWidth().clickable { onConnect(s) },
-            headlineContent = { Text(s.label) },
-            supportingContent = { Text("${s.id} · ${s.rssi} dBm") },
+        SettingsRow(
+            title = s.label,
+            description = "${s.id} · ${s.rssi} dBm",
+            onClick = { onConnect(s) },
         )
     }
 }
@@ -218,20 +214,20 @@ private fun SensorCard(
         state.bestRttMs?.let { Text(stringResource(R.string.sensors_rtt, "%.1f".format(it))) }
         if (state.phase == SessionPhase.CONNECTED) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
+                ChoiceButton(
+                    stringResource(R.string.sensors_left_wrist),
                     selected = state.role == RoleCode.LEFT_WRIST,
                     onClick = { vm.setRole(RoleCode.LEFT_WRIST) },
-                    label = { Text(stringResource(R.string.sensors_left_wrist)) },
                 )
-                FilterChip(
+                ChoiceButton(
+                    stringResource(R.string.sensors_right_wrist),
                     selected = state.role == RoleCode.RIGHT_WRIST,
                     onClick = { vm.setRole(RoleCode.RIGHT_WRIST) },
-                    label = { Text(stringResource(R.string.sensors_right_wrist)) },
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = vm::identify) { Text(stringResource(R.string.sensors_identify)) }
-                OutlinedButton(onClick = vm::disconnect) { Text(stringResource(R.string.treadmill_disconnect)) }
+                SecondaryButton(stringResource(R.string.sensors_identify), vm::identify)
+                SecondaryButton(stringResource(R.string.treadmill_disconnect), vm::disconnect)
             }
         }
     }
@@ -243,39 +239,26 @@ private fun RecordingCard(
     vm: SensorSessionViewModel,
 ) {
     Section(stringResource(R.string.sensors_recording)) {
-        OutlinedTextField(
+        AppTextField(
             value = state.exercise,
             onValueChange = vm::setExercise,
-            label = { Text(stringResource(R.string.sensors_exercise)) },
-            singleLine = true,
+            label = stringResource(R.string.sensors_exercise),
             modifier = Modifier.fillMaxWidth(),
         )
         when (state.phase) {
             SessionPhase.CONNECTED -> {
-                Button(onClick = vm::startRecording, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.sensors_start_recording))
-                }
+                PrimaryButton(stringResource(R.string.sensors_start_recording), vm::startRecording)
             }
 
             SessionPhase.RECORDING -> {
-                Button(
+                PrimaryButton(
+                    stringResource(
+                        if (state.inSet) R.string.sensors_set_end else R.string.sensors_set_start,
+                        state.sets + if (state.inSet) 0 else 1,
+                    ),
                     onClick = vm::toggleSet,
-                    modifier = Modifier.fillMaxWidth().height(72.dp),
-                    colors =
-                        if (state.inSet) {
-                            ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                        } else {
-                            ButtonDefaults.buttonColors()
-                        },
-                ) {
-                    Text(
-                        stringResource(
-                            if (state.inSet) R.string.sensors_set_end else R.string.sensors_set_start,
-                            state.sets + if (state.inSet) 0 else 1,
-                        ),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
-                }
+                    modifier = Modifier.height(72.dp),
+                )
                 Text(
                     stringResource(
                         R.string.sensors_counters,
@@ -284,11 +267,14 @@ private fun RecordingCard(
                         state.samplesLost,
                         state.sets,
                     ),
+                    style = MaterialTheme.typography.bodyMedium.tabular(),
                 )
                 LiveChart(state.accelG, state.gyroRadS)
-                OutlinedButton(onClick = vm::stopRecording, modifier = Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.sensors_stop_recording))
-                }
+                SecondaryButton(
+                    stringResource(R.string.sensors_stop_recording),
+                    onClick = vm::stopRecording,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
 
             else -> {
@@ -303,8 +289,9 @@ private fun LiveChart(
     accelG: List<Float>,
     gyroRadS: List<Float>,
 ) {
-    val accelColor = MaterialTheme.colorScheme.primary
-    val gyroColor = MaterialTheme.colorScheme.tertiary
+    val accelColor = MaterialTheme.extraColors.accent
+    val gyroColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = GRID_ALPHA)
     Text(stringResource(R.string.sensors_chart_legend), style = MaterialTheme.typography.bodySmall)
     Canvas(modifier = Modifier.fillMaxWidth().height(140.dp)) {
         fun line(
@@ -322,7 +309,7 @@ private fun LiveChart(
             drawPath(path, color, style = Stroke(width = 2.dp.toPx()))
         }
         val oneG = size.height * (1f - 1f / CHART_MAX_G)
-        drawLine(Color.Gray, Offset(0f, oneG), Offset(size.width, oneG))
+        drawLine(gridColor, Offset(0f, oneG), Offset(size.width, oneG))
         line(gyroRadS, CHART_MAX_RAD_S, gyroColor)
         line(accelG, CHART_MAX_G, accelColor)
     }
@@ -341,7 +328,7 @@ private fun LazyListScope.recordingsList(
         Text(
             stringResource(R.string.sensors_saved),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp),
+            modifier = Modifier.padding(horizontal = PageMargin),
         )
     }
     if (uploads.config != null) {
@@ -350,24 +337,21 @@ private fun LazyListScope.recordingsList(
                 recordings.any {
                     it.id != null && UploadRules.needsUpload(recordingUploadState(it, uploads))
                 }
-            OutlinedButton(
+            SecondaryButton(
+                stringResource(R.string.upload_send_all_not_sent),
                 onClick = onSendAll,
                 enabled = anyToSend,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            ) { Text(stringResource(R.string.upload_send_all_not_sent)) }
+                modifier = Modifier.fillMaxWidth().padding(horizontal = PageMargin),
+            )
         }
     }
     items(recordings, key = { it.file.name }) { r ->
         val upload = recordingUploadState(r, uploads)
-        ListItem(
-            headlineContent = { Text(r.file.name) },
-            supportingContent = {
-                Column {
-                    Text(stringResource(R.string.sensors_recording_size_kb, r.sizeKb))
-                    Text(recordingUploadText(upload))
-                }
-            },
-            trailingContent = {
+        SettingsRow(
+            title = r.file.name,
+            description =
+                stringResource(R.string.sensors_recording_size_kb, r.sizeKb) + "\n" + recordingUploadText(upload),
+            trailing = {
                 Row {
                     if (r.id != null && UploadRules.needsUpload(upload)) {
                         IconButton(onClick = { onSend(r) }) {
@@ -400,10 +384,8 @@ private fun Section(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Card(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
+    Panel(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        content()
     }
 }

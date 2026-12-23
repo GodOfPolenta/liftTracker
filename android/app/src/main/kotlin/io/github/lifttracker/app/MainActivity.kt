@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         // The system bar icons follow a light/dark change without the activity being recreated.
         enableEdgeToEdge()
+        window.setBackgroundDrawableResource(R.color.window_background)
+        webApp.themeChanged()
     }
 
     override fun onDestroy() {
@@ -45,6 +47,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Android may have refused to start the watch link from the background.
         (application as LiftTrackerApplication).container.watch.ensureService()
+        (application as LiftTrackerApplication).container.treadmill.ensureService()
     }
 
     override fun onStart() {

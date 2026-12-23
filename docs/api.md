@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.7. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.11. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -29,6 +29,21 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
 - The web app's own files (HTML, scripts, styles, icons) under `/` are served without
   a token: they contain no user data. The app asks for the token on first start and
   keeps it on the device.
+
+### Limits and headers
+
+Since backend 0.14:
+
+- A request body is at most 10 MB, 20 MB for an import; larger ones get `413`
+  `too_large`. Recordings and exercise media have their own limits (below), counted
+  while they are written to disk.
+- Numbers must be finite: `NaN` and `Infinity` get `400` `invalid_document`.
+- Answers under `/api` and `/mcp` carry `X-Content-Type-Options: nosniff` and, except
+  media, `Cache-Control: no-store`, so training and health data stay out of shared caches.
+- What an `ai` token writes through these endpoints is kept in the change log of
+  `mcp.md` (`tool` = `rest`) with the previous document. Routines have revisions instead.
+- The server notes when a token was last used, to the hour (`lifttracker-admin
+  list-tokens`).
 
 Errors are `{"error": "<snake_case_code>", "message": "<text>"}` with a 4xx or 5xx
 status.
@@ -91,6 +106,7 @@ send the same workout again after any change). The body is a **workout document*
   name when the writer knows it; `name` is the English (or only) name.
 - A workout exercise may carry `superset_group` (integer): exercises with the same value
   were performed as a superset.
+- An optional `feedback` says how it went (`data-model.md`, "workout").
 - `recordings` lists the sensor recordings taken during the workout; their files are
   uploaded separately. A workout without sensors has an empty list.
 - Answers `200` with `{"id": …, "updated_at": …}`. If the stored copy has a later
@@ -151,15 +167,16 @@ so other devices learn about it.
 
 The feed a device pulls to catch up: `{"changes": [{"seq", "kind", "id", "updated_at",
 "deleted"}], "next": <seq>, "more": <bool>}`, oldest first, for everything the user can
-see. `kind` is `workout`, `routine`, `folder`, `exercise`, `gym`, `proposal`, `profile`
-or `measurement`. `since` defaults to 0; `limit` defaults to 500 (maximum 1000). The
+see. `kind` is `workout`, `routine`, `folder`, `exercise`, `gym`, `proposal`, `profile`,
+`measurement`, `cardio`, `coach_note` or `coach_comment`. `since` defaults to 0; `limit` defaults to 500 (maximum 1000). The
 device fetches each changed document from its own endpoint and stores `next` as its
 cursor. A device that only writes may ignore the feed.
 
 ## Profile
 
 `GET /api/v1/me` returns `{"id", "name", "token": {"scope", "actor"}, "profile":
-{…}}`; `PUT /api/v1/me/profile` stores the profile document (fields of `user` in
+{…}, "animation_styles": ["drawn"]}` (the last one lists the styles of exercise animation
+this server ships, see "Exercise media"); `PUT /api/v1/me/profile` stores the profile document (fields of `user` in
 `data-model.md` except `id`, plus `updated_at`).
 
 ## Exercise catalog
@@ -192,6 +209,9 @@ an `index.json` of `{"<animation>": {"main": "front" | "back", "exercise_ids": [
 "names": [...]}}`. A catalog exercise is matched by id, a custom one by its name in
 lower case. The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
 sides that exist); `?view=front|back` asks for one side, otherwise `main` is sent.
+A second style lives in the subfolder `3d/` with the same file names and the same index:
+`?style=drawn|3d` asks for one (default `drawn`), `X-Media-Style` says which was sent. An
+exercise that lacks the style asked for is sent in the one it has.
 Without the folder the fallback is simply absent.
 
 ## Gyms
@@ -251,7 +271,26 @@ user's `ai_can_apply` is on.
 - `POST /api/v1/proposals/{proposal_id}/decision` with `{"decision": "approve" |
   "reject"}`. Approving stores the content as the routine's next revision (creating the
   routine if it is new) and answers with the routine `id` and `revision`. A proposal
-  that is not `pending` answers `409`.
+  that is not `pending` answers `409`. A new proposal for a routine turns the pending
+  ones for the same routine into `superseded`.
+
+## Coach notes and comments
+
+What the assistant remembers about the person and what it said about a workout
+(`data-model.md`, "Coaching"). The assistant writes them through MCP; these endpoints
+are for the person, so writing needs a read-write token of the user (`403` for an
+assistant's).
+
+- `GET /api/v1/coach/notes`: `{"notes": [...]}`, by category and then newest first.
+- `PUT /api/v1/coach/notes/{note_id}` stores one: `{"id", "category", "basis", "title",
+  "body", "updated_at", "deleted_at"}`. The server fills `updated_by` and `created_at`.
+- `GET /api/v1/coach/comments?target_id=<workout id>`: `{"comments": [...]}`, newest
+  first; without `target_id`, all of them.
+- `PUT /api/v1/coach/comments/{comment_id}` stores one: `{"id", "target_type",
+  "target_id", "body", "updated_at", "deleted_at"}`. The author of an existing comment
+  does not change.
+
+`400 invalid_document` when a category, a length or the target is wrong.
 
 ## Import
 
@@ -316,6 +355,16 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   "sets_per_muscle": {"<muscle>": <sets>}}]}`, oldest first. `time_zone` is used only
   for workouts that carry none.
 
+- `GET /api/v1/stats/workouts/{workout_id}` also carries `heart`: `{"source": "watch" |
+  "health", "avg_bpm", "max_bpm", "min_bpm", "recovery_bpm", "sets": [{"exercise", "set",
+  "warmup", "ended_at", "peak_bpm", "low_bpm", "recovery_bpm"}], "per_exercise":
+  [{"exercise", "sets", "avg_bpm", "peak_bpm", "recovery_bpm"}], "series": {"t_s", "bpm"}}`
+  or `null`; `series.t_s` counts from the start of the workout.
+- `GET /api/v1/stats/heart`: `{"workouts": [{"workout_id", "name", "started_at", "avg_bpm",
+  "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "name", "started_at", "duration_s",
+  "distance_m", "avg_bpm", "max_bpm", "efficiency"}], "resting": [{"date", "bpm"}], "vo2_max":
+  [{"date", "ml_per_kg_min"}]}`, oldest first; only what has a heart rate.
+
 ## Cardio sessions
 
 A session on a cardio machine recorded by the Android app (`data-model.md`, "Cardio
@@ -371,6 +420,36 @@ are more. `type` may be repeated. Without `samples=true` a `heart_rate` record c
 `{"types": {"<type>": {"count": <n>, "first_at": "…", "last_at": "…", "sources":
 ["…"]}}}`: what the backend holds, for the app's sync screen and for the assistant.
 
+### `GET /api/v1/health/summary?days=<n>`
+
+The last `n` days (1 to 90, default 14), today included, as specified in
+`health-summary.md`:
+
+```json
+{
+  "from": "2026-03-01", "to": "2026-03-14",
+  "days": [{"date": "2026-03-14", "partial": true, "steps": 4100,
+            "sleep": {"asleep_min": 431, "started_at": "…", "ended_at": "…", "deep_min": 62,
+                      "rem_min": 95, "light_min": 274, "awake_min": 21},
+            "resting_hr_bpm": 58, "hrv_ms": 41.5, "body_mass_kg": 80.1,
+            "body_fat_percent": null, "workouts": 1, "workout_min": 74}],
+  "trends": {"steps": {"last_7": 8200, "last_7_days": 7, "baseline": 7900,
+                       "baseline_days": 28, "state": "usual"},
+             "asleep_min": {}, "resting_hr_bpm": {}, "hrv_ms": {}},
+  "body_mass": {"latest_kg": 80.1, "latest_date": "2026-03-14", "average_7d_kg": 80.3,
+                "change_kg_per_week": -0.21, "days_with_reading": 9},
+  "workouts": [{"id": "…", "kind": "workout", "name": "…", "started_at": "…",
+                "duration_min": 74, "distance_m": null,
+                "heart_rate": {"coverage": 0.97, "avg_bpm": 118, "max_bpm": 151, "source": "…"}}],
+  "activities": [{"type": "walking", "title": null, "started_at": "…", "duration_min": 31,
+                  "distance_m": 2400, "elevation_gain_m": null, "source": "…"}],
+  "missing": ["hrv_rmssd"], "stale": [{"type": "sleep", "last_at": "…"}]
+}
+```
+
+`days` is newest first. `body_mass` and a workout's `heart_rate` are `null` without data;
+`trends` entries all have the shape of `steps`.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
@@ -380,3 +459,7 @@ are more. `type` may be repeated. Without `samples=true` a `heart_rate` record c
 - 0.5 (2026-12-22): statistics (workout summary with records and timing, exercise trend, periods).
 - 0.6 (2026-12-22): health records uploaded from the phone's health store.
 - 0.7 (2026-12-22): cardio sessions (treadmill).
+- 0.8 (2026-12-23): request size limits, private answers, assistant writes in the change log.
+- 0.9 (2026-12-23): health summary per day, with trends and heart rate per workout.
+- 0.10 (2026-12-23): heart rate in the workout document (kept when a `PUT` leaves it out); `heart` in the workout statistics; `stats/heart`.
+- 0.11 (2026-12-23): coach notes and comments; a new proposal supersedes the pending ones of the same routine.

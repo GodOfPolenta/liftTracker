@@ -1,0 +1,126 @@
+# Look and behaviour
+
+One look and one way of doing things on every screen: web app on a phone, web app on a PC,
+Android app, watch. This document is the reference; when a screen and this document differ, one of
+the two is changed in the same PR. Values are implemented in `web/src/styles.css` (`:root`),
+`android/app/.../ui/theme/` and `android/wear/.../WearTheme.kt`.
+
+## Principles
+
+1. **Black on white, or white on black.** The interface has no brand colour. Red-orange is only for
+   muscles that worked and for data drawn from them, green only for a set that is done.
+2. **The next action is the largest thing on the screen**: one black (or white) button, always in
+   the same place, at the bottom.
+3. **Words before symbols.** An icon alone is allowed for back, close, add, remove, check, settings.
+4. **Nothing explained twice.** No hint repeated under every row, no text that says what a button
+   already says.
+5. **Same data, less of it.** A smaller screen shows fewer things, never different ones: names, order,
+   units and colours stay the same.
+
+## Colours
+
+| Role | Light | Dark | Used for |
+| --- | --- | --- | --- |
+| background | `#ffffff` | `#121315` | Page. On the watch always `#000000` |
+| panel | `#eef0f2` | `#212428` | Buttons, fields, cards |
+| line | `#dfe2e6` | `#30343a` | Separators |
+| text | `#15171a` | `#f3f4f5` | Text, icons |
+| muted | `#5d636b` | `#a3a9b1` | Secondary text |
+| action | `#15171a` on it `#ffffff` | `#f3f4f5` on it `#121315` | The main button, a chosen filter |
+| accent | `#e2321a` | `#f0432a` | Worked muscles, lines of a chart |
+| accent text | `#c22a14` | `#ff7a60` | A new record, rest that is over |
+| ok | `#177a4c` | `#4cc38a` | Tick of a set that is done |
+| warm | `#8a5a00` | `#e0b341` | Warm-up sets, rest longer than planned |
+| danger | `#b3261e` | `#ff8a80` | Text of a button that deletes, errors. Filled only for "Stop the belt" of the treadmill |
+| stage | `#eef0f2` | `#eef0f2` | Behind exercise pictures, light in both themes |
+
+The theme follows the system. No dynamic (wallpaper) colours on Android. Text reaches a contrast of
+4.5:1, controls and states 3:1. Colour is never the only sign: a done set also has its tick.
+
+## Type
+
+Barlow for text (400, 600, 700) and Barlow Semi Condensed 700 for titles and large numbers, both under
+the SIL Open Font License. Digits that change or are read in columns are tabular.
+
+| Role | Size |
+| --- | --- |
+| Page title | 30, or 24 with a back arrow, Semi Condensed 700 |
+| Number being edited | 37, Semi Condensed 700 |
+| Result (duration, volume) | 28, Semi Condensed 700, its label below in 14 muted |
+| Exercise name | 21, Semi Condensed 700 |
+| Section title | 17, 700 |
+| Text | 16 |
+| Secondary text | 14, muted |
+
+Sizes are `px` at default settings on the web (`rem` in the code) and `sp` on Android. They grow with
+the text size chosen in the system.
+
+## Shapes and spacing
+
+- Page margin 20; 12 between blocks.
+- Corners: 14 for buttons, fields and tiles; 16 to 18 for the main button; 20 for panels and for the
+  frame of the current set; 24 for the large card of the home page.
+- Whatever can be tapped is at least 44 high (48 on Android and on the watch); the main button is 56
+  to 60 and as wide as the page.
+- No shadows and no borders on buttons. A 2-wide frame in the text colour marks the current set.
+- Icons are strokes 2 wide with round ends, 24 in size.
+
+## Layout
+
+| Width | Layout |
+| --- | --- |
+| Up to 679 | One column. Four tabs at the bottom: Train, Routines, History, Progress. Settings behind an icon |
+| 680 to 899 | The same, 640 wide, panels with rounded corners |
+| From 900 | Tabs in a column on the left, two columns, the picture of an exercise beside its sets |
+| Watch | One set per screen, everything centred and symmetrical for either wrist |
+
+No page or feature exists only on one width of the web app. Native Android screens keep the header
+and margins of the web pages they are opened from.
+
+## Workout in progress
+
+- The exercise to do is open, the others closed; a tap opens or closes any of them. When the last set
+  of an exercise is done, the next one opens and comes into view.
+- The current set has large controls; the others are one line: number, load × reps, last time, tick.
+- A set to do has an empty circle, a set that is done a green tick.
+- A corrected load or number of reps also changes the later sets not yet done that had the same value.
+- The big button does the current set. It ignores a second tap for 0.7 seconds, because its set has
+  just changed.
+- A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.
+- A set done by reps is not ticked without its reps: the field opens instead.
+- A finished workout can be corrected or deleted from its page.
+- On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
+  those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
+  counting on. Name of the exercise on one line, no pictures, no charts.
+
+## Words
+
+Both languages use the plain words of a gym, sentence case, no exclamation marks, no full stop on
+buttons. The same thing has the same name everywhere:
+
+| English | Italian |
+| --- | --- |
+| Workout, routine, exercise | Allenamento, routine, esercizio |
+| Set, reps, rest | Serie, ripetizioni (rip.), recupero |
+| Warm-up | Riscaldamento |
+| Set done | Serie fatta |
+| Last time | L'ultima volta |
+| Rest over by | Recupero superato di |
+| Heart rate | Battiti |
+| Treadmill | Tapis roulant |
+| Incline | Pendenza |
+| Finish | Termina |
+
+Loads read `90 kg × 8`, a goal `6–8`, times `2:30`, durations `46 min`. Italian uses the decimal
+comma. Buttons that delete ask first, and say what is lost.
+
+## Pictures
+
+- A workout is shown by the part of the muscle figure where most of its sets went; cardio by the
+  drawing of its machine.
+- An exercise is shown by its drawing on a tile and, when open, by its animation on the light stage:
+  the main side first, the other on request.
+- The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
+  it is the same on every device.
+- Motion stops at the state it reached, without bouncing; none is needed to understand a page, and
+  transitions are off when the system asks for reduced motion.

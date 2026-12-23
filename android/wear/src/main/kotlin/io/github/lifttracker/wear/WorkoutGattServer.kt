@@ -17,8 +17,9 @@ import android.bluetooth.le.AdvertiseSettings
 import android.content.Context
 import android.os.Handler
 import android.os.ParcelUuid
+import io.github.lifttracker.core.watch.Outgoing
 import io.github.lifttracker.core.watch.WatchFrameReader
-import io.github.lifttracker.core.watch.WatchFrames
+import io.github.lifttracker.core.watch.WatchOutbox
 import io.github.lifttracker.core.watch.WatchProtocol
 import java.util.UUID
 
@@ -51,8 +52,9 @@ class WorkoutGattServer(
     private var central: BluetoothDevice? = null
     private val mtus = mutableMapOf<String, Int>()
     private val readers = mutableMapOf<String, WatchFrameReader>()
-    private val outgoing = ArrayDeque<ByteArray>()
+    private val outbox = WatchOutbox()
     private var sending = false
+    private var failures = 0
 
     val subscribed: Boolean get() = central != null
 
@@ -76,12 +78,13 @@ class WorkoutGattServer(
         forgetCentral()
     }
 
-    /** Sends [message] to the phone, replacing what is still waiting: a first frame discards a half one. */
-    fun send(message: String) {
-        val device = central ?: return
-        val mtu = mtus[device.address] ?: WatchProtocol.DEFAULT_MTU
-        outgoing.clear()
-        outgoing.addAll(WatchFrames.encode(message, WatchProtocol.maxFrame(mtu)))
+    /** Sends [message] to the phone after the one on its way, replacing a waiting one of the same [kind]. */
+    fun send(
+        kind: Outgoing,
+        message: String,
+    ) {
+        if (central == null) return
+        outbox.put(kind, message)
         sendNext()
     }
 
@@ -89,15 +92,19 @@ class WorkoutGattServer(
         if (sending) return
         val device = central ?: return
         val characteristic = eventsChar ?: return
-        val frame = outgoing.firstOrNull() ?: return
+        val mtu = mtus[device.address] ?: WatchProtocol.DEFAULT_MTU
+        val frame = outbox.frame(WatchProtocol.maxFrame(mtu)) ?: return
         handler.removeCallbacks(retry)
         val result = server?.notifyCharacteristicChanged(device, characteristic, false, frame)
         if (result == BluetoothGatt.GATT_SUCCESS) {
-            outgoing.removeFirst()
+            outbox.sent()
+            failures = 0
             sending = true
             handler.postDelayed(stuck, SENT_TIMEOUT_MS)
         } else {
-            handler.postDelayed(retry, RETRY_MS)
+            // Slower each time: a link that stays broken must not keep the watch busy.
+            handler.postDelayed(retry, (RETRY_MS shl failures).coerceAtMost(LONGEST_RETRY_MS))
+            if (RETRY_MS shl failures < LONGEST_RETRY_MS) failures++
         }
     }
 
@@ -112,8 +119,9 @@ class WorkoutGattServer(
 
     private fun forgetCentral() {
         central = null
-        outgoing.clear()
+        outbox.clear()
         sending = false
+        failures = 0
         handler.removeCallbacks(retry)
         handler.removeCallbacks(stuck)
     }
@@ -332,6 +340,7 @@ class WorkoutGattServer(
     private companion object {
         val SERVICE: UUID = UUID.fromString(WatchProtocol.SERVICE)
         const val RETRY_MS = 50L
+        const val LONGEST_RETRY_MS = 1_000L
         const val SENT_TIMEOUT_MS = 3_000L
     }
 }

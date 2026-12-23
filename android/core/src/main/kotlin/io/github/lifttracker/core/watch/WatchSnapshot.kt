@@ -12,6 +12,8 @@ data class WatchSnapshot(
     /** Per watch id, the last event applied by the web app. */
     val acks: Map<String, Long>,
     val workout: SnapshotWorkout?,
+    /** Per watch id, the time (Unix time, s) of the last heart rate sample stored. */
+    val heartAcks: Map<String, Long> = emptyMap(),
 ) {
     companion object {
         /** Null when [json] is malformed or has another major version. */
@@ -58,10 +60,22 @@ private fun read(root: JsonObject): WatchSnapshot {
     val schema = root.text("schema")
     require(schema != null && majorOf(schema) == majorOf(WatchProtocol.SNAPSHOT_SCHEMA)) { "schema" }
     require("workout" in root) { "workout" }
-    val acks =
-        root.value("acks")?.obj()?.mapValues { (_, v) -> requireNotNull((v as? JsonPrimitive)?.longOrNull) }
-    return WatchSnapshot(acks.orEmpty(), root.value("workout")?.let { workout(it.obj()) })
+    return WatchSnapshot(
+        acks = numbers(root, "acks"),
+        workout = root.value("workout")?.let { workout(it.obj()) },
+        heartAcks = numbers(root, "heart_acks"),
+    )
 }
+
+private fun numbers(
+    root: JsonObject,
+    key: String,
+): Map<String, Long> =
+    root
+        .value(key)
+        ?.obj()
+        ?.mapValues { (_, v) -> requireNotNull((v as? JsonPrimitive)?.longOrNull) { key } }
+        .orEmpty()
 
 /** `name/1` and `name/1.2` are both `name/1`. */
 private fun majorOf(schema: String) = schema.substringBefore('/') to schema.substringAfter('/', "").substringBefore('.')

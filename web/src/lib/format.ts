@@ -20,14 +20,19 @@ export function parseNumber(text: string): number | null {
   return text.trim() === "" || !Number.isFinite(value) || value < 0 ? null : value;
 }
 
+/** Language tag for dates: "en" alone would give the American order and a 12-hour clock. */
+export function dates(locale: string): string {
+  return locale === "en" ? "en-GB" : locale;
+}
+
 export function day(iso: string, locale: string, timeZone?: string): string {
-  return new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone }).format(
+  return new Intl.DateTimeFormat(dates(locale), { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone }).format(
     new Date(iso),
   );
 }
 
 export function time(iso: string, locale: string, timeZone?: string): string {
-  return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
+  return new Intl.DateTimeFormat(dates(locale), { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
 }
 
 /** A length of time in words, for summaries: "46 min", "1 h 05". */

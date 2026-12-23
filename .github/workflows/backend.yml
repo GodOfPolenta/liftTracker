@@ -73,7 +73,8 @@ jobs:
       - name: Smoke test
         run: |
           mkdir -p "$RUNNER_TEMP/data" && chmod 777 "$RUNNER_TEMP/data"
-          docker run -d --name smoke --user 568:568 -p 8000:8000 -v "$RUNNER_TEMP/data:/data" lifttracker-backend:smoke
+          docker run -d --name smoke --user 568:568 --cap-drop ALL --security-opt no-new-privileges \
+            --read-only --tmpfs /tmp -p 8000:8000 -v "$RUNNER_TEMP/data:/data" lifttracker-backend:smoke
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 1; done
           curl -fsS http://127.0.0.1:8000/healthz | grep -q '"ok"'
           curl -fsS http://127.0.0.1:8000/ | grep -qi '<!doctype html'
@@ -93,7 +94,7 @@ jobs:
               assert entry['main'] in ('front', 'back'), name
               assert entry['exercise_ids'] or entry['names'], name
               assert all(i in known for i in entry['exercise_ids']), name
-              assert all((folder / f'{name}-{side}.webp').is_file() for side in ('front', 'back')), name
+              assert any(all((folder / style / f'{name}-{side}.webp').is_file() for side in ('front', 'back')) for style in ('', '3d')), name
           print(next(i for e in index.values() for i in e['exercise_ids']))
           " > "$RUNNER_TEMP/exercise"
           curl -fsS -D "$RUNNER_TEMP/headers" -o /dev/null -H "Authorization: Bearer $token" \

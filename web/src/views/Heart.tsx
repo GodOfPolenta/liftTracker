@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { capital, clock, dates, kg } from "../lib/format";
+import { change, type HeartTrend, setMarks, type WorkoutHeart } from "../lib/heart";
+import { loggedName } from "../lib/search";
+import type { Workout } from "../lib/types";
+import { Page, useLocale, useStore, useT } from "../ui";
+import { Chart, useStats } from "./Progress";
+
+const bpm = (value: number | null) => (value === null ? "–" : String(Math.round(value)));
+
+/** Heart rate of one workout: the whole curve, then exercises and sets. */
+export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
+  const t = useT();
+  const { heart: h, workout: w } = props;
+  const { exercises } = useStore();
+  const locale = useLocale();
+  // The server knows an exercise by the name it was logged with.
+  const nameOf = (logged: string | null) => {
+    const ref = w.exercises.find((e) => e.exercise.name === logged)?.exercise;
+    return ref ? loggedName(ref, exercises, locale) : logged;
+  };
+  const points = h.series.t_s.map((s, i) => ({ label: clock(s), value: Math.round(h.series.bpm[i]!) }));
+  return (
+    <section className="stack">
+      <h2>{t("heart.title")}</h2>
+      <div className="facts">
+        <div>
+          <b>{bpm(h.avg_bpm)}</b>
+          <span>{capital(t("heart.average"))}</span>
+        </div>
+        <div>
+          <b>{bpm(h.max_bpm)}</b>
+          <span>{capital(t("heart.max"))}</span>
+        </div>
+        {h.recovery_bpm !== null && (
+          <div>
+            <b>{bpm(h.recovery_bpm)}</b>
+            <span>{capital(t("heart.recovery"))}</span>
+          </div>
+        )}
+      </div>
+      {h.source === "health" && <small className="muted">{t("heart.fromHealth")}</small>}
+      <Chart kind="line" title={t("heart.chart")} unit="bpm" points={points} marks={setMarks(h, w.started_at)} />
+      {h.sets.length > 0 && (
+        <>
+          <small className="muted">
+            {t("heart.chartHelp")} {t("heart.recoveryHelp")}
+          </small>
+          <table className="timeline">
+            <thead>
+              <tr>
+                <th>{t("heart.perExercise")}</th>
+                <th>{t("heart.mean")}</th>
+                <th>{t("heart.peak")}</th>
+                <th>{t("heart.drop")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {h.per_exercise.map((e, i) => (
+                <tr key={i}>
+                  <td>{nameOf(e.exercise)}</td>
+                  <td className="right">{bpm(e.avg_bpm)}</td>
+                  <td className="right">{bpm(e.peak_bpm)}</td>
+                  <td className="right">{bpm(e.recovery_bpm)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <details>
+            <summary>{t("heart.perSet")}</summary>
+            <table className="timeline">
+              <thead>
+                <tr>
+                  <th>{t("heart.set")}</th>
+                  <th>{t("heart.peak")}</th>
+                  <th>{t("heart.low")}</th>
+                  <th>{t("heart.drop")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {h.sets.map((s, i) => (
+                  <tr key={i}>
+                    <td>
+                      {nameOf(s.exercise)} {s.set}
+                      {s.warmup && <small className="muted"> · {t("set.warmup")}</small>}
+                    </td>
+                    <td className="right">{bpm(s.peak_bpm)}</td>
+                    <td className="right">{bpm(s.low_bpm)}</td>
+                    <td className="right">{bpm(s.recovery_bpm)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </>
+      )}
+    </section>
+  );
+}
+
+function Trend(props: { title: string; unit: string; help?: string; rows: { at: string; value: number | null }[] }) {
+  const t = useT();
+  const locale = useLocale();
+  const rows = props.rows.filter((r): r is { at: string; value: number } => r.value !== null);
+  if (rows.length === 0) return null;
+  const label = (iso: string) =>
+    new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
+  const moved = change(rows.map((r) => r.value));
+  return (
+    <div>
+      <Chart kind="line" title={props.title} unit={props.unit} points={rows.map((r) => ({ label: label(r.at), value: Math.round(r.value * 10) / 10 }))} />
+      {moved !== null && <p>{t("heart.change", { change: `${moved > 0 ? "+" : ""}${kg(moved, locale)}` })}</p>}
+      {props.help && <p className="muted">{props.help}</p>}
+    </div>
+  );
+}
+
+/** Heart rate over time: cardio fitness first, then the weights workouts, then what the phone knows. */
+export function HeartPage() {
+  const t = useT();
+  const { data, failed } = useStats<HeartTrend>("/api/v1/stats/heart");
+  const empty = data && !data.workouts.length && !data.cardio.length && !data.resting.length && !data.vo2_max.length;
+  return (
+    <Page title={t("heart.title")} back="/progress">
+      {failed && <p className="muted">{t("progress.offline")}</p>}
+      {empty && <p className="muted">{t("heart.empty")}</p>}
+      <div className="cols">
+        {data && data.cardio.length > 0 && (
+          <section>
+            <h2>{t("heart.cardio")}</h2>
+            <Trend title={t("heart.efficiency")} unit="" help={t("heart.efficiencyHelp")} rows={data.cardio.map((s) => ({ at: s.started_at, value: s.efficiency }))} />
+            <Trend title={t("heart.cardioAverage")} unit="bpm" rows={data.cardio.map((s) => ({ at: s.started_at, value: s.avg_bpm }))} />
+          </section>
+        )}
+        {data && data.workouts.length > 0 && (
+          <section>
+            <h2>{t("heart.workouts")}</h2>
+            <Trend title={t("heart.workoutRecovery")} unit="bpm" help={t("heart.recoveryHelp")} rows={data.workouts.map((w) => ({ at: w.started_at, value: w.recovery_bpm }))} />
+            <Trend title={t("heart.workoutAverage")} unit="bpm" rows={data.workouts.map((w) => ({ at: w.started_at, value: w.avg_bpm }))} />
+          </section>
+        )}
+        {data && (data.resting.length > 0 || data.vo2_max.length > 0) && (
+          <section>
+            <h2>{t("heart.body")}</h2>
+            <Trend title={t("heart.resting")} unit="bpm" rows={data.resting.map((d) => ({ at: d.date, value: d.bpm }))} />
+            <Trend title={t("heart.vo2")} unit="ml/kg/min" rows={data.vo2_max.map((d) => ({ at: d.date, value: d.ml_per_kg_min }))} />
+          </section>
+        )}
+      </div>
+    </Page>
+  );
+}

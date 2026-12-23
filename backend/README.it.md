@@ -39,7 +39,8 @@ Container Station, Unraid, TrueNAS o un PC Linux).
    Il token (`lt_…`) viene mostrato **una sola volta**: inseriscilo subito nelle
    impostazioni dell'app o salvalo in un password manager. Altri comandi:
    `create-token alice --label pc`, `revoke alice` (tutti i token) o
-   `revoke alice --label phone`, `list-users`. Su Synology senza SSH: apri il
+   `revoke alice --label phone`, `list-users`, `list-tokens alice` (etichette e ultimo uso
+   di ciascuno). Su Synology senza SSH: apri il
    container → Terminale → Crea → `bash` ed esegui lo stesso comando senza
    `docker compose exec backend`.
 
@@ -56,6 +57,10 @@ Container Station, Unraid, TrueNAS o un PC Linux).
        pull_policy: always
        restart: unless-stopped
        user: "568:568"
+       cap_drop: [ALL]
+       security_opt: ["no-new-privileges:true"]
+       read_only: true
+       tmpfs: [/tmp]
        ports:
          - "8000:8000"
        volumes:
@@ -131,6 +136,13 @@ nell'app) e può correggere direttamente un allenamento registrato o l'attrezzat
 della palestra; ogni correzione è conservata con la copia precedente (`list_changes`),
 così si può annullare.
 
+Dalla versione 0.18 l'assistente ha anche ciò che serve a un coach: un quadro da cui
+partire (settimane recenti, esercizi pronti per più carico, che cosa ancora non sa),
+note che restano tra una conversazione e l'altra (obiettivi, limiti, decisioni),
+commenti su un allenamento e piccole modifiche a una routine. In Claude Code le
+richieste già pronte `weekly_review` e `next_block` compaiono tra i comandi `/` del
+server.
+
 ## HTTPS (per installare la web app e usarla senza rete)
 
 I browser installano una web app, e la fanno funzionare senza rete, solo con HTTPS.
@@ -157,7 +169,8 @@ browser quando sei a casa.
   (Cloudflare Tunnel, Tailscale Funnel), mai HTTP in chiaro su internet. Il token è
   comunque obbligatorio, ma senza HTTPS viaggia in chiaro.
 - Se perdi il telefono, revoca subito il suo token:
-  `lifttracker-admin revoke <nome> --label phone`.
+  `lifttracker-admin revoke <nome> --label phone`. `lifttracker-admin list-tokens <nome>`
+  mostra le etichette e l'ultimo uso di ogni token: revoca quelli che non usa più nessuno.
 
 ## Sviluppo e test su Windows (PowerShell)
 

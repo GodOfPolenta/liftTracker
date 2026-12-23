@@ -21,6 +21,7 @@ export interface Exercise {
   primary_muscles: string[];
   secondary_muscles: string[];
   tracking_type: TrackingType;
+  category?: string | null;
   default_load_mode: LoadMode;
   instructions_en?: string | null;
   instructions_it?: string | null;
@@ -88,6 +89,8 @@ export interface WorkoutSet {
   reps_right?: number | null;
   duration_s?: number | null;
   distance_m?: number | null;
+  /** The treadmill session the values come from. */
+  cardio_session_id?: string | null;
   rpe?: number | null;
   completed: boolean;
   started_at: string | null;
@@ -107,6 +110,14 @@ export interface WorkoutExercise {
   sets: WorkoutSet[];
 }
 
+/** `t_s` are seconds after `started_at`, strictly increasing. */
+export interface HeartRate {
+  source: string;
+  started_at: string;
+  t_s: number[];
+  bpm: number[];
+}
+
 export interface Workout {
   schema: "lifttracker.workout/1";
   id: string;
@@ -121,6 +132,7 @@ export interface Workout {
   routine_revision?: number | null;
   exercises: WorkoutExercise[];
   recordings: unknown[];
+  heart_rate?: HeartRate | null;
   updated_at: string;
   deleted_at?: string | null;
 }
@@ -168,12 +180,16 @@ export interface Proposal {
   decided_at: string | null;
 }
 
+/** Exercise animations: drawn by code, or rendered from a 3D model. */
+export type AnimationStyle = "drawn" | "3d";
+
 export interface Profile {
   id?: string;
   locale?: "it" | "en";
   default_gym_id?: string | null;
   ai_can_apply?: boolean;
   default_rest_s?: number;
+  animation_style?: AnimationStyle;
   updated_at?: string;
 }
 

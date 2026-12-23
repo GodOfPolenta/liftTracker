@@ -2,6 +2,7 @@
 """MCP server (docs/mcp.md, "Implemented in backend 0.2" and "0.3")."""
 
 import json
+import uuid
 import zipfile
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -13,10 +14,12 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import __version__, cardio, health, loads, stats
+from . import __version__, cardio, health, importer, loads, stats
+from .coach import CATEGORIES, CoachStore, apply_changes
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .health import HealthStore
+from .heart import HeartReader
 from .store import Store, StoreError
 
 USER_KEY = "lifttracker_user_id"
@@ -25,17 +28,28 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 CORRECTS = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
 MAX_EVENTS = 5000
+MAX_IMPORT = 1024 * 1024
+ADDS = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+#: Largest unpacked size of one text file inside a recording that is read into memory.
+MAX_ENTRY_BYTES = 64 * 1024 * 1024
 
 INSTRUCTIONS = """\
 liftTracker: the user's own training hub. You can read the workouts and raw sensor recordings
 (.lt-rec.zip), the exercise catalog, the gym's equipment and the routines, and you can write routines.
+Start with get_coach_context: it holds the notes kept from earlier conversations, the last weeks, the routines
+with what is ready for more load, and the gaps to ask about. When the person tells you something that will
+matter next time (a goal, an injury, a preference, a decision and its reason), save it with save_coach_note;
+update the note that already covers it instead of adding a second one.
 Units are SI (load_kg, seconds); times are ISO 8601 UTC unless a field says otherwise.
 Sets carry started_at/ended_at when known; recording events carry a wall-clock 'at'.
 Writing a routine: call get_equipment first, pick exercises with search_exercises (use their ids), then
-propose_routine with the whole content. Every load needs load_mode: total (bar plus plates), per_hand
+propose_routine with the whole content; for a small change to an existing routine use
+propose_routine_patch. Every load needs load_mode: total (bar plus plates), per_hand
 (each dumbbell) or per_side (plates on each side of a plate-loaded machine, machine excluded). Only loads
 the gym can make are accepted; the error lists the nearest ones. A proposal waits for the user's approval in
 the app unless they allowed direct changes.
+A workout done elsewhere is added with import_workouts (CSV text, dry run first); a mistake in a logged one is
+fixed with save_workout_correction. Both are kept in the change log (list_changes).
 """
 
 DateArg = Annotated[
@@ -110,6 +124,9 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
     try:
         with zipfile.ZipFile(path) as z:
             names = z.namelist()
+            read = {"meta.json", "labels.json", "events.jsonl"}
+            if any(i.filename in read and i.file_size > MAX_ENTRY_BYTES for i in z.infolist()):
+                raise ToolError("validation_failed: the stored recording is too large to decode here")
             meta = json.loads(z.read("meta.json")) if "meta.json" in names else None
             labels = json.loads(z.read("labels.json")) if "labels.json" in names else None
             lines = z.read("events.jsonl").decode().splitlines() if "events.jsonl" in names else []
@@ -131,6 +148,8 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
         try:
             event = json.loads(line)
         except ValueError:
+            continue
+        if not isinstance(event, dict):
             continue
         t_ns = event.get("t_ns")
         if wall is not None and isinstance(origin_ns, int) and isinstance(t_ns, int):
@@ -167,7 +186,7 @@ def create_mcp(
         with db.connect() as c:
             rows = c.execute(
                 "SELECT id, name, started_at, ended_at, updated_at, exercise_count, set_count, recording_count, "
-                "document FROM workouts WHERE user_id = ? ORDER BY started_at DESC",
+                "document FROM live_workouts WHERE user_id = ? ORDER BY started_at DESC",
                 (user_id,),
             ).fetchall()
         return [dict(r) for r in rows if in_range(r["started_at"], start, end)]
@@ -205,7 +224,7 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_workout(ctx: Context, workout_id: str) -> dict[str, Any]:
-        """Full workout: exercises and sets as logged in the app, plus its uploaded sensor recordings."""
+        """Full workout: exercises and sets as logged in the app, heart rate statistics, uploaded sensor recordings."""
         user_id = user_of(ctx)
         with db.connect() as c:
             row = c.execute(
@@ -218,7 +237,14 @@ def create_mcp(
             ).fetchall()
         if row is None:
             raise ToolError("not_found: workout not found")
-        return {"workout": json.loads(row["document"]), "recordings_stored": [dict(r) for r in recs]}
+        doc = json.loads(row["document"])
+        heart = HeartReader(db, user_id).workout(doc)
+        doc.pop("heart_rate", None)
+        return {
+            "workout": doc,
+            "heart": heart and {k: v for k, v in heart.items() if k != "series"},
+            "recordings_stored": [dict(r) for r in recs],
+        }
 
     @mcp.tool(annotations=READ_ONLY)
     def get_exercise_history(
@@ -264,8 +290,9 @@ def create_mcp(
             str,
             Field(
                 description="'periods' (totals per week or month with sets per muscle), 'workout' (summary, records "
-                "set, and where the time went set by set), 'exercise' (trend per session, records and their history) "
-                "or 'records' (every record set or beaten in the date range)"
+                "set, where the time went set by set, heart rate), 'exercise' (trend per session, records and their "
+                "history), 'records' (every record set or beaten in the date range) or 'heart' (heart rate and "
+                "recovery per workout, heart rate and efficiency per cardio session, resting heart rate, VO2 max)"
             ),
         ],
         workout_id: Annotated[str | None, Field(description="for kind 'workout'")] = None,
@@ -282,7 +309,15 @@ def create_mcp(
             result = stats.workout_stats(everything, (workout_id or "").strip().lower())
             if result is None:
                 raise ToolError("not_found: workout not found")
-            return result
+            doc = next(w for w in everything if str(w.get("id", "")).lower() == result["workout_id"].lower())
+            heart = HeartReader(db, user_id).workout(doc)
+            return result | {"heart": heart and {k: v for k, v in heart.items() if k != "series"}}
+        if kind == "heart":
+            trend = HeartReader(db, user_id).trend(everything, Store(db).all("cardio", user_id))
+            return {
+                name: [r for r in rows if in_range(r.get("started_at") or r["date"] + "T12:00:00+00:00", start, end)]
+                for name, rows in trend.items()
+            }
         if kind == "exercise":
             wanted = (exercise_id or "").strip().lower()
             if not wanted:
@@ -312,6 +347,19 @@ def create_mcp(
         return HealthStore(db).status(user_of(ctx))
 
     @mcp.tool(annotations=READ_ONLY)
+    def get_health_summary(
+        ctx: Context,
+        days: Annotated[int, Field(ge=1, le=90, description="how many days back, today included")] = 14,
+    ) -> dict[str, Any]:
+        """Start here for health data: per day steps, sleep, resting heart rate, HRV and body mass, already
+        de-duplicated across apps; trends of the last 7 days against the user's own previous 28; heart rate per
+        workout; other activities. null means no data, never zero; `missing` and `stale` say what does not
+        arrive. Do not change a routine because of one bad night: look at `trends`, and weigh them less than the
+        sets actually done. Energy (kcal) is left out because the estimates are not reliable.
+        """
+        return HealthStore(db).summary(user_of(ctx), days)
+
+    @mcp.tool(annotations=READ_ONLY)
     def list_health_records(
         ctx: Context,
         types: Annotated[
@@ -323,7 +371,8 @@ def create_mcp(
         limit: Annotated[int, Field(ge=1, le=1000)] = 200,
         with_samples: Annotated[bool, Field(description="heart rate sample by sample instead of min/avg/max")] = False,
     ) -> dict[str, Any]:
-        """Health records from the phone (body composition, heart rate, sleep, activities), newest first, SI units."""
+        """Raw health records from the phone, newest first, SI units. Long and with duplicates across apps (never
+        add up steps of different sources): prefer get_health_summary, and use this for a detail of one day."""
         if types and not set(types) <= set(health.TYPES):
             raise ToolError("validation_failed: unknown type")
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
@@ -555,24 +604,6 @@ def create_mcp(
             raise ToolError("forbidden: this token cannot write")
         return principal
 
-    def log_change(principal: Principal, tool: str, kind: str, doc_id: str, note: str | None, before: Any) -> int:
-        with db.connect() as c:
-            cursor = c.execute(
-                "INSERT INTO change_log (user_id, at, actor, tool, kind, doc_id, note, before) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    principal.user_id,
-                    now_iso(),
-                    principal.actor,
-                    tool,
-                    kind,
-                    doc_id,
-                    note,
-                    None if before is None else json.dumps(before, ensure_ascii=False),
-                ),
-            )
-            return int(cursor.lastrowid or 0)
-
     @mcp.tool(annotations=CORRECTS)
     def save_workout_correction(
         ctx: Context,
@@ -593,7 +624,7 @@ def create_mcp(
             saved = save_workout(principal.user_id, workout_id, doc)
         except api_error as e:
             raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
-        change = log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
+        change = db.log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
         return saved | {"change_id": change}
 
     @mcp.tool(annotations=CORRECTS)
@@ -616,7 +647,8 @@ def create_mcp(
         wanted = {round(float(x), 3) for x in total_loads}
         with db.connect() as c:
             rows = c.execute(
-                "SELECT id, document FROM workouts WHERE user_id = ? ORDER BY started_at", (principal.user_id,)
+                "SELECT id, document FROM live_workouts WHERE user_id = ? ORDER BY started_at",
+                (principal.user_id,),
             ).fetchall()
         changed: list[dict[str, Any]] = []
         for row in rows:
@@ -645,7 +677,7 @@ def create_mcp(
                     save_workout(principal.user_id, row["id"], doc)
                 except api_error as e:
                     raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
-                entry["change_id"] = log_change(
+                entry["change_id"] = db.log_change(
                     principal, "correct_loads_to_per_hand", "workout", row["id"], note, before
                 )
             changed.append(entry)
@@ -680,8 +712,56 @@ def create_mcp(
             raise ToolError("forbidden: a gym is deleted in the app, not here")
         doc = {**gym, "id": gym_id, "shared": before.get("shared", False), "updated_at": now_iso()}
         saved = guarded(lambda: store.put("gym", gym_id, principal, doc))
-        change = log_change(principal, "save_gym", "gym", gym_id, note, before)
+        change = db.log_change(principal, "save_gym", "gym", gym_id, note, before)
         return saved | {"change_id": change}
+
+    @mcp.tool(annotations=ADDS)
+    def import_workouts(
+        ctx: Context,
+        csv: Annotated[
+            str,
+            Field(
+                description="finished workouts as CSV text, one row per set, in the format of docs/api.md "
+                '("Import"): title, start_time, end_time, exercise_title, superset_id, set_index, set_type, '
+                "weight_kg, reps, ..."
+            ),
+        ],
+        note: Annotated[str, Field(description="where the workouts come from, kept in the change log")],
+        time_zone: Annotated[str, Field(description="IANA zone of times written without an offset")] = "UTC",
+        dry_run: Annotated[bool, Field(description="true (default) only reports what would be added")] = True,
+    ) -> dict[str, Any]:
+        """Add workouts done elsewhere to the history. A workout that starts in the same minute as one
+        already there is left out, so a repeated call adds nothing twice. Loads arrive as `total`.
+        """
+        principal = writer_of(ctx)
+        if len(csv.encode()) > MAX_IMPORT:
+            raise ToolError("too_large: the text is larger than 1 MB")
+        with db.connect() as c:
+            rows = c.execute("SELECT started_at FROM workouts WHERE user_id = ?", (principal.user_id,)).fetchall()
+        try:
+            new, customs, report = importer.plan(
+                csv,
+                time_zone,
+                principal.user_id,
+                store.exercises(principal.user_id),
+                now_iso(),
+                [r["started_at"] for r in rows],
+            )
+        except importer.ImportFailed as e:
+            raise ToolError(f"{e.code}: {e.message}") from e
+        report |= {"dry_run": dry_run, "workouts": [{"id": d["id"], "started_at": d["started_at"]} for d in new]}
+        if dry_run:
+            return report
+        for exercise in customs:
+            guarded(lambda exercise=exercise: store.put("exercise", exercise["id"], principal, exercise))
+        changes = []
+        for document in new:
+            try:
+                save_workout(principal.user_id, document["id"], document)
+            except api_error as e:
+                raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
+            changes.append(db.log_change(principal, "import_workouts", "workout", document["id"], note, None))
+        return report | {"change_ids": changes}
 
     @mcp.tool(annotations=READ_ONLY)
     def list_changes(
@@ -704,5 +784,140 @@ def create_mcp(
                 item["before"] = json.loads(before) if before else None
             changes.append(item)
         return {"changes": changes}
+
+    # Coach (0.18): context, progression, notes, comments, partial changes.
+
+    coach = CoachStore(db)
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_coach_context(ctx: Context, weeks: Annotated[int, Field(ge=1, le=26)] = 6) -> dict[str, Any]:
+        """Call this first: notes from earlier conversations, recent weeks, routines, trends, proposals and gaps."""
+        principal = principal_of(ctx)
+        return guarded(lambda: coach.context(principal, weeks))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_progression(ctx: Context, routine_id: str) -> dict[str, Any]:
+        """Per exercise of a routine: targets, last three sessions, and whether it is ready for more load.
+
+        `increase` means every planned set reached the top of its rep range; `next_load_kg` is the next load
+        the gym can make (null when unknown). It describes the past: before proposing more load read the notes and
+        the pain in the latest feedback, and be careful when `increases_in_a_row` keeps growing.
+        """
+        return guarded(lambda: coach.progression(user_of(ctx), routine_id))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def compare_with_plan(ctx: Context, workout_id: str) -> dict[str, Any]:
+        """A workout next to the routine revision it was started from: skipped, partial, added, other loads."""
+        return guarded(lambda: coach.compare(user_of(ctx), workout_id))
+
+    @mcp.tool(annotations=CORRECTS)
+    def save_coach_note(
+        ctx: Context,
+        category: Annotated[str, Field(description="one of: " + ", ".join(CATEGORIES))],
+        title: Annotated[str, Field(description="at most 120 characters")],
+        body: Annotated[str, Field(description="what to remember and why, plain text, at most 4000 characters")],
+        basis: Annotated[
+            str,
+            Field(
+                description="where it comes from: person (they said it), coach (your decision), to_confirm (a guess)"
+            ),
+        ],
+        note_id: Annotated[str | None, Field(description="the note to rewrite; omit for a new one")] = None,
+    ) -> dict[str, Any]:
+        """Remember something for the next conversations. The person can read, edit and delete it in the app."""
+        principal = writer_of(ctx)
+        before = store.get("coach_note", note_id.strip().lower(), principal.user_id) if note_id else None
+        note = guarded(lambda: coach.save_note(principal, category, basis, title, body, note_id))
+        return note | {
+            "change_id": db.log_change(principal, "save_coach_note", "coach_note", note["id"], title, before)
+        }
+
+    @mcp.tool(annotations=CORRECTS)
+    def delete_coach_note(ctx: Context, note_id: str) -> dict[str, Any]:
+        """Forget a note that is no longer true. Its text stays in the change log."""
+        principal = writer_of(ctx)
+        note_id = note_id.strip().lower()
+        before = store.get("coach_note", note_id, principal.user_id)
+        if before is None or before.get("deleted_at"):
+            raise ToolError("not_found: note not found")
+        stamp = now_iso()
+        doc = {"id": note_id, "updated_at": stamp, "deleted_at": stamp}
+        guarded(lambda: coach.put_note(principal, note_id, doc))
+        change = db.log_change(principal, "delete_coach_note", "coach_note", note_id, before.get("title"), before)
+        return {"id": note_id, "change_id": change}
+
+    @mcp.tool(annotations=WRITES)
+    def add_coach_comment(
+        ctx: Context,
+        workout_id: str,
+        body: Annotated[str, Field(description="in the person's language, plain text, at most 4000 characters")],
+    ) -> dict[str, Any]:
+        """Leave a comment on a workout, shown in the app on that workout."""
+        principal = writer_of(ctx)
+        comment_id = str(uuid.uuid4())
+        doc = {"id": comment_id, "target_type": "workout", "target_id": workout_id.strip(), "body": body}
+        return guarded(lambda: coach.put_comment(principal, comment_id, doc | {"updated_at": now_iso()}))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_coach_comments(
+        ctx: Context, workout_id: str | None = None, limit: Annotated[int, Field(ge=1, le=200)] = 20
+    ) -> dict[str, Any]:
+        """Comments on workouts, newest first."""
+        return {"comments": coach.comments(user_of(ctx), workout_id.strip() if workout_id else None)[:limit]}
+
+    @mcp.tool(annotations=WRITES)
+    def propose_routine_patch(
+        ctx: Context,
+        routine_id: str,
+        changes: Annotated[
+            list[dict[str, Any]],
+            Field(
+                description="applied in order, each with an op: "
+                "{op: set_load, key, load_kg, from_load_kg?} (working sets only); "
+                "{op: update, key, fields: {exercise_id?, rest_s?, notes?, superset_group?, rotation_group?, sets?}}; "
+                "{op: add, exercise, after_key?}; {op: remove, key}; {op: move, key, after_key} (null = first)"
+            ),
+        ],
+        rationale: Annotated[str, Field(description="why, shown to the user")],
+        name: Annotated[str | None, Field(description="only to rename the routine")] = None,
+        gym_id: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Propose a small change to an existing routine: only what changes, by the exercise `key` of get_routine.
+
+        It starts from the current revision, and replaces a proposal still pending for the same routine.
+        """
+        principal = principal_of(ctx)
+
+        def propose() -> dict[str, Any]:
+            routine = coach.routine(principal.user_id, routine_id)
+            content = apply_changes(routine["content"], changes)
+            title = name or routine["name"]
+            return store.propose(principal, title, content, routine["id"], rationale, gym_id, idempotency_key)
+
+        return guarded(propose)
+
+    @mcp.prompt()
+    def weekly_review() -> str:
+        """Review the last week and suggest what to change."""
+        return (
+            "Review my last training week. Start with get_coach_context, then compare_with_plan and get_stats "
+            "for the workouts of the week, and the health and cardio tools where they have data. Tell me, in my "
+            "language and briefly: what I did against the plan, what improved, what is stuck, signs of fatigue or "
+            "pain, and at most three changes. Ask again about any pain or injury in the notes: it may have "
+            "changed. Say which conclusions rest on missing data. Write the changes as routine proposals only "
+            "after I agree, changing the existing routines, and save what should be remembered."
+        )
+
+    @mcp.prompt()
+    def next_block() -> str:
+        """Close the current training block and design the next one."""
+        return (
+            "Help me plan my next training block. Start with get_coach_context with weeks=12 and get_equipment. "
+            "Ask me about every gap it lists and about anything that changed in my goals, time or health before "
+            "designing. Compare the block that ends with its goal, then propose the next one: weekly schedule, "
+            "exercises, sets, rep ranges, progression and deload, only with equipment I have. Do not write routines "
+            "until I agree; then use propose_routine for each and save the reasons as decision notes."
+        )
 
     return mcp

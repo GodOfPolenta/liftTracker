@@ -14,6 +14,10 @@ con un solo esercizio ha la figura di quell'esercizio. **Storico** elenca insiem
 cardio, settimana per settimana, e **Progressi** ha i muscoli della settimana, gli
 andamenti, ogni esercizio e i dati di salute inviati dal telefono (passi, sonno, peso). L'app segue il tema chiaro o scuro del dispositivo.
 
+Telefono e PC usano la stessa app: su uno schermo largo le schede passano a sinistra, le
+pagine usano due colonne e la figura di un esercizio sta accanto alle sue serie. Se il
+server contiene due stili di animazioni, in **Impostazioni** scegli quale vedere.
+
 Un allenamento è una pagina sola con tutti gli esercizi richiusi: quello in corso è
 aperto, il successivo si apre da solo, e con un tocco apri o chiudi quello che vuoi.
 
@@ -22,7 +26,8 @@ da fare, con un solo pulsante per spuntarla. Le serie di avvicinamento si regola
 carico di lavoro, una correzione a una serie vale anche per quelle ancora da fare, un
 superset alterna gli esercizi e fa recuperare dopo ogni giro, e gli esercizi finiti si
 richiudono. Dentro l'app Android le serie si possono confermare anche da un orologio Wear OS
-(vedi [`android/README.md`](../android/README.md)).
+(vedi [`android/README.md`](../android/README.md)),
+che registra anche i battiti: lo **Storico** li mostra per esercizio, nei recuperi e nel tempo.
 
 ## Come si usa
 

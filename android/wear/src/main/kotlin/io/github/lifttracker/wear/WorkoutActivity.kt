@@ -20,11 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
-import androidx.wear.compose.material3.MaterialTheme
 import kotlinx.coroutines.delay
 
 private const val TICK_MS = 200L
 private const val ASKED = "asked_permissions"
+
+/** Its own key: who answered before the heart rate was measured is asked for it once too. */
+private const val ASKED_HEART = "asked_heart_rate"
 
 /** The workout on the wrist: the main entry of the watch app. */
 class WorkoutActivity : ComponentActivity() {
@@ -37,7 +39,7 @@ class WorkoutActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         setContent {
-            MaterialTheme {
+            LiftTrackerWearTheme {
                 AskPermissionsOnce(::startService)
                 Content(ambient, ambientUpdates)
             }
@@ -87,14 +89,21 @@ private fun AskPermissionsOnce(onAnswer: () -> Unit) {
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { onAnswer() }
     LaunchedEffect(Unit) {
         val prefs = context.getSharedPreferences("workout_activity", Context.MODE_PRIVATE)
-        if (prefs.getBoolean(ASKED, false)) return@LaunchedEffect
-        prefs.edit().putBoolean(ASKED, true).apply()
-        val missing =
-            listOf(
-                Manifest.permission.BLUETOOTH_ADVERTISE,
-                Manifest.permission.BLUETOOTH_CONNECT,
-                Manifest.permission.POST_NOTIFICATIONS,
-            ).filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        val wanted =
+            buildList {
+                if (!prefs.getBoolean(ASKED, false)) {
+                    add(Manifest.permission.BLUETOOTH_ADVERTISE)
+                    add(Manifest.permission.BLUETOOTH_CONNECT)
+                    add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                if (!prefs.getBoolean(ASKED_HEART, false)) add(heartRatePermission)
+            }
+        prefs
+            .edit()
+            .putBoolean(ASKED, true)
+            .putBoolean(ASKED_HEART, true)
+            .apply()
+        val missing = wanted.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         if (missing.isNotEmpty()) launcher.launch(missing.toTypedArray())
     }
 }
@@ -106,7 +115,9 @@ private fun Content(
 ) {
     val context = LocalContext.current
     val status by WorkoutStatus.state.collectAsStateWithLifecycle()
-    val screen by produceState(current(status), status, ambient, ambientUpdates) {
+    // In ambient mode a new heart rate alone is not drawn: the screen changes once a minute.
+    val drawn = if (ambient) status.copy(heart = null) else status
+    val screen by produceState(current(status), drawn, ambient, ambientUpdates) {
         value = current(status)
         // Nothing needs seconds in ambient mode.
         while (!ambient) {

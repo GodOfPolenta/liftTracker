@@ -109,6 +109,7 @@ class WatchConnection(
                 events.cancel()
             }
         } finally {
+            link.clearLive()
             // Looking for a watch that was just lost starts eagerly again.
             if (link.isConnected) searchingSince = SystemClock.elapsedRealtime()
             withContext(NonCancellable) { release(peripheral) }

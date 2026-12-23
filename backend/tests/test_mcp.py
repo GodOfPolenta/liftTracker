@@ -94,6 +94,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "list_cardio_sessions",
         "get_cardio_session",
         "get_health_overview",
+        "get_health_summary",
         "list_health_records",
         "list_recordings",
         "get_recording",
@@ -108,7 +109,16 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "save_workout_correction",
         "save_gym",
         "correct_loads_to_per_hand",
+        "import_workouts",
         "list_changes",
+        "get_coach_context",
+        "get_progression",
+        "compare_with_plan",
+        "save_coach_note",
+        "delete_coach_note",
+        "add_coach_comment",
+        "list_coach_comments",
+        "propose_routine_patch",
     }
     writers = {t["name"] for t in tools if not t["annotations"]["readOnlyHint"]}
     assert writers == {
@@ -117,6 +127,11 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "save_workout_correction",
         "save_gym",
         "correct_loads_to_per_hand",
+        "import_workouts",
+        "save_coach_note",
+        "delete_coach_note",
+        "add_coach_comment",
+        "propose_routine_patch",
     }
 
 

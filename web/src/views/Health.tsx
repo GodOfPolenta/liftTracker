@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { day, kg } from "../lib/format";
+import { dates, day, kg } from "../lib/format";
 import { type Activity, activityKey, activityName, type HealthSummary, hours, type Point, points, silent, type Trend } from "../lib/health";
 import type { MessageKey } from "../lib/messages";
 import { Page, useLocale, useT } from "../ui";
@@ -12,10 +12,10 @@ export function Health() {
   const t = useT();
   const locale = useLocale();
   const { data, failed } = useStats<HealthSummary>(`/api/v1/health/summary?days=${DAYS}`);
-  const short = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
-  // The day in progress is not a full day: its label says so.
+  const short = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short" });
+  // The steps of the day in progress are not a full day: their label says so.
   const today = data?.days.find((d) => d.partial)?.date;
-  const drawn = (list: Point[]) => list.map((p) => ({ label: p.date === today ? t("health.today") : short(p.date), value: p.value }));
+  const drawn = (list: Point[], growing = false) => list.map((p) => ({ label: growing && p.date === today ? t("health.today") : short(p.date), value: p.value }));
   const usual = (trend: Trend) => (trend.state === "unknown" ? null : <p className="muted">{t(`health.state.${trend.state}`)}</p>);
 
   const named = (a: Activity) => {
@@ -25,7 +25,6 @@ export function Health() {
 
   const steps = points(data?.days ?? [], (d) => d.steps);
   const sleep = points(data?.days ?? [], (d) => (d.sleep ? Math.round(d.sleep.asleep_min / 6) / 10 : null));
-  const resting = points(data?.days ?? [], (d) => d.resting_hr_bpm);
   const mass = points(data?.days ?? [], (d) => d.body_mass_kg);
   const facts: [string, string | null][] = data
     ? [
@@ -39,7 +38,7 @@ export function Health() {
   const known = facts.filter(([, value]) => value !== null);
   const quiet = data ? silent(data) : [];
   const change = data?.body_mass?.change_kg_per_week ?? null;
-  const empty = steps.length + sleep.length + resting.length + mass.length + known.length + (data?.activities.length ?? 0) === 0;
+  const empty = steps.length + sleep.length + mass.length + known.length + (data?.activities.length ?? 0) === 0;
 
   return (
     <Page title={t("health.title")} back="/progress">
@@ -57,52 +56,48 @@ export function Health() {
               ))}
             </div>
           )}
-          {steps.length > 1 && (
-            <section>
-              <Chart kind="bars" title={t("health.steps")} unit="" points={drawn(steps)} />
-              {usual(data.trends.steps)}
-            </section>
-          )}
-          {sleep.length > 1 && (
-            <section>
-              <Chart kind="bars" title={t("health.sleep")} unit="h" points={drawn(sleep)} />
-              {usual(data.trends.asleep_min)}
-            </section>
-          )}
-          {resting.length > 1 && (
-            <section className="plain">
-              <Chart kind="line" title={t("health.resting")} unit="bpm" points={drawn(resting)} />
-              {usual(data.trends.resting_hr_bpm)}
-            </section>
-          )}
-          {mass.length > 1 && (
-            <section className="plain">
-              <Chart kind="line" title={t("health.mass")} unit="kg" points={drawn(mass)} />
-              {change !== null && <p className="muted">{t("health.massChange", { kg: `${change > 0 ? "+" : ""}${kg(change, locale)}` })}</p>}
-            </section>
-          )}
-          {data.activities.length > 0 && (
-            <section>
-              <h2>{t("health.activities")}</h2>
-              <table className="timeline">
-                <tbody>
-                  {data.activities.slice(0, ACTIVITIES).map((a) => (
-                    <tr key={a.started_at}>
-                      <td>
-                        {named(a)}
-                        <br />
-                        <small className="muted">{day(a.started_at, locale)}</small>
-                      </td>
-                      <td className="right">
-                        {a.duration_min} min
-                        {a.distance_m !== null && ` · ${kg(Math.round(a.distance_m / 10) / 100, locale)} km`}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          )}
+          <div className="cols">
+            {steps.length > 1 && (
+              <section>
+                <Chart kind="bars" title={t("health.steps")} unit="" points={drawn(steps, true)} />
+                {usual(data.trends.steps)}
+              </section>
+            )}
+            {sleep.length > 1 && (
+              <section>
+                <Chart kind="bars" title={t("health.sleep")} unit="h" points={drawn(sleep)} />
+                {usual(data.trends.asleep_min)}
+              </section>
+            )}
+            {mass.length > 1 && (
+              <section>
+                <Chart kind="line" title={t("health.mass")} unit="kg" points={drawn(mass)} />
+                {change !== null && <p className="muted">{t("health.massChange", { kg: `${change > 0 ? "+" : ""}${kg(change, locale)}` })}</p>}
+              </section>
+            )}
+            {data.activities.length > 0 && (
+              <section>
+                <h2>{t("health.activities")}</h2>
+                <table className="timeline">
+                  <tbody>
+                    {data.activities.slice(0, ACTIVITIES).map((a) => (
+                      <tr key={a.started_at}>
+                        <td>
+                          {named(a)}
+                          <br />
+                          <small className="muted">{day(a.started_at, locale)}</small>
+                        </td>
+                        <td className="right">
+                          {a.duration_min} min
+                          {a.distance_m !== null && ` · ${kg(Math.round(a.distance_m / 10) / 100, locale)} km`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </section>
+            )}
+          </div>
         </>
       )}
       {data && !empty && quiet.length > 0 && (

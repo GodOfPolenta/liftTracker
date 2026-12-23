@@ -2,14 +2,16 @@
 """SQLite storage. One connection per call; SQLite handles the small concurrency of one household."""
 
 import hashlib
+import json
 import secrets
 import sqlite3
 import uuid
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
@@ -38,6 +40,9 @@ CREATE TABLE IF NOT EXISTS workouts (
     received_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS workouts_user_updated ON workouts(user_id, updated_at);
+-- A deleted workout stays as a document, for the other devices; readers of the history use this view.
+CREATE VIEW IF NOT EXISTS live_workouts AS
+    SELECT * FROM workouts WHERE json_extract(document, '$.deleted_at') IS NULL;
 CREATE TABLE IF NOT EXISTS recordings (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -122,6 +127,7 @@ MIGRATIONS = (
     ("tokens", "scope", "TEXT NOT NULL DEFAULT 'read_write'"),
     ("tokens", "actor", "TEXT NOT NULL DEFAULT 'user'"),
     ("workouts", "seq", "INTEGER NOT NULL DEFAULT 0"),
+    ("tokens", "last_used_at", "TEXT"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
@@ -139,8 +145,16 @@ class Principal:
         return self.scope == "read_write"
 
 
+#: How precise "last used" is: a token in use is written once in this time, not at every request.
+LAST_USED_STEP = timedelta(hours=1)
+
+
+def _iso(value: datetime) -> str:
+    return value.strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
 def now_iso() -> str:
-    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+    return _iso(datetime.now(UTC))
 
 
 def hash_token(token: str) -> str:
@@ -198,6 +212,14 @@ class Database:
             )
         return token
 
+    def list_tokens(self, user_id: str) -> list[sqlite3.Row]:
+        with self.connect() as c:
+            return c.execute(
+                "SELECT label, scope, actor, created_at, last_used_at FROM tokens "
+                "WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at",
+                (user_id,),
+            ).fetchall()
+
     def revoke_tokens(self, user_id: str, label: str | None) -> int:
         query = "UPDATE tokens SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL"
         args: list[str] = [now_iso(), user_id]
@@ -214,7 +236,39 @@ class Database:
                 "WHERE t.token_hash = ? AND t.revoked_at IS NULL",
                 (hash_token(token),),
             ).fetchone()
+            if row is not None:
+                self._mark_used(c, token)
         return Principal(row["user_id"], row["name"], row["scope"], row["actor"]) if row else None
+
+    @staticmethod
+    def _mark_used(c: sqlite3.Connection, token: str) -> None:
+        now = datetime.now(UTC)
+        key = hash_token(token)
+        used = c.execute("SELECT last_used_at FROM tokens WHERE token_hash = ?", (key,)).fetchone()["last_used_at"]
+        if used is not None and used > _iso(now - LAST_USED_STEP):
+            return
+        # A busy database must not turn a valid token away.
+        with suppress(sqlite3.OperationalError):
+            c.execute("UPDATE tokens SET last_used_at = ? WHERE token_hash = ?", (_iso(now), key))
+
+    def log_change(self, principal: Principal, tool: str, kind: str, doc_id: str, note: str | None, before: Any) -> int:
+        """Keeps the document as it was before a direct write (docs/mcp.md, `list_changes`)."""
+        with self.connect() as c:
+            cursor = c.execute(
+                "INSERT INTO change_log (user_id, at, actor, tool, kind, doc_id, note, before) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    principal.user_id,
+                    now_iso(),
+                    principal.actor,
+                    tool,
+                    kind,
+                    doc_id,
+                    note,
+                    None if before is None else json.dumps(before, ensure_ascii=False),
+                ),
+            )
+            return int(cursor.lastrowid or 0)
 
     def user_for_token(self, token: str) -> str | None:
         principal = self.principal_for_token(token)
