@@ -37,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +49,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.treadmill.CardioList
@@ -67,6 +70,7 @@ import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.SettingsRow
 import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.app.ui.theme.tabular
+import io.github.lifttracker.core.cardio.BeltWatcher
 import io.github.lifttracker.core.cardio.CardioHeader
 import io.github.lifttracker.core.cardio.HeartRange
 import io.github.lifttracker.core.cardio.InclineOff
@@ -102,7 +106,8 @@ fun TreadmillScreen(
         vm.open(name)
         onDispose { vm.leave() }
     }
-    if (state.phase == TreadmillPhase.RECORDING) KeepScreenOn()
+    OnePressEffects(vm, onSavedForWorkout)
+    if (state.phase == TreadmillPhase.RECORDING || state.startCountdown != null) KeepScreenOn()
     val save = { if (vm.save()) onSavedForWorkout() }
 
     val leave = {
@@ -120,29 +125,7 @@ fun TreadmillScreen(
             modifier = Modifier.padding(padding).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
-                Column(
-                    modifier = Modifier.padding(horizontal = PageMargin),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.treadmill_record_intro),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    state.notice?.let { Text(noticeText(it), color = MaterialTheme.colorScheme.error) }
-                    if (scan.failed) {
-                        Text(stringResource(R.string.treadmill_n_failed), color = MaterialTheme.colorScheme.error)
-                    }
-                    Connection(state, scan.scanning, vm)
-                    if (state.phase == TreadmillPhase.IDLE && !scan.scanning) {
-                        TextAction(stringResource(R.string.treadmill_open_probe), onClick = {
-                            vm.leave()
-                            onOpenProbe()
-                        })
-                    }
-                }
-            }
+            item { Header(state, scan, vm, onOpenProbe) }
             if (state.phase == TreadmillPhase.IDLE) {
                 items(scan.devices, key = { it.id }) { d ->
                     SettingsRow(
@@ -161,21 +144,19 @@ fun TreadmillScreen(
 
     if (askDiscard) DiscardDialog(onDiscard = vm.recording::discard, onDismiss = { askDiscard = false })
 
-    toDelete?.let { id ->
-        AlertDialog(
-            onDismissRequest = { toDelete = null },
-            text = { Text(stringResource(R.string.treadmill_delete_q)) },
-            confirmButton = {
-                TextAction(stringResource(R.string.treadmill_delete), danger = true, onClick = {
-                    vm.delete(id)
-                    toDelete = null
-                })
-            },
-            dismissButton = {
-                TextAction(stringResource(R.string.treadmill_cancel), onClick = { toDelete = null })
-            },
-        )
-    }
+    toDelete?.let { id -> DeleteDialog(onDelete = { vm.delete(id) }, onDismiss = { toDelete = null }) }
+}
+
+/** What the one press to start and to end needs from the screen being there. */
+@Composable
+private fun OnePressEffects(
+    vm: TreadmillViewModel,
+    onSavedForWorkout: () -> Unit,
+) {
+    // In the background nobody watches the countdown.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.recording.cancelStart() }
+    val filled by rememberUpdatedState(onSavedForWorkout)
+    LaunchedEffect(Unit) { vm.recording.filledSet.collect { filled() } }
 }
 
 /** The values and the button that stops the belt stay in reach while walking. */
@@ -186,6 +167,55 @@ private fun KeepScreenOn() {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
+}
+
+/** What the screen is for, what went wrong and the buttons of the current phase. */
+@Composable
+private fun Header(
+    state: TreadmillState,
+    scan: ScanState,
+    vm: TreadmillViewModel,
+    onOpenProbe: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = PageMargin),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            stringResource(R.string.treadmill_record_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        state.notice?.let { Text(noticeText(it), color = MaterialTheme.colorScheme.error) }
+        if (scan.failed) {
+            Text(stringResource(R.string.treadmill_n_failed), color = MaterialTheme.colorScheme.error)
+        }
+        Connection(state, scan.scanning, vm)
+        if (state.phase == TreadmillPhase.IDLE && !scan.scanning) {
+            TextAction(stringResource(R.string.treadmill_open_probe), onClick = {
+                vm.leave()
+                onOpenProbe()
+            })
+        }
+    }
+}
+
+@Composable
+private fun DeleteDialog(
+    onDelete: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(R.string.treadmill_delete_q)) },
+        confirmButton = {
+            TextAction(stringResource(R.string.treadmill_delete), danger = true, onClick = {
+                onDelete()
+                onDismiss()
+            })
+        },
+        dismissButton = { TextAction(stringResource(R.string.treadmill_cancel), onClick = onDismiss) },
+    )
 }
 
 @Composable
@@ -239,11 +269,6 @@ private fun Connection(
         rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
             if (result.values.all { it }) vm.startScan()
         }
-    val name = stringResource(R.string.treadmill_record_title)
-    // The recording starts whatever the answer: without it only the notification is hidden.
-    val notifications =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { vm.recording.start(name) }
-
     when (state.phase) {
         TreadmillPhase.IDLE ->
             if (scanning) {
@@ -270,34 +295,111 @@ private fun Connection(
             )
         }
 
-        TreadmillPhase.CONNECTED -> {
-            Text(stringResource(R.string.treadmill_connected, state.deviceName ?: ""))
-            PrimaryButton(
-                stringResource(R.string.treadmill_record_start),
-                enabled = state.finished == null,
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                        !granted(Manifest.permission.POST_NOTIFICATIONS)
-                    ) {
-                        notifications.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        vm.recording.start(name)
-                    }
-                },
-            )
-            SecondaryButton(
-                stringResource(R.string.treadmill_disconnect),
-                onClick = vm.recording::disconnect,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        TreadmillPhase.CONNECTED -> Connected(state, vm)
 
-        TreadmillPhase.RECORDING -> {
-            val label = if (state.reconnecting) R.string.treadmill_reconnecting else R.string.treadmill_recording
-            Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
-            PrimaryButton(stringResource(R.string.treadmill_record_stop), onClick = vm.recording::stop)
+        TreadmillPhase.RECORDING -> Recording(state, vm)
+    }
+}
+
+/** Starts the belt, or records without doing so. */
+@Composable
+private fun Connected(
+    state: TreadmillState,
+    vm: TreadmillViewModel,
+) {
+    Text(stringResource(R.string.treadmill_connected, state.deviceName ?: ""))
+    val countdown = state.startCountdown
+    when {
+        state.stoppingBelt ->
+            Text(
+                stringResource(R.string.treadmill_stopping),
+                style = MaterialTheme.typography.titleMedium,
+            )
+        countdown != null -> Countdown(countdown, onCancel = vm.recording::cancelStart)
+        else -> StartActions(state, vm)
+    }
+}
+
+@Composable
+private fun StartActions(
+    state: TreadmillState,
+    vm: TreadmillViewModel,
+) {
+    val context = LocalContext.current
+    val name = stringResource(R.string.treadmill_record_title)
+    val speed = state.live.speedMps
+    val offerStart = state.canStopBelt && speed != null && speed < BeltWatcher.MOVING_MPS
+    // The button waiting for the permission answer: true starts the belt. Forgotten in the
+    // background, so that an answer arriving later does nothing.
+    var pressed by remember { mutableStateOf<Boolean?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { pressed = null }
+    val go = {
+        when (pressed) {
+            true -> vm.recording.startBelt(name)
+            false -> vm.recording.start(name)
+            null -> Unit
+        }
+        pressed = null
+    }
+    // It goes on whatever the answer: without it only the notifications are hidden.
+    val notifications =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { go() }
+    val press = { belt: Boolean ->
+        pressed = belt
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, permission) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifications.launch(permission)
+        } else {
+            go()
         }
     }
+    val free = state.finished == null
+    if (offerStart) {
+        PrimaryButton(
+            stringResource(R.string.treadmill_belt_start),
+            enabled = free && !state.startingBelt,
+            onClick = { press(true) },
+        )
+        if (state.startingBelt) Busy()
+        TextAction(stringResource(R.string.treadmill_record_only), enabled = free, onClick = { press(false) })
+    } else {
+        PrimaryButton(stringResource(R.string.treadmill_record_start), enabled = free, onClick = { press(false) })
+    }
+    SecondaryButton(
+        stringResource(R.string.treadmill_disconnect),
+        onClick = vm.recording::disconnect,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun Countdown(
+    seconds: Int,
+    onCancel: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(seconds.toString(), style = MaterialTheme.typography.displayLarge.tabular())
+        Text(stringResource(R.string.treadmill_countdown_warning), textAlign = TextAlign.Center)
+        PrimaryButton(stringResource(R.string.treadmill_cancel), onClick = onCancel)
+    }
+}
+
+@Composable
+private fun Recording(
+    state: TreadmillState,
+    vm: TreadmillViewModel,
+) {
+    val label = if (state.reconnecting) R.string.treadmill_reconnecting else R.string.treadmill_recording
+    Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+    if (state.ending) Text(stringResource(R.string.treadmill_ending), style = MaterialTheme.typography.titleMedium)
+    PrimaryButton(stringResource(R.string.treadmill_end_save), onClick = vm.recording::endNow)
+    TextAction(stringResource(R.string.treadmill_record_only_stop), onClick = vm.recording::stop)
 }
 
 @Composable
@@ -600,6 +702,7 @@ private fun noticeText(notice: TreadmillNotice) =
             TreadmillNotice.NOTHING_RECORDED -> R.string.treadmill_n_nothing
             TreadmillNotice.NOT_SAVED -> R.string.treadmill_n_notsaved
             TreadmillNotice.STOP_FAILED -> R.string.treadmill_n_stop_failed
+            TreadmillNotice.START_FAILED -> R.string.treadmill_n_start_failed
         },
     )
 

@@ -45,6 +45,36 @@ export function applyTreadmill(w: Workout, r: TreadmillResult, now = Date.now())
   return updateSet(w, exercise.id, r.set, change, "total", now);
 }
 
+/** Tells the app that a set was ticked or unticked by hand: it ends the session recorded for that set. */
+export function reportTick(workoutId: string, setId: string, done: boolean): void {
+  try {
+    if (done) host()?.treadmillDone?.(workoutId, setId);
+    else host()?.treadmillUndone?.(workoutId, setId);
+  } catch {
+    // The set is ticked all the same.
+  }
+}
+
+/** The set of this workout being recorded on the treadmill; null when there is none. */
+export function recordingSet(workoutId: string): string | null {
+  try {
+    const r = JSON.parse(host()?.treadmillRecording?.() || "null") as { workout?: unknown; set?: unknown } | null;
+    return r?.workout === workoutId && typeof r.set === "string" ? r.set : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Before finishing: the set being recorded is ticked, so that finishing keeps it and the result finds it. */
+export function closeRecording(w: Workout, now = Date.now()): Workout {
+  const id = recordingSet(w.id);
+  const exercise = id ? w.exercises.find((e) => e.sets.some((s) => s.id === id)) : undefined;
+  if (!id || !exercise) return w;
+  reportTick(w.id, id, true);
+  if (exercise.sets.find((s) => s.id === id)!.completed) return w;
+  return updateSet(w, exercise.id, id, { completed: true, ended_at: nowIso(now) }, "total", now);
+}
+
 function take(): void {
   let json = "";
   try {

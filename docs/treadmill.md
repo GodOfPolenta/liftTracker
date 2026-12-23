@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.3** · Status: draft
+Contract version: **0.4** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -29,6 +29,44 @@ session of `data-model.md`.
 
 Start and stop by hand stay possible. A finished session is kept as a draft until the user
 saves or discards it.
+
+## One press to start
+
+On a connected treadmill whose belt is still, the main button of the treadmill screen starts
+the belt (FTMS start or resume); the recording then begins by itself with the belt.
+
+- A countdown of 5 s is shown first, with a button that cancels it. Leaving the screen, putting the
+  app in the background, losing the link or a belt that starts moving cancels it too.
+- Once the start has been sent, leaving the screen keeps the link: the belt is about to move and is recorded.
+- Only a press on that screen starts the belt: never the watch, the web page, a notification or
+  opening the screen.
+- The machine chooses the speed it starts with: the app sends none.
+- When the machine refuses, does not answer in 5 s or is still not moving 15 s later, the app says
+  to start the belt from its console. The recording begins by itself all the same.
+- With the belt already moving nothing is sent: the recording begins as described above. A
+  second, smaller action records without starting the belt.
+
+## One press to end
+
+One press stops the belt (FTMS stop, the machine slows down by itself), ends the session at the
+moment of the press, and saves it without asking. If the session belongs to a set of the workout, the set is
+filled in and ticked as well (`app-host.md`).
+
+| Where | When it happens |
+| --- | --- |
+| The main button of the treadmill screen, the button of the recording notification | At once |
+| The set ticked on the watch, or on the phone; the workout finished on the phone | 5 s later, unless the set is unticked meanwhile: the watch offers "Undo" for 4 s |
+
+- Ticking counts only for the set the running session was opened for. Every other set never
+  touches the belt. A tick from the watch also counts only when it was made less than 30 s ago:
+  one that arrives late ticks the set and leaves belt and recording alone.
+- With the belt already still no stop is sent.
+- The app never says that the belt has stopped because it asked: when there is no link, the
+  machine refuses or does not answer, or the belt has not come to a stop 15 s after the answer,
+  the phone warns with sound and vibration to use the console or the safety key. The session is
+  saved in any case. The link is kept until then, also when the screen has been left.
+- A smaller action on the screen ends only the recording, with the summary to confirm, and "Stop the belt" stops
+  only the belt. A session that ends by itself still waits for the confirmation.
 
 ## Heart rate source
 
@@ -73,7 +111,7 @@ not report its incline or the belt is not moving; the times above start again af
 - the machine refuses a command or does not answer within 5 s;
 - the link drops, or the session ends.
 
-Turning it off sends nothing: the incline stays where it is. A separate button stops the
+Turning it off sends nothing: the incline stays where it is. A separate red button stops the
 belt (FTMS stop) whenever the machine is connected; it also turns the control off.
 
 ## Change log
@@ -83,3 +121,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.1 | First version |
 | 0.2 | The display stays on while recording; offered on the user's own exercises logged by distance |
 | 0.3 | Offered on the user's own exercises named after the treadmill, and on the exercise instead of inside its set |
+| 0.4 | One press starts the belt after a countdown, and one press, also on the watch, stops it, ends the session and saves it |

@@ -84,4 +84,20 @@ class FtmsControlTest {
             advanceTimeBy(FtmsControl.TIMEOUT_MS + 1)
             assertFalse(incline.await())
         }
+
+    @Test
+    fun `start asks for control and is sent`() =
+        runTest {
+            answers[ControlPoint.OP_START_OR_RESUME] = ControlPointResult.SUCCESS
+            assertTrue(control.startBelt())
+            assertEquals(listOf(0, 7), written)
+        }
+
+    @Test
+    fun `a start refused because control was lost is sent once more`() =
+        runTest {
+            answers[ControlPoint.OP_START_OR_RESUME] = ControlPointResult.CONTROL_NOT_PERMITTED
+            assertFalse(control.startBelt())
+            assertEquals(listOf(0, 7, 0, 7), written)
+        }
 }

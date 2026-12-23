@@ -52,6 +52,8 @@ data class Published(
 class WatchLink(
     context: Context,
     private val testLog: () -> TestLog? = { null },
+    /** Sees every message but the live one, with or without a page. */
+    private val onMessage: (String) -> Unit = {},
 ) {
     private val context = context.applicationContext
     private val prefs = this.context.getSharedPreferences("lifttracker_watch", Context.MODE_PRIVATE)
@@ -176,6 +178,7 @@ class WatchLink(
             _live.value = LiveHeart(reading.bpm, SystemClock.elapsedRealtime())
             return
         }
+        onMessage(message)
         val deliver = page ?: return
         // Time for the page to store it, with the screen off too.
         wakeLock.acquire(RECEIVE_WAKE_MS)
