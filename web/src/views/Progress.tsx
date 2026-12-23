@@ -6,13 +6,13 @@ import { isCardioExercise } from "../lib/cardio";
 import { scale } from "../lib/chart";
 import { dates, day, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
-import { finished } from "../lib/plan";
+import { finished, monday, weeksAgo } from "../lib/plan";
 import { exerciseName, loggedName } from "../lib/search";
 import { timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions } from "../lib/workout";
 import type { ExerciseRef } from "../lib/types";
 import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useStore, useT } from "../ui";
-import { BodyMap } from "./BodyMap";
+import { WeekMap, weekTitle } from "./WeekMap";
 
 export interface RecordEvent {
   exercise_id: string;
@@ -294,31 +294,39 @@ export function Progress() {
   const { data, failed } = useStats<{ periods: Period[] }>(`/api/v1/stats/periods?group=week&time_zone=${encodeURIComponent(zone)}`);
   const weeks = data?.periods.slice(-12) ?? [];
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short" });
-  const last = weeks[weeks.length - 1];
+  const [chosen, setChosen] = useState<number | null>(null);
+  const now = new Date();
+  const ago = (p: Period) => weeksAgo(new Date(`${p.start}T12:00:00`), now);
+  const periods = data?.periods ?? [];
+  const week = chosen ?? (periods.length ? ago(periods.at(-1)!) : 0);
+  const shown = periods.find((p) => ago(p) === week);
   return (
     <Page title={t("nav.progress")}>
       {failed && <p className="muted">{t("progress.offline")}</p>}
       {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
-      {weeks.length > 0 && last && (
+      {weeks.length > 0 && (
         <div className="cols">
           <section>
-            <h2>{t("progress.lastWeek", { date: short(last.start) })}</h2>
-            <p className="muted">
-              {t("history.weights")}: {last.workouts === 1 ? t("history.countOne") : t("history.count", { n: last.workouts })} · {minutes(last.duration_s)} · {kg(last.volume_kg, locale)} kg
-              {last.cardio_sessions > 0 && (
+            <WeekMap
+              week={week}
+              first={ago(periods[0]!)}
+              onWeek={setChosen}
+              title={weekTitle(monday(now, week), t, locale)}
+              note={
                 <>
+                  {t("history.weights")}: {shown?.workouts === 1 ? t("history.countOne") : t("history.count", { n: shown?.workouts ?? 0 })}
+                  {shown && shown.workouts > 0 && ` · ${minutes(shown.duration_s)} · ${kg(shown.volume_kg, locale)} kg`}
                   <br />
-                  {t("cardio.title")}: {last.cardio_sessions === 1 ? t("progress.cardioOne") : t("progress.cardioCount", { n: last.cardio_sessions })} · {minutes(last.cardio_duration_s)}
-                  {last.cardio_distance_m > 0 && ` · ${kg(Math.round(last.cardio_distance_m / 100) / 10, locale)} km`}
+                  {t("cardio.title")}: {shown?.cardio_sessions === 1 ? t("progress.cardioOne") : t("progress.cardioCount", { n: shown?.cardio_sessions ?? 0 })}
+                  {shown && shown.cardio_sessions > 0 && ` · ${minutes(shown.cardio_duration_s)}`}
+                  {shown && shown.cardio_distance_m > 0 && ` · ${kg(Math.round(shown.cardio_distance_m / 100) / 10, locale)} km`}
                 </>
-              )}
-            </p>
-            <div className="stagewide">
-              <BodyMap sets={last.sets_per_muscle} full={12} />
-            </div>
+              }
+              sets={shown?.sets_per_muscle ?? {}}
+            />
             <table className="timeline">
               <tbody>
-                {Object.entries(last.sets_per_muscle)
+                {Object.entries(shown?.sets_per_muscle ?? {})
                   .sort((a, b) => b[1] - a[1])
                   .map(([muscle, sets]) => (
                     <tr key={muscle}>

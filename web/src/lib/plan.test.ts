@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { byWeek, plannedMuscles, routinesInTurn, weekDays } from "./plan";
+import { byWeek, plannedMuscles, routinesInTurn, weekDays, weeksAgo } from "./plan";
 import type { Exercise, Routine, Workout } from "./types";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
@@ -27,4 +27,12 @@ test("weeks start on Monday, also across the end of the year", () => {
   expect(weekDays(new Date(2027, 0, 1)).map((d) => d.getDate())).toEqual([28, 29, 30, 31, 1, 2, 3]);
   const groups = byWeek([{ started_at: "2026-12-20T12:00:00" }, { started_at: "2026-12-21T12:00:00" }, { started_at: "2026-12-14T12:00:00" }]);
   expect(groups.map((g) => [g.monday.getDate(), g.items.length])).toEqual([[21, 1], [14, 2]]);
+});
+
+test("weeks are counted from Monday to Monday, also across a clock change", () => {
+  const wednesday = new Date(2026, 11, 23, 9);
+  expect(weeksAgo(new Date(2026, 11, 21), wednesday)).toBe(0);
+  expect(weeksAgo(new Date(2026, 11, 20, 23), wednesday)).toBe(1);
+  expect(weeksAgo(new Date(2026, 6, 15), wednesday)).toBe(23);
+  expect(weeksAgo(new Date(2027, 0, 2), wednesday)).toBe(0);
 });

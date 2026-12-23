@@ -126,6 +126,8 @@ comma. Buttons that delete ask first, and say what is lost. Leaving a page keeps
   it in the settings. In dark theme its body is dimmed, the worked muscles are not.
 - History and Progress keep weights and cardio apart. A workout with both is under both: its cardio is
   listed with the picture and the name of that exercise, its time and distance.
+- The muscle map of a week, in History and Progress, goes back in time with arrows and a slider; the
+  colours fade from one week to the next. In History the list then starts from the week shown.
 - An exercise is shown on a tile by the icon of the same figure, or by its line drawing where there is
   no icon or the drawn figure is chosen, and, when open, by its animation on the light stage:
   the main side first, the other on request.

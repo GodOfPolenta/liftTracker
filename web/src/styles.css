@@ -187,6 +187,13 @@ button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(-
 [data-muscle="triceps"] { fill: var(--m-triceps, var(--muscle)); }
 [data-muscle="vastus-lateralis"] { fill: var(--m-vastus-lateralis, var(--muscle)); }
 [data-muscle="vastus-medialis"] { fill: var(--m-vastus-medialis, var(--muscle)); }
+.week-nav { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; text-align: center; margin: -4px -8px 0; }
+.week-nav > div { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
+.week-nav b { font-size: 1.1rem; }
+.week-nav button:disabled { opacity: 0.25; }
+.weekmap input[type="range"] { background: none; padding: 0; min-height: 44px; accent-color: var(--action); cursor: pointer; }
+.weekmap.low .bodies .figure { max-width: 118px; }
+.with-map { display: flex; flex-direction: column; gap: 16px; }
 .scale-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.88rem; color: var(--muted); }
 .scale-note .scale { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, var(--muscle-low)), var(--accent)); }
 
@@ -350,6 +357,9 @@ button.tick .icon { stroke-width: 2.8; }
   main.narrow > * { max-width: 640px; width: 100%; }
   main.narrow > button.link { width: auto; }
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; align-items: start; }
+  .with-map { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 40px; align-items: start; }
+  .with-map .weekmap { position: sticky; top: 88px; }
+  .weekmap.low .bodies .figure { max-width: 150px; }
   .rows.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; }
   .week, .hero { margin-inline: 0; }
   .stagewide, .cols .stage { margin-inline: 0; border-radius: 20px; }

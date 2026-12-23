@@ -46,15 +46,21 @@ function useDark(): boolean {
   );
 }
 
+const FADE_MS = 220;
+
 /** The rendered figure, or a part of it, `width` CSS pixels wide at most. */
 function Rendered(props: { side: Side; box: readonly [number, number, number, number]; width: number; levels: Record<string, number>; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  // What the canvas shows now: new muscle colours on the same picture fade in.
+  const shown = useRef("");
   const theme = useDark() ? "dark" : "light";
   const [x, y, w, h] = props.box;
   const scale = (props.width * Math.min(3, devicePixelRatio)) / w;
   const levels = JSON.stringify(props.levels);
   useEffect(() => {
     let alive = true;
+    let frame = 0;
+    const picture = [props.side, x, y, w, h, scale, theme].join();
     loadSide(props.side).then(
       ({ body, map }) => {
         const target = canvas.current?.getContext("2d");
@@ -66,14 +72,36 @@ function Rendered(props: { side: Side; box: readonly [number, number, number, nu
         part.height = h;
         part.getContext("2d")!.putImageData(pixels, 0, 0);
         const { width, height } = target.canvas;
-        target.clearRect(0, 0, width, height);
         target.imageSmoothingQuality = "high";
-        target.drawImage(part, 0, 0, width, height);
+        const finish = () => {
+          target.clearRect(0, 0, width, height);
+          target.drawImage(part, 0, 0, width, height);
+        };
+        const fades = shown.current === picture && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        shown.current = picture;
+        if (!fades) return finish();
+        const before = document.createElement("canvas");
+        before.width = width;
+        before.height = height;
+        before.getContext("2d")!.drawImage(target.canvas, 0, 0);
+        const start = performance.now();
+        const step = (now: number) => {
+          const share = (now - start) / FADE_MS;
+          if (share >= 1) return finish();
+          target.clearRect(0, 0, width, height);
+          target.drawImage(before, 0, 0);
+          target.globalAlpha = Math.max(0, share);
+          target.drawImage(part, 0, 0, width, height);
+          target.globalAlpha = 1;
+          frame = requestAnimationFrame(step);
+        };
+        frame = requestAnimationFrame(step);
       },
       () => undefined,
     );
     return () => {
       alive = false;
+      cancelAnimationFrame(frame);
     };
   }, [props.side, x, y, w, h, scale, levels, theme]);
   return <canvas ref={canvas} className={`figure ${props.className ?? ""}`} width={Math.round(w * scale)} height={Math.round(h * scale)} aria-hidden="true" />;

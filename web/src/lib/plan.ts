@@ -50,6 +50,11 @@ export function monday(now: Date, weeks = 0): Date {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 * weeks);
 }
 
+/** How many weeks before the week of `now` a date is; 0 in the same week or later. */
+export function weeksAgo(date: Date, now: Date): number {
+  return Math.max(0, Math.round((monday(now).getTime() - monday(date).getTime()) / (7 * 86_400_000)));
+}
+
 /** The seven days of the week of `now`, from Monday, at local midnight. */
 export function weekDays(now: Date): Date[] {
   const first = monday(now);
