@@ -64,14 +64,16 @@ viene salvato niente finché non confermi. Gli allenamenti che hai già vengono 
 quindi lo stesso file si può inviare due volte senza doppioni. Serve il backend 0.5 o
 successivo; il formato è in [`docs/api.md`](../docs/api.md) ("Import").
 
-## Disegni degli esercizi
+## Immagini degli esercizi
 
-Ogni esercizio mostra un disegno al tratto quando il set in `public/exercise-art/` ne
-ha uno, altrimenti la sua iniziale. I disegni sono di
+Ogni esercizio mostra un'icona di `public/exercise-icons/` (render di questo progetto da un
+corpo MakeHuman, CC0; le icone sono AGPL), altrimenti un disegno al tratto di
+`public/exercise-art/`, altrimenti la sua iniziale. Chi sceglie la figura disegnata nelle
+**Impostazioni** vede solo i disegni al tratto. I disegni sono di
 [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) di Alex Mollard,
 con licenza CC BY-SA 4.0 (non AGPL): licenza, crediti e provenienza sono in quella
-cartella e vengono serviti con l'app. `src/lib/art.ts` dice quale disegno appartiene a
-quale esercizio; per aggiungerne o usare un altro set basta cambiare i file e quella
+cartella e vengono serviti con l'app. `src/lib/art.ts` dice quale immagine appartiene a
+quale esercizio; per aggiungerne o usare un altro set basta cambiare i file e la sua
 tabella. Foto o clip installate sul server hanno la precedenza sul disegno.
 
 ## Mappa dei muscoli

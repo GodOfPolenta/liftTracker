@@ -64,15 +64,16 @@ is stored until you confirm. Workouts you already have are skipped, so the same 
 can be sent twice without duplicates. The backend must be version 0.5 or later; the
 format is in [`docs/api.md`](../docs/api.md) ("Import").
 
-## Exercise drawings
+## Exercise pictures
 
-Each exercise shows a line drawing when the set in `public/exercise-art/` has one,
-and its initial otherwise. The drawings are from
+Each exercise shows an icon from `public/exercise-icons/` (this project's own renders of a
+MakeHuman body, CC0; the icons are AGPL), else a line drawing from `public/exercise-art/`,
+else its initial. Who picks the drawn figure in **Settings** gets the line drawings only.
+The drawings are from
 [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) by Alex Mollard,
 licensed CC BY-SA 4.0 (not AGPL): the licence, the credit and the provenance are in
-that folder and are served with the app. `src/lib/art.ts` says which drawing belongs
-to which exercise; to add drawings or use another set, change the files and that
-table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
+that folder and are served with the app. `src/lib/art.ts` says which picture belongs
+to which exercise; to add pictures or use another set, change the files and its table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
 take precedence over the drawing.
 
 ## Muscle map

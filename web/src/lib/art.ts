@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Which drawing shows an exercise. The drawings are files in public/exercise-art (their own
-// licence is beside them); to use another set, replace the files and this table.
+// Which picture shows an exercise: a rendered icon (public/exercise-icons) or a line drawing
+// (public/exercise-art, their own licence is beside them). To use another set, replace the files
+// and its table.
 
 /** Drawing (file name without .svg) by catalog `source_ref`. */
 const BY_REF: Record<string, string> = {
@@ -56,13 +57,92 @@ function plain(text: string): string {
     .trim();
 }
 
-/** Address of the drawing for an exercise, or null when the set has none for it. */
-export function artFor(exercise: { source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null }): string | null {
-  let slug = exercise.source_ref ? BY_REF[exercise.source_ref] : undefined;
+/** Rendered icon (file name without .webp in public/exercise-icons) by catalog `source_ref`. */
+const ICON_BY_REF: Record<string, string> = {
+  Barbell_Squat: "back-squat",
+  "Barbell_Bench_Press_-_Medium_Grip": "bench-press",
+  "Bench_Press_-_Powerlifting": "bench-press",
+  Standing_Military_Press: "overhead-press",
+  Romanian_Deadlift: "romanian-deadlift",
+  Barbell_Hip_Thrust: "hip-thrust",
+  Hammer_Curls: "hammer-curl",
+  Side_Lateral_Raise: "lateral-raise",
+  Lying_Rear_Delt_Raise: "chest-supported-reverse-fly",
+  Dumbbell_Rear_Lunge: "dumbbell-reverse-lunge",
+  Standing_Dumbbell_Calf_Raise: "dumbbell-calf-raise",
+  Leverage_Chest_Press: "jammer-chest-press",
+  Leverage_Shoulder_Press: "jammer-shoulder-press",
+  Leverage_Iso_Row: "jammer-row",
+  Leg_Press: "jammer-leg-press",
+  "Wide-Grip_Lat_Pulldown": "lat-pulldown",
+  Seated_Cable_Rows: "seated-cable-row",
+  Cable_Rope_Overhead_Triceps_Extension: "overhead-cable-triceps",
+  Cable_Crunch: "cable-crunch",
+  Pullups: "pull-up",
+  Hanging_Leg_Raise: "hanging-leg-raise",
+  "T-Bar_Row_with_Handle": "landmine-row",
+  "Dips_-_Triceps_Version": "triceps-dip",
+  Landmine_180s: "landmine-180",
+  Lying_Leg_Curls: "lying-leg-curl",
+  Leg_Extensions: "leg-extension",
+  Hyperextensions_Back_Extensions: "weighted-back-extension",
+  Side_Bridge: "side-plank",
+  Walking_Treadmill: "incline-treadmill-walk",
+  Split_Squat_with_Dumbbells: "split-squat",
+  Dead_Bug: "dead-bug",
+  Seated_Dumbbell_Press: "seated-dumbbell-press",
+  Dumbbell_Shoulder_Press: "seated-dumbbell-press",
+  Dumbbell_Incline_Row: "chest-supported-row",
+  Preacher_Curl: "preacher-curl",
+  "Triceps_Pushdown_-_Rope_Attachment": "rope-pushdown",
+  "Close-Grip_Front_Lat_Pulldown": "close-grip-pulldown",
+  Plank: "front-plank",
+};
+
+/** Like `BY_NAME`, for the rendered icons. */
+const ICON_BY_NAME: Record<string, string> = {
+  "21s biceps curl": "curl-21",
+  "curl 21": "curl-21",
+  "curl bicipiti 21": "curl-21",
+  "alzate laterali a braccio singolo cavo": "cable-lateral-raise",
+  "one arm cable lateral raise": "cable-lateral-raise",
+  "crunch ai cavi": "cable-crunch",
+  "plank laterale": "side-plank",
+  "side plank": "side-plank",
+  "bird dog": "bird-dog",
+  "tapis roulant": "incline-treadmill-walk",
+  "split squat": "split-squat",
+  "bar pull up": "pull-up-bar",
+  "pull up bar": "pull-up-bar",
+  "trazioni alla sbarra": "pull-up-bar",
+  "rematore con petto appoggiato": "chest-supported-row",
+  "curl panca scott": "preacher-curl",
+  "panca scott": "preacher-curl",
+  "front plank": "front-plank",
+  "plank frontale": "front-plank",
+};
+
+type Named = { source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
+
+function find(exercise: Named, byRef: Record<string, string>, byName: Record<string, string>): string | undefined {
+  let slug = exercise.source_ref ? byRef[exercise.source_ref] : undefined;
   for (const name of [exercise.name_en, exercise.name, exercise.name_it]) {
-    if (!slug && name) slug = BY_NAME[plain(name)];
+    if (!slug && name) slug = byName[plain(name)];
   }
+  return slug;
+}
+
+/** Address of the drawing for an exercise, or null when the set has none for it. */
+export function artFor(exercise: Named): string | null {
+  const slug = find(exercise, BY_REF, BY_NAME);
   return slug ? `/exercise-art/${slug}.svg` : null;
 }
 
+/** Address of the rendered icon for an exercise, or null when there is none for it. */
+export function iconFor(exercise: Named): string | null {
+  const slug = find(exercise, ICON_BY_REF, ICON_BY_NAME);
+  return slug ? `/exercise-icons/${slug}.webp` : null;
+}
+
 export const ART_FILES: string[] = [...new Set([...Object.values(BY_REF), ...Object.values(BY_NAME)])].sort();
+export const ICON_FILES: string[] = [...new Set([...Object.values(ICON_BY_REF), ...Object.values(ICON_BY_NAME)])].sort();
