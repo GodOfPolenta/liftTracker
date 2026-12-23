@@ -113,8 +113,9 @@ screen connects to it by itself, and another one can be picked from the list.
   **Discard**. A foreground notification shows the elapsed time, and the recording goes on
   with the screen off. If the Bluetooth link drops, the app tries to reconnect for 2 minutes,
   then ends the session at the last reading.
-- Heart rate comes from a Bluetooth heart rate strap (also the watch in strap mode), else
-  from the treadmill. The screen says which.
+- Heart rate comes from the watch while a workout is in progress and **Use the watch during
+  workouts** is on, else from a Bluetooth heart rate strap (also the watch in strap mode),
+  else from the treadmill. The screen says which.
 - **Heart rate range**: on a treadmill that accepts a target incline, set the range and the
   highest incline and turn it on during a session. The app changes only the incline; the
   speed stays on the console. It turns itself off if you change the incline on the console.
@@ -136,7 +137,7 @@ Do it with the safety key attached, walking slowly, ready to use the console.
 2. Start the belt from the console. Recording starts after a few seconds; compare speed,
    incline and distance with the console.
 3. Press **Stop the belt**: the belt must stop. Start it again from the console.
-4. Wear the strap (or the watch in strap mode): the heart rate appears with its source.
+4. Start a workout with the watch on, or wear a strap: the heart rate appears with its source.
 5. Set the highest incline to 3 % and a range above your current heart rate, turn it on.
    After about a minute the incline goes up by 1 % and never passes 3 %.
 6. Set the range below your heart rate: the incline goes down.
