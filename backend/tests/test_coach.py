@@ -274,6 +274,7 @@ def test_context_brings_everything_together(hub):
     assert routine["times_done"] == 2 and routine["exercises"][0]["status"] == "increase"
     assert routine["exercises"][0]["next_load_kg"] == 62.5
     assert context["next_routine_id"] == RT
+    assert "sleep" in context["health"]["missing"] and context["health"]["body_mass"] is None
     assert context["exercises"][0]["sessions_since_best"] in (0, 1)
     assert {g["code"] for g in context["gaps"]} == {"no_limitations", "no_effort"}
 

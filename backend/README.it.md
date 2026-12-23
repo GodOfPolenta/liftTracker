@@ -136,7 +136,7 @@ nell'app) e può correggere direttamente un allenamento registrato o l'attrezzat
 della palestra; ogni correzione è conservata con la copia precedente (`list_changes`),
 così si può annullare.
 
-Dalla versione 0.15 l'assistente ha anche ciò che serve a un coach: un quadro da cui
+Dalla versione 0.18 l'assistente ha anche ciò che serve a un coach: un quadro da cui
 partire (settimane recenti, esercizi pronti per più carico, che cosa ancora non sa),
 note che restano tra una conversazione e l'altra (obiettivi, limiti, decisioni),
 commenti su un allenamento e piccole modifiche a una routine. In Claude Code le

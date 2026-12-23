@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""What an AI coach needs (docs/mcp.md, "Implemented in backend 0.15"; docs/stats.md, "Progression").
+"""What an AI coach needs (docs/mcp.md, "Implemented in backend 0.18"; docs/stats.md, "Progression").
 
 Pure functions first, then CoachStore, which reads and writes the notes and comments.
 """
@@ -589,10 +589,8 @@ class CoachStore:
             elif p["status"] in ("approved", "rejected"):
                 decided.append(item)
         decided = sorted(decided, key=lambda p: p["decided_at"] or "", reverse=True)[:5]
-        health = {
-            kind: {"count": info["count"], "last_at": info["last_at"]}
-            for kind, info in HealthStore(self.db).status(user_id)["types"].items()
-        }
+        summary = HealthStore(self.db).summary(user_id, 14, now)
+        health = {k: summary[k] for k in ("trends", "body_mass", "missing", "stale")}
         return {
             "now": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
             "permissions": {"can_write": principal.can_write, "ai_can_apply": bool(profile.get("ai_can_apply"))},

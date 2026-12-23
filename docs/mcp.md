@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.9** (draft) · Status: under review · Implementation: the
+Contract version: **0.10** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -146,6 +146,10 @@ exist.
 
 ## Implemented in backend 0.15
 
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `get_health_summary` | `days` (default 14, max 90) | The summary of `health-summary.md`, in the shape of `api.md` ("Health data"): days, trends against the user's own normal, body mass, heart rate per workout, other activities, what is missing or stale. The first tool to call for health data; `list_health_records` is for a detail |
+
 What a coach needs besides the raw data: one call to start from, a memory that lasts
 between conversations, a way to say something about a workout, and small changes to a
 routine without rewriting it. The rules behind the numbers are in `stats.md`
@@ -182,8 +186,8 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
 - `proposals`: the pending ones (`outdated` = true when the routine changed after the
   proposal was written) and the last 5 decided, so that a rejected idea is not
   proposed again unchanged;
-- `health`: per type of health record the last time and the count (the values are in
-  the health tools);
+- `health`: `trends`, `body_mass`, `missing` and `stale` of `get_health_summary`; the
+  single days are in that tool;
 - `gaps`: what is missing for good advice, as `{"code", "message"}`: `no_goal`,
   `no_limitations`, `no_gym`, `no_effort` (no set of the last weeks has an RPE or RIR),
   `workouts_without_routine`, `exercises_without_muscles`, `implausible_data` (a workout
@@ -316,4 +320,5 @@ in the app and on the watch and applied only if the user confirms.
 | 0.6 | Cardio session tools implemented in backend 0.8 |
 | 0.7 | Direct corrections implemented in backend 0.9: `save_workout_correction`, `save_gym`, `list_changes` and the change log |
 | 0.8 | Backend 0.10: `correct_loads_to_per_hand`; stricter routine validation |
-| 0.9 | Backend 0.15: `get_coach_context`, `get_progression`, `compare_with_plan`, coach notes and comments, `propose_routine_patch`, two prompts; a new proposal supersedes the pending ones of the same routine |
+| 0.9 | `get_health_summary` implemented in backend 0.15 |
+| 0.10 | Backend 0.18: `get_coach_context`, `get_progression`, `compare_with_plan`, coach notes and comments, `propose_routine_patch`, two prompts; a new proposal supersedes the pending ones of the same routine |

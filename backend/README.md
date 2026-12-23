@@ -132,7 +132,7 @@ With such a token the assistant reads everything, proposes routines (you approve
 the app) and can correct a logged workout or the gym's equipment directly; every
 correction is kept with the previous copy (`list_changes`) so it can be undone.
 
-From version 0.15 the assistant also has what a coach needs: a summary to start from
+From version 0.18 the assistant also has what a coach needs: a summary to start from
 (recent weeks, what is ready for more load, what it does not know yet), notes that last
 between conversations (goals, limitations, decisions), comments on a workout, and small
 changes to a routine. In Claude Code the ready-made requests `weekly_review` and
