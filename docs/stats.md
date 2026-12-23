@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.2. The rules behind every aggregate the backend computes
+Version 0.3. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -61,6 +61,43 @@ Totals per calendar week (starting on Monday) or month, in the workout's own
 where a counted set adds 1 to each primary muscle of its exercise and 0.5 to each
 secondary one.
 
+## Heart rate of a workout
+
+From the workout's own `heart_rate`; without it, from the `heart_rate` health records that
+fall between its start and end, when they give at least one reading every 2 minutes on
+average (`source` is then `health`). Fewer than 12 readings give `null`.
+
+- **Whole workout:** average, highest and lowest bpm.
+- **Set window:** from 60 s before the set ended (not before the previous set ended) to
+  20 s after, because the pulse at the wrist follows the effort with a delay. **Peak** is
+  the highest reading in it. Only completed sets with an end time; warm-ups included and
+  marked.
+- **Recovery** of a set: its peak minus the mean of the readings from 50 to 70 s after its
+  end. Only when the next set ended at least 100 s after it, or it was the last. The higher,
+  the faster the heart slows down.
+- **Low** of a set: the lowest reading between its end and the end of the next set.
+- **Per exercise:** mean bpm over its set windows, highest peak, median recovery.
+- **Recovery of the workout:** the median over its sets, when at least 3 have one.
+- **Series:** the readings averaged into at most 240 points, for the chart.
+
+## Cardio fitness over time
+
+**Efficiency** of a treadmill session: estimated oxygen used per heartbeat, times 1000. It
+grows when the same work costs fewer beats, at any speed and incline. Rows after
+the first 5 minutes, with the belt moving (0.5 m/s or more) and a heart rate, at least 60 of
+them (5 minutes). Oxygen use follows the ACSM equations, with `v` in m/min and the
+grade `g` as a ratio (never below 0):
+
+- walking, below 2.0 m/s: `0.1 v + 1.8 v g + 3.5`;
+- running: `0.2 v + 0.9 v g + 3.5`.
+
+Efficiency = 1000 × mean of these ÷ mean heart rate. It is comparable only between
+sessions of the same person and not when holding the handrails.
+
+The trend lists, oldest first: per workout average and highest bpm and recovery; per cardio
+session heart rate and efficiency; and per day the resting heart rate and VO₂ max of the
+health records (the last of the day).
+
 ## Later
 
 Velocity records and load-velocity profiles (with sensor data), adherence to a
@@ -71,3 +108,4 @@ program, body measurements.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version: counted sets, records, session timing, periods |
+| 0.3 | Heart rate of a workout, cardio efficiency, heart trend |

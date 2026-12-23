@@ -22,3 +22,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0015](0015-one-hub-web-logger-native-android-collector.md) | One data hub: our own logger as a web app, native Android as collector | Accepted |
 | [0016](0016-web-app-stack-and-offline-sync.md) | Web app stack and offline sync | Accepted |
 | [0017](0017-log-sets-from-the-watch.md) | Logging sets from the watch | Accepted |
+| [0018](0018-heart-rate-and-treadmill-automation.md) | Heart rate during workouts, and a treadmill that records itself | Accepted |
