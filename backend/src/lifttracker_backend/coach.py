@@ -366,7 +366,7 @@ class CoachStore:
 
     def workouts(self, user_id: str) -> list[Doc]:
         with self.db.connect() as c:
-            rows = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
+            rows = c.execute("SELECT document FROM live_workouts WHERE user_id = ?", (user_id,)).fetchall()
         documents = (json.loads(r["document"]) for r in rows)
         return stats.ordered([d for d in documents if not d.get("deleted_at")])
 

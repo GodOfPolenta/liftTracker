@@ -23,7 +23,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | K1 | Coach: starting context, notes, comments, progression, plan against result, partial routine changes through MCP | Done (backend 0.18); the app screens follow with the new look |
 | K2 | Coach: how the workout went (reps in reserve, pain, energy) asked in the app after the workout | Next |
 | W2 | Watch: confirm the sets of the workout in progress from the wrist (ADR 0017, #12) | Done (web 0.9, Android and watch app); never tried on a real watch. Live heart rate per set is left for later |
-| H7 | Web app: new look with light and dark theme, icon of a workout from the muscle map, one history for weights and cardio, foldable exercises in the live workout | Web 0.10; new exercise pictures and muscle figure to follow |
+| H7 | Web app: new look with light and dark theme, icon of a workout from the muscle map, one history for weights and cardio, foldable exercises in the live workout | Web 0.11, on phone, tablet and PC; the Android app and the watch follow the same style (`design.md`). New exercise pictures and muscle figure to follow |
 | C9 | Winter sports: exercise sessions and routes from Health Connect, per-run statistics | To be proven on a real session |
 | W3 | Heart rate from the watch in every workout, statistics and charts (ADR 0018) | Done (backend 0.16, web 0.10, Android and watch app); never tried on a real watch |
 | T5 | Treadmill: connects, starts and ends the recording by itself; fills in the set of the workout; holds a heart rate range with the incline (`treadmill.md`) | Done (Android); never tried on the treadmill |
