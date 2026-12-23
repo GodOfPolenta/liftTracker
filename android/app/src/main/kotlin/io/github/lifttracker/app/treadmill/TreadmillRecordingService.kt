@@ -44,7 +44,7 @@ class TreadmillRecordingService : Service() {
         flags: Int,
         startId: Int,
     ): Int {
-        if (intent?.action == ACTION_STOP) recording.stop()
+        if (intent?.action == ACTION_STOP) recording.endNow()
         createChannel()
         // Must be called after every start, even when there is nothing left to record.
         ServiceCompat.startForeground(
@@ -53,7 +53,7 @@ class TreadmillRecordingService : Service() {
             notification(recording.state.value),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
         )
-        if (recording.state.value.phase != TreadmillPhase.RECORDING) {
+        if (!recording.state.value.needsService) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -62,9 +62,9 @@ class TreadmillRecordingService : Service() {
         watcher =
             scope.launch(Dispatchers.Main.immediate) {
                 recording.state
-                    .map { (it.phase == TreadmillPhase.RECORDING) to it.reconnecting }
+                    .map { Triple(it.needsService, it.reconnecting, it.stoppingBelt) }
                     .distinctUntilChanged()
-                    .collect { (active, _) ->
+                    .collect { (active, _, _) ->
                         if (active) {
                             getSystemService(NotificationManager::class.java)
                                 .notify(NOTIFICATION_ID, notification(recording.state.value))
@@ -81,6 +81,9 @@ class TreadmillRecordingService : Service() {
         wakeLock?.takeIf { it.isHeld }?.release()
         wakeLock = null
     }
+
+    /** A session is recorded, or the belt is still being checked after one. */
+    private val TreadmillState.needsService get() = phase == TreadmillPhase.RECORDING || stoppingBelt
 
     /** Without it the reconnection attempts and their 2 minute limit pause while the phone sleeps. */
     private fun holdWakeLock() {
@@ -118,7 +121,13 @@ class TreadmillRecordingService : Service() {
                 Intent(this, TreadmillRecordingService::class.java).setAction(ACTION_STOP),
                 PendingIntent.FLAG_IMMUTABLE,
             )
-        val text = if (state.reconnecting) R.string.treadmill_reconnecting else R.string.treadmill_recording
+        val recorded = state.phase == TreadmillPhase.RECORDING
+        val text =
+            when {
+                !recorded -> R.string.treadmill_stopping
+                state.reconnecting -> R.string.treadmill_reconnecting
+                else -> R.string.treadmill_recording
+            }
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
@@ -127,11 +136,11 @@ class TreadmillRecordingService : Service() {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             // The elapsed time counts up by itself.
-            .setUsesChronometer(true)
+            .setUsesChronometer(recorded)
             .setWhen(state.startedAtMs ?: System.currentTimeMillis())
             .setContentIntent(open)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .addAction(0, getString(R.string.treadmill_record_stop), stop)
+            .apply { if (recorded) addAction(0, getString(R.string.treadmill_end_save), stop) }
             .build()
     }
 

@@ -25,6 +25,9 @@ interface TreadmillControl {
 
     /** The FTMS stop; false when the machine refuses or does not answer in time. */
     suspend fun stopBelt(): Boolean
+
+    /** The FTMS start or resume, at the speed the machine chooses; false like [stopBelt]. */
+    suspend fun startBelt(): Boolean
 }
 
 /**
@@ -45,10 +48,14 @@ class FtmsControl(
         }
 
     /** Does not wait behind an incline command still unanswered. */
-    override suspend fun stopBelt(): Boolean {
-        if (requested() && send(ControlPoint.stop())) return true
+    override suspend fun stopBelt(): Boolean = sendOrAskAgain(ControlPoint.stop())
+
+    override suspend fun startBelt(): Boolean = sendOrAskAgain(ControlPoint.startOrResume())
+
+    private suspend fun sendOrAskAgain(request: ByteArray): Boolean {
+        if (requested() && send(request)) return true
         // Refused because control was lost in the meantime: ask again, once.
-        return !granted && requested() && send(ControlPoint.stop())
+        return !granted && requested() && send(request)
     }
 
     /** Asks for control when first needed. */

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.sync.SyncSnapshot
+import io.github.lifttracker.app.treadmill.recordedSetJson
 import io.github.lifttracker.app.watch.eventsScript
 import kotlinx.coroutines.flow.StateFlow
 
@@ -43,6 +44,7 @@ class WebAppHost(
 
     /** What this page gave the watch link, to take back only its own. */
     private var watchEvents: ((String) -> Unit)? = null
+    private var treadmillPage: (() -> Unit)? = null
 
     var webView: WebView? by mutableStateOf(null)
         private set
@@ -126,6 +128,8 @@ class WebAppHost(
         webView?.let {
             if (container.watch.page === watchEvents) container.watch.page = null
             watchEvents = null
+            if (container.treadmillPage === treadmillPage) container.treadmillPage = null
+            treadmillPage = null
             (it.parent as? ViewGroup)?.removeView(it)
             it.destroy()
         }
@@ -178,6 +182,9 @@ class WebAppHost(
         val deliver = { message: String -> if (trusted()) view.evaluateJavascript(eventsScript(message), null) }
         watchEvents = deliver
         container.watch.page = deliver
+        val changed = { treadmillChanged() }
+        treadmillPage = changed
+        container.treadmillPage = changed
         view.addJavascriptInterface(
             WebAppBridge(
                 trusted = trusted,
@@ -191,6 +198,9 @@ class WebAppHost(
                             treadmillRequested = true
                         },
                         take = { container.treadmillHandoff.take() },
+                        recording = { recordedSetJson(container.treadmill.recordedSet()) },
+                        done = { container.treadmill.setDone(it) },
+                        undone = { container.treadmill.setUndone(it) },
                     ),
                 frame = FrameBridge(ownTabs = chrome::ownTabs, settingsOpen = chrome::settingsOpen),
             ),

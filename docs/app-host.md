@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.4** · Status: draft
+Contract version: **0.5** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -31,6 +31,9 @@ numbers only.
 | `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
 | `treadmillOpen(workoutId, setId)` | Opens the app's treadmill screen (`treadmill.md`) for a set of the workout in progress |
 | `treadmillTake()` | The result of the last session saved after `treadmillOpen`, once: the next call returns an empty string. JSON: `{"workout", "set", "session", "duration_s", "distance_m", "ended_at"}`; `distance_m` may be null |
+| `treadmillRecording()` | The set the running treadmill session belongs to, as JSON `{"workout", "set"}`; an empty string when none is running or it belongs to no set |
+| `treadmillDone(workoutId, setId)` | The set was ticked by hand. If the running session belongs to it, the app ends everything 5 s later (`treadmill.md`, "One press to end"); otherwise nothing happens |
+| `treadmillUndone(workoutId, setId)` | The set was unticked: within those 5 s the session goes on |
 | `ownTabs()` | The page shows its own tabs and a way to the app's settings. The app then hides its bottom bar, so there is only one, until another page is loaded or loading fails |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
@@ -58,6 +61,11 @@ it exists. The page calls `treadmillTake` then, and once when it starts. It fill
 the set with duration, distance and `cardio_session_id` and ticks it. A session
 discarded, or recorded without `treadmillOpen`, gives no result.
 
+The page calls `treadmillDone` and `treadmillUndone` for what the user does on the page only; events of the
+watch are read by the app itself. Before it finishes a workout it asks `treadmillRecording`, and a set of
+that workout is ticked and reported with `treadmillDone` first, so finishing does not drop it. The result
+arrives later and is written into the finished workout.
+
 ## One set of tabs
 
 With a server configured the web app is the whole interface: training, routines, history and
@@ -78,3 +86,4 @@ Tapping the notification brings the app back to the workout.
 | 0.2 | Workout on the watch: `watchPublish`, `LiftTrackerWatch.receive` |
 | 0.3 | Treadmill for a set: `treadmillOpen`, `treadmillTake`, `LiftTrackerTreadmill.changed` |
 | 0.4 | One set of tabs: `ownTabs`, `settingsOpen` |
+| 0.5 | One press ends a treadmill session: `treadmillRecording`, `treadmillDone`, `treadmillUndone` |

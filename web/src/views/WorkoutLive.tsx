@@ -38,6 +38,7 @@ import {
   updateSet,
 } from "../lib/workout";
 import { artFor } from "../lib/art";
+import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
 import { Fold, Icon, Media, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 
@@ -440,7 +441,10 @@ function ExerciseCard(props: {
             } else if (missingReps(s, exercise)) {
               setEditing(s.id);
               focusReps(s.id);
-            } else props.apply(toggleSet(w, item.id, s.id));
+            } else {
+              props.apply(toggleSet(w, item.id, s.id));
+              reportTick(w.id, s.id, !s.completed);
+            }
           }}
           onRemove={() => {
             if (!s.completed || confirm(t("workout.removeDone"))) props.apply(removeSet(w, item.id, s.id));
@@ -519,12 +523,12 @@ export function WorkoutLive() {
   const byHand = hand.turn === turn ? hand.open : {};
   const isOpen = (id: string) => byHand[id] ?? (reopened !== null || block.includes(id));
   const finish = () => {
-    if (!w.exercises.some((e) => e.sets.some((s) => s.completed))) {
+    if (!recordingSet(w.id) && !w.exercises.some((e) => e.sets.some((s) => s.completed))) {
       alert(t("workout.finishEmpty"));
       return;
     }
     if (current ? !confirm(t(reopened ? "workout.saveConfirm" : "workout.finishConfirm")) : !reopened && !confirm(t("workout.finishAll"))) return;
-    const done = finishWorkout(w, Date.now(), reopened?.ended_at);
+    const done = finishWorkout(closeRecording(w), Date.now(), reopened?.ended_at);
     if (reopened) closeReopened();
     leaving.current = true;
     reportRest(null);

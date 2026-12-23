@@ -15,6 +15,7 @@ import io.github.lifttracker.app.sync.ServerApi
 import io.github.lifttracker.app.sync.SyncStore
 import io.github.lifttracker.app.sync.WorkoutDownloader
 import io.github.lifttracker.app.sync.WorkoutUploader
+import io.github.lifttracker.app.treadmill.BeltStopNotification
 import io.github.lifttracker.app.treadmill.CardioStore
 import io.github.lifttracker.app.treadmill.CardioSync
 import io.github.lifttracker.app.treadmill.HeartSources
@@ -25,8 +26,10 @@ import io.github.lifttracker.app.treadmill.PrefsKeyValues
 import io.github.lifttracker.app.treadmill.TreadmillClock
 import io.github.lifttracker.app.treadmill.TreadmillHandoff
 import io.github.lifttracker.app.treadmill.TreadmillMemory
+import io.github.lifttracker.app.treadmill.TreadmillOutputs
 import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
+import io.github.lifttracker.app.treadmill.WatchSetTicks
 import io.github.lifttracker.app.watch.WatchLink
 import io.github.lifttracker.core.testlog.TestMode
 import kotlinx.coroutines.CoroutineScope
@@ -66,7 +69,14 @@ class AppContainer(
     val testMode: TestMode by lazy { testMode(appContext, appVersionName()) }
 
     /** The workout in progress on the watch (docs/watch-protocol.md). */
-    val watch: WatchLink by lazy { WatchLink(appContext) { testMode.log } }
+    val watch: WatchLink by lazy {
+        WatchLink(appContext, { testMode.log }, onMessage = { watchSetTicks.receive(it) })
+    }
+
+    private val watchSetTicks: WatchSetTicks by lazy { WatchSetTicks(treadmill) }
+
+    /** Tells the page that a treadmill result waits for it; null without a page. */
+    var treadmillPage: (() -> Unit)? = null
 
     val workouts: WorkoutRepository by lazy {
         WorkoutRepository(
@@ -144,6 +154,15 @@ class AppContainer(
             memory = treadmillMemory,
             handoff = treadmillHandoff,
             testLog = { testMode.log },
+            outputs =
+                TreadmillOutputs(
+                    belt = BeltStopNotification(appContext),
+                    onSaved = { forWorkout ->
+                        cardioSync.refresh()
+                        syncCardio()
+                        if (forWorkout) treadmillPage?.invoke()
+                    },
+                ),
         )
     }
 

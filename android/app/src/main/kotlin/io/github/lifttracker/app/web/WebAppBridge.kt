@@ -16,6 +16,10 @@ private const val MAIN_THREAD_WAIT_S = 2L
 class TreadmillBridge(
     val open: (SetRef) -> Unit,
     val take: () -> String,
+    /** The set of the running session as JSON, or an empty string. */
+    val recording: () -> String,
+    val done: (SetRef) -> Unit,
+    val undone: (SetRef) -> Unit,
 )
 
 /** What the page says about the app's own frame; called on the main thread. */
@@ -28,6 +32,7 @@ class FrameBridge(
  * `window.LiftTrackerHost` (docs/app-host.md). Calls arrive on a WebView thread; every method first checks on
  * the main thread that the page shown is one of the configured server, and does nothing otherwise.
  */
+@Suppress("TooManyFunctions")
 class WebAppBridge(
     private val trusted: () -> Boolean,
     private val configuredToken: () -> String,
@@ -62,6 +67,27 @@ class WebAppBridge(
 
     @JavascriptInterface
     fun treadmillTake(): String = ask { treadmill.take() }
+
+    @JavascriptInterface
+    fun treadmillRecording(): String = ask { treadmill.recording() }
+
+    @JavascriptInterface
+    fun treadmillDone(
+        workoutId: String?,
+        setId: String?,
+    ) {
+        val ref = setRef(workoutId, setId) ?: return
+        main.post { if (trusted()) treadmill.done(ref) }
+    }
+
+    @JavascriptInterface
+    fun treadmillUndone(
+        workoutId: String?,
+        setId: String?,
+    ) {
+        val ref = setRef(workoutId, setId) ?: return
+        main.post { if (trusted()) treadmill.undone(ref) }
+    }
 
     @JavascriptInterface
     fun restStart(

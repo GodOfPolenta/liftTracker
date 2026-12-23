@@ -280,6 +280,8 @@ class TreadmillAutoTest {
             stops++
             return accepts
         }
+
+        override suspend fun startBelt(): Boolean = accepts
     }
 
     private class FakeStrap : StrapMonitor {

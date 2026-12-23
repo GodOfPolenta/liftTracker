@@ -2,8 +2,9 @@
 import { expect, test } from "vitest";
 import { addHeart, change, parseWatchHeart, setMarks, type WorkoutHeart } from "./heart";
 import { fieldsOf, isTreadmill, shownDuration, storedDuration, timedText } from "./tracking";
-import { applyTreadmill, parseTreadmill } from "./treadmill";
+import { applyTreadmill, closeRecording, parseTreadmill, recordingSet, reportTick } from "./treadmill";
 import type { Exercise, Workout } from "./types";
+import { finishWorkout } from "./workout";
 
 const T0 = Date.parse("2026-12-22T18:00:00Z") / 1000;
 
@@ -61,6 +62,38 @@ test("a treadmill session fills in and ticks its set", () => {
   expect(applyTreadmill(workout, { ...parseTreadmill(json)!, set: "gone" })).toBe(workout);
   expect(parseTreadmill("")).toBeNull();
   expect(parseTreadmill(JSON.stringify({ workout: "w" }))).toBeNull();
+});
+
+test("finishing ticks the set being recorded and tells the app, and only that one", () => {
+  const calls: string[] = [];
+  let recording = JSON.stringify({ workout: "w", set: "s" });
+  const g = globalThis as { LiftTrackerHost?: object };
+  g.LiftTrackerHost = {
+    treadmillRecording: () => recording,
+    treadmillDone: (w: string, s: string) => calls.push(`done ${w} ${s}`),
+    treadmillUndone: (w: string, s: string) => calls.push(`undone ${w} ${s}`),
+  };
+  try {
+    const closed = closeRecording(workout, (T0 + 60) * 1000);
+    expect(closed.exercises[0]!.sets[0]!.completed).toBe(true);
+    expect(calls).toEqual(["done w s"]);
+    // The result arrives after the workout was finished.
+    const result = parseTreadmill(JSON.stringify({ workout: "w", set: "s", session: "c", duration_s: 60, distance_m: 90, ended_at: "2026-12-22T18:01:00Z" }))!;
+    expect(applyTreadmill(finishWorkout(closed), result).exercises[0]!.sets[0]).toMatchObject({ duration_s: 60, cardio_session_id: "c" });
+    reportTick("w", "s", false);
+    expect(calls).toEqual(["done w s", "undone w s"]);
+    for (const other of ["", "broken", JSON.stringify({ workout: "other", set: "s" })]) {
+      recording = other;
+      expect(recordingSet("w")).toBeNull();
+      expect(closeRecording(workout)).toBe(workout);
+    }
+    expect(calls).toHaveLength(2);
+    g.LiftTrackerHost = {};
+    reportTick("w", "s", true);
+    expect(closeRecording(workout)).toBe(workout);
+  } finally {
+    delete g.LiftTrackerHost;
+  }
 });
 
 test("cardio is logged in minutes and km, a hold in seconds, weights in load and reps", () => {

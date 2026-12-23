@@ -26,8 +26,11 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -39,7 +42,15 @@ import java.util.Locale
 
 enum class TreadmillPhase { IDLE, CONNECTING, CONNECTED, RECORDING }
 
-enum class TreadmillNotice { CONNECTION_FAILED, DISCONNECTED, LINK_LOST, NOTHING_RECORDED, NOT_SAVED, STOP_FAILED }
+enum class TreadmillNotice {
+    CONNECTION_FAILED,
+    DISCONNECTED,
+    LINK_LOST,
+    NOTHING_RECORDED,
+    NOT_SAVED,
+    STOP_FAILED,
+    START_FAILED,
+}
 
 /** Latest values of the treadmill, and the heart rate of the best source. */
 data class LiveTreadmill(
@@ -75,6 +86,21 @@ data class TreadmillState(
     val control: RangeState = RangeState(),
     /** The connected machine can be told to stop the belt. */
     val canStopBelt: Boolean = false,
+    /** Seconds left before the belt is started; null without a countdown. */
+    val startCountdown: Int? = null,
+    /** The start was sent and the belt is not moving yet. */
+    val startingBelt: Boolean = false,
+    /** The set was ticked and everything ends in a few seconds. */
+    val ending: Boolean = false,
+    /** The belt was told to stop and has not been seen still yet. */
+    val stoppingBelt: Boolean = false,
+)
+
+/** What the recording tells the user and the rest of the app. */
+class TreadmillOutputs(
+    val belt: BeltWarningSink = NoBeltWarning,
+    /** A session was saved by one press; true when it fills a set of the web app. */
+    val onSaved: (forWorkout: Boolean) -> Unit = {},
 )
 
 /** Times of the recording: [elapsedMs] is monotonic and keeps running while the phone sleeps. */
@@ -117,6 +143,7 @@ class TreadmillRecording(
     private val memory: TreadmillMemory = TreadmillMemory(MemoryKeyValues()),
     private val handoff: TreadmillHandoff = TreadmillHandoff(MemoryKeyValues()),
     private val testLog: () -> TestLog? = { null },
+    private val outputs: TreadmillOutputs = TreadmillOutputs(),
 ) {
     private val flow =
         MutableStateFlow(TreadmillState(finished = store.draft(), control = RangeState(range = memory.range)))
@@ -129,6 +156,32 @@ class TreadmillRecording(
     private val feed = TreadmillFeed()
     private val watcher = BeltWatcher()
     private val incline = InclineRunner(scope, ::publishControl, testLog)
+    private val starter =
+        BeltStarter(
+            scope = scope,
+            elapsedMs = clock.elapsedMs,
+            testLog = testLog,
+            onChange = { countdown, waiting ->
+                change { it.copy(startCountdown = countdown, startingBelt = waiting) }
+            },
+            onFailed = { change { it.copy(notice = TreadmillNotice.START_FAILED) } },
+        )
+    private val stopper =
+        BeltStopper(
+            scope = scope,
+            elapsedMs = clock.elapsedMs,
+            testLog = testLog,
+            warning = outputs.belt,
+            freshSpeed = { feed.freshSpeed(clock.elapsedMs()) },
+            onChange = { stopping -> change { it.copy(stoppingBelt = stopping) } },
+            onResult = ::beltChecked,
+        )
+    private val ending =
+        SessionEnding(scope, { pending -> change { it.copy(ending = pending) } }, ::endAll)
+    private val filled = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** A session saved by one press filled a set: the screen goes back to the page. */
+    val filledSet: SharedFlow<Unit> = filled.asSharedFlow()
     private var loggedState: Triple<TreadmillPhase, TreadmillNotice?, InclineOff?>? = null
 
     /** Set when the screen was left during a session: the link is dropped when it ends. */
@@ -144,7 +197,7 @@ class TreadmillRecording(
 
     /** Ignored while recording. */
     fun connect(link: TreadmillLink) {
-        if (running != null) return
+        if (running != null || flow.value.stoppingBelt) return
         dropLink()
         this.link = link
         watcher.newConnection()
@@ -159,9 +212,13 @@ class TreadmillRecording(
         linkJob = scope.launch { follow(link) }
     }
 
-    /** Also the screen being left: while recording, the link is dropped only when the session ends. */
+    /**
+     * Also the screen being left: while recording, or while the belt is being started or stopped, the
+     * link is dropped only when that ends.
+     */
     fun disconnect() {
-        if (running != null) {
+        starter.cancelCountdown()
+        if (running != null || flow.value.stoppingBelt || flow.value.startingBelt) {
             left = true
             return
         }
@@ -172,8 +229,80 @@ class TreadmillRecording(
     fun start(name: String) {
         sessionName = name
         val current = flow.value
-        if (current.phase != TreadmillPhase.CONNECTED || current.finished != null) return
+        if (current.phase != TreadmillPhase.CONNECTED || current.finished != null || current.stoppingBelt) return
+        starter.abort()
         begin(sinceMs = null)
+    }
+
+    /**
+     * The explicit press on the treadmill screen, and nothing else: starts the belt after a
+     * countdown. [name] is for the session that the moving belt then begins.
+     */
+    fun startBelt(name: String) {
+        sessionName = name
+        if (startControl() == null) return
+        change { it.copy(notice = null) }
+        starter.begin(::startControl)
+    }
+
+    /** The Cancel button, or the app going to the background. */
+    fun cancelStart() = starter.cancelCountdown()
+
+    /** Null unless the belt may be started now: connected, seen still and nothing else going on. */
+    private fun startControl(): TreadmillControl? {
+        val now = flow.value
+        val free = running == null && now.finished == null && !now.stoppingBelt
+        val connected = now.phase == TreadmillPhase.CONNECTED && !now.reconnecting
+        val speed = feed.speed(clock.elapsedMs())
+        val still = speed != null && speed < BeltWatcher.MOVING_MPS
+        return link?.control?.takeIf { free && connected && still }
+    }
+
+    /** One press to end everything, at once: from the screen or from the notification. */
+    fun endNow() = endAll(clock.elapsedMs())
+
+    /** The set was ticked [agoMs] ago. Any set but the one of the running session is ignored. */
+    fun setDone(
+        ref: SetRef,
+        agoMs: Long = 0,
+    ) {
+        val session = running ?: return
+        if (handoff.boundTo(session.id) != ref) return
+        ending.tick(ref, clock.elapsedMs() - agoMs)
+    }
+
+    fun setUndone(ref: SetRef) = ending.untick(ref)
+
+    /** The set of the running session, or null. */
+    fun recordedSet(): SetRef? = running?.let { handoff.boundTo(it.id) }
+
+    /**
+     * Ends the session at [pressedMs], saves it and stops the belt, unless it is seen still. The
+     * link is kept until the stop is checked.
+     */
+    private fun endAll(pressedMs: Long) {
+        val session = running ?: return
+        val linked = link != null && !flow.value.reconnecting
+        val moving = stopper.check()
+        // Already true now, so that finish() and whatever watches the state keep the link.
+        finish((pressedMs - session.startedElapsedMs).coerceAtLeast(0))
+        if (!linked) dropLink()
+        if (flow.value.finished?.id == session.id) {
+            val forWorkout = save()
+            if (forWorkout) filled.tryEmit(Unit)
+            // Not saved: the draft stays, with its notice.
+            if (flow.value.finished == null) outputs.onSaved(forWorkout)
+        }
+        if (moving) stopper.send(link?.control)
+    }
+
+    private fun beltChecked(still: Boolean) {
+        change {
+            val kept = it.notice.takeIf { notice -> notice != TreadmillNotice.STOP_FAILED }
+            it.copy(notice = if (still) kept else TreadmillNotice.STOP_FAILED)
+        }
+        // The screen was left while the belt was being checked.
+        if (left && running == null) dropLink()
     }
 
     /** Ends the session now, or at the last reading when the link is down. */
@@ -208,7 +337,10 @@ class TreadmillRecording(
     }
 
     /** The web app opened the screen for a set of the workout. */
-    fun openForSet(ref: SetRef) = handoff.open(ref, running?.id)
+    fun openForSet(ref: SetRef) {
+        handoff.open(ref, running?.id)
+        ending.keepOnly(recordedSet())
+    }
 
     /** Holding the range is offered only during a session, and has to be turned on for each. */
     fun setHolding(on: Boolean) {
@@ -234,6 +366,7 @@ class TreadmillRecording(
     /** The only command besides the incline. It also turns the range control off. */
     fun stopBelt() {
         val control = link?.control ?: return
+        starter.abort()
         incline.turnOff()
         publishControl()
         scope.launch {
@@ -254,7 +387,7 @@ class TreadmillRecording(
 
     /** Tries again what Android refused from the background. */
     fun ensureService() {
-        if (running != null) onRecordingStarted()
+        if (running != null || flow.value.stoppingBelt) onRecordingStarted()
     }
 
     private fun begin(sinceMs: Long?) {
@@ -330,6 +463,7 @@ class TreadmillRecording(
             }
         forgetLink()
         change { it.copy(notice = notice) }
+        stopper.linkGone()
     }
 
     private fun onConnected() {
@@ -358,6 +492,10 @@ class TreadmillRecording(
     private fun onData(data: TreadmillData) {
         val now = clock.elapsedMs()
         feed.add(now, data)
+        data.speedMps?.let {
+            starter.seen(it)
+            stopper.seen(it)
+        }
         val session = running
         var distance: Double? = data.totalDistanceM?.toDouble()
         if (session != null) {
@@ -398,6 +536,15 @@ class TreadmillRecording(
             is BeltEvent.End -> endAt(event.lastMovedMs)
             null -> hold(now, heart?.bpm, speed)
         }
+        dropIfLeftIdle(speed)
+    }
+
+    /** The screen was left after the start was sent, and no session came of it. */
+    private fun dropIfLeftIdle(speed: Double?) {
+        val now = flow.value
+        val busy = running != null || now.startingBelt || now.stoppingBelt
+        val still = speed != null && speed < BeltWatcher.MOVING_MPS
+        if (left && !busy && still) dropLink()
     }
 
     private fun change(transform: (TreadmillState) -> TreadmillState) {
@@ -472,6 +619,7 @@ class TreadmillRecording(
     }
 
     private fun onLinkLost() {
+        starter.abort()
         incline.turnOff(InclineOff.LINK_LOST)
         sources.strap.setWanted(false, null)
         feed.clear()
@@ -502,6 +650,7 @@ class TreadmillRecording(
     }
 
     private fun forgetLink() {
+        starter.abort()
         link = null
         left = false
         feed.clear()
@@ -524,6 +673,7 @@ class TreadmillRecording(
     private fun finish(endMs: Long) {
         val session = running ?: return
         running = null
+        ending.cancel()
         deadline?.cancel()
         deadline = null
         incline.turnOff(InclineOff.SESSION_ENDED)
@@ -551,7 +701,7 @@ class TreadmillRecording(
         }
         publishControl()
         // The screen was left while recording.
-        if (left) dropLink()
+        if (left && !flow.value.stoppingBelt) dropLink()
     }
 
     private fun write(

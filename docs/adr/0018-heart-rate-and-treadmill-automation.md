@@ -1,6 +1,6 @@
 # 0018. Heart rate during workouts, and a treadmill that records itself
 
-Date: 2026-12-23 · Status: Accepted
+Date: 2026-12-23 · Status: Accepted, amended by [0021](0021-one-press-for-belt-and-recording.md)
 
 ## Context
 

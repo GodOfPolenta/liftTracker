@@ -23,6 +23,17 @@ fun setRef(
     return SetRef(workoutId, setId)
 }
 
+/** What `treadmillRecording` answers (docs/app-host.md). */
+fun recordedSetJson(ref: SetRef?): String =
+    if (ref == null) {
+        ""
+    } else {
+        buildJsonObject {
+            put("workout", ref.workoutId)
+            put("set", ref.setId)
+        }.toString()
+    }
+
 /**
  * Follows a set from `treadmillOpen` to `treadmillTake` (docs/app-host.md). The reference waits
  * for a session, is bound to the one that starts, and becomes a result when that one is saved.
@@ -56,6 +67,9 @@ class TreadmillHandoff(
             bound = runningId to ref
         }
     }
+
+    /** The set that the session of [sessionId] belongs to, or null. */
+    fun boundTo(sessionId: String): SetRef? = bound?.takeIf { it.first == sessionId }?.second
 
     /** The screen was opened by hand: no set is waiting any more. */
     fun clearPending() {

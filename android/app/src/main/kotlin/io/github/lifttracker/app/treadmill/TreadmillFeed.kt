@@ -43,6 +43,9 @@ class TreadmillFeed {
     fun speed(nowMs: Long): Double? =
         speed?.let { (atMs, value) -> value.takeIf { nowMs - atMs <= FRESH_MS || value < BeltWatcher.MOVING_MPS } }
 
+    /** The speed of the last few seconds only, also of a still belt. */
+    fun freshSpeed(nowMs: Long): Double? = speed?.let { (atMs, value) -> value.takeIf { nowMs - atMs <= FRESH_MS } }
+
     fun incline(nowMs: Long): Double? = incline?.let { (atMs, value) -> value.takeIf { nowMs - atMs <= FRESH_MS } }
 
     fun heartRate(nowMs: Long): Int? = heart.get(nowMs)

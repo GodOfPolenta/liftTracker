@@ -115,9 +115,16 @@ Bluetooth on (the treadmill must offer the standard fitness machine service, FTM
 **More → Treadmill**. The first time, tap **Search** and pick the treadmill; afterwards the
 screen connects to it by itself, and another one can be picked from the list.
 
+- **Start the belt** (belt still, on a treadmill that accepts commands) counts down 5 s, with
+  **Cancel**, and starts it at the speed the treadmill chooses. **Record only** and **Start
+  recording** record without starting it.
 - Recording starts when the belt has moved for 3 s and ends when it has stood still for
-  180 s; **Start recording** and **Stop recording** also work. Then **Confirm and save** or
-  **Discard**. A foreground notification shows the elapsed time, and the recording goes on
+  180 s; a session that ends this way waits for **Confirm and save** or **Discard**.
+- **Stop and save** (screen or notification), or ticking the set the session was opened for
+  (phone or watch, 5 s later unless unticked), stops the belt and saves at once. If the belt is
+  not seen still, the phone warns to use the console or the safety key. **End only the
+  recording** leaves the belt alone.
+- A foreground notification shows the elapsed time, and the recording goes on
   with the screen off. If the Bluetooth link drops, the app tries to reconnect for 2 minutes,
   then ends the session at the last reading.
 - Heart rate comes from the watch while a workout is in progress and **Use the watch during
@@ -144,13 +151,17 @@ Do it with the safety key attached, walking slowly, ready to use the console.
 2. Start the belt from the console. Recording starts after a few seconds; compare speed,
    incline and distance with the console.
 3. Press **Stop the belt**: the belt must stop. Start it again from the console.
-4. Start a workout with the watch on, or wear a strap: the heart rate appears with its source.
-5. Set the highest incline to 3 % and a range above your current heart rate, turn it on.
+4. Stand with your feet on the side rails. With the belt still and no session waiting, press
+   **Start the belt**, press **Cancel** once, then let the countdown finish: note the speed it
+   starts with. Press **Stop and save**: the belt slows down, the session is saved and no
+   warning follows. Repeat from a set of the workout and tick it on the watch.
+5. Start a workout with the watch on, or wear a strap: the heart rate appears with its source.
+6. Set the highest incline to 3 % and a range above your current heart rate, turn it on.
    After about a minute the incline goes up by 1 % and never passes 3 %.
-6. Set the range below your heart rate: the incline goes down.
-7. Turn it on again if needed and change the incline on the console: within about half a
+7. Set the range below your heart rate: the incline goes down.
+8. Turn it on again if needed and change the incline on the console: within about half a
    minute after the app's last command it turns off and says why.
-8. Lock the phone for a few minutes, then stop the belt and leave it: after 3 minutes the
+9. Lock the phone for a few minutes, then stop the belt and leave it: after 3 minutes the
    session ends by itself. **Confirm and save**.
 
 ## Build from Windows

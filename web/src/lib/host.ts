@@ -8,6 +8,9 @@ export interface Host {
   watchPublish?: (json: string) => void;
   treadmillOpen?: (workoutId: string, setId: string) => void;
   treadmillTake?: () => string;
+  treadmillRecording?: () => string;
+  treadmillDone?: (workoutId: string, setId: string) => void;
+  treadmillUndone?: (workoutId: string, setId: string) => void;
   ownTabs?: () => void;
   settingsOpen?: () => void;
 }

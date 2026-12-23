@@ -1,10 +1,11 @@
 # Workout on the watch
 
-Contract version: **0.6** · Status: draft
+Contract version: **0.7** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
-snapshots and applies events, the Android app carries both without reading them, the
+snapshots and applies events, the Android app carries both unchanged (it only looks for the
+`done` and `undo` of the set a treadmill session is recorded for, `treadmill.md`), the
 watch app (`:wear`, logic in `:core`) shows snapshots and makes events.
 
 ## Snapshot (web app → watch)
@@ -170,3 +171,4 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
 | 0.4 | Heart rate readings count at the time they were measured, not when they arrive |
 | 0.5 | `reps_follow`: corrected reps of a planned range go down to the later sets |
 | 0.6 | No reps are counted: `each_side`, `counted` and `started_ms` removed, `count` only `false`. Speed of the pushes: `speed` and `pushes` |
+| 0.7 | The Android app reads `done` and `undo` of the set recorded on the treadmill; messages unchanged |
