@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from . import cardio, catalog, importer, loads, stats
 from .config import Settings
 from .db import Database, Principal, now_iso
+from .heart import HeartReader
 from .store import Store, StoreError, parse_time
 
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -363,7 +364,14 @@ def add_hub_routes(
 
     @app.get("/api/v1/stats/workouts/{workout_id}")
     def workout_stats(workout_id: str, who: Who) -> dict[str, Any]:
-        return found(stats.workout_stats(history(who.user_id), uid(workout_id)), "workout")
+        workouts = history(who.user_id)
+        result = found(stats.workout_stats(workouts, uid(workout_id)), "workout")
+        document = next(w for w in workouts if str(w.get("id", "")).lower() == uid(workout_id))
+        return result | {"heart": HeartReader(db, who.user_id).workout(document)}
+
+    @app.get("/api/v1/stats/heart")
+    def heart_stats(who: Who) -> dict[str, Any]:
+        return HeartReader(db, who.user_id).trend(history(who.user_id), store.all("cardio", who.user_id))
 
     @app.get("/api/v1/stats/exercises/{exercise_id}")
     def exercise_stats(exercise_id: str, who: Who) -> dict[str, Any]:
