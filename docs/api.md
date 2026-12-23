@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.7. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.8. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -91,6 +91,7 @@ send the same workout again after any change). The body is a **workout document*
   name when the writer knows it; `name` is the English (or only) name.
 - A workout exercise may carry `superset_group` (integer): exercises with the same value
   were performed as a superset.
+- An optional `feedback` says how it went (`data-model.md`, "workout").
 - `recordings` lists the sensor recordings taken during the workout; their files are
   uploaded separately. A workout without sensors has an empty list.
 - Answers `200` with `{"id": …, "updated_at": …}`. If the stored copy has a later
@@ -151,8 +152,8 @@ so other devices learn about it.
 
 The feed a device pulls to catch up: `{"changes": [{"seq", "kind", "id", "updated_at",
 "deleted"}], "next": <seq>, "more": <bool>}`, oldest first, for everything the user can
-see. `kind` is `workout`, `routine`, `folder`, `exercise`, `gym`, `proposal`, `profile`
-or `measurement`. `since` defaults to 0; `limit` defaults to 500 (maximum 1000). The
+see. `kind` is `workout`, `routine`, `folder`, `exercise`, `gym`, `proposal`, `profile`,
+`measurement`, `cardio`, `coach_note` or `coach_comment`. `since` defaults to 0; `limit` defaults to 500 (maximum 1000). The
 device fetches each changed document from its own endpoint and stores `next` as its
 cursor. A device that only writes may ignore the feed.
 
@@ -251,7 +252,26 @@ user's `ai_can_apply` is on.
 - `POST /api/v1/proposals/{proposal_id}/decision` with `{"decision": "approve" |
   "reject"}`. Approving stores the content as the routine's next revision (creating the
   routine if it is new) and answers with the routine `id` and `revision`. A proposal
-  that is not `pending` answers `409`.
+  that is not `pending` answers `409`. A new proposal for a routine turns the pending
+  ones for the same routine into `superseded`.
+
+## Coach notes and comments
+
+What the assistant remembers about the person and what it said about a workout
+(`data-model.md`, "Coaching"). The assistant writes them through MCP; these endpoints
+are for the person, so writing needs a read-write token of the user (`403` for an
+assistant's).
+
+- `GET /api/v1/coach/notes`: `{"notes": [...]}`, by category and then newest first.
+- `PUT /api/v1/coach/notes/{note_id}` stores one: `{"id", "category", "basis", "title",
+  "body", "updated_at", "deleted_at"}`. The server fills `updated_by` and `created_at`.
+- `GET /api/v1/coach/comments?target_id=<workout id>`: `{"comments": [...]}`, newest
+  first; without `target_id`, all of them.
+- `PUT /api/v1/coach/comments/{comment_id}` stores one: `{"id", "target_type",
+  "target_id", "body", "updated_at", "deleted_at"}`. The author of an existing comment
+  does not change.
+
+`400 invalid_document` when a category, a length or the target is wrong.
 
 ## Import
 
@@ -380,3 +400,4 @@ are more. `type` may be repeated. Without `samples=true` a `heart_rate` record c
 - 0.5 (2026-12-22): statistics (workout summary with records and timing, exercise trend, periods).
 - 0.6 (2026-12-22): health records uploaded from the phone's health store.
 - 0.7 (2026-12-22): cardio sessions (treadmill).
+- 0.8 (2026-12-23): coach notes and comments; a new proposal supersedes the pending ones of the same routine.

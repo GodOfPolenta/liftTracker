@@ -1,7 +1,7 @@
 # MCP server
 
-Contract version: **0.3** (draft) · Status: under review · Implementation: the subset
-in "Implemented in backend 0.2" and "Implemented in backend 0.3"; the rest later
+Contract version: **0.9** (draft) · Status: under review · Implementation: the
+"Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
 so an AI assistant can act as a personal trainer: read the athlete's full context and
@@ -140,6 +140,71 @@ log with the document as it was before, so it can be undone by saving that copy 
 
 Creating or deleting a workout, and creating a gym, stay in the app.
 
+## Implemented in backend 0.14
+
+What a coach needs besides the raw data: one call to start from, a memory that lasts
+between conversations, a way to say something about a workout, and small changes to a
+routine without rewriting it. The rules behind the numbers are in `stats.md`
+("Progression").
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `get_coach_context` | `weeks` (default 6, 1 to 26) | The starting point of every conversation, below. To be called first |
+| `get_progression` | `routine_id` | Per exercise of the routine: the targets, the last three sessions and a `status` with the next load the gym can make |
+| `compare_with_plan` | `workout_id` | The workout next to the routine revision it was started from: per exercise `result` (`done`, `partial`, `skipped`), planned and done sets, `sets_below_range`, `sets_with_other_load`; the exercises `added`; the person's `notes` and `feedback` |
+| `save_coach_note` | `category`, `title`, `body`, `basis`, `note_id` (omit for a new one) | The saved note. For what should be remembered: goals, limitations, preferences, decisions with their reason |
+| `delete_coach_note` | `note_id` | `id`, `change_id` |
+| `add_coach_comment` | `workout_id`, `body` | The comment, shown in the app on that workout |
+| `list_coach_comments` | `workout_id` (omit for all), `limit` | Comments, newest first |
+| `propose_routine_patch` | `routine_id`, `changes`, `rationale`, `name`, `gym_id`, `idempotency_key` | Like `propose_routine`, from the routine's current content with `changes` applied in order |
+
+`get_coach_context` returns:
+
+- `now`, `permissions` (`can_write`, `ai_can_apply`) and `profile` (the fields of the
+  profile that describe the person, only those filled in);
+- `notes`: the whole coach memory;
+- `weeks`: one row per calendar week, empty ones included, with the totals of
+  `stats.md` plus `cardio_sessions` and `cardio_duration_s`; the current week has
+  `partial` = true;
+- `recent_workouts`: the last 5, with the person's own `notes` and `feedback`, the
+  records set and the number of comments already written;
+- `routines`: name, revision, `last_done_at`, `times_done` in those weeks, and per
+  exercise the `status` of `get_progression` without its sessions;
+- `next_routine_id`: the routine done longest ago, so that a rotation goes on from what
+  was done and not from the day of the week;
+- `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and
+  `sessions_since_best`;
+- `proposals`: the pending ones (`outdated` = true when the routine changed after the
+  proposal was written) and the last 5 decided, so that a rejected idea is not
+  proposed again unchanged;
+- `health`: per type of health record the last time and the count (the values are in
+  the health tools);
+- `gaps`: what is missing for good advice, as `{"code", "message"}`: `no_goal`,
+  `no_limitations`, `no_gym`, `no_effort` (no set of the last weeks has an RPE or RIR),
+  `workouts_without_routine`, `exercises_without_muscles`, `implausible_data` (a workout
+  longer than 4 hours, a treadmill faster than 25 km/h). An assistant asks about
+  them instead of guessing.
+
+`changes` of `propose_routine_patch` is a list of objects with an `op`:
+
+| `op` | Fields |
+| --- | --- |
+| `set_load` | `key`, `load_kg`, `from_load_kg` (needed when the working sets have different loads: only the sets with that load change). Warm-ups are left alone |
+| `update` | `key`, `fields`: any of `exercise_id`, `rest_s`, `notes`, `superset_group`, `rotation_group`, `sets` (the whole list) |
+| `add` | `exercise` (a whole routine exercise), `after_key` (omit: at the end; null: first) |
+| `remove` | `key` |
+| `move` | `key`, `after_key` (null: first) |
+
+A new proposal for a routine replaces the pending ones for the same routine, which
+become `superseded`: the person has one version to decide on, not two that overwrite
+each other.
+
+Notes written or deleted by the assistant are in the change log (`list_changes`, kind
+`coach_note`), with the text as it was before. Notes and comments can be read, edited
+and deleted by the person in the app.
+
+Prompts offered: `weekly_review` and `next_block`.
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -159,7 +224,7 @@ Static or slow-changing context, readable without a tool call.
 | --- | --- |
 | `lifttracker://users/{user_id}/profile` | Profile, goals, limitations, availability, preferences |
 | `lifttracker://users/{user_id}/equipment` | Stations and equipment, plus the computed achievable loads per implement |
-| `lifttracker://users/{user_id}/coach-memory` | All coach memory entries |
+| `lifttracker://users/{user_id}/coach-memory` | All coach memory entries (offered as part of `get_coach_context`) |
 | `lifttracker://catalog/exercises` | Exercise catalog (built-in and the user's custom exercises) |
 | `lifttracker://users/{user_id}/programs/active` | Active program with blocks and schedule |
 
@@ -198,8 +263,8 @@ are shown as a diff against the current version.
 | `set_progression_rule` | Per-exercise progression rule (double progression, linear, velocity based) |
 | `create_custom_exercise` | New custom exercise |
 | `add_body_measurement` | New measurement |
-| `upsert_coach_memory`, `delete_coach_memory` | Maintain the coach memory |
-| `add_coach_comment` | Comment on a workout, a set or a routine, shown in the app |
+| `save_coach_note`, `delete_coach_note` | Maintain the coach memory |
+| `add_coach_comment` | Comment on a workout (later also a set or a routine), shown in the app |
 
 A user setting can let a token apply routine changes directly instead of proposing
 them; even then every change creates a revision that can be undone.
@@ -246,3 +311,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.6 | Cardio session tools implemented in backend 0.8 |
 | 0.7 | Direct corrections implemented in backend 0.9: `save_workout_correction`, `save_gym`, `list_changes` and the change log |
 | 0.8 | Backend 0.10: `correct_loads_to_per_hand`; stricter routine validation |
+| 0.9 | Backend 0.14: `get_coach_context`, `get_progression`, `compare_with_plan`, coach notes and comments, `propose_routine_patch`, two prompts; a new proposal supersedes the pending ones of the same routine |

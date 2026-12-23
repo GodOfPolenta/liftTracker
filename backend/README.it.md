@@ -131,6 +131,13 @@ nell'app) e può correggere direttamente un allenamento registrato o l'attrezzat
 della palestra; ogni correzione è conservata con la copia precedente (`list_changes`),
 così si può annullare.
 
+Dalla versione 0.14 l'assistente ha anche ciò che serve a un coach: un quadro da cui
+partire (settimane recenti, esercizi pronti per più carico, che cosa ancora non sa),
+note che restano tra una conversazione e l'altra (obiettivi, limiti, decisioni),
+commenti su un allenamento e piccole modifiche a una routine. In Claude Code le
+richieste già pronte `weekly_review` e `next_block` compaiono tra i comandi `/` del
+server.
+
 ## HTTPS (per installare la web app e usarla senza rete)
 
 I browser installano una web app, e la fanno funzionare senza rete, solo con HTTPS.

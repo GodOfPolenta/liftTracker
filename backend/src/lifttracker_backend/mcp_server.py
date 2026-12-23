@@ -2,6 +2,7 @@
 """MCP server (docs/mcp.md, "Implemented in backend 0.2" and "0.3")."""
 
 import json
+import uuid
 import zipfile
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
@@ -14,6 +15,7 @@ from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import __version__, cardio, health, loads, stats
+from .coach import CATEGORIES, CoachStore, apply_changes
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .health import HealthStore
@@ -29,10 +31,15 @@ MAX_EVENTS = 5000
 INSTRUCTIONS = """\
 liftTracker: the user's own training hub. You can read the workouts and raw sensor recordings
 (.lt-rec.zip), the exercise catalog, the gym's equipment and the routines, and you can write routines.
+Start with get_coach_context: it holds the notes kept from earlier conversations, the last weeks, the routines
+with what is ready for more load, and the gaps to ask about. When the person tells you something that will
+matter next time (a goal, an injury, a preference, a decision and its reason), save it with save_coach_note;
+update the note that already covers it instead of adding a second one.
 Units are SI (load_kg, seconds); times are ISO 8601 UTC unless a field says otherwise.
 Sets carry started_at/ended_at when known; recording events carry a wall-clock 'at'.
 Writing a routine: call get_equipment first, pick exercises with search_exercises (use their ids), then
-propose_routine with the whole content. Every load needs load_mode: total (bar plus plates), per_hand
+propose_routine with the whole content; for a small change to an existing routine use
+propose_routine_patch. Every load needs load_mode: total (bar plus plates), per_hand
 (each dumbbell) or per_side (plates on each side of a plate-loaded machine, machine excluded). Only loads
 the gym can make are accepted; the error lists the nearest ones. A proposal waits for the user's approval in
 the app unless they allowed direct changes.
@@ -704,5 +711,138 @@ def create_mcp(
                 item["before"] = json.loads(before) if before else None
             changes.append(item)
         return {"changes": changes}
+
+    # Coach (0.14): context, progression, notes, comments, partial changes.
+
+    coach = CoachStore(db)
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_coach_context(ctx: Context, weeks: Annotated[int, Field(ge=1, le=26)] = 6) -> dict[str, Any]:
+        """Call this first: notes from earlier conversations, recent weeks, routines, trends, proposals and gaps."""
+        principal = principal_of(ctx)
+        return guarded(lambda: coach.context(principal, weeks))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_progression(ctx: Context, routine_id: str) -> dict[str, Any]:
+        """Per exercise of a routine: targets, last three sessions, and whether it is ready for more load.
+
+        `increase` means every planned set reached the top of its rep range; `next_load_kg` is the next load
+        the gym can make (null when unknown). It describes the past: before proposing more load read the notes and
+        the pain in the latest feedback, and be careful when `increases_in_a_row` keeps growing.
+        """
+        return guarded(lambda: coach.progression(user_of(ctx), routine_id))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def compare_with_plan(ctx: Context, workout_id: str) -> dict[str, Any]:
+        """A workout next to the routine revision it was started from: skipped, partial, added, other loads."""
+        return guarded(lambda: coach.compare(user_of(ctx), workout_id))
+
+    @mcp.tool(annotations=CORRECTS)
+    def save_coach_note(
+        ctx: Context,
+        category: Annotated[str, Field(description="one of: " + ", ".join(CATEGORIES))],
+        title: Annotated[str, Field(description="at most 120 characters")],
+        body: Annotated[str, Field(description="what to remember and why, plain text, at most 4000 characters")],
+        basis: Annotated[
+            str,
+            Field(
+                description="where it comes from: person (they said it), coach (your decision), to_confirm (a guess)"
+            ),
+        ],
+        note_id: Annotated[str | None, Field(description="the note to rewrite; omit for a new one")] = None,
+    ) -> dict[str, Any]:
+        """Remember something for the next conversations. The person can read, edit and delete it in the app."""
+        principal = writer_of(ctx)
+        before = store.get("coach_note", note_id.strip().lower(), principal.user_id) if note_id else None
+        note = guarded(lambda: coach.save_note(principal, category, basis, title, body, note_id))
+        return note | {"change_id": log_change(principal, "save_coach_note", "coach_note", note["id"], title, before)}
+
+    @mcp.tool(annotations=CORRECTS)
+    def delete_coach_note(ctx: Context, note_id: str) -> dict[str, Any]:
+        """Forget a note that is no longer true. Its text stays in the change log."""
+        principal = writer_of(ctx)
+        note_id = note_id.strip().lower()
+        before = store.get("coach_note", note_id, principal.user_id)
+        if before is None or before.get("deleted_at"):
+            raise ToolError("not_found: note not found")
+        stamp = now_iso()
+        doc = {"id": note_id, "updated_at": stamp, "deleted_at": stamp}
+        guarded(lambda: coach.put_note(principal, note_id, doc))
+        change = log_change(principal, "delete_coach_note", "coach_note", note_id, before.get("title"), before)
+        return {"id": note_id, "change_id": change}
+
+    @mcp.tool(annotations=WRITES)
+    def add_coach_comment(
+        ctx: Context,
+        workout_id: str,
+        body: Annotated[str, Field(description="in the person's language, plain text, at most 4000 characters")],
+    ) -> dict[str, Any]:
+        """Leave a comment on a workout, shown in the app on that workout."""
+        principal = writer_of(ctx)
+        comment_id = str(uuid.uuid4())
+        doc = {"id": comment_id, "target_type": "workout", "target_id": workout_id.strip(), "body": body}
+        return guarded(lambda: coach.put_comment(principal, comment_id, doc | {"updated_at": now_iso()}))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_coach_comments(
+        ctx: Context, workout_id: str | None = None, limit: Annotated[int, Field(ge=1, le=200)] = 20
+    ) -> dict[str, Any]:
+        """Comments on workouts, newest first."""
+        return {"comments": coach.comments(user_of(ctx), workout_id.strip() if workout_id else None)[:limit]}
+
+    @mcp.tool(annotations=WRITES)
+    def propose_routine_patch(
+        ctx: Context,
+        routine_id: str,
+        changes: Annotated[
+            list[dict[str, Any]],
+            Field(
+                description="applied in order, each with an op: "
+                "{op: set_load, key, load_kg, from_load_kg?} (working sets only); "
+                "{op: update, key, fields: {exercise_id?, rest_s?, notes?, superset_group?, rotation_group?, sets?}}; "
+                "{op: add, exercise, after_key?}; {op: remove, key}; {op: move, key, after_key} (null = first)"
+            ),
+        ],
+        rationale: Annotated[str, Field(description="why, shown to the user")],
+        name: Annotated[str | None, Field(description="only to rename the routine")] = None,
+        gym_id: str | None = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Propose a small change to an existing routine: only what changes, by the exercise `key` of get_routine.
+
+        It starts from the current revision, and replaces a proposal still pending for the same routine.
+        """
+        principal = principal_of(ctx)
+
+        def propose() -> dict[str, Any]:
+            routine = coach.routine(principal.user_id, routine_id)
+            content = apply_changes(routine["content"], changes)
+            title = name or routine["name"]
+            return store.propose(principal, title, content, routine["id"], rationale, gym_id, idempotency_key)
+
+        return guarded(propose)
+
+    @mcp.prompt()
+    def weekly_review() -> str:
+        """Review the last week and suggest what to change."""
+        return (
+            "Review my last training week. Start with get_coach_context, then compare_with_plan and get_stats "
+            "for the workouts of the week, and the health and cardio tools where they have data. Tell me, in my "
+            "language and briefly: what I did against the plan, what improved, what is stuck, signs of fatigue or "
+            "pain, and at most three changes. Ask again about any pain or injury in the notes: it may have "
+            "changed. Say which conclusions rest on missing data. Write the changes as routine proposals only "
+            "after I agree, changing the existing routines, and save what should be remembered."
+        )
+
+    @mcp.prompt()
+    def next_block() -> str:
+        """Close the current training block and design the next one."""
+        return (
+            "Help me plan my next training block. Start with get_coach_context with weeks=12 and get_equipment. "
+            "Ask me about every gap it lists and about anything that changed in my goals, time or health before "
+            "designing. Compare the block that ends with its goal, then propose the next one: weekly schedule, "
+            "exercises, sets, rep ranges, progression and deload, only with equipment I have. Do not write routines "
+            "until I agree; then use propose_routine for each and save the reasons as decision notes."
+        )
 
     return mcp

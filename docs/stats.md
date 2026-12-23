@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.2. The rules behind every aggregate the backend computes
+Version 0.3. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -61,6 +61,39 @@ Totals per calendar week (starting on Monday) or month, in the workout's own
 where a counted set adds 1 to each primary muscle of its exercise and 0.5 to each
 secondary one.
 
+## Progression
+
+Whether an exercise of a routine is ready for more load (`coach.py`; `mcp.md`,
+`get_progression`). It is double progression, the rule a rep range already implies:
+add reps up to the top of the range, then add load.
+
+The sets compared are the working sets: counted, and neither `drop` sets nor extra sets
+beyond the planned ones. The n-th working set done is compared with the n-th planned
+one. The sessions are those started from the same routine; when there is none, every
+session with the exercise.
+
+| `status` | When, on the latest session |
+| --- | --- |
+| `increase` | Every planned set was done and each reached the top of its range (`reps_max`, else `reps_min`) |
+| `too_heavy` | In the last two sessions at least half of the planned sets were done below the bottom of their range (`reps_min`, else `reps_max`) |
+| `continue` | Anything else |
+| `no_history` | The exercise was never done |
+| `no_target` | The routine gives no reps for it (time or distance) |
+
+`load_kg` is the heaviest working load of the latest session and `next_load_kg` the next
+one the gym can make: bar and plates, dumbbells, plates per side, or the step of the
+machine or cable when all those that fit the exercise share one. It is `null` when
+unknown; it is never invented. The status describes what happened; the decision stays
+with the person and their coach, who also know about pain, sleep and deload weeks.
+
+`misses_at_load` counts the latest sessions in a row, all at that same `load_kg`, that
+did not reach `increase`: 2 means the same load was missed twice. `increases_in_a_row`
+counts the latest sessions that each used more load than the one before: a lift that
+goes up every time, without a pause, deserves a second look even when every set was done.
+
+`sessions_since_best` counts the sessions after the one with the best e1RM (0 = the
+latest is the best). It is `null` for an exercise without e1RM.
+
 ## Later
 
 Velocity records and load-velocity profiles (with sensor data), adherence to a
@@ -71,3 +104,4 @@ program, body measurements.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version: counted sets, records, session timing, periods |
+| 0.3 | Progression: status per routine exercise, next load, sessions since the best e1RM |

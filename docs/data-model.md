@@ -294,6 +294,7 @@ history, and stored on the workout when it starts.
 | `started_at`, `ended_at` | instant | `ended_at` null while in progress |
 | `time_zone` | text | IANA name |
 | `notes` | text? | |
+| `feedback` | json? | How it went, answered by the person after the workout; every field optional: `{"pain": 0–10, "pain_where": text, "energy": 1–5}` (`pain` 0 = none, `energy` 1 = drained, 5 = fresh). How hard an exercise was is the `rir` of its last working set |
 | `source` | enum | `app`, `import`, `mcp` |
 | `planned_duration_s` | int? | Estimated from the routine |
 
@@ -445,21 +446,27 @@ the phone; backlog step C9).
 
 ### `coach_memory`
 
-Notes that any AI coach reads first: programming principles, decisions with reasons,
-conventions. Editable by the user in the app and by the AI.
+Notes that any AI coach reads first: goals, limitations, preferences, programming
+principles, decisions with reasons. Editable by the user in the app and by the AI. They
+are private to the user: a shared gym never exposes them.
 
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id`, `user_id` | uuid | |
-| `category` | enum | `principle`, `decision`, `convention`, `other` |
-| `title` | text | |
-| `body` | text | Markdown |
-| `updated_by` | enum | `user` \| `ai` |
+| `category` | enum | `goal`, `limitation`, `preference`, `principle`, `decision`, `other` |
+| `basis` | enum | Where it comes from: `person` (they said it; default), `coach` (the assistant's decision), `to_confirm` (a guess to check with the person) |
+| `title` | text | At most 120 characters |
+| `body` | text | Plain text, at most 4000 characters |
+| `updated_by` | enum | `user` \| `ai`, set by the server from the token |
+| `created_at`, `updated_at`, `deleted_at` | instant | |
+
+At most 200 notes per user: a memory that is not read is not a memory.
 
 ### `coach_comment`
 
-`id`, `user_id`, `target_type` (`workout`, `workout_set`, `routine`), `target_id`,
-`body`, `author`, `created_at`. Shown in the app next to the target.
+`id`, `user_id`, `target_type` (`workout`; later `workout_set`, `routine`), `target_id`,
+`body` (plain text, at most 4000 characters), `author` (`user` \| `ai`), `created_at`,
+`updated_at`, `deleted_at`. Shown in the app next to the target.
 
 ## Sync
 
@@ -477,7 +484,7 @@ both versions.
 | Table | Purpose |
 | --- | --- |
 | `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
-| `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
+| `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -513,3 +520,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.8 | `change_log` replaces the planned `ai_change_log` |
 | 0.9 | Routine content: warm-up sets without a load, warm-up rest, supersets done round by round |
 | 0.10 | Sets logged per side: `reps` holds the lower of `reps_left` and `reps_right` |
+| 0.11 | Workout `feedback`; coach memory and comments: categories, limits, only workouts can be commented for now |

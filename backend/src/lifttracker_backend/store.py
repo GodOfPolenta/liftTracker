@@ -11,7 +11,7 @@ from . import catalog
 from .db import Database, Principal, next_seq, now_iso
 from .validation import validate_routine
 
-KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio")
+KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio", "coach_note", "coach_comment")
 
 
 class StoreError(Exception):
@@ -270,6 +270,17 @@ class Store:
         if not validation["ok"]:
             return {**proposal, "id": None, "status": "rejected", "saved": False}
         with self.db.connect() as c:
+            if routine_id:
+                # One version to decide on: approving an older proposal later would undo the newer one.
+                older = c.execute(
+                    "SELECT id FROM proposals WHERE user_id = ? AND routine_id = ? AND status = 'pending'",
+                    (user_id, routine_id),
+                ).fetchall()
+                for row in older:
+                    c.execute(
+                        "UPDATE proposals SET status = 'superseded', decided_at = ?, seq = ? WHERE id = ?",
+                        (proposal["created_at"], next_seq(c), row["id"]),
+                    )
             c.execute(
                 "INSERT INTO proposals (id, user_id, routine_id, base_revision, name, content, rationale, validation, "
                 "status, author, created_at, idempotency_key, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
