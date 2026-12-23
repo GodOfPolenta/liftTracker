@@ -285,3 +285,21 @@ def read_csv(
         ),
     }
     return documents, customs, report
+
+
+def plan(
+    text: str,
+    time_zone: str,
+    user_id: str,
+    exercises: dict[str, dict[str, Any]],
+    now: str,
+    present_starts: list[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """What importing the file would add: the workouts not yet there (by start minute), the custom
+    exercises those need, and the report."""
+    documents, customs, report = read_csv(text, time_zone, user_id, exercises, now)
+    present = {minute(datetime.fromisoformat(started)) for started in present_starts}
+    new = [d for d in documents if minute(datetime.fromisoformat(d["started_at"])) not in present]
+    used = {e["exercise"]["id"] for d in new for e in d["exercises"]}
+    report |= {"new": len(new), "already_present": len(documents) - len(new)}
+    return new, [c for c in customs if c["id"] in used], report
