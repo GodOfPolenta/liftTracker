@@ -2,6 +2,7 @@
 // Exercises made by the user (docs/data-model.md, "exercise"). Pure functions.
 
 import { nowIso, uuidv7 } from "./ids";
+import { namesTreadmill } from "./tracking";
 import type { Exercise } from "./types";
 
 export const KINDS = ["weight", "per_hand", "reps", "time"] as const;
@@ -21,7 +22,7 @@ export function customExercise(name: string, kind: CustomKind, muscle: string | 
     primary_muscles: muscle ? [muscle] : [],
     secondary_muscles: [],
     tracking_type: TRACKING[kind],
-    category: "strength",
+    category: kind === "time" && namesTreadmill(name) ? "cardio" : "strength",
     default_load_mode: kind === "per_hand" ? "per_hand" : "total",
     media_ref: null,
     archived: false,

@@ -74,6 +74,12 @@ test("cardio is logged in minutes and km, a hold in seconds, weights in load and
   expect(isTreadmill(exercise({ source: "custom", tracking_type: "weight_distance" }))).toBe(false);
   expect(isTreadmill(exercise({ source: "custom", tracking_type: "weight_reps" }))).toBe(false);
   expect(isTreadmill(undefined)).toBe(false);
+  // One named after the treadmill has it however it is logged, and a timed one is logged in minutes and km.
+  const named = (more: Partial<Exercise>) => exercise({ source: "custom", name_en: "Tapis Roulant", category: "strength", ...more });
+  expect(isTreadmill(named({ tracking_type: "duration" }))).toBe(true);
+  expect(isTreadmill(named({ tracking_type: "weight_reps" }))).toBe(true);
+  expect(fieldsOf(named({ tracking_type: "duration" }))).toEqual({ weight: false, reps: false, duration: "min", distance: true });
+  expect(fieldsOf(named({ tracking_type: "duration", name_en: "Plank" }))).toMatchObject({ duration: "s", distance: false });
   expect(fieldsOf(exercise({ tracking_type: "reps_only", category: "strength" }))).toEqual({ weight: false, reps: true, duration: null, distance: false });
   expect(fieldsOf(exercise({ tracking_type: "duration", category: "stretching" }))).toMatchObject({ duration: "s", distance: false });
   expect(fieldsOf(undefined)).toEqual({ weight: true, reps: true, duration: null, distance: false });

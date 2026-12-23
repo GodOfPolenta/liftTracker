@@ -5,7 +5,7 @@ import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { host, reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
 import { loggedName } from "../lib/search";
-import { type Fields, fieldsOf, hasRecording, isTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
+import { type Fields, fieldsOf, hasRecording, isTreadmill, namesTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
 import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import {
@@ -199,8 +199,6 @@ function SetRow(props: {
   onRemove: () => void;
   onMode: (mode: LoadMode) => void;
   onClose: () => void;
-  /** Opens the app's treadmill screen for this set, where there is one. */
-  onTreadmill?: () => void;
 }) {
   const { set: s, fields } = props;
   const t = useT();
@@ -296,11 +294,6 @@ function SetRow(props: {
           </label>
         )}
       </div>
-      {props.onTreadmill && !s.completed && (
-        <button className="big" onClick={props.onTreadmill}>
-          {t("workout.treadmill")}
-        </button>
-      )}
       <div className="set-hint">
         <SetTypeSelect type={s.set_type} position={props.number} onChange={(set_type) => onChange({ set_type })} />
         {hasRecording(s) && <span>{t("workout.fromTreadmill")}</span>}
@@ -373,7 +366,9 @@ function ExerciseCard(props: {
   const finished = item.sets.length > 0 && item.sets.every((s) => s.completed);
   const canWarm = work.some((s) => s.load_kg !== null) && !item.sets.some((s) => s.set_type === "warmup");
   const fields = fieldsOf(exercise);
-  const treadmill = isTreadmill(exercise) ? host()?.treadmillOpen : undefined;
+  // An exercise this device does not have is known by the name in the workout.
+  const onTreadmill = exercise ? isTreadmill(exercise) : namesTreadmill(item.exercise.name, item.exercise.name_it);
+  const treadmillSet = onTreadmill && host()?.treadmillOpen ? item.sets.find((s) => !s.completed) : undefined;
   // Which later sets take the same correction is decided when it begins, see followersOf.
   const following = useRef<{ set: string; sets: Followers } | null>(null);
   const correct = (setId: string, change: Partial<WorkoutSet>) => {
@@ -419,6 +414,11 @@ function ExerciseCard(props: {
       media={<Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} art={artFor(item.exercise)} />}
     >
       {item.notes && <p className="muted">{item.notes}</p>}
+      {treadmillSet && (
+        <button className="big" onClick={() => host()?.treadmillOpen?.(w.id, treadmillSet.id)}>
+          {t("workout.treadmill")}
+        </button>
+      )}
       {item.sets.map((s) => (
         <SetRow
           key={s.id}
@@ -446,7 +446,6 @@ function ExerciseCard(props: {
             if (!s.completed || confirm(t("workout.removeDone"))) props.apply(removeSet(w, item.id, s.id));
           }}
           onClose={() => setEditing(null)}
-          onTreadmill={treadmill && (() => host()?.treadmillOpen?.(w.id, s.id))}
           onMode={(next) => props.apply(setLoadMode(w, item.id, next))}
         />
       ))}

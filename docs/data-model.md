@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.17** (draft) · Status: under review
+Contract version: **0.18** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -163,7 +163,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain) and have
 | `name_en`, `name_it` | text | |
 | `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of) |
 | `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
-| `category`, `mechanic`, `force` | text? | From the catalog |
+| `category`, `mechanic`, `force` | text? | From the catalog. On the user's own `category` is `cardio` when logged by distance or timed and named after the treadmill, else `strength` |
 | `tracking_type` | enum | |
 | `unilateral` | bool | Reps are logged per side |
 | `default_load_mode` | enum | |
@@ -530,3 +530,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.15 | `max_speed_mps` on an activity of the health store |
 | 0.16 | `pushes` on a set; `reps_counted` removed |
 | 0.17 | `started_at` of a set recorded by the treadmill |
+| 0.18 | `category` of the user's own exercises |
