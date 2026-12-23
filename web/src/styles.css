@@ -226,6 +226,9 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .field .num { flex: none; }
 .set-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .x { color: var(--muted); }
+.changes { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.changes p { margin: 0; }
+.changes s { color: var(--muted); }
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .tools label .num { flex: none; }

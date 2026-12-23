@@ -12,6 +12,7 @@ import { artFor } from "../lib/art";
 import { Fold, Icon, type Leave, Media, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
+import { RoutineVersions } from "./RoutineChanges";
 
 export function RoutineEdit(props: { id: string }) {
   const state = useStore();
@@ -174,6 +175,7 @@ export function RoutineEdit(props: { id: string }) {
           {t("routine.start")}
         </button>
       )}
+      {stored?.revision !== undefined && stored.revision > 1 && <RoutineVersions id={props.id} current={stored.revision} content={content} onRestore={change} />}
       {stored && (
         <button
           className="link danger"

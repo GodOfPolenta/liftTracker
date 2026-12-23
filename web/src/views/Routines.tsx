@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
-import { kg } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
-import { exerciseName } from "../lib/search";
 import { decideProposal, sync } from "../lib/store";
 import type { Proposal } from "../lib/types";
 import { plannedMuscles } from "../lib/plan";
-import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { exerciseCount, Icon, navigate, Page, useStore, useT } from "../ui";
+import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
 import { WorkoutIcon } from "./WorkoutIcon";
 
 function ProposalCard(props: { proposal: Proposal }) {
   const state = useStore();
   const t = useT();
-  const locale = useLocale();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const p = props.proposal;
@@ -34,19 +32,17 @@ function ProposalCard(props: { proposal: Proposal }) {
       <b>{p.name}</b>
       <small className="muted">{current ? t("routines.changes", { name: current.name }) : t("routines.newRoutine")}</small>
       {p.rationale && <p>{p.rationale}</p>}
-      <ul>
-        {p.content.exercises.map((e) => {
-          const ex = state.exercises.get(e.exercise_id);
-          return (
-            <li key={e.key}>
-              {ex ? exerciseName(ex, locale) : e.exercise_id}:{" "}
-              {e.sets
-                .map((s) => `${s.load_kg != null ? `${kg(s.load_kg, locale)} kg × ` : ""}${[s.reps_min, s.reps_max].filter((v, i, a) => v != null && a.indexOf(v) === i).join("–")}`)
-                .join(", ")}
-            </li>
-          );
-        })}
-      </ul>
+      {current ? (
+        <>
+          <RoutineChanges before={current.content} after={p.content} />
+          <details>
+            <summary>{t("changes.whole")}</summary>
+            <RoutineSummary content={p.content} />
+          </details>
+        </>
+      ) : (
+        <RoutineSummary content={p.content} />
+      )}
       {p.validation.warnings.map((w, i) => (
         <p key={i} className="muted">
           ⚠ {w.message}
