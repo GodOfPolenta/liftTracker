@@ -12,7 +12,8 @@ da fare, con un solo pulsante per spuntarla. Le serie di avvicinamento si regola
 carico di lavoro, una correzione a una serie vale anche per quelle ancora da fare, un
 superset alterna gli esercizi e fa recuperare dopo ogni giro, e gli esercizi finiti si
 richiudono. Dentro l'app Android le serie si possono confermare anche da un orologio Wear OS
-(vedi [`android/README.md`](../android/README.md)).
+(vedi [`android/README.md`](../android/README.md)),
+che registra anche i battiti: lo **Storico** li mostra per esercizio, nei recuperi e nel tempo.
 
 ## Come si usa
 

@@ -24,6 +24,7 @@ from .config import Settings, load_settings
 from .db import Database, Principal, next_seq, now_iso
 from .guard import GuardMiddleware
 from .health import add_health_routes
+from .heart import problem as heart_problem
 from .hub import add_hub_routes
 from .mcp_server import AuthMiddleware, create_mcp
 from .store import check_numbers
@@ -160,13 +161,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if doc.id.lower() != workout_id:
             raise ApiError(400, "id_mismatch", "the document id differs from the path")
         check_numbers(raw)
+        wrong = heart_problem(raw.get("heart_rate"))
+        if wrong:
+            raise ApiError(400, "invalid_document", wrong)
         updated_at = doc.updated_at.isoformat()
         with db.connect() as c:
-            row = c.execute("SELECT user_id, updated_at FROM workouts WHERE id = ?", (workout_id,)).fetchone()
+            row = c.execute("SELECT user_id, updated_at, document FROM workouts WHERE id = ?", (workout_id,)).fetchone()
             if row is not None and row["user_id"] != user_id:
                 raise ApiError(404, "not_found", "workout not found")
             if row is not None and datetime.fromisoformat(row["updated_at"]) > doc.updated_at:
                 raise ApiError(409, "stale_document", "the stored copy is newer", updated_at=row["updated_at"])
+            if row is not None and "heart_rate" not in raw:
+                # A writer that does not know the heart rate must not lose it.
+                kept = json.loads(row["document"]).get("heart_rate")
+                if kept:
+                    raw = {**raw, "heart_rate": kept}
             values = (
                 doc.name,
                 doc.started_at.isoformat(),

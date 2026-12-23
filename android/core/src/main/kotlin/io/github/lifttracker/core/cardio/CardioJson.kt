@@ -23,6 +23,7 @@ data class CardioHeader(
     val name: String,
     val startedAt: Instant,
     val summary: CardioSummary,
+    val endedAt: Instant,
 )
 
 /** The document of docs/data-model.md, "Cardio session", as sent with `PUT /api/v1/cardio/{id}`. */
@@ -39,7 +40,14 @@ object CardioJson {
             put("ended_at", session.endedAt.toString())
             put("time_zone", session.timeZone)
             put("machine", session.machine)
-            put("hr_source", "machine".takeIf { session.samples.any { it.hrBpm != null } })
+            put("hr_source", session.hrSource?.wire)
+            session.hrTarget?.let { target ->
+                putJsonObject("hr_target") {
+                    put("low_bpm", target.lowBpm)
+                    put("high_bpm", target.highBpm)
+                    put("max_incline_percent", target.maxInclinePercent)
+                }
+            }
             putJsonObject("summary") { summary(session.summary) }
             putJsonObject("samples") { samples(session.samples) }
             put("notes", JsonNull)
@@ -54,6 +62,7 @@ object CardioJson {
             id = requireNotNull(doc.text("id")),
             name = doc.text("name").orEmpty(),
             startedAt = Instant.parse(requireNotNull(doc.text("started_at"))),
+            endedAt = Instant.parse(requireNotNull(doc.text("ended_at"))),
             summary =
                 CardioSummary(
                     durationS = summary.number("duration_s")?.toLong() ?: 0,

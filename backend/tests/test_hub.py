@@ -211,6 +211,25 @@ def test_media_from_installed_set_and_own_upload(env):
     assert bad.status_code == 415
 
 
+def test_assistant_adds_finished_workouts_once_and_logs_them(env):
+    client, h, _ = env
+    args = {"csv": CSV, "note": "from another app", "time_zone": "Europe/Rome"}
+    assert call(client, h["viewer"], "import_workouts", **args)["isError"] is True
+    plan = ok(client, h["coach"], "import_workouts", **args)
+    assert (plan["dry_run"], plan["new"], plan["already_present"], len(plan["workouts"])) == (True, 2, 0, 2)
+    assert client.get("/api/v1/workouts", headers=h["alice"]).json()["workouts"] == []
+    done = ok(client, h["coach"], "import_workouts", **args, dry_run=False)
+    assert (done["new"], len(done["change_ids"])) == (2, 2)
+    assert len(client.get("/api/v1/workouts", headers=h["alice"]).json()["workouts"]) == 2
+    assert client.get("/api/v1/workouts", headers=h["bob"]).json()["workouts"] == []
+    again = ok(client, h["coach"], "import_workouts", **args, dry_run=False)
+    assert (again["new"], again["already_present"], again["change_ids"]) == (0, 2, [])
+    log = ok(client, h["coach"], "list_changes", with_before=True)["changes"]
+    assert [(c["tool"], c["actor"], c["before"]) for c in log] == [("import_workouts", "ai", None)] * 2
+    bad = call(client, h["coach"], "import_workouts", csv="a,b\n1,2\n", note="x")
+    assert bad["isError"] is True and "unsupported_file" in str(bad)
+
+
 def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     client, h, data = env
     own = "0195f000-0000-7000-8000-00000000c021"

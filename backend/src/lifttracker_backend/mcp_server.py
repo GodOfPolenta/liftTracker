@@ -14,11 +14,12 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import __version__, cardio, health, loads, stats
+from . import __version__, cardio, health, importer, loads, stats
 from .coach import CATEGORIES, CoachStore, apply_changes
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .health import HealthStore
+from .heart import HeartReader
 from .store import Store, StoreError
 
 USER_KEY = "lifttracker_user_id"
@@ -27,6 +28,8 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 CORRECTS = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
 MAX_EVENTS = 5000
+MAX_IMPORT = 1024 * 1024
+ADDS = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 #: Largest unpacked size of one text file inside a recording that is read into memory.
 MAX_ENTRY_BYTES = 64 * 1024 * 1024
 
@@ -45,6 +48,8 @@ propose_routine_patch. Every load needs load_mode: total (bar plus plates), per_
 (each dumbbell) or per_side (plates on each side of a plate-loaded machine, machine excluded). Only loads
 the gym can make are accepted; the error lists the nearest ones. A proposal waits for the user's approval in
 the app unless they allowed direct changes.
+A workout done elsewhere is added with import_workouts (CSV text, dry run first); a mistake in a logged one is
+fixed with save_workout_correction. Both are kept in the change log (list_changes).
 """
 
 DateArg = Annotated[
@@ -219,7 +224,7 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_workout(ctx: Context, workout_id: str) -> dict[str, Any]:
-        """Full workout: exercises and sets as logged in the app, plus its uploaded sensor recordings."""
+        """Full workout: exercises and sets as logged in the app, heart rate statistics, uploaded sensor recordings."""
         user_id = user_of(ctx)
         with db.connect() as c:
             row = c.execute(
@@ -232,7 +237,14 @@ def create_mcp(
             ).fetchall()
         if row is None:
             raise ToolError("not_found: workout not found")
-        return {"workout": json.loads(row["document"]), "recordings_stored": [dict(r) for r in recs]}
+        doc = json.loads(row["document"])
+        heart = HeartReader(db, user_id).workout(doc)
+        doc.pop("heart_rate", None)
+        return {
+            "workout": doc,
+            "heart": heart and {k: v for k, v in heart.items() if k != "series"},
+            "recordings_stored": [dict(r) for r in recs],
+        }
 
     @mcp.tool(annotations=READ_ONLY)
     def get_exercise_history(
@@ -278,8 +290,9 @@ def create_mcp(
             str,
             Field(
                 description="'periods' (totals per week or month with sets per muscle), 'workout' (summary, records "
-                "set, and where the time went set by set), 'exercise' (trend per session, records and their history) "
-                "or 'records' (every record set or beaten in the date range)"
+                "set, where the time went set by set, heart rate), 'exercise' (trend per session, records and their "
+                "history), 'records' (every record set or beaten in the date range) or 'heart' (heart rate and "
+                "recovery per workout, heart rate and efficiency per cardio session, resting heart rate, VO2 max)"
             ),
         ],
         workout_id: Annotated[str | None, Field(description="for kind 'workout'")] = None,
@@ -296,7 +309,15 @@ def create_mcp(
             result = stats.workout_stats(everything, (workout_id or "").strip().lower())
             if result is None:
                 raise ToolError("not_found: workout not found")
-            return result
+            doc = next(w for w in everything if str(w.get("id", "")).lower() == result["workout_id"].lower())
+            heart = HeartReader(db, user_id).workout(doc)
+            return result | {"heart": heart and {k: v for k, v in heart.items() if k != "series"}}
+        if kind == "heart":
+            trend = HeartReader(db, user_id).trend(everything, Store(db).all("cardio", user_id))
+            return {
+                name: [r for r in rows if in_range(r.get("started_at") or r["date"] + "T12:00:00+00:00", start, end)]
+                for name, rows in trend.items()
+            }
         if kind == "exercise":
             wanted = (exercise_id or "").strip().lower()
             if not wanted:
@@ -692,6 +713,54 @@ def create_mcp(
         saved = guarded(lambda: store.put("gym", gym_id, principal, doc))
         change = db.log_change(principal, "save_gym", "gym", gym_id, note, before)
         return saved | {"change_id": change}
+
+    @mcp.tool(annotations=ADDS)
+    def import_workouts(
+        ctx: Context,
+        csv: Annotated[
+            str,
+            Field(
+                description="finished workouts as CSV text, one row per set, in the format of docs/api.md "
+                '("Import"): title, start_time, end_time, exercise_title, superset_id, set_index, set_type, '
+                "weight_kg, reps, ..."
+            ),
+        ],
+        note: Annotated[str, Field(description="where the workouts come from, kept in the change log")],
+        time_zone: Annotated[str, Field(description="IANA zone of times written without an offset")] = "UTC",
+        dry_run: Annotated[bool, Field(description="true (default) only reports what would be added")] = True,
+    ) -> dict[str, Any]:
+        """Add workouts done elsewhere to the history. A workout that starts in the same minute as one
+        already there is left out, so a repeated call adds nothing twice. Loads arrive as `total`.
+        """
+        principal = writer_of(ctx)
+        if len(csv.encode()) > MAX_IMPORT:
+            raise ToolError("too_large: the text is larger than 1 MB")
+        with db.connect() as c:
+            rows = c.execute("SELECT started_at FROM workouts WHERE user_id = ?", (principal.user_id,)).fetchall()
+        try:
+            new, customs, report = importer.plan(
+                csv,
+                time_zone,
+                principal.user_id,
+                store.exercises(principal.user_id),
+                now_iso(),
+                [r["started_at"] for r in rows],
+            )
+        except importer.ImportFailed as e:
+            raise ToolError(f"{e.code}: {e.message}") from e
+        report |= {"dry_run": dry_run, "workouts": [{"id": d["id"], "started_at": d["started_at"]} for d in new]}
+        if dry_run:
+            return report
+        for exercise in customs:
+            guarded(lambda exercise=exercise: store.put("exercise", exercise["id"], principal, exercise))
+        changes = []
+        for document in new:
+            try:
+                save_workout(principal.user_id, document["id"], document)
+            except api_error as e:
+                raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
+            changes.append(db.log_change(principal, "import_workouts", "workout", document["id"], note, None))
+        return report | {"change_ids": changes}
 
     @mcp.tool(annotations=READ_ONLY)
     def list_changes(

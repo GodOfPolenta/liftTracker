@@ -17,7 +17,14 @@ import io.github.lifttracker.app.sync.WorkoutDownloader
 import io.github.lifttracker.app.sync.WorkoutUploader
 import io.github.lifttracker.app.treadmill.CardioStore
 import io.github.lifttracker.app.treadmill.CardioSync
+import io.github.lifttracker.app.treadmill.HeartSources
+import io.github.lifttracker.app.treadmill.KableStrapMonitor
+import io.github.lifttracker.app.treadmill.KeyValues
+import io.github.lifttracker.app.treadmill.LiveHeartSource
+import io.github.lifttracker.app.treadmill.PrefsKeyValues
 import io.github.lifttracker.app.treadmill.TreadmillClock
+import io.github.lifttracker.app.treadmill.TreadmillHandoff
+import io.github.lifttracker.app.treadmill.TreadmillMemory
 import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.watch.WatchLink
@@ -28,6 +35,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** Manual dependency container (ADR 0011): one instance per process, built lazily. */
+private const val HEART_FRESH_MS = 10_000L
+
 class AppContainer(
     context: Context,
 ) {
@@ -95,13 +104,41 @@ class AppContainer(
 
     private val cardioStore: CardioStore by lazy { CardioStore(File(appContext.filesDir, "cardio")) }
 
+    /** The remembered treadmill, the range and the set of the web app waiting for a session. */
+    private val treadmillValues: KeyValues by lazy {
+        PrefsKeyValues(appContext.getSharedPreferences("lifttracker_treadmill", Context.MODE_PRIVATE))
+    }
+
+    val treadmillMemory: TreadmillMemory by lazy { TreadmillMemory(treadmillValues) }
+
+    val treadmillHandoff: TreadmillHandoff by lazy { TreadmillHandoff(treadmillValues) }
+
+    /**
+     * Heart rate from the watch during a workout, the first source of docs/treadmill.md.
+     * A value older than 10 s is no value.
+     */
+    private val watchHeartRate =
+        LiveHeartSource {
+            watch.live.value
+                ?.takeIf { SystemClock.elapsedRealtime() - it.atElapsedMs < HEART_FRESH_MS }
+                ?.bpm
+        }
+
     /** Treadmill connection and recording, kept alive across screens. */
     val treadmill: TreadmillRecording by lazy {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         TreadmillRecording(
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate),
+            scope = scope,
             store = cardioStore,
             clock = TreadmillClock(elapsedMs = SystemClock::elapsedRealtime),
             onRecordingStarted = { TreadmillRecordingService.start(appContext) },
+            sources =
+                HeartSources(
+                    watch = watchHeartRate,
+                    strap = KableStrapMonitor(scope, SystemClock::elapsedRealtime),
+                ),
+            memory = treadmillMemory,
+            handoff = treadmillHandoff,
         )
     }
 

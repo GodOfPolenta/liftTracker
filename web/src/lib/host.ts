@@ -6,6 +6,8 @@ export interface Host {
   restStart?: (endEpochMs: number, title: string, text: string) => void;
   restStop?: () => void;
   watchPublish?: (json: string) => void;
+  treadmillOpen?: (workoutId: string, setId: string) => void;
+  treadmillTake?: () => string;
 }
 
 export function host(): Host | undefined {

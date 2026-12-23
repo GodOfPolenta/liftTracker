@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Connects the store with the watch through the Android app around the page (docs/app-host.md).
 
+import { addHeart, parseWatchHeart, type WatchHeart } from "./heart";
 import { host } from "./host";
 import { pickLocale } from "./i18n";
 import { idb } from "./idb";
@@ -9,9 +10,10 @@ import type { Workout } from "./types";
 import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, watchSnapshot } from "./watch";
 
 let acks: Acks = {};
+let heartAcks: Acks = {};
 /** The last workout in progress as it was before it was finished. */
 let unfinished: Workout | null = null;
-let seen: { state: State; active: Workout | undefined; acks: Acks } | null = null;
+let seen: { state: State; active: Workout | undefined; acks: Acks; heartAcks: Acks } | null = null;
 let published = "";
 
 function active(state: State): Workout | undefined {
@@ -27,10 +29,11 @@ function update(): void {
     seen &&
     seen.active === workout &&
     seen.acks === acks &&
+    seen.heartAcks === heartAcks &&
     seen.state.gyms === state.gyms &&
     seen.state.exercises === state.exercises &&
     seen.state.profile === state.profile;
-  seen = { state, active: workout, acks };
+  seen = { state, active: workout, acks, heartAcks };
   if (same) return;
   const gymId = state.profile.default_gym_id;
   const json = JSON.stringify(
@@ -39,6 +42,7 @@ function update(): void {
       gym: gymId ? state.gyms.get(gymId) : [...state.gyms.values()][0],
       locale: pickLocale(state.profile.locale, navigator.languages),
       acks,
+      heartAcks,
     }),
   );
   if (json === published) return;
@@ -50,18 +54,37 @@ function update(): void {
   }
 }
 
+/** The watch has not seen the acknowledgement yet: sends it again. */
+function repeat(): void {
+  published = "";
+  seen = null;
+  update();
+}
+
+function receiveHeart(message: WatchHeart): void {
+  const last = message.samples.at(-1)![0];
+  const done = heartAcks[message.watch] ?? 0;
+  if (last <= done) return repeat();
+  const state = getState();
+  const workout = state.workouts.get(message.workout);
+  // The workout first, then the acknowledgement. A workout that is gone needs no samples.
+  if (workout && !workout.deleted_at) {
+    const next = addHeart(workout, message.samples.filter(([t]) => t > done));
+    if (next !== workout) save("workout", next, { local: workout.id === state.activeWorkoutId });
+  }
+  heartAcks = { ...heartAcks, [message.watch]: last };
+  void idb.set("kv", "watchHeartAcks", heartAcks).catch(() => undefined);
+  update();
+}
+
 function receive(json: string): void {
+  const heart = parseWatchHeart(json);
+  if (heart) return receiveHeart(heart);
   const message = parseWatchEvents(json);
   if (!message) return;
   const done = acks[message.watch] ?? 0;
   const events = message.events.filter((e) => e.seq > done).sort((a, b) => a.seq - b.seq);
-  if (events.length === 0) {
-    // The watch has not seen the acknowledgement yet: send it again.
-    published = "";
-    seen = null;
-    update();
-    return;
-  }
+  if (events.length === 0) return repeat();
   const usual = (exerciseId: string) => getState().exercises.get(exerciseId)?.default_load_mode ?? "total";
   // The workout first, then the acknowledgement: stopped in between, the events come again and change nothing.
   for (const id of new Set(events.map((e) => e.workout))) {
@@ -87,6 +110,7 @@ export async function startWatch(): Promise<void> {
   if (!host()?.watchPublish) return;
   try {
     acks = (await idb.get<Acks>("kv", "watchAcks")) ?? {};
+    heartAcks = (await idb.get<Acks>("kv", "watchHeartAcks")) ?? {};
     unfinished = (await idb.get<Workout | null>("kv", "watchUnfinished")) ?? null;
   } catch {
     // Without storage it still works until the page is closed.

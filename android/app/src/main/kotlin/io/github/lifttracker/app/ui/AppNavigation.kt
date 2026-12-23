@@ -96,6 +96,16 @@ fun AppNavigation(
         }
     }
 
+    OnTreadmillRequest(webApp) {
+        showProfiles = false
+        showProbe = false
+        showSensors = false
+        showServer = false
+        showWorkout = false
+        showHealth = false
+        showTreadmill = true
+    }
+
     if (active == null || showProfiles) {
         if (active != null) BackHandler { showProfiles = false }
         ProfilesScreen(
@@ -127,6 +137,11 @@ fun AppNavigation(
                 vm = viewModel(),
                 onBack = { showTreadmill = false },
                 onOpenProbe = { showProbe = true },
+                onSavedForWorkout = {
+                    showTreadmill = false
+                    tab = Tab.WORKOUT.ordinal
+                    webApp.treadmillChanged()
+                },
             )
         else ->
             Tabs(
@@ -139,9 +154,26 @@ fun AppNavigation(
                 onOpenWorkout = { showWorkout = true },
                 onOpenSensors = { showSensors = true },
                 onOpenServer = { showServer = true },
-                onOpenTreadmill = { showTreadmill = true },
+                onOpenTreadmill = {
+                    webApp.treadmillOpenedByHand()
+                    showTreadmill = true
+                },
                 onOpenHealth = { showHealth = true },
             )
+    }
+}
+
+/** The page asked for the treadmill screen (docs/app-host.md). */
+@Composable
+private fun OnTreadmillRequest(
+    webApp: WebAppHost,
+    open: () -> Unit,
+) {
+    LaunchedEffect(webApp.treadmillRequested) {
+        if (webApp.treadmillRequested) {
+            open()
+            webApp.treadmillShown()
+        }
     }
 }
 
