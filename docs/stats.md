@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.5. The rules behind every aggregate the backend computes
+Version 0.6. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -34,6 +34,8 @@ its sets (`cardio_session_id`). Everything else is weights.
 - Cardio adds no sets, reps, volume or muscles to a workout or a period.
 - A recorded cardio session (`data-model.md`) counts on its own, unless a workout already holds it:
   one of its sets is linked to it, or a workout of cardio only was going on at the same time.
+- A recorded session linked to a set of a deleted workout leaves lists and statistics with that
+  workout, unless another workout holds it too. Its document stays: undoing the deletion brings it back.
 
 ## Records
 
@@ -158,3 +160,4 @@ program, body measurements.
 | 0.3 | Heart rate of a workout, cardio efficiency, heart trend |
 | 0.4 | Progression: status per routine exercise, next load, sessions since the best e1RM |
 | 0.5 | Cardio and weights are counted apart |
+| 0.6 | A deleted workout takes the cardio sessions linked to it along |
