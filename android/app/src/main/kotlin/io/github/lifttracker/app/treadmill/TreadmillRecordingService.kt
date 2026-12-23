@@ -121,7 +121,7 @@ class TreadmillRecordingService : Service() {
         val text = if (state.reconnecting) R.string.treadmill_reconnecting else R.string.treadmill_recording
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(getString(R.string.treadmill_record_title))
             .setContentText(getString(text))
             .setOngoing(true)
