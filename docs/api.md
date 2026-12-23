@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.9. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.10. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -396,6 +396,36 @@ are more. `type` may be repeated. Without `samples=true` a `heart_rate` record c
 `{"types": {"<type>": {"count": <n>, "first_at": "…", "last_at": "…", "sources":
 ["…"]}}}`: what the backend holds, for the app's sync screen and for the assistant.
 
+### `GET /api/v1/health/summary?days=<n>`
+
+The last `n` days (1 to 90, default 14), today included, as specified in
+`health-summary.md`:
+
+```json
+{
+  "from": "2026-03-01", "to": "2026-03-14",
+  "days": [{"date": "2026-03-14", "partial": true, "steps": 4100,
+            "sleep": {"asleep_min": 431, "started_at": "…", "ended_at": "…", "deep_min": 62,
+                      "rem_min": 95, "light_min": 274, "awake_min": 21},
+            "resting_hr_bpm": 58, "hrv_ms": 41.5, "body_mass_kg": 80.1,
+            "body_fat_percent": null, "workouts": 1, "workout_min": 74}],
+  "trends": {"steps": {"last_7": 8200, "last_7_days": 7, "baseline": 7900,
+                       "baseline_days": 28, "state": "usual"},
+             "asleep_min": {}, "resting_hr_bpm": {}, "hrv_ms": {}},
+  "body_mass": {"latest_kg": 80.1, "latest_date": "2026-03-14", "average_7d_kg": 80.3,
+                "change_kg_per_week": -0.21, "days_with_reading": 9},
+  "workouts": [{"id": "…", "kind": "workout", "name": "…", "started_at": "…",
+                "duration_min": 74, "distance_m": null,
+                "heart_rate": {"coverage": 0.97, "avg_bpm": 118, "max_bpm": 151, "source": "…"}}],
+  "activities": [{"type": "walking", "title": null, "started_at": "…", "duration_min": 31,
+                  "distance_m": 2400, "elevation_gain_m": null, "source": "…"}],
+  "missing": ["hrv_rmssd"], "stale": [{"type": "sleep", "last_at": "…"}]
+}
+```
+
+`days` is newest first. `body_mass` and a workout's `heart_rate` are `null` without data;
+`trends` entries all have the shape of `steps`.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
@@ -406,4 +436,5 @@ are more. `type` may be repeated. Without `samples=true` a `heart_rate` record c
 - 0.6 (2026-12-22): health records uploaded from the phone's health store.
 - 0.7 (2026-12-22): cardio sessions (treadmill).
 - 0.8 (2026-12-23): request size limits, private answers, assistant writes in the change log.
-- 0.9 (2026-12-23): heart rate in the workout document (kept when a `PUT` leaves it out); `heart` in the workout statistics; `stats/heart`.
+- 0.9 (2026-12-23): health summary per day, with trends and heart rate per workout.
+- 0.10 (2026-12-23): heart rate in the workout document (kept when a `PUT` leaves it out); `heart` in the workout statistics; `stats/heart`.
