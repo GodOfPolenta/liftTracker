@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.4** · Status: draft
+Contract version: **0.5** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -27,7 +27,7 @@ JSON, always complete: a new one replaces the previous one.
     "sets": [
       {
         "id": "0198…", "ex": 0, "label": "2/4", "type": "normal", "target": "8–10",
-        "load": 20, "reps": 10, "rest_s": 120, "done": false
+        "load": 20, "reps": 10, "reps_follow": true, "rest_s": 120, "done": false
       }
     ]
   }
@@ -51,6 +51,7 @@ JSON, always complete: a new one replaces the previous one.
 | `sets[].label` | Position to show, for example `2/4` or `Warm-up` |
 | `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |
 | `load`, `reps` | Numbers exactly as stored in the set (`data-model.md`), or `null` |
+| `sets[].reps_follow` | `true` when the planned reps are a range: a corrected number goes down to the later sets (below). Absent: `false` |
 | `rest_s` | Rest after this set, `0` when the next exercise of a superset follows at once |
 
 ## Events (watch → web app)
@@ -80,8 +81,9 @@ Rules for the watch:
 - What is shown is the last snapshot with the queue applied on top. A done set starts
   the rest of its `rest_s` from `at_ms`; an undone set removes it. A load changed
   while confirming is carried to the later sets not done of the same exercise and `type`
-  that had the same one. Reps stay on their set; if it had none, they also fill those
-  later sets that have none. The web app does the same.
+  that had the same one. Reps stay on their set, with two exceptions: if it had none, they
+  also fill those later sets that have none; with `reps_follow` they go to those that had
+  both the same load and the same reps before. The web app does the same.
 - The last snapshot is stored too, so the watch app can restart without the phone.
 
 Rules for the web app:
@@ -168,3 +170,4 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
 | 0.2 | Heart rate: samples with `heart_acks`, live value; messages are sent one after the other |
 | 0.3 | Counted reps: `count` and `each_side` in the snapshot, `counted` and `started_ms` in `done` |
 | 0.4 | Heart rate readings count at the time they were measured, not when they arrive |
+| 0.5 | `reps_follow`: corrected reps of a planned range go down to the later sets |

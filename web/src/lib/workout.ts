@@ -38,10 +38,27 @@ function newSet(position: number, template: Partial<WorkoutSet>, now: number): W
   };
 }
 
-function fromPlan(plan: RoutineSet, last: WorkoutSet | undefined, exercise: Exercise): Partial<WorkoutSet> {
+/** The plan leaves the reps open between two numbers. */
+export function hasRange(plan: { reps_min?: number | null; reps_max?: number | null } | null | undefined): boolean {
+  return plan?.reps_min != null && plan.reps_max != null && plan.reps_min < plan.reps_max;
+}
+
+/**
+ * The reps a planned set starts from. In a range they are those of the first working set done last time
+ * with the same load, kept inside the range; without one, the top of the range.
+ */
+function plannedReps(plan: RoutineSet, load: number | null, work: WorkoutSet[]): number | null {
+  if (hasRange(plan)) {
+    const before = work.find((s) => s.load_kg === load && s.reps !== null)?.reps;
+    if (before != null) return Math.min(Math.max(before, plan.reps_min!), plan.reps_max!);
+  }
+  return plan.reps_max ?? plan.reps_min ?? null;
+}
+
+function fromPlan(plan: RoutineSet, last: WorkoutSet | undefined, exercise: Exercise, work: WorkoutSet[]): Partial<WorkoutSet> {
   const load = plan.load_kg ?? last?.load_kg ?? null;
   // Reps planned for an exercise done by time cannot be typed on its sets: they are left out.
-  const reps = fieldsOf(exercise).reps ? (plan.reps_max ?? plan.reps_min ?? last?.reps ?? null) : null;
+  const reps = fieldsOf(exercise).reps ? (plannedReps(plan, load, plan.set_type === "warmup" ? [] : work) ?? last?.reps ?? null) : null;
   return {
     set_type: plan.set_type,
     load_kg: load,
@@ -102,7 +119,7 @@ export function startWorkout(o: StartOptions): Workout {
     const sets = planned.sets.map((plan, i) => {
       const previous = plan.set_type === "warmup" ? undefined : (work[workIndex++] ?? work.at(-1));
       const rest = plan.rest_s ?? (plan.set_type === "warmup" ? WARMUP_REST_S : (planned.rest_s ?? o.defaultRestS ?? DEFAULT_REST_S));
-      return newSet(i + 1, { ...fromPlan(plan, previous, exercise), rest_planned_s: rest }, now + i);
+      return newSet(i + 1, { ...fromPlan(plan, previous, exercise, work), rest_planned_s: rest }, now + i);
     });
     const target = sets.find((s) => s.set_type !== "warmup")?.load_kg ?? null;
     const open = sets.filter((s) => s.set_type === "warmup" && s.load_kg === null);
@@ -192,7 +209,7 @@ export function replaceExercise(w: Workout, exerciseId: string, e: Exercise, his
   const left = work.filter((s) => !s.completed);
   const sets = (left.length > 0 ? left : work.slice(-1)).map((s, i) => {
     const plan: RoutineSet = { set_type: s.set_type, reps_min: s.planned?.reps_min ?? null, reps_max: s.planned?.reps_max ?? null };
-    return newSet(i + 1, { ...fromPlan(plan, last[i] ?? last.at(-1), e), duration_s: last[i]?.duration_s ?? null, rest_planned_s: s.rest_planned_s }, now + i);
+    return newSet(i + 1, { ...fromPlan(plan, last[i] ?? last.at(-1), e, last), duration_s: last[i]?.duration_s ?? null, rest_planned_s: s.rest_planned_s }, now + i);
   });
   const item: WorkoutExercise = {
     id: uuidv7(now),
@@ -259,9 +276,10 @@ export interface Followers {
 
 /**
  * The sets still to do after this one that take its correction: a load goes down to the sets that
- * hold the same one. Reps say how this set went and stay on it, except that the first number typed
- * also fills the sets that have none. `among` keeps only sets that already followed when the
- * correction began, so that a value passing by another set's own value does not attach that set.
+ * hold the same one. Reps planned as a range go down to the sets with the same load and reps; fixed
+ * ones say how this set went and stay on it. The first number typed also fills the sets that have
+ * none. `among` keeps only sets that already followed when the correction began, so that a value
+ * passing by another set's own value does not attach that set.
  */
 export function followersOf(w: Workout, exerciseId: string, setId: string, among?: Followers): Followers {
   const sets = w.exercises.find((e) => e.id === exerciseId)?.sets ?? [];
@@ -273,7 +291,10 @@ export function followersOf(w: Workout, exerciseId: string, setId: string, among
       : sets
           .filter((s, i) => i > index && !s.completed && s.set_type === edited.set_type && s[key] === edited[key] && (!among || among[key].includes(s.id)))
           .map((s) => s.id);
-  return { load_kg: same("load_kg"), reps: among || edited?.reps === null ? same("reps") : [] };
+  const load = same("load_kg");
+  const reps = same("reps");
+  if (among || edited?.reps === null) return { load_kg: load, reps };
+  return { load_kg: load, reps: hasRange(edited?.planned) ? reps.filter((id) => load.includes(id)) : [] };
 }
 
 export function updateSet(

@@ -71,14 +71,18 @@ object WatchWorkout {
             // The first confirmation wins.
             if (old.done) return
             sets[index] = old.copy(load = event.load, reps = event.reps, done = true)
-            // Reps say how this set went: they stay on it, unless the later ones have none.
+            // Reps stay on their set, unless the later ones have none, or the planned reps are a range
+            // (repsFollow) and the later one had the same load and reps.
             for (i in index + 1 until sets.size) {
                 val later = sets[i]
                 if (later.done || later.ex != old.ex || later.type != old.type) continue
+                val sameLoad = later.load == old.load
+                val fills = old.reps == null && later.reps == null
+                val follows = old.repsFollow && sameLoad && later.reps == old.reps
                 sets[i] =
                     later.copy(
-                        load = if (later.load == old.load) event.load else later.load,
-                        reps = if (old.reps == null && later.reps == null) event.reps else later.reps,
+                        load = if (sameLoad) event.load else later.load,
+                        reps = if (fills || follows) event.reps else later.reps,
                     )
             }
             restEndMs = if (old.restS > 0) event.atMs + old.restS * MS_PER_S else null
