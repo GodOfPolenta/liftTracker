@@ -60,6 +60,8 @@ data class SnapshotSet(
     val reps: Int?,
     val restS: Int,
     val done: Boolean,
+    /** The planned reps are a range (`reps_follow`): the confirmed ones carry to the later sets. */
+    val repsFollow: Boolean = false,
 )
 
 private fun read(root: JsonObject): WatchSnapshot {
@@ -126,4 +128,5 @@ private fun set(o: JsonObject) =
         reps = o.number("reps")?.toInt(),
         restS = o.number("rest_s")?.toInt() ?: 0,
         done = o.flag("done") ?: false,
+        repsFollow = o.flag("reps_follow") ?: false,
     )
