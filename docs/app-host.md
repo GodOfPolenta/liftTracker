@@ -15,6 +15,8 @@ host object below does not exist: everything here is optional for the page.
 - JavaScript and DOM storage are on (the web app keeps its data in IndexedDB). File
   access from the page is off.
 - The file chooser works, for the history import.
+- The web view keeps its page for as long as the app lives. The page itself moves to a newer version of
+  the server (ADR 0016): the app does not reload it.
 
 ## Host object
 

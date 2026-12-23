@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { clock } from "../lib/format";
 import { host } from "../lib/host";
+import { activeWorkout } from "../lib/store";
 import { nextSet, restState } from "../lib/workout";
 import { Icon, navigate, useNow, useStore, useT } from "../ui";
 
@@ -38,7 +39,7 @@ function beep(): void {
 /** Rings at the end of a rest on every page, and on the pages other than the workout shows the way back to it. */
 export function RestBar(props: { hidden: boolean }) {
   const state = useStore();
-  const w = state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
+  const w = activeWorkout(state);
   return w ? <Running workoutId={w.id} hidden={props.hidden} /> : null;
 }
 

@@ -4,12 +4,14 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { load, sync } from "./lib/store";
 import { startTreadmill } from "./lib/treadmill";
+import { startUpdates } from "./lib/update";
 import { startWatch } from "./lib/watch-link";
 import "./styles.css";
 
 void load().then(() => {
   startTreadmill();
   void startWatch();
+  startUpdates();
   return sync();
 });
 addEventListener("online", () => void sync());

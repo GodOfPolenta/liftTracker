@@ -5,7 +5,7 @@ import { uuidv7 } from "../lib/ids";
 import { muscleSets } from "../lib/muscles";
 import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
-import { getState, save, setActiveWorkout } from "../lib/store";
+import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { startWorkout, summarize } from "../lib/workout";
 import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -105,7 +105,7 @@ export function Home() {
   const t = useT();
   const locale = useLocale();
   const when = useWhen();
-  const active = state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
+  const active = activeWorkout(state);
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
