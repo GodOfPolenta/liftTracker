@@ -18,10 +18,13 @@ internal object RepEnds {
 
     class Bout(
         val score: Double,
-        val halves: Int,
-        val start: Int,
-        val end: Int,
-    )
+        /** Where the half movements start, and the end of the last one. */
+        val cuts: IntArray,
+    ) {
+        val halves get() = cuts.size - 1
+        val start get() = cuts.first()
+        val end get() = cuts.last()
+    }
 
     private class Half(
         val start: Int,
@@ -128,7 +131,8 @@ internal object RepEnds {
         val later = edge(line, last.end, minOf(line.size - 1, last.end + reach), !last.down, margin)
         val after = Half(last.end, later, !last.down)
         if (fits(after)) halves.add(after)
-        return Bout(score, halves.size, halves.first().start, halves.last().end)
+        val cuts = IntArray(halves.size + 1) { if (it < halves.size) halves[it].start else halves.last().end }
+        return Bout(score, cuts)
     }
 
     /** Each axis votes with its score; half a rep too many votes for both numbers. */

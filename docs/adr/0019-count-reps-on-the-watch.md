@@ -36,6 +36,9 @@ Ways that were considered:
   saves turning the numbers, it does not replace looking at them.
 - Exercises that keep the wrist still, or use the other arm, are not counted: the planned
   value stays, as without a sensor.
-- Fewer than four reps are usually not counted.
+- Fewer than four reps are usually not counted, until the watch has learned the movement
+  from a longer set of that exercise (added in `rep-counting.md` 0.2). It learns from
+  confirmed sets only and keeps an average rep, not recordings. Heavy sets and warm-ups are
+  short, and there the number done differs most often from the plan.
 - Accelerometer and gyroscope stay on during the workout: it costs battery.
 - The set also gets its start time, from the first rep.

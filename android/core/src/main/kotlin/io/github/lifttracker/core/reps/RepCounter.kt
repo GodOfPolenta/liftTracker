@@ -3,12 +3,17 @@ package io.github.lifttracker.core.reps
 
 import kotlin.math.floor
 
-/** Reps of the last set found; times are those of the samples, in seconds. */
+/**
+ * Reps of the last set found; times are those of the samples, in seconds. [known]: found with a learned
+ * movement. [shape]: the rep of this set, when it is long enough to learn from.
+ */
 data class RepCount(
     val reps: Int,
     val startS: Double,
     val endS: Double,
     val score: Double,
+    val known: Boolean = false,
+    val shape: RepShape? = null,
 )
 
 /** Counts the reps of a set from an IMU on the wrist (`docs/rep-counting.md`). Not thread-safe. */
@@ -73,16 +78,23 @@ class RepCounter {
         if (size < CAPACITY) size++ else head = (head + 1) % CAPACITY
     }
 
-    /** The set that ended last, or null when nothing looks like one. */
-    fun count(): RepCount? {
+    /** The set that ended last, or null when nothing looks like one. [shapes]: those learned for the exercise. */
+    fun count(shapes: List<RepShape> = emptyList()): RepCount? {
         val rows = DoubleArray(size * AXES)
         val tail = minOf(size, CAPACITY - head)
         ring.copyInto(rows, 0, head * AXES, (head + tail) * AXES)
         ring.copyInto(rows, tail * AXES, 0, (size - tail) * AXES)
-        val found = RepAnalysis.countRows(rows) ?: return null
+        val found = RepAnalysis.countRows(rows, shapes) ?: return null
         val first = lastBin - size + 1
         val rate = RepAnalysis.RATE_HZ.toDouble()
-        return RepCount(found.reps, (first + found.start) / rate, (first + found.end) / rate, found.score)
+        return RepCount(
+            reps = found.reps,
+            startS = (first + found.start) / rate,
+            endS = (first + found.end) / rate,
+            score = found.score,
+            known = found.known,
+            shape = found.shape,
+        )
     }
 
     private companion object {

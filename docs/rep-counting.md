@@ -1,6 +1,6 @@
 # Counting reps on the wrist
 
-Contract version: **0.1**
+Contract version: **0.2**
 
 How the watch counts the reps of a set (ADR 0019). Implemented twice, with the same
 results: Python (`tools/src/lifttracker_tools/rep_counter.py`, the reference) and Kotlin
@@ -9,7 +9,8 @@ results: Python (`tools/src/lifttracker_tools/rep_counter.py`, the reference) an
 
 A set is a movement that repeats. The method looks for the chain of peaks whose cycles
 look most alike and keep the same tempo. It does not know the exercise, the wrist or how
-the watch is worn.
+the watch is worn. That needs three or four cycles, so shorter sets are found another way:
+the watch **learns the movement** of an exercise from its longer sets and looks for it.
 
 ## Input
 
@@ -55,6 +56,37 @@ A count can be asked at any time and works on the buffer as it is.
 
 Start and end of the set are those of the best chain after step 5.
 
+## Learned movements
+
+One to four reps do not repeat enough to stand out from a setup. A movement seen before
+does.
+
+**Learning.** A count of at least `shape_min_reps` also gives a *shape*, from the bout of
+step 6 with the highest sum among those with exactly two half movements per rep counted
+(none: no shape). Each rep, from its first cut to the first cut of the next, is resampled
+to `shape_points` features, both ends included, with its angular velocity multiplied by
+its length over the median length. The shape is the median rep, point by point, and the
+median length.
+
+**Finding.** In the last `shape_window_s`, from every second row of that window, a rep is
+tried at each `shape_stretch` of the learned length (none shorter than 8 samples, or that
+ends in the last two rows). It is resampled like the shape, its angular velocity
+multiplied by the stretch, and compared:
+
+- distance² = (mean square difference once the mean of each axis is removed
+  + `shape_posture_weight` × square of the mean difference of the three acceleration axes)
+  / (mean square of the shape around its mean + `shape_floor`);
+- gain = `1 − distance / shape_distance − shape_tempo_weight · |ln(stretch)|`; a rep needs
+  a gain above zero.
+
+Reps are chained when one starts at most `shape_pause_s` after the end of the one before.
+The chain with the largest sum of gains wins, over all the shapes of the exercise. Its
+score is `shape_score` times the sum.
+
+**Choosing.** The count by alike cycles is kept when nothing is found this way, when it has
+at least `shape_below` reps, or when it has at least two reps more than this one. Otherwise
+the learned movement decides.
+
 ## Parameters
 
 | Name | Value |
@@ -70,6 +102,11 @@ Start and end of the set are those of the best chain after step 5.
 | `min_score` | 0.8 |
 | `drop_distance`, `add_distance`, `add_span`, `add_swing`, `edge` | 2.0, 1.4, 0.9, 0.5, 0.1 |
 | `vote_min`, `vote_overlap` | 0.8, 0.5 |
+| `shape_min_reps`, `shape_below` | 5, 7 |
+| `shape_points`, `shape_window_s`, `shape_pause_s` | 16, 60 s, 4 s |
+| `shape_stretch` | 0.5, 0.6, 0.72, 0.85, 1, 1.18, 1.4, 1.7, 2 |
+| `shape_distance`, `shape_floor`, `shape_posture_weight` | 0.75, 1.0, 0.25 |
+| `shape_tempo_weight`, `shape_score` | 0.3, 0.5 |
 
 ## Use on the watch
 
@@ -78,7 +115,15 @@ Start and end of the set are those of the best chain after step 5.
 - The buffer is cleared when the set to do changes.
 - The first count of a set becomes the proposal. A later one replaces it when the two
   overlap in time, or when its score is at least half that of the proposal: a walk
-  during the rest does not replace a good set.
+  during the rest does not replace a good set. A learned movement of two or more reps that
+  starts at least 20 s after the end of the proposal always replaces it: the exercise was
+  done again.
+- **Learning.** A set confirmed with exactly the reps proposed teaches its shape, if it has
+  one and the count was not halved. The watch keeps the last three shapes of each exercise,
+  by name, for the last 100 exercises learned. They are average movements, not recordings, and stay
+  on the watch.
+- A single rep found where four or more are due needs a score of 0.15: it is more often a
+  movement of the setup.
 - **Each side.** For a set logged per side (`each_side`), a wrist may see both sides in
   one go. A count above 1.5 times the reps filled in is halved, half a rep rounded up.
 - The proposal fills in the reps of the set to do. Once the person turns the reps by
@@ -104,6 +149,23 @@ exercise before (at most 45 s) to 3 s after the set, as if the set were confirme
 - None of these is the watch or the training the app is used for. The share on one's own
   sets comes from `reps_counted` (`data-model.md`).
 
+Short sets: longer sets counted right, cut to their first reps, with what came before and
+after them, and the movement learned from up to three other sets of the same person, wrist
+and exercise (`--short`). 0 reps is the setup and rest alone: exact means nothing counted.
+
+| Reps | MM-Fit, watch, 152 sets: 0.1 | Learned | Within 1 | RecoFit, forearm, 81 sets: 0.1 | Learned | Within 1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 98 % | 87 % | 97 % | 94 % | 83 % | 94 % |
+| 1 | 0 % | 88 % | 99 % | 0 % | 59 % | 94 % |
+| 2 | 0 % | 88 % | 99 % | 0 % | 59 % | 73 % |
+| 3 | 55 % | 89 % | 99 % | 58 % | 77 % | 86 % |
+| 4 | 73 % | 89 % | 98 % | 75 % | 80 % | 96 % |
+
+- Here nothing counted is a miss, not left out. The cut sets are lighter and quicker than a
+  heavy single, the movement is learned the same day, and the values were chosen on these
+  recordings: expect less in training.
+- What is wrongly counted in the setup is nearly always one rep, and the set that follows
+  replaces it. The rules in "Use on the watch" are not part of this measure.
 Sources: [RecoFit](https://github.com/microsoft/Exercise-Recognition-from-Wearable-Sensors)
 (CDLA-Permissive-2.0; Morris et al., CHI 2014), MM-Fit (Strömbäck et al., IMWUT 2020),
 [barbell exercises](https://github.com/daveebbelaar/tracking-barbell-exercises). Only
@@ -113,10 +175,12 @@ the first is redistributed, as a few samples.
 
 `tools/samples/rep-counting/` holds a few short RecoFit clips and `expected.json`, written
 by the Python implementation. Both implementations must give the same reps, the same
-start and end within 1e-6 s and the same score within 1e-6 relative.
+start and end within 1e-6 s and the same score within 1e-6 relative. `short.json` does the
+same for the first reps of some clips, with the movement learned from the whole clip.
 
 ## Change log
 
 | Version | Change |
 | --- | --- |
+| 0.2 | Learned movements: sets of 1 to 4 reps |
 | 0.1 | First version |

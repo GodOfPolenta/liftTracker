@@ -96,7 +96,9 @@ For exercises with reps the watch may count them while you do the set (rules:
 [`docs/rep-counting.md`](../docs/rep-counting.md)). The count fills in the reps, marked
 **counted**: nothing is confirmed by itself, check the number and tap the check mark, or turn
 it first. Exercises that keep the wrist still, or move only the other arm, are not counted
-and show the planned reps. Accelerometer and gyroscope stay on for this, at most 4 hours per
+and show the planned reps. Sets of 1 to 4 reps are counted once the watch knows the
+movement: it learns it from a set of at least 5 reps of the same exercise, confirmed with the
+number it had counted. Wear the watch on the same wrist. Accelerometer and gyroscope stay on for this, at most 4 hours per
 workout, which costs battery.
 
 Sets confirmed with the phone out of range are kept on the watch and sent later. Start and

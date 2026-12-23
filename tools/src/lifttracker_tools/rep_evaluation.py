@@ -3,6 +3,10 @@
 
 uv run --group evaluation python -m lifttracker_tools.rep_evaluation recofit exercise_data.50.0000_multionly.mat
 uv run --group evaluation python -m lifttracker_tools.rep_evaluation mmfit mm-fit/
+
+`--short` measures sets of 1 to 4 reps, cut out of longer ones, with the movement learned from other sets of the
+same person,
+wrist and exercise.
 """
 
 import argparse
@@ -18,7 +22,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .rep_counter import RepCounter
+from .rep_counter import RATE_HZ as ROW_HZ
+from .rep_counter import RepCounter, RepShape, count_rows
 
 G0 = 9.80665
 BEFORE_S = 45
@@ -34,6 +39,7 @@ class Clip:
     exercise: str
     reps: int
     rows: np.ndarray
+    wrist: str = ""
 
 
 def cut(acc: np.ndarray, gyro: np.ndarray, start: float, end: float) -> np.ndarray:
@@ -82,7 +88,7 @@ def mmfit(folder: Path) -> Iterator[Clip]:
             before = max(acc[0, 0], 0.0)
             for start, end, reps, name in labels:
                 first = max(before, start - BEFORE_S)
-                yield Clip(workout.name, name, reps, cut(acc, gyro, first, min(end + AFTER_S, acc[-1, 0])))
+                yield Clip(workout.name, name, reps, cut(acc, gyro, first, min(end + AFTER_S, acc[-1, 0])), side)
                 before = end
 
 
@@ -100,6 +106,58 @@ def count(clip: Clip) -> int | None:
     return found.reps if found else None
 
 
+MAX_SHAPES = 3
+SHORT = range(5)
+
+
+@dataclass
+class Teacher:
+    """A set counted right: its rows, where its half movements end, and the shape learned from it."""
+
+    group: tuple[str, str, str]
+    rows: list[list[float]]
+    cuts: tuple[int, ...]
+    shape: RepShape
+
+
+def teacher(clip: Clip) -> Teacher | None:
+    n = len(clip.rows) // 2 * 2
+    rows = ((clip.rows[:n:2] + clip.rows[1:n:2]) / 2).tolist()
+    found = count_rows(rows)
+    # The set ends `AFTER_S` before the clip does.
+    if not found or not found.shape or found.reps != clip.reps or abs(len(rows) - found.end - AFTER_S * ROW_HZ) > 60:
+        return None
+    return Teacher((clip.person, clip.exercise, clip.wrist), rows, found.cuts, found.shape)
+
+
+def short_counts(job: tuple[Teacher, list[RepShape]]) -> list[tuple[int, int, int]]:
+    """Reps left in the set, counted without and with the shapes. 0 reps: what comes before and after the set."""
+    one, shapes = job
+    out = []
+    for reps in SHORT:
+        rows = one.rows[: one.cuts[2 * reps]] + one.rows[one.cuts[-1] :]
+        plain, known = count_rows(rows), count_rows(rows, shapes)
+        out.append((reps, plain.reps if plain else 0, known.reps if known else 0))
+    return out
+
+
+def short_sets(clips: list[Clip], pool: ProcessPoolExecutor, every: int) -> None:
+    teachers = [t for t in pool.map(teacher, clips, chunksize=8) if t]
+    jobs = []
+    for one in teachers:
+        shapes = [t.shape for t in teachers if t is not one and t.group == one.group][:MAX_SHAPES]
+        if shapes:
+            jobs.append((one, shapes))
+    results = [r for rs in pool.map(short_counts, jobs[::every], chunksize=2) for r in rs]
+    print(f"{'reps':>5} {'sets':>5} {'exact':>8} {'exact, movement learned':>24} {'within 1':>9}")
+    for reps in SHORT:
+        of = [(a, b) for r, a, b in results if r == reps]
+        plain, known, near = (
+            sum(x) / len(of) for x in zip(*((a == reps, b == reps, abs(b - reps) <= 1) for a, b in of), strict=True)
+        )
+        print(f"{reps:5} {len(of):5} {plain:8.1%} {known:24.1%} {near:9.1%}")
+
+
 def line(name: str, results: list[tuple[int, int | None]]) -> str:
     errors = [abs(got - reps) for reps, got in results if got is not None]
     n = max(1, len(errors))
@@ -112,9 +170,15 @@ def main() -> None:
     parser.add_argument("recordings", choices=["recofit", "mmfit"])
     parser.add_argument("path", type=Path)
     parser.add_argument("--every", type=int, default=1, help="use one clip out of this many")
+    parser.add_argument("--short", action="store_true", help="sets of 1 to 4 reps instead")
     args = parser.parse_args()
     clips = list({"recofit": recofit, "mmfit": mmfit}[args.recordings](args.path))
-    clips = [c for c in clips if not any(x in c.exercise for x in LEFT_OUT)][:: args.every]
+    clips = [c for c in clips if not any(x in c.exercise for x in LEFT_OUT)]
+    if args.short:
+        with ProcessPoolExecutor(os.cpu_count()) as pool:
+            short_sets(clips, pool, args.every)
+        return
+    clips = clips[:: args.every]
     with ProcessPoolExecutor(os.cpu_count()) as pool:
         counts = list(pool.map(count, clips, chunksize=8))
     groups: dict[str, list[tuple[int, int | None]]] = collections.defaultdict(list)

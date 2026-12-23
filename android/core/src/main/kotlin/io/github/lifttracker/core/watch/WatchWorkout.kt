@@ -128,7 +128,7 @@ object WatchWorkout {
     fun setToCount(view: WatchView?): SetToCount? {
         val set = view?.current?.let(view.workout.sets::get) ?: return null
         val exercise = view.workout.exercises[set.ex]
-        return if (exercise.count) SetToCount(set.id, set.reps, exercise.eachSide) else null
+        return if (exercise.count) SetToCount(set.id, set.reps, exercise.eachSide, exercise.name) else null
     }
 
     /** The loads list of the exercise of [set], or null when it has none. */

@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import math
 from collections import deque
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, replace
 from itertools import pairwise
 
 RATE_HZ = 25
@@ -35,19 +36,46 @@ ADD_SWING = 0.5
 EDGE = 0.1
 MIN_SCORE = 0.8
 MIN_PEAKS = 3
+SHAPE_POINTS = 16
+SHAPE_MIN_REPS = 5
+SHAPE_WINDOW_S = 60
+SHAPE_STEP = 2
+SHAPE_STRETCH = (0.5, 0.6, 0.72, 0.85, 1.0, 1.18, 1.4, 1.7, 2.0)
+SHAPE_MIN_SAMPLES = 8
+SHAPE_DISTANCE = 0.75
+SHAPE_POSTURE_WEIGHT = 0.25
+SHAPE_FLOOR = 1.0
+SHAPE_TEMPO_WEIGHT = 0.3
+SHAPE_PAUSE_S = 4
+SHAPE_SCORE = 0.5
+SHAPE_BELOW = 7
 AXES = 6
+ACC_AXES = 3
 
 Row = list[float]
 
 
 @dataclass(frozen=True)
+class RepShape:
+    """The movement of one rep, learned from a set: `SHAPE_POINTS` feature rows over `samples` samples."""
+
+    points: list[Row]
+    samples: float
+
+
+@dataclass(frozen=True)
 class RepCount:
-    """Reps of the last set found; times are those of the samples, in seconds."""
+    """Reps of the last set found; times are those of the samples, in seconds.
+
+    `known`: found with a learned shape. `shape`: the rep of this set, when it is long enough to learn from.
+    """
 
     reps: int
     start_s: float
     end_s: float
     score: float
+    known: bool = False
+    shape: RepShape | None = None
 
 
 @dataclass(frozen=True)
@@ -62,6 +90,19 @@ class _Bout:
     halves: int
     start: int
     end: int
+    # Where the half movements start, and the end of the last one.
+    cuts: tuple[int, ...] = ()
+
+
+@dataclass(frozen=True)
+class _Found:
+    reps: int
+    start: int
+    end: int
+    score: float
+    known: bool = False
+    shape: RepShape | None = None
+    cuts: tuple[int, ...] = ()
 
 
 class RepCounter:
@@ -109,25 +150,35 @@ class RepCounter:
         self._rows.append(row)
         self._last_bin = self._bin
 
-    def count(self) -> RepCount | None:
-        """The set that ended last, or None when nothing looks like one."""
-        found = count_rows(list(self._rows))
+    def count(self, shapes: Sequence[RepShape] = ()) -> RepCount | None:
+        """The set that ended last, or None when nothing looks like one. `shapes`: those learned for the exercise."""
+        found = count_rows(list(self._rows), shapes)
         if found is None:
             return None
-        reps, bout = found
         first = self._last_bin - len(self._rows) + 1
-        return RepCount(reps, (first + bout.start) / RATE_HZ, (first + bout.end) / RATE_HZ, bout.score)
+        start_s, end_s = (first + found.start) / RATE_HZ, (first + found.end) / RATE_HZ
+        return RepCount(found.reps, start_s, end_s, found.score, found.known, found.shape)
 
 
-def count_rows(rows: list[Row]) -> tuple[int, _Bout] | None:
+def count_rows(rows: list[Row], shapes: Sequence[RepShape] = ()) -> _Found | None:
     if len(rows) < 2 * SMOOTH_SAMPLES:
         return None
     signal = smooth(smooth(rows))
-    features = [r[:3] + [v * GYRO_WEIGHT for v in r[3:]] for r in signal]
+    features = [r[:ACC_AXES] + [v * GYRO_WEIGHT for v in r[ACC_AXES:]] for r in signal]
+    alike = repeated(signal, features)
+    known = match(features, shapes)
+    if known is None or (alike and (alike.reps >= SHAPE_BELOW or alike.reps - known.reps > 1)):
+        return alike
+    # The same set found both ways can still teach.
+    return replace(known, shape=alike.shape) if alike and alike.reps == known.reps else known
+
+
+def repeated(signal: list[Row], features: list[Row]) -> _Found | None:
+    """The movement whose cycles look most alike, whatever it is."""
     found: list[tuple[_Chain, Row]] = []
     for axis in range(AXES):
         line = [r[axis] for r in signal]
-        highs, lows = extremes(line, MIN_SWING_ACC if axis < 3 else MIN_SWING_GYRO)
+        highs, lows = extremes(line, MIN_SWING_ACC if axis < ACC_AXES else MIN_SWING_GYRO)
         for peaks, sign in ((highs, 1.0), (lows, -1.0)):
             chain = best_chain(features, peaks)
             if chain is not None:
@@ -142,7 +193,96 @@ def count_rows(rows: list[Row]) -> tuple[int, _Bout] | None:
     bouts = [settle_ends(features, line, chain) for chain, line in found if chain.score >= VOTE_MIN * top]
     best = bouts[0]
     reps = vote(bouts)
-    return (reps, best) if reps >= MIN_PEAKS - 1 else None
+    if reps < MIN_PEAKS - 1:
+        return None
+    # Learn from the best axis that saw exactly these reps.
+    whole = next((b for b in bouts if b.halves == 2 * reps), None) if reps >= SHAPE_MIN_REPS else None
+    if whole is None:
+        return _Found(reps, best.start, best.end, best.score)
+    return _Found(reps, best.start, best.end, best.score, shape=learn(features, whole.cuts), cuts=whole.cuts)
+
+
+def learn(features: list[Row], cuts: Sequence[int]) -> RepShape:
+    """The median rep; angular velocity as if every rep had the median length."""
+    ends = cuts[::2]
+    samples = median([float(b - a) for a, b in pairwise(ends)])
+    reps = []
+    for a, b in pairwise(ends):
+        rep = resample(features, a, (b - a) / (SHAPE_POINTS - 1), SHAPE_POINTS)
+        faster = (b - a) / samples
+        reps.append([p[:ACC_AXES] + [v * faster for v in p[ACC_AXES:]] for p in rep])
+    points = [[median([rep[m][d] for rep in reps]) for d in range(AXES)] for m in range(SHAPE_POINTS)]
+    return RepShape(points, samples)
+
+
+def match(features: list[Row], shapes: Sequence[RepShape]) -> _Found | None:
+    """The chain of movements that look like one of the learned shapes, with the best shape."""
+    skipped = max(0, len(features) - SHAPE_WINDOW_S * RATE_HZ)
+    window = features[skipped:]
+    best: _Found | None = None
+    for shape in shapes:
+        found = match_shape(window, shape)
+        if found and (best is None or found.score > best.score):
+            best = found
+    return best and replace(best, start=best.start + skipped, end=best.end + skipped)
+
+
+def match_shape(features: list[Row], shape: RepShape) -> _Found | None:
+    n = len(features)
+    lengths = [shape.samples * stretch for stretch in SHAPE_STRETCH]
+    power = energy(centred(shape.points)) / SHAPE_POINTS + SHAPE_FLOOR
+    # Per row: the best chain of reps that ends there, its reps and where it starts.
+    score = [0.0] * n
+    reps = [0] * n
+    first = [0] * n
+    best = -1
+    for start in range(0, n, SHAPE_STEP):
+        before = -1
+        for i in range(max(0, start - SHAPE_PAUSE_S * RATE_HZ), start + 1):
+            if score[i] > (score[before] if before >= 0 else 0.0):
+                before = i
+        for length, stretch in zip(lengths, SHAPE_STRETCH, strict=True):
+            # Two rows beyond the end: the last point may be rounded up to the first of them.
+            if length < SHAPE_MIN_SAMPLES or start + int(length) + 2 >= n:
+                continue
+            apart = shape_distance(features, start, length, stretch, shape.points, power)
+            gain = 1 - apart / SHAPE_DISTANCE - SHAPE_TEMPO_WEIGHT * abs(math.log(stretch))
+            if gain <= 0:
+                continue
+            end = start + int(length)
+            total = gain + (score[before] if before >= 0 else 0.0)
+            if total > score[end]:
+                score[end] = total
+                reps[end] = 1 + (reps[before] if before >= 0 else 0)
+                first[end] = first[before] if before >= 0 else start
+                if best < 0 or total > score[best]:
+                    best = end
+    return _Found(reps[best], first[best], best, SHAPE_SCORE * score[best], known=True) if best >= 0 else None
+
+
+def shape_distance(
+    features: list[Row], start: int, length: float, stretch: float, points: list[Row], power: float
+) -> float:
+    """How far the movement is from the shape; the mean orientation of the wrist counts less than the movement."""
+    offset = [0.0] * AXES
+    square = 0.0
+    for k in range(SHAPE_POINTS):
+        x = start + length * k / (SHAPE_POINTS - 1)
+        i = int(x)
+        f = x - i
+        a, b, p = features[i], features[i + 1], points[k]
+        for d in range(AXES):
+            v = a[d] * (1 - f) + b[d] * f
+            if d >= ACC_AXES:
+                v *= stretch
+            v -= p[d]
+            offset[d] += v
+            square += v * v
+    square /= SHAPE_POINTS
+    for d in range(AXES):
+        mean2 = (offset[d] / SHAPE_POINTS) ** 2
+        square -= mean2 * (1 - SHAPE_POSTURE_WEIGHT) if d < ACC_AXES else mean2
+    return math.sqrt(max(0.0, square) / power)
 
 
 def smooth(rows: list[Row]) -> list[Row]:
@@ -320,7 +460,8 @@ def settle_ends(features: list[Row], line: Row, chain: _Chain) -> _Bout:
     after = _Half(last.end, edge(last.end, min(len(line) - 1, last.end + reach), not last.down), not last.down)
     if fits(after):
         halves.append(after)
-    return _Bout(chain.score, len(halves), halves[0].start, halves[-1].end)
+    cuts = (*(h.start for h in halves), halves[-1].end)
+    return _Bout(chain.score, len(halves), halves[0].start, halves[-1].end, cuts)
 
 
 def vote(bouts: list[_Bout]) -> int:

@@ -26,7 +26,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | H7 | Web app: new look with light and dark theme, icon of a workout from the muscle map, one history for weights and cardio, foldable exercises in the live workout | Web 0.11, on phone, tablet and PC; the Android app and the watch follow the same style (`design.md`). Rendered muscle figure in web 0.13, exercise icons in web 0.14, animations in two styles in backend 0.21 (60 exercises since 0.26) |
 | C9 | Winter sports: a day recorded by the watch's app, read from Health Connect with heart rate, distance and maximum speed, and weighed by the coach next to leg workouts (`health-summary.md`, "Activities") | Done, to be proven on a real day (backend 0.22, web 0.15, next Android release). Route, single runs and vertical drop: to be decided after that day |
 | W3 | Heart rate from the watch in every workout, statistics and charts (ADR 0018) | Done (backend 0.16, web 0.10, Android and watch app); never tried on a real watch |
-| W4 | Reps counted by the watch and filled in, to be confirmed (ADR 0019) | Done (watch app, web); checked on public recordings, never tried on a real watch |
+| W4 | Reps counted by the watch and filled in, to be confirmed (ADR 0019) | Done (watch app, web), sets of 1 to 4 reps with the movement learned; checked on public recordings, trials on a real watch under way |
 | T5 | Treadmill: connects, starts and ends the recording by itself; fills in the set of the workout; holds a heart rate range with the incline (`treadmill.md`) | Done (Android); never tried on the treadmill |
 
 The logger steps below (L2–L7) move to the web app (H1–H6).

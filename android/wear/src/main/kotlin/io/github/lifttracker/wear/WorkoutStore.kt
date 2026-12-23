@@ -4,6 +4,7 @@ package io.github.lifttracker.wear
 import android.annotation.SuppressLint
 import android.content.Context
 import android.util.AtomicFile
+import io.github.lifttracker.core.reps.ShapeBook
 import io.github.lifttracker.core.watch.EventQueue
 import io.github.lifttracker.core.watch.WatchProtocol
 import java.io.File
@@ -11,8 +12,9 @@ import java.io.IOException
 import java.security.SecureRandom
 
 /**
- * What the workout service keeps between starts: the watch id, the event queue with the next number, and the
- * last snapshot. Writes are synchronous (`commit`), so call it off the main thread.
+ * What the workout service keeps between starts: the watch id, the event queue with the next number, the last
+ * snapshot and the movements learned by the rep counting. Writes are synchronous (`commit`), so call it off
+ * the main thread.
  */
 @SuppressLint("ApplySharedPref", "UseKtx")
 class WorkoutStore(
@@ -20,6 +22,7 @@ class WorkoutStore(
 ) {
     private val prefs = context.getSharedPreferences("workout", Context.MODE_PRIVATE)
     private val snapshotFile = AtomicFile(File(context.filesDir, "workout-snapshot.json"))
+    private val shapesFile = AtomicFile(File(context.filesDir, "rep-shapes.json"))
 
     /** Random, made at first launch. */
     val watchId: ByteArray by lazy {
@@ -46,22 +49,34 @@ class WorkoutStore(
             .commit()
     }
 
-    fun loadSnapshot(): String? =
+    fun loadSnapshot(): String? = read(snapshotFile)
+
+    fun saveSnapshot(json: String) = write(snapshotFile, json)
+
+    /** The movements learned by the rep counting. */
+    fun loadShapes(): ShapeBook = ShapeBook.parse(read(shapesFile))
+
+    fun saveShapes(book: ShapeBook) = write(shapesFile, book.toJson())
+
+    private fun read(file: AtomicFile): String? =
         try {
-            snapshotFile.readFully().decodeToString()
+            file.readFully().decodeToString()
         } catch (_: IOException) {
             null
         }
 
-    fun saveSnapshot(json: String) {
+    private fun write(
+        file: AtomicFile,
+        json: String,
+    ) {
         var stream: java.io.FileOutputStream? = null
         try {
-            stream = snapshotFile.startWrite()
+            stream = file.startWrite()
             stream.write(json.encodeToByteArray())
-            snapshotFile.finishWrite(stream)
+            file.finishWrite(stream)
         } catch (_: IOException) {
-            // The next snapshot tries again; the one in memory is still shown.
-            stream?.let(snapshotFile::failWrite)
+            // The next write tries again; what is in memory is still used.
+            stream?.let(file::failWrite)
         }
     }
 
