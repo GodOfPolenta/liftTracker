@@ -23,6 +23,14 @@ export function Health() {
     return a.title?.trim() || (key ? t(key) : activityName(a.type));
   };
 
+  const details = (a: Activity) => {
+    const beats = a.heart_rate;
+    return [
+      a.max_speed_mps ? t("health.topSpeed", { speed: Math.round(a.max_speed_mps * 3.6) }) : null,
+      beats && beats.avg_bpm !== null && beats.max_bpm !== null ? t("health.beats", { avg: beats.avg_bpm, max: beats.max_bpm }) : null,
+    ].filter((line) => line !== null);
+  };
+
   const steps = points(data?.days ?? [], (d) => d.steps);
   const sleep = points(data?.days ?? [], (d) => (d.sleep ? Math.round(d.sleep.asleep_min / 6) / 10 : null));
   const mass = points(data?.days ?? [], (d) => d.body_mass_kg);
@@ -90,6 +98,12 @@ export function Health() {
                         <td className="right">
                           {minutes(a.duration_min * 60)}
                           {a.distance_m !== null && ` · ${kg(Math.round(a.distance_m / 10) / 100, locale)} km`}
+                          {details(a).map((line) => (
+                            <small className="muted" key={line}>
+                              <br />
+                              {line}
+                            </small>
+                          ))}
                         </td>
                       </tr>
                     ))}

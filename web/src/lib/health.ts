@@ -25,9 +25,15 @@ export interface Activity {
   started_at: string;
   duration_min: number;
   distance_m: number | null;
+  /** Missing on a server older than 0.22. */
+  max_speed_mps?: number | null;
+  heart_rate?: { avg_bpm: number | null; max_bpm: number | null } | null;
 }
 
-export type HealthType = "sleep" | "resting_heart_rate" | "hrv_rmssd" | "body_mass" | "heart_rate" | "steps";
+/** The types worth asking for; sleep, resting heart rate and HRV are shown when they arrive and never asked for. */
+export type HealthType = "body_mass" | "heart_rate" | "steps";
+
+const ASKED: readonly HealthType[] = ["body_mass", "heart_rate", "steps"];
 
 export interface HealthSummary {
   days: HealthDay[];
@@ -55,7 +61,7 @@ export function points(days: HealthDay[], value: (day: HealthDay) => number | nu
 
 /** Types that never arrived or stopped, in one list for the note at the end of the page. */
 export function silent(summary: HealthSummary): HealthType[] {
-  return [...summary.missing, ...summary.stale.map((s) => s.type)];
+  return [...summary.missing, ...summary.stale.map((s) => s.type)].filter((k) => ASKED.includes(k));
 }
 
 const NAMED = ["walking", "running", "running_treadmill", "hiking", "biking", "biking_stationary", "swimming_pool", "skiing", "snowboarding"] as const;
