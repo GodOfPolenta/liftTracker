@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.6. The rules behind every aggregate the backend computes
+Version 0.7. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -84,7 +84,8 @@ fall between its start and end, when they give at least one reading every 2 minu
 average (`source` is then `health`). Fewer than 12 readings give `null`.
 
 - **Whole workout:** average, highest and lowest bpm.
-- **Set window:** from 60 s before the set ended (not before the previous set ended) to
+- **Set window:** from 60 s before the set ended, or from its start when it lasted longer (its
+  `started_at`, else its end minus its `duration_s`), but not before the previous set ended, to
   20 s after, because the pulse at the wrist follows the effort with a delay. **Peak** is
   the highest reading in it. Only completed sets with an end time; warm-ups included and
   marked.
@@ -161,3 +162,4 @@ program, body measurements.
 | 0.4 | Progression: status per routine exercise, next load, sessions since the best e1RM |
 | 0.5 | Cardio and weights are counted apart |
 | 0.6 | A deleted workout takes the cardio sessions linked to it along |
+| 0.7 | The heart rate of a set longer than 60 s covers the whole set |

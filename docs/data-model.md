@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.16** (draft) · Status: under review
+Contract version: **0.17** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -328,7 +328,7 @@ history, and stored on the workout when it starts.
 | `rir` | int? | |
 | `notes` | text? | |
 | `completed` | bool | |
-| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done" |
+| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set recorded by the treadmill, the end and the duration of its session |
 | `planned` | json? | Targets copied from the routine and the progression rule |
 | `rest_planned_s` | int? | |
 | `origin` | enum | `manual` by default. `auto_detected`: the reps are those a sensor counted; `auto_corrected`: a sensor counted, the user changed the number |
@@ -529,3 +529,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.14 | `figure_style` on the profile |
 | 0.15 | `max_speed_mps` on an activity of the health store |
 | 0.16 | `pushes` on a set; `reps_counted` removed |
+| 0.17 | `started_at` of a set recorded by the treadmill |

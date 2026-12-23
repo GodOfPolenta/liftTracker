@@ -57,6 +57,7 @@ test("a treadmill session fills in and ticks its set", () => {
   const next = applyTreadmill(workout, parseTreadmill(json)!, (T0 + 3600) * 1000);
   expect(next.exercises[0]!.sets[0]).toMatchObject({ duration_s: 1500, distance_m: 2311, cardio_session_id: "c", completed: true, reps: null });
   expect(Date.parse(next.exercises[0]!.sets[0]!.ended_at!) / 1000).toBe(T0 + 1800);
+  expect(Date.parse(next.exercises[0]!.sets[0]!.started_at!) / 1000).toBe(T0 + 300);
   expect(applyTreadmill(workout, { ...parseTreadmill(json)!, set: "gone" })).toBe(workout);
   expect(parseTreadmill("")).toBeNull();
   expect(parseTreadmill(JSON.stringify({ workout: "w" }))).toBeNull();
