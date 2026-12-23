@@ -13,7 +13,9 @@ export function Health() {
   const locale = useLocale();
   const { data, failed } = useStats<HealthSummary>(`/api/v1/health/summary?days=${DAYS}`);
   const short = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
-  const drawn = (list: Point[]) => list.map((p) => ({ label: short(p.date), value: p.value }));
+  // The day in progress is not a full day: its label says so.
+  const today = data?.days.find((d) => d.partial)?.date;
+  const drawn = (list: Point[]) => list.map((p) => ({ label: p.date === today ? t("health.today") : short(p.date), value: p.value }));
   const usual = (trend: Trend) => (trend.state === "unknown" ? null : <p className="muted">{t(`health.state.${trend.state}`)}</p>);
 
   const named = (a: Activity) => {
