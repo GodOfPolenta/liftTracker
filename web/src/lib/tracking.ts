@@ -12,9 +12,14 @@ export interface Fields {
   distance: boolean;
 }
 
+/** An exercise the user made is known as a treadmill only by its name. */
+export function namesTreadmill(...names: (string | null | undefined)[]): boolean {
+  return names.some((name) => /tapis|treadmill/i.test(name ?? ""));
+}
+
 export function fieldsOf(exercise: Exercise | undefined): Fields {
   const type = exercise?.tracking_type ?? "weight_reps";
-  const cardio = exercise?.category === "cardio";
+  const cardio = exercise?.category === "cardio" || (exercise?.source === "custom" && namesTreadmill(exercise.name_en, exercise.name_it));
   const timed = type.endsWith("duration") || type.endsWith("distance");
   return {
     weight: type.startsWith("weight"),
@@ -24,9 +29,10 @@ export function fieldsOf(exercise: Exercise | undefined): Fields {
   };
 }
 
-/** The catalog's treadmill exercises, and the user's own ones logged by distance without a load (docs/treadmill.md). */
+/** The catalog's treadmill exercises, and the user's own ones named so or logged by distance without a load (docs/treadmill.md). */
 export function isTreadmill(exercise: Exercise | undefined): boolean {
   if (exercise?.source === "builtin") return (exercise.source_ref ?? "").endsWith("_Treadmill");
+  if (namesTreadmill(exercise?.name_en, exercise?.name_it)) return true;
   const { distance, weight } = fieldsOf(exercise);
   return distance && !weight;
 }
