@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.3** · Status: draft
+Contract version: **0.4** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -104,7 +104,9 @@ Rules for the web app:
 While the snapshot holds a workout and the heart rate permission is given, the watch
 measures (`Sensor.TYPE_HEART_RATE`; readings `<= 0` or without contact are ignored). Every
 5 seconds (aligned to Unix time) the mean of the valid readings is one sample, dated with
-the start of its window; a window without readings gives none.
+the start of its window; a window without readings gives none. A reading counts at the time
+the sensor measured it, not when it arrived: with the screen off the system may deliver
+several together.
 
 ```json
 {
@@ -165,3 +167,4 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
 | 0.1 | First version |
 | 0.2 | Heart rate: samples with `heart_acks`, live value; messages are sent one after the other |
 | 0.3 | Counted reps: `count` and `each_side` in the snapshot, `counted` and `started_ms` in `done` |
+| 0.4 | Heart rate readings count at the time they were measured, not when they arrive |

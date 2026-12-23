@@ -19,6 +19,27 @@ class WatchHeartTest {
     }
 
     @Test
+    fun `readings delivered together after a pause fill the windows they were measured in`() {
+        val now = 1_060_000L
+        val nowNs = 500_000_000_000L
+        val sampler = HeartSampler()
+        val samples =
+            listOf(30, 25, 20, 15).mapNotNull { secondsAgo ->
+                val age = readingAgeMs(nowNs - secondsAgo * 1_000_000_000L, nowNs)
+                sampler.add(now - age, 100.0 + secondsAgo)
+            }
+        assertEquals(listOf(HeartSample(1_030, 130.0), HeartSample(1_035, 125.0), HeartSample(1_040, 120.0)), samples)
+        assertEquals(HeartSample(1_045, 115.0), sampler.flush(now))
+    }
+
+    @Test
+    fun `an age that cannot be true counts as none`() {
+        assertEquals(0, readingAgeMs(eventNs = 2_000_000, nowNs = 1_000_000))
+        assertEquals(0, readingAgeMs(eventNs = 0, nowNs = 3_600_000_000_000))
+        assertEquals(1, readingAgeMs(eventNs = 1_000_000, nowNs = 2_000_000))
+    }
+
+    @Test
     fun `invalid readings and empty windows give nothing`() {
         val sampler = HeartSampler()
         assertNull(sampler.add(1_000_000, 0.0))

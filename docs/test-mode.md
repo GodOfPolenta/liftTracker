@@ -1,6 +1,6 @@
 # Test mode
 
-Contract version: **0.1**
+Contract version: **0.2**
 
 A switch, off by default, in the phone app (More) and in the watch app (More). While it is
 on, the app writes down what it senses, decides and exchanges, to find out afterwards why a
@@ -35,6 +35,9 @@ characters.
 | --- | --- | --- |
 | `start` | both | `version` of the app, `device` model, `sdk` |
 | `sensors` | watch | `state`: `on`, `off`, `refused` |
+| `heart` | watch | Every reading of the heart rate sensor: `at_ns` (its own time since boot), `bpm`, `accuracy` of the reading, `status` last announced by the sensor (-1 is no contact), `kept` (false when it is left out: no contact, or 0) |
+| `heart_sensor` | watch | `state`: `on`, `off`, `refused`; `allowed`, `not_allowed` when the system grants or refuses the service its `health` type. `wake_up` with `on` and `refused`: the sensor can wake the watch |
+| `screen` | watch | `state`: `on`, `off` (ambient included) |
 | `set` | watch | The set to count: `set`, `reps` planned; both null when none |
 | `gap` | watch | `samples` received in the last `period_ms`, when fewer than half of those expected |
 | `count` | watch | A new proposal: `set`, `reps`, `start_ns`, `end_ns`, `score`, `known` (found with a learned movement) |
@@ -69,3 +72,4 @@ Turning the switch off keeps the files; Delete in the phone app and uninstalling
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
+| 0.2 | Every heart rate reading, with what is left out, the state of its sensor, and the screen |
