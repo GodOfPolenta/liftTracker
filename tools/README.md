@@ -7,6 +7,7 @@ Python tools: reference implementations of the algorithms and what checks them.
 | `src/lifttracker_tools/rep_counter.py` | Reference of the rep counter of the watch ([`docs/rep-counting.md`](../docs/rep-counting.md)) |
 | `src/lifttracker_tools/rep_samples.py` | Counts the clips in `samples/` and writes the expected results of the golden tests |
 | `src/lifttracker_tools/rep_evaluation.py` | Measures the counter on public recordings |
+| `app-icon/make_icon.py` | Renders the app icon and writes every size of it for web, phone and watch |
 | `samples/` | Anonymous recordings only, never real training data |
 
 The rep, set and velocity algorithm for sensors on the bar
@@ -43,3 +44,20 @@ The recordings are large and stay out of the repository.
 uv run --group evaluation python -m lifttracker_tools.rep_evaluation recofit C:\path\exercise_data.50.0000_multionly.mat
 uv run --group evaluation python -m lifttracker_tools.rep_evaluation mmfit C:\path\mm-fit
 ```
+
+## Make the app icon again
+
+The icon is the man of the exercise animations, seen from behind. To change the pose, the
+muscles or the colours, edit `app-icon/make_icon.py`, then from the repository:
+
+```powershell
+git clone https://github.com/GodOfPolenta/exercise-animations ..\exercise-animations
+uv venv --python 3.13 ..\icon-venv
+..\icon-venv\Scripts\activate
+uv pip install -r ..\exercise-animations\source\requirements.txt potracer
+python ..\exercise-animations\source\rest.py
+python tools\app-icon\make_icon.py ..\exercise-animations
+```
+
+It takes about a minute without a graphics card. The background of the Android icon is
+`ic_launcher_background.xml`: keep its colours equal to those in the script.

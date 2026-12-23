@@ -34,7 +34,7 @@ class WorkoutNotification(
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
-                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(context.getString(R.string.app_name))
                 .setContentText(next)
                 .setCategory(NotificationCompat.CATEGORY_WORKOUT)
@@ -51,7 +51,7 @@ class WorkoutNotification(
             }
         OngoingActivity
             .Builder(context, ID, builder)
-            .setStaticIcon(R.drawable.ic_launcher_foreground)
+            .setStaticIcon(R.drawable.ic_notification)
             .setTouchIntent(open)
             .setStatus(
                 Status
