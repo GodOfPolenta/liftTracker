@@ -116,15 +116,17 @@ comma. Buttons that delete ask first, and say what is lost.
 
 ## Pictures
 
-- A workout is shown by the part of the muscle figure where most of its sets went; cardio by the
-  drawing of its machine. The figure is the man of the `3d` animations, or the drawing for who prefers
+- A workout is shown by the whole muscle figure, on a tile taller than wide, from the side (front or
+  back) where most of its sets went, with the muscles it worked coloured; cardio by the
+  icon of its machine, and a workout of one exercise by the icon of that exercise. The figure is never cut. The figure is the man of the `3d` animations, or the drawing for who prefers
   it in the settings. In dark theme its body is dimmed, the worked muscles are not.
 - History and Progress keep weights and cardio apart. A workout with both is under both: its cardio is
   listed with the picture and the name of that exercise, its time and distance.
 - The muscle map of a week, in History and Progress, goes back in time with arrows and a slider; the
   colours fade from one week to the next. In History the list then starts from the week shown.
-- An exercise is shown on a tile by the icon of the same figure, or by its line drawing where there is
-  no icon or the drawn figure is chosen, and, when open, by its animation on the light stage:
+- An exercise is shown on a tile by its icon in the style of the figure, else by its line drawing, else
+  by the figure with its muscles, never by a letter when its muscles are known. When open, by its
+  animation on the light stage:
   the main side first, the other on request.
 - The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
   it is the same on every device.

@@ -25,7 +25,8 @@ repository the image is built from (`ANIMATIONS_COMMIT`), and copies its `animat
 
 The image build checks that every exercise the index names is in the catalog and that every
 file is there. The icons in `web/public/exercise-icons/` are copies of that repository's
-`icons/`: when one changes, copy it too.
+`icons/`: when one changes, copy it too. Those in `exercise-icons/drawn/` have the same names and are
+a frame of the drawn animation from its main side, half way through, cropped to the man (288 × 288).
 
 ## Animations for your own gym
 
