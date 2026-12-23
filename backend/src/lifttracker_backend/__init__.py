@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Self-hosted liftTracker backend (docs/api.md)."""
 
-__version__ = "0.25.1"
+__version__ = "0.26.0"
