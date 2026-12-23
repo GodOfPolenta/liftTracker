@@ -3,6 +3,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { exerciseName, searchExercises } from "../lib/search";
 import type { MessageKey } from "../lib/messages";
 import type { Exercise } from "../lib/types";
+import { capital } from "../lib/format";
+import { customExercise, type CustomKind, KINDS } from "../lib/custom";
+import { MUSCLES } from "../lib/muscles";
+import { save } from "../lib/store";
 import { artFor } from "../lib/art";
 import { ExerciseTile, Icon, Media, useLocale, useStore, useT } from "../ui";
 
@@ -30,6 +34,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
     () => searchExercises(state.exercises.values(), query, recent, kinds),
     [state.exercises, query, recent, kinds],
   );
+  const [creating, setCreating] = useState(false);
   return (
     <dialog
       ref={dialog}
@@ -39,14 +44,25 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
       onClick={(e) => e.target === dialog.current && props.onClose()}
     >
       <header className="bar">
-        <h1>{t("picker.title")}</h1>
+        <h1>{t(creating ? "custom.title" : "picker.title")}</h1>
         <div className="actions">
           <button className="ghost" aria-label={t("common.close")} onClick={props.onClose}>
             <Icon name="close" />
           </button>
         </div>
       </header>
+      {creating && (
+        <NewExercise
+          name={capital(query.trim())}
+          onBack={() => setCreating(false)}
+          onCreate={(e) => {
+            save("exercise", e);
+            props.onPick(e);
+          }}
+        />
+      )}
       <input
+        hidden={creating}
         ref={search}
         className="search"
         enterKeyHint="search"
@@ -61,7 +77,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
           else e.currentTarget.blur();
         }}
       />
-      <div className="list">
+      <div className="list" hidden={creating}>
         {state.exercises.size === 0 && <p className="muted pad">{t("picker.loading")}</p>}
         {state.exercises.size > 0 && found.length === 0 && <p className="muted pad">{t("picker.none")}</p>}
         {found.map((e) => (
@@ -86,7 +102,59 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
             )}
           </section>
         ))}
+        {state.exercises.size > 0 && (
+          <button className="link create" onClick={() => setCreating(true)}>
+            <Icon name="plus" size={20} />
+            {query.trim() ? t("picker.create", { name: capital(query.trim()) }) : t("picker.createAny")}
+          </button>
+        )}
       </div>
     </dialog>
+  );
+}
+
+/** An exercise the catalog does not have: a name, how it is counted, the muscle it works. */
+function NewExercise(props: { name: string; onBack: () => void; onCreate: (e: Exercise) => void }) {
+  const t = useT();
+  const [name, setName] = useState(props.name);
+  const [kind, setKind] = useState<CustomKind>("weight");
+  const [muscle, setMuscle] = useState("");
+  return (
+    <form
+      className="new-exercise"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (name.trim()) props.onCreate(customExercise(name, kind, muscle || null));
+      }}
+    >
+      <input autoFocus aria-label={t("common.name")} placeholder={t("common.name")} value={name} onChange={(e) => setName(e.target.value)} />
+      <label>
+        {t("custom.kind")}
+        <select value={kind} onChange={(e) => setKind(e.target.value as CustomKind)}>
+          {KINDS.map((k) => (
+            <option key={k} value={k}>
+              {t(`custom.${k}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {t("custom.muscle")}
+        <select value={muscle} onChange={(e) => setMuscle(e.target.value)}>
+          <option value="">{t("custom.noMuscle")}</option>
+          {MUSCLES.map((m) => (
+            <option key={m} value={m}>
+              {t(`muscle.${m}` as MessageKey)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button className="primary big" disabled={!name.trim()}>
+        {t("custom.save")}
+      </button>
+      <button type="button" className="link" onClick={props.onBack}>
+        {t("common.back")}
+      </button>
+    </form>
   );
 }

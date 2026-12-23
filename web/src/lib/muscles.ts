@@ -4,6 +4,9 @@
 import { isCardio } from "./cardio";
 import type { Exercise, Workout } from "./types";
 
+/** The muscles an exercise can name, as the catalog spells them. */
+export const MUSCLES = ["abdominals", "abductors", "adductors", "biceps", "calves", "chest", "forearms", "glutes", "hamstrings", "lats", "lower back", "middle back", "neck", "quadriceps", "shoulders", "traps", "triceps"] as const;
+
 /** Catalog muscle name to the muscles of the figure in `src/assets/body-*.svg` that show it. */
 export const FIGURE: Record<string, string[]> = {
   abdominals: ["rectus-abdominis", "obliques"],

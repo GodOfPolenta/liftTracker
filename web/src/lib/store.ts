@@ -328,7 +328,9 @@ async function refreshCatalog(token: string): Promise<void> {
   const result = await request<{ exercises: Exercise[] }>(token, "GET", "/api/v1/exercises", undefined, headers);
   if (result.status === 304) return;
   const list = result.body.exercises.filter((e) => !e.deleted_at);
-  set({ exercises: new Map(list.map((e) => [e.id, e])) });
+  // One made here that the server does not have yet stays.
+  const waiting = [...state.exercises.values()].filter((e) => state.pending.has(docKey("exercise", e.id)));
+  set({ exercises: new Map([...list, ...waiting].map((e) => [e.id, e])) });
   await idb.set("kv", "catalog", list);
   if (result.etag) await idb.set("kv", "catalogEtag", result.etag);
 }

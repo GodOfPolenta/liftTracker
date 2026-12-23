@@ -313,6 +313,11 @@ button.tick .icon { stroke-width: 2.8; }
 .sheet::backdrop { background: rgb(0 0 0 / 45%); }
 .sheet .bar { width: 100%; }
 .sheet .search { margin: 4px var(--gutter) 10px; width: auto; }
+.sheet .create { margin: 4px var(--gutter); }
+.new-exercise { display: flex; flex-direction: column; gap: 14px; padding: 4px var(--gutter) 24px; overflow-y: auto; }
+.new-exercise label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.new-exercise select { min-height: 48px; }
+.sheet [hidden] { display: none; }
 .sheet .list { overflow-y: auto; padding-bottom: 24px; }
 
 /* Charts: one series in the accent colour, recessive grid and axis. */
