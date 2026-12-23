@@ -11,6 +11,7 @@ from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
 from . import cardio, catalog, importer, loads, stats
+from .coach import CoachStore
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .guard import MAX_IMPORT
@@ -402,6 +403,28 @@ def add_hub_routes(
     ) -> dict[str, Any]:
         periods = stats.periods(history(who.user_id), store.exercises(who.user_id), group, time_zone)
         return {"group": group, "periods": periods}
+
+    # Coach notes and comments: the assistant writes them through MCP, the person here.
+
+    coach = CoachStore(db)
+
+    @app.get("/api/v1/coach/notes")
+    def coach_notes(who: Who) -> dict[str, Any]:
+        return {"notes": coach.notes(who.user_id)}
+
+    @app.put("/api/v1/coach/notes/{note_id}")
+    async def put_coach_note(note_id: str, request: Request, who: Who) -> dict[str, Any]:
+        person(who, "editing the notes here")
+        return coach.put_note(who, uid(note_id), await body(request))
+
+    @app.get("/api/v1/coach/comments")
+    def coach_comments(who: Who, target_id: Annotated[str | None, Query()] = None) -> dict[str, Any]:
+        return {"comments": coach.comments(who.user_id, target_id)}
+
+    @app.put("/api/v1/coach/comments/{comment_id}")
+    async def put_coach_comment(comment_id: str, request: Request, who: Who) -> dict[str, Any]:
+        person(who, "editing the comments here")
+        return coach.put_comment(who, uid(comment_id), await body(request))
 
     @app.get("/api/v1/proposals")
     def proposals(who: Who, status: Annotated[str | None, Query()] = None) -> dict[str, Any]:

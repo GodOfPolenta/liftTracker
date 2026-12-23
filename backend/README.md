@@ -132,6 +132,12 @@ With such a token the assistant reads everything, proposes routines (you approve
 the app) and can correct a logged workout or the gym's equipment directly; every
 correction is kept with the previous copy (`list_changes`) so it can be undone.
 
+From version 0.18 the assistant also has what a coach needs: a summary to start from
+(recent weeks, what is ready for more load, what it does not know yet), notes that last
+between conversations (goals, limitations, decisions), comments on a workout, and small
+changes to a routine. In Claude Code the ready-made requests `weekly_review` and
+`next_block` appear among the `/` commands of the server.
+
 ## HTTPS (to install the web app and use it offline)
 
 Browsers only install a web app, and only let it work with no network, over HTTPS.
