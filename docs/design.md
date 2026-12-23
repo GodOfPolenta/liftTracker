@@ -118,7 +118,7 @@ comma. Buttons that delete ask first, and say what is lost.
 
 - A workout is shown by the whole muscle figure, on a tile taller than wide, from the side (front or
   back) where most of its sets went, with the muscles it worked coloured; cardio by the
-  icon of its machine. The figure is never cut. The figure is the man of the `3d` animations, or the drawing for who prefers
+  icon of its machine, and a workout of one exercise by the icon of that exercise. The figure is never cut. The figure is the man of the `3d` animations, or the drawing for who prefers
   it in the settings. In dark theme its body is dimmed, the worked muscles are not.
 - History and Progress keep weights and cardio apart. A workout with both is under both: its cardio is
   listed with the picture and the name of that exercise, its time and distance.
