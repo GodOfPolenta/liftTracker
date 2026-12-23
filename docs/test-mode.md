@@ -37,7 +37,8 @@ characters.
 | `sensors` | watch | `state`: `on`, `off`, `refused` |
 | `set` | watch | The set to count: `set`, `reps` planned; both null when none |
 | `gap` | watch | `samples` received in the last `period_ms`, when fewer than half of those expected |
-| `count` | watch | A new proposal: `set`, `reps`, `start_ns`, `end_ns`, `score` |
+| `count` | watch | A new proposal: `set`, `reps`, `start_ns`, `end_ns`, `score`, `known` (found with a learned movement) |
+| `learned` | watch | The movement of the confirmed set was learned: `set` |
 | `tap` | watch | `action` (`confirm`, `undo`), `workout`, `set`, `load`, `reps`, `counted` |
 | `turn` | watch | Reps or load turned by hand: `reps`, `load` |
 | `link` | both | `state`. Watch: `subscribed`, `unsubscribed`, `error`. Phone: the state of the watch link |

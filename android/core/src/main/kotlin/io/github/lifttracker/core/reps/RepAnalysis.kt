@@ -13,7 +13,7 @@ internal object RepAnalysis {
     const val MAX_BUFFER_S = 120
     const val MAX_GAP_S = 0.5
     const val AXES = 6
-    private const val ACC_AXES = 3
+    const val ACC_AXES = 3
     private const val SMOOTH_SAMPLES = 5
     private const val GYRO_WEIGHT = 1.2
     private const val MIN_SWING_ACC = 0.8
@@ -29,6 +29,8 @@ internal object RepAnalysis {
     private const val MIN_SCORE = 0.8
     private const val MIN_PEAKS = 3
     private const val POWER_FLOOR = 1e-9
+    private const val SHAPE_MIN_REPS = 5
+    private const val SHAPE_BELOW = 7
 
     /** Reps with the start and end (row indices) and the score of the best chain. */
     class Found(
@@ -36,6 +38,8 @@ internal object RepAnalysis {
         val start: Int,
         val end: Int,
         val score: Double,
+        val known: Boolean = false,
+        val shape: RepShape? = null,
     )
 
     private class Chain(
@@ -48,10 +52,29 @@ internal object RepAnalysis {
         val line: DoubleArray,
     )
 
-    fun countRows(rows: DoubleArray): Found? {
+    fun countRows(
+        rows: DoubleArray,
+        shapes: List<RepShape>,
+    ): Found? {
         if (rows.size / AXES < 2 * SMOOTH_SAMPLES) return null
         val signal = smooth(smooth(rows))
         val features = DoubleArray(signal.size) { if (it % AXES < ACC_AXES) signal[it] else signal[it] * GYRO_WEIGHT }
+        val alike = repeated(signal, features)
+        val known = RepShapes.match(features, shapes) ?: return alike
+        return when {
+            alike == null -> known
+            alike.reps >= SHAPE_BELOW || alike.reps - known.reps > 1 -> alike
+            // The same set found both ways can still teach.
+            alike.reps == known.reps -> Found(known.reps, known.start, known.end, known.score, true, alike.shape)
+            else -> known
+        }
+    }
+
+    /** The movement whose cycles look most alike, whatever it is. */
+    private fun repeated(
+        signal: DoubleArray,
+        features: DoubleArray,
+    ): Found? {
         val found = candidates(signal, features)
         if (found.isEmpty()) return null
         val top = found.maxOf { it.chain.score }
@@ -64,7 +87,11 @@ internal object RepAnalysis {
                 .map { RepEnds.settle(features, it.line, it.chain.peaks, it.chain.score) }
         val best = bouts[0]
         val reps = RepEnds.vote(bouts)
-        return if (reps >= MIN_PEAKS - 1) Found(reps, best.start, best.end, best.score) else null
+        if (reps < MIN_PEAKS - 1) return null
+        // Learn from the best axis that saw exactly these reps.
+        val whole = if (reps >= SHAPE_MIN_REPS) bouts.find { it.halves == 2 * reps } else null
+        val shape = whole?.let { RepShapes.learn(features, it.cuts) }
+        return Found(reps, best.start, best.end, best.score, shape = shape)
     }
 
     /** The best chain of each list of peaks, with the axis turned so that its peaks are highs. */

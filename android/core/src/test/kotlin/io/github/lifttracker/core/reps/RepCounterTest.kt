@@ -143,6 +143,32 @@ class RepCounterTest {
     }
 
     @Test
+    fun `short sets of a learned movement give what the reference gives`() {
+        for ((name, value) in json("short.json")) {
+            val want = value.jsonObject
+
+            fun number(key: String) = want.getValue(key).jsonPrimitive.double
+            val clip = File(FOLDER, "$name.csv")
+            val shape = countClip(clip)!!.shape!!
+            val got = countClip(clip, number("until_s"), listOf(shape))!!
+            assertTrue(got.known, name)
+            assertEquals(want.getValue("reps").jsonPrimitive.int, got.reps, name)
+            assertEquals(number("start_s"), got.startS, TIME_TOLERANCE_S, name)
+            assertEquals(number("end_s"), got.endS, TIME_TOLERANCE_S, name)
+            assertEquals(number("score"), got.score, SCORE_TOLERANCE * number("score"), name)
+        }
+    }
+
+    @Test
+    fun `a learned movement is not found at rest`() {
+        val shape = countClip(File(FOLDER, "bench-press.csv"))!!.shape!!
+        assertNull(countClip(File(FOLDER, "rest.csv"), shapes = listOf(shape)))
+        val counter = RepCounter()
+        feed(counter, 30.0)
+        assertNull(counter.count(listOf(shape)))
+    }
+
+    @Test
     fun `recorded clips match their labels`() {
         val labels = json("labels.json")
         for (clip in clips()) {
@@ -164,11 +190,15 @@ private fun json(name: String): JsonObject {
     return Json.parseToJsonElement(file.readText()).jsonObject
 }
 
-private fun countClip(clip: File): RepCount? {
+private fun countClip(
+    clip: File,
+    untilS: Double = Double.POSITIVE_INFINITY,
+    shapes: List<RepShape> = emptyList(),
+): RepCount? {
     val counter = RepCounter()
     clip.readLines().drop(1).forEach { line ->
         val values = line.split(',').map { it.toDouble() }
-        counter.add(values[0], DoubleArray(values.size - 1) { values[it + 1] })
+        if (values[0] < untilS) counter.add(values[0], DoubleArray(values.size - 1) { values[it + 1] })
     }
-    return counter.count()
+    return counter.count(shapes)
 }

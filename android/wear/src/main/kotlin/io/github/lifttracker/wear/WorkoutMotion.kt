@@ -27,9 +27,11 @@ data class CountedSet(
 class WorkoutMotion(
     context: Context,
     private val handler: Handler,
+    private val store: WorkoutStore,
     private val onProposal: (CountedReps?) -> Unit,
 ) : SensorEventListener {
-    private val proposer = RepProposer()
+    private val book = store.loadShapes()
+    private val proposer = RepProposer(book = book)
     private val log = MotionLog(COUNT_PERIOD_MS)
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val wakeLock =
@@ -64,8 +66,18 @@ class WorkoutMotion(
         publish()
     }
 
-    /** The count of [setId], or null when there is none. */
-    fun counted(setId: String): CountedSet? {
+    /**
+     * The count of [setId], or null when there is none. Learns its movement when it is confirmed with the
+     * [reps] counted. Call it before the next set to do.
+     */
+    fun confirmed(
+        setId: String,
+        reps: Int?,
+    ): CountedSet? {
+        if (proposer.confirmed(setId, reps)) {
+            store.saveShapes(book)
+            log.learned()
+        }
         val count = proposer.proposal?.takeIf { proposer.set?.id == setId } ?: return null
         // Sample times are since boot.
         val agoNanos = SystemClock.elapsedRealtimeNanos() - (count.startS * NANOS_PER_S).toLong()

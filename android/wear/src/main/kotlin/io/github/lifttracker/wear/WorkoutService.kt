@@ -129,7 +129,7 @@ class WorkoutService :
         gatt = WorkoutGattServer(this, handler, store.watchId, this)
         heart =
             WorkoutHeartRate(this, handler) { reading -> WorkoutStatus.update { it.copy(heart = reading) } }
-        motion = WorkoutMotion(this, handler) { counted -> WorkoutStatus.update { it.copy(counted = counted) } }
+        motion = WorkoutMotion(this, handler, store) { counted -> WorkoutStatus.update { it.copy(counted = counted) } }
         gatt.open()
         refresh()
         handler.postDelayed(lifetime, LIFETIME_PERIOD_MS)
@@ -172,7 +172,7 @@ class WorkoutService :
                 val load = if (intent.hasExtra(EXTRA_LOAD)) intent.getDoubleExtra(EXTRA_LOAD, 0.0) else null
                 val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
                 // Read before the commit, which moves on to the next set.
-                val counted = motion.counted(set)
+                val counted = motion.confirmed(set, reps)
                 logTap("confirm", workout, set, load, reps, counted?.reps)
                 // Before the next set is shown, so that the button is already locked on it.
                 WorkoutStatus.update {

@@ -1,0 +1,30 @@
+{
+  "back-squat": {
+    "until_s": 19.1,
+    "reps": 2,
+    "start_s": 14.56,
+    "end_s": 18.48,
+    "score": 0.3436086766311221
+  },
+  "bench-press": {
+    "until_s": 17.8,
+    "reps": 1,
+    "start_s": 15.28,
+    "end_s": 16.92,
+    "score": 0.17949759057439976
+  },
+  "lateral-raise": {
+    "until_s": 23.9,
+    "reps": 3,
+    "start_s": 14.72,
+    "end_s": 22.44,
+    "score": 1.0690288362698137
+  },
+  "triceps-extension": {
+    "until_s": 15.2,
+    "reps": 1,
+    "start_s": 12.08,
+    "end_s": 15.0,
+    "score": 0.18659849535155448
+  }
+}

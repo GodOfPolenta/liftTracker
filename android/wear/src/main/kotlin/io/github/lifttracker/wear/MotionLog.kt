@@ -33,6 +33,11 @@ class MotionLog(
         }
     }
 
+    fun learned() {
+        write("movement learned")
+        WearTestMode.log?.event("learned") { put("set", set) }
+    }
+
     /** [values] is what the counter gets, at [ns] since boot, with a rotation measured at [gyroNs]. */
     fun sample(
         ns: Long,
@@ -53,8 +58,10 @@ class MotionLog(
             }
         }
         samples = 0
-        if (next == count) return
-        count = next
+        // The shape is a new object at every count.
+        val found = next?.copy(shape = null)
+        if (found == count) return
+        count = found
         if (next != null) {
             val seconds = next.endS - next.startS
             WearTestMode.log?.event("count") {
@@ -63,8 +70,10 @@ class MotionLog(
                 put("start_ns", (next.startS * NANOS_PER_S).toLong())
                 put("end_ns", (next.endS * NANOS_PER_S).toLong())
                 put("score", next.score)
+                put("known", next.known)
             }
-            write("%d reps in %.1f s, score %.2f".format(Locale.ROOT, next.reps, seconds, next.score))
+            val how = if (next.known) "known movement" else "alike cycles"
+            write("%d reps in %.1f s, score %.2f, %s".format(Locale.ROOT, next.reps, seconds, next.score, how))
         }
     }
 

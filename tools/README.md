@@ -29,7 +29,7 @@ uv run pytest
 
 After a change to the counter, change `RepCounter.kt` in `android/core` the same way, run
 `uv run python -m lifttracker_tools.rep_samples`, and look at what changed in
-`expected.json`: the Kotlin tests read the same file.
+`expected.json` and `short.json`: the Kotlin tests read the same files.
 
 ## Measure the counter on public recordings
 
@@ -44,6 +44,8 @@ The recordings are large and stay out of the repository.
 uv run --group evaluation python -m lifttracker_tools.rep_evaluation recofit C:\path\exercise_data.50.0000_multionly.mat
 uv run --group evaluation python -m lifttracker_tools.rep_evaluation mmfit C:\path\mm-fit
 ```
+
+Add `--short` to measure sets of 1 to 4 reps with the movement learned from other sets.
 
 ## Make the app icon again
 
