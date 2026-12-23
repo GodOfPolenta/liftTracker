@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { capital, clock, dates, day, kg, minutes, time } from "../lib/format";
 import { type CardioPart, cardioPart, separateSessions, weightsOf } from "../lib/cardio";
 import { muscleSets } from "../lib/muscles";
-import { byWeek, monday, sameDay } from "../lib/plan";
+import { byWeek, monday, weeksAgo } from "../lib/plan";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
 import { nowIso } from "../lib/ids";
@@ -17,6 +17,7 @@ import { cardioLine, type CardioSession, partLine, useCardio } from "./Cardio";
 import { HeartCard } from "./Heart";
 import { WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { type RecordEvent, recordText, useStats } from "./Progress";
+import { WeekMap, weekTitle } from "./WeekMap";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 import { ExerciseTile, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 
@@ -30,20 +31,27 @@ const FILTERS = ["all", "weights", "cardio"] as const;
 
 type Entry = { started_at: string } & ({ workout: Workout; part: CardioPart | null } | { cardio: CardioSession });
 
-function weekTitle(start: Date, t: ReturnType<typeof useT>, locale: string): string {
-  if (sameDay(start, monday(new Date()))) return t("history.thisWeek");
-  if (sameDay(start, monday(new Date(), 1))) return t("history.lastWeek");
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-  return new Intl.DateTimeFormat(dates(locale), { day: "numeric", month: "long", year: start.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).formatRange(start, end);
-}
+/** Where the list was when a workout was opened from it, to come back to the same place. */
+let left: { filter: (typeof FILTERS)[number]; week: number | null } | null = null;
 
-/** Weights and cardio in one list, week by week. A workout with both is under both filters. */
+/**
+ * Weights and cardio in one list, week by week. A workout with both is under both filters. The muscle
+ * map above shows one week; going back in time moves the list too, which starts from that week.
+ */
 export function History() {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
   const cardio = useCardio();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(left?.filter ?? "all");
+  const [chosen, setChosen] = useState<number | null>(left?.week ?? null);
+  useEffect(() => {
+    left = null;
+  }, []);
+  const open = (path: string) => {
+    left = { filter, week: chosen };
+    navigate(path);
+  };
   const workouts = [...state.workouts.values()].filter((w) => !w.deleted_at && w.id !== state.activeWorkoutId);
   const entries: Entry[] = [
     ...workouts
@@ -51,6 +59,14 @@ export function History() {
       .filter(({ part }) => (filter === "cardio" ? part : filter === "weights" ? !part?.only : true)),
     ...(filter === "weights" ? [] : separateSessions(cardio.sessions, workouts, state.exercises).map((c) => ({ started_at: c.started_at, cardio: c }))),
   ];
+  const now = new Date();
+  const lifted = workouts.filter((w) => !cardioPart(w, state.exercises)?.only);
+  const ago = lifted.map((w) => weeksAgo(new Date(w.started_at), now));
+  const withMap = filter !== "cardio" && ago.length > 0;
+  // The last week with a workout, until another one is chosen: on a Monday the map is not empty.
+  const week = chosen ?? (ago.length ? Math.min(...ago) : 0);
+  const ofWeek = lifted.filter((_, i) => ago[i] === week);
+  const listed = withMap && chosen !== null ? entries.filter((e) => weeksAgo(new Date(e.started_at), now) >= week) : entries;
   const weekday = (iso: string) => capital(new Date(iso).toLocaleDateString(dates(locale), { weekday: "short", day: "numeric" }));
   return (
     <Page title={t("nav.history")}>
@@ -63,7 +79,20 @@ export function History() {
       </div>
       {entries.length === 0 && <p className="muted">{filter === "cardio" ? t("cardio.empty") : t("history.empty")}</p>}
       {cardio.failed && filter !== "weights" && <p className="muted">{t("history.cardioOffline")}</p>}
-      {byWeek(entries).map((week) => (
+      <div className={withMap ? "with-map" : undefined}>
+      {withMap && (
+        <WeekMap
+          low
+          week={week}
+          first={Math.max(...ago)}
+          onWeek={setChosen}
+          title={weekTitle(monday(now, week), t, locale)}
+          note={`${t("history.weights")}: ${ofWeek.length === 1 ? t("history.countOne") : t("history.count", { n: ofWeek.length })}`}
+          sets={muscleSets(ofWeek, state.exercises)}
+        />
+      )}
+      <div className="stack">
+      {byWeek(listed).map((week) => (
         <section key={week.monday.getTime()}>
           <h2>
             {weekTitle(week.monday, t, locale)}
@@ -76,7 +105,7 @@ export function History() {
               if ("cardio" in entry) {
                 const c = entry.cardio;
                 return (
-                  <button key={c.id} className="row" onClick={() => navigate(`/cardio/${c.id}`)}>
+                  <button key={c.id} className="row" onClick={() => open(`/cardio/${c.id}`)}>
                     <WorkoutIcon sets={{}} exercises={[{ name: c.name, ...TREADMILL }]} />
                     <span className="grow">
                       <b>{c.name}</b>
@@ -91,7 +120,7 @@ export function History() {
               if (part && (part.only || filter === "cardio")) {
                 const first = part.exercises[0]!.exercise;
                 return (
-                  <button key={w.id} className="row" onClick={() => navigate(`/history/${w.id}`)}>
+                  <button key={w.id} className="row" onClick={() => open(`/history/${w.id}`)}>
                     <ExerciseTile exercise={first} />
                     <span className="grow">
                       <b>{part.only ? w.name : loggedName(first, state.exercises, locale)}</b>
@@ -105,7 +134,7 @@ export function History() {
               }
               const s = summarize(w);
               return (
-                <button key={w.id} className="row" onClick={() => navigate(`/history/${w.id}`)}>
+                <button key={w.id} className="row" onClick={() => open(`/history/${w.id}`)}>
                   <WorkoutIcon sets={muscleSets([w], state.exercises)} exercises={w.exercises.map((e) => e.exercise)} />
                   <span className="grow">
                     <b>{w.name}</b>
@@ -121,6 +150,8 @@ export function History() {
           </div>
         </section>
       ))}
+      </div>
+      </div>
     </Page>
   );
 }
