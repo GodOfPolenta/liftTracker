@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useMemo, useRef, useState } from "react";
-import { exerciseName, searchExercises } from "../lib/search";
+import { exerciseName, searchExercises, timesUsed } from "../lib/search";
 import type { MessageKey } from "../lib/messages";
 import type { Exercise } from "../lib/types";
 import { capital } from "../lib/format";
@@ -23,11 +23,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
   }, []);
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
-  const recent = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const w of state.workouts.values()) for (const e of w.exercises) counts.set(e.exercise.id, (counts.get(e.exercise.id) ?? 0) + 1);
-    return counts;
-  }, [state.workouts]);
+  const recent = useMemo(() => timesUsed(state.workouts.values()), [state.workouts]);
   const gym = state.profile.default_gym_id ? state.gyms.get(state.profile.default_gym_id) : [...state.gyms.values()][0];
   const kinds = useMemo(() => (gym ? new Set(gym.equipment.map((e) => e.kind)) : null), [gym]);
   const found = useMemo(
