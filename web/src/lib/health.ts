@@ -53,12 +53,6 @@ export function points(days: HealthDay[], value: (day: HealthDay) => number | nu
   return result;
 }
 
-/** "7 h 05" for 425 minutes. */
-export function hours(minutes: number): string {
-  const all = Math.round(minutes);
-  return `${Math.floor(all / 60)} h ${String(all % 60).padStart(2, "0")}`;
-}
-
 /** Types that never arrived or stopped, in one list for the note at the end of the page. */
 export function silent(summary: HealthSummary): HealthType[] {
   return [...summary.missing, ...summary.stale.map((s) => s.type)];

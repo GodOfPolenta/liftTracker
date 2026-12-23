@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { activityKey, activityName, type HealthDay, type HealthSummary, hours, points, silent } from "./health";
+import { activityKey, activityName, type HealthDay, type HealthSummary, points, silent } from "./health";
 
 const day = (date: string, steps: number | null): HealthDay => ({
   date,
@@ -20,11 +20,6 @@ describe("health page", () => {
       { date: "2026-03-03", value: 300 },
     ]);
     expect(points(days, (d) => d.sleep?.asleep_min)).toEqual([]);
-  });
-
-  it("writes minutes as hours", () => {
-    expect(hours(425)).toBe("7 h 05");
-    expect(hours(419.6)).toBe("7 h 00");
   });
 
   it("names what never arrived and what stopped", () => {

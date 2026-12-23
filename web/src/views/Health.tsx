@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { dates, day, kg } from "../lib/format";
-import { type Activity, activityKey, activityName, type HealthSummary, hours, type Point, points, silent, type Trend } from "../lib/health";
+import { dates, day, kg, minutes } from "../lib/format";
+import { type Activity, activityKey, activityName, type HealthSummary, type Point, points, silent, type Trend } from "../lib/health";
 import type { MessageKey } from "../lib/messages";
 import { Page, useLocale, useT } from "../ui";
 import { Chart, useStats } from "./Progress";
@@ -29,7 +29,7 @@ export function Health() {
   const facts: [string, string | null][] = data
     ? [
         [t("health.stepsAverage"), data.trends.steps.last_7 !== null ? kg(Math.round(data.trends.steps.last_7), locale) : null],
-        [t("health.sleepAverage"), data.trends.asleep_min.last_7 !== null ? hours(data.trends.asleep_min.last_7) : null],
+        [t("health.sleepAverage"), data.trends.asleep_min.last_7 !== null ? minutes(data.trends.asleep_min.last_7 * 60) : null],
         [t("health.restingAverage"), data.trends.resting_hr_bpm.last_7 !== null ? `${Math.round(data.trends.resting_hr_bpm.last_7)}` : null],
 // With two readings or more the chart says it.
         [t("health.massOn", { date: data.body_mass ? short(data.body_mass.latest_date) : "" }), data.body_mass && mass.length < 2 ? `${kg(data.body_mass.latest_kg, locale)} kg` : null],
@@ -88,7 +88,7 @@ export function Health() {
                           <small className="muted">{day(a.started_at, locale)}</small>
                         </td>
                         <td className="right">
-                          {a.duration_min} min
+                          {minutes(a.duration_min * 60)}
                           {a.distance_m !== null && ` · ${kg(Math.round(a.distance_m / 10) / 100, locale)} km`}
                         </td>
                       </tr>
