@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What differs between two versions of a routine, for proposals and earlier versions. Pure functions.
+
+import { clock, kg } from "./format";
+import { repsText } from "./routine";
+import { timedText } from "./tracking";
+import type { RoutineContent, RoutineExercise, RoutineSet } from "./types";
+
+type Locale = Parameters<typeof kg>[1];
+
+export interface ExerciseChange {
+  kind: "added" | "removed" | "changed";
+  exercise_id: string;
+  /** Exercise that was in this place, when the change puts another one there. */
+  instead_of?: string;
+  /** What differs, as it reads before and after; an empty text means "none". */
+  lines: { what: "sets" | "warmups" | "rest" | "notes"; before: string; after: string }[];
+}
+
+export interface RoutineDiff {
+  changes: ExerciseChange[];
+  /** Exercises that stay as they are. */
+  same: number;
+  /** The exercises that stay come in another order. */
+  reordered: boolean;
+}
+
+function setText(s: RoutineSet, locale: Locale): string {
+  const goal = repsText(s) || timedText(s, locale) || "–";
+  return `${goal}${s.load_kg != null ? ` · ${kg(s.load_kg, locale)} kg` : ""}${s.rir != null ? ` · RIR ${s.rir}` : ""}`;
+}
+
+/** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". */
+export function setsText(sets: RoutineSet[], locale: Locale): string {
+  const groups: { text: string; n: number }[] = [];
+  for (const s of sets) {
+    const text = setText(s, locale);
+    const last = groups.at(-1);
+    if (last?.text === text) last.n++;
+    else groups.push({ text, n: 1 });
+  }
+  return groups.map((g) => `${g.n} × ${g.text}`).join(", ");
+}
+
+const warmups = (e: RoutineExercise) => e.sets.filter((s) => s.set_type === "warmup");
+const working = (e: RoutineExercise) => e.sets.filter((s) => s.set_type !== "warmup");
+
+function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, locale: Locale): ExerciseChange["lines"] {
+  const read = (e: RoutineExercise | null) => ({
+    sets: e ? setsText(working(e), locale) : "",
+    warmups: e ? setsText(warmups(e), locale) : "",
+    rest: e?.rest_s ? clock(e.rest_s) : "",
+    notes: e?.notes ?? "",
+  });
+  const a = read(before);
+  const b = read(after);
+  return (["sets", "warmups", "rest", "notes"] as const).filter((what) => a[what] !== b[what]).map((what) => ({ what, before: a[what], after: b[what] }));
+}
+
+/** Exercises are the same one when their key is, or else when they are the same movement. */
+export function diffRoutine(before: RoutineContent, after: RoutineContent, locale: Locale): RoutineDiff {
+  const left = new Set(before.exercises);
+  const pairs = new Map<RoutineExercise, RoutineExercise>();
+  const pair = (match: (a: RoutineExercise, b: RoutineExercise) => boolean) => {
+    for (const b of after.exercises) {
+      if (pairs.has(b)) continue;
+      const a = [...left].find((x) => match(x, b));
+      if (!a) continue;
+      pairs.set(b, a);
+      left.delete(a);
+    }
+  };
+  pair((a, b) => a.key === b.key && a.exercise_id === b.exercise_id);
+  pair((a, b) => a.exercise_id === b.exercise_id);
+  pair((a, b) => a.key === b.key);
+  const changes: ExerciseChange[] = [];
+  let same = 0;
+  for (const b of after.exercises) {
+    const a = pairs.get(b);
+    if (!a) {
+      changes.push({ kind: "added", exercise_id: b.exercise_id, lines: linesOf(null, b, locale) });
+      continue;
+    }
+    const lines = linesOf(a, b, locale);
+    const other = a.exercise_id !== b.exercise_id;
+    if (lines.length === 0 && !other) same++;
+    else changes.push({ kind: "changed", exercise_id: b.exercise_id, ...(other ? { instead_of: a.exercise_id } : {}), lines });
+  }
+  for (const a of left) changes.push({ kind: "removed", exercise_id: a.exercise_id, lines: [] });
+  const kept = after.exercises.flatMap((b) => (pairs.has(b) ? [before.exercises.indexOf(pairs.get(b)!)] : []));
+  return { changes, same, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
+}

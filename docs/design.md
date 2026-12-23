@@ -92,6 +92,8 @@ and margins of the web pages they are opened from.
 - The set to do can be removed from its own controls, like any other.
 - An exercise whose turn is later has "Do this now": it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
+- A proposal for a routine shows what changes, old value and new, with the whole routine one tap away.
+  An earlier version of a routine is shown the same way before going back to it.
 - On the other pages a strip above the tabs leads back to the workout; it hides nothing between itself
   and the tabs.
 - A finished workout can be corrected or deleted from its page. While it is being corrected, the home page
