@@ -7,7 +7,8 @@ import { exerciseName } from "../lib/search";
 import { save } from "../lib/store";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { Fold, Icon, navigate, NumberField, Page, SetTypeSelect, useLocale, useStore, useT } from "../ui";
+import { artFor } from "../lib/art";
+import { Fold, Icon, Media, navigate, NumberField, Page, SetTypeSelect, useLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 
@@ -88,6 +89,7 @@ export function RoutineEdit(props: { id: string }) {
             info={[t("workout.planned", { n: work.length }), repsText(work[0]), work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""].filter(Boolean).join(" · ")}
             open={open === item.key}
             onToggle={() => setOpen(open === item.key ? null : item.key)}
+            media={<Media exerciseId={item.exercise_id} mediaRef={exercise?.media_ref} art={exercise ? artFor(exercise) : null} />}
           >
             {item.sets.map((s, i) => (
               <div key={i} className="set-line">

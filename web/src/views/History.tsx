@@ -59,7 +59,7 @@ export function History() {
             {weekTitle(week.monday, t, locale)}
             <small>{week.items.length === 1 ? t("history.countOne") : t("history.count", { n: week.items.length })}</small>
           </h2>
-          <div className="rows">
+          <div className="rows many">
             {week.items.map((entry) => {
               if ("cardio" in entry) {
                 const c = entry.cardio;
@@ -119,6 +119,8 @@ export function WorkoutDetail(props: { id: string }) {
       <p className="muted">
         {capital(day(w.started_at, locale, w.time_zone))} · {time(w.started_at, locale, w.time_zone)}
       </p>
+      <div className="cols">
+      <div>
       {Object.keys(worked).length > 0 && (
         <section className="stagewide">
           <BodyMap sets={worked} full={6} />
@@ -160,6 +162,8 @@ export function WorkoutDetail(props: { id: string }) {
           </ul>
         </section>
       )}
+      </div>
+      <div>
       <h2>{t("history.sets")}</h2>
       <div className="rows">
         {w.exercises.map((e) => {
@@ -214,6 +218,8 @@ export function WorkoutDetail(props: { id: string }) {
           </table>
         </section>
       )}
+      </div>
+      </div>
     </Page>
   );
 }

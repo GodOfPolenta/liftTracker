@@ -49,16 +49,18 @@ export function App() {
   return (
     <div className="app">
       {view}
-      {section !== "workout" && (
-        <nav className="tabs">
+      <nav className={section === "workout" ? "tabs live" : "tabs"}>
           {TABS.map(([path, label, icon]) => (
             <button key={path} className={tab === path ? "on" : ""} aria-current={tab === path ? "page" : undefined} onClick={() => navigate(`/${path}`)}>
               <Icon name={icon} />
               {t(label)}
             </button>
           ))}
-        </nav>
-      )}
+          <button className={tab === "more" ? "wide-only on" : "wide-only"} aria-current={tab === "more" ? "page" : undefined} onClick={() => navigate("/more")}>
+            <Icon name="settings" />
+            {t("more.title")}
+          </button>
+      </nav>
     </div>
   );
 }

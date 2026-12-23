@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
+import { artFor } from "../lib/art";
 import { scale } from "../lib/chart";
 import { day, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { finished } from "../lib/plan";
 import { exerciseName, loggedName } from "../lib/search";
 import type { ExerciseRef } from "../lib/types";
-import { ExerciseTile, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { BodyMap } from "./BodyMap";
 
 export interface RecordEvent {
@@ -152,66 +153,73 @@ export function ExerciseProgress(props: { id: string }) {
   return (
     <Page title={exercise ? exerciseName(exercise, locale) : t("progress.title")} back="/progress">
       {failed && <p className="muted">{t("progress.offline")}</p>}
-      {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
-      {data && data.sessions.length > 0 && (
-        <>
-          <section>
-            <Chart
-              kind="line"
-              title={t("progress.e1rm")}
-              unit="kg"
-              points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: x.e1rm_kg! }))}
-            />
-            <Chart kind="bars" title={t("progress.volume")} unit="kg" points={data.sessions.map((x) => ({ label: short(x.started_at), value: x.volume_kg }))} />
-          </section>
-          <section>
-            <h2>{t("progress.records")}</h2>
-            <table className="timeline">
-              <tbody>
-                {kinds.map((k) => {
-                  const r = data.records[k];
-                  return r ? (
-                    <tr key={k}>
-                      <td>{t(`progress.${k}`)}</td>
+      <div className="cols">
+        <div>
+          <Media exerciseId={props.id} mediaRef={exercise?.media_ref} art={exercise ? artFor(exercise) : null} />
+          {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
+          {data && data.sessions.length > 0 && (
+            <section>
+              <h2>{t("progress.records")}</h2>
+              <table className="timeline">
+                <tbody>
+                  {kinds.map((k) => {
+                    const r = data.records[k];
+                    return r ? (
+                      <tr key={k}>
+                        <td>{t(`progress.${k}`)}</td>
+                        <td className="right">
+                          <b>{kg(Math.round(r.value * 10) / 10, locale)} kg</b>
+                          {r.reps ? ` × ${r.reps}` : ""}
+                        </td>
+                        <td className="right muted">{short(r.at)}</td>
+                      </tr>
+                    ) : null;
+                  })}
+                  {Object.entries(data.records.reps_at_load ?? {})
+                    .reverse()
+                    .slice(0, 8)
+                    .map(([load, r]) => (
+                      <tr key={load}>
+                        <td>{kg(Number(load), locale)} kg</td>
+                        <td className="right">× {r.value}</td>
+                        <td className="right muted">{short(r.at)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </section>
+          )}
+        </div>
+        {data && data.sessions.length > 0 && (
+          <div>
+            <section>
+              <Chart
+                kind="line"
+                title={t("progress.e1rm")}
+                unit="kg"
+                points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: x.e1rm_kg! }))}
+              />
+              <Chart kind="bars" title={t("progress.volume")} unit="kg" points={data.sessions.map((x) => ({ label: short(x.started_at), value: x.volume_kg }))} />
+            </section>
+            <section>
+              <h2>{t("progress.sessions")}</h2>
+              <table className="timeline">
+                <tbody>
+                  {[...data.sessions].reverse().map((x) => (
+                    <tr key={x.workout_id} onClick={() => navigate(`/history/${x.workout_id}`)}>
+                      <td>{day(x.started_at, locale)}</td>
                       <td className="right">
-                        <b>{kg(Math.round(r.value * 10) / 10, locale)} kg</b>
-                        {r.reps ? ` × ${r.reps}` : ""}
+                        {x.sets} × {x.max_load_kg !== null ? `${kg(x.max_load_kg, locale)} kg` : x.reps}
                       </td>
-                      <td className="right muted">{short(r.at)}</td>
-                    </tr>
-                  ) : null;
-                })}
-                {Object.entries(data.records.reps_at_load ?? {})
-                  .reverse()
-                  .slice(0, 8)
-                  .map(([load, r]) => (
-                    <tr key={load}>
-                      <td>{kg(Number(load), locale)} kg</td>
-                      <td className="right">× {r.value}</td>
-                      <td className="right muted">{short(r.at)}</td>
+                      <td className="right muted">{x.e1rm_kg !== null ? kg(x.e1rm_kg, locale) : ""}</td>
                     </tr>
                   ))}
-              </tbody>
-            </table>
-          </section>
-          <section>
-            <h2>{t("progress.sessions")}</h2>
-            <table className="timeline">
-              <tbody>
-                {[...data.sessions].reverse().map((x) => (
-                  <tr key={x.workout_id} onClick={() => navigate(`/history/${x.workout_id}`)}>
-                    <td>{day(x.started_at, locale)}</td>
-                    <td className="right">
-                      {x.sets} × {x.max_load_kg !== null ? `${kg(x.max_load_kg, locale)} kg` : x.reps}
-                    </td>
-                    <td className="right muted">{x.e1rm_kg !== null ? kg(x.e1rm_kg, locale) : ""}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </section>
-        </>
-      )}
+                </tbody>
+              </table>
+            </section>
+          </div>
+        )}
+      </div>
     </Page>
   );
 }
@@ -235,7 +243,7 @@ function ExerciseList() {
   return (
     <section>
       <h2>{t("progress.exercises")}</h2>
-      <div className="rows">
+      <div className="rows many">
         {[...found.values()]
           .sort((a, b) => b.times - a.times)
           .slice(0, 20)
@@ -267,7 +275,7 @@ export function Progress() {
       {failed && <p className="muted">{t("progress.offline")}</p>}
       {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
       {weeks.length > 0 && last && (
-        <>
+        <div className="cols">
           <section>
             <h2>{t("progress.lastWeek", { date: short(last.start) })}</h2>
             <p className="muted">
@@ -293,7 +301,7 @@ export function Progress() {
             <Chart kind="bars" title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w) => ({ label: short(w.start), value: w.sets }))} />
             <Chart kind="bars" title={t("progress.hoursPerWeek")} unit="h" points={weeks.map((w) => ({ label: short(w.start), value: Math.round(w.duration_s / 360) / 10 }))} />
           </section>
-        </>
+        </div>
       )}
       <ExerciseList />
     </Page>

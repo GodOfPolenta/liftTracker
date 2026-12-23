@@ -114,11 +114,13 @@ export function Home() {
     <Page
       title={capital(new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric" }))}
       actions={
-        <button className="ghost" aria-label={t("more.title")} onClick={() => navigate("/more")}>
+        <button className="ghost narrow-only" aria-label={t("more.title")} onClick={() => navigate("/more")}>
           <Icon name="settings" />
         </button>
       }
     >
+      <div className="cols">
+      <div>
       <Week done={done} />
       {state.proposals.length > 0 && (
         <button className="banner" onClick={() => navigate("/routines")}>
@@ -136,8 +138,7 @@ export function Home() {
           onAction={() => navigate("/workout")}
         />
       ) : (
-        <>
-          {next && (
+          next && (
             <Hero
               label={t("home.next")}
               name={next.name}
@@ -150,7 +151,11 @@ export function Home() {
               action={t("home.start")}
               onAction={() => begin(next, next.name)}
             />
-          )}
+          )
+      )}
+      </div>
+      {!active && (
+        <div>
           {next && <h2>{t("home.or")}</h2>}
           {!next && <p className="muted">{t("home.noRoutines")}</p>}
           <div className="rows">
@@ -171,8 +176,9 @@ export function Home() {
             <Icon name="plus" size={22} />
             {t("home.empty")}
           </button>
-        </>
+        </div>
       )}
+      </div>
     </Page>
   );
 }

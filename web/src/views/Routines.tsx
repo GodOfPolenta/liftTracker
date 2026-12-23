@@ -84,7 +84,7 @@ export function Routines() {
         <ProposalCard key={p.id} proposal={p} />
       ))}
       {routines.length === 0 && state.proposals.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
-      <div className="rows">
+      <div className="rows many">
         {routines.map((r) => (
           <button key={r.id} className="row" onClick={() => navigate(`/routines/${r.id}`)}>
             <WorkoutIcon

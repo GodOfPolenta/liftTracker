@@ -32,6 +32,7 @@ export function GymEdit(props: { id?: string }) {
   const totals = barbellTotals(preview);
   return (
     <Page
+      narrow
       title={t("more.gym")}
       back="/more"
       actions={

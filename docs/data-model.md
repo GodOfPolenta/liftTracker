@@ -74,6 +74,7 @@ device, recording (sensor dumps), change_log, api_token
 | `preferences` | json? | `{"liked_exercise_ids": [], "disliked_exercise_ids": [], "max_session_s": 4500}` |
 | `default_gym_id` | uuid? | See "Equipment" |
 | `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
+| `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
 
 ### `body_measurement`
 

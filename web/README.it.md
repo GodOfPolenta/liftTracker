@@ -14,6 +14,10 @@ con un solo esercizio ha la figura di quell'esercizio. **Storico** elenca insiem
 cardio, settimana per settimana, e **Progressi** ha i muscoli della settimana, gli
 andamenti e ogni esercizio. L'app segue il tema chiaro o scuro del dispositivo.
 
+Telefono e PC usano la stessa app: su uno schermo largo le schede passano a sinistra, le
+pagine usano due colonne e la figura di un esercizio sta accanto alle sue serie. Se il
+server contiene due stili di animazioni, in **Impostazioni** scegli quale vedere.
+
 Un allenamento è una pagina sola con tutti gli esercizi richiusi: quello in corso è
 aperto, il successivo si apre da solo, e con un tocco apri o chiudi quello che vuoi.
 

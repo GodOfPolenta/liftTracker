@@ -332,8 +332,8 @@ function ExerciseCard(props: {
       open={props.open}
       onToggle={props.onToggle}
       className={item.superset_group != null ? "superset" : ""}
+      media={<Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} art={artFor(item.exercise)} />}
     >
-      <Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} art={artFor(item.exercise)} />
       {item.notes && <p className="muted">{item.notes}</p>}
       {item.sets.map((s) => (
         <SetRow

@@ -101,7 +101,7 @@ export function CardioDetail(props: { id: string }) {
               ))}
           </div>
           {times.length > 1 && (
-            <section className="line">
+            <section className="line charts">
               <Chart kind="line" title={t("cardio.speed")} unit="km/h" points={series(times, s.samples?.speed_mps, 120, (v) => v * 3.6)} />
               <Chart kind="line" title={t("cardio.incline")} unit="%" points={series(times, s.samples?.incline_percent, 120, (v) => v)} />
               <Chart kind="line" title={t("cardio.heartRate")} unit="bpm" points={series(times, s.samples?.hr_bpm, 120, (v) => v)} />

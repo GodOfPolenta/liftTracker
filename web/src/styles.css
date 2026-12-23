@@ -96,6 +96,9 @@ input.num { width: 4.6rem; text-align: center; padding: 10px 4px; flex: 1 1 3.4r
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 64px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px var(--gutter); background: var(--bg); max-width: 640px; margin: 0 auto; }
 .bar.back { padding-left: 6px; }
 .bar.back h1 { font-size: 1.5rem; }
+.cols > *, .cols > * > section { min-width: 0; }
+.cols, .cols > * { display: flex; flex-direction: column; gap: 12px; }
+.wide-only, .tabs.live { display: none !important; }
 .bar .actions { display: flex; gap: 6px; align-items: center; }
 .bar .actions .primary { margin-right: 8px; }
 .bar input.title { flex: 1; min-width: 0; font-weight: 700; background: none; padding: 6px 4px; }
@@ -222,10 +225,12 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .fold-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 4px; }
 .fold-body > .tools { padding: 8px; }
 main:not(.workout) .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); margin: 0 calc(-1 * var(--gutter)); }
-.stage { position: relative; background: var(--stage); color: var(--stage-text); display: grid; place-items: center; min-height: 190px; margin: 0 -12px 6px; overflow: hidden; }
+.stage { position: relative; background: var(--stage); color: var(--stage-text); display: grid; place-items: center; min-height: 190px; margin: 0 0 6px; overflow: hidden; }
 .stage .media { display: block; width: 100%; max-height: 210px; object-fit: contain; }
 .stage .art { width: 190px; height: 190px; }
 .stage button { position: absolute; right: 12px; bottom: 12px; background: #ffffff; color: #15171a; }
+.cols .stage { margin: 0 calc(-1 * var(--gutter)) 6px; }
+.fold-head + .fold-body .stage { margin: 0 -12px 6px; }
 .stage:empty { display: none; }
 .set-row { display: flex; align-items: center; gap: 6px; min-height: 48px; padding-left: 10px; font-variant-numeric: tabular-nums; }
 .set-row .n { width: 26px; flex: none; color: var(--muted); }
@@ -289,5 +294,43 @@ button.tick .icon { stroke-width: 2.8; }
   .hero .figure { right: -72px; }
   .stepper button { width: 40px; }
   .stepper input.num { font-size: 2rem; }
+}
+/* Tablet on its side and PC: the tabs become a column on the left, pages use two columns,
+   the picture of an exercise stands beside its sets. Same pages, same content. */
+@media (min-width: 900px) {
+  :root { --rail: 208px; --gutter: 28px; }
+  .app:has(.tabs) { padding-left: var(--rail); }
+  .wide-only, .tabs.live { display: flex !important; }
+  .tabs { top: 0; right: auto; width: var(--rail); display: flex; flex-direction: column; gap: 4px; padding: 20px 12px; border-top: 0; border-right: 1px solid var(--line); }
+  .tabs button { flex-direction: row; justify-content: flex-start; gap: 14px; min-height: 48px; padding: 8px 14px; border-radius: 14px; font-size: 1rem; }
+  .tabs button.on { background: var(--panel); }
+  .tabs .wide-only { margin-top: auto; }
+  .narrow-only { display: none !important; }
+  .bar, main { max-width: 1120px; }
+  main { padding-bottom: 48px; }
+  main.workout { padding-bottom: 150px; }
+  main.setup { max-width: 480px; }
+  main.narrow > * { max-width: 640px; width: 100%; }
+  main.narrow > button.link { width: auto; }
+  .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; align-items: start; }
+  .rows.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; }
+  .week, .hero { margin-inline: 0; }
+  .stagewide, .cols .stage { margin-inline: 0; border-radius: 20px; }
+  .rows { margin: 0 -12px; }
+  button.row { padding-inline: 12px; border-radius: 14px; }
+  .fold .row { padding-inline: var(--gutter); }
+  .fold-open { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; padding: 0 16px 16px; align-items: start; }
+  .fold-open .stage { border-radius: 20px; min-height: 320px; margin: 4px 0; }
+  .fold-open .stage .media { max-height: 380px; }
+  .cols .stage .media { max-height: 340px; }
+  .fold-body { padding-bottom: 8px; }
+  .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
+  .facts.line { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+  .dock { left: var(--rail); }
+  .dock > * { max-width: 720px; }
+  .sheet { inset: 5vh auto 5vh 50%; width: min(680px, 90vw); transform: translateX(-50%); border-radius: 24px; overflow: hidden; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%); }
+}
+@media (hover: hover) {
+  button.row:hover, .tabs button:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

@@ -168,12 +168,16 @@ export interface Proposal {
   decided_at: string | null;
 }
 
+/** Exercise animations: drawn by code, or rendered from a 3D model. */
+export type AnimationStyle = "drawn" | "3d";
+
 export interface Profile {
   id?: string;
   locale?: "it" | "en";
   default_gym_id?: string | null;
   ai_can_apply?: boolean;
   default_rest_s?: number;
+  animation_style?: AnimationStyle;
   updated_at?: string;
 }
 

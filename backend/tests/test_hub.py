@@ -239,6 +239,19 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     mine = client.get(f"/api/v1/media/{own}?view=back", headers=h["alice"])
     assert (mine.content, mine.headers["x-media-views"]) == (b"curl-21-front", "front")
     assert client.get(f"/api/v1/media/{own}", headers=h["bob"]).status_code == 404
+    # A second style: used when asked for, and each exercise falls back to the style it has.
+    assert client.get("/api/v1/me", headers=h["alice"]).json()["animation_styles"] == ["drawn"]
+    (folder / "3d").mkdir()
+    (folder / "3d" / "bench-press-front.webp").write_bytes(b"3d-front")
+    assert client.get("/api/v1/me", headers=h["alice"]).json()["animation_styles"] == ["drawn", "3d"]
+    solid = client.get(f"/api/v1/media/{BENCH}?style=3d", headers=h["alice"])
+    assert (solid.content, solid.headers["x-media-style"], solid.headers["x-media-views"]) == (
+        b"3d-front",
+        "3d",
+        "front",
+    )
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
+    assert client.get(f"/api/v1/media/{own}?style=3d", headers=h["alice"]).headers["x-media-style"] == "drawn"
     # A set installed on the instance still wins over the shipped animation.
     (data / "media").mkdir()
     (data / "media" / "bench.webp").write_bytes(b"installed")

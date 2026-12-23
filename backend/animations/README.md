@@ -15,6 +15,9 @@ the exact commit of `media` the image is built from (`ANIMATIONS_COMMIT`).
 - `index.json`: for each animation, the side to show first (`main`), the catalog
   exercises it belongs to (`exercise_ids`) and the names of custom exercises it also
   fits (`names`, lower case).
+- `3d/`: the same animations rendered from a 3D model, with the same file names, for a
+  light background. Optional: with at least one file there, the app lets each user choose
+  the style, and an exercise present in one style only is shown in that one.
 
 ## Add or replace one animation
 

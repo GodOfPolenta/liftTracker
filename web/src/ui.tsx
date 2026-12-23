@@ -50,7 +50,7 @@ export function useNow(): number {
   return now;
 }
 
-export function Page(props: { title: string; back?: string; actions?: ReactNode; children: ReactNode }) {
+export function Page(props: { title: string; back?: string; actions?: ReactNode; narrow?: boolean; children: ReactNode }) {
   const t = useT();
   return (
     <>
@@ -63,7 +63,7 @@ export function Page(props: { title: string; back?: string; actions?: ReactNode;
         <h1>{props.title}</h1>
         <div className="actions">{props.actions}</div>
       </header>
-      <main>{props.children}</main>
+      <main className={props.narrow ? "narrow" : undefined}>{props.children}</main>
     </>
   );
 }
@@ -153,6 +153,8 @@ export function Fold(props: {
   onToggle: () => void;
   done?: boolean;
   className?: string;
+  /** Picture of the exercise: above the rest on a phone, beside it on a wide screen. */
+  media?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -168,7 +170,12 @@ export function Fold(props: {
           <Icon name="next" size={22} className="turn" />
         </button>
       </div>
-      {props.open && <div className="fold-body">{props.children}</div>}
+      {props.open && (
+        <div className={props.media ? "fold-open" : undefined}>
+          {props.media}
+          <div className="fold-body">{props.children}</div>
+        </div>
+      )}
     </section>
   );
 }
@@ -194,7 +201,8 @@ export function SetTypeSelect(props: { type: SetType; position: number; onChange
 
 /** Image or clip of an exercise from the instance's media, if there is one; otherwise its drawing. */
 export function Media(props: { exerciseId: string; mediaRef?: string | null; art?: string | null }) {
-  const token = useStore().token;
+  const { token, profile } = useStore();
+  const style = profile.animation_style;
   const t = useT();
   const [media, setMedia] = useState<{ url: string; video: boolean; view: MediaView | null; views: MediaView[] } | null>(null);
   // The other side of an animation is fetched only when it is asked for.
@@ -209,7 +217,7 @@ export function Media(props: { exerciseId: string; mediaRef?: string | null; art
     if (!token) return;
     void (async () => {
       const found =
-        (await fetchMedia(token, props.exerciseId, wanted)) ?? (props.mediaRef ? await fetchMedia(token, props.mediaRef) : null);
+        (await fetchMedia(token, props.exerciseId, wanted, style)) ?? (props.mediaRef ? await fetchMedia(token, props.mediaRef) : null);
       if (!found || cancelled) return;
       url = URL.createObjectURL(found.blob);
       setMedia({ url, video: found.blob.type.startsWith("video/"), view: found.view, views: found.views });
@@ -218,7 +226,7 @@ export function Media(props: { exerciseId: string; mediaRef?: string | null; art
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [token, props.exerciseId, props.mediaRef, wanted]);
+  }, [token, props.exerciseId, props.mediaRef, wanted, style]);
   if (!media) return props.art ? <div className="stage"><ExerciseArt src={props.art} /></div> : null;
   if (media.video) return <div className="stage"><video className="media" src={media.url} autoPlay loop muted playsInline /></div>;
   const other = media.views.find((v) => v !== media.view);
