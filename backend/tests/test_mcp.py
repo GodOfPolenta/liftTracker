@@ -94,6 +94,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "list_cardio_sessions",
         "get_cardio_session",
         "get_health_overview",
+        "get_health_summary",
         "list_health_records",
         "list_recordings",
         "get_recording",

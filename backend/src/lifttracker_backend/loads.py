@@ -5,6 +5,9 @@ from typing import Any
 
 Gym = dict[str, Any]
 EPS = 1e-6
+# More than any real gym has; beyond it the inventory is a typing error and would only cost time.
+MAX_STEPS = 2000
+MAX_PAIRS = 50
 
 
 def _items(gym: Gym, kind: str) -> list[dict[str, Any]]:
@@ -25,7 +28,7 @@ def _pair_sums(gym: Gym, sleeve: float | None, limit: float | None = None) -> li
     sums = {0.0}
     for plate in _items(gym, "plate"):
         mass = _number((plate.get("attributes") or {}).get("mass_kg"))
-        pairs = int(plate.get("quantity") or 1) // 2
+        pairs = min(int(_number(plate.get("quantity")) or 1) // 2, MAX_PAIRS)
         if mass is None or mass <= 0 or not _fits(plate, sleeve):
             continue
         for _ in range(pairs):
@@ -64,7 +67,7 @@ def dumbbell_loads(gym: Gym) -> list[float]:
     for item in _items(gym, "adjustable_dumbbell"):
         attrs = item.get("attributes") or {}
         low, high, step = (_number(attrs.get(k)) for k in ("min_kg", "max_kg", "increment_kg"))
-        if low is None or high is None or not step or step <= 0:
+        if low is None or high is None or not step or step <= 0 or (high - low) / step > MAX_STEPS:
             continue
         value = low
         while value <= high + EPS:

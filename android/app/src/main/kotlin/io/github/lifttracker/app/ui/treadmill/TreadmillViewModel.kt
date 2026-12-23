@@ -2,6 +2,8 @@
 package io.github.lifttracker.app.ui.treadmill
 
 import android.app.Application
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.juul.kable.Scanner
@@ -9,6 +11,8 @@ import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.treadmill.FoundDevice
 import io.github.lifttracker.app.treadmill.FoundDevices
 import io.github.lifttracker.app.treadmill.KableTreadmillLink
+import io.github.lifttracker.app.treadmill.TreadmillPhase
+import io.github.lifttracker.app.treadmill.blePermissions
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,22 +40,38 @@ class TreadmillViewModel(
     val recording = container.treadmill
     val sessions = container.cardioSync.list
 
-    fun open() {
+    /** The treadmill to connect to as soon as the current scan sees it. */
+    private var wanted: String? = null
+
+    /** [name] is given to the sessions that start by themselves. */
+    fun open(name: String) {
+        recording.sessionName = name
+        recording.entered()
         container.cardioSync.refresh()
         container.syncCardio()
+        // Without the permission the button asks for it, as usual.
+        val idle = recording.state.value.phase == TreadmillPhase.IDLE
+        if (idle && container.treadmillMemory.treadmill != null && hasPermissions()) startScan()
     }
+
+    private fun hasPermissions() =
+        blePermissions().all {
+            ContextCompat.checkSelfPermission(getApplication(), it) == PackageManager.PERMISSION_GRANTED
+        }
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     fun startScan() {
         if (scanJob?.isActive == true) return
+        wanted = container.treadmillMemory.treadmill?.id
         found.clear()
         _scan.value = ScanState(scanning = true)
         scanJob =
             viewModelScope.launch {
                 try {
                     Scanner().advertisements.collect { adv ->
-                        found.add(adv)
+                        val (device, _) = found.add(adv)
                         _scan.update { it.copy(devices = found.list) }
+                        if (device.id == wanted) connect(device)
                     }
                 } catch (e: CancellationException) {
                     throw e
@@ -69,6 +89,8 @@ class TreadmillViewModel(
     }
 
     fun connect(device: FoundDevice) {
+        // Only once per scan.
+        wanted = null
         val advertisement = found.advertisement(device.id) ?: return
         stopScan()
         recording.connect(KableTreadmillLink(advertisement, device.name ?: device.id))
@@ -80,10 +102,12 @@ class TreadmillViewModel(
         recording.disconnect()
     }
 
-    fun save() {
-        recording.save()
+    /** True when the session fills in a set of the workout. */
+    fun save(): Boolean {
+        val forWorkout = recording.save()
         container.cardioSync.refresh()
         container.syncCardio()
+        return forWorkout
     }
 
     fun delete(id: String) = container.cardioSync.delete(id)

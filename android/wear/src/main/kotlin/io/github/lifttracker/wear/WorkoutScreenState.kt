@@ -8,6 +8,9 @@ import io.github.lifttracker.core.watch.WatchWorkout
 const val UNDO_WINDOW_MS = 4_000L
 const val TAP_GUARD_MS = 800L
 
+/** How old a heart rate may be and still be shown or sent as the current one. */
+const val HEART_FRESH_MS = 10_000L
+
 private const val MS_PER_S = 1_000L
 
 enum class UndoButton {
@@ -54,6 +57,8 @@ data class WorkoutScreenState(
     val undo: UndoButton,
     val permissionMissing: Boolean = false,
     val error: String? = null,
+    /** The current heart rate, or null without a fresh reading. */
+    val bpm: Int? = null,
 )
 
 fun undoButton(
@@ -84,6 +89,7 @@ fun workoutScreenState(
         undo = undoButton(state.confirmation, state.view, nowElapsedMs),
         permissionMissing = state.permissionMissing,
         error = state.error,
+        bpm = state.heart?.takeIf { state.view != null && nowElapsedMs - it.atElapsedMs < HEART_FRESH_MS }?.bpm,
     )
 
 private fun setToDo(

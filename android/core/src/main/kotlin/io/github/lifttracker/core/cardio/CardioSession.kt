@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.cardio
 
+import io.github.lifttracker.core.heartrate.HeartSource
 import java.time.Instant
 
 /** One row every [CardioRecorder.WINDOW_S] seconds (docs/data-model.md, "Cardio session"). */
@@ -36,4 +37,7 @@ data class CardioSession(
     val summary: CardioSummary,
     val samples: List<CardioSample>,
     val updatedAt: Instant,
+    val hrSource: HeartSource? = null,
+    /** The range held with the incline, the last one used; null when it never was. */
+    val hrTarget: HeartRange? = null,
 )

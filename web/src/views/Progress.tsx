@@ -63,8 +63,8 @@ const H = 150;
 const LEFT = 38;
 const BOTTOM = 20;
 
-/** One series over time, as a line or as bars. Touch or hover a point to read its value. */
-export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string }) {
+/** One series over time, as a line or as bars. Touch or hover a point to read its value. `marks` are points to notice. */
+export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[] }) {
   const locale = useLocale();
   const [picked, setPicked] = useState<number | null>(null);
   const { points } = props;
@@ -116,6 +116,7 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
           })}
         {props.kind === "line" && (
           <>
+            {props.marks?.map((i) => <line key={i} className="set-end" x1={LEFT + s.x(i)} x2={LEFT + s.x(i)} y1={0} y2={H - BOTTOM} />)}
             <path className="series" d={path} />
             {points.length <= 40 && points.map((p, i) => <circle key={i} className="dot" cx={LEFT + s.x(i)} cy={s.y(p.value)} r={i === shown ? 5 : 3} />)}
             {points.length > 40 && <circle className="dot" cx={LEFT + s.x(shown)} cy={s.y(chosen.value)} r={5} />}

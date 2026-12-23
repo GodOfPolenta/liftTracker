@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         // Android may have refused to start the watch link from the background.
         (application as LiftTrackerApplication).container.watch.ensureService()
+        (application as LiftTrackerApplication).container.treadmill.ensureService()
     }
 
     override fun onStart() {

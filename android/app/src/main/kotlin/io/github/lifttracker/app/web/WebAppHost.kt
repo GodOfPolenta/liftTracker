@@ -22,10 +22,14 @@ import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.watch.eventsScript
 import kotlinx.coroutines.flow.StateFlow
 
+private const val TREADMILL_CHANGED =
+    "window.LiftTrackerTreadmill && window.LiftTrackerTreadmill.changed && window.LiftTrackerTreadmill.changed()"
+
 /**
  * The web view with the web app. It belongs to the activity and not to the screen, so a workout in progress
  * is not reloaded when another tab is opened. Create it with the activity: it registers result launchers.
  */
+@Suppress("TooManyFunctions")
 class WebAppHost(
     private val activity: ComponentActivity,
 ) {
@@ -47,6 +51,10 @@ class WebAppHost(
         private set
 
     val server: StateFlow<SyncSnapshot> get() = sync.snapshot
+
+    /** Set by the page's `treadmillOpen` until the treadmill screen is shown. */
+    var treadmillRequested by mutableStateOf(false)
+        private set
 
     private val filePicker =
         activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -73,6 +81,19 @@ class WebAppHost(
 
     fun goBack() {
         webView?.goBack()
+    }
+
+    fun treadmillShown() {
+        treadmillRequested = false
+    }
+
+    /** The treadmill screen was opened by hand: no set of the workout is waiting for it. */
+    fun treadmillOpenedByHand() = container.treadmillHandoff.clearPending()
+
+    /** A result is waiting for `treadmillTake`; without a page it asks when it starts. */
+    fun treadmillChanged() {
+        val view = webView ?: return
+        if (WebOrigin.same(sync.config?.url, view.url)) view.evaluateJavascript(TREADMILL_CHANGED, null)
     }
 
     /** The server was removed: no page and no rest of it remain. */
@@ -142,6 +163,14 @@ class WebAppHost(
                 configuredToken = { sync.config?.token.orEmpty() },
                 rest = rest,
                 watch = container.watch::publish,
+                treadmill =
+                    TreadmillBridge(
+                        open = { ref ->
+                            container.treadmill.openForSet(ref)
+                            treadmillRequested = true
+                        },
+                        take = { container.treadmillHandoff.take() },
+                    ),
             ),
             "LiftTrackerHost",
         )

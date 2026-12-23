@@ -17,6 +17,7 @@ from . import __version__, cardio, health, importer, loads, stats
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .health import HealthStore
+from .heart import HeartReader
 from .store import Store, StoreError
 
 USER_KEY = "lifttracker_user_id"
@@ -27,6 +28,8 @@ CORRECTS = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentH
 MAX_EVENTS = 5000
 MAX_IMPORT = 1024 * 1024
 ADDS = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
+#: Largest unpacked size of one text file inside a recording that is read into memory.
+MAX_ENTRY_BYTES = 64 * 1024 * 1024
 
 INSTRUCTIONS = """\
 liftTracker: the user's own training hub. You can read the workouts and raw sensor recordings
@@ -114,6 +117,9 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
     try:
         with zipfile.ZipFile(path) as z:
             names = z.namelist()
+            read = {"meta.json", "labels.json", "events.jsonl"}
+            if any(i.filename in read and i.file_size > MAX_ENTRY_BYTES for i in z.infolist()):
+                raise ToolError("validation_failed: the stored recording is too large to decode here")
             meta = json.loads(z.read("meta.json")) if "meta.json" in names else None
             labels = json.loads(z.read("labels.json")) if "labels.json" in names else None
             lines = z.read("events.jsonl").decode().splitlines() if "events.jsonl" in names else []
@@ -135,6 +141,8 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
         try:
             event = json.loads(line)
         except ValueError:
+            continue
+        if not isinstance(event, dict):
             continue
         t_ns = event.get("t_ns")
         if wall is not None and isinstance(origin_ns, int) and isinstance(t_ns, int):
@@ -209,7 +217,7 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_workout(ctx: Context, workout_id: str) -> dict[str, Any]:
-        """Full workout: exercises and sets as logged in the app, plus its uploaded sensor recordings."""
+        """Full workout: exercises and sets as logged in the app, heart rate statistics, uploaded sensor recordings."""
         user_id = user_of(ctx)
         with db.connect() as c:
             row = c.execute(
@@ -222,7 +230,14 @@ def create_mcp(
             ).fetchall()
         if row is None:
             raise ToolError("not_found: workout not found")
-        return {"workout": json.loads(row["document"]), "recordings_stored": [dict(r) for r in recs]}
+        doc = json.loads(row["document"])
+        heart = HeartReader(db, user_id).workout(doc)
+        doc.pop("heart_rate", None)
+        return {
+            "workout": doc,
+            "heart": heart and {k: v for k, v in heart.items() if k != "series"},
+            "recordings_stored": [dict(r) for r in recs],
+        }
 
     @mcp.tool(annotations=READ_ONLY)
     def get_exercise_history(
@@ -268,8 +283,9 @@ def create_mcp(
             str,
             Field(
                 description="'periods' (totals per week or month with sets per muscle), 'workout' (summary, records "
-                "set, and where the time went set by set), 'exercise' (trend per session, records and their history) "
-                "or 'records' (every record set or beaten in the date range)"
+                "set, where the time went set by set, heart rate), 'exercise' (trend per session, records and their "
+                "history), 'records' (every record set or beaten in the date range) or 'heart' (heart rate and "
+                "recovery per workout, heart rate and efficiency per cardio session, resting heart rate, VO2 max)"
             ),
         ],
         workout_id: Annotated[str | None, Field(description="for kind 'workout'")] = None,
@@ -286,7 +302,15 @@ def create_mcp(
             result = stats.workout_stats(everything, (workout_id or "").strip().lower())
             if result is None:
                 raise ToolError("not_found: workout not found")
-            return result
+            doc = next(w for w in everything if str(w.get("id", "")).lower() == result["workout_id"].lower())
+            heart = HeartReader(db, user_id).workout(doc)
+            return result | {"heart": heart and {k: v for k, v in heart.items() if k != "series"}}
+        if kind == "heart":
+            trend = HeartReader(db, user_id).trend(everything, Store(db).all("cardio", user_id))
+            return {
+                name: [r for r in rows if in_range(r.get("started_at") or r["date"] + "T12:00:00+00:00", start, end)]
+                for name, rows in trend.items()
+            }
         if kind == "exercise":
             wanted = (exercise_id or "").strip().lower()
             if not wanted:
@@ -316,6 +340,19 @@ def create_mcp(
         return HealthStore(db).status(user_of(ctx))
 
     @mcp.tool(annotations=READ_ONLY)
+    def get_health_summary(
+        ctx: Context,
+        days: Annotated[int, Field(ge=1, le=90, description="how many days back, today included")] = 14,
+    ) -> dict[str, Any]:
+        """Start here for health data: per day steps, sleep, resting heart rate, HRV and body mass, already
+        de-duplicated across apps; trends of the last 7 days against the user's own previous 28; heart rate per
+        workout; other activities. null means no data, never zero; `missing` and `stale` say what does not
+        arrive. Do not change a routine because of one bad night: look at `trends`, and weigh them less than the
+        sets actually done. Energy (kcal) is left out because the estimates are not reliable.
+        """
+        return HealthStore(db).summary(user_of(ctx), days)
+
+    @mcp.tool(annotations=READ_ONLY)
     def list_health_records(
         ctx: Context,
         types: Annotated[
@@ -327,7 +364,8 @@ def create_mcp(
         limit: Annotated[int, Field(ge=1, le=1000)] = 200,
         with_samples: Annotated[bool, Field(description="heart rate sample by sample instead of min/avg/max")] = False,
     ) -> dict[str, Any]:
-        """Health records from the phone (body composition, heart rate, sleep, activities), newest first, SI units."""
+        """Raw health records from the phone, newest first, SI units. Long and with duplicates across apps (never
+        add up steps of different sources): prefer get_health_summary, and use this for a detail of one day."""
         if types and not set(types) <= set(health.TYPES):
             raise ToolError("validation_failed: unknown type")
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
@@ -559,24 +597,6 @@ def create_mcp(
             raise ToolError("forbidden: this token cannot write")
         return principal
 
-    def log_change(principal: Principal, tool: str, kind: str, doc_id: str, note: str | None, before: Any) -> int:
-        with db.connect() as c:
-            cursor = c.execute(
-                "INSERT INTO change_log (user_id, at, actor, tool, kind, doc_id, note, before) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    principal.user_id,
-                    now_iso(),
-                    principal.actor,
-                    tool,
-                    kind,
-                    doc_id,
-                    note,
-                    None if before is None else json.dumps(before, ensure_ascii=False),
-                ),
-            )
-            return int(cursor.lastrowid or 0)
-
     @mcp.tool(annotations=CORRECTS)
     def save_workout_correction(
         ctx: Context,
@@ -597,7 +617,7 @@ def create_mcp(
             saved = save_workout(principal.user_id, workout_id, doc)
         except api_error as e:
             raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
-        change = log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
+        change = db.log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
         return saved | {"change_id": change}
 
     @mcp.tool(annotations=CORRECTS)
@@ -649,7 +669,7 @@ def create_mcp(
                     save_workout(principal.user_id, row["id"], doc)
                 except api_error as e:
                     raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
-                entry["change_id"] = log_change(
+                entry["change_id"] = db.log_change(
                     principal, "correct_loads_to_per_hand", "workout", row["id"], note, before
                 )
             changed.append(entry)
@@ -684,7 +704,7 @@ def create_mcp(
             raise ToolError("forbidden: a gym is deleted in the app, not here")
         doc = {**gym, "id": gym_id, "shared": before.get("shared", False), "updated_at": now_iso()}
         saved = guarded(lambda: store.put("gym", gym_id, principal, doc))
-        change = log_change(principal, "save_gym", "gym", gym_id, note, before)
+        change = db.log_change(principal, "save_gym", "gym", gym_id, note, before)
         return saved | {"change_id": change}
 
     @mcp.tool(annotations=ADDS)
@@ -732,7 +752,7 @@ def create_mcp(
                 save_workout(principal.user_id, document["id"], document)
             except api_error as e:
                 raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
-            changes.append(log_change(principal, "import_workouts", "workout", document["id"], note, None))
+            changes.append(db.log_change(principal, "import_workouts", "workout", document["id"], note, None))
         return report | {"change_ids": changes}
 
     @mcp.tool(annotations=READ_ONLY)

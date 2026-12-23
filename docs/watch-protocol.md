@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.1** · Status: draft
+Contract version: **0.2** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -15,6 +15,7 @@ JSON, always complete: a new one replaces the previous one.
 {
   "schema": "lifttracker.watch/1",
   "acks": { "4f1c2a9be07d": 12 },
+  "heart_acks": { "4f1c2a9be07d": 1797955075 },
   "workout": {
     "id": "0198…",
     "name": "Push",
@@ -36,6 +37,7 @@ JSON, always complete: a new one replaces the previous one.
 | Field | Meaning |
 | --- | --- |
 | `acks` | Per watch id, the last event `seq` already applied. The watch drops those events |
+| `heart_acks` | Per watch id, the time (Unix time, s) of the last heart rate sample already stored. The watch drops the samples up to it. May be absent |
 | `workout` | `null` when no workout is in progress |
 | `rest_end_ms` | End of the running rest (Unix time, ms), or `null` |
 | `loads` | Lists of loads the gym can make, ascending, shared by the exercises that use the same one |
@@ -88,6 +90,39 @@ Rules for the web app:
   finishing drops the sets not ticked, so the page keeps the last workout as it was
   before finishing.
 
+## Heart rate (watch → web app)
+
+While the snapshot holds a workout and the heart rate permission is given, the watch
+measures (`Sensor.TYPE_HEART_RATE`; readings `<= 0` or without contact are ignored). Every
+5 seconds (aligned to Unix time) the mean of the valid readings is one sample, dated with
+the start of its window; a window without readings gives none.
+
+```json
+{
+  "schema": "lifttracker.watch-heart/1",
+  "watch": "4f1c2a9be07d",
+  "workout": "0198…",
+  "samples": [[1797955080, 128], [1797955085, 131]]
+}
+```
+
+- `samples` are `[Unix time in seconds, bpm]`, strictly increasing over the life of the
+  watch app, of one workout per message, at most 720 per message, oldest first.
+- Samples are stored before they are sent and removed only when `heart_acks[watch]` is at
+  least their time. At most 12 hours are kept; beyond that the oldest go.
+- The samples not acknowledged are sent when the phone subscribes, then once a minute, when
+  the workout disappears from the snapshot, and after a snapshot that acknowledges some and
+  leaves others (at most once every 2 s).
+- The web app adds them to the `heart_rate` of that workout (`data-model.md`), in progress or
+  finished, skipping times it already has, then acknowledges. Samples of a workout it does
+  not have (discarded or deleted) are acknowledged and dropped.
+
+### Live value (watch → Android app)
+
+Every 5 s while measuring and subscribed: `{"schema": "lifttracker.watch-live/1", "watch":
+"…", "bpm": 131, "at_ms": 1797955088000}`. The Android app keeps the last one for the
+treadmill (`treadmill.md`) and does not hand it to the page. It is never stored or repeated.
+
 ## Bluetooth transport
 
 The watch is the peripheral. Conventions of `ble-protocol.md` apply.
@@ -105,7 +140,7 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
   the app has died.
 - A message is the gzip of its UTF-8 JSON, cut into frames no longer than ATT MTU − 3.
   The first byte of a frame holds flags: bit 0 first frame, bit 1 last frame. The rest is
-  data. A first frame discards an unfinished message. A message is at most 64 KiB
+  data. A first frame discards an unfinished message, so a sender finishes one message before it starts the next. A message is at most 64 KiB
   compressed and 512 KiB uncompressed; a larger or broken one is dropped.
 - After connecting the phone requests an MTU of 247, subscribes to `events`, then writes
   the current snapshot, and again whenever it changes. A snapshot that changed while
@@ -119,3 +154,4 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
+| 0.2 | Heart rate: samples with `heart_acks`, live value; messages are sent one after the other |

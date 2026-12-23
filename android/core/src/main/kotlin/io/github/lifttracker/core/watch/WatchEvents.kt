@@ -97,9 +97,5 @@ data class EventQueue(
                     reps = o.number("reps")?.toInt(),
                 )
             }
-
-        /** Whole loads are written without a decimal part, as the web app does. */
-        private fun plainNumber(value: Double): JsonPrimitive =
-            if (value == Math.rint(value)) JsonPrimitive(value.toLong()) else JsonPrimitive(value)
     }
 }
