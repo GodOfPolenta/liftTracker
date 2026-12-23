@@ -83,7 +83,8 @@ and margins of the web pages they are opened from.
   of an exercise is done, the next one opens and comes into view.
 - The current set has large controls; the others are one line: number, load × reps, last time, tick.
 - A set to do has an empty circle, a set that is done a green tick.
-- A corrected load or number of reps also changes the later sets not yet done that had the same value.
+- A corrected load also changes the later sets not yet done that had the same one. Corrected reps stay
+  on their set; only the first number typed also fills the later sets that have none.
 - The big button does the current set. It ignores a second tap for 0.7 seconds, because its set has
   just changed.
 - A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.

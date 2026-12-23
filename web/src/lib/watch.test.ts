@@ -109,12 +109,12 @@ test("a superset is interleaved and rests only after the round", () => {
   expect(snap(w).workout.sets.map((s: { rest_s: number }) => s.rest_s)).toEqual([90, 0, 90, 0, 90]);
 });
 
-test("a confirmed set gets its values and time, later sets follow, the rest runs", () => {
+test("a confirmed set gets its values and time, later sets take its load, the rest runs", () => {
   const w = applyWatchEvent(workout(), done("a1", 15, 8, 5), usual, at(6));
   const sets = w.exercises[0]!.sets;
   expect(sets[1]).toMatchObject({ load_kg: 15, reps: 8, completed: true });
   expect(Date.parse(sets[1]!.ended_at!)).toBe(at(5));
-  expect(sets[2]).toMatchObject({ load_kg: 15, reps: 8, completed: false });
+  expect(sets[2]).toMatchObject({ load_kg: 15, reps: 10, completed: false });
   expect(snap(w).workout.rest_end_ms).toBe(at(5) + 90_000);
 });
 
