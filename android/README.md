@@ -9,8 +9,8 @@ Kotlin + Jetpack Compose app, single multi-module Gradle project:
 | `:wear` | Wear OS app: the workout on the wrist (ADR 0017), the liftTracker BLE sensor (ADR 0013) and a heart rate strap. |
 
 **Status:** project skeleton, the full database schema of `docs/data-model.md`, a
-profile screen, a treadmill (FTMS) test screen and the watch sensor app. Workouts and
-routines come next.
+profile screen, treadmill recording with a heart rate range held by the incline, and the
+watch sensor app. Workouts and routines come next.
 
 ## Install the APK (no build needed)
 
@@ -103,18 +103,47 @@ permission away in the watch settings.
 
 ## Record a treadmill session
 
-Open **More → Treadmill** with the treadmill switched on and Bluetooth enabled (the
-treadmill must offer the standard fitness machine service, FTMS). Tap **Search**, pick the
-treadmill, then **Start recording**. The app only reads: start and control the belt from
-the treadmill itself. A foreground notification shows the elapsed time and a **Stop**
-action, and the recording goes on with the screen off. If the Bluetooth link drops, the
-app tries to reconnect for 2 minutes, then ends the session at the last reading.
+The rules are in [`docs/treadmill.md`](../docs/treadmill.md). Switch the treadmill and
+Bluetooth on (the treadmill must offer the standard fitness machine service, FTMS) and open
+**More → Treadmill**. The first time, tap **Search** and pick the treadmill; afterwards the
+screen connects to it by itself, and another one can be picked from the list.
 
-After **Stop**, choose **Save** or **Discard**. Saved sessions stay on the phone and, with a
-server configured (More → Server), are uploaded to it; the ones still waiting are retried
-when the Treadmill screen or the app is opened. Deleting one on the phone does not delete
-it on the server. Heart rate is recorded only when the treadmill reports it. The previous
-test screen is under **Bluetooth test** on the same page.
+- Recording starts when the belt has moved for 3 s and ends when it has stood still for
+  180 s; **Start recording** and **Stop recording** also work. Then **Confirm and save** or
+  **Discard**. A foreground notification shows the elapsed time, and the recording goes on
+  with the screen off. If the Bluetooth link drops, the app tries to reconnect for 2 minutes,
+  then ends the session at the last reading.
+- Heart rate comes from a Bluetooth heart rate strap (also the watch in strap mode), else
+  from the treadmill. The screen says which.
+- **Heart rate range**: on a treadmill that accepts a target incline, set the range and the
+  highest incline and turn it on during a session. The app changes only the incline; the
+  speed stays on the console. It turns itself off if you change the incline on the console.
+  **Stop the belt** stops the treadmill. This is a training aid, not a safety system: use the
+  treadmill's safety key.
+- Opened from a cardio set of the web app, saving fills in and ticks that set.
+
+Saved sessions stay on the phone and, with a server configured (More → Server), are uploaded
+to it; the ones still waiting are retried when the Treadmill screen or the app is opened.
+Deleting one on the phone does not delete it on the server. The previous test screen is under
+**Bluetooth test** on the same page.
+
+### Gym test
+
+Do it with the safety key attached, walking slowly, ready to use the console.
+
+1. Open **More → Treadmill**, search and pick the treadmill. Check that **Stop the belt** and
+   the **Heart rate range** card appear.
+2. Start the belt from the console. Recording starts after a few seconds; compare speed,
+   incline and distance with the console.
+3. Press **Stop the belt**: the belt must stop. Start it again from the console.
+4. Wear the strap (or the watch in strap mode): the heart rate appears with its source.
+5. Set the highest incline to 3 % and a range above your current heart rate, turn it on.
+   After about a minute the incline goes up by 1 % and never passes 3 %.
+6. Set the range below your heart rate: the incline goes down.
+7. Turn it on again if needed and change the incline on the console: within about half a
+   minute after the app's last command it turns off and says why.
+8. Lock the phone for a few minutes, then stop the belt and leave it: after 3 minutes the
+   session ends by itself. **Confirm and save**.
 
 ## Build from Windows
 

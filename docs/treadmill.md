@@ -50,7 +50,7 @@ below 0 %, to the highest incline allowed.
 
 | Condition | Action | Not before |
 | --- | --- | --- |
-| Incline above the highest allowed | Go to the highest allowed | – |
+| Incline above the highest allowed, and no command sent yet or the last one was above it too | Go to the highest allowed | – |
 | `now` > high + 10 | Down 2 steps | 20 s after the last change |
 | `now` > high and `trend` > −2 | Down 1 step | 30 s after the last change |
 | `now` < low and `trend` < 2 | Up 1 step | 60 s after the last change, or after turning on |
@@ -58,16 +58,17 @@ below 0 %, to the highest incline allowed.
 
 Without 30 s of history there is no `trend` and the incline is not raised.
 
-It holds still, and says why, while the last reading is older than 10 s or the belt is not
-moving; the times above start again afterwards. It turns itself off, and says why, when:
+It holds still, and says why, while the last reading is older than 10 s, the machine does
+not report its incline or the belt is not moving; the times above start again afterwards. It turns itself off, and says why, when:
 
 - the incline reported 20 s or more after the last command differs from the commanded one by
-  more than 0.5 % or half a step, whichever is larger: someone used the console;
+  more than 0.5 % or half a step, whichever is larger: someone used the console. Before the
+  first command, the incline reported 20 s after turning on takes the place of the commanded one;
 - the machine refuses a command or does not answer within 5 s;
 - the link drops, or the session ends.
 
 Turning it off sends nothing: the incline stays where it is. A separate button stops the
-belt (FTMS stop) whenever the machine is connected.
+belt (FTMS stop) whenever the machine is connected; it also turns the control off.
 
 ## Change log
 
