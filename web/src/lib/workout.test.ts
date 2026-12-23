@@ -10,7 +10,9 @@ import {
   toggleSuperset,
   warmupRamp,
   e1rm,
+  exerciseSessions,
   finishWorkout,
+  followersOf,
   lastPerformance,
   restState,
   setLoadMode,
@@ -169,6 +171,35 @@ test("a correction to a set follows down the sets still to do, not the ones alre
   expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 5, 4]);
 });
 
+test("a value that passes by another set's own value does not attach that set", () => {
+  let w = start();
+  const [, a, b] = w.exercises[0]!.sets.map((s) => s.id);
+  const id = w.exercises[0]!.id;
+  w = updateSet(w, id, b!, { reps: 4 }, "total", min(1));
+  let followers = followersOf(w, id, a!);
+  for (const reps of [4, 3]) {
+    followers = followersOf(w, id, a!, followers);
+    w = updateSet(w, id, a!, { reps }, "total", min(2), followers);
+  }
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 3, 4]);
+});
+
+test("an exercise begun before its turn is finished before going back to the skipped one", () => {
+  let w = start();
+  const [sq, cu] = w.exercises;
+  w = addSet(w, cu!.id, min(0));
+  w = toggleSet(w, cu!.id, w.exercises[1]!.sets[0]!.id, min(1));
+  expect(nextSet(w)).toMatchObject({ exercise: { id: cu!.id }, set: { position: 2 } });
+  w = toggleSet(w, cu!.id, w.exercises[1]!.sets[1]!.id, min(2));
+  expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 1 } });
+});
+
+test("a workout reopened to be corrected keeps the end it had", () => {
+  let w = start();
+  w = toggleSet(w, w.exercises[0]!.id, w.exercises[0]!.sets[0]!.id, min(1));
+  expect(finishWorkout(w, min(99), "2026-12-01T10:00:00Z").ended_at).toBe("2026-12-01T10:00:00Z");
+});
+
 test("warm-up ramps use loads the gym can make, rising and below the working load", () => {
   expect(warmupRamp(100, BAR_LOADS)).toEqual([
     { load_kg: 40, reps: 8 },
@@ -233,16 +264,21 @@ test("a superset is done round by round and rests only after the round", () => {
   expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 1 } });
   w = toggleSuperset(w, sq!.id, min(0));
   expect(w.exercises.map((e) => e.superset_group)).toEqual([1, 1]);
-  w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(1));
+  // The warm-up comes before the rounds, with its own rest.
+  w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(0));
+  expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 2 } });
+  expect(restState(w, min(0))!.changeover).toBe(false);
+  w = toggleSet(w, sq!.id, sq!.sets[1]!.id, min(1));
   expect(nextSet(w)).toMatchObject({ exercise: { id: cu!.id }, set: { position: 1 } });
   expect(restState(w, min(1))).toMatchObject({ changeover: true, plannedS: 0 });
   w = toggleSet(w, cu!.id, cu!.sets[0]!.id, min(2));
-  expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 2 } });
+  expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 3 } });
   expect(restState(w, min(2))).toMatchObject({ changeover: false, plannedS: 120 });
   w = adjustRest(w, 15, min(2));
   expect(restState(w, min(2))!.plannedS).toBe(135);
   w = toggleSuperset(w, sq!.id, min(3));
-  expect(w.exercises.map((e) => e.superset_group)).toEqual([null, 1]);
+  // Nobody is left in a superset alone.
+  expect(w.exercises.map((e) => e.superset_group)).toEqual([null, null]);
   for (const e of w.exercises) for (const s of e.sets) if (!s.completed) w = toggleSet(w, e.id, s.id, min(5));
   expect(nextSet(w)).toBeNull();
 });
@@ -268,4 +304,12 @@ test("reps per side count both sides once each", () => {
   expect(setVolumeKg({ ...s, completed: true })).toBe(12 * 16);
   expect(sided(addSet(w, looseId, T0 + 4).exercises[0]!.sets.at(-1))).toBe(true);
   expect(sided(setSided(w, looseId, false, T0 + 5).exercises[0]!.sets[0])).toBe(false);
+});
+
+test("the sessions of an exercise are built from the workouts on the device, without warm-ups or deleted workouts", () => {
+  let w = updateSet(loose, looseId, looseSet, { load_kg: 20, reps: 10 }, "total", T0 + 1);
+  w = finishWorkout(toggleSet(w, looseId, looseSet, min(1)), min(2));
+  const [one] = exerciseSessions([w, loose], curl.id);
+  expect(one).toMatchObject({ workout_id: w.id, sets: 1, reps: 10, max_load_kg: 20, volume_kg: 200 });
+  expect(exerciseSessions([{ ...w, deleted_at: w.updated_at }], curl.id)).toEqual([]);
 });

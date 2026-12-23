@@ -94,7 +94,7 @@ jobs:
               assert entry['main'] in ('front', 'back'), name
               assert entry['exercise_ids'] or entry['names'], name
               assert all(i in known for i in entry['exercise_ids']), name
-              assert all((folder / f'{name}-{side}.webp').is_file() for side in ('front', 'back')), name
+              assert any(all((folder / style / f'{name}-{side}.webp').is_file() for side in ('front', 'back')) for style in ('', '3d')), name
           print(next(i for e in index.values() for i in e['exercise_ids']))
           " > "$RUNNER_TEMP/exercise"
           curl -fsS -D "$RUNNER_TEMP/headers" -o /dev/null -H "Authorization: Bearer $token" \

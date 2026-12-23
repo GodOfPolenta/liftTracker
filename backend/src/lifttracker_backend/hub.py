@@ -20,6 +20,8 @@ from .store import Store, StoreError, parse_time
 
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 MEDIA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+# Folder of each style inside the animations folder.
+ANIMATION_STYLES = {"drawn": "", "3d": "3d"}
 MEDIA_TYPES = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -111,6 +113,7 @@ def add_hub_routes(
             "name": who.user_name,
             "token": {"scope": who.scope, "actor": who.actor},
             "profile": store.profile(who.user_id),
+            "animation_styles": animation_styles(),
         }
 
     @app.put("/api/v1/me/profile")
@@ -163,8 +166,17 @@ def add_hub_routes(
             return {}
         return data if isinstance(data, dict) else {}
 
-    def animation(user_id: str, exercise_id: str, view: str | None) -> FileResponse | None:
-        """The shipped animation of an exercise: by catalog id, or by the name of a custom exercise."""
+    def animation_styles() -> list[str]:
+        """Styles with at least one shipped file; `drawn` is the default one."""
+        folder = settings.animations_dir
+        if folder is None:
+            return []
+        return [style for style, sub in ANIMATION_STYLES.items() if next((folder / sub).glob("*.webp"), None)]
+
+    def animation(user_id: str, exercise_id: str, view: str | None, style: str | None) -> FileResponse | None:
+        """The shipped animation of an exercise: by catalog id, or by the name of a custom exercise.
+
+        An exercise that lacks the style asked for is shown in the one it has."""
         folder = settings.animations_dir
         if folder is None:
             return None
@@ -175,20 +187,29 @@ def add_hub_routes(
         for key, entry in animations().items():
             if exercise_id not in entry.get("exercise_ids", []) and not names & set(entry.get("names", [])):
                 continue
-            views = [v for v in ("front", "back") if MEDIA_RE.match(key) and (folder / f"{key}-{v}.webp").is_file()]
-            if not views:
+            if not MEDIA_RE.match(key):
                 return None
+            found = {
+                name: [v for v in ("front", "back") if (folder / sub / f"{key}-{v}.webp").is_file()]
+                for name, sub in ANIMATION_STYLES.items()
+            }
+            styles = [name for name, sides in found.items() if sides]
+            if not styles:
+                return None
+            used = style if style in styles else styles[0]
+            views = found[used]
             shown = view if view in views else entry.get("main") if entry.get("main") in views else views[0]
             headers = {
                 "Cache-Control": "private, max-age=86400",
                 "X-Media-View": shown,
                 "X-Media-Views": ",".join(views),
+                "X-Media-Style": used,
             }
-            return FileResponse(folder / f"{key}-{shown}.webp", headers=headers)
+            return FileResponse(folder / ANIMATION_STYLES[used] / f"{key}-{shown}.webp", headers=headers)
         return None
 
     @app.get("/api/v1/media/{media_ref}")
-    def get_media(media_ref: str, who: Who, view: str | None = None) -> FileResponse:
+    def get_media(media_ref: str, who: Who, view: str | None = None, style: str | None = None) -> FileResponse:
         """The user's own clip for an exercise id, else the installed file, else the shipped animation."""
         if not MEDIA_RE.match(media_ref):
             raise api_error(404, "not_found", "media not found")
@@ -198,7 +219,7 @@ def add_hub_routes(
         name = media_index().get(media_ref.lower(), media_ref)
         path = settings.media_dir / name
         if not MEDIA_RE.match(name) or name == "media.json" or not path.is_file():
-            shipped = animation(who.user_id, media_ref.lower(), view) if UUID_RE.match(media_ref) else None
+            shipped = animation(who.user_id, media_ref.lower(), view, style) if UUID_RE.match(media_ref) else None
             if shipped is None:
                 raise api_error(404, "not_found", "media not found")
             return shipped
@@ -369,7 +390,7 @@ def add_hub_routes(
 
     def history(user_id: str) -> list[dict[str, Any]]:
         with db.connect() as c:
-            rows = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
+            rows = c.execute("SELECT document FROM live_workouts WHERE user_id = ?", (user_id,)).fetchall()
         return [json.loads(r["document"]) for r in rows]
 
     @app.get("/api/v1/stats/workouts/{workout_id}")

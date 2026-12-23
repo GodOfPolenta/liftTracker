@@ -201,7 +201,7 @@ class HealthStore:
                 f"AND type IN ({','.join('?' * len(kinds))}) ORDER BY start_at",
                 (user_id, since, *kinds),
             ).fetchall()
-            logged = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
+            logged = c.execute("SELECT document FROM live_workouts WHERE user_id = ?", (user_id,)).fetchall()
         records = [json.loads(r["document"]) for r in rows]
         store = Store(self.db)
         typed = {"body_mass": ("body_mass", "kg", 1), "body_fat_ratio": ("body_fat", "percent", 100)}

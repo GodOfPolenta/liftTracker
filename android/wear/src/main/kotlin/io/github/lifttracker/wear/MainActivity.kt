@@ -34,7 +34,7 @@ import io.github.lifttracker.core.sensor.RoleCode
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { SensorScreen() } }
+        setContent { LiftTrackerWearTheme { SensorScreen() } }
     }
 
     override fun onResume() {

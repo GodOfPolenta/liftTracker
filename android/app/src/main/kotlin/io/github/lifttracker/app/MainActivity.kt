@@ -34,6 +34,8 @@ class MainActivity : ComponentActivity() {
         super.onConfigurationChanged(newConfig)
         // The system bar icons follow a light/dark change without the activity being recreated.
         enableEdgeToEdge()
+        window.setBackgroundDrawableResource(R.color.window_background)
+        webApp.themeChanged()
     }
 
     override fun onDestroy() {

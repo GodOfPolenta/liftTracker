@@ -167,9 +167,10 @@ class WorkoutService :
             action == ACTION_CONFIRM && !done -> {
                 val load = if (intent.hasExtra(EXTRA_LOAD)) intent.getDoubleExtra(EXTRA_LOAD, 0.0) else null
                 val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
+                // Before the next set is shown, so that the button is already locked on it.
+                WorkoutStatus.update { it.copy(confirmation = Confirmation(workout, set, lastUsed)) }
                 commit(queue.done(workout, set, load, reps, System.currentTimeMillis()))
                 buzzer.tick()
-                WorkoutStatus.update { it.copy(confirmation = Confirmation(workout, set, lastUsed)) }
             }
 
             action == ACTION_UNDO && done -> {

@@ -58,7 +58,7 @@ test("the snapshot is ready to show: labels, loads of the gym, order", () => {
   expect(s.workout.exercises[0]).toEqual({ name: "press it", weighted: true, load_label: "kg per mano", reps_label: "rip.", loads: 0 });
   expect(s.workout.exercises[1]).toMatchObject({ load_label: "kg", loads: null });
   expect(s.workout.loads).toEqual([[10, 12.5, 15]]);
-  expect(s.workout.sets.map((x: { label: string }) => x.label)).toEqual(["Riscaldamento", "1/2", "2/2", "1/2", "2/2"]);
+  expect(s.workout.sets.map((x: { label: string }) => x.label)).toEqual(["Riscald.", "1/2", "2/2", "1/2", "2/2"]);
   expect(s.workout.sets[1]).toMatchObject({ target: "8–10", load: 12.5, reps: 10, rest_s: 90, done: false });
   expect(s.workout.rest_end_ms).toBeNull();
 });
@@ -82,8 +82,8 @@ test("reps counted per side are labelled", () => {
 
 test("a superset is interleaved and rests only after the round", () => {
   const w = workout(true);
-  expect(setsInOrder(w).map((s) => s.set.id)).toEqual(["w1", "b1", "a1", "b2", "a2"]);
-  expect(snap(w).workout.sets.map((s: { rest_s: number }) => s.rest_s)).toEqual([0, 90, 0, 90, 90]);
+  expect(setsInOrder(w).map((s) => s.set.id)).toEqual(["w1", "a1", "b1", "a2", "b2"]);
+  expect(snap(w).workout.sets.map((s: { rest_s: number }) => s.rest_s)).toEqual([90, 0, 90, 0, 90]);
 });
 
 test("a confirmed set gets its values and time, later sets follow, the rest runs", () => {

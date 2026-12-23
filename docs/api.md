@@ -175,7 +175,8 @@ cursor. A device that only writes may ignore the feed.
 ## Profile
 
 `GET /api/v1/me` returns `{"id", "name", "token": {"scope", "actor"}, "profile":
-{…}}`; `PUT /api/v1/me/profile` stores the profile document (fields of `user` in
+{…}, "animation_styles": ["drawn"]}` (the last one lists the styles of exercise animation
+this server ships, see "Exercise media"); `PUT /api/v1/me/profile` stores the profile document (fields of `user` in
 `data-model.md` except `id`, plus `updated_at`).
 
 ## Exercise catalog
@@ -208,6 +209,9 @@ an `index.json` of `{"<animation>": {"main": "front" | "back", "exercise_ids": [
 "names": [...]}}`. A catalog exercise is matched by id, a custom one by its name in
 lower case. The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
 sides that exist); `?view=front|back` asks for one side, otherwise `main` is sent.
+A second style lives in the subfolder `3d/` with the same file names and the same index:
+`?style=drawn|3d` asks for one (default `drawn`), `X-Media-Style` says which was sent. An
+exercise that lacks the style asked for is sent in the one it has.
 Without the folder the fallback is simply absent.
 
 ## Gyms

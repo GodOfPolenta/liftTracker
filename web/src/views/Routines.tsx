@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
+import { kg } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
 import { exerciseName } from "../lib/search";
 import { decideProposal, sync } from "../lib/store";
 import type { Proposal } from "../lib/types";
-import { navigate, Page, useLocale, useStore, useT } from "../ui";
+import { plannedMuscles } from "../lib/plan";
+import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { WorkoutIcon } from "./WorkoutIcon";
 
 function ProposalCard(props: { proposal: Proposal }) {
   const state = useStore();
@@ -25,7 +28,7 @@ function ProposalCard(props: { proposal: Proposal }) {
     }
   };
   return (
-    <section className="card proposal">
+    <section className="panel">
       <b>{p.name}</b>
       <small className="muted">{current ? t("routines.changes", { name: current.name }) : t("routines.newRoutine")}</small>
       {p.rationale && <p>{p.rationale}</p>}
@@ -36,7 +39,7 @@ function ProposalCard(props: { proposal: Proposal }) {
             <li key={e.key}>
               {ex ? exerciseName(ex, locale) : e.exercise_id}:{" "}
               {e.sets
-                .map((s) => `${s.load_kg != null ? `${s.load_kg} kg × ` : ""}${[s.reps_min, s.reps_max].filter((v, i, a) => v != null && a.indexOf(v) === i).join("–")}`)
+                .map((s) => `${s.load_kg != null ? `${kg(s.load_kg, locale)} kg × ` : ""}${[s.reps_min, s.reps_max].filter((v, i, a) => v != null && a.indexOf(v) === i).join("–")}`)
                 .join(", ")}
             </li>
           );
@@ -48,7 +51,7 @@ function ProposalCard(props: { proposal: Proposal }) {
         </p>
       ))}
       {error && <p className="error">{t("routines.needsServer")}</p>}
-      <div className="row-line">
+      <div className="tools">
         <button className="primary" disabled={busy} onClick={() => void decide("approve")}>
           {t("routines.approve")}
         </button>
@@ -72,8 +75,8 @@ export function Routines() {
     <Page
       title={t("nav.routines")}
       actions={
-        <button className="primary" onClick={() => navigate(`/routines/${uuidv7()}`)}>
-          + {t("routines.new")}
+        <button className="ghost" aria-label={t("routines.new")} onClick={() => navigate(`/routines/${uuidv7()}`)}>
+          <Icon name="plus" size={26} />
         </button>
       }
     >
@@ -82,15 +85,27 @@ export function Routines() {
         <ProposalCard key={p.id} proposal={p} />
       ))}
       {routines.length === 0 && state.proposals.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
-      {routines.map((r) => (
-        <button key={r.id} className="card row" onClick={() => navigate(`/routines/${r.id}`)}>
-          <b>{r.name}</b>
-          <small className="muted">
-            {t("routines.exercises", { n: r.content.exercises.length })}
-            {r.revision ? ` · ${t("routine.revision", { n: r.revision })}` : ""}
-          </small>
-        </button>
-      ))}
+      <div className="rows many">
+        {routines.map((r) => (
+          <button key={r.id} className="row" onClick={() => navigate(`/routines/${r.id}`)}>
+            <WorkoutIcon
+              sets={plannedMuscles(r, state.exercises)}
+              exercises={r.content.exercises.flatMap((e) => {
+                const x = state.exercises.get(e.exercise_id);
+                return x ? [{ name: x.name_en, name_it: x.name_it, source_ref: x.source_ref }] : [];
+              })}
+            />
+            <span className="grow">
+              <b>{r.name}</b>
+              <small>
+                {t("routines.exercises", { n: r.content.exercises.length })}
+                {r.revision ? ` · ${t("routine.revision", { n: r.revision })}` : ""}
+              </small>
+            </span>
+            <Icon name="next" size={20} />
+          </button>
+        ))}
+      </div>
     </Page>
   );
 }

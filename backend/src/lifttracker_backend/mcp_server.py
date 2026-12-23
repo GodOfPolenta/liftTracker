@@ -186,7 +186,7 @@ def create_mcp(
         with db.connect() as c:
             rows = c.execute(
                 "SELECT id, name, started_at, ended_at, updated_at, exercise_count, set_count, recording_count, "
-                "document FROM workouts WHERE user_id = ? ORDER BY started_at DESC",
+                "document FROM live_workouts WHERE user_id = ? ORDER BY started_at DESC",
                 (user_id,),
             ).fetchall()
         return [dict(r) for r in rows if in_range(r["started_at"], start, end)]
@@ -647,7 +647,8 @@ def create_mcp(
         wanted = {round(float(x), 3) for x in total_loads}
         with db.connect() as c:
             rows = c.execute(
-                "SELECT id, document FROM workouts WHERE user_id = ? ORDER BY started_at", (principal.user_id,)
+                "SELECT id, document FROM live_workouts WHERE user_id = ? ORDER BY started_at",
+                (principal.user_id,),
             ).fetchall()
         changed: list[dict[str, Any]] = []
         for row in rows:

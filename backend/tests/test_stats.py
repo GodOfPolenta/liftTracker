@@ -126,3 +126,16 @@ def test_volume_of_a_set_logged_per_side():
     assert set_volume({**one, "load_mode": "per_hand"}) == 12 * 16
     assert set_volume({**one, "load_mode": "total"}) == 12 * 16
     assert set_volume({**one, "load_mode": "per_hand", "reps_left": None, "reps_right": None}) == 12 * 2 * 8
+
+
+def test_a_deleted_workout_leaves_the_statistics_and_the_assistant(env):  # noqa: F811
+    client, h, _ = env
+    first, second = history()
+    for w in (first, second):
+        assert client.put(f"/api/v1/workouts/{w['id']}", json=w, headers=h["alice"]).status_code == 200
+    gone = first | {"updated_at": "2026-12-03T10:00:00Z", "deleted_at": "2026-12-03T10:00:00Z"}
+    assert client.put(f"/api/v1/workouts/{gone['id']}", json=gone, headers=h["alice"]).status_code == 200
+    seen = client.get(f"/api/v1/stats/exercises/{BENCH}", headers=h["alice"]).json()
+    assert [s["workout_id"] for s in seen["sessions"]] == [second["id"]]
+    listed = ok(client, h["coach"], "list_workouts")["workouts"]
+    assert [w["id"] for w in listed] == [second["id"]]
