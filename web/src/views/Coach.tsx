@@ -224,7 +224,7 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
       </button>
     );
   }
-  const asked = w.exercises.filter(lastWorkingSet);
+  const asked = w.exercises.filter((e) => lastWorkingSet(e)?.reps != null);
   const shown = all ? asked : asked.slice(0, 2);
   return (
     <section className="panel">

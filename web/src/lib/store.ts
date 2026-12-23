@@ -212,6 +212,8 @@ export function discardLocalWorkout(id: string): void {
 let timer: ReturnType<typeof setTimeout> | null = null;
 let running: Promise<void> | null = null;
 let again = false;
+/** The built-in catalog comes with the server and is not in the changes feed: asked for once after each start. */
+let catalogChecked = false;
 
 export function scheduleSync(delayMs = 800): void {
   if (timer) clearTimeout(timer);
@@ -317,7 +319,7 @@ async function refreshProposals(token: string): Promise<void> {
 async function pull(token: string): Promise<void> {
   let cursor = (await idb.get<number>("kv", "cursor")) ?? 0;
   const first = cursor === 0;
-  let catalog = first || state.exercises.size === 0;
+  let catalog = first || !catalogChecked || state.exercises.size === 0;
   let proposals = first;
   for (;;) {
     const page = await request<{ changes: Change[]; next: number; more: boolean }>(
@@ -335,6 +337,7 @@ async function pull(token: string): Promise<void> {
     if (!page.body.more) break;
   }
   if (catalog) await refreshCatalog(token);
+  catalogChecked = true;
   if (proposals) await refreshProposals(token);
 }
 
