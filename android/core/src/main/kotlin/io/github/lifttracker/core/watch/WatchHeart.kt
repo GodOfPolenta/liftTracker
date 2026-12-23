@@ -69,6 +69,18 @@ class HeartSampler(
     }
 }
 
+/**
+ * How long ago a sensor event was measured, both times since boot. The system may hold readings back while the
+ * screen is off and deliver them together. An age that cannot be true, from another clock, counts as 0.
+ */
+fun readingAgeMs(
+    eventNs: Long,
+    nowNs: Long,
+): Long = ((nowNs - eventNs) / NANOS_PER_MS).takeIf { it in 0..MAX_AGE_MS } ?: 0
+
+private const val NANOS_PER_MS = 1_000_000L
+private const val MAX_AGE_MS = 10 * 60 * 1_000L
+
 data class HeartEntry(
     val workout: String,
     val sample: HeartSample,

@@ -65,6 +65,10 @@ class WorkoutService :
         lastActive = SystemClock.elapsedRealtime()
         lastUsed = lastActive
         registerReceiver(bluetoothState, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
+        registerReceiver(
+            screenState,
+            IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) },
+        )
         handler.post { begin() }
     }
 
@@ -108,6 +112,7 @@ class WorkoutService :
 
     override fun onDestroy() {
         unregisterReceiver(bluetoothState)
+        unregisterReceiver(screenState)
         handler.post {
             handler.removeCallbacksAndMessages(null)
             buzzer.cancel()
@@ -150,6 +155,18 @@ class WorkoutService :
                             WorkoutStatus.update { it.copy(connected = false) }
                         }
                 }
+            }
+        }
+
+    /** Only for the test mode; the ambient screen counts as off. */
+    private val screenState =
+        object : BroadcastReceiver() {
+            override fun onReceive(
+                context: Context,
+                intent: Intent,
+            ) {
+                val on = intent.action == Intent.ACTION_SCREEN_ON
+                WearTestMode.log?.event("screen") { put("state", if (on) "on" else "off") }
             }
         }
 

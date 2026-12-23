@@ -15,6 +15,8 @@ import io.github.lifttracker.core.watch.HeartSample
 import io.github.lifttracker.core.watch.HeartSampler
 import io.github.lifttracker.core.watch.LiveReading
 import io.github.lifttracker.core.watch.WatchLive
+import io.github.lifttracker.core.watch.readingAgeMs
+import kotlinx.serialization.json.put
 import kotlin.math.roundToInt
 
 /** A heart rate just read; [atElapsedMs] is `elapsedRealtime`. */
@@ -25,7 +27,7 @@ data class HeartReading(
 
 /**
  * Measures the heart rate while a workout is in progress and keeps the samples until they are acknowledged
- * (`docs/watch-protocol.md`). The sensor does not wake the watch, so a partial wake lock is held meanwhile.
+ * (`docs/watch-protocol.md`). A partial wake lock is held meanwhile, since not every watch has a sensor that wakes it.
  *
  * Call it from [handler]'s thread.
  */
@@ -47,10 +49,15 @@ class WorkoutHeartRate(
 
     /** Whether the service is in the foreground with the `health` type. */
     var allowed = false
+        set(value) {
+            if (value != field) logSensor(if (value) "allowed" else "not_allowed")
+            field = value
+        }
 
     private var workout: String? = null
     private var measuringSince: Long? = null
     private var registered = false
+    private var registeredAt = 0L
     private var accuracy = SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM
     private var latest: LiveReading? = null
     private var latestAt = 0L
@@ -101,11 +108,16 @@ class WorkoutHeartRate(
     private fun expired() = measuringSince?.let { SystemClock.elapsedRealtime() - it >= MAX_MEASURE_MS } == true
 
     private fun start() {
-        val sensor = sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE) ?: return
+        val sensor =
+            sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE, true)
+                ?: sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE)
+                ?: return
         accuracy = SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM
+        registeredAt = SystemClock.elapsedRealtime()
         registered =
             runCatching { sensors.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL, handler) }
                 .getOrDefault(false)
+        logSensor(if (registered) "on" else "refused", sensor.isWakeUpSensor)
         if (!registered) return
         val since = measuringSince ?: SystemClock.elapsedRealtime().also { measuringSince = it }
         wakeLock.acquire(MAX_MEASURE_MS - (SystemClock.elapsedRealtime() - since))
@@ -114,6 +126,7 @@ class WorkoutHeartRate(
     private fun stop() {
         sensors.unregisterListener(this)
         registered = false
+        logSensor("off")
         keep(sampler.finish())
         latest = null
         onReading(null)
@@ -135,13 +148,26 @@ class WorkoutHeartRate(
         // An event may still be queued after unregistering.
         if (!registered || event.sensor.type != Sensor.TYPE_HEART_RATE) return
         val bpm = event.values.firstOrNull() ?: return
-        if (bpm <= 0 || accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT) return
-        if (event.accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT) return
-        val now = System.currentTimeMillis()
-        val reading = LiveReading(bpm.roundToInt(), now)
+        val noContact =
+            accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT ||
+                event.accuracy == SensorManager.SENSOR_STATUS_NO_CONTACT
+        val kept = bpm > 0 && !noContact
+        WearTestMode.log?.event("heart") {
+            put("at_ns", event.timestamp)
+            put("bpm", bpm)
+            put("accuracy", event.accuracy)
+            put("status", accuracy)
+            put("kept", kept)
+        }
+        if (!kept) return
+        val age = readingAgeMs(event.timestamp, SystemClock.elapsedRealtimeNanos())
+        // The last value of before, which the system may hand out on registering.
+        if (SystemClock.elapsedRealtime() - age < registeredAt) return
+        val measuredAt = System.currentTimeMillis() - age
+        val reading = LiveReading(bpm.roundToInt(), measuredAt)
         latest = reading
-        latestAt = SystemClock.elapsedRealtime()
-        keep(sampler.add(now, bpm.toDouble()))
+        latestAt = SystemClock.elapsedRealtime() - age
+        keep(sampler.add(measuredAt, bpm.toDouble()))
         onReading(HeartReading(reading.bpm, latestAt))
     }
 
@@ -150,6 +176,16 @@ class WorkoutHeartRate(
         accuracy: Int,
     ) {
         if (sensor.type == Sensor.TYPE_HEART_RATE) this.accuracy = accuracy
+    }
+
+    private fun logSensor(
+        state: String,
+        wakeUp: Boolean? = null,
+    ) {
+        WearTestMode.log?.event("heart_sensor") {
+            put("state", state)
+            put("wake_up", wakeUp)
+        }
     }
 
     private companion object {
