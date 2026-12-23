@@ -1,0 +1,51 @@
+{
+  "back-squat": {
+    "reps": 15,
+    "start_s": 14.4,
+    "end_s": 47.4,
+    "score": 6.2894279135425775
+  },
+  "bench-press": {
+    "reps": 10,
+    "start_s": 15.48,
+    "end_s": 36.12,
+    "score": 3.90600236800364
+  },
+  "dumbbell-curl": {
+    "reps": 15,
+    "start_s": 14.2,
+    "end_s": 50.2,
+    "score": 7.283220956984948
+  },
+  "dumbbell-row": {
+    "reps": 10,
+    "start_s": 14.92,
+    "end_s": 27.16,
+    "score": 4.262748709437711
+  },
+  "kettlebell-swing": {
+    "reps": 15,
+    "start_s": 15.76,
+    "end_s": 52.2,
+    "score": 6.256449778206416
+  },
+  "lateral-raise": {
+    "reps": 10,
+    "start_s": 14.72,
+    "end_s": 44.48,
+    "score": 4.3642423749924655
+  },
+  "rack-shoulder-press": {
+    "reps": 15,
+    "start_s": 16.2,
+    "end_s": 54.04,
+    "score": 5.3941688002639605
+  },
+  "rest": null,
+  "triceps-extension": {
+    "reps": 8,
+    "start_s": 11.96,
+    "end_s": 35.48,
+    "score": 3.3803981920726853
+  }
+}

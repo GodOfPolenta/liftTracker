@@ -50,6 +50,12 @@ data class SetToDo(
     val repsOptions: List<Int?>,
     val rest: RestCountdown?,
     val restEndMs: Long?,
+    /** The reps the watch counted for this set, or null. */
+    val counted: Int? = null,
+    /** The person turned the reps of this set by hand. */
+    val turned: Boolean = false,
+    /** What the reps wheel and the ambient screen show. */
+    val shownReps: Int? = reps,
 )
 
 /** Everything the workout screen draws. */
@@ -88,7 +94,7 @@ fun workoutScreenState(
 ): WorkoutScreenState =
     WorkoutScreenState(
         hasWorkout = state.view != null,
-        set = state.view?.let { setToDo(it, nowMs) },
+        set = state.view?.let { setToDo(it, nowMs, state.counted, state.turned) },
         connected = state.connected,
         undo = undoButton(state.confirmation, state.view, nowElapsedMs),
         permissionMissing = state.permissionMissing,
@@ -99,6 +105,8 @@ fun workoutScreenState(
 private fun setToDo(
     view: WatchView,
     nowMs: Long,
+    countedReps: CountedReps?,
+    turnedReps: TurnedReps?,
 ): SetToDo? {
     val set = view.current?.let(view.workout.sets::get) ?: return null
     val exercise = view.workout.exercises[set.ex]
@@ -106,6 +114,14 @@ private fun setToDo(
         view.restEndMs?.let { end ->
             val leftS = ((end - nowMs).coerceAtLeast(0) + MS_PER_S - 1) / MS_PER_S
             RestCountdown(leftS, maxOf(view.restS.toLong(), leftS))
+        }
+    val counted = countedReps?.takeIf { it.setId == set.id }?.reps
+    val turned = turnedReps?.takeIf { it.setId == set.id }
+    val shownReps =
+        when {
+            turned == null -> counted ?: set.reps
+            turned.planned == set.reps -> turned.reps
+            else -> set.reps
         }
     return SetToDo(
         workoutId = view.workout.id,
@@ -120,8 +136,11 @@ private fun setToDo(
         load = set.load,
         reps = set.reps,
         loadOptions = WatchWorkout.loadOptions(WatchWorkout.loadsOf(view.workout, set), set.load),
-        repsOptions = WatchWorkout.repsOptions(set.reps),
+        repsOptions = WatchWorkout.repsOptions(set.reps, counted),
         rest = rest,
         restEndMs = view.restEndMs,
+        counted = counted,
+        turned = turned != null,
+        shownReps = shownReps,
     )
 }

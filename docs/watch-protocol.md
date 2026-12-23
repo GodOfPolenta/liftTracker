@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.2** · Status: draft
+Contract version: **0.3** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -22,7 +22,7 @@ JSON, always complete: a new one replaces the previous one.
     "rest_end_ms": 1797955200000,
     "loads": [[2, 4, 6, 8]],
     "exercises": [
-      { "name": "Dumbbell bench press", "weighted": true, "load_label": "kg per hand", "reps_label": "reps", "loads": 0 }
+      { "name": "Dumbbell bench press", "weighted": true, "load_label": "kg per hand", "reps_label": "reps", "loads": 0, "count": true, "each_side": false }
     ],
     "sets": [
       {
@@ -43,6 +43,8 @@ JSON, always complete: a new one replaces the previous one.
 | `loads` | Lists of loads the gym can make, ascending, shared by the exercises that use the same one |
 | `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5 |
 | `exercises[].weighted` | `false`: no load is shown |
+| `exercises[].count` | `true`: the watch counts the reps (`rep-counting.md`). `false` for exercises without reps. Absent: `false` |
+| `exercises[].each_side` | `true` when the reps are those of one side. Absent: `false` |
 | `load_label`, `reps_label` | Ready to show, in the user's language |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun. The set to do is the first with `done` false |
 | `sets[].ex` | Index into `exercises` |
@@ -58,7 +60,7 @@ JSON, always complete: a new one replaces the previous one.
   "schema": "lifttracker.watch-events/1",
   "watch": "4f1c2a9be07d",
   "events": [
-    { "seq": 13, "workout": "0198…", "set": "0198…", "type": "done", "load": 22, "reps": 9, "at_ms": 1797955080000 },
+    { "seq": 13, "workout": "0198…", "set": "0198…", "type": "done", "load": 22, "reps": 9, "counted": 9, "started_ms": 1797955041000, "at_ms": 1797955080000 },
     { "seq": 14, "workout": "0198…", "set": "0198…", "type": "undo", "at_ms": 1797955083000 }
   ]
 }
@@ -66,6 +68,9 @@ JSON, always complete: a new one replaces the previous one.
 
 `watch` is a random id made at first launch; `seq` starts at 1 and grows by 1 per event.
 The message always holds every event not yet acknowledged, oldest first.
+
+`counted` and `started_ms` are there only when the watch counted the set: the reps it
+counted (those of one side for `each_side`), whatever was confirmed, and the start of the first one.
 
 Rules for the watch:
 
@@ -85,7 +90,10 @@ Rules for the web app:
 - `done` on a set still to do sets load and reps and ticks it, with `at_ms` as its end
   (never later than now). On a set already ticked it does nothing: the first
   confirmation wins.
-- `undo` unticks a set.
+- With `counted`, the set also gets `reps_counted`, `sensor_config` `wrist`, `origin`
+  `auto_detected` when the reps confirmed are those counted and `auto_corrected` when not,
+  and `started_at` from `started_ms` if it has none and `started_ms` is before its end.
+- `undo` unticks a set and takes these away again.
 - A `done` for a workout that was finished in the meantime puts the set back into it:
   finishing drops the sets not ticked, so the page keeps the last workout as it was
   before finishing.
@@ -155,3 +163,4 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
 | --- | --- |
 | 0.1 | First version |
 | 0.2 | Heart rate: samples with `heart_acks`, live value; messages are sent one after the other |
+| 0.3 | Counted reps: `count` and `each_side` in the snapshot, `counted` and `started_ms` in `done` |

@@ -42,6 +42,10 @@ data class SnapshotExercise(
     val repsLabel: String,
     /** Index into [SnapshotWorkout.loads], or null when unknown. */
     val loads: Int?,
+    /** The watch counts the reps of its sets (`docs/rep-counting.md`). */
+    val count: Boolean = false,
+    /** The reps are those of one side. */
+    val eachSide: Boolean = false,
 )
 
 data class SnapshotSet(
@@ -104,6 +108,8 @@ private fun exercise(o: JsonObject) =
         loadLabel = o.text("load_label").orEmpty(),
         repsLabel = o.text("reps_label").orEmpty(),
         loads = o.number("loads")?.toInt(),
+        count = o.flag("count") ?: false,
+        eachSide = o.flag("each_side") ?: false,
     )
 
 private fun set(o: JsonObject) =

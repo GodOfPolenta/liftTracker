@@ -259,7 +259,7 @@ def create_mcp(
             raise ToolError("validation_failed: exercise is empty")
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
         sessions = []
-        keys = ("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right", "rpe", "rir")
+        keys = ("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right", "reps_counted", "rpe", "rir")
         for r in reversed(workout_rows(user_of(ctx), start, end)):
             doc = json.loads(r["document"])
             for e in doc.get("exercises", []):

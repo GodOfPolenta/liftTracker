@@ -330,7 +330,8 @@ history, and stored on the workout when it starts.
 | `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done" |
 | `planned` | json? | Targets copied from the routine and the progression rule |
 | `rest_planned_s` | int? | |
-| `origin` | enum | `manual` by default |
+| `origin` | enum | `manual` by default. `auto_detected`: the reps are those a sensor counted; `auto_corrected`: a sensor counted, the user changed the number |
+| `reps_counted` | int? | Reps counted by the sensor, kept when the user corrects them (`rep-counting.md`) |
 | `sensor_config` | enum? | Null when no sensor was used |
 
 Actual rest, changeover time between exercises and real vs planned duration are derived
@@ -523,3 +524,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.10 | Sets logged per side: `reps` holds the lower of `reps_left` and `reps_right` |
 | 0.11 | Heart rate of a workout (`heart_rate`); `cardio_session_id` on a set; `hr_target` on a cardio session |
 | 0.12 | Workout `feedback`; coach memory and comments: categories, limits, only workouts can be commented for now |
+| 0.13 | `reps_counted` on a set |

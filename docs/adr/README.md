@@ -23,3 +23,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0016](0016-web-app-stack-and-offline-sync.md) | Web app stack and offline sync | Accepted |
 | [0017](0017-log-sets-from-the-watch.md) | Logging sets from the watch | Accepted |
 | [0018](0018-heart-rate-and-treadmill-automation.md) | Heart rate during workouts, and a treadmill that records itself | Accepted |
+| [0019](0019-count-reps-on-the-watch.md) | Counting reps on the watch | Accepted |

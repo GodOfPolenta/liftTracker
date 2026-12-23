@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.watch
 
+import io.github.lifttracker.core.reps.SetToCount
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class WatchSnapshotTest {
@@ -22,6 +24,18 @@ class WatchSnapshotTest {
         assertEquals(1797955200000L, workout.restEndMs)
         assertEquals(listOf(listOf(2.0, 4.5)), workout.loads)
         assertEquals(SnapshotSet("s", 0, "1/1", "normal", "8–10", 20.0, 10, 120, false), workout.sets.single())
+    }
+
+    @Test
+    fun `count and each side are false when absent`() {
+        val snapshot =
+            WatchSnapshot.parse(
+                """{"schema":"lifttracker.watch/1","workout":{"id":"w","sets":[],
+                "exercises":[{"name":"Curl","count":true,"each_side":true},{"name":"Plank"}]}}""",
+            )!!
+        val (curl, plank) = snapshot.workout!!.exercises
+        assertEquals(listOf(true, true), listOf(curl.count, curl.eachSide))
+        assertEquals(listOf(false, false), listOf(plank.count, plank.eachSide))
     }
 
     @Test
@@ -56,5 +70,42 @@ class WatchSnapshotTest {
                 """{"seq":1,"workout":"w","set":"s","type":"done","load":22,"reps":9,"at_ms":5}]}""",
             EventQueue().done("w", "s", 22.0, 9, 5).message("a"),
         )
+    }
+
+    @Test
+    fun `counted reps and their start are sent only when there are`() {
+        val queue = EventQueue().done("w", "a", 20.0, 10, 9_000, 9, 4_000).done("w", "b", 20.0, 10, 12_000)
+        val message = queue.message("a")
+        assertTrue(""""counted":9,"started_ms":4000,"at_ms":9000""" in message)
+        assertTrue(""""reps":10,"at_ms":12000""" in message)
+        assertEquals(queue.events, EventQueue.parseEvents(message))
+    }
+
+    @Test
+    fun `a queue stored without counts is still read`() {
+        val stored =
+            """{"events":[{"seq":1,"workout":"w","set":"a","type":"done","load":20,"reps":10,"at_ms":5}]}"""
+        val event = EventQueue.parseEvents(stored).single()
+        assertNull(event.counted)
+        assertNull(event.startedMs)
+    }
+
+    @Test
+    fun `only a set to do of a counted exercise is counted`() {
+        val curl = SnapshotExercise("Curl", true, "kg", "reps", null, count = true, eachSide = true)
+        val plank = SnapshotExercise("Plank", false, "", "reps", null)
+        val sets =
+            listOf(
+                SnapshotSet("a", 0, "1", "normal", null, 20.0, 10, 90, false),
+                SnapshotSet("b", 1, "2", "normal", null, null, 10, 90, false),
+            )
+        val snapshot =
+            WatchSnapshot(emptyMap(), SnapshotWorkout("w", "Push", null, emptyList(), listOf(curl, plank), sets))
+
+        fun counted(queue: EventQueue) = WatchWorkout.setToCount(WatchWorkout.view(snapshot, queue, "me"))
+
+        assertEquals(SetToCount("a", 10, true), counted(EventQueue()))
+        assertNull(counted(EventQueue().done("w", "a", 20.0, 10, 0)))
+        assertNull(WatchWorkout.setToCount(null))
     }
 }
