@@ -66,6 +66,7 @@ const ICON_BY_REF: Record<string, string> = {
   Standing_Military_Press: "overhead-press",
   Romanian_Deadlift: "romanian-deadlift",
   Barbell_Hip_Thrust: "hip-thrust",
+  "EZ-Bar_Curl": "curl-21",
   Hammer_Curls: "hammer-curl",
   Side_Lateral_Raise: "lateral-raise",
   Lying_Rear_Delt_Raise: "chest-supported-reverse-fly",
