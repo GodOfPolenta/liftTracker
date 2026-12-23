@@ -35,6 +35,8 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** Manual dependency container (ADR 0011): one instance per process, built lazily. */
+private const val HEART_FRESH_MS = 10_000L
+
 class AppContainer(
     context: Context,
 ) {
@@ -113,9 +115,14 @@ class AppContainer(
 
     /**
      * Heart rate from the watch during a workout, the first source of docs/treadmill.md.
-     * Wire the live value of the watch link here: it must be null unless younger than 10 s.
+     * A value older than 10 s is no value.
      */
-    private val watchHeartRate = LiveHeartSource { null }
+    private val watchHeartRate =
+        LiveHeartSource {
+            watch.live.value
+                ?.takeIf { SystemClock.elapsedRealtime() - it.atElapsedMs < HEART_FRESH_MS }
+                ?.bpm
+        }
 
     /** Treadmill connection and recording, kept alive across screens. */
     val treadmill: TreadmillRecording by lazy {
