@@ -140,7 +140,11 @@ log with the document as it was before, so it can be undone by saving that copy 
 
 Creating or deleting a workout, and creating a gym, stay in the app.
 
-## Implemented in backend 0.14
+Since backend 0.14 `list_changes` also shows what an `ai` token wrote through the REST
+API, with `tool` = `rest` and no note. `before` is `null` for a document that did not
+exist.
+
+## Implemented in backend 0.15
 
 | Tool | Change |
 | --- | --- |
@@ -253,4 +257,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.6 | Cardio session tools implemented in backend 0.8 |
 | 0.7 | Direct corrections implemented in backend 0.9: `save_workout_correction`, `save_gym`, `list_changes` and the change log |
 | 0.8 | Backend 0.10: `correct_loads_to_per_hand`; stricter routine validation |
-| 0.9 | Backend 0.14: heart rate in `get_workout` and `get_stats` |
+| 0.9 | Backend 0.15: heart rate in `get_workout` and `get_stats` |

@@ -26,6 +26,8 @@ READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
 CORRECTS = ToolAnnotations(readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False)
 MAX_EVENTS = 5000
+#: Largest unpacked size of one text file inside a recording that is read into memory.
+MAX_ENTRY_BYTES = 64 * 1024 * 1024
 
 INSTRUCTIONS = """\
 liftTracker: the user's own training hub. You can read the workouts and raw sensor recordings
@@ -111,6 +113,9 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
     try:
         with zipfile.ZipFile(path) as z:
             names = z.namelist()
+            read = {"meta.json", "labels.json", "events.jsonl"}
+            if any(i.filename in read and i.file_size > MAX_ENTRY_BYTES for i in z.infolist()):
+                raise ToolError("validation_failed: the stored recording is too large to decode here")
             meta = json.loads(z.read("meta.json")) if "meta.json" in names else None
             labels = json.loads(z.read("labels.json")) if "labels.json" in names else None
             lines = z.read("events.jsonl").decode().splitlines() if "events.jsonl" in names else []
@@ -132,6 +137,8 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
         try:
             event = json.loads(line)
         except ValueError:
+            continue
+        if not isinstance(event, dict):
             continue
         t_ns = event.get("t_ns")
         if wall is not None and isinstance(origin_ns, int) and isinstance(t_ns, int):
@@ -572,24 +579,6 @@ def create_mcp(
             raise ToolError("forbidden: this token cannot write")
         return principal
 
-    def log_change(principal: Principal, tool: str, kind: str, doc_id: str, note: str | None, before: Any) -> int:
-        with db.connect() as c:
-            cursor = c.execute(
-                "INSERT INTO change_log (user_id, at, actor, tool, kind, doc_id, note, before) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (
-                    principal.user_id,
-                    now_iso(),
-                    principal.actor,
-                    tool,
-                    kind,
-                    doc_id,
-                    note,
-                    None if before is None else json.dumps(before, ensure_ascii=False),
-                ),
-            )
-            return int(cursor.lastrowid or 0)
-
     @mcp.tool(annotations=CORRECTS)
     def save_workout_correction(
         ctx: Context,
@@ -610,7 +599,7 @@ def create_mcp(
             saved = save_workout(principal.user_id, workout_id, doc)
         except api_error as e:
             raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
-        change = log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
+        change = db.log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
         return saved | {"change_id": change}
 
     @mcp.tool(annotations=CORRECTS)
@@ -662,7 +651,7 @@ def create_mcp(
                     save_workout(principal.user_id, row["id"], doc)
                 except api_error as e:
                     raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
-                entry["change_id"] = log_change(
+                entry["change_id"] = db.log_change(
                     principal, "correct_loads_to_per_hand", "workout", row["id"], note, before
                 )
             changed.append(entry)
@@ -697,7 +686,7 @@ def create_mcp(
             raise ToolError("forbidden: a gym is deleted in the app, not here")
         doc = {**gym, "id": gym_id, "shared": before.get("shared", False), "updated_at": now_iso()}
         saved = guarded(lambda: store.put("gym", gym_id, principal, doc))
-        change = log_change(principal, "save_gym", "gym", gym_id, note, before)
+        change = db.log_change(principal, "save_gym", "gym", gym_id, note, before)
         return saved | {"change_id": change}
 
     @mcp.tool(annotations=READ_ONLY)

@@ -39,7 +39,8 @@ Container Station, Unraid, TrueNAS o un PC Linux).
    Il token (`lt_…`) viene mostrato **una sola volta**: inseriscilo subito nelle
    impostazioni dell'app o salvalo in un password manager. Altri comandi:
    `create-token alice --label pc`, `revoke alice` (tutti i token) o
-   `revoke alice --label phone`, `list-users`. Su Synology senza SSH: apri il
+   `revoke alice --label phone`, `list-users`, `list-tokens alice` (etichette e ultimo uso
+   di ciascuno). Su Synology senza SSH: apri il
    container → Terminale → Crea → `bash` ed esegui lo stesso comando senza
    `docker compose exec backend`.
 
@@ -56,6 +57,10 @@ Container Station, Unraid, TrueNAS o un PC Linux).
        pull_policy: always
        restart: unless-stopped
        user: "568:568"
+       cap_drop: [ALL]
+       security_opt: ["no-new-privileges:true"]
+       read_only: true
+       tmpfs: [/tmp]
        ports:
          - "8000:8000"
        volumes:
@@ -157,7 +162,8 @@ browser quando sei a casa.
   (Cloudflare Tunnel, Tailscale Funnel), mai HTTP in chiaro su internet. Il token è
   comunque obbligatorio, ma senza HTTPS viaggia in chiaro.
 - Se perdi il telefono, revoca subito il suo token:
-  `lifttracker-admin revoke <nome> --label phone`.
+  `lifttracker-admin revoke <nome> --label phone`. `lifttracker-admin list-tokens <nome>`
+  mostra le etichette e l'ultimo uso di ogni token: revoca quelli che non usa più nessuno.
 
 ## Sviluppo e test su Windows (PowerShell)
 

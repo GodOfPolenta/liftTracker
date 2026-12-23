@@ -22,10 +22,12 @@ from starlette.routing import Route
 from . import __version__
 from .config import Settings, load_settings
 from .db import Database, Principal, next_seq, now_iso
+from .guard import GuardMiddleware
 from .health import add_health_routes
 from .heart import problem as heart_problem
 from .hub import add_hub_routes
 from .mcp_server import AuthMiddleware, create_mcp
+from .store import check_numbers
 from .web import add_web_routes
 
 WORKOUT_SCHEMA = "lifttracker.workout/1"
@@ -118,6 +120,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.db = db
+    app.add_middleware(GuardMiddleware)
     app.router.routes.append(Route("/mcp", AuthMiddleware(mcp_app, db)))
 
     @app.exception_handler(ApiError)
@@ -157,6 +160,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise ApiError(400, "unsupported_schema", f"expected schema {WORKOUT_SCHEMA}")
         if doc.id.lower() != workout_id:
             raise ApiError(400, "id_mismatch", "the document id differs from the path")
+        check_numbers(raw)
         wrong = heart_problem(raw.get("heart_rate"))
         if wrong:
             raise ApiError(400, "invalid_document", wrong)
@@ -207,13 +211,26 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"status": "ok"}
 
     @app.put("/api/v1/workouts/{workout_id}")
-    async def put_workout(workout_id: str, request: Request, user_id: Writer) -> dict[str, str]:
+    async def put_workout(
+        workout_id: str,
+        request: Request,
+        user_id: Writer,
+        principal: Annotated[Principal, Depends(current_principal)],
+    ) -> dict[str, str]:
         workout_id = check_id(workout_id)
         try:
             raw = await request.json()
         except ValueError as e:
             raise ApiError(400, "invalid_document", f"not a valid workout document: {e}") from e
-        return save_workout(user_id, workout_id, raw)
+        if principal.actor == "user":
+            return save_workout(user_id, workout_id, raw)
+        with db.connect() as c:
+            row = c.execute(
+                "SELECT document FROM workouts WHERE id = ? AND user_id = ?", (workout_id, user_id)
+            ).fetchone()
+        saved = save_workout(user_id, workout_id, raw)
+        db.log_change(principal, "rest", "workout", workout_id, None, json.loads(row["document"]) if row else None)
+        return saved
 
     @app.get("/api/v1/workouts")
     def list_workouts(

@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from . import cardio, catalog, importer, loads, stats
 from .config import Settings
 from .db import Database, Principal, now_iso
+from .guard import MAX_IMPORT
 from .heart import HeartReader
 from .store import Store, StoreError, parse_time
 
@@ -27,7 +28,6 @@ MEDIA_TYPES = {
     "video/webm": ".webm",
 }
 MAX_USER_MEDIA = 50 * 1024 * 1024
-MAX_IMPORT = 20 * 1024 * 1024
 STATUS = {
     "forbidden": 403,
     "not_found": 404,
@@ -70,6 +70,15 @@ def add_hub_routes(
         """Things only the user's own devices may do, so an assistant cannot widen its own rights."""
         if who.actor != "user":
             raise api_error(403, "forbidden", f"{what} needs a token of the user, not of an assistant")
+
+    def put_logged(kind: str, doc_id: str, who: Principal, doc: Any) -> dict[str, Any]:
+        """What an assistant writes here is kept in the change log like its corrections through MCP."""
+        if who.actor == "user":
+            return store.put(kind, doc_id, who, doc)
+        before = store.get(kind, doc_id, who.user_id)
+        saved = store.put(kind, doc_id, who, doc)
+        db.log_change(who, "rest", kind, doc_id, None, before)
+        return saved
 
     def found(doc: dict[str, Any] | None, what: str) -> dict[str, Any]:
         if doc is None:
@@ -132,7 +141,7 @@ def add_hub_routes(
         doc = await body(request)
         if isinstance(doc, dict) and not (isinstance(doc.get("name_en"), str) and doc["name_en"].strip()):
             raise api_error(400, "invalid_document", "an exercise needs name_en")
-        return store.put("exercise", exercise_id, who, doc)
+        return put_logged("exercise", exercise_id, who, doc)
 
     def media_index() -> dict[str, str]:
         try:
@@ -236,9 +245,13 @@ def add_hub_routes(
     @app.put("/api/v1/gyms/{gym_id}")
     async def put_gym(gym_id: str, request: Request, who: Who) -> dict[str, Any]:
         doc = await body(request)
-        if isinstance(doc, dict) and not isinstance(doc.get("equipment", []), list):
-            raise api_error(400, "invalid_document", "equipment must be a list")
-        return store.put("gym", uid(gym_id), who, doc)
+        # A shared gym is read by other users too: a malformed one must not reach them.
+        items = doc.get("equipment", []) if isinstance(doc, dict) else []
+        if not isinstance(items, list) or not all(
+            isinstance(i, dict) and isinstance(i.get("attributes") or {}, dict) for i in items
+        ):
+            raise api_error(400, "invalid_document", "equipment must be a list of objects")
+        return put_logged("gym", uid(gym_id), who, doc)
 
     @app.get("/api/v1/gyms/{gym_id}/loads")
     def gym_loads(
@@ -284,7 +297,7 @@ def add_hub_routes(
 
     @app.put("/api/v1/folders/{folder_id}")
     async def put_folder(folder_id: str, request: Request, who: Who) -> dict[str, Any]:
-        return store.put("folder", uid(folder_id), who, await body(request))
+        return put_logged("folder", uid(folder_id), who, await body(request))
 
     @app.get("/api/v1/measurements")
     def measurements(who: Who) -> dict[str, Any]:
@@ -292,7 +305,7 @@ def add_hub_routes(
 
     @app.put("/api/v1/measurements/{measurement_id}")
     async def put_measurement(measurement_id: str, request: Request, who: Who) -> dict[str, Any]:
-        return store.put("measurement", uid(measurement_id), who, await body(request))
+        return put_logged("measurement", uid(measurement_id), who, await body(request))
 
     # Proposals.
 
@@ -318,7 +331,7 @@ def add_hub_routes(
     async def put_cardio_session(session_id: str, request: Request, who: Who) -> dict[str, Any]:
         doc = await body(request)
         cardio.check(doc)
-        return store.put("cardio", uid(session_id), who, doc)
+        return put_logged("cardio", uid(session_id), who, doc)
 
     @app.post("/api/v1/import/workouts-csv")
     async def import_workouts_csv(
