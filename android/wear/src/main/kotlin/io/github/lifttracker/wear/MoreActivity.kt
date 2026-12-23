@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.wear
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+
+/** The other uses of the watch: sensor and heart rate strap. */
+class MoreActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent { LiftTrackerWearTheme { MoreScreen() } }
+    }
+}
+
+@Composable
+private fun MoreScreen() {
+    val context = LocalContext.current
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(stringResource(R.string.workout_more), style = MaterialTheme.typography.titleMedium)
+        Button(
+            onClick = { context.startActivity(Intent(context, MainActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.sensor_app_name)) }
+        Button(
+            onClick = { context.startActivity(Intent(context, HeartRateActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.hr_app_name)) }
+    }
+}

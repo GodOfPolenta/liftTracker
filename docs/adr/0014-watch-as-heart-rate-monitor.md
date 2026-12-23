@@ -20,6 +20,9 @@ peripheral (ADR 0013), so advertising works on it.
   and keeps the module free of proprietary dependencies (ADR 0010, ADR 0013).
 - The mode is independent of the sensor mode: neither depends on the other.
 
+Amended 2026-12-23: the mode no longer has its own launcher entry. It opens from **More** in the
+watch app, like the sensor mode, so the app list shows a single icon. Nothing else changes.
+
 ## Consequences
 
 - Any equipment or app that accepts a standard BLE strap can read the watch, without

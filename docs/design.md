@@ -105,6 +105,8 @@ and margins of the web pages they are opened from.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
   counting on. Name of the exercise on one line, no pictures, no charts.
+- The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from
+  a small "More" ("Altro") button, shown only when there is no workout.
 
 ## Words
 
