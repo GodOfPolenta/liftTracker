@@ -3,10 +3,9 @@ import { useEffect, useState } from "react";
 import { uuidv7 } from "../lib/ids";
 import { decideProposal, sync } from "../lib/store";
 import type { Proposal } from "../lib/types";
-import { plannedMuscles } from "../lib/plan";
-import { exerciseCount, Icon, navigate, Page, useStore, useT } from "../ui";
+import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
-import { WorkoutIcon } from "./WorkoutIcon";
+import { RoutineRow } from "./RoutineRow";
 
 function ProposalCard(props: { proposal: Proposal }) {
   const state = useStore();
@@ -85,23 +84,7 @@ export function Routines() {
       {routines.length === 0 && state.proposals.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
       <div className="rows many">
         {routines.map((r) => (
-          <button key={r.id} className="row" onClick={() => navigate(`/routines/${r.id}`)}>
-            <WorkoutIcon
-              sets={plannedMuscles(r, state.exercises)}
-              exercises={r.content.exercises.flatMap((e) => {
-                const x = state.exercises.get(e.exercise_id);
-                return x ? [{ name: x.name_en, name_it: x.name_it, source_ref: x.source_ref }] : [];
-              })}
-            />
-            <span className="grow">
-              <b>{r.name}</b>
-              <small>
-                {exerciseCount(t, r)}
-                {r.revision ? ` · ${t("routine.revision", { n: r.revision })}` : ""}
-              </small>
-            </span>
-            <Icon name="next" size={20} />
-          </button>
+          <RoutineRow key={r.id} routine={r} note={r.revision ? t("routine.revision", { n: r.revision }) : undefined} />
         ))}
       </div>
     </Page>
