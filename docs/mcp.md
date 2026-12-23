@@ -140,6 +140,10 @@ log with the document as it was before, so it can be undone by saving that copy 
 
 Creating or deleting a workout, and creating a gym, stay in the app.
 
+Since backend 0.14 `list_changes` also shows what an `ai` token wrote through the REST
+API, with `tool` = `rest` and no note. `before` is `null` for a document that did not
+exist.
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
