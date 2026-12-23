@@ -181,8 +181,6 @@ export function WorkoutDetail(props: { id: string }) {
       </p>
       <div className="cols">
       <div>
-      <WorkoutFeedbackCard key={w.id} workout={w} />
-      {synced && <WorkoutComments id={w.id} />}
       {Object.keys(worked).length > 0 && (
         <section className="stagewide">
           <BodyMap sets={worked} full={6} />
@@ -234,6 +232,8 @@ export function WorkoutDetail(props: { id: string }) {
           </ul>
         </section>
       )}
+      <WorkoutFeedbackCard key={w.id} workout={w} />
+      {synced && <WorkoutComments id={w.id} />}
       </div>
       <div>
       <h2>{t("history.sets")}</h2>

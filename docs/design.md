@@ -97,6 +97,8 @@ and margins of the web pages they are opened from.
 - An exercise the search does not find is created from there: name, how it is counted, main muscle.
 - On the other pages a strip above the tabs leads back to the workout; it hides nothing between itself
   and the tabs.
+- The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
+  asks how it went.
 - A finished workout can be corrected or deleted from its page. While it is being corrected, the home page
   and the buttons say so.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are

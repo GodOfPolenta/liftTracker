@@ -39,4 +39,4 @@ export function mainSide(sets: Record<string, number>): Side | null {
 }
 
 /** Size of the rendered figure. */
-export const RENDERED = { width: 664, height: 1371 };
+export const RENDERED = { width: 572, height: 1372 };
