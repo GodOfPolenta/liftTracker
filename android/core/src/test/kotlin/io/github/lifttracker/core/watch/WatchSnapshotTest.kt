@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.watch
 
-import io.github.lifttracker.core.reps.SetToCount
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
@@ -27,15 +26,15 @@ class WatchSnapshotTest {
     }
 
     @Test
-    fun `count and each side are false when absent`() {
+    fun `speed is false when absent and count false means no reps`() {
         val snapshot =
             WatchSnapshot.parse(
                 """{"schema":"lifttracker.watch/1","workout":{"id":"w","sets":[],
-                "exercises":[{"name":"Curl","count":true,"each_side":true},{"name":"Plank"}]}}""",
+                "exercises":[{"name":"Squat","speed":true},{"name":"Plank","count":false}]}}""",
             )!!
-        val (curl, plank) = snapshot.workout!!.exercises
-        assertEquals(listOf(true, true), listOf(curl.count, curl.eachSide))
-        assertEquals(listOf(false, false), listOf(plank.count, plank.eachSide))
+        val (squat, plank) = snapshot.workout!!.exercises
+        assertEquals(listOf(true, false), listOf(squat.speed, squat.noReps))
+        assertEquals(listOf(false, true), listOf(plank.speed, plank.noReps))
     }
 
     @Test
@@ -83,39 +82,43 @@ class WatchSnapshotTest {
     }
 
     @Test
-    fun `counted reps and their start are sent only when there are`() {
-        val queue = EventQueue().done("w", "a", 20.0, 10, 9_000, 9, 4_000).done("w", "b", 20.0, 10, 12_000)
+    fun `pushes are sent rounded and only when there are`() {
+        val measured = listOf(WatchPush(4_000, 0.9200000001, 0.38049), WatchPush(8_000, 1.0, 0.3726))
+        val queue = EventQueue().done("w", "a", 20.0, 3, 9_000, measured).done("w", "b", 20.0, 10, 12_000)
         val message = queue.message("a")
-        assertTrue(""""counted":9,"started_ms":4000,"at_ms":9000""" in message)
+        assertTrue(""""pushes":[[4000,0.92,0.38],[8000,1,0.373]],"at_ms":9000""" in message)
         assertTrue(""""reps":10,"at_ms":12000""" in message)
-        assertEquals(queue.events, EventQueue.parseEvents(message))
+        val (first, second) = EventQueue.parseEvents(message)
+        assertEquals(listOf(WatchPush(4_000, 0.92, 0.38), WatchPush(8_000, 1.0, 0.373)), first.pushes)
+        assertEquals(queue.events[1], second)
     }
 
     @Test
-    fun `a queue stored without counts is still read`() {
+    fun `a queue stored by the previous version is still read`() {
         val stored =
-            """{"events":[{"seq":1,"workout":"w","set":"a","type":"done","load":20,"reps":10,"at_ms":5}]}"""
+            """{"events":[{"seq":1,"workout":"w","set":"a","type":"done","load":20,"reps":10,""" +
+                """"counted":9,"started_ms":4000,"at_ms":5}]}"""
         val event = EventQueue.parseEvents(stored).single()
-        assertNull(event.counted)
-        assertNull(event.startedMs)
+        assertEquals(10, event.reps)
+        assertTrue(event.pushes.isEmpty())
     }
 
     @Test
-    fun `only a set to do of a counted exercise is counted`() {
-        val curl = SnapshotExercise("Curl", true, "kg", "reps", null, count = true, eachSide = true)
-        val plank = SnapshotExercise("Plank", false, "", "reps", null)
+    fun `only a set to do of an exercise with speed is measured`() {
+        val squat = SnapshotExercise("Squat", true, "kg", "reps", null, speed = true)
+        val curl = SnapshotExercise("Curl", true, "kg", "reps", null)
         val sets =
             listOf(
                 SnapshotSet("a", 0, "1", "normal", null, 20.0, 10, 90, false),
                 SnapshotSet("b", 1, "2", "normal", null, null, 10, 90, false),
             )
         val snapshot =
-            WatchSnapshot(emptyMap(), SnapshotWorkout("w", "Push", null, emptyList(), listOf(curl, plank), sets))
+            WatchSnapshot(emptyMap(), SnapshotWorkout("w", "Legs", null, emptyList(), listOf(squat, curl), sets))
 
-        fun counted(queue: EventQueue) = WatchWorkout.setToCount(WatchWorkout.view(snapshot, queue, "me"))
+        fun measured(queue: EventQueue) = WatchWorkout.setToMeasure(WatchWorkout.view(snapshot, queue, "me"))
 
-        assertEquals(SetToCount("a", 10, true, "Curl"), counted(EventQueue()))
-        assertNull(counted(EventQueue().done("w", "a", 20.0, 10, 0)))
-        assertNull(WatchWorkout.setToCount(null))
+        assertEquals(SetToMeasure("a", 10), measured(EventQueue()))
+        assertNull(measured(EventQueue().done("w", "a", 20.0, 10, 0)))
+        assertNull(WatchWorkout.setToMeasure(null))
     }
 }

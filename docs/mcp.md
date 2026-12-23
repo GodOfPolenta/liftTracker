@@ -49,7 +49,7 @@ their resources and tools are not offered.
 | --- | --- | --- |
 | `list_workouts` | `from_date`, `to_date`, `cursor`, `limit` | Workout summaries, newest first: `id`, `name`, `started_at`, `ended_at`, `time_zone`, `updated_at`, counts, and per exercise its name and number of completed sets; `next_cursor` |
 | `get_workout` | `workout_id` | The stored workout document (`api.md`) plus `recordings_stored`: metadata of the uploaded recordings linked to it |
-| `get_exercise_history` | `exercise` (catalog id or part of the name, case-insensitive), `from_date`, `to_date` | Per workout: date, exercise name, completed sets (`set_type`, `load_kg`, `load_mode`, `reps`, `rpe`, `started_at`, `ended_at`) and `e1rm_kg` |
+| `get_exercise_history` | `exercise` (catalog id or part of the name, case-insensitive), `from_date`, `to_date` | Per workout: date, exercise name, completed sets (`set_type`, `load_kg`, `load_mode`, `reps`, `rpe`, `pushes`, `started_at`, `ended_at`) and `e1rm_kg` |
 | `list_recordings` | `workout_id`, `from_date`, `to_date` | Recording metadata (`id`, `workout_id`, `sha256`, `size_bytes`, `uploaded_at`, `started_at`) |
 | `get_recording` | `recording_id`, `max_events` (default 500, max 5000) | Summary of a `.lt-rec.zip` (`recording-format.md`): `meta.json`, entries with sizes, `events.jsonl` with each event's wall-clock time `at`, `labels.json` if present, `events_truncated` |
 

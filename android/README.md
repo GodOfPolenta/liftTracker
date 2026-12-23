@@ -92,14 +92,11 @@ watch app and Bluetooth on both; no pairing is needed for it.
    For a few seconds the button undoes the confirmation. The watch vibrates when the rest
    ends.
 
-For exercises with reps the watch may count them while you do the set (rules:
-[`docs/rep-counting.md`](../docs/rep-counting.md)). The count fills in the reps, marked
-**counted**: nothing is confirmed by itself, check the number and tap the check mark, or turn
-it first. Exercises that keep the wrist still, or move only the other arm, are not counted
-and show the planned reps. Sets of 1 to 4 reps are counted once the watch knows the
-movement: it learns it from a set of at least 5 reps of the same exercise, confirmed with the
-number it had counted. Wear the watch on the same wrist. Accelerometer and gyroscope stay on for this, at most 4 hours per
-workout, which costs battery.
+In squat, bench press and overhead press with a barbell the watch also measures how fast each
+rep goes up (rules: [`docs/push-speed.md`](../docs/push-speed.md)). There is nothing to do or to
+look at: it appears in the finished workout. It needs at least 3 reps, confirmed on the watch
+just after the set. The accelerometer stays on while such a set is due, at most 4 hours per
+workout.
 
 Sets confirmed with the phone out of range are kept on the watch and sent later. Start and
 finish the workout on the phone. The phone remembers the first watch it finds; turn the

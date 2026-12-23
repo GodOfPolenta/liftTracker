@@ -49,20 +49,14 @@ data class SetToDo(
     val loadOptions: List<Double?>,
     val repsOptions: List<Int?>,
     val rest: RestCountdown?,
-    /** The reps the watch counted for this set, or null. */
-    val counted: Int? = null,
-    /** The person turned the reps of this set by hand. */
-    val turned: Boolean = false,
     /** What the reps wheel and the ambient screen show. */
     val shownReps: Int? = reps,
     /** What the load wheel and the ambient screen show. */
     val shownLoad: Double? = load,
-    /** The exercise is counted in reps: a set is not confirmed without them. */
-    val countsReps: Boolean = false,
-    /** The exercise has no reps: none are shown. */
+    /** The exercise has no reps: none are shown. Otherwise a set is not confirmed without them. */
     val noReps: Boolean = false,
 ) {
-    fun missingReps(picked: Int?): Boolean = countsReps && picked == null
+    fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 }
 
 /** Everything the workout screen draws. */
@@ -101,7 +95,7 @@ fun workoutScreenState(
 ): WorkoutScreenState =
     WorkoutScreenState(
         hasWorkout = state.view != null,
-        set = state.view?.let { setToDo(it, nowMs, state.counted, state.turned, state.turnedLoad) },
+        set = state.view?.let { setToDo(it, nowMs, state.turned, state.turnedLoad) },
         connected = state.connected,
         undo = undoButton(state.confirmation, state.view, nowElapsedMs),
         permissionMissing = state.permissionMissing,
@@ -112,7 +106,6 @@ fun workoutScreenState(
 private fun setToDo(
     view: WatchView,
     nowMs: Long,
-    countedReps: CountedReps?,
     turnedReps: TurnedReps?,
     turnedLoad: TurnedLoad?,
 ): SetToDo? {
@@ -123,14 +116,7 @@ private fun setToDo(
             val leftS = ((end - nowMs).coerceAtLeast(0) + MS_PER_S - 1) / MS_PER_S
             RestCountdown(leftS, maxOf(view.restS.toLong(), leftS))
         }
-    val counted = countedReps?.takeIf { it.setId == set.id }?.reps
-    val turned = turnedReps?.takeIf { it.setId == set.id }
-    val shownReps =
-        when {
-            turned == null -> counted ?: set.reps
-            turned.planned == set.reps -> turned.reps
-            else -> set.reps
-        }
+    val handReps = turnedReps?.takeIf { it.setId == set.id && it.planned == set.reps }
     val loadOptions = WatchWorkout.loadOptions(WatchWorkout.loadsOf(view.workout, set), set.load)
     val handLoad = turnedLoad?.takeIf { it.setId == set.id && it.planned == set.load && it.load in loadOptions }
     return SetToDo(
@@ -146,13 +132,10 @@ private fun setToDo(
         load = set.load,
         reps = set.reps,
         loadOptions = loadOptions,
-        repsOptions = WatchWorkout.repsOptions(set.reps, counted),
+        repsOptions = WatchWorkout.repsOptions(set.reps),
         rest = rest,
-        counted = counted,
-        turned = turned != null,
-        shownReps = shownReps,
+        shownReps = if (handReps != null) handReps.reps else set.reps,
         shownLoad = if (handLoad != null) handLoad.load else set.load,
-        countsReps = exercise.count,
         noReps = exercise.noReps,
     )
 }

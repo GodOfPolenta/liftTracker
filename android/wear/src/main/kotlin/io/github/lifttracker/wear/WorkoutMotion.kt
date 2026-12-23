@@ -9,30 +9,23 @@ import android.hardware.SensorManager
 import android.os.Handler
 import android.os.PowerManager
 import android.os.SystemClock
-import io.github.lifttracker.core.reps.RepProposer
-import io.github.lifttracker.core.reps.SetToCount
-
-/** What was counted for a set; [startedMs] is the start of the first rep (Unix time, ms). */
-data class CountedSet(
-    val reps: Int,
-    val startedMs: Long,
-)
+import android.util.Log
+import io.github.lifttracker.core.push.PushMeter
+import io.github.lifttracker.core.watch.SetToMeasure
+import io.github.lifttracker.core.watch.WatchPush
 
 /**
- * Counts the reps of the set to do from accelerometer and gyroscope (`docs/rep-counting.md`). The sensors do
- * not wake the watch, so a partial wake lock is held meanwhile.
+ * Keeps the acceleration while there is a set whose pushes are to be measured (`docs/push-speed.md`). The
+ * sensors do not wake the watch, so a partial wake lock is held meanwhile.
  *
  * Call it from [handler]'s thread.
  */
 class WorkoutMotion(
     context: Context,
     private val handler: Handler,
-    private val store: WorkoutStore,
-    private val onProposal: (CountedReps?) -> Unit,
 ) : SensorEventListener {
-    private val book = store.loadShapes()
-    private val proposer = RepProposer(book = book)
-    private val log = MotionLog(COUNT_PERIOD_MS)
+    private val meter = PushMeter()
+    private val log = MotionLog(CHECK_PERIOD_MS)
     private val sensors = context.getSystemService(SensorManager::class.java)
     private val wakeLock =
         context
@@ -41,16 +34,18 @@ class WorkoutMotion(
             .apply { setReferenceCounted(false) }
 
     private var workout: String? = null
+    private var set: SetToMeasure? = null
     private var measuringSince: Long? = null
     private var registered = false
-    private var gyro: FloatArray? = null
-    private var gyroNs = 0L
-    private val sample = DoubleArray(SAMPLE_SIZE)
 
-    /** Starts or stops counting for the set to do; calling it again changes nothing. */
+    /** Acceleration and last rotation, for the test mode's file; the rotation stays 0 without a gyroscope. */
+    private val sample = DoubleArray(SAMPLE_SIZE)
+    private var gyroNs = 0L
+
+    /** Starts or stops measuring for the set to do; calling it again changes nothing. */
     fun update(
         workoutId: String?,
-        set: SetToCount?,
+        next: SetToMeasure?,
     ) {
         if (workoutId != workout) {
             // The limit is per workout.
@@ -58,34 +53,49 @@ class WorkoutMotion(
             workout = workoutId
             measuringSince = null
         }
-        log.setToDo(set)
-        proposer.setToDo(set)
-        val wanted = set != null && !expired()
+        // Also a set confirmed on the phone: what came before is not of the next one.
+        if (next?.id != set?.id) meter.clear()
+        set = next
+        log.setToDo(next)
+        val wanted = next != null && !expired()
         if (wanted && !registered) start()
         if (!wanted && registered) stop()
-        publish()
     }
 
     /**
-     * The count of [setId], or null when there is none. Learns its movement when it is confirmed with the
-     * [reps] counted. Call it before the next set to do.
+     * The pushes of [setId], confirmed with [reps]; empty when it is not measured or they are not clear. Call
+     * it before the next set to do.
      */
     fun confirmed(
         setId: String,
         reps: Int?,
-    ): CountedSet? {
-        if (proposer.confirmed(setId, reps)) {
-            store.saveShapes(book)
-            log.learned()
-        }
-        val count = proposer.proposal?.takeIf { proposer.set?.id == setId } ?: return null
-        // Sample times are since boot.
-        val agoNanos = SystemClock.elapsedRealtimeNanos() - (count.startS * NANOS_PER_S).toLong()
-        return CountedSet(count.reps, System.currentTimeMillis() - agoNanos / NANOS_PER_MS)
+    ): List<WatchPush> {
+        if (set?.id != setId) return emptyList()
+        // A failure here must not lose the confirmation.
+        val found =
+            runCatching { reps?.let { measure(setId, it) } }
+                .onFailure { Log.w(TAG, "not measured", it) }
+                .getOrNull()
+        meter.clear()
+        return found.orEmpty()
     }
 
     fun close() {
         update(null, null)
+    }
+
+    private fun measure(
+        setId: String,
+        reps: Int,
+    ): List<WatchPush> {
+        // Sample times are since boot.
+        val bootMs = System.currentTimeMillis() - SystemClock.elapsedRealtimeNanos() / NANOS_PER_MS
+        val found =
+            meter.pushes(reps).map {
+                WatchPush(bootMs + (it.startS * MS_PER_S).toLong(), it.durationS, it.strokeM)
+            }
+        log.pushes(setId, reps, found.size)
+        return found
     }
 
     /** A workout left open is not measured for ever. */
@@ -93,65 +103,54 @@ class WorkoutMotion(
 
     private fun start() {
         val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER) ?: return
-        val gyroscope = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE) ?: return
-        gyro = null
-        registered = register(gyroscope) && register(accelerometer)
+        sample.fill(0.0)
+        gyroNs = 0L
+        registered = register(accelerometer)
         log.sensors(if (registered) "on" else "refused")
-        if (!registered) {
-            sensors.unregisterListener(this)
-            return
-        }
+        if (!registered) return
+        // Only for the test mode's file, and measuring goes on without it.
+        if (WearTestMode.log != null) sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)?.let(::register)
         val since = measuringSince ?: SystemClock.elapsedRealtime().also { measuringSince = it }
         wakeLock.acquire(MAX_MEASURE_MS - (SystemClock.elapsedRealtime() - since))
-        handler.postDelayed(counting, COUNT_PERIOD_MS)
+        handler.postDelayed(checking, CHECK_PERIOD_MS)
     }
 
     private fun register(sensor: Sensor) =
         runCatching { sensors.registerListener(this, sensor, SAMPLE_PERIOD_US, 0, handler) }.getOrDefault(false)
 
     private fun stop() {
-        handler.removeCallbacks(counting)
+        handler.removeCallbacks(checking)
         sensors.unregisterListener(this)
         registered = false
+        meter.clear()
         log.sensors("off")
         if (wakeLock.isHeld) wakeLock.release()
     }
 
-    private val counting: Runnable =
+    private val checking: Runnable =
         object : Runnable {
             override fun run() {
                 if (expired()) {
                     stop()
                     return
                 }
-                log.counted(proposer.count())
-                publish()
-                handler.postDelayed(this, COUNT_PERIOD_MS)
+                log.tick()
+                handler.postDelayed(this, CHECK_PERIOD_MS)
             }
         }
-
-    private fun publish() {
-        val set = proposer.set
-        val count = proposer.proposal
-        onProposal(if (set != null && count != null) CountedReps(set.id, count.reps) else null)
-    }
 
     override fun onSensorChanged(event: SensorEvent) {
         // An event may still be queued after unregistering.
         if (!registered) return
         when (event.sensor.type) {
             Sensor.TYPE_GYROSCOPE -> {
-                gyro = event.values.copyOf()
+                for (axis in 0 until AXES) sample[AXES + axis] = event.values[axis].toDouble()
                 gyroNs = event.timestamp
             }
             Sensor.TYPE_ACCELEROMETER -> {
-                val rotation = gyro ?: return
-                for (axis in 0 until AXES) {
-                    sample[axis] = event.values[axis].toDouble()
-                    sample[AXES + axis] = rotation[axis].toDouble()
-                }
+                for (axis in 0 until AXES) sample[axis] = event.values[axis].toDouble()
                 log.sample(event.timestamp, gyroNs, sample)
-                proposer.add(event.timestamp / NANOS_PER_S, sample)
+                meter.add(event.timestamp / NANOS_PER_S, sample[0], sample[1], sample[2])
             }
         }
     }
@@ -162,11 +161,13 @@ class WorkoutMotion(
     ) = Unit
 
     private companion object {
+        const val TAG = "lifttracker-motion"
         const val MAX_MEASURE_MS = 4 * 60 * 60 * 1_000L
-        const val COUNT_PERIOD_MS = 2_000L
+        const val CHECK_PERIOD_MS = 2_000L
         const val SAMPLE_PERIOD_US = 20_000
         const val AXES = 3
         const val SAMPLE_SIZE = 2 * AXES
+        const val MS_PER_S = 1_000
         const val NANOS_PER_S = 1e9
         const val NANOS_PER_MS = 1_000_000L
     }

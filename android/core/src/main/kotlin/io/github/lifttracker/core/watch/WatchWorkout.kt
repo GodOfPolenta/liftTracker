@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.watch
 
-import io.github.lifttracker.core.reps.SetToCount
-
 /** What the watch shows: the last snapshot with the queue applied on top. */
 data class WatchView(
     val workout: SnapshotWorkout,
@@ -14,6 +12,12 @@ data class WatchView(
     val restS: Int,
     /** Id of the set done last. */
     val lastDone: String?,
+)
+
+/** The set whose pushes the watch is to measure; [reps] are those filled in, null when not set. */
+data class SetToMeasure(
+    val id: String,
+    val reps: Int?,
 )
 
 /** The rules of `docs/watch-protocol.md` for the watch, free of any Android type. */
@@ -119,20 +123,16 @@ object WatchWorkout {
         return if (current == null) listOf(null) + merged else merged
     }
 
-    /** 0 to 100 reps, the current value and the counted one; a null option only while the reps are not set. */
-    fun repsOptions(
-        current: Int?,
-        counted: Int? = null,
-    ): List<Int?> {
-        val merged = ((0..MAX_REPS).toList() + listOfNotNull(current, counted)).distinct().sorted()
+    /** 0 to 100 reps and the current value; a null option only while the reps are not set. */
+    fun repsOptions(current: Int?): List<Int?> {
+        val merged = ((0..MAX_REPS).toList() + listOfNotNull(current)).distinct().sorted()
         return if (current == null) listOf(null) + merged else merged
     }
 
-    /** The set to do when the watch is to count its reps, else null. */
-    fun setToCount(view: WatchView?): SetToCount? {
+    /** The set to do when the watch is to measure its pushes, else null. */
+    fun setToMeasure(view: WatchView?): SetToMeasure? {
         val set = view?.current?.let(view.workout.sets::get) ?: return null
-        val exercise = view.workout.exercises[set.ex]
-        return if (exercise.count) SetToCount(set.id, set.reps, exercise.eachSide, exercise.name) else null
+        return if (view.workout.exercises[set.ex].speed) SetToMeasure(set.id, set.reps) else null
     }
 
     /** The loads list of the exercise of [set], or null when it has none. */
