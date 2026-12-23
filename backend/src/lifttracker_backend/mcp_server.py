@@ -312,6 +312,19 @@ def create_mcp(
         return HealthStore(db).status(user_of(ctx))
 
     @mcp.tool(annotations=READ_ONLY)
+    def get_health_summary(
+        ctx: Context,
+        days: Annotated[int, Field(ge=1, le=90, description="how many days back, today included")] = 14,
+    ) -> dict[str, Any]:
+        """Start here for health data: per day steps, sleep, resting heart rate, HRV and body mass, already
+        de-duplicated across apps; trends of the last 7 days against the user's own previous 28; heart rate per
+        workout; other activities. null means no data, never zero; `missing` and `stale` say what does not
+        arrive. Do not change a routine because of one bad night: look at `trends`, and weigh them less than the
+        sets actually done. Energy (kcal) is left out because the estimates are not reliable.
+        """
+        return HealthStore(db).summary(user_of(ctx), days)
+
+    @mcp.tool(annotations=READ_ONLY)
     def list_health_records(
         ctx: Context,
         types: Annotated[
@@ -323,7 +336,8 @@ def create_mcp(
         limit: Annotated[int, Field(ge=1, le=1000)] = 200,
         with_samples: Annotated[bool, Field(description="heart rate sample by sample instead of min/avg/max")] = False,
     ) -> dict[str, Any]:
-        """Health records from the phone (body composition, heart rate, sleep, activities), newest first, SI units."""
+        """Raw health records from the phone, newest first, SI units. Long and with duplicates across apps (never
+        add up steps of different sources): prefer get_health_summary, and use this for a detail of one day."""
         if types and not set(types) <= set(health.TYPES):
             raise ToolError("validation_failed: unknown type")
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
