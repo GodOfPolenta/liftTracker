@@ -32,12 +32,15 @@ export function parseTreadmill(json: string): TreadmillResult | null {
 export function applyTreadmill(w: Workout, r: TreadmillResult, now = Date.now()): Workout {
   const exercise = w.exercises.find((e) => e.sets.some((s) => s.id === r.set));
   if (!exercise) return w;
+  const end = Math.min(Date.parse(r.ended_at), now);
   const change = {
     duration_s: Math.round(r.duration_s),
     distance_m: r.distance_m === null ? null : Math.round(r.distance_m),
     cardio_session_id: r.session,
     completed: true,
-    ended_at: nowIso(Math.min(Date.parse(r.ended_at), now)),
+    // A belt stopped for a moment is part of the session, so this is when it began.
+    started_at: nowIso(end - Math.round(r.duration_s) * 1000),
+    ended_at: nowIso(end),
   };
   return updateSet(w, exercise.id, r.set, change, "total", now);
 }

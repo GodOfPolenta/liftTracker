@@ -41,6 +41,21 @@ def test_each_set_has_its_peak_low_and_recovery():
     assert result["series"]["t_s"][:2] == [0, 5] and len(result["series"]["bpm"]) == 180
 
 
+def test_a_long_set_counts_from_its_start_and_not_only_its_last_minute():
+    # 600 s at a rising pulse: 100 to 159, one more every 10 s.
+    times = list(range(0, 700, 5))
+    series = {"source": "watch", "started_at": at(0), "t_s": times, "bpm": [100 + min(t, 599) // 10 for t in times]}
+    walk = a_set(1, None, None, at(600)) | {"duration_s": 600}
+
+    def mean(one: dict) -> float:
+        w = a_workout(2, "2026-12-02", [one]) | {"heart_rate": series}
+        return heart.workout_heart(w, heart.own_series(w))["per_exercise"][0]["avg_bpm"]
+
+    assert 129 < mean(walk) < 132
+    assert mean(walk | {"started_at": at(300)}) > 140
+    assert mean(walk | {"duration_s": None}) > 155
+
+
 def test_no_recovery_when_the_next_set_comes_soon_and_a_long_series_is_shortened():
     w = lifted()
     w["exercises"][0]["sets"][1]["ended_at"] = at(390)

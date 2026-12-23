@@ -95,6 +95,14 @@ def _median(values: list[float | None]) -> float | None:
     return _r(median(present)) if present else None
 
 
+def _set_start(s: dict[str, Any], end: float) -> float:
+    """When the readings of a set begin: a minute before its end, or its start when it was longer."""
+    begun = _instant(s.get("started_at"))
+    lasted = s.get("duration_s")
+    known = begun.timestamp() if begun else end - (lasted if _number(lasted) else 0)
+    return min(end - WINDOW_BEFORE_S, known)
+
+
 def workout_heart(w: dict[str, Any], series: Series | None) -> dict[str, Any] | None:
     start = _instant(w.get("started_at"))
     if series is None or start is None:
@@ -113,7 +121,7 @@ def workout_heart(w: dict[str, Any], series: Series | None) -> dict[str, Any] | 
     previous = start.timestamp()
     for i, (end, e, s) in enumerate(rows):
         following = rows[i + 1][0] if i + 1 < len(rows) else None
-        during = series.between(max(previous, end - WINDOW_BEFORE_S), end + WINDOW_AFTER_S)
+        during = series.between(max(previous, _set_start(s, end)), end + WINDOW_AFTER_S)
         previous = end
         if not during:
             continue
