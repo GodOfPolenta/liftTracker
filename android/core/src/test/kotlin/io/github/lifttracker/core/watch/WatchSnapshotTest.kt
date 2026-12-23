@@ -104,7 +104,7 @@ class WatchSnapshotTest {
 
         fun counted(queue: EventQueue) = WatchWorkout.setToCount(WatchWorkout.view(snapshot, queue, "me"))
 
-        assertEquals(SetToCount("a", 10, true), counted(EventQueue()))
+        assertEquals(SetToCount("a", 10, true, "Curl"), counted(EventQueue()))
         assertNull(counted(EventQueue().done("w", "a", 20.0, 10, 0)))
         assertNull(WatchWorkout.setToCount(null))
     }

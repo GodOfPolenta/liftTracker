@@ -22,6 +22,8 @@ class MotionLog(
 
     fun sensors(state: String) = write("sensors $state")
 
+    fun learned() = write("movement learned")
+
     fun sample() {
         samples++
     }
@@ -30,11 +32,14 @@ class MotionLog(
     fun counted(next: RepCount?) {
         if (samples < MIN_SAMPLES) write("only $samples samples in $periodMs ms")
         samples = 0
-        if (next == count) return
-        count = next
+        // The shape is a new object at every count.
+        val found = next?.copy(shape = null)
+        if (found == count) return
+        count = found
         if (next != null) {
             val seconds = next.endS - next.startS
-            write("%d reps in %.1f s, score %.2f".format(Locale.ROOT, next.reps, seconds, next.score))
+            val how = if (next.known) "known movement" else "alike cycles"
+            write("%d reps in %.1f s, score %.2f, %s".format(Locale.ROOT, next.reps, seconds, next.score, how))
         }
     }
 

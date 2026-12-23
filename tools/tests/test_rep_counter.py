@@ -5,7 +5,7 @@ import math
 import pytest
 
 from lifttracker_tools.rep_counter import RepCount, RepCounter
-from lifttracker_tools.rep_samples import FOLDER, expected_of
+from lifttracker_tools.rep_samples import FOLDER, SHORT, count_clip, expected_of, short_of
 
 
 def feed(counter: RepCounter, seconds: float, start: float = 0.0, reps: int = 0, cycle_s: float = 2.5) -> float:
@@ -80,3 +80,28 @@ def test_recorded_clips_match_their_labels() -> None:
     labels = json.loads((FOLDER / "labels.json").read_text())
     for name, got in expected_of().items():
         assert (got["reps"] if got else 0) == labels[name]["reps"]
+
+
+def test_short_sets_of_a_learned_movement() -> None:
+    expected = json.loads((FOLDER / "short.json").read_text())
+    found = short_of()
+    assert found.keys() == expected.keys()
+    for name, reps in SHORT.items():
+        assert found[name] == pytest.approx(expected[name], rel=1e-6)
+        assert found[name]["reps"] == reps
+        # Not found without the movement.
+        assert count_clip(FOLDER / f"{name}.csv", expected[name]["until_s"]) is None or reps > 2
+
+
+def test_a_learned_movement_is_not_found_at_rest_or_in_another_exercise() -> None:
+    shape = count_clip(FOLDER / "bench-press.csv").shape
+    counter = RepCounter()
+    feed(counter, 30)
+    assert counter.count([shape]) is None
+    assert count_clip(FOLDER / "rest.csv", shapes=[shape]) is None
+
+
+def test_a_long_set_counts_the_same_with_its_movement() -> None:
+    for name in SHORT:
+        whole = count_clip(FOLDER / f"{name}.csv")
+        assert count_clip(FOLDER / f"{name}.csv", shapes=[whole.shape]).reps == whole.reps
