@@ -4,11 +4,13 @@
 import { type ReactNode, useEffect, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { fetchMedia, type MediaView } from "./lib/api";
 import { artFor, iconFor } from "./lib/art";
+import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
 import type { SetType } from "./lib/types";
 import { getState, type State, subscribe } from "./lib/store";
+import { MainFigure } from "./views/BodyMap";
 
 export function useStore(): State {
   return useSyncExternalStore(subscribe, getState);
@@ -148,14 +150,28 @@ export function NumberField(props: {
   );
 }
 
-/** Picture of an exercise on its tile, in the style of the muscle figure; its initial when there is none. */
-export function ExerciseTile(props: { exercise: Parameters<typeof artFor>[0]; small?: boolean }) {
-  const src = artFor(props.exercise);
-  const icon = useStore().profile.figure_style === "drawn" ? null : iconFor(props.exercise);
-  const name = props.exercise.name_it ?? props.exercise.name_en ?? props.exercise.name ?? "";
+/** Picture of an exercise on its tile, in the style of the muscle figure; without one, the figure with its muscles. */
+export function ExerciseTile(props: { exercise: Parameters<typeof artFor>[0]; small?: boolean; tall?: boolean }) {
+  const state = useStore();
+  const { exercise } = props;
+  const icon = iconFor(exercise, state.profile.figure_style === "drawn");
+  const art = icon ? null : artFor(exercise);
+  const size = `${props.small ? "small" : ""} ${props.tall ? "tall" : ""}`;
+  if (!icon && !art) {
+    const known = exercise.id ? state.exercises.get(exercise.id) : [...state.exercises.values()].find((e) => exercise.source_ref && e.source_ref === exercise.source_ref);
+    const sets = known ? Object.fromEntries([...known.secondary_muscles.map((m) => [m, 1]), ...known.primary_muscles.map((m) => [m, 2])]) : {};
+    if (mainSide(sets)) {
+      return (
+        <span className={`tile ${size}`} aria-hidden="true">
+          <MainFigure sets={sets} />
+        </span>
+      );
+    }
+  }
+  const name = exercise.name_it ?? exercise.name_en ?? exercise.name ?? "";
   return (
-    <span className={`tile light ${props.small ? "small" : ""}`} aria-hidden="true">
-      {icon ? <img src={icon} alt="" loading="lazy" /> : src ? <ExerciseArt src={src} /> : name.slice(0, 1).toUpperCase()}
+    <span className={`tile light ${size}`} aria-hidden="true">
+      {icon ? <img src={icon} alt="" loading="lazy" /> : art ? <ExerciseArt src={art} /> : name.slice(0, 1).toUpperCase()}
     </span>
   );
 }

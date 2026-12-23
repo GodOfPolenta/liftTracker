@@ -8,7 +8,7 @@ import { getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { startWorkout, summarize } from "../lib/workout";
 import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
-import { FocusFigure } from "./BodyMap";
+import { MainFigure } from "./BodyMap";
 import { useCardio } from "./Cardio";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 
@@ -74,7 +74,7 @@ function setCount(r: Routine): number {
 function Hero(props: { label: string; name: string; sets: Record<string, number>; lines: string[]; action: string; onAction: () => void }) {
   return (
     <section className="hero">
-      <FocusFigure card sets={props.sets} />
+      <MainFigure card sets={props.sets} />
       <div className="words">
         <small className="muted">{props.label}</small>
         <div className={props.name.length > 12 ? "name long" : "name"}>{props.name}</div>

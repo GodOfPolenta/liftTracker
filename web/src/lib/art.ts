@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Which picture shows an exercise: a rendered icon (public/exercise-icons) or a line drawing
-// (public/exercise-art, their own licence is beside them). To use another set, replace the files
+// Which picture shows an exercise: an icon taken from its animation (public/exercise-icons, and
+// drawn/ in it for the drawn style) or, where there is none, a line drawing (public/exercise-art,
+// their own licence is beside them). To use another set, replace the files
 // and its table.
 
 /** Drawing (file name without .svg) by catalog `source_ref`. */
@@ -57,7 +58,7 @@ function plain(text: string): string {
     .trim();
 }
 
-/** Rendered icon (file name without .webp in public/exercise-icons) by catalog `source_ref`. */
+/** Icon (file name without .webp in public/exercise-icons) by catalog `source_ref`. */
 const ICON_BY_REF: Record<string, string> = {
   Barbell_Squat: "back-squat",
   "Barbell_Bench_Press_-_Medium_Grip": "bench-press",
@@ -79,6 +80,7 @@ const ICON_BY_REF: Record<string, string> = {
   Cable_Rope_Overhead_Triceps_Extension: "overhead-cable-triceps",
   Cable_Crunch: "cable-crunch",
   Pullups: "pull-up",
+  "V-Bar_Pullup": "pull-up",
   Hanging_Leg_Raise: "hanging-leg-raise",
   "T-Bar_Row_with_Handle": "landmine-row",
   "Dips_-_Triceps_Version": "triceps-dip",
@@ -99,7 +101,7 @@ const ICON_BY_REF: Record<string, string> = {
   Plank: "front-plank",
 };
 
-/** Like `BY_NAME`, for the rendered icons. */
+/** Like `BY_NAME`, for the icons. */
 const ICON_BY_NAME: Record<string, string> = {
   "21s biceps curl": "curl-21",
   "curl 21": "curl-21",
@@ -122,7 +124,7 @@ const ICON_BY_NAME: Record<string, string> = {
   "plank frontale": "front-plank",
 };
 
-type Named = { source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
+type Named = { id?: string; source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
 
 function find(exercise: Named, byRef: Record<string, string>, byName: Record<string, string>): string | undefined {
   let slug = exercise.source_ref ? byRef[exercise.source_ref] : undefined;
@@ -138,10 +140,10 @@ export function artFor(exercise: Named): string | null {
   return slug ? `/exercise-art/${slug}.svg` : null;
 }
 
-/** Address of the rendered icon for an exercise, or null when there is none for it. */
-export function iconFor(exercise: Named): string | null {
+/** Address of the icon for an exercise in the style of the figure, or null when there is none for it. */
+export function iconFor(exercise: Named, drawn = false): string | null {
   const slug = find(exercise, ICON_BY_REF, ICON_BY_NAME);
-  return slug ? `/exercise-icons/${slug}.webp` : null;
+  return slug ? `/exercise-icons/${drawn ? "drawn/" : ""}${slug}.webp` : null;
 }
 
 export const ART_FILES: string[] = [...new Set([...Object.values(BY_REF), ...Object.values(BY_NAME)])].sort();

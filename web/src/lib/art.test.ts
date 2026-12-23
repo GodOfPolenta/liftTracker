@@ -16,10 +16,13 @@ test("every drawing in the table is shipped, and every shipped drawing is used",
   expect(existsSync("public/exercise-art/LICENSE-ARTWORK.md") && existsSync("public/exercise-art/ATTRIBUTION.md")).toBe(true);
 });
 
-test("an exercise finds its rendered icon, and table and files match", () => {
+test("an exercise finds its icon in both styles, and table and files match", () => {
   expect(iconFor({ source_ref: "Barbell_Squat" })).toBe("/exercise-icons/back-squat.webp");
   expect(iconFor({ name: "x", name_it: "Trazioni alla sbarra" })).toBe("/exercise-icons/pull-up-bar.webp");
+  expect(iconFor({ source_ref: "V-Bar_Pullup" }, true)).toBe("/exercise-icons/drawn/pull-up.webp");
   expect(iconFor({ name: "Something else" })).toBeNull();
-  const shipped = readdirSync("public/exercise-icons").map((f) => f.replace(".webp", "")).sort();
-  expect(ICON_FILES).toEqual(shipped);
+  for (const folder of ["public/exercise-icons", "public/exercise-icons/drawn"]) {
+    const shipped = readdirSync(folder).filter((f) => f.endsWith(".webp")).map((f) => f.slice(0, -5)).sort();
+    expect(ICON_FILES).toEqual(shipped);
+  }
 });

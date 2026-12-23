@@ -44,6 +44,8 @@ NAMES_IT = {
     "Plank": "Plank",
     "Preacher_Curl": "Curl alla panca Scott",
     "Pullups": "Trazioni",
+    "V-Bar_Pullup": "Trazioni a presa neutra",
+    "Weighted_Pull_Ups": "Trazioni con sovraccarico",
     "Push-Ups_-_Close_Triceps_Position": "Piegamenti a mani strette",
     "Pushups": "Piegamenti",
     "Reverse_Flyes": "Croci inverse",

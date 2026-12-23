@@ -121,7 +121,7 @@ export function History() {
                 const first = part.exercises[0]!.exercise;
                 return (
                   <button key={w.id} className="row" onClick={() => open(`/history/${w.id}`)}>
-                    <ExerciseTile exercise={first} />
+                    <ExerciseTile exercise={first} tall />
                     <span className="grow">
                       <b>{part.only ? w.name : loggedName(first, state.exercises, locale)}</b>
                       <small>
