@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -137,7 +136,7 @@ private fun BoxScope.SetContent(
             PickerState(set.repsOptions.size, set.repsOptions.indexOf(set.shownReps), false)
         }
     var repsSelected by remember { mutableStateOf(false) }
-    if (!set.noReps) FollowCount(set, repsState, onRepsTurned)
+    if (!set.noReps) FollowReps(set, repsState, onRepsTurned)
     if (set.weighted) FollowLoad(set, loadState, onLoadTurned)
     if (set.weighted || !set.noReps) {
         ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
@@ -155,31 +154,18 @@ private fun BoxScope.SetContent(
     )
 }
 
-/**
- * Moves the reps wheel to a new count without rebuilding it, until the person turns it. Every move of the wheel
- * that was not asked for here is the person's.
- */
+/** Reports the reps turned by hand, so that they outlive this screen (ambient mode). */
 @Composable
-private fun FollowCount(
+private fun FollowReps(
     set: SetToDo,
     repsState: PickerState,
     onRepsTurned: (TurnedReps) -> Unit,
 ) {
-    val asked = remember(repsState) { mutableIntStateOf(repsState.selectedOptionIndex) }
     val turned by rememberUpdatedState(onRepsTurned)
     LaunchedEffect(repsState) {
-        snapshotFlow { repsState.selectedOptionIndex }.collect { index ->
-            if (index != asked.intValue) {
-                asked.intValue = index
-                turned(TurnedReps(set.setId, set.reps, set.repsOptions.getOrNull(index)))
-            }
-        }
-    }
-    LaunchedEffect(repsState, set.shownReps) {
-        val index = set.repsOptions.indexOf(set.shownReps)
-        if (!set.turned && index >= 0 && index != repsState.selectedOptionIndex) {
-            asked.intValue = index
-            repsState.scrollToOption(index)
+        // The first value is the one the wheel was built with.
+        snapshotFlow { repsState.selectedOptionIndex }.drop(1).collect { index ->
+            turned(TurnedReps(set.setId, set.reps, set.repsOptions.getOrNull(index)))
         }
     }
 }
@@ -222,14 +208,7 @@ private fun BoxScope.ValuePickers(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             if (set.weighted) PickerLabel(set.loadLabel, width)
-            // Only the label changes with a count, so that nothing else moves.
-            if (set.noReps) {
-                Unit
-            } else if (set.counted != null && set.repsOptions.getOrNull(repsState.selectedOptionIndex) == set.counted) {
-                PickerLabel(stringResource(R.string.workout_counted), width, MaterialTheme.colorScheme.primary)
-            } else {
-                PickerLabel(set.repsLabel, width)
-            }
+            if (!set.noReps) PickerLabel(set.repsLabel, width)
         }
         PickerGroup(
             selectedPickerState = if (loadActive) loadState else repsState,
@@ -262,13 +241,12 @@ private fun BoxScope.ValuePickers(
 private fun PickerLabel(
     text: String,
     width: Dp,
-    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Text(
         text,
         modifier = Modifier.width(width),
         style = MaterialTheme.typography.labelSmall,
-        color = color,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

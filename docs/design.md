@@ -112,7 +112,9 @@ and margins of the web pages they are opened from.
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
   counting on. Name of the exercise on one line, no pictures, no charts.
 - The watch shows the heart rate small at the top. When it measures but has read nothing for 10 s, it shows
-  "♥ --" there: the strap is loose or the arm moves too much.
+  "♥ --" there: the sensor cannot read the wrist.
+- Speed measured by the watch is never shown during the workout, only in small grey text beside the set of the
+  finished one.
 - With the wrist down the watch shows how long the rest is ("Rest of 1 min 30 s"), never the time of day it
   ends at. With the screen on it counts down.
 - The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from

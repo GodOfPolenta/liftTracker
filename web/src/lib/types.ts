@@ -77,6 +77,14 @@ export interface ExerciseRef {
   source_ref?: string | null;
 }
 
+/** The way up of one rep. */
+export interface Push {
+  started_at: string;
+  concentric_s: number;
+  rom_m: number;
+  mean_velocity_mps: number;
+}
+
 export interface WorkoutSet {
   id: string;
   position: number;
@@ -96,11 +104,9 @@ export interface WorkoutSet {
   completed: boolean;
   started_at: string | null;
   ended_at: string | null;
-  /** `auto_*`: a sensor counted the reps, and the user kept them or changed them. */
   origin: "manual" | "auto_detected" | "auto_corrected";
-  /** What the sensor counted, kept when the user changed it. */
-  reps_counted?: number | null;
-  sensor_config?: "wrist" | null;
+  /** What the watch measured of each rep, in order (docs/push-speed.md). */
+  pushes?: Push[];
   planned?: RoutineSet | null;
   rest_planned_s?: number | null;
 }

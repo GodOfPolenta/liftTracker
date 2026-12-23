@@ -15,13 +15,7 @@ data class Confirmation(
     val atElapsedMs: Long,
 )
 
-/** The reps counted so far for the set to do. */
-data class CountedReps(
-    val setId: String,
-    val reps: Int,
-)
-
-/** The reps the person turned to by hand, which proposals no longer move. */
+/** The reps the person turned to by hand, kept while the workout screen is not drawn. */
 data class TurnedReps(
     val setId: String,
     /** The reps of the set when they were turned: a new value from the phone replaces the hand's. */
@@ -49,7 +43,6 @@ data class WorkoutState(
     val heart: HeartReading? = null,
     /** Since when (`elapsedRealtime`) the heart rate sensor is registered, or null. */
     val measuringSinceElapsedMs: Long? = null,
-    val counted: CountedReps? = null,
     val turned: TurnedReps? = null,
     val turnedLoad: TurnedLoad? = null,
 )

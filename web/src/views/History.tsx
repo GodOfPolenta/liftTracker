@@ -4,13 +4,14 @@ import { capital, clock, dates, day, kg, minutes, time } from "../lib/format";
 import { type CardioPart, cardioPart, separateSessions, weightsOf } from "../lib/cardio";
 import { muscleSets } from "../lib/muscles";
 import { byWeek, monday, weeksAgo } from "../lib/plan";
+import { pushSummary } from "../lib/push";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
 import { nowIso } from "../lib/ids";
 import { activeWorkout, reopenWorkout, save } from "../lib/store";
 import { timedText } from "../lib/tracking";
 import type { WorkoutHeart } from "../lib/heart";
-import type { Workout } from "../lib/types";
+import type { Workout, WorkoutSet } from "../lib/types";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
 import { cardioLine, type CardioSession, partLine, useCardio } from "./Cardio";
@@ -156,6 +157,15 @@ export function History() {
   );
 }
 
+/** Fastest push of the set and slowdown of the last one, when the watch measured them. */
+function PushSpeed(props: { set: WorkoutSet }) {
+  const locale = useLocale();
+  const speed = pushSummary(props.set.pushes);
+  if (!speed) return null;
+  const fastest = speed.fastest.toLocaleString(dates(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return <span className="muted">{` · ${fastest} m/s, −${Math.round(speed.slowdown * 100)}%`}</span>;
+}
+
 export function WorkoutDetail(props: { id: string }) {
   const state = useStore();
   const t = useT();
@@ -255,6 +265,7 @@ export function WorkoutDetail(props: { id: string }) {
                         {x.reps ?? ""}
                         {x.reps_left != null || x.reps_right != null ? ` ${t("set.eachSide")}` : ""}
                         {` ${timedText(x, locale)}`}
+                        <PushSpeed set={x} />
                       </span>
                     ))}
                 </small>
@@ -265,6 +276,7 @@ export function WorkoutDetail(props: { id: string }) {
           );
         })}
       </div>
+      {w.exercises.some((e) => e.sets.some((x) => x.completed && x.pushes)) && <p className="muted">{t("history.pushHelp")}</p>}
       {recordings.map((x) => (
         <button key={x.id} className="banner" onClick={() => navigate(`/cardio/${x.cardio_session_id}`)}>
           {t("history.recording")} · {timedText(x, locale)}

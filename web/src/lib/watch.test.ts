@@ -55,7 +55,7 @@ const done = (id: string, load: number | null, reps: number, m: number, seq = 1)
 test("the snapshot is ready to show: labels, loads of the gym, order", () => {
   const s = snap(workout());
   expect(s.acks).toEqual({ aa: 3 });
-  expect(s.workout.exercises[0]).toEqual({ name: "press it", weighted: true, load_label: "kg per mano", reps_label: "rip.", loads: 0, count: true, each_side: false });
+  expect(s.workout.exercises[0]).toEqual({ name: "press it", weighted: true, load_label: "kg per mano", reps_label: "rip.", loads: 0, speed: false });
   expect(s.workout.exercises[1]).toMatchObject({ load_label: "kg", loads: null });
   expect(s.workout.loads).toEqual([[10, 12.5, 15]]);
   expect(s.workout.sets.map((x: { label: string }) => x.label)).toEqual(["Riscald.", "1/2", "2/2", "1/2", "2/2"]);
@@ -63,27 +63,27 @@ test("the snapshot is ready to show: labels, loads of the gym, order", () => {
   expect(s.workout.rest_end_ms).toBeNull();
 });
 
-test("the watch counts only exercises with reps, and knows when they are per side", () => {
+test("the watch knows which exercises have no reps and which have their speed measured", () => {
   const w = workout();
-  w.exercises[0]!.sets.forEach((s) => (s.reps_left = s.reps_right = s.reps));
+  w.exercises[0]!.exercise.source_ref = "Barbell_Squat";
   const plank = new Map(catalog).set("row", { ...catalog.get("row")!, tracking_type: "duration" });
   const s = watchSnapshot(w, { ...context, exercises: plank }) as any;
-  expect(s.workout.exercises.map((e: any) => [e.count, e.each_side])).toEqual([[true, true], [false, false]]);
+  expect(s.workout.exercises.map((e: any) => [e.count, e.speed])).toEqual([[undefined, true], [false, false]]);
 });
 
-test("a counted set says so, keeps the count when it was corrected, and forgets it when undone", () => {
-  const event = { ...done("a1", 15, 8, 5), counted: 8, started_ms: at(4.5) };
+test("a measured set keeps its pushes, and loses them when undone", () => {
+  const event = { ...done("a1", 15, 3, 5), pushes: [[at(4.5), 0.8, 0.4], [at(4.6), 1, 0.4], [at(4.7), 1.6, 0.4]] };
   const kept = applyWatchEvent(workout(), event, usual, at(6));
-  expect(kept.exercises[0]!.sets[1]).toMatchObject({
-    reps: 8, reps_counted: 8, origin: "auto_detected", sensor_config: "wrist", started_at: "2026-12-22T18:04:30.000Z",
-  });
-  const corrected = applyWatchEvent(workout(), { ...event, reps: 9 }, usual, at(6));
-  expect(corrected.exercises[0]!.sets[1]).toMatchObject({ reps: 9, reps_counted: 8, origin: "auto_corrected" });
-  const undone = applyWatchEvent(corrected, { ...event, type: "undo" }, usual, at(7));
-  expect(undone.exercises[0]!.sets[1]).toMatchObject({ completed: false, reps_counted: null, origin: "manual", started_at: null });
-  const late = applyWatchEvent(workout(), { ...event, started_ms: at(9) }, usual, at(6));
-  expect(late.exercises[0]!.sets[1]!.started_at).toBeNull();
-  expect(applyWatchEvent(workout(), done("a1", 15, 8, 5), usual, at(6)).exercises[0]!.sets[1]!.origin).toBe("manual");
+  expect(kept.exercises[0]!.sets[1]!.pushes).toEqual([
+    { started_at: "2026-12-22T18:04:30.000Z", concentric_s: 0.8, rom_m: 0.4, mean_velocity_mps: 0.5 },
+    { started_at: "2026-12-22T18:04:36.000Z", concentric_s: 1, rom_m: 0.4, mean_velocity_mps: 0.4 },
+    { started_at: "2026-12-22T18:04:42.000Z", concentric_s: 1.6, rom_m: 0.4, mean_velocity_mps: 0.25 },
+  ]);
+  const undone = applyWatchEvent(kept, { ...event, type: "undo" }, usual, at(7));
+  expect(undone.exercises[0]!.sets[1]!.pushes).toBeUndefined();
+  const broken = applyWatchEvent(workout(), { ...event, pushes: [[at(4.5), 0, 0.4]] }, usual, at(6));
+  expect(broken.exercises[0]!.sets[1]).toMatchObject({ completed: true, reps: 3 });
+  expect(broken.exercises[0]!.sets[1]!.pushes).toBeUndefined();
 });
 
 test("no workout, or a finished one, is null", () => {
