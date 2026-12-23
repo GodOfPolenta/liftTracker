@@ -102,7 +102,10 @@ export function CoachPage() {
     close();
     setVersion(version + 1);
   };
-  const comments = (said?.comments ?? []).filter((c) => state.workouts.has(c.target_id)).slice(0, 10);
+  const comments = (said?.comments ?? []).filter((c) => {
+    const w = state.workouts.get(c.target_id);
+    return w && !w.deleted_at;
+  }).slice(0, 10);
   return (
     <Page title={t("coach.title")} back="/more">
       <p className="muted">{t("coach.help")}</p>
