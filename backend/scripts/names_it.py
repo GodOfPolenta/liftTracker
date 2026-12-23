@@ -69,4 +69,10 @@ NAMES_IT = {
     "Running_Treadmill": "Corsa sul tapis roulant",
     "Wide-Grip_Lat_Pulldown": "Lat machine",
     "Close-Grip_Front_Lat_Pulldown": "Lat machine a presa stretta",
+    "Dumbbell_Shrug": "Scrollate con manubri",
+    "Close-Grip_Barbell_Bench_Press": "Panca a presa stretta",
+    "Cable_Crossover": "Croci ai cavi",
+    "EZ-Bar_Skullcrusher": "French press con bilanciere EZ",
+    "Straight-Arm_Pulldown": "Pulldown a braccia tese",
+    "Single_Leg_Glute_Bridge": "Ponte glutei a una gamba",
 }

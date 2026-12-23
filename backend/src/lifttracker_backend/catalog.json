@@ -3231,7 +3231,7 @@
 "source": "builtin",
 "source_ref": "Cable_Crossover",
 "name_en": "Cable Crossover",
-"name_it": null,
+"name_it": "Croci ai cavi",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -4856,7 +4856,7 @@
 "source": "builtin",
 "source_ref": "Close-Grip_Barbell_Bench_Press",
 "name_en": "Close-Grip Barbell Bench Press",
-"name_it": null,
+"name_it": "Panca a presa stretta",
 "equipment_kinds": [
 "barbell"
 ],
@@ -6879,7 +6879,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_Shrug",
 "name_en": "Dumbbell Shrug",
-"name_it": null,
+"name_it": "Scrollate con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -7441,7 +7441,7 @@
 "source": "builtin",
 "source_ref": "EZ-Bar_Skullcrusher",
 "name_en": "EZ-Bar Skullcrusher",
-"name_it": null,
+"name_it": "French press con bilanciere EZ",
 "equipment_kinds": [
 "barbell"
 ],
@@ -19084,7 +19084,7 @@
 "source": "builtin",
 "source_ref": "Single_Leg_Glute_Bridge",
 "name_en": "Single Leg Glute Bridge",
-"name_it": null,
+"name_it": "Ponte glutei a una gamba",
 "equipment_kinds": [],
 "primary_muscles": [
 "glutes"
@@ -22447,7 +22447,7 @@
 "source": "builtin",
 "source_ref": "Straight-Arm_Pulldown",
 "name_en": "Straight-Arm Pulldown",
-"name_it": null,
+"name_it": "Pulldown a braccia tese",
 "equipment_kinds": [
 "cable_stack"
 ],
