@@ -181,11 +181,17 @@ def add_hub_routes(
         if folder is None:
             return None
         names: set[str] = set()
-        if not catalog.is_builtin(exercise_id):
+        builtin = catalog.builtin()[0].get(exercise_id)
+        source_ref = builtin["source_ref"] if builtin else None
+        if builtin is None:
             doc = store.exercises(user_id).get(exercise_id) or {}
             names = {str(doc[k]).strip().lower() for k in ("name_en", "name_it") if doc.get(k)}
         for key, entry in animations().items():
-            if exercise_id not in entry.get("exercise_ids", []) and not names & set(entry.get("names", [])):
+            if not (
+                exercise_id in entry.get("exercise_ids", [])
+                or source_ref in entry.get("free_exercise_db", [])
+                or names & set(entry.get("names", []))
+            ):
                 continue
             if not MEDIA_RE.match(key):
                 return None

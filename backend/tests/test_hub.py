@@ -13,6 +13,7 @@ from test_mcp import PROTOCOL, call, ok
 from lifttracker_backend import loads
 from lifttracker_backend.admin import main as admin_main
 from lifttracker_backend.app import create_app
+from lifttracker_backend.catalog import builtin
 from lifttracker_backend.config import Settings
 
 GYM = "0192f3a4-0000-7000-8000-0000000000a1"
@@ -260,6 +261,10 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     mine = client.get(f"/api/v1/media/{own}?view=back", headers=h["alice"])
     assert (mine.content, mine.headers["x-media-views"]) == (b"curl-21-front", "front")
     assert client.get(f"/api/v1/media/{own}", headers=h["bob"]).status_code == 404
+    # The library names catalog exercises by their free-exercise-db id instead of ours.
+    index["bench-press"] = {"main": "back", "free_exercise_db": [builtin()[0][BENCH]["source_ref"]], "names": []}
+    (folder / "index.json").write_text(json.dumps(index))
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
     # A second style: used when asked for, and each exercise falls back to the style it has.
     assert client.get("/api/v1/me", headers=h["alice"]).json()["animation_styles"] == ["drawn"]
     (folder / "3d").mkdir()

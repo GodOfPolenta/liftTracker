@@ -81,21 +81,21 @@ jobs:
           curl -fsS -o /dev/null http://127.0.0.1:8000/manifest.webmanifest
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/me)" = 401
           token="$(docker exec smoke lifttracker-admin create-user smoke | grep '^lt_')"
-          # The shipped animations: every exercise id of the index is in the catalog, every file is there,
+          # The shipped animations: every exercise the index names is in the catalog, every file is there,
           # and one of them is served.
           docker exec smoke python -c "
           import json, pathlib
           from lifttracker_backend import catalog
           folder = pathlib.Path('/app/animations')
           index = json.loads((folder / 'index.json').read_text(encoding='utf-8'))
-          known = catalog.builtin()[0]
-          assert len(index) >= 31, len(index)
+          known = {e['source_ref']: i for i, e in catalog.builtin()[0].items()}
+          assert len(index) >= 40, len(index)
           for name, entry in index.items():
               assert entry['main'] in ('front', 'back'), name
-              assert entry['exercise_ids'] or entry['names'], name
-              assert all(i in known for i in entry['exercise_ids']), name
+              assert entry['free_exercise_db'] or entry['names'], name
+              assert all(r in known for r in entry['free_exercise_db']), name
               assert any(all((folder / style / f'{name}-{side}.webp').is_file() for side in ('front', 'back')) for style in ('', '3d')), name
-          print(next(i for e in index.values() for i in e['exercise_ids']))
+          print(next(known[r] for e in index.values() for r in e['free_exercise_db']))
           " > "$RUNNER_TEMP/exercise"
           curl -fsS -D "$RUNNER_TEMP/headers" -o /dev/null -H "Authorization: Bearer $token" \
             "http://127.0.0.1:8000/api/v1/media/$(cat "$RUNNER_TEMP/exercise")"
