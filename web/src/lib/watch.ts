@@ -7,7 +7,7 @@ import type { MessageKey } from "./messages";
 import { loadsFor } from "./plates";
 import { exerciseName } from "./search";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { DEFAULT_REST_S, goesOn, nextSet, restState, setsInOrder, sided, updateSet } from "./workout";
+import { DEFAULT_REST_S, goesOn, hasRange, nextSet, restState, setsInOrder, sided, updateSet } from "./workout";
 
 export type Acks = Record<string, number>;
 
@@ -86,6 +86,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       target: set.set_type === "warmup" ? null : targetOf(set),
       load: set.load_kg,
       reps: set.reps,
+      reps_follow: hasRange(set.planned),
       rest_s: restAfter(w, exercise, set),
       done: set.completed,
     };

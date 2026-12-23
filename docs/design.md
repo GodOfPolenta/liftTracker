@@ -87,7 +87,10 @@ and margins of the web pages they are opened from.
 - The current set has large controls; the others are one line: number, load × reps, last time, tick.
 - A set to do has an empty circle, a set that is done a green tick.
 - A corrected load also changes the later sets not yet done that had the same one. Corrected reps stay
-  on their set; only the first number typed also fills the later sets that have none.
+  on their set when the plan says one number. When it gives a range they also change the later sets with
+  the same load and reps. The first number typed always fills the later sets that have none.
+- A set planned as a range starts from the first working set of the last time with the same load, kept
+  inside the range; with a new load, from the top of the range.
 - The big button does the current set. It ignores a second tap for 0.7 seconds, because its set has
   just changed.
 - A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.

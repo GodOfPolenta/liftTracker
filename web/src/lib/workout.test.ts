@@ -159,12 +159,35 @@ test("the next workout prefills what was done last time when the routine gives n
   const done = finishWorkout(doAll(start()), min(20));
   expect(lastPerformance([done], curl.id).map((s) => s.load_kg)).toEqual([12]);
   const next = startWorkout({ routine, exercises: catalog, history: [done], timeZone: "Europe/Rome", name: "x", now: min(3000) });
-  expect(next.exercises[1]!.sets[0]).toMatchObject({ load_kg: 12, load_mode: "per_hand", reps: 12 });
+  expect(next.exercises[1]!.sets[0]).toMatchObject({ load_kg: 12, load_mode: "per_hand", reps: 11 });
   const free = addExercise(next, squat, [done], 90, min(3001));
   expect(free.exercises[2]!.sets.map((s) => [s.load_kg, s.reps, s.rest_planned_s])).toEqual([
     [100, 5, 90],
     [100, 5, 90],
   ]);
+});
+
+test("a range starts from the first set of last time with the same load, kept inside it", () => {
+  const plan = (load: number, reps_min: number, reps_max: number) => ({
+    ...routine,
+    content: { exercises: [{ key: "e1", exercise_id: squat.id, sets: [1, 2].map(() => ({ set_type: "normal" as const, reps_min, reps_max, load_kg: load, load_mode: "total" as const })) }] },
+  });
+  const begin = (r: typeof routine, history: Workout[], at: number) => startWorkout({ routine: r, exercises: catalog, history, timeZone: "Europe/Rome", name: "x", now: at });
+  let w = begin(plan(100, 8, 12), [], T0);
+  const e = w.exercises[0]!;
+  expect(e.sets.map((s) => s.reps)).toEqual([12, 12]);
+  w = updateSet(w, e.id, e.sets[0]!.id, { reps: 9 }, "total", min(1));
+  // The later set had the same load and reps: it follows.
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([9, 9]);
+  w = toggleSet(w, e.id, e.sets[0]!.id, min(2));
+  w = updateSet(w, e.id, e.sets[1]!.id, { reps: 7 }, "total", min(3));
+  w = finishWorkout(toggleSet(w, e.id, e.sets[1]!.id, min(4)), min(20));
+  const next = (load: number, low: number, high: number) => begin(plan(load, low, high), [w], min(3000)).exercises[0]!.sets.map((s) => s.reps);
+  expect(next(100, 8, 12)).toEqual([9, 9]);
+  expect(next(100, 10, 12)).toEqual([10, 10]);
+  expect(next(100, 5, 8)).toEqual([8, 8]);
+  expect(next(105, 8, 12)).toEqual([12, 12]);
+  expect(next(100, 5, 5)).toEqual([5, 5]);
 });
 
 const BAR_LOADS = [20, 22.5, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100];

@@ -59,7 +59,7 @@ test("the snapshot is ready to show: labels, loads of the gym, order", () => {
   expect(s.workout.exercises[1]).toMatchObject({ load_label: "kg", loads: null });
   expect(s.workout.loads).toEqual([[10, 12.5, 15]]);
   expect(s.workout.sets.map((x: { label: string }) => x.label)).toEqual(["Riscald.", "1/2", "2/2", "1/2", "2/2"]);
-  expect(s.workout.sets[1]).toMatchObject({ target: "8–10", load: 12.5, reps: 10, rest_s: 90, done: false });
+  expect(s.workout.sets[1]).toMatchObject({ target: "8–10", load: 12.5, reps: 10, reps_follow: true, rest_s: 90, done: false });
   expect(s.workout.rest_end_ms).toBeNull();
 });
 
@@ -114,7 +114,8 @@ test("a confirmed set gets its values and time, later sets take its load, the re
   const sets = w.exercises[0]!.sets;
   expect(sets[1]).toMatchObject({ load_kg: 15, reps: 8, completed: true });
   expect(Date.parse(sets[1]!.ended_at!)).toBe(at(5));
-  expect(sets[2]).toMatchObject({ load_kg: 15, reps: 10, completed: false });
+  // Planned as a range: the reps follow too.
+  expect(sets[2]).toMatchObject({ load_kg: 15, reps: 8, completed: false });
   expect(snap(w).workout.rest_end_ms).toBe(at(5) + 90_000);
 });
 
