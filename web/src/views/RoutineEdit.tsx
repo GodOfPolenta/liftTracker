@@ -5,6 +5,7 @@ import { nowIso } from "../lib/ids";
 import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
 import { save } from "../lib/store";
+import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { artFor } from "../lib/art";
@@ -58,7 +59,14 @@ export function RoutineEdit(props: { id: string }) {
     if (!dirty || deleted.current || (!stored && content.exercises.length === 0)) return;
     save("routine", build(name.trim() || stored?.name || t("routines.new")));
   };
-  useEffect(() => () => leave.current(), []);
+  useEffect(() => {
+    const on = () => leave.current();
+    addEventListener("pagehide", on);
+    return () => {
+      removeEventListener("pagehide", on);
+      on();
+    };
+  }, []);
   const setSet = (key: string, index: number, patch: Partial<RoutineSet> | null) =>
     change(
       changeRoutineExercise(content, key, (e) => ({
@@ -88,29 +96,45 @@ export function RoutineEdit(props: { id: string }) {
       {content.exercises.map((item) => {
         const exercise = state.exercises.get(item.exercise_id);
         const work = item.sets.filter((x) => x.set_type !== "warmup");
-        const weighted = !exercise || exercise.tracking_type.startsWith("weight");
+        const fields = fieldsOf(exercise);
+        const title = exercise ? exerciseName(exercise, locale) : item.exercise_id;
         return (
           <Fold
             key={item.key}
             exercise={exercise ?? { name: item.exercise_id }}
-            name={exercise ? exerciseName(exercise, locale) : item.exercise_id}
-            info={[t("workout.planned", { n: work.length }), repsText(work[0]), work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""].filter(Boolean).join(" · ")}
+            name={title}
+            info={[t("workout.planned", { n: work.length }), fields.reps ? repsText(work[0]) : work[0] ? timedText(work[0], locale) : "", work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""].filter(Boolean).join(" · ")}
             open={open === item.key}
             onToggle={() => setOpen(open === item.key ? null : item.key)}
             media={<Media exerciseId={item.exercise_id} mediaRef={exercise?.media_ref} art={exercise ? artFor(exercise) : null} />}
           >
             {item.sets.map((s, i) => (
               <div key={i} className="set-line">
-                  <SetTypeSelect type={s.set_type} position={i + 1} onChange={(set_type) => setSet(item.key, i, { set_type })} />
-                  {weighted && (
+                  <SetTypeSelect type={s.set_type} position={item.sets.slice(0, i + 1).filter((x) => (x.set_type === "warmup") === (s.set_type === "warmup")).length} onChange={(set_type) => setSet(item.key, i, { set_type })} />
+                  {fields.weight && (
                     <>
                       <NumberField value={s.load_kg ?? null} label={t("set.kg")} placeholder={t("set.kg")} onChange={(v) => setSet(item.key, i, { load_kg: v })} />
                       <span className="x">×</span>
                     </>
                   )}
-                  <NumberField integer value={s.reps_min ?? null} label={t("routine.repsMin")} placeholder={t("set.reps")} onChange={(v) => setSet(item.key, i, { reps_min: v })} />
-                  <span className="x">–</span>
-                  <NumberField integer value={s.reps_max ?? null} label={t("routine.repsMax")} placeholder={t("set.reps")} onChange={(v) => setSet(item.key, i, { reps_max: v })} />
+                  {fields.reps && (
+                    <>
+                      <NumberField integer value={s.reps_min ?? null} label={t("routine.repsMin")} placeholder={t("set.reps")} onChange={(v) => setSet(item.key, i, { reps_min: v })} />
+                      <span className="x">–</span>
+                      <NumberField integer value={s.reps_max ?? null} label={t("routine.repsMax")} placeholder={t("set.reps")} onChange={(v) => setSet(item.key, i, { reps_max: v })} />
+                    </>
+                  )}
+                  {fields.duration && (
+                    <>
+                      <NumberField
+                        value={shownDuration(s.duration_s, fields.duration)}
+                        label={t(`set.${fields.duration}`)}
+                        placeholder={t(`set.${fields.duration}`)}
+                        onChange={(v) => setSet(item.key, i, { duration_s: storedDuration(v, fields.duration!) })}
+                      />
+                      <span className="x">{t(`set.${fields.duration}`)}</span>
+                    </>
+                  )}
                   <button className="ghost" aria-label={t("workout.removeSet")} onClick={() => setSet(item.key, i, null)}>
                     <Icon name="close" size={20} />
                   </button>
@@ -125,7 +149,7 @@ export function RoutineEdit(props: { id: string }) {
               <Icon name="plus" size={20} />{t("workout.addSet")}
             </button>
             <div className="tools">
-              <label>
+              <label className="line">
                 {t("routine.rest")}{" "}
                 <NumberField
                   integer
@@ -136,7 +160,7 @@ export function RoutineEdit(props: { id: string }) {
               </label>
               <button onClick={() => change(moveRoutineExercise(content, item.key, -1))}>{t("workout.moveUp")}</button>
               <button onClick={() => change(moveRoutineExercise(content, item.key, 1))}>{t("workout.moveDown")}</button>
-              <button className="danger" onClick={() => change(changeRoutineExercise(content, item.key, () => null))}>
+              <button className="danger" onClick={() => confirm(t("routine.removeConfirm", { name: title })) && change(changeRoutineExercise(content, item.key, () => null))}>
                 {t("workout.removeExercise")}
               </button>
             </div>

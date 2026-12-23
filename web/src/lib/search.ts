@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { en, it, type MessageKey } from "./messages";
 import type { Exercise, ExerciseRef } from "./types";
 
 export function exerciseName(e: { name_en?: string; name?: string; name_it?: string | null }, locale: string): string {
@@ -15,9 +16,63 @@ function fold(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
+/** Words used in a gym that the catalog's names do not have, with what stands for them there. */
+const SAME: Record<string, readonly string[]> = {
+  abduction: ["abductor"],
+  affondi: ["affondo", "lunge"],
+  affondo: ["affondi", "lunge"],
+  alzate: ["raise"],
+  bilanciere: ["barbell"],
+  bulgari: ["split squat"],
+  bulgarian: ["split squat"],
+  bulgaro: ["split squat"],
+  cavi: ["cavo", "cable"],
+  cavo: ["cable"],
+  corda: ["rope"],
+  croci: ["fly", "butterfly"],
+  deck: ["butterfly"],
+  declinata: ["decline"],
+  dorso: ["lats", "middle back"],
+  elastici: ["band"],
+  elastico: ["band"],
+  flessioni: ["piegamenti", "push-up", "pushup"],
+  french: ["triceps"],
+  gambe: ["quadriceps", "hamstrings", "glutes", "calves"],
+  inclinata: ["incline"],
+  inversa: ["reverse"],
+  inverse: ["reverse"],
+  inverso: ["reverse"],
+  laterali: ["lateral"],
+  manubri: ["manubrio", "dumbbell"],
+  manubrio: ["manubri", "dumbbell"],
+  military: ["lento avanti"],
+  panca: ["bench"],
+  pec: ["butterfly"],
+  pressa: ["leg press"],
+  pulley: ["cable row", "cable rows"],
+  rdl: ["romanian deadlift"],
+  rematore: ["row"],
+  schiena: ["lats", "lower back"],
+  scrollate: ["shrug"],
+  spinta: ["press"],
+  spinte: ["press"],
+  stacchi: ["deadlift"],
+  stacco: ["deadlift"],
+  trazioni: ["pull-up", "pullup", "chin-up"],
+};
+
+const names = (e: Exercise) => fold(`${e.name_en} ${e.name_it ?? ""}`);
+
+/** Muscles of an exercise in the data's words and in both languages. */
+function muscles(e: Exercise): string {
+  return fold(e.primary_muscles.flatMap((m) => [m, en[`muscle.${m}` as MessageKey], it[`muscle.${m}` as MessageKey]]).join(" "));
+}
+
 /**
- * Exercises whose English or Italian name contains every word of the query. Recently used ones come
- * first, then exercises the gym's equipment allows, then shorter names.
+ * Exercises that match every word of the query. Those with all the words in their English or Italian
+ * name come first; the others match by another word for the same thing or by a main muscle. Then
+ * recently used ones, those the gym's equipment allows, the common ones (translated by hand) and
+ * shorter names.
  */
 export function searchExercises(
   all: Iterable<Exercise>,
@@ -28,18 +83,27 @@ export function searchExercises(
 ): Exercise[] {
   const words = fold(query).split(/\s+/).filter(Boolean);
   const found: Exercise[] = [];
+  const named = new Set<string>();
   for (const e of all) {
     if (e.archived || e.deleted_at) continue;
-    const names = fold(`${e.name_en} ${e.name_it ?? ""}`);
-    if (words.every((w) => names.includes(w))) found.push(e);
+    const name = names(e);
+    if (words.every((w) => name.includes(w))) {
+      named.add(e.id);
+      found.push(e);
+      continue;
+    }
+    const all = `${name} ${muscles(e)}`;
+    if (words.every((w) => all.includes(w) || SAME[w]?.some((other) => all.includes(other)))) found.push(e);
   }
   const available = (e: Exercise) =>
     gymKinds === null || e.equipment_kinds.length === 0 || e.equipment_kinds.some((k) => gymKinds.has(k));
   return found
     .sort(
       (a, b) =>
+        Number(named.has(b.id)) - Number(named.has(a.id)) ||
         (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0) ||
         Number(available(b)) - Number(available(a)) ||
+        Number(Boolean(b.name_it)) - Number(Boolean(a.name_it)) ||
         a.name_en.length - b.name_en.length ||
         a.name_en.localeCompare(b.name_en),
     )

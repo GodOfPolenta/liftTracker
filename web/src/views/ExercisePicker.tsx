@@ -11,7 +11,12 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
   const t = useT();
   const locale = useLocale();
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => dialog.current?.showModal(), []);
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+    // With a keyboard one types at once; on a phone the recent exercises stay in view instead.
+    if (matchMedia("(hover: hover)").matches) search.current?.focus();
+  }, []);
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const recent = useMemo(() => {
@@ -42,12 +47,19 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
         </div>
       </header>
       <input
+        ref={search}
         className="search"
-        autoFocus
+        enterKeyHint="search"
         placeholder={t("picker.search")}
         aria-label={t("picker.search")}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          if (matchMedia("(hover: hover)").matches && query.trim() && found[0]) props.onPick(found[0]);
+          else e.currentTarget.blur();
+        }}
       />
       <div className="list">
         {state.exercises.size === 0 && <p className="muted pad">{t("picker.loading")}</p>}

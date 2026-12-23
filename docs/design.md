@@ -87,8 +87,13 @@ and margins of the web pages they are opened from.
 - The big button does the current set. It ignores a second tap for 0.7 seconds, because its set has
   just changed.
 - A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.
-- A set done by reps is not ticked without its reps: the field opens instead.
-- A finished workout can be corrected or deleted from its page.
+- A set done by reps is not ticked without its reps: the field opens instead. The same happens once for
+  a missing load; a second tap ticks the set without it.
+- The set to do can be removed from its own controls, like any other.
+- On the other pages a strip above the tabs leads back to the workout; it hides nothing between itself
+  and the tabs.
+- A finished workout can be corrected or deleted from its page. While it is being corrected, the home page
+  and the buttons say so.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
   counting on. Name of the exercise on one line, no pictures, no charts.
@@ -112,7 +117,7 @@ buttons. The same thing has the same name everywhere:
 | Finish | Termina |
 
 Loads read `90 kg × 8`, a goal `6–8`, times `2:30`, durations `46 min`. Italian uses the decimal
-comma. Buttons that delete ask first, and say what is lost.
+comma. Buttons that delete ask first, and say what is lost. Leaving a page keeps what was changed on it.
 
 ## Pictures
 

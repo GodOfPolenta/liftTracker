@@ -5,9 +5,22 @@ import { host } from "../lib/host";
 import { nextSet, restState } from "../lib/workout";
 import { Icon, navigate, useNow, useStore, useT } from "../ui";
 
+let audio: AudioContext | null = null;
+
+/** iPhones let a page sound only after a touch: every tap during a workout keeps the sound ready. */
+function readySound(): void {
+  try {
+    audio ??= new AudioContext();
+    if (audio.state !== "running") audio.resume().catch(() => undefined);
+  } catch {
+    // No audio: the countdown on screen is enough.
+  }
+}
+
 function beep(): void {
   try {
-    const ctx = new AudioContext();
+    readySound();
+    const ctx = audio!;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.frequency.value = 880;
@@ -16,7 +29,6 @@ function beep(): void {
     osc.connect(gain).connect(ctx.destination);
     osc.start();
     osc.stop(ctx.currentTime + 0.6);
-    osc.onended = () => void ctx.close();
   } catch {
     // No audio: the countdown on screen is enough.
   }
@@ -48,6 +60,11 @@ function Running(props: { workoutId: string; hidden: boolean }) {
       if (!host()?.restStart) beep();
     }
   });
+  useEffect(() => {
+    if (host()?.restStart) return;
+    addEventListener("click", readySound);
+    return () => removeEventListener("click", readySound);
+  }, []);
   if (props.hidden) return null;
   return (
     <button className="primary restbar" onClick={() => navigate("/workout")}>

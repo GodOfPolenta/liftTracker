@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type GymForm, fromForm, OTHER_KINDS, type OtherKind, toForm } from "../lib/gymform";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { kg } from "../lib/format";
@@ -16,9 +16,11 @@ export function GymEdit(props: { id?: string }) {
   const [form, setForm] = useState<GymForm>(() => toForm(stored));
   const [isDefault, setDefault] = useState(state.profile.default_gym_id === id || state.gyms.size === 0);
   const [saved, setSaved] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const patch = (p: Partial<GymForm>) => {
     setForm({ ...form, ...p });
     setSaved(false);
+    setDirty(true);
   };
   const names = Object.fromEntries(OTHER_KINDS.map((k) => [k, t(`kind.${k}`)])) as Record<OtherKind, string>;
   const preview = fromForm(form, stored, id, nowIso(), names);
@@ -28,7 +30,21 @@ export function GymEdit(props: { id?: string }) {
     save("gym", preview);
     if (isDefault && state.profile.default_gym_id !== id) save("profile", { ...state.profile, default_gym_id: id, updated_at: nowIso() });
     setSaved(true);
+    setDirty(false);
   };
+  // As in a routine, leaving the page keeps the changes.
+  const leave = useRef(() => {});
+  leave.current = () => {
+    if (dirty) store();
+  };
+  useEffect(() => {
+    const on = () => leave.current();
+    addEventListener("pagehide", on);
+    return () => {
+      removeEventListener("pagehide", on);
+      on();
+    };
+  }, []);
   const totals = barbellTotals(preview);
   return (
     <Page
@@ -47,7 +63,7 @@ export function GymEdit(props: { id?: string }) {
         {t("gym.shared")}
       </label>
       <label className="check">
-        <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); }} />
+        <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); setDirty(true); }} />
         {t("gym.default")}
       </label>
 

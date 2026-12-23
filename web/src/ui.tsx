@@ -7,7 +7,7 @@ import { artFor, iconFor } from "./lib/art";
 import { parseNumber } from "./lib/format";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
-import type { SetType } from "./lib/types";
+import type { Routine, SetType } from "./lib/types";
 import { getState, type State, subscribe } from "./lib/store";
 
 export function useStore(): State {
@@ -23,6 +23,11 @@ export type T = (key: MessageKey, vars?: Record<string, string | number>) => str
 export function useT(): T {
   const locale = useLocale();
   return (key, vars) => translate(locale, key, vars);
+}
+
+export function exerciseCount(t: T, r: Routine): string {
+  const n = r.content.exercises.length;
+  return n === 1 ? t("routines.exercisesOne") : t("routines.exercises", { n });
 }
 
 interface Place {

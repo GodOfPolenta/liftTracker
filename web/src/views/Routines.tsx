@@ -6,7 +6,7 @@ import { exerciseName } from "../lib/search";
 import { decideProposal, sync } from "../lib/store";
 import type { Proposal } from "../lib/types";
 import { plannedMuscles } from "../lib/plan";
-import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { WorkoutIcon } from "./WorkoutIcon";
 
 function ProposalCard(props: { proposal: Proposal }) {
@@ -18,6 +18,8 @@ function ProposalCard(props: { proposal: Proposal }) {
   const p = props.proposal;
   const current = p.routine_id ? state.routines.get(p.routine_id) : undefined;
   const decide = async (decision: "approve" | "reject") => {
+    const newer = current?.revision != null && p.base_revision !== null && current.revision > p.base_revision;
+    if (decision === "approve" && newer && !confirm(t("routines.approveOver"))) return;
     setBusy(true);
     setError(false);
     try {
@@ -98,7 +100,7 @@ export function Routines() {
             <span className="grow">
               <b>{r.name}</b>
               <small>
-                {t("routines.exercises", { n: r.content.exercises.length })}
+                {exerciseCount(t, r)}
                 {r.revision ? ` · ${t("routine.revision", { n: r.revision })}` : ""}
               </small>
             </span>

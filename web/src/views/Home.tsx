@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cardioPart } from "../lib/cardio";
 import { capital, dates, minutes, pastDay, time } from "../lib/format";
+import { uuidv7 } from "../lib/ids";
 import { muscleSets } from "../lib/muscles";
 import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
 import { getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { startWorkout, summarize } from "../lib/workout";
-import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { FocusFigure } from "./BodyMap";
 import { useCardio } from "./Cardio";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
@@ -97,6 +98,7 @@ export function Home() {
   const locale = useLocale();
   const when = useWhen();
   const active = state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
+  const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
   const exerciseRefs = (r: Routine) =>
@@ -126,11 +128,11 @@ export function Home() {
       )}
       {active ? (
         <Hero
-          label={capital(t("home.started", { time: time(active.started_at, locale) }))}
+          label={capital(correcting ? t("home.correcting", { day: pastDay(active.started_at, locale) }) : t("home.started", { time: time(active.started_at, locale) }))}
           name={active.name}
           sets={activeMuscles(active, state.exercises)}
           lines={[]}
-          action={t("home.resume")}
+          action={t(correcting ? "home.resumeCorrecting" : "home.resume")}
           onAction={() => navigate("/workout")}
         />
       ) : (
@@ -140,7 +142,7 @@ export function Home() {
               name={next.name}
               sets={plannedMuscles(next, state.exercises)}
               lines={[
-                t("home.exercises", { n: next.content.exercises.length, sets: setCount(next) }),
+                `${exerciseCount(t, next)}, ${setCount(next)} ${t("home.sets")}`,
                 ...(lastTime ? [t("home.about", { time: minutes(lastTime) })] : []),
                 when(last),
               ]}
@@ -153,7 +155,14 @@ export function Home() {
       {!active && (
         <div>
           {next && <h2>{t("home.or")}</h2>}
-          {!next && <p className="muted">{t("home.noRoutines")}</p>}
+          {!next && (
+            <>
+              <p className="muted">{t("home.noRoutines")}</p>
+              <button className="primary big" onClick={() => navigate(`/routines/${uuidv7()}`)}>
+                {t("home.createFirst")}
+              </button>
+            </>
+          )}
           <div className="rows">
             {others.map((r) => (
               <button key={r.id} className="row" onClick={() => begin(r, r.name)}>
@@ -161,7 +170,7 @@ export function Home() {
                 <span className="grow">
                   <b>{r.name}</b>
                   <small>
-                    {t("routines.exercises", { n: r.content.exercises.length })} · {when(lastOf(r, done))}
+                    {exerciseCount(t, r)} · {when(lastOf(r, done))}
                   </small>
                 </span>
                 <Icon name="next" size={20} />

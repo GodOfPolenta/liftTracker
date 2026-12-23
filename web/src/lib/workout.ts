@@ -2,6 +2,7 @@
 // The workout in progress and what is read back from finished ones. Pure functions:
 // every change returns a new document, with `updated_at` set by the caller's clock.
 
+import { fieldsOf } from "./tracking";
 import { nowIso, uuidv7 } from "./ids";
 import type {
   Exercise,
@@ -37,14 +38,16 @@ function newSet(position: number, template: Partial<WorkoutSet>, now: number): W
   };
 }
 
-function fromPlan(plan: RoutineSet, last: WorkoutSet | undefined, mode: LoadMode): Partial<WorkoutSet> {
+function fromPlan(plan: RoutineSet, last: WorkoutSet | undefined, exercise: Exercise): Partial<WorkoutSet> {
   const load = plan.load_kg ?? last?.load_kg ?? null;
+  // Reps planned for an exercise done by time cannot be typed on its sets: they are left out.
+  const reps = fieldsOf(exercise).reps ? (plan.reps_max ?? plan.reps_min ?? last?.reps ?? null) : null;
   return {
     set_type: plan.set_type,
     load_kg: load,
-    load_mode: load === null ? null : (plan.load_mode ?? last?.load_mode ?? mode),
-    reps: plan.reps_max ?? plan.reps_min ?? last?.reps ?? null,
-    ...sides(last, plan.reps_max ?? plan.reps_min ?? last?.reps ?? null),
+    load_mode: load === null ? null : (plan.load_mode ?? last?.load_mode ?? exercise.default_load_mode),
+    reps,
+    ...sides(last, reps),
     duration_s: plan.duration_s ?? null,
     distance_m: plan.distance_m ?? null,
     planned: plan,
@@ -99,7 +102,7 @@ export function startWorkout(o: StartOptions): Workout {
     const sets = planned.sets.map((plan, i) => {
       const previous = plan.set_type === "warmup" ? undefined : (work[workIndex++] ?? work.at(-1));
       const rest = plan.rest_s ?? (plan.set_type === "warmup" ? WARMUP_REST_S : (planned.rest_s ?? o.defaultRestS ?? DEFAULT_REST_S));
-      return newSet(i + 1, { ...fromPlan(plan, previous, exercise.default_load_mode), rest_planned_s: rest }, now + i);
+      return newSet(i + 1, { ...fromPlan(plan, previous, exercise), rest_planned_s: rest }, now + i);
     });
     const target = sets.find((s) => s.set_type !== "warmup")?.load_kg ?? null;
     const open = sets.filter((s) => s.set_type === "warmup" && s.load_kg === null);
