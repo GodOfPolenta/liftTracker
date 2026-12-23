@@ -227,12 +227,12 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
     <section className="panel">
       <b>{t("feedback.title")}</b>
       <small className="muted">{t("feedback.help")}</small>
+      {shown.length > 0 && <span>{t("feedback.rir")}</span>}
       {shown.map((e) => (
         <Scale
           key={e.id}
           more
           label={loggedName(e.exercise, state.exercises, locale)}
-          ends={t("feedback.rir")}
           values={RIR}
           value={lastWorkingSet(e)!.rir}
           onChange={(v) => put(withRir(w, e.id, v))}
