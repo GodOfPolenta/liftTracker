@@ -92,6 +92,7 @@ export interface WorkoutSet {
   /** The treadmill session the values come from. */
   cardio_session_id?: string | null;
   rpe?: number | null;
+  rir?: number | null;
   completed: boolean;
   started_at: string | null;
   ended_at: string | null;
@@ -118,6 +119,13 @@ export interface HeartRate {
   bpm: number[];
 }
 
+/** How it went, asked after the workout; pain 0 (none) to 10, energy 1 (drained) to 5 (fresh). */
+export interface WorkoutFeedback {
+  pain?: number | null;
+  pain_where?: string | null;
+  energy?: number | null;
+}
+
 export interface Workout {
   schema: "lifttracker.workout/1";
   id: string;
@@ -126,6 +134,7 @@ export interface Workout {
   ended_at: string | null;
   time_zone: string;
   notes: string | null;
+  feedback?: WorkoutFeedback | null;
   source: string;
   app_version: string;
   routine_id?: string | null;

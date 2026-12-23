@@ -14,6 +14,7 @@ import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
 import { cardioLine, type CardioSession, useCardio } from "./Cardio";
 import { HeartCard } from "./Heart";
+import { WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { type RecordEvent, recordText, useStats } from "./Progress";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 import { ExerciseTile, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -128,6 +129,8 @@ export function WorkoutDetail(props: { id: string }) {
       </p>
       <div className="cols">
       <div>
+      <WorkoutFeedbackCard key={w.id} workout={w} />
+      {synced && <WorkoutComments id={w.id} />}
       {Object.keys(worked).length > 0 && (
         <section className="stagewide">
           <BodyMap sets={worked} full={6} />
