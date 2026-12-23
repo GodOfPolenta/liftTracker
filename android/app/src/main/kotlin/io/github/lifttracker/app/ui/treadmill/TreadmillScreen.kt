@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -101,6 +102,7 @@ fun TreadmillScreen(
         vm.open(name)
         onDispose { vm.leave() }
     }
+    if (state.phase == TreadmillPhase.RECORDING) KeepScreenOn()
     val save = { if (vm.save()) onSavedForWorkout() }
 
     val leave = {
@@ -173,6 +175,16 @@ fun TreadmillScreen(
                 TextAction(stringResource(R.string.treadmill_cancel), onClick = { toDelete = null })
             },
         )
+    }
+}
+
+/** The values and the button that stops the belt stay in reach while walking. */
+@Composable
+private fun KeepScreenOn() {
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
     }
 }
 

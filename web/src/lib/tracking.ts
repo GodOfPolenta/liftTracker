@@ -24,8 +24,11 @@ export function fieldsOf(exercise: Exercise | undefined): Fields {
   };
 }
 
+/** The catalog's treadmill exercises, and the user's own ones logged by distance without a load (docs/treadmill.md). */
 export function isTreadmill(exercise: Exercise | undefined): boolean {
-  return exercise?.source === "builtin" && (exercise.source_ref ?? "").endsWith("_Treadmill");
+  if (exercise?.source === "builtin") return (exercise.source_ref ?? "").endsWith("_Treadmill");
+  const { distance, weight } = fieldsOf(exercise);
+  return distance && !weight;
 }
 
 /** Duration in the unit it is typed in, and back to seconds. */
