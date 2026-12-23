@@ -161,3 +161,10 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .set-hint button.link.mode { margin-left: 0; }
 .animation { display: flex; flex-direction: column; align-items: center; width: 100%; }
 .animation .media { background: none; max-height: 300px; }
+
+/* Heart rate: the ends of the sets behind the line; the treadmill button under a set. */
+.chart .set-end { stroke: var(--muted); stroke-width: 1; opacity: 0.55; }
+table.timeline th { padding: 5px 4px; text-align: right; font-weight: 400; font-size: 0.8rem; color: var(--muted); }
+table.timeline th:first-child { text-align: left; }
+button.treadmill { width: 100%; margin-top: 6px; border-color: var(--accent); color: var(--accent); }
+.sets li button.link { min-height: 28px; padding: 0; }

@@ -42,4 +42,6 @@
     <string name="workout_rest_over">Via</string>
     <string name="workout_rest_until">Recupero fino alle %1$s</string>
     <string name="workout_no_value">–</string>
+    <string name="workout_bpm">♥ %1$d</string>
+    <string name="workout_bpm_description">Frequenza cardiaca %1$d</string>
 </resources>

@@ -2,6 +2,7 @@
 package io.github.lifttracker.core.cardio
 
 import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.heartrate.HeartSource
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
@@ -91,18 +92,41 @@ private class Window(
     var integratedM = 0.0
 }
 
+/** Something the recorder was given, kept so that a session can be cut at an earlier end. */
+private sealed interface Entry {
+    val atMs: Long
+
+    data class Machine(
+        val reading: TreadmillReading,
+    ) : Entry {
+        override val atMs get() = reading.atMs
+    }
+
+    data class Heart(
+        override val atMs: Long,
+        val bpm: Int,
+        val source: HeartSource,
+    ) : Entry
+}
+
 /**
  * Turns readings into the sample rows and the summary of a cardio session. Readings must come
  * in time order. Not thread safe.
  */
 class CardioRecorder {
+    private val entries = mutableListOf<Entry>()
+    private val heartReadings = mutableMapOf<HeartSource, Int>()
     private val windows = mutableListOf<Window>()
     private val distance = Counter()
     private val energy = Counter()
     private var integratedM = 0.0
     private var lastSpeed: Pair<Long, Double>? = null
 
-    /** Time of the last reading, null before the first one. */
+    /** The source that gave most of the heart rate readings, null without any. */
+    val heartSource: HeartSource?
+        get() = HeartSource.entries.filter { it in heartReadings }.maxByOrNull { heartReadings.getValue(it) }
+
+    /** Time of the last reading of the machine, null before the first one. */
     var lastReadingMs: Long? = null
         private set
 
@@ -110,8 +134,11 @@ class CardioRecorder {
     val distanceM: Double?
         get() = distance.total?.toDouble() ?: integratedM.takeIf { lastSpeed != null }
 
+    /** A heart rate inside [reading] counts as the machine's own. */
     fun add(reading: TreadmillReading) {
         if (reading.isEmpty) return
+        keep(Entry.Machine(reading))
+        reading.heartRateBpm?.let { countHeart(HeartSource.MACHINE) }
         lastReadingMs = maxOf(reading.atMs, lastReadingMs ?: 0)
         reading.totalEnergyKcal?.let(energy::add)
         reading.totalDistanceM?.let(distance::add)
@@ -122,6 +149,38 @@ class CardioRecorder {
         window.heartRate.add(reading.heartRateBpm)
         if (reading.totalDistanceM != null) window.machineDistanceM = distance.total
         window.integratedM = integratedM
+    }
+
+    /** A heart rate from outside the treadmill data; it does not move [lastReadingMs]. */
+    fun addHeartRate(
+        atMs: Long,
+        bpm: Int,
+        source: HeartSource,
+    ) {
+        keep(Entry.Heart(atMs, bpm, source))
+        val window = windowFor(atMs) ?: return
+        window.heartRate.add(bpm)
+        countHeart(source)
+    }
+
+    /** The same session ending at [endMs]: what came later is left out of rows and totals. */
+    fun upTo(endMs: Long): CardioRecorder {
+        val cut = CardioRecorder()
+        entries.filter { it.atMs <= endMs }.forEach {
+            when (it) {
+                is Entry.Machine -> cut.add(it.reading)
+                is Entry.Heart -> cut.addHeartRate(it.atMs, it.bpm, it.source)
+            }
+        }
+        return cut
+    }
+
+    private fun keep(entry: Entry) {
+        if (entries.size < MAX_ENTRIES) entries.add(entry)
+    }
+
+    private fun countHeart(source: HeartSource) {
+        heartReadings[source] = (heartReadings[source] ?: 0) + 1
     }
 
     fun samples(): List<CardioSample> =
@@ -192,6 +251,7 @@ class CardioRecorder {
     companion object {
         const val WINDOW_S = 5L
         const val MAX_ROWS = 20_000
+        private const val MAX_ENTRIES = 250_000
         private const val MS_PER_S = 1000L
         private const val MAX_GAP_MS = 10_000L
         private const val PERCENT = 100.0

@@ -4,11 +4,19 @@ package io.github.lifttracker.app.web
 import android.os.Handler
 import android.os.Looper
 import android.webkit.JavascriptInterface
+import io.github.lifttracker.app.treadmill.SetRef
+import io.github.lifttracker.app.treadmill.setRef
 import io.github.lifttracker.app.watch.fitsWatch
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
 private const val MAIN_THREAD_WAIT_S = 2L
+
+/** What the treadmill methods of the page do; called on the main thread. */
+class TreadmillBridge(
+    val open: (SetRef) -> Unit,
+    val take: () -> String,
+)
 
 /**
  * `window.LiftTrackerHost` (docs/app-host.md). Calls arrive on a WebView thread; every method first checks on
@@ -19,15 +27,34 @@ class WebAppBridge(
     private val configuredToken: () -> String,
     private val rest: RestController,
     private val watch: (String) -> Unit,
+    private val treadmill: TreadmillBridge,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
     @JavascriptInterface
-    fun token(): String {
-        val task = FutureTask { if (trusted()) configuredToken() else "" }
+    fun token(): String = ask(configuredToken)
+
+    /** Runs [answer] on the main thread; "" for a page that is not the server's. */
+    private fun ask(answer: () -> String): String {
+        val task = FutureTask { if (trusted()) answer() else "" }
         main.post(task)
-        return runCatching { task.get(MAIN_THREAD_WAIT_S, TimeUnit.SECONDS) }.getOrDefault("")
+        return runCatching { task.get(MAIN_THREAD_WAIT_S, TimeUnit.SECONDS) }
+            // Not run late: what it would take must not be lost.
+            .onFailure { task.cancel(false) }
+            .getOrDefault("")
     }
+
+    @JavascriptInterface
+    fun treadmillOpen(
+        workoutId: String?,
+        setId: String?,
+    ) {
+        val ref = setRef(workoutId, setId) ?: return
+        main.post { if (trusted()) treadmill.open(ref) }
+    }
+
+    @JavascriptInterface
+    fun treadmillTake(): String = ask { treadmill.take() }
 
     @JavascriptInterface
     fun restStart(

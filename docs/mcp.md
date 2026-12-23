@@ -150,6 +150,13 @@ exist.
 | --- | --- | --- |
 | `get_health_summary` | `days` (default 14, max 90) | The summary of `health-summary.md`, in the shape of `api.md` ("Health data"): days, trends against the user's own normal, body mass, heart rate per workout, other activities, what is missing or stale. The first tool to call for health data; `list_health_records` is for a detail |
 
+## Implemented in backend 0.16
+
+| Tool | Change |
+| --- | --- |
+| `get_workout` | The heart rate samples are left out of `workout`; `heart` holds their statistics (`stats.md`) instead. `save_workout_correction` keeps the stored samples |
+| `get_stats` | Kind `workout` also returns `heart` (without `series`); new kind `heart`: the trend of heart rate, recovery and cardio efficiency (`api.md`, `stats/heart`) within the dates |
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -257,3 +264,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.7 | Direct corrections implemented in backend 0.9: `save_workout_correction`, `save_gym`, `list_changes` and the change log |
 | 0.8 | Backend 0.10: `correct_loads_to_per_hand`; stricter routine validation |
 | 0.9 | `get_health_summary` implemented in backend 0.15 |
+| 0.10 | Backend 0.16: heart rate in `get_workout` and `get_stats` |

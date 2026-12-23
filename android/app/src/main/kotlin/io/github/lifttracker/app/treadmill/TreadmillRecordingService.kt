@@ -139,8 +139,16 @@ class TreadmillRecordingService : Service() {
         private const val ACTION_STOP = "io.github.lifttracker.app.treadmill.STOP"
         private const val WAKE_LOCK_LIMIT_MS = 12 * 60 * 60 * 1000L
 
+        /**
+         * Android refuses this from the background: the session goes on in the process, and the
+         * next time the app is in the foreground it tries again.
+         */
         fun start(context: Context) {
-            ContextCompat.startForegroundService(context, Intent(context, TreadmillRecordingService::class.java))
+            try {
+                ContextCompat.startForegroundService(context, Intent(context, TreadmillRecordingService::class.java))
+            } catch (_: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException, Android 12 and later.
+            }
         }
     }
 }

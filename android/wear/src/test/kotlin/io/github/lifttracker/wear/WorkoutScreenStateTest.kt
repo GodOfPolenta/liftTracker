@@ -50,4 +50,12 @@ class WorkoutScreenStateTest {
         assertNull(state.set)
         assertEquals(true, state.hasWorkout)
     }
+
+    @Test
+    fun theHeartRateIsShownOnlyWhileFresh() {
+        val state = WorkoutState(view = view, heart = HeartReading(128, 1_000L))
+        assertEquals(128, workoutScreenState(state, 0, 1_000L + HEART_FRESH_MS - 1).bpm)
+        assertNull(workoutScreenState(state, 0, 1_000L + HEART_FRESH_MS).bpm)
+        assertNull(workoutScreenState(state.copy(view = null), 0, 1_000L).bpm)
+    }
 }

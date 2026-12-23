@@ -10,6 +10,8 @@ object WatchProtocol {
 
     const val SNAPSHOT_SCHEMA = "lifttracker.watch/1"
     const val EVENTS_SCHEMA = "lifttracker.watch-events/1"
+    const val HEART_SCHEMA = "lifttracker.watch-heart/1"
+    const val LIVE_SCHEMA = "lifttracker.watch-live/1"
 
     /** Length of the watch id in the service data; as text it is twice as many hex digits. */
     const val WATCH_ID_BYTES = 6

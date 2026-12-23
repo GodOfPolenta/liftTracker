@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.EdgeButton
@@ -52,6 +54,8 @@ private const val PICKER_WIDTH = 0.42f
 private const val PICKER_HEIGHT = 0.33f
 private const val LONG_VALUE = 4
 private const val SECONDS_PER_MINUTE = 60
+private const val BPM_TOP = 0.035f
+private val DOT = 6.dp
 
 /** Everything is centred and symmetrical, for either hand and either wrist. */
 @Composable
@@ -67,7 +71,7 @@ fun WorkoutScreen(
             set != null -> SetContent(state, set, side, onConfirm, onUndo)
             else -> MessageContent(state, side, onUndo)
         }
-        if (state.hasWorkout && !state.connected) NotConnectedDot()
+        TopLine(state, side)
     }
 }
 
@@ -273,14 +277,47 @@ private fun BoxScope.MessageContent(
     if (state.undo != UndoButton.NONE) ConfirmButton(state.undo, onConfirm = {}, onUndo = onUndo)
 }
 
+/**
+ * At the very top, above the set: the heart rate and, when the phone is gone, a dot. Both stay centred, and
+ * nothing below moves.
+ */
 @Composable
-private fun BoxScope.NotConnectedDot() {
+private fun BoxScope.TopLine(
+    state: WorkoutScreenState,
+    side: Dp,
+) {
+    val dot = state.hasWorkout && !state.connected
+    val bpm = state.bpm
+    if (bpm == null) {
+        if (dot) NotConnectedDot(Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
+        return
+    }
+    val description = stringResource(R.string.workout_bpm_description, bpm)
+    Row(
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = side * BPM_TOP),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (dot) NotConnectedDot()
+        Text(
+            stringResource(R.string.workout_bpm, bpm),
+            modifier = Modifier.semantics { contentDescription = description },
+            fontSize = 11.sp,
+            lineHeight = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+        // As wide as the dot, so that the number stays in the middle.
+        if (dot) Spacer(Modifier.size(DOT))
+    }
+}
+
+@Composable
+private fun NotConnectedDot(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.workout_not_connected)
     Box(
-        Modifier
-            .align(Alignment.TopCenter)
-            .padding(top = 8.dp)
-            .size(6.dp)
+        modifier
+            .size(DOT)
             .background(MaterialTheme.colorScheme.error, CircleShape)
             .semantics { contentDescription = description },
     )
@@ -330,6 +367,13 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                 Text(
                     stringResource(R.string.workout_rest_until, DateFormat.getTimeFormat(context).format(Date(end))),
                     color = Color.White,
+                )
+            }
+            state.bpm?.let {
+                Text(
+                    stringResource(R.string.workout_bpm, it),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
                 )
             }
         }

@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { clock, day, kg, time } from "../lib/format";
+import type { WorkoutHeart } from "../lib/heart";
 import { exerciseName } from "../lib/search";
+import { timedText } from "../lib/tracking";
 import { muscleSets } from "../lib/muscles";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
+import { HeartCard } from "./Heart";
 import { type RecordEvent, recordText, useStats } from "./Progress";
 import { navigate, Page, useLocale, useStore, useT } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
   previous_same_routine: { duration_s: number | null; sets: number; volume_kg: number } | null;
+  heart?: WorkoutHeart | null;
 }
 
 export function History() {
@@ -29,6 +33,9 @@ export function History() {
       )}
       <button className="link" onClick={() => navigate("/history/cardio")}>
         {t("cardio.title")} ›
+      </button>
+      <button className="link" onClick={() => navigate("/history/heart")}>
+        {t("heart.title")} ›
       </button>
       {workouts.map((w) => {
         const s = summarize(w);
@@ -101,6 +108,7 @@ export function WorkoutDetail(props: { id: string }) {
           </ul>
         </section>
       )}
+      {stats?.heart && <HeartCard heart={stats.heart} workout={w} />}
       {w.exercises.map((e) => {
         const best = e1rm(e.sets);
         return (
@@ -118,8 +126,14 @@ export function WorkoutDetail(props: { id: string }) {
                     {x.load_kg !== null && `${kg(x.load_kg, locale)} kg ${x.load_mode && x.load_mode !== "total" ? t(`mode.${x.load_mode}`) : ""} × `}
                     {x.reps ?? ""}
                     {x.reps_left != null || x.reps_right != null ? ` ${t("set.eachSide")}` : ""}
-                    {x.duration_s ? ` ${clock(x.duration_s)}` : ""}
-                    {x.distance_m ? ` ${kg(x.distance_m / 1000, locale)} km` : ""}
+                    {" "}
+                    {x.cardio_session_id ? (
+                      <button className="link" onClick={() => navigate(`/cardio/${x.cardio_session_id}`)}>
+                        {timedText(x, locale) || t("cardio.title")} ›
+                      </button>
+                    ) : (
+                      timedText(x, locale)
+                    )}
                   </li>
                 ))}
             </ol>
