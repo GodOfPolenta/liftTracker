@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Editing routine content (docs/data-model.md, "Routine content"). Pure functions.
 
+import { fieldsOf } from "./tracking";
 import type { Exercise, RoutineContent, RoutineExercise, RoutineSet } from "./types";
 
 export function nextKey(content: RoutineContent): string {
@@ -12,7 +13,9 @@ export function nextKey(content: RoutineContent): string {
 
 export function addRoutineExercise(content: RoutineContent, exercise: Exercise, restS: number): RoutineContent {
   const weighted = exercise.tracking_type.startsWith("weight");
-  const set: RoutineSet = { set_type: "normal", reps_min: 8, reps_max: 10, load_kg: null, load_mode: weighted ? exercise.default_load_mode : null };
+  const fields = fieldsOf(exercise);
+  const goal = fields.reps ? { reps_min: 8, reps_max: 10 } : fields.duration === "s" ? { duration_s: 30 } : {};
+  const set: RoutineSet = { set_type: "normal", ...goal, load_kg: null, load_mode: weighted ? exercise.default_load_mode : null };
   const item: RoutineExercise = { key: nextKey(content), exercise_id: exercise.id, rest_s: restS, notes: "", sets: [set, { ...set }, { ...set }] };
   return { ...content, exercises: [...content.exercises, item] };
 }

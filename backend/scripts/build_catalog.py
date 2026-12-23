@@ -26,6 +26,10 @@ EQUIPMENT = {
 OUT = Path(__file__).resolve().parent.parent / "src" / "lifttracker_backend" / "catalog.json"
 
 
+#: Strength exercises that are a position to hold: counted in seconds.
+HELD = {"Plank", "Side_Bridge"}
+
+
 def exercise_id(source_ref: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "lifttracker:exercise:free-exercise-db:" + source_ref))
 
@@ -33,7 +37,7 @@ def exercise_id(source_ref: str) -> str:
 def convert(e: dict) -> dict:
     equipment = e.get("equipment")
     category = e.get("category")
-    if category in ("stretching", "cardio"):
+    if category in ("stretching", "cardio") or e["id"] in HELD:
         tracking = "duration"
     elif equipment in ("body only", None):
         tracking = "reps_only"

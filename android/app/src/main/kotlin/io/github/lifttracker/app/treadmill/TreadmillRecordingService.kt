@@ -106,7 +106,9 @@ class TreadmillRecordingService : Service() {
             PendingIntent.getActivity(
                 this,
                 0,
-                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                Intent(this, MainActivity::class.java)
+                    .setAction(MainActivity.ACTION_OPEN_TREADMILL)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE,
             )
         val stop =

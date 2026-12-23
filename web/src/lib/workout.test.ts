@@ -319,3 +319,10 @@ test("the sessions of an exercise are built from the workouts on the device, wit
   expect(one).toMatchObject({ workout_id: w.id, sets: 1, reps: 10, max_load_kg: 20, volume_kg: 200 });
   expect(exerciseSessions([{ ...w, deleted_at: w.updated_at }], curl.id)).toEqual([]);
 });
+
+test("reps planned for an exercise done by time stay out of its sets", () => {
+  const plank: Exercise = { ...exercise("ex-plank", "Plank"), tracking_type: "duration" };
+  const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: plank.id, sets: [{ set_type: "normal" as const, reps_min: 8, reps_max: 10, duration_s: 30 }] }] } };
+  const w = startWorkout({ routine: plan, exercises: new Map([[plank.id, plank]]), history: [], timeZone: "UTC", name: "", now: T0 });
+  expect(w.exercises[0]!.sets[0]).toMatchObject({ reps: null, duration_s: 30 });
+});

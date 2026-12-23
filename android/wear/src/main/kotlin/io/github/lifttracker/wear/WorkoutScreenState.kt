@@ -56,7 +56,15 @@ data class SetToDo(
     val turned: Boolean = false,
     /** What the reps wheel and the ambient screen show. */
     val shownReps: Int? = reps,
-)
+    /** What the load wheel and the ambient screen show. */
+    val shownLoad: Double? = load,
+    /** The exercise is counted in reps: a set is not confirmed without them. */
+    val countsReps: Boolean = false,
+    /** The exercise has no reps: none are shown. */
+    val noReps: Boolean = false,
+) {
+    fun missingReps(picked: Int?): Boolean = countsReps && picked == null
+}
 
 /** Everything the workout screen draws. */
 data class WorkoutScreenState(
@@ -94,7 +102,7 @@ fun workoutScreenState(
 ): WorkoutScreenState =
     WorkoutScreenState(
         hasWorkout = state.view != null,
-        set = state.view?.let { setToDo(it, nowMs, state.counted, state.turned) },
+        set = state.view?.let { setToDo(it, nowMs, state.counted, state.turned, state.turnedLoad) },
         connected = state.connected,
         undo = undoButton(state.confirmation, state.view, nowElapsedMs),
         permissionMissing = state.permissionMissing,
@@ -107,6 +115,7 @@ private fun setToDo(
     nowMs: Long,
     countedReps: CountedReps?,
     turnedReps: TurnedReps?,
+    turnedLoad: TurnedLoad?,
 ): SetToDo? {
     val set = view.current?.let(view.workout.sets::get) ?: return null
     val exercise = view.workout.exercises[set.ex]
@@ -123,6 +132,8 @@ private fun setToDo(
             turned.planned == set.reps -> turned.reps
             else -> set.reps
         }
+    val loadOptions = WatchWorkout.loadOptions(WatchWorkout.loadsOf(view.workout, set), set.load)
+    val handLoad = turnedLoad?.takeIf { it.setId == set.id && it.planned == set.load && it.load in loadOptions }
     return SetToDo(
         workoutId = view.workout.id,
         setId = set.id,
@@ -135,12 +146,15 @@ private fun setToDo(
         repsLabel = exercise.repsLabel,
         load = set.load,
         reps = set.reps,
-        loadOptions = WatchWorkout.loadOptions(WatchWorkout.loadsOf(view.workout, set), set.load),
+        loadOptions = loadOptions,
         repsOptions = WatchWorkout.repsOptions(set.reps, counted),
         rest = rest,
         restEndMs = view.restEndMs,
         counted = counted,
         turned = turned != null,
         shownReps = shownReps,
+        shownLoad = if (handLoad != null) handLoad.load else set.load,
+        countsReps = exercise.count,
+        noReps = exercise.noReps,
     )
 }

@@ -43,7 +43,7 @@ JSON, always complete: a new one replaces the previous one.
 | `loads` | Lists of loads the gym can make, ascending, shared by the exercises that use the same one |
 | `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5 |
 | `exercises[].weighted` | `false`: no load is shown |
-| `exercises[].count` | `true`: the watch counts the reps (`rep-counting.md`). `false` for exercises without reps. Absent: `false` |
+| `exercises[].count` | `true`: the watch counts the reps (`rep-counting.md`). `false` for exercises without reps: the watch then shows no reps and confirms the set as it is, while with `true` it confirms no set without them. Absent: nothing is counted, reps are shown |
 | `exercises[].each_side` | `true` when the reps are those of one side. Absent: `false` |
 | `load_label`, `reps_label` | Ready to show, in the user's language |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun. The set to do is the first with `done` false |

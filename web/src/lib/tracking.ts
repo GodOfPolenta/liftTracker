@@ -18,7 +18,7 @@ export function fieldsOf(exercise: Exercise | undefined): Fields {
   const timed = type.endsWith("duration") || type.endsWith("distance");
   return {
     weight: type.startsWith("weight"),
-    reps: type.endsWith("reps"),
+    reps: type.includes("reps"),
     duration: timed ? (cardio || type.endsWith("distance") ? "min" : "s") : null,
     distance: type.endsWith("distance") || (timed && cardio),
   };

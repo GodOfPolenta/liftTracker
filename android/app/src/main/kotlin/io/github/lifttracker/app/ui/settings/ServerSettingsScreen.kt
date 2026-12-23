@@ -14,12 +14,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,6 +48,7 @@ fun ServerSettingsScreen(
     onBack: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    var askRemove by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     PageScaffold(title = { Text(stringResource(R.string.server_title)) }, onBack = onBack) { padding ->
         Column(
@@ -81,6 +86,9 @@ fun ServerSettingsScreen(
                 value = state.token,
                 onValueChange = vm::onTokenChange,
                 label = stringResource(R.string.server_token),
+                supportingText =
+                    if (state.tokenMissing) stringResource(R.string.server_token_missing) else null,
+                isError = state.tokenMissing,
                 visualTransformation =
                     if (state.showToken) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -101,7 +109,7 @@ fun ServerSettingsScreen(
                     onClick = vm::test,
                     enabled = !state.testing && state.token.isNotEmpty(),
                 )
-                TextAction(stringResource(R.string.server_remove), onClick = vm::clear, danger = true)
+                TextAction(stringResource(R.string.server_remove), onClick = { askRemove = true }, danger = true)
             }
             if (state.saved) Text(stringResource(R.string.server_saved))
             if (state.testing) Text(stringResource(R.string.server_testing))
@@ -109,6 +117,25 @@ fun ServerSettingsScreen(
             DownloadSection(state, vm::downloadHistory)
         }
     }
+    if (askRemove) RemoveDialog(onRemove = vm::clear, onDismiss = { askRemove = false })
+}
+
+@Composable
+private fun RemoveDialog(
+    onRemove: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        text = { Text(stringResource(R.string.server_remove_q)) },
+        confirmButton = {
+            TextAction(stringResource(R.string.server_remove), danger = true, onClick = {
+                onRemove()
+                onDismiss()
+            })
+        },
+        dismissButton = { TextAction(stringResource(R.string.action_cancel), onClick = onDismiss) },
+    )
 }
 
 @Composable

@@ -77,9 +77,20 @@ function missingReps(set: WorkoutSet, exercise: Exercise | undefined): boolean {
   return !set.completed && fieldsOf(exercise).reps && set.reps === null && !timedText(set, "en");
 }
 
-function focusReps(setId: string): void {
+function focusField(setId: string, field: "load" | "reps"): void {
   // After the row has been drawn with its fields.
-  setTimeout(() => document.querySelector<HTMLInputElement>(`#set-${setId} .reps input`)?.focus());
+  setTimeout(() => document.querySelector<HTMLInputElement>(`#set-${setId} .${field} input`)?.focus());
+}
+
+const focusReps = (setId: string) => focusField(setId, "reps");
+
+const askedLoad = new Set<string>();
+
+/** A set without the load of its exercise: its field opens once, a second tap takes the set as it is. */
+function missingLoad(set: WorkoutSet, exercise: Exercise | undefined): boolean {
+  if (set.completed || set.load_kg !== null || !fieldsOf(exercise).weight || askedLoad.has(set.id)) return false;
+  askedLoad.add(set.id);
+  return true;
 }
 
 /** The one place to look during a workout: the rest that is running, the set to do next, one button to tick it. */
@@ -111,6 +122,7 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   const tickedAt = useRef(0);
   const tick = (item: NextSet) => {
     if (Date.now() - tickedAt.current < 700) return;
+    if (missingLoad(item.set, exercises.get(item.exercise.exercise.id))) return focusField(item.set.id, "load");
     if (missingReps(item.set, exercises.get(item.exercise.exercise.id))) return focusReps(item.set.id);
     tickedAt.current = Date.now();
     props.apply(toggleSet(w, item.exercise.id, item.set.id));
@@ -133,7 +145,7 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
           )}
           {next && (
             <small>
-              {nextTitle} · {nextText}
+              {nextText} · {nextTitle}
             </small>
           )}
         </div>
@@ -155,7 +167,7 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
         </button>
       ) : w.exercises.length ? (
         <button className="primary big" onClick={props.onFinish}>
-          {t("workout.finish")}
+          {t(reopened ? "workout.saveChanges" : "workout.finish")}
         </button>
       ) : (
         <button className="primary big" onClick={props.onAdd}>
@@ -297,7 +309,7 @@ function SetRow(props: {
           </span>
         )}
         {previous && <span>{previous}</span>}
-        {props.editing && (
+        {(props.editing || props.current) && (
           <button className="danger" onClick={props.onRemove}>
             {t("workout.removeSet")}
           </button>
@@ -417,7 +429,10 @@ function ExerciseCard(props: {
           plates={onBar(s)}
           onChange={(change) => correct(s.id, change)}
           onToggle={() => {
-            if (missingReps(s, exercise)) {
+            if (missingLoad(s, exercise)) {
+              setEditing(s.id);
+              focusField(s.id, "load");
+            } else if (missingReps(s, exercise)) {
               setEditing(s.id);
               focusReps(s.id);
             } else props.apply(toggleSet(w, item.id, s.id));
@@ -501,7 +516,7 @@ export function WorkoutLive() {
       alert(t("workout.finishEmpty"));
       return;
     }
-    if (!confirm(t(current ? "workout.finishConfirm" : "workout.finishAll"))) return;
+    if (current ? !confirm(t(reopened ? "workout.saveConfirm" : "workout.finishConfirm")) : !reopened && !confirm(t("workout.finishAll"))) return;
     const done = finishWorkout(w, Date.now(), reopened?.ended_at);
     if (reopened) closeReopened();
     leaving.current = true;
@@ -527,7 +542,7 @@ export function WorkoutLive() {
         {!reopened && <Elapsed since={w.started_at} />}
         <div className="actions">
           <button className="text" onClick={finish}>
-            {t("workout.finish")}
+            {t(reopened ? "routine.save" : "workout.finish")}
           </button>
         </div>
       </header>

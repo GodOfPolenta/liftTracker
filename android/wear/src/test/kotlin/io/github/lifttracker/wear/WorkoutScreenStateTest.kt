@@ -88,6 +88,35 @@ class WorkoutScreenStateTest {
         assertEquals(false, elsewhere.turned)
     }
 
+    /** The workout screen leaves composition in ambient mode: what was turned is kept in the state. */
+    @Test
+    fun aTurnedLoadIsKeptForItsSetUntilThePhoneChangesIt() {
+        val state = WorkoutState(view = view, turnedLoad = TurnedLoad("b", 20.0, 25.0))
+        assertEquals(25.0, workoutScreenState(state, 0, 0).set?.shownLoad)
+        assertEquals(20.0, workoutScreenState(state, 0, 0).set?.load)
+        val replaced = state.copy(turnedLoad = TurnedLoad("b", 22.5, 25.0))
+        assertEquals(20.0, workoutScreenState(replaced, 0, 0).set?.shownLoad)
+        val elsewhere = state.copy(turnedLoad = TurnedLoad("a", 20.0, 25.0))
+        assertEquals(20.0, workoutScreenState(elsewhere, 0, 0).set?.shownLoad)
+    }
+
+    @Test
+    fun aSetCountedInRepsIsNotConfirmedWithoutThem() {
+        fun set(exercise: SnapshotExercise) =
+            workoutScreenState(
+                WorkoutState(view = view.copy(workout = workout.copy(exercises = listOf(exercise)))),
+                0,
+                0,
+            ).set!!
+        val exercise = workout.exercises.single()
+        assertEquals(true, set(exercise.copy(count = true)).missingReps(null))
+        assertEquals(false, set(exercise.copy(count = true)).missingReps(8))
+        // `count` absent: as before.
+        assertEquals(false, set(exercise).missingReps(null))
+        assertEquals(false, set(exercise).noReps)
+        assertEquals(true, set(exercise.copy(noReps = true)).noReps)
+    }
+
     @Test
     fun noSetToDoWhenAllAreDone() {
         val state = workoutScreenState(WorkoutState(view = view.copy(current = null)), 0, 0)

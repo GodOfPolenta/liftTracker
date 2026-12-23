@@ -8,7 +8,7 @@ import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
-import type { SetType } from "./lib/types";
+import type { Routine, SetType } from "./lib/types";
 import { getState, type State, subscribe } from "./lib/store";
 import { MainFigure } from "./views/BodyMap";
 
@@ -25,6 +25,11 @@ export type T = (key: MessageKey, vars?: Record<string, string | number>) => str
 export function useT(): T {
   const locale = useLocale();
   return (key, vars) => translate(locale, key, vars);
+}
+
+export function exerciseCount(t: T, r: Routine): string {
+  const n = r.content.exercises.length;
+  return n === 1 ? t("routines.exercisesOne") : t("routines.exercises", { n });
 }
 
 interface Place {
@@ -71,6 +76,21 @@ export function useRoute(): string[] {
     return () => removeEventListener("hashchange", on);
   }, []);
   return route;
+}
+
+/** Told whether the whole app is being closed or reloaded, not only the page left for another. */
+export type Leave = (closing: boolean) => void;
+
+/** Calls `leave` when the page is left in any way, so that it can keep what was changed. */
+export function useLeaving(leave: { readonly current: Leave }): void {
+  useEffect(() => {
+    const closing = () => leave.current(true);
+    addEventListener("pagehide", closing);
+    return () => {
+      removeEventListener("pagehide", closing);
+      leave.current(false);
+    };
+  }, [leave]);
 }
 
 /** A ticking clock for countdowns; re-renders every second while mounted. */

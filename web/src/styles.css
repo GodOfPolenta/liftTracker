@@ -229,6 +229,7 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .tools label .num { flex: none; }
+.tools label.line { flex-basis: 100%; }
 .setup form { display: flex; flex-direction: column; gap: 10px; }
 
 /* Exercises that open and close: live workout, routine editor, exercise picker */
@@ -300,7 +301,7 @@ button.tick .icon { stroke-width: 2.8; }
 .dock .big .icon { stroke-width: 2.8; }
 
 /* Workout in progress, seen from the other pages: above the tabs */
-.restbar { position: fixed; z-index: 6; left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); min-height: 52px; max-width: 616px; margin: 0 auto; border-radius: 16px; display: flex; align-items: center; gap: 12px; text-align: left; font-variant-numeric: tabular-nums; }
+.restbar { position: fixed; z-index: 6; left: 0; right: 0; bottom: calc(68px + env(safe-area-inset-bottom)); min-height: 48px; padding-inline: var(--gutter); border-radius: 0; display: flex; align-items: center; gap: 12px; text-align: left; font-variant-numeric: tabular-nums; }
 .restbar .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app:has(.restbar) main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 
@@ -373,7 +374,7 @@ button.tick .icon { stroke-width: 2.8; }
   .charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; }
   .facts.line { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .dock { left: var(--rail); }
-  .restbar { left: calc(var(--rail) + 24px); right: 24px; bottom: 20px; }
+  .restbar { left: calc(var(--rail) + 24px); right: 24px; bottom: 20px; border-radius: 16px; }
   .dock > * { max-width: 720px; }
   .sheet { inset: 0; margin: auto; height: 90vh; width: min(680px, 90vw); border-radius: 24px; overflow: hidden; }
 }

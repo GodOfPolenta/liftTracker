@@ -67,6 +67,7 @@ test("cardio is logged in minutes and km, a hold in seconds, weights in load and
   const treadmill = exercise({ tracking_type: "duration", category: "cardio", source_ref: "Walking_Treadmill" });
   expect(fieldsOf(treadmill)).toEqual({ weight: false, reps: false, duration: "min", distance: true });
   expect(isTreadmill(treadmill)).toBe(true);
+  expect(fieldsOf(exercise({ tracking_type: "reps_only", category: "strength" }))).toEqual({ weight: false, reps: true, duration: null, distance: false });
   expect(fieldsOf(exercise({ tracking_type: "duration", category: "stretching" }))).toMatchObject({ duration: "s", distance: false });
   expect(fieldsOf(undefined)).toEqual({ weight: true, reps: true, duration: null, distance: false });
   expect(storedDuration(12.5, "min")).toBe(750);
