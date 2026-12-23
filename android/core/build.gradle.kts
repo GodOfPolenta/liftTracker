@@ -26,4 +26,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
+    // Golden clips of the rep counter, shared with the Python reference.
+    inputs
+        .files(fileTree(rootProject.file("../tools/samples/rep-counting")))
+        .withPropertyName("repCountingSamples")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }

@@ -45,4 +45,5 @@
     <string name="workout_no_value">–</string>
     <string name="workout_bpm">♥ %1$d</string>
     <string name="workout_bpm_description">Heart rate %1$d</string>
+    <string name="workout_counted">counted</string>
 </resources>

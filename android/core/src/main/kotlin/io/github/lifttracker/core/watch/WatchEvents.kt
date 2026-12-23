@@ -25,6 +25,10 @@ data class WatchEvent(
     /** Of a `done` only. */
     val load: Double? = null,
     val reps: Int? = null,
+    /** The reps the watch counted, whatever was confirmed. */
+    val counted: Int? = null,
+    /** Start of the first counted rep (Unix time, ms). */
+    val startedMs: Long? = null,
 )
 
 /**
@@ -41,7 +45,9 @@ data class EventQueue(
         load: Double?,
         reps: Int?,
         atMs: Long,
-    ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.DONE, atMs, load, reps))
+        counted: Int? = null,
+        startedMs: Long? = null,
+    ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.DONE, atMs, load, reps, counted, startedMs))
 
     fun undo(
         workout: String,
@@ -73,6 +79,8 @@ data class EventQueue(
                         if (e.type == WatchEventType.DONE) {
                             put("load", e.load?.let(::plainNumber) ?: JsonPrimitive(null as Number?))
                             put("reps", e.reps)
+                            e.counted?.let { put("counted", it) }
+                            e.startedMs?.let { put("started_ms", it) }
                         }
                         put("at_ms", e.atMs)
                     }
@@ -95,6 +103,8 @@ data class EventQueue(
                     atMs = requireNotNull((o.value("at_ms") as? JsonPrimitive)?.longOrNull),
                     load = o.number("load"),
                     reps = o.number("reps")?.toInt(),
+                    counted = o.number("counted")?.toInt(),
+                    startedMs = (o.value("started_ms") as? JsonPrimitive)?.longOrNull,
                 )
             }
     }

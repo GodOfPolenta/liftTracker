@@ -137,6 +137,7 @@ private fun Content(
             onUndo = {
                 status.confirmation?.let { WorkoutService.undo(context, it.workoutId, it.setId) }
             },
+            onRepsTurned = { turned -> WorkoutStatus.update { it.copy(turned = turned) } },
         )
     }
 }

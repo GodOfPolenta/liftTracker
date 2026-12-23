@@ -91,6 +91,13 @@ watch app and Bluetooth on both; no pairing is needed for it.
    For a few seconds the button undoes the confirmation. The watch vibrates when the rest
    ends.
 
+For exercises with reps the watch may count them while you do the set (rules:
+[`docs/rep-counting.md`](../docs/rep-counting.md)). The count fills in the reps, marked
+**counted**: nothing is confirmed by itself, check the number and tap the check mark, or turn
+it first. Exercises that keep the wrist still, or move only the other arm, are not counted
+and show the planned reps. Accelerometer and gyroscope stay on for this, at most 4 hours per
+workout, which costs battery.
+
 Sets confirmed with the phone out of range are kept on the watch and sent later. Start and
 finish the workout on the phone. The phone remembers the first watch it finds; turn the
 option off and on to use another one.

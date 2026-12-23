@@ -15,6 +15,20 @@ data class Confirmation(
     val atElapsedMs: Long,
 )
 
+/** The reps counted so far for the set to do. */
+data class CountedReps(
+    val setId: String,
+    val reps: Int,
+)
+
+/** The reps the person turned to by hand, which proposals no longer move. */
+data class TurnedReps(
+    val setId: String,
+    /** The reps of the set when they were turned: a new value from the phone replaces the hand's. */
+    val planned: Int?,
+    val reps: Int?,
+)
+
 data class WorkoutState(
     val view: WatchView? = null,
     /** A phone is subscribed to the events. */
@@ -25,6 +39,8 @@ data class WorkoutState(
     val error: String? = null,
     /** The heart rate read last, while measuring. */
     val heart: HeartReading? = null,
+    val counted: CountedReps? = null,
+    val turned: TurnedReps? = null,
 )
 
 /** State shared by [WorkoutService] and [WorkoutActivity] (same process). */

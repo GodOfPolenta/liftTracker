@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.watch
 
+import io.github.lifttracker.core.reps.SetToCount
+
 /** What the watch shows: the last snapshot with the queue applied on top. */
 data class WatchView(
     val workout: SnapshotWorkout,
@@ -112,10 +114,20 @@ object WatchWorkout {
         return if (current == null) listOf(null) + merged else merged
     }
 
-    /** 0 to 100 reps and the current value; a null option only while the reps are not set. */
-    fun repsOptions(current: Int?): List<Int?> {
-        val merged = ((0..MAX_REPS).toList() + listOfNotNull(current)).distinct().sorted()
+    /** 0 to 100 reps, the current value and the counted one; a null option only while the reps are not set. */
+    fun repsOptions(
+        current: Int?,
+        counted: Int? = null,
+    ): List<Int?> {
+        val merged = ((0..MAX_REPS).toList() + listOfNotNull(current, counted)).distinct().sorted()
         return if (current == null) listOf(null) + merged else merged
+    }
+
+    /** The set to do when the watch is to count its reps, else null. */
+    fun setToCount(view: WatchView?): SetToCount? {
+        val set = view?.current?.let(view.workout.sets::get) ?: return null
+        val exercise = view.workout.exercises[set.ex]
+        return if (exercise.count) SetToCount(set.id, set.reps, exercise.eachSide) else null
     }
 
     /** The loads list of the exercise of [set], or null when it has none. */

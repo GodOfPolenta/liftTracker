@@ -45,6 +45,37 @@ class WorkoutScreenStateTest {
     }
 
     @Test
+    fun theCountFillsInTheRepsOfItsSetOnly() {
+        val plain = workoutScreenState(WorkoutState(view = view), 0, 0).set!!
+        assertEquals(10, plain.shownReps)
+        assertNull(plain.counted)
+        val counted = workoutScreenState(WorkoutState(view = view, counted = CountedReps("b", 120)), 0, 0).set!!
+        assertEquals(10, counted.reps)
+        assertEquals(120, counted.shownReps)
+        assertEquals(120, counted.counted)
+        assertEquals(120, counted.repsOptions.last())
+        assertEquals(plain.load, counted.load)
+        assertEquals(plain.loadOptions, counted.loadOptions)
+        val other = workoutScreenState(WorkoutState(view = view, counted = CountedReps("a", 8)), 0, 0).set
+        assertEquals(plain, other)
+    }
+
+    @Test
+    fun aCountNoLongerMovesRepsTurnedByHand() {
+        val state = WorkoutState(view = view, counted = CountedReps("b", 8), turned = TurnedReps("b", 10, 11))
+        val set = workoutScreenState(state, 0, 0).set!!
+        assertEquals(11, set.shownReps)
+        assertEquals(8, set.counted)
+        assertEquals(true, set.turned)
+        // The phone changed the planned reps: its value is shown, still not the count.
+        val replaced = workoutScreenState(state.copy(turned = TurnedReps("b", 12, 11)), 0, 0).set!!
+        assertEquals(10, replaced.shownReps)
+        val elsewhere = workoutScreenState(state.copy(turned = TurnedReps("a", 10, 11)), 0, 0).set!!
+        assertEquals(8, elsewhere.shownReps)
+        assertEquals(false, elsewhere.turned)
+    }
+
+    @Test
     fun noSetToDoWhenAllAreDone() {
         val state = workoutScreenState(WorkoutState(view = view.copy(current = null)), 0, 0)
         assertNull(state.set)

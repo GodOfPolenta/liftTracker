@@ -95,7 +95,11 @@ export interface WorkoutSet {
   completed: boolean;
   started_at: string | null;
   ended_at: string | null;
-  origin: "manual";
+  /** `auto_*`: a sensor counted the reps, and the user kept them or changed them. */
+  origin: "manual" | "auto_detected" | "auto_corrected";
+  /** What the sensor counted, kept when the user changed it. */
+  reps_counted?: number | null;
+  sensor_config?: "wrist" | null;
   planned?: RoutineSet | null;
   rest_planned_s?: number | null;
 }
