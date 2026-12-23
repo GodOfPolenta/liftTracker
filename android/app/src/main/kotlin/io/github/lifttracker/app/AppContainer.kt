@@ -18,6 +18,7 @@ import io.github.lifttracker.app.sync.WorkoutUploader
 import io.github.lifttracker.app.treadmill.CardioStore
 import io.github.lifttracker.app.treadmill.CardioSync
 import io.github.lifttracker.app.treadmill.HeartSources
+import io.github.lifttracker.app.treadmill.HeartWarningNotification
 import io.github.lifttracker.app.treadmill.KableStrapMonitor
 import io.github.lifttracker.app.treadmill.KeyValues
 import io.github.lifttracker.app.treadmill.LiveHeartSource
@@ -144,6 +145,7 @@ class AppContainer(
             memory = treadmillMemory,
             handoff = treadmillHandoff,
             testLog = { testMode.log },
+            warnings = HeartWarningNotification(appContext),
         )
     }
 

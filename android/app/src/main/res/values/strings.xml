@@ -209,6 +209,10 @@
     <string name="treadmill_recording">Recording</string>
     <string name="treadmill_reconnecting">Connection lost, reconnecting…</string>
     <string name="treadmill_channel">Treadmill recording</string>
+    <string name="treadmill_warning_channel">Heart rate warnings</string>
+    <string name="treadmill_silence_title">No heart rate for 30 seconds</string>
+    <string name="treadmill_silence_lower">Wear the watch tight. In half a minute the incline starts to go down to where you had set it.</string>
+    <string name="treadmill_silence_stays">Wear the watch tight. The incline stays as it is.</string>
     <string name="treadmill_time">Time</string>
     <string name="treadmill_speed_label">Speed</string>
     <string name="treadmill_incline_label">Incline</string>

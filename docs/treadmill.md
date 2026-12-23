@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.3** · Status: draft
+Contract version: **0.4** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -65,7 +65,22 @@ below 0 %, to the highest incline allowed.
 Without 30 s of history there is no `trend` and the incline is not raised.
 
 It holds still, and says why, while the last reading is older than 10 s, the machine does
-not report its incline or the belt is not moving; the times above start again afterwards. It turns itself off, and says why, when:
+not report its incline or the belt is not moving; the times above start again afterwards.
+
+**No heart rate for long.** The pulse may have gone past the high limit unseen. While the belt
+moves and the control is on, counted from when the last reading stopped being fresh (or from
+turning on, if there was none):
+
+- after 30 s the phone warns once with sound and vibration, also with the screen off; once
+  per silence;
+- after 60 s, and every 60 s from then on, the incline goes down 1 step, but not below the
+  incline the machine had when the control was turned on. So the control only takes back what it
+  had added; with nothing added it sends nothing.
+
+A silence is over after 30 s of fresh readings without a break: a lone reading in the middle does
+not start the count again. Readings that do arrive are judged by the table above as usual.
+
+It turns itself off, and says why, when:
 
 - the incline reported 20 s or more after the last command differs from the commanded one by
   more than 0.5 % or half a step, whichever is larger: someone used the console. Before the
@@ -83,3 +98,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.1 | First version |
 | 0.2 | The display stays on while recording; offered on the user's own exercises logged by distance |
 | 0.3 | Offered on the user's own exercises named after the treadmill, and on the exercise instead of inside its set |
+| 0.4 | A long silence of the heart rate: a warning, then the control takes back what it had added |

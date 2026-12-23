@@ -117,6 +117,7 @@ class TreadmillRecording(
     private val memory: TreadmillMemory = TreadmillMemory(MemoryKeyValues()),
     private val handoff: TreadmillHandoff = TreadmillHandoff(MemoryKeyValues()),
     private val testLog: () -> TestLog? = { null },
+    warnings: HeartWarningSink = NoHeartWarning,
 ) {
     private val flow =
         MutableStateFlow(TreadmillState(finished = store.draft(), control = RangeState(range = memory.range)))
@@ -128,7 +129,7 @@ class TreadmillRecording(
     private var link: TreadmillLink? = null
     private val feed = TreadmillFeed()
     private val watcher = BeltWatcher()
-    private val incline = InclineRunner(scope, ::publishControl, testLog)
+    private val incline = InclineRunner(scope, ::publishControl, testLog, warnings)
     private var loggedState: Triple<TreadmillPhase, TreadmillNotice?, InclineOff?>? = null
 
     /** Set when the screen was left during a session: the link is dropped when it ends. */

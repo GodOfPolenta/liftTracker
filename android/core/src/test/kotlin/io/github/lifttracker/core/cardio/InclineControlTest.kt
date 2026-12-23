@@ -21,6 +21,10 @@ private class Rig(
     var bpm: Int? = 130
     var speed: Double? = 2.0
     var follows = true
+    var accepts = true
+
+    /** Second and kind of every warning. */
+    val warnings = mutableListOf<Pair<Int, SilenceWarning>>()
 
     /** Second and value of every command. */
     val commands = mutableListOf<Pair<Int, Double>>()
@@ -34,9 +38,10 @@ private class Rig(
         while (second <= until) {
             control.tick(InclineInput(second * 1000L, bpm, speed, incline))?.let {
                 commands += second to it
-                control.commandResult(true)
-                if (follows) incline = it
+                control.commandResult(accepts)
+                if (accepts && follows) incline = it
             }
+            control.takeWarning()?.let { warnings += second to it }
             second++
         }
     }
@@ -314,6 +319,150 @@ class InclineControlTest {
         rig.incline = 7.0
         rig.run(2)
         assertEquals(InclineStatus.HOLDING, rig.control.status)
+    }
+
+    /** Raised three times from [from], to `from + 3` at second 180, then silent from second 201. */
+    private fun raised(from: Double = 0.0): Rig {
+        val rig = Rig(incline = from)
+        rig.bpm = 100
+        rig.run(200)
+        rig.bpm = null
+        rig.commands.clear()
+        return rig
+    }
+
+    @Test
+    fun `a silence warns once at 30 s and steps down every 60 s to the starting incline`() {
+        val rig = raised(from = 2.0)
+        rig.run(230)
+        assertEquals(emptyList<Pair<Int, SilenceWarning>>(), rig.warnings)
+        rig.run(260)
+        assertEquals(listOf(231 to SilenceWarning.WILL_LOWER), rig.warnings)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+        rig.run(261)
+        assertEquals(InclineStatus.LOWERING, rig.control.status)
+        rig.run(900)
+        assertEquals(listOf(261 to 4.0, 321 to 3.0, 381 to 2.0), rig.commands)
+        assertEquals(1, rig.warnings.size)
+        assertEquals(InclineStatus.WAITING_HEART_RATE, rig.control.status)
+        assertTrue(rig.control.silenceWarned)
+    }
+
+    @Test
+    fun `without any reading since turning on the count starts there`() {
+        val rig = Rig(incline = 5.0)
+        rig.bpm = null
+        rig.run(600)
+        assertEquals(listOf(30 to SilenceWarning.INCLINE_STAYS), rig.warnings)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+    }
+
+    @Test
+    fun `a silence sends nothing when the control has only lowered`() {
+        val rig = Rig(incline = 8.0)
+        rig.bpm = 145
+        rig.run(0)
+        rig.bpm = null
+        rig.run(600)
+        assertEquals(listOf(0 to 7.0), rig.commands)
+        assertEquals(listOf(31 to SilenceWarning.INCLINE_STAYS), rig.warnings)
+    }
+
+    @Test
+    fun `a silence never goes above the allowed maximum`() {
+        val rig = raised()
+        rig.control.range = HeartRange(120, 140, 1.0)
+        rig.run(600)
+        assertEquals(listOf(261 to 1.0, 321 to 0.0), rig.commands)
+
+        val above = Rig(incline = 14.0)
+        above.run(0)
+        above.bpm = null
+        above.run(600)
+        assertEquals(listOf(0 to 10.0), above.commands)
+    }
+
+    @Test
+    fun `a lone reading does not restart the count`() {
+        val rig = raised()
+        rig.run(240)
+        rig.bpm = 130
+        rig.run(241)
+        rig.bpm = null
+        rig.run(261)
+        assertEquals(listOf(261 to 2.0), rig.commands)
+        assertEquals(1, rig.warnings.size)
+    }
+
+    @Test
+    fun `30 s of readings end the silence and arm the warning again`() {
+        val rig = raised()
+        rig.run(240)
+        rig.bpm = 130
+        rig.run(270)
+        assertTrue(rig.control.silenceWarned)
+        rig.run(271)
+        assertFalse(rig.control.silenceWarned)
+        rig.bpm = null
+        rig.run(332)
+        assertEquals(listOf(231 to SilenceWarning.WILL_LOWER, 302 to SilenceWarning.WILL_LOWER), rig.warnings)
+        assertEquals(listOf(332 to 2.0), rig.commands)
+    }
+
+    @Test
+    fun `a still belt restarts the count and does not warn again`() {
+        val rig = raised()
+        rig.run(240)
+        rig.speed = 0.0
+        rig.run(500)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+        rig.speed = 2.0
+        rig.run(560)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+        rig.run(561)
+        assertEquals(listOf(561 to 2.0), rig.commands)
+        assertEquals(1, rig.warnings.size)
+    }
+
+    @Test
+    fun `a silence without a reported incline warns and sends nothing`() {
+        val rig = raised()
+        rig.incline = null
+        rig.run(600)
+        assertEquals(1, rig.warnings.size)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+    }
+
+    @Test
+    fun `a console change during a silence turns it off`() {
+        val rig = raised()
+        rig.run(270)
+        rig.incline = 6.0
+        rig.run(600)
+        assertEquals(InclineOff.MANUAL_CHANGE, rig.control.offReason)
+        assertEquals(listOf(261 to 2.0), rig.commands)
+    }
+
+    @Test
+    fun `a command refused during a silence turns it off`() {
+        val rig = raised()
+        rig.accepts = false
+        rig.run(600)
+        assertEquals(InclineOff.COMMAND_FAILED, rig.control.offReason)
+        assertEquals(listOf(261 to 2.0), rig.commands)
+        assertFalse(rig.control.silenceWarned)
+    }
+
+    @Test
+    fun `an unanswered step down blocks the next one`() {
+        val control = InclineControl(InclinationRange(0.0, 15.0, 0.5), HeartRange(120, 140, 10.0))
+        control.turnOn(0)
+        assertEquals(10.0, control.tick(InclineInput(0, 130, 2.0, 12.0)))
+        control.commandResult(true)
+        control.range = HeartRange(120, 140, 8.0)
+        assertEquals(8.0, control.tick(InclineInput(1_000, 130, 2.0, 10.0)))
+        assertNull(control.tick(InclineInput(100_000, null, 2.0, 8.0)))
+        assertNull(control.tick(InclineInput(200_000, null, 2.0, 8.0)))
     }
 
     @Test

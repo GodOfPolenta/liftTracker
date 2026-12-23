@@ -208,6 +208,10 @@
     <string name="treadmill_recording">Registrazione in corso</string>
     <string name="treadmill_reconnecting">Connessione persa, riconnessione…</string>
     <string name="treadmill_channel">Registrazione tapis roulant</string>
+    <string name="treadmill_warning_channel">Avvisi sui battiti</string>
+    <string name="treadmill_silence_title">Battiti assenti da 30 secondi</string>
+    <string name="treadmill_silence_lower">Porta l\'orologio stretto. Tra mezzo minuto la pendenza inizia a scendere fino a quella che avevi impostato.</string>
+    <string name="treadmill_silence_stays">Porta l\'orologio stretto. La pendenza resta com\'è.</string>
     <string name="treadmill_time">Tempo</string>
     <string name="treadmill_speed_label">Velocità</string>
     <string name="treadmill_incline_label">Pendenza</string>

@@ -3,6 +3,7 @@ package io.github.lifttracker.app.treadmill
 
 import io.github.lifttracker.core.cardio.HeartRange
 import io.github.lifttracker.core.cardio.InclineOff
+import io.github.lifttracker.core.cardio.SilenceWarning
 import io.github.lifttracker.core.ftms.InclinationRange
 import io.github.lifttracker.core.ftms.TreadmillData
 import io.github.lifttracker.core.heartrate.HeartSource
@@ -28,6 +29,7 @@ private const val WORKOUT = "0190b3a0-0000-7000-8000-000000000001"
 private const val SET = "0190b3a0-0000-7000-8000-000000000002"
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@Suppress("TooManyFunctions")
 class TreadmillAutoTest {
     @get:Rule
     val folder = TemporaryFolder()
@@ -44,6 +46,9 @@ class TreadmillAutoTest {
     private var metres = 0
     private var machineHeart: Int? = null
 
+    /** The warnings given, and null for each time one was taken back. */
+    private val warnings = mutableListOf<SilenceWarning?>()
+
     private fun TestScope.connected(): TreadmillRecording {
         val recording =
             TreadmillRecording(
@@ -58,6 +63,16 @@ class TreadmillAutoTest {
                 onRecordingStarted = {},
                 sources = HeartSources(watch = { watch }, strap = strap),
                 handoff = handoff,
+                warnings =
+                    object : HeartWarningSink {
+                        override fun warn(warning: SilenceWarning) {
+                            warnings += warning
+                        }
+
+                        override fun clear() {
+                            warnings += null
+                        }
+                    },
             )
         recording.sessionName = "Treadmill"
         recording.connect(link)
@@ -210,6 +225,38 @@ class TreadmillAutoTest {
             run(60)
             assertEquals(sent, control.commands.size)
             assertEquals(0, control.stops)
+        }
+
+    @Test
+    fun `a silence is warned once and the warning goes with the readings`() =
+        runTest {
+            val recording = connected()
+            watch = 130
+            speed = 2.0
+            run(10)
+            recording.setHolding(true)
+            run(5)
+            watch = null
+            run(100)
+            assertEquals(listOf<SilenceWarning?>(SilenceWarning.INCLINE_STAYS), warnings)
+            assertEquals(emptyList<Double>(), control.commands)
+            watch = 130
+            run(29)
+            assertEquals(1, warnings.size)
+            run(3)
+            assertEquals(listOf(SilenceWarning.INCLINE_STAYS, null), warnings)
+
+            watch = null
+            run(40)
+            recording.setHolding(false)
+            assertEquals(listOf(SilenceWarning.INCLINE_STAYS, null, SilenceWarning.INCLINE_STAYS, null), warnings)
+
+            // And it goes with the session.
+            warnings.clear()
+            recording.setHolding(true)
+            run(40)
+            recording.stop()
+            assertEquals(listOf(SilenceWarning.INCLINE_STAYS, null), warnings)
         }
 
     @Test
