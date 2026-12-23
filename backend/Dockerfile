@@ -9,11 +9,11 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/src ./src
 RUN uv sync --frozen --no-dev
 
-# The project's own exercise animations live on the `media` branch, so that this branch stays small.
+# The exercise animations have their own repository, exercise-animations.
 # The commit is named exactly: change it to ship added or replaced animations (backend/animations/README.md).
 FROM python:3.12-slim AS animations
-ARG ANIMATIONS_COMMIT=529c9e0764923a5d78d9cbca6eb65b2aa53f9f61
-ADD https://codeload.github.com/GodOfPolenta/liftTracker/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
+ARG ANIMATIONS_COMMIT=f07e89694dd79a7a9f7ba5703f644e64b7dd4376
+ADD https://codeload.github.com/GodOfPolenta/exercise-animations/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
 RUN mkdir /animations \
     && tar -xzf /tmp/media.tar.gz -C /animations --strip-components=2 --wildcards '*/animations/*' \
     && test -s /animations/index.json

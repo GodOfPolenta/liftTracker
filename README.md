@@ -77,8 +77,9 @@ only through environment variables; see [`.env.example`](.env.example).
 
 The bundled exercise catalog comes from
 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain).
-The exercise animations are the project's own drawings, under the project's licence, so
-you may change and share them. Third-party exercise animations are **never** included in this repository or in the
+The exercise animations are the project's own and live in a repository of their own,
+[exercise-animations](https://github.com/GodOfPolenta/exercise-animations), with the scripts that make
+them, under the same licence: you may change and share them. Third-party exercise animations are **never** included in this repository or in the
 Docker images; an optional installer step can download them onto your own instance
 for personal use under their owner's terms.
 
@@ -92,7 +93,7 @@ applies to humans too) and [`docs/adr/`](docs/adr/) for the decisions taken so f
 | What | License |
 | --- | --- |
 | Software (app, firmware, tools, backend) and docs | [GNU AGPL v3.0 or later](LICENSE) |
-| Exercise animations (branch [`media`](https://github.com/GodOfPolenta/liftTracker/tree/media)) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
+| Exercise animations ([exercise-animations](https://github.com/GodOfPolenta/exercise-animations)) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | Exercise icons in [`web/public/exercise-icons/`](web/public/exercise-icons/) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | Hardware design files in [`hardware/`](hardware/) (case, wiring) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Bundled exercise data from `free-exercise-db` | Public domain (Unlicense), unchanged |

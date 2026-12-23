@@ -205,9 +205,10 @@ at most 50 MB); it is private to that user and wins over the installed set.
 When neither exists, an exercise id falls back to the **shipped animations**: the
 project's own drawings, a folder inside the image (`LIFTTRACKER_ANIMATIONS_DIR`,
 default `/app/animations`) with `<animation>-front.webp`, `<animation>-back.webp` and
-an `index.json` of `{"<animation>": {"main": "front" | "back", "exercise_ids": [...],
-"names": [...]}}`. A catalog exercise is matched by id, a custom one by its name in
-lower case. The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
+an `index.json` of `{"<animation>": {"main": "front" | "back", "free_exercise_db": [...],
+"exercise_ids": [...], "names": [...]}}`. A catalog exercise is matched by its
+`source_ref` in `free_exercise_db` or by its id in `exercise_ids` (either list may be
+missing), a custom one by its name in lower case. The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
 sides that exist); `?view=front|back` asks for one side, otherwise `main` is sent.
 A second style lives in the subfolder `3d/` with the same file names and the same index:
 `?style=drawn|3d` asks for one (default `drawn`), `X-Media-Style` says which was sent. An
