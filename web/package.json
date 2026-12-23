@@ -1,6 +1,6 @@
 {
   "name": "lifttracker-web",
-  "version": "0.24.3",
+  "version": "0.24.4",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",

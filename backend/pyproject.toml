@@ -1,6 +1,6 @@
 [project]
 name = "lifttracker-backend"
-version = "0.26.3"
+version = "0.26.4"
 description = "Self-hosted liftTracker backend: the hub for workouts, routines, equipment and sensor recordings"
 license = "AGPL-3.0-or-later"
 requires-python = ">=3.12"

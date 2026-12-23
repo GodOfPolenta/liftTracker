@@ -184,8 +184,8 @@ def add_hub_routes(
         builtin = catalog.builtin()[0].get(exercise_id)
         source_ref = builtin["source_ref"] if builtin else None
         if builtin is None:
-            doc = store.exercises(user_id).get(exercise_id) or {}
-            names = {str(doc[k]).strip().lower() for k in ("name_en", "name_it") if doc.get(k)}
+            doc = store.exercises(user_id).get(exercise_id) or store.exercise_in_workouts(user_id, exercise_id) or {}
+            names = {str(doc[k]).strip().lower() for k in ("name_en", "name", "name_it") if doc.get(k)}
         for key, entry in animations().items():
             if not (
                 exercise_id in entry.get("exercise_ids", [])
