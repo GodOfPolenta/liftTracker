@@ -285,4 +285,12 @@
     <string name="watch_state_bluetooth_off">Bluetooth spento</string>
     <string name="settings_app_title">Orologio, tapis roulant e telefono</string>
     <string name="workout_set_done">Serie fatta</string>
+    <string name="test_mode_title">Modalità test</string>
+    <string name="test_mode_desc">Registra movimenti, battito e messaggi Bluetooth in un file su questo telefono, per trovare i problemi.</string>
+    <string name="test_mode_share">Condividi i dati del test</string>
+    <string name="test_mode_share_desc">Tutti i file del test in un unico ZIP.</string>
+    <string name="test_mode_delete">Elimina i dati del test</string>
+    <string name="test_mode_delete_desc">Rimuove i file del test da questo telefono.</string>
+    <string name="test_mode_delete_confirm">I file del test su questo telefono saranno eliminati. Non si può annullare.</string>
+    <string name="test_mode_share_failed">Impossibile preparare i dati del test.</string>
 </resources>

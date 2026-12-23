@@ -21,6 +21,7 @@ import io.github.lifttracker.core.watch.WatchLifetime
 import io.github.lifttracker.core.watch.WatchSnapshot
 import io.github.lifttracker.core.watch.WatchView
 import io.github.lifttracker.core.watch.WatchWorkout
+import kotlinx.serialization.json.put
 
 /**
  * Foreground service of the workout on the wrist (`docs/watch-protocol.md`): holds the last snapshot and the
@@ -172,6 +173,7 @@ class WorkoutService :
                 val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
                 // Read before the commit, which moves on to the next set.
                 val counted = motion.confirmed(set, reps)
+                logTap("confirm", workout, set, load, reps, counted?.reps)
                 // Before the next set is shown, so that the button is already locked on it.
                 WorkoutStatus.update {
                     it.copy(
@@ -186,9 +188,29 @@ class WorkoutService :
             }
 
             action == ACTION_UNDO && done -> {
+                logTap("undo", workout, set, null, null, null)
                 commit(queue.undo(workout, set, System.currentTimeMillis()))
                 WorkoutStatus.update { it.copy(confirmation = null, turned = null, turnedLoad = null) }
             }
+        }
+    }
+
+    @Suppress("LongParameterList") // The fields of the event.
+    private fun logTap(
+        action: String,
+        workout: String,
+        set: String,
+        load: Double?,
+        reps: Int?,
+        counted: Int?,
+    ) {
+        WearTestMode.log?.event("tap") {
+            put("action", action)
+            put("workout", workout)
+            put("set", set)
+            put("load", load)
+            put("reps", reps)
+            put("counted", counted)
         }
     }
 
@@ -205,6 +227,7 @@ class WorkoutService :
     // region Phone
 
     override fun onSnapshot(json: String) {
+        WearTestMode.log?.event("snapshot") { put("json", json) }
         val parsed = WatchSnapshot.parse(json) ?: return
         store.saveSnapshot(json)
         snapshot = parsed
@@ -234,6 +257,7 @@ class WorkoutService :
 
     override fun onSubscriber(subscribed: Boolean) {
         lastUsed = SystemClock.elapsedRealtime()
+        logLink(if (subscribed) "subscribed" else "unsubscribed")
         WorkoutStatus.update { it.copy(connected = subscribed, error = null) }
         if (subscribed) {
             sendQueue()
@@ -241,14 +265,29 @@ class WorkoutService :
         }
     }
 
-    override fun onError(message: String) = WorkoutStatus.update { it.copy(error = message) }
+    override fun onError(message: String) {
+        logLink("error")
+        WorkoutStatus.update { it.copy(error = message) }
+    }
+
+    private fun logLink(state: String) {
+        WearTestMode.log?.event("link") { put("state", state) }
+    }
+
+    private fun send(
+        kind: Outgoing,
+        message: String,
+    ) {
+        WearTestMode.log?.event("message") { put("json", message) }
+        gatt.send(kind, message)
+    }
 
     private val resend = Runnable { sendQueue() }
 
     private fun sendQueue() {
         if (queue.events.isEmpty() || !gatt.subscribed) return
         lastSentAt = SystemClock.elapsedRealtime()
-        gatt.send(Outgoing.EVENTS, queue.message(watch))
+        send(Outgoing.EVENTS, queue.message(watch))
     }
 
     // endregion
@@ -261,7 +300,7 @@ class WorkoutService :
         if (!gatt.subscribed) return
         val message = heart.message(watch) ?: return
         lastHeartSentAt = SystemClock.elapsedRealtime()
-        gatt.send(Outgoing.HEART, message)
+        send(Outgoing.HEART, message)
     }
 
     private fun updateHeart() = heart.update(view?.workout?.id)
@@ -273,7 +312,7 @@ class WorkoutService :
                 // Also sees a permission given or a limit reached meanwhile.
                 updateHeart()
                 heart.tick()
-                if (gatt.subscribed) heart.liveMessage(watch)?.let { gatt.send(Outgoing.LIVE, it) }
+                if (gatt.subscribed) heart.liveMessage(watch)?.let { send(Outgoing.LIVE, it) }
                 if (SystemClock.elapsedRealtime() - lastHeartSentAt >= HEART_PERIOD_MS) sendHeart()
                 val intoWindow = System.currentTimeMillis().mod(HeartSampler.WINDOW_MS)
                 handler.postDelayed(this, HeartSampler.WINDOW_MS - intoWindow + TICK_SLACK_MS)

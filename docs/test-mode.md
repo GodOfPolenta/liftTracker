@@ -1,0 +1,71 @@
+# Test mode
+
+Contract version: **0.1**
+
+A switch, off by default, in the phone app (More) and in the watch app (More). While it is
+on, the app writes down what it senses, decides and exchanges, to find out afterwards why a
+set was not counted, a message was lost or the incline moved. It changes nothing else: the
+app behaves the same with it on.
+
+The files hold training and health data. They stay on the device until the user shares or
+copies them, are never uploaded by the app and never belong in this repository.
+
+## Files
+
+Folder `test-log` in the app's external files directory, so that `adb pull` reads it from a
+release build too: `/sdcard/Android/data/<package>/files/test-log/`.
+
+| File | Written by | Content |
+| --- | --- | --- |
+| `events-<yyyyMMdd-HHmmss>.jsonl` | Phone, watch | One JSON object per line. A new file when the switch is turned on and when the app starts with it on |
+| `motion-<yyyyMMdd-HHmmss>.csv` | Watch | Raw accelerometer and gyroscope. A new file each time the sensors start |
+
+Times in the names are local. Writing happens off the main thread and is flushed at least every 2 s. The newest
+20 files are kept, and nothing is written once the folder holds 200 MB. A failed write never
+disturbs the workout.
+
+## Events
+
+Every line has `ns` (`elapsedRealtimeNanos`, the clock of the motion file), `ms` (Unix time)
+and `type`; the other fields depend on the type. The same lines go to logcat with the tag
+`lifttracker-test`, to follow a workout while it happens; there a line is cut at 1000
+characters.
+
+| Type | Device | Fields |
+| --- | --- | --- |
+| `start` | both | `version` of the app, `device` model, `sdk` |
+| `sensors` | watch | `state`: `on`, `off`, `refused` |
+| `set` | watch | The set to count: `set`, `reps` planned; both null when none |
+| `gap` | watch | `samples` received in the last `period_ms`, when fewer than half of those expected |
+| `count` | watch | A new proposal: `set`, `reps`, `start_ns`, `end_ns`, `score`, `known` (found with a learned movement) |
+| `learned` | watch | The movement of the confirmed set was learned: `set` |
+| `tap` | watch | `action` (`confirm`, `undo`), `workout`, `set`, `load`, `reps`, `counted` |
+| `turn` | watch | Reps or load turned by hand: `reps`, `load` |
+| `link` | both | `state`. Watch: `subscribed`, `unsubscribed`, `error`. Phone: the state of the watch link |
+| `snapshot` | both | `json` as sent or received (`watch-protocol.md`) |
+| `message` | both | `json` of a message from the watch, as sent or received, live values included |
+| `written` | phone | `version` of the snapshot the watch has confirmed |
+| `treadmill` | phone | Once a second while connected: `phase`, `reconnecting`, `speed_mps`, `incline_percent`, `distance_m`, `bpm`, `bpm_source`, `control` (on), `status` |
+| `treadmill_command` | phone | `command` (`incline`, `stop`), `value`, `result`, `answer_ms` (5000 or more: no answer) |
+| `treadmill_machine` | phone | On connecting: `control` (it takes commands), `min_percent`, `max_percent`, `increment_percent` of the incline, null when it cannot be set |
+| `treadmill_state` | phone | A change of `phase`, `notice` or `off_reason` |
+
+## Motion
+
+CSV with the header `ns,gyro_ns,ax,ay,az,gx,gy,gz`: the times since boot of the
+accelerometer and of the gyroscope sample, m/s² with gravity, rad/s, on the watch's axes. One row per accelerometer sample with the last gyroscope
+value, exactly what the counter gets, before any averaging. Rests between counted sets are
+included.
+
+## Getting the files
+
+- Phone: More → Test mode → Share.
+- Watch: `adb pull /sdcard/Android/data/io.github.lifttracker.wear/files/test-log`.
+
+Turning the switch off keeps the files; Delete in the phone app and uninstalling remove them.
+
+## Change log
+
+| Version | Change |
+| --- | --- |
+| 0.1 | First version |

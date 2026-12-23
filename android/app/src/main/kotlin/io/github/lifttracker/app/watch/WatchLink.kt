@@ -10,10 +10,13 @@ import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import io.github.lifttracker.app.treadmill.blePermissions
+import io.github.lifttracker.core.testlog.TestLog
 import io.github.lifttracker.core.watch.WatchLive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.json.put
+import java.util.Locale
 
 private const val KEY_ENABLED = "enabled"
 private const val KEY_WATCH = "watch_id"
@@ -48,6 +51,7 @@ data class Published(
  */
 class WatchLink(
     context: Context,
+    private val testLog: () -> TestLog? = { null },
 ) {
     private val context = context.applicationContext
     private val prefs = this.context.getSharedPreferences("lifttracker_watch", Context.MODE_PRIVATE)
@@ -90,6 +94,7 @@ class WatchLink(
 
     fun publish(snapshot: String) {
         val running = workoutRunning(snapshot) ?: return
+        testLog()?.event("snapshot") { put("json", snapshot) }
         _published.value = Published(++version, snapshot, running)
         ensureService()
     }
@@ -105,7 +110,7 @@ class WatchLink(
             if (!on) remove(KEY_WATCH)
         }
         _enabled.value = on
-        if (on) ensureService() else _state.value = WatchLinkState.OFF
+        if (on) ensureService() else report(WatchLinkState.OFF)
         refresh()
     }
 
@@ -140,12 +145,19 @@ class WatchLink(
     /** Brings the shown state up to date while the service is not running. */
     fun refresh() {
         if (!serviceRunning) {
-            _state.value = if (_enabled.value) blocked() ?: WatchLinkState.OFF else WatchLinkState.OFF
+            report(if (_enabled.value) blocked() ?: WatchLinkState.OFF else WatchLinkState.OFF)
         }
     }
 
     fun report(state: WatchLinkState) {
+        if (state != _state.value) testLog()?.event("link") { put("state", state.name.lowercase(Locale.ROOT)) }
         _state.value = state
+    }
+
+    /** The watch has confirmed the snapshot of [version]. */
+    fun confirmWritten(version: Long) {
+        written.value = version
+        testLog()?.event("written") { put("version", version) }
     }
 
     /** The connection is gone, and its live value with it. */
@@ -158,6 +170,7 @@ class WatchLink(
      * dropped: the watch sends them again.
      */
     fun receive(message: String) {
+        testLog()?.event("message") { put("json", message) }
         val reading = WatchLive.parse(message)
         if (reading != null) {
             _live.value = LiveHeart(reading.bpm, SystemClock.elapsedRealtime())

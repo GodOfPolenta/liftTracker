@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
 import kotlinx.coroutines.delay
+import kotlinx.serialization.json.put
 
 private const val TICK_MS = 200L
 private const val ASKED = "asked_permissions"
@@ -137,10 +138,27 @@ private fun Content(
             onUndo = {
                 status.confirmation?.let { WorkoutService.undo(context, it.workoutId, it.setId) }
             },
-            onRepsTurned = { turned -> WorkoutStatus.update { it.copy(turned = turned) } },
-            onLoadTurned = { turned -> WorkoutStatus.update { it.copy(turnedLoad = turned) } },
+            onRepsTurned = { turned ->
+                logTurn(turned.reps, null)
+                WorkoutStatus.update { it.copy(turned = turned) }
+            },
+            onLoadTurned = { turned ->
+                logTurn(null, turned.load)
+                WorkoutStatus.update { it.copy(turnedLoad = turned) }
+            },
             onMore = { context.startActivity(Intent(context, MoreActivity::class.java)) },
         )
+    }
+}
+
+/** Only the value that was turned is set. */
+private fun logTurn(
+    reps: Int?,
+    load: Double?,
+) {
+    WearTestMode.log?.event("turn") {
+        put("reps", reps)
+        put("load", load)
     }
 }
 

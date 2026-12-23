@@ -28,6 +28,7 @@ import io.github.lifttracker.app.treadmill.TreadmillMemory
 import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.watch.WatchLink
+import io.github.lifttracker.core.testlog.TestMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,8 +62,11 @@ class AppContainer(
         )
     }
 
+    /** The switch and the files of docs/test-mode.md. */
+    val testMode: TestMode by lazy { testMode(appContext, appVersionName()) }
+
     /** The workout in progress on the watch (docs/watch-protocol.md). */
-    val watch: WatchLink by lazy { WatchLink(appContext) }
+    val watch: WatchLink by lazy { WatchLink(appContext) { testMode.log } }
 
     val workouts: WorkoutRepository by lazy {
         WorkoutRepository(
@@ -139,6 +143,7 @@ class AppContainer(
                 ),
             memory = treadmillMemory,
             handoff = treadmillHandoff,
+            testLog = { testMode.log },
         )
     }
 
