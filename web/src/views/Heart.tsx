@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { capital, clock, dates, kg } from "../lib/format";
 import { change, type HeartTrend, setMarks, type WorkoutHeart } from "../lib/heart";
+import { loggedName } from "../lib/search";
 import type { Workout } from "../lib/types";
-import { Page, useLocale, useT } from "../ui";
+import { Page, useLocale, useStore, useT } from "../ui";
 import { Chart, useStats } from "./Progress";
 
 const bpm = (value: number | null) => (value === null ? "–" : String(Math.round(value)));
@@ -11,9 +12,16 @@ const bpm = (value: number | null) => (value === null ? "–" : String(Math.roun
 export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
   const t = useT();
   const { heart: h, workout: w } = props;
+  const { exercises } = useStore();
+  const locale = useLocale();
+  // The server knows an exercise by the name it was logged with.
+  const nameOf = (logged: string | null) => {
+    const ref = w.exercises.find((e) => e.exercise.name === logged)?.exercise;
+    return ref ? loggedName(ref, exercises, locale) : logged;
+  };
   const points = h.series.t_s.map((s, i) => ({ label: clock(s), value: Math.round(h.series.bpm[i]!) }));
   return (
-    <section>
+    <section className="stack">
       <h2>{t("heart.title")}</h2>
       <div className="facts">
         <div>
@@ -50,7 +58,7 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
             <tbody>
               {h.per_exercise.map((e, i) => (
                 <tr key={i}>
-                  <td>{e.exercise}</td>
+                  <td>{nameOf(e.exercise)}</td>
                   <td className="right">{bpm(e.avg_bpm)}</td>
                   <td className="right">{bpm(e.peak_bpm)}</td>
                   <td className="right">{bpm(e.recovery_bpm)}</td>
@@ -73,7 +81,7 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
                 {h.sets.map((s, i) => (
                   <tr key={i}>
                     <td>
-                      {s.exercise} {s.set}
+                      {nameOf(s.exercise)} {s.set}
                       {s.warmup && <small className="muted"> · {t("set.warmup")}</small>}
                     </td>
                     <td className="right">{bpm(s.peak_bpm)}</td>

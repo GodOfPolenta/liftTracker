@@ -550,10 +550,12 @@ export function WorkoutLive() {
           />
         ))}
         <div className="workout-end">
-          <button className="big" onClick={() => setPicking(true)}>
-            <Icon name="plus" size={22} />
-            {t("workout.addExercise")}
-          </button>
+          {w.exercises.length > 0 && (
+            <button className="big" onClick={() => setPicking(true)}>
+              <Icon name="plus" size={22} />
+              {t("workout.addExercise")}
+            </button>
+          )}
           <textarea
             aria-label={t("workout.notes")}
             placeholder={t("workout.notes")}
