@@ -55,8 +55,8 @@ export const RENDERED: { width: number; height: number; tile: Record<Zone, Box>;
   width: 664,
   height: 1371,
   tile: { upper: [62, 170, 540, 540], lower: [92, 600, 480, 480], full: [-354, 0, 1371, 1371] },
-  // With room for the arms: beside text a cut would show.
-  card: { upper: [2, 130, 660, 660], lower: [92, 600, 480, 480], full: [-354, 0, 1371, 1371] },
+  // With room for the arms, or below the hands: beside text a cut would show.
+  card: { upper: [2, 130, 660, 660], lower: [92, 660, 480, 480], full: [-354, 0, 1371, 1371] },
 };
 
 /** Part of the drawn figure, 558 × 1372, that each area shows, as an SVG viewBox. */
