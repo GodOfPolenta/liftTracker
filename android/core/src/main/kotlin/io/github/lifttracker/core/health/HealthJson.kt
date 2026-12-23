@@ -61,6 +61,7 @@ object HealthJson {
         put("active_kcal", data.activeKcal)
         put("total_kcal", data.totalKcal)
         put("elevation_gain_m", data.elevationGainM)
+        put("max_speed_mps", data.maxSpeedMps)
         put("steps", data.steps)
     }
 }

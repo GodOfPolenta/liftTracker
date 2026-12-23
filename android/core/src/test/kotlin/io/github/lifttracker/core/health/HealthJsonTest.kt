@@ -80,12 +80,32 @@ class HealthJsonTest {
         assertJson(
             """{"id":"e","type":"exercise","start_at":"2026-12-20T18:02:00+01:00",
             "data":{"exercise_type":"snowboarding","title":null,"distance_m":null,"active_kcal":310.0,
-            "total_kcal":null,"elevation_gain_m":null,"steps":12}}""",
+            "total_kcal":null,"elevation_gain_m":null,"max_speed_mps":null,"steps":12}}""",
             HealthRecord(
                 "e",
                 HealthType.EXERCISE,
                 start,
                 data = HealthData.Exercise("snowboarding", activeKcal = 310.0, steps = 12),
+            ),
+        )
+
+    @Test
+    fun `exercise totals in SI units`() =
+        assertJson(
+            """{"id":"e","type":"exercise","start_at":"2026-12-20T18:02:00+01:00",
+            "data":{"exercise_type":"snowboarding","title":null,"distance_m":8200.0,"active_kcal":null,
+            "total_kcal":null,"elevation_gain_m":35.0,"max_speed_mps":16.4,"steps":null}}""",
+            HealthRecord(
+                "e",
+                HealthType.EXERCISE,
+                start,
+                data =
+                    HealthData.Exercise(
+                        "snowboarding",
+                        distanceM = 8200.0,
+                        elevationGainM = 35.0,
+                        maxSpeedMps = 16.4,
+                    ),
             ),
         )
 }

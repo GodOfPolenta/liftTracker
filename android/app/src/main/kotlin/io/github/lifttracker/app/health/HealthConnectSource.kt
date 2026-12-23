@@ -11,6 +11,7 @@ import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.request.AggregateRequest
@@ -128,6 +129,7 @@ class HealthConnectSource(
             steps = result[StepsRecord.COUNT_TOTAL],
             distanceM = result[DistanceRecord.DISTANCE_TOTAL]?.inMeters,
             elevationGainM = result[ElevationGainedRecord.ELEVATION_GAINED_TOTAL]?.inMeters,
+            maxSpeedMps = result[SpeedRecord.SPEED_MAX]?.inMetersPerSecond,
         )
     }
 

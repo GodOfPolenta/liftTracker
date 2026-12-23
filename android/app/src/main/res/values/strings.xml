@@ -196,7 +196,7 @@
     <string name="health_skipped">Records that could not be sent: %1$d</string>
     <string name="health_error">Last attempt failed: %1$s</string>
     <string name="health_error_read">could not read Health Connect</string>
-    <string name="health_rationale">liftTracker reads the data you allow (body composition, height, heart rate and its variability, VO₂ max, sleep, steps, energy, activities, distance and elevation gain) only to copy it to the server that you configured. It is never sent anywhere else, and activity routes are not read. You can withdraw the permissions at any time in Health Connect.</string>
+    <string name="health_rationale">liftTracker reads the data you allow (body composition, height, heart rate and its variability, VO₂ max, sleep, steps, energy, activities, distance, elevation gain and maximum speed) only to copy it to the server that you configured. It is never sent anywhere else, and activity routes are not read. You can withdraw the permissions at any time in Health Connect.</string>
     <string name="treadmill_record_title">Treadmill</string>
     <string name="treadmill_record_intro">The treadmill connects by itself and recording starts when the belt moves. The speed stays on the console: keep the safety key attached.</string>
     <string name="treadmill_open_probe">Bluetooth test</string>

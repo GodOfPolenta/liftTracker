@@ -80,6 +80,9 @@ class HealthSyncTest {
             source.metrics = setOf(SessionMetric.DISTANCE)
             sync.sync()
             assertEquals("full-5", store.savedToken)
+            source.metrics = setOf(SessionMetric.DISTANCE, SessionMetric.MAX_SPEED)
+            sync.sync()
+            assertEquals("full-6", store.savedToken)
         }
 
     @Test

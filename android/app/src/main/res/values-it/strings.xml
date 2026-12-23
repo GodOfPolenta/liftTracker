@@ -195,7 +195,7 @@
     <string name="health_skipped">Record che non è stato possibile inviare: %1$d</string>
     <string name="health_error">Ultimo tentativo non riuscito: %1$s</string>
     <string name="health_error_read">impossibile leggere Health Connect</string>
-    <string name="health_rationale">liftTracker legge i dati che consenti (composizione corporea, altezza, battiti e loro variabilità, VO₂ max, sonno, passi, energia, attività, distanza e dislivello positivo) solo per copiarli sul server che hai configurato. Non li invia altrove e non legge i percorsi delle attività. Puoi revocare i permessi in qualsiasi momento da Health Connect.</string>
+    <string name="health_rationale">liftTracker legge i dati che consenti (composizione corporea, altezza, battiti e loro variabilità, VO₂ max, sonno, passi, energia, attività, distanza, dislivello positivo e velocità massima) solo per copiarli sul server che hai configurato. Non li invia altrove e non legge i percorsi delle attività. Puoi revocare i permessi in qualsiasi momento da Health Connect.</string>
     <string name="treadmill_record_title">Tapis roulant</string>
     <string name="treadmill_record_intro">Il tapis roulant si collega da solo e la registrazione parte quando il nastro si muove. La velocità si regola dal tapis: tieni agganciata la chiave di sicurezza.</string>
     <string name="treadmill_open_probe">Prova Bluetooth</string>
