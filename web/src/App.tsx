@@ -5,6 +5,7 @@ import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } f
 import { CardioDetail } from "./views/Cardio";
 import { CoachPage } from "./views/Coach";
 import { GymEdit } from "./views/GymEdit";
+import { Health } from "./views/Health";
 import { HeartPage } from "./views/Heart";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
@@ -48,6 +49,7 @@ export function App() {
   if (section === "workout") view = <WorkoutLive />;
   else if (section === "routines" && id) view = <RoutineEdit id={id} />;
   else if (section === "routines") view = <Routines />;
+  else if (section === "progress" && id === "health") view = <Health />;
   else if (section === "progress" && id === "heart") view = <HeartPage />;
   else if (section === "progress") view = <Progress />;
   else if (section === "cardio" && id) view = <CardioDetail id={id} />;
