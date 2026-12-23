@@ -109,5 +109,20 @@ class WorkoutScreenStateTest {
         assertEquals(128, workoutScreenState(state, 0, 1_000L + HEART_FRESH_MS - 1).bpm)
         assertNull(workoutScreenState(state, 0, 1_000L + HEART_FRESH_MS).bpm)
         assertNull(workoutScreenState(state.copy(view = null), 0, 1_000L).bpm)
+
+        // Measuring without a reading is said only after a while.
+        val measuring = WorkoutState(view = view, measuringSinceElapsedMs = 1_000L)
+        assertEquals(false, workoutScreenState(measuring, 0, 1_000L + HEART_FRESH_MS - 1).heartMissing)
+        assertEquals(true, workoutScreenState(measuring, 0, 1_000L + HEART_FRESH_MS).heartMissing)
+        assertEquals(false, workoutScreenState(measuring.copy(view = null), 0, 1_000L + HEART_FRESH_MS).heartMissing)
+        val notMeasuring = measuring.copy(measuringSinceElapsedMs = null)
+        assertEquals(false, workoutScreenState(notMeasuring, 0, 1_000L + HEART_FRESH_MS).heartMissing)
+        // A reading puts it off.
+        val read = measuring.copy(heart = HeartReading(128, 5_000L))
+        assertEquals(false, workoutScreenState(read, 0, 5_000L + HEART_FRESH_MS - 1).heartMissing)
+        assertEquals(true, workoutScreenState(read, 0, 5_000L + HEART_FRESH_MS).heartMissing)
+        // A reading of before measuring began does not count.
+        val again = read.copy(measuringSinceElapsedMs = 20_000L)
+        assertEquals(false, workoutScreenState(again, 0, 20_000L + HEART_FRESH_MS - 1).heartMissing)
     }
 }

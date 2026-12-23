@@ -36,6 +36,8 @@ class WorkoutHeartRate(
     private val context: Context,
     private val handler: Handler,
     private val onReading: (HeartReading?) -> Unit,
+    /** Since when (`elapsedRealtime`) the sensor is registered; null when it is not. */
+    private val onMeasuring: (Long?) -> Unit,
 ) : SensorEventListener {
     private val store = HeartStore(context)
     private var buffer = store.load()
@@ -119,6 +121,7 @@ class WorkoutHeartRate(
                 .getOrDefault(false)
         logSensor(if (registered) "on" else "refused", sensor.isWakeUpSensor)
         if (!registered) return
+        onMeasuring(registeredAt)
         val since = measuringSince ?: SystemClock.elapsedRealtime().also { measuringSince = it }
         wakeLock.acquire(MAX_MEASURE_MS - (SystemClock.elapsedRealtime() - since))
     }
@@ -130,6 +133,7 @@ class WorkoutHeartRate(
         keep(sampler.finish())
         latest = null
         onReading(null)
+        onMeasuring(null)
         // Replaces the long timeout: a moment more, to send the last samples.
         wakeLock.acquire(AFTER_MS)
     }

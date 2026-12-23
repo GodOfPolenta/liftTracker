@@ -41,6 +41,8 @@ data class WorkoutState(
     val error: String? = null,
     /** The heart rate read last, while measuring. */
     val heart: HeartReading? = null,
+    /** Since when (`elapsedRealtime`) the heart rate sensor is registered, or null. */
+    val measuringSinceElapsedMs: Long? = null,
     val turned: TurnedReps? = null,
     val turnedLoad: TurnedLoad? = null,
 )

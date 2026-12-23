@@ -70,6 +70,8 @@ data class WorkoutScreenState(
     val error: String? = null,
     /** The current heart rate, or null without a fresh reading. */
     val bpm: Int? = null,
+    /** Measuring, but nothing was read for too long: the strap is likely loose. */
+    val heartMissing: Boolean = false,
 )
 
 fun undoButton(
@@ -101,7 +103,18 @@ fun workoutScreenState(
         permissionMissing = state.permissionMissing,
         error = state.error,
         bpm = state.heart?.takeIf { state.view != null && nowElapsedMs - it.atElapsedMs < HEART_FRESH_MS }?.bpm,
+        heartMissing = heartMissing(state, nowElapsedMs),
     )
+
+/** Counted from the last reading, or from when measuring began if that is later. */
+private fun heartMissing(
+    state: WorkoutState,
+    nowElapsedMs: Long,
+): Boolean {
+    val since = state.measuringSinceElapsedMs
+    if (state.view == null || since == null) return false
+    return nowElapsedMs - maxOf(since, state.heart?.atElapsedMs ?: since) >= HEART_FRESH_MS
+}
 
 private fun setToDo(
     view: WatchView,
