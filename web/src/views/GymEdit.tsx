@@ -5,7 +5,7 @@ import { nowIso, uuidv7 } from "../lib/ids";
 import { kg } from "../lib/format";
 import { barbellTotals } from "../lib/plates";
 import { save } from "../lib/store";
-import { navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+import { Icon, NumberField, Page, useLocale, useStore, useT } from "../ui";
 
 export function GymEdit(props: { id?: string }) {
   const state = useStore();
@@ -55,10 +55,10 @@ export function GymEdit(props: { id?: string }) {
         <div key={b.id} className="set-line">
           <input className="grow" aria-label={t("gym.bar")} placeholder={t("gym.bar")} value={b.name} onChange={(e) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
           <NumberField value={b.kg} label={t("gym.barKg")} placeholder="kg" onChange={(v) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
-          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ bars: form.bars.filter((_, j) => j !== i) })}>✕</button>
+          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ bars: form.bars.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
         </div>
       ))}
-      <button className="link" onClick={() => patch({ bars: [...form.bars, { id: uuidv7(), name: "", kg: 20 }] })}>+ {t("gym.add")}</button>
+      <button className="link" onClick={() => patch({ bars: [...form.bars, { id: uuidv7(), name: "", kg: 20 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
 
       <h2>{t("gym.plates")}</h2>
       {form.plates.map((p, i) => (
@@ -66,10 +66,10 @@ export function GymEdit(props: { id?: string }) {
           <NumberField value={p.kg} label={t("gym.plateKg")} placeholder={t("gym.plateKg")} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
           <span className="x">×</span>
           <NumberField integer value={p.count} label={t("gym.count")} placeholder={t("gym.count")} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, count: v } : x)) })} />
-          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ plates: form.plates.filter((_, j) => j !== i) })}>✕</button>
+          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ plates: form.plates.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
         </div>
       ))}
-      <button className="link" onClick={() => patch({ plates: [...form.plates, { id: uuidv7(), kg: null, count: 2 }] })}>+ {t("gym.add")}</button>
+      <button className="link" onClick={() => patch({ plates: [...form.plates, { id: uuidv7(), kg: null, count: 2 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
       {totals.length > 1 && <p className="muted">{t("gym.totals", { list: totals.slice(0, 40).map((v) => kg(v, locale)).join(", ") + (totals.length > 40 ? "…" : "") })}</p>}
 
       <h2>{t("gym.dumbbells")}</h2>
@@ -78,10 +78,10 @@ export function GymEdit(props: { id?: string }) {
           <NumberField value={d.from} label={t("gym.from")} placeholder={t("gym.from")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, from: v } : x)) })} />
           <NumberField value={d.to} label={t("gym.to")} placeholder={t("gym.to")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, to: v } : x)) })} />
           <NumberField value={d.step} label={t("gym.step")} placeholder={t("gym.step")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, step: v } : x)) })} />
-          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ dumbbells: form.dumbbells.filter((_, j) => j !== i) })}>✕</button>
+          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ dumbbells: form.dumbbells.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
         </div>
       ))}
-      <button className="link" onClick={() => patch({ dumbbells: [...form.dumbbells, { id: uuidv7(), from: 2, to: 30, step: 2 }] })}>+ {t("gym.add")}</button>
+      <button className="link" onClick={() => patch({ dumbbells: [...form.dumbbells, { id: uuidv7(), from: 2, to: 30, step: 2 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
 
       <h2>{t("gym.other")}</h2>
       {OTHER_KINDS.map((k) => (
@@ -94,7 +94,6 @@ export function GymEdit(props: { id?: string }) {
           {t(`kind.${k}`)}
         </label>
       ))}
-      <button className="link" onClick={() => navigate("/more")}>{t("common.back")}</button>
     </Page>
   );
 }

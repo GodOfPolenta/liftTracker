@@ -29,3 +29,14 @@ export function day(iso: string, locale: string, timeZone?: string): string {
 export function time(iso: string, locale: string, timeZone?: string): string {
   return new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
 }
+
+/** A length of time in words, for summaries: "46 min", "1 h 05". */
+export function minutes(seconds: number): string {
+  const m = Math.round(seconds / 60);
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`;
+}
+
+/** Text for the start of a line: Italian writes days and months in lower case. */
+export function capital(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}

@@ -1,16 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from "react";
+import { kg } from "../lib/format";
 import { nowIso } from "../lib/ids";
-import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent } from "../lib/routine";
+import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
 import { save } from "../lib/store";
-import type { Routine, RoutineContent, RoutineSet, SetType } from "../lib/types";
+import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+import { Fold, Icon, navigate, NumberField, Page, SetTypeSelect, useLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
-
-const TYPES: SetType[] = ["warmup", "normal", "drop", "failure"];
 
 export function RoutineEdit(props: { id: string }) {
   const state = useStore();
@@ -21,6 +20,7 @@ export function RoutineEdit(props: { id: string }) {
   const [content, setContent] = useState<RoutineContent>(stored?.content ?? { notes: "", exercises: [] });
   const [dirty, setDirty] = useState(!stored);
   const [picking, setPicking] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const change = (next: RoutineContent) => {
     setContent(next);
     setDirty(true);
@@ -78,40 +78,20 @@ export function RoutineEdit(props: { id: string }) {
       />
       {content.exercises.map((item) => {
         const exercise = state.exercises.get(item.exercise_id);
+        const work = item.sets.filter((x) => x.set_type !== "warmup");
         const weighted = !exercise || exercise.tracking_type.startsWith("weight");
         return (
-          <section key={item.key} className="card exercise">
-            <b>{exercise ? exerciseName(exercise, locale) : item.exercise_id}</b>
-            <div className="tools">
-              <label>
-                {t("routine.rest")}{" "}
-                <NumberField
-                  integer
-                  label={t("routine.rest")}
-                  value={item.rest_s ?? null}
-                  onChange={(v) => change(changeRoutineExercise(content, item.key, (e) => ({ ...e, rest_s: v })))}
-                />
-              </label>
-              <button className="link" onClick={() => change(moveRoutineExercise(content, item.key, -1))}>
-                {t("workout.moveUp")}
-              </button>
-              <button className="link" onClick={() => change(moveRoutineExercise(content, item.key, 1))}>
-                {t("workout.moveDown")}
-              </button>
-              <button className="link danger" onClick={() => change(changeRoutineExercise(content, item.key, () => null))}>
-                {t("workout.removeExercise")}
-              </button>
-            </div>
+          <Fold
+            key={item.key}
+            exercise={exercise ?? { name: item.exercise_id }}
+            name={exercise ? exerciseName(exercise, locale) : item.exercise_id}
+            info={[t("workout.planned", { n: work.length }), repsText(work[0]), work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""].filter(Boolean).join(" · ")}
+            open={open === item.key}
+            onToggle={() => setOpen(open === item.key ? null : item.key)}
+          >
             {item.sets.map((s, i) => (
-              <div key={i} className={`set ${s.set_type}`}>
-                <div className="set-line">
-                  <select className="type" aria-label={t("set.type")} value={s.set_type} onChange={(e) => setSet(item.key, i, { set_type: e.target.value as SetType })}>
-                    {TYPES.map((type) => (
-                      <option key={type} value={type}>
-                        {t(`set.${type}`)}
-                      </option>
-                    ))}
-                  </select>
+              <div key={i} className="set-line">
+                  <SetTypeSelect type={s.set_type} position={i + 1} onChange={(set_type) => setSet(item.key, i, { set_type })} />
                   {weighted && (
                     <>
                       <NumberField value={s.load_kg ?? null} label={t("set.kg")} placeholder={t("set.kg")} onChange={(v) => setSet(item.key, i, { load_kg: v })} />
@@ -122,9 +102,8 @@ export function RoutineEdit(props: { id: string }) {
                   <span className="x">–</span>
                   <NumberField integer value={s.reps_max ?? null} label={t("routine.repsMax")} placeholder={t("set.reps")} onChange={(v) => setSet(item.key, i, { reps_max: v })} />
                   <button className="ghost" aria-label={t("workout.removeSet")} onClick={() => setSet(item.key, i, null)}>
-                    ✕
+                    <Icon name="close" size={20} />
                   </button>
-                </div>
               </div>
             ))}
             <button
@@ -133,17 +112,33 @@ export function RoutineEdit(props: { id: string }) {
                 change(changeRoutineExercise(content, item.key, (e) => ({ ...e, sets: [...e.sets, { ...(e.sets.at(-1) ?? { set_type: "normal" }) }] })))
               }
             >
-              + {t("workout.addSet")}
+              <Icon name="plus" size={20} />{t("workout.addSet")}
             </button>
-          </section>
+            <div className="tools">
+              <label>
+                {t("routine.rest")}{" "}
+                <NumberField
+                  integer
+                  label={t("routine.rest")}
+                  value={item.rest_s ?? null}
+                  onChange={(v) => change(changeRoutineExercise(content, item.key, (e) => ({ ...e, rest_s: v })))}
+                />
+              </label>
+              <button onClick={() => change(moveRoutineExercise(content, item.key, -1))}>{t("workout.moveUp")}</button>
+              <button onClick={() => change(moveRoutineExercise(content, item.key, 1))}>{t("workout.moveDown")}</button>
+              <button className="danger" onClick={() => change(changeRoutineExercise(content, item.key, () => null))}>
+                {t("workout.removeExercise")}
+              </button>
+            </div>
+          </Fold>
         );
       })}
-      <button className="primary big" onClick={() => setPicking(true)}>
-        + {t("workout.addExercise")}
+      <button className="big" onClick={() => setPicking(true)}>
+        <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>
       {stored && !state.activeWorkoutId && (
         <button
-          className="big"
+          className="primary big"
           onClick={() => {
             const doc = store();
             if (doc) begin(doc, doc.name);
@@ -169,7 +164,9 @@ export function RoutineEdit(props: { id: string }) {
         <ExercisePicker
           onClose={() => setPicking(false)}
           onPick={(e) => {
-            change(addRoutineExercise(content, e, state.profile.default_rest_s ?? DEFAULT_REST_S));
+            const next = addRoutineExercise(content, e, state.profile.default_rest_s ?? DEFAULT_REST_S);
+            change(next);
+            setOpen(next.exercises.at(-1)?.key ?? null);
             setPicking(false);
           }}
         />

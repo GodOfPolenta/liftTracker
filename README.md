@@ -96,6 +96,7 @@ applies to humans too) and [`docs/adr/`](docs/adr/) for the decisions taken so f
 | Hardware design files in [`hardware/`](hardware/) (case, wiring) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Bundled exercise data from `free-exercise-db` | Public domain (Unlicense), unchanged |
 | Exercise drawings in [`web/public/exercise-art/`](web/public/exercise-art/) | [CC BY-SA 4.0](web/public/exercise-art/LICENSE-ARTWORK.md), Open Exercise Art / Alex Mollard, unchanged |
+| Font Barlow in [`web/src/assets/fonts/`](web/src/assets/fonts/) | [SIL Open Font License 1.1](web/public/licenses/barlow-OFL.txt), The Barlow Project Authors, unchanged |
 
 In short: you can use, study, modify and self-host liftTracker freely. If you
 distribute it, or let other people use a modified version over a network, you must

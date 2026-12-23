@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// What the home page proposes: the next routine and the days of the week.
+
+import type { Exercise, Routine, Workout } from "./types";
+
+const RECENT_MS = 28 * 86_400_000;
+
+export function finished(workouts: Iterable<Workout>): Workout[] {
+  return [...workouts].filter((w) => w.ended_at && !w.deleted_at).sort((a, b) => b.started_at.localeCompare(a.started_at));
+}
+
+export function lastOf(routine: Routine, done: Workout[]): Workout | undefined {
+  return done.find((w) => w.routine_id === routine.id);
+}
+
+/**
+ * Routines in the order to do them. First those in use, the one done longest ago before the others;
+ * then those never done or not done for four weeks, in the user's own order.
+ */
+export function routinesInTurn(routines: Iterable<Routine>, done: Workout[], now = Date.now()): Routine[] {
+  const last = (r: Routine) => {
+    const at = lastOf(r, done)?.started_at;
+    return at && now - Date.parse(at) < RECENT_MS ? Date.parse(at) : Infinity;
+  };
+  return [...routines]
+    .filter((r) => !r.deleted_at)
+    .sort((a, b) => {
+      const x = last(a);
+      const y = last(b);
+      return x === y ? (a.position ?? 0) - (b.position ?? 0) || a.name.localeCompare(b.name) : x - y;
+    });
+}
+
+/** Sets per catalog muscle the routine plans, counted as in docs/stats.md. */
+export function plannedMuscles(routine: Routine, exercises: Map<string, Exercise>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const item of routine.content.exercises) {
+    const e = exercises.get(item.exercise_id);
+    const sets = item.sets.filter((s) => s.set_type !== "warmup").length;
+    if (!e || sets === 0) continue;
+    for (const m of e.primary_muscles) out[m] = (out[m] ?? 0) + sets;
+    for (const m of e.secondary_muscles) out[m] = (out[m] ?? 0) + sets / 2;
+  }
+  return out;
+}
+
+/** Local midnight of the Monday `weeks` weeks before the week of `now`. */
+export function monday(now: Date, weeks = 0): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 6) % 7) - 7 * weeks);
+}
+
+/** The seven days of the week of `now`, from Monday, at local midnight. */
+export function weekDays(now: Date): Date[] {
+  const first = monday(now);
+  return Array.from({ length: 7 }, (_, i) => new Date(first.getFullYear(), first.getMonth(), first.getDate() + i));
+}
+
+export function sameDay(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/** Groups items, newest first, by the Monday of their week. */
+export function byWeek<T extends { started_at: string }>(items: T[]): { monday: Date; items: T[] }[] {
+  const out: { monday: Date; items: T[] }[] = [];
+  for (const item of [...items].sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at))) {
+    const start = monday(new Date(item.started_at));
+    const last = out.at(-1);
+    if (last && last.monday.getTime() === start.getTime()) last.items.push(item);
+    else out.push({ monday: start, items: [item] });
+  }
+  return out;
+}

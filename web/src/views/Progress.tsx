@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
 import { scale } from "../lib/chart";
-import { clock, day, kg } from "../lib/format";
+import { day, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
-import { exerciseName } from "../lib/search";
-import { navigate, Page, useLocale, useStore, useT } from "../ui";
+import { finished } from "../lib/plan";
+import { exerciseName, loggedName } from "../lib/search";
+import type { ExerciseRef } from "../lib/types";
+import { ExerciseTile, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { BodyMap } from "./BodyMap";
 
 export interface RecordEvent {
@@ -83,7 +85,7 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
   return (
     <figure className="chart">
       <figcaption>
-        <span className="muted">{props.title}</span>
+        <span>{props.title}</span>
         <span>
           <b>
             {kg(chosen.value, locale)} {props.unit}
@@ -148,12 +150,12 @@ export function ExerciseProgress(props: { id: string }) {
   const short = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
   const kinds = ["max_load", "e1rm", "set_volume", "session_volume"] as const;
   return (
-    <Page title={exercise ? exerciseName(exercise, locale) : t("progress.title")} back="/history">
+    <Page title={exercise ? exerciseName(exercise, locale) : t("progress.title")} back="/progress">
       {failed && <p className="muted">{t("progress.offline")}</p>}
       {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
       {data && data.sessions.length > 0 && (
         <>
-          <section className="card">
+          <section>
             <Chart
               kind="line"
               title={t("progress.e1rm")}
@@ -162,8 +164,8 @@ export function ExerciseProgress(props: { id: string }) {
             />
             <Chart kind="bars" title={t("progress.volume")} unit="kg" points={data.sessions.map((x) => ({ label: short(x.started_at), value: x.volume_kg }))} />
           </section>
-          <section className="card">
-            <b>{t("progress.records")}</b>
+          <section>
+            <h2>{t("progress.records")}</h2>
             <table className="timeline">
               <tbody>
                 {kinds.map((k) => {
@@ -192,8 +194,8 @@ export function ExerciseProgress(props: { id: string }) {
               </tbody>
             </table>
           </section>
-          <section className="card">
-            <b>{t("progress.sessions")}</b>
+          <section>
+            <h2>{t("progress.sessions")}</h2>
             <table className="timeline">
               <tbody>
                 {[...data.sessions].reverse().map((x) => (
@@ -214,7 +216,45 @@ export function ExerciseProgress(props: { id: string }) {
   );
 }
 
-export function Weeks() {
+/** The exercises done most in the last twelve weeks, each with the heaviest load of its last session. */
+function ExerciseList() {
+  const state = useStore();
+  const t = useT();
+  const locale = useLocale();
+  const since = Date.now() - 84 * 86_400_000;
+  const found = new Map<string, { ref: ExerciseRef; times: number; load: number | null }>();
+  for (const w of finished(state.workouts.values())) {
+    if (Date.parse(w.started_at) < since) break;
+    for (const e of w.exercises) {
+      const seen = found.get(e.exercise.id);
+      if (seen) seen.times++;
+      else found.set(e.exercise.id, { ref: e.exercise, times: 1, load: Math.max(0, ...e.sets.filter((s) => s.completed).map((s) => s.load_kg ?? 0)) || null });
+    }
+  }
+  if (found.size === 0) return null;
+  return (
+    <section>
+      <h2>{t("progress.exercises")}</h2>
+      <div className="rows">
+        {[...found.values()]
+          .sort((a, b) => b.times - a.times)
+          .slice(0, 20)
+          .map((x) => (
+            <button key={x.ref.id} className="row" onClick={() => navigate(`/exercise/${x.ref.id}`)}>
+              <ExerciseTile exercise={x.ref} />
+              <span className="grow">
+                <b>{loggedName(x.ref, state.exercises, locale)}</b>
+                {x.load !== null && <small>{kg(x.load, locale)} kg</small>}
+              </span>
+              <Icon name="next" size={20} />
+            </button>
+          ))}
+      </div>
+    </section>
+  );
+}
+
+export function Progress() {
   const t = useT();
   const locale = useLocale();
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -223,21 +263,19 @@ export function Weeks() {
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short" });
   const last = weeks[weeks.length - 1];
   return (
-    <Page title={t("progress.weeks")} back="/history">
+    <Page title={t("nav.progress")}>
       {failed && <p className="muted">{t("progress.offline")}</p>}
       {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
       {weeks.length > 0 && last && (
         <>
-          <section className="card">
-            <Chart kind="bars" title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w) => ({ label: short(w.start), value: w.sets }))} />
-            <Chart kind="bars" title={t("progress.hoursPerWeek")} unit="h" points={weeks.map((w) => ({ label: short(w.start), value: Math.round(w.duration_s / 360) / 10 }))} />
-          </section>
-          <section className="card">
-            <b>{t("progress.lastWeek", { date: short(last.start) })}</b>
+          <section>
+            <h2>{t("progress.lastWeek", { date: short(last.start) })}</h2>
             <p className="muted">
-              {last.workouts} {t("progress.workouts")} · {clock(last.duration_s)} · {kg(last.volume_kg, locale)} kg
+              {last.workouts === 1 ? t("history.countOne") : t("history.count", { n: last.workouts })} · {minutes(last.duration_s)} · {kg(last.volume_kg, locale)} kg
             </p>
-            <BodyMap sets={last.sets_per_muscle} full={12} />
+            <div className="stagewide">
+              <BodyMap sets={last.sets_per_muscle} full={12} />
+            </div>
             <table className="timeline">
               <tbody>
                 {Object.entries(last.sets_per_muscle)
@@ -251,8 +289,13 @@ export function Weeks() {
               </tbody>
             </table>
           </section>
+          <section>
+            <Chart kind="bars" title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w) => ({ label: short(w.start), value: w.sets }))} />
+            <Chart kind="bars" title={t("progress.hoursPerWeek")} unit="h" points={weeks.map((w) => ({ label: short(w.start), value: Math.round(w.duration_s / 360) / 10 }))} />
+          </section>
         </>
       )}
+      <ExerciseList />
     </Page>
   );
 }

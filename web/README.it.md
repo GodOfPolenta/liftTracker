@@ -7,6 +7,16 @@ una volta aperta e si può installare nella schermata Home.
 
 English (con le istruzioni per sviluppare): [README.md](README.md).
 
+**Allenati** mostra la settimana, la routine a cui tocca (quella fatta da più tempo) e le
+altre. Una routine e un allenamento hanno come icona la parte del corpo che allenano di
+più, colorata in base alle serie di ogni muscolo; una sessione di cardio o un allenamento
+con un solo esercizio ha la figura di quell'esercizio. **Storico** elenca insieme pesi e
+cardio, settimana per settimana, e **Progressi** ha i muscoli della settimana, gli
+andamenti e ogni esercizio. L'app segue il tema chiaro o scuro del dispositivo.
+
+Un allenamento è una pagina sola con tutti gli esercizi richiusi: quello in corso è
+aperto, il successivo si apre da solo, e con un tocco apri o chiudi quello che vuoi.
+
 Durante l'allenamento la barra in basso mostra il recupero in corso e la prossima serie
 da fare, con un solo pulsante per spuntarla. Le serie di avvicinamento si regolano sul
 carico di lavoro, una correzione a una serie vale anche per quelle ancora da fare, un
@@ -19,7 +29,8 @@ richiudono. Dentro l'app Android le serie si possono confermare anche da un orol
 1. Installa o aggiorna il backend (versione 0.4 o successiva): vedi
    [`backend/README.it.md`](../backend/README.it.md).
 2. Apri `http://<indirizzo del server>:8000/` e incolla il tuo token personale (`lt_…`).
-3. In **Altro → Palestra e attrezzatura** inserisci una volta bilancieri, dischi e
+3. In **Impostazioni** (l'icona in alto a destra in **Allenati**), alla voce **Palestra e
+   attrezzatura**, inserisci una volta bilancieri, dischi e
    manubri. Chi usa lo stesso server può condividere una sola palestra.
 4. Crea una routine, oppure falla scrivere al tuo assistente attraverso il server MCP:
    le sue proposte compaiono in **Routine**, dove le approvi o le rifiuti.
@@ -37,7 +48,7 @@ vibrazione non è disponibile e il timer di recupero suona solo con l'app in pri
 ## Portare lo storico da un'altra app
 
 Esporta gli allenamenti dall'altra app come file CSV (una riga per serie), poi nella
-web app apri **Altro → Importa lo storico** e scegli il file. Prima vedi che cosa
+web app apri **Impostazioni** (l'icona in alto a destra in **Allenati**), vai a **Importa lo storico** e scegli il file. Prima vedi che cosa
 verrebbe importato (allenamenti, periodo, esercizi non trovati nel catalogo) e non
 viene salvato niente finché non confermi. Gli allenamenti che hai già vengono saltati,
 quindi lo stesso file si può inviare due volte senza doppioni. Serve il backend 0.5 o
@@ -55,8 +66,16 @@ tabella. Foto o clip installate sul server hanno la precedenza sul disegno.
 
 ## Mappa dei muscoli
 
-Un allenamento finito e ogni settimana in "Settimana per settimana" mostrano il corpo
+Un allenamento finito e ogni settimana in **Progressi** mostrano il corpo
 davanti e dietro, con ogni muscolo colorato in base alle serie ricevute (1 per i
 muscoli principali, 0,5 per i secondari). Le due figure in `src/assets/` sono disegni
 di questo progetto (AGPL); `src/lib/muscles.ts` dice quali parti della figura colora
-ogni muscolo del catalogo.
+ogni muscolo del catalogo. `src/lib/focus.ts` sceglie la parte della figura usata come
+icona di una routine o di un allenamento.
+
+## Aspetto
+
+Bianco e nero, così il colore ha sempre un significato: rosso-arancio per i muscoli
+allenati e i dati, verde per una serie fatta. Il carattere è
+[Barlow](https://github.com/jpt/barlow) di Jeremy Tribby, con licenza SIL Open Font License
+(`public/licenses/barlow-OFL.txt`), incluso nell'app.

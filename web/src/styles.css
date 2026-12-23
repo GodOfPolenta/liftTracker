@@ -1,163 +1,293 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* One place for colours and type. The interface is black on white (or the reverse): red is
+   the colour of working muscles and of the data drawn from them, green of a set that is done. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url("./assets/fonts/barlow-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url("./assets/fonts/barlow-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: Barlow; font-weight: 700; font-display: swap; src: url("./assets/fonts/barlow-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url("./assets/fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); }
 :root {
-  --bg: #111418;
-  --card: #1b2027;
-  --line: #2c333d;
-  --text: #eef1f4;
-  --muted: #98a2ae;
-  --accent: #ff7a1a;
-  --accent-text: #1a0d00;
-  --ok: #3ecf8e;
-  --danger: #ff6b6b;
-  --warm: #e0b341;
-  color-scheme: dark;
-  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bg: #ffffff;
+  --panel: #eef0f2;
+  --line: #dfe2e6;
+  --text: #15171a;
+  --muted: #5d636b;
+  --action: #15171a;
+  --action-text: #ffffff;
+  --accent: #e2321a;
+  --accent-text: #c22a14;
+  --ok: #177a4c;
+  --danger: #b3261e;
+  --warm: #8a5a00;
+  /* Exercise pictures are made for a light ground, in both themes. */
+  --stage: #eef0f2;
+  --stage-text: #15171a;
+  --muscle: #c6cad0;
+  --muscle-low: #f6b79a;
+  --base: #e2e4e8;
+  --figure-line: #5b616a;
+  --figure-inner: #7f858e;
+  --hair: #8d939b;
+  --display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --gutter: 20px;
+  color-scheme: light dark;
+  font: 16px/1.4 Barlow, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121315;
+    --panel: #212428;
+    --line: #30343a;
+    --text: #f3f4f5;
+    --muted: #a3a9b1;
+    --action: #f3f4f5;
+    --action-text: #121315;
+    --accent: #f0432a;
+    --accent-text: #ff7a60;
+    --ok: #4cc38a;
+    --danger: #ff8a80;
+    --warm: #e0b341;
+    --muscle: #7d838c;
+    --muscle-low: #a8705c;
+    --base: #969ca5;
+    --figure-line: #1d1f22;
+    --figure-inner: #2f3338;
+    --hair: #5a6068;
+  }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); overscroll-behavior-y: none; }
 body { -webkit-tap-highlight-color: transparent; }
 .app, #root { min-height: 100dvh; }
-main { padding: 12px 12px calc(84px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
-main.workout { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }
+main { padding: 4px var(--gutter) calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+main.workout { padding: 0 0 calc(170px + env(safe-area-inset-bottom)); gap: 0; }
 main.setup { padding-top: 15vh; }
-h1 { font-size: 1.15rem; margin: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-h2 { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 10px 0 0; }
+h1 { font: 700 1.9rem/1.1 var(--display); margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+h2 { font-size: 1.06rem; font-weight: 700; margin: 12px 0 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+h2 small { font-weight: 400; color: var(--muted); }
 p { margin: 0; }
+a { color: inherit; }
 .muted { color: var(--muted); }
 .error { color: var(--danger); }
-.pre { white-space: pre-line; font-size: 0.9rem; }
-small { font-size: 0.82rem; }
+.pre { white-space: pre-line; font-size: 0.94rem; }
+small { font-size: 0.88rem; }
+.icon { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Controls */
 button, input, select, textarea { font: inherit; color: inherit; }
-button { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; min-height: 44px; cursor: pointer; }
+button { background: var(--panel); border: 0; border-radius: 14px; padding: 10px 16px; min-height: 44px; font-weight: 600; cursor: pointer; }
 button:disabled { opacity: 0.45; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
-button.big { width: 100%; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-button.ghost { background: none; border: none; padding: 6px 10px; font-size: 1.3rem; }
-button.link { background: none; border: none; color: var(--accent); padding: 6px 4px; min-height: 36px; align-self: flex-start; }
+:is(button, input, select, textarea, a):focus-visible { outline: 3px solid color-mix(in srgb, var(--text) 45%, transparent); outline-offset: 2px; }
+button.primary { background: var(--action); color: var(--action-text); }
+button.big { width: 100%; min-height: 56px; border-radius: 16px; font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 10px; }
+button.big small { font-weight: 400; }
+button.ghost { background: none; padding: 0; width: 48px; min-height: 48px; display: grid; place-items: center; }
+button.text { background: none; padding: 10px 12px; }
+button.link { background: none; padding: 6px 0; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
 button.link.danger, .danger { color: var(--danger); }
-button.banner { width: 100%; border-color: var(--accent); color: var(--accent); }
-input, select, textarea { background: #0c0f12; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-height: 44px; width: 100%; }
-input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; accent-color: var(--accent); }
-textarea { min-height: 70px; }
-input.num { width: 4.6rem; text-align: center; padding: 10px 4px; flex: 1 1 3.4rem; min-width: 3.2rem; }
-select.type { width: 3.4rem; padding: 10px 6px; flex: none; text-align: center; }
-.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: var(--bg); border-bottom: 1px solid var(--line); }
-.bar .actions { display: flex; gap: 6px; }
-.bar input.title { flex: 1; font-weight: 700; background: none; border-color: transparent; padding: 6px; }
-.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
-.tabs button { flex: 1; border: none; border-radius: 0; background: none; color: var(--muted); min-height: 56px; }
-.tabs button.on { color: var(--accent); font-weight: 700; }
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-button.card.row { text-align: left; width: 100%; align-items: flex-start; }
-.card ul, .card ol { margin: 0; padding-left: 1.2rem; }
-.stats { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: baseline; }
-.stats h2 { width: 100%; margin: 0; }
-.stats b { font-size: 1.25rem; }
-.row-line, .set-line { display: flex; align-items: center; gap: 6px; }
+button.banner { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; }
+input, select, textarea { background: var(--panel); border: 0; border-radius: 14px; padding: 10px 14px; min-height: 48px; width: 100%; }
+input[type="checkbox"] { width: 22px; min-height: 22px; height: 22px; accent-color: var(--action); }
+textarea { min-height: 76px; }
+input.num { width: 4.6rem; text-align: center; padding: 10px 4px; flex: 1 1 3.4rem; min-width: 3.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button[aria-pressed="true"] { background: var(--action); color: var(--action-text); }
+
+/* Frame: header and tabs */
+.bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 64px; padding: calc(6px + env(safe-area-inset-top)) 8px 6px var(--gutter); background: var(--bg); max-width: 640px; margin: 0 auto; }
+.bar.back { padding-left: 6px; }
+.bar.back h1 { font-size: 1.5rem; }
+.bar .actions { display: flex; gap: 6px; align-items: center; }
+.bar .actions .primary { margin-right: 8px; }
+.bar input.title { flex: 1; min-width: 0; font-weight: 700; background: none; padding: 6px 4px; }
+.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
+.tabs button { border-radius: 0; background: none; color: var(--muted); min-height: 68px; padding: 8px 2px; font-size: 0.82rem; font-weight: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.tabs button.on { color: var(--text); font-weight: 700; }
+.tabs button.on .icon { stroke-width: 2.5; }
+
+/* Rows with a picture */
+.tile { flex: none; position: relative; width: 60px; height: 60px; border-radius: 14px; overflow: hidden; background: var(--panel); display: grid; place-items: center; font: 700 1.3rem/1 var(--display); color: var(--muted); }
+.tile.small { width: 42px; height: 42px; border-radius: 12px; font-size: 1rem; }
+.tile.light { background: var(--stage); color: var(--stage-text); }
+.tile svg.figure { width: 100%; height: 100%; }
+/* Exercise drawings are masks, so they take the text colour. */
+.art { display: block; width: 84%; height: 84%; background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
+.rows { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--gutter)); }
+button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(--gutter); display: flex; align-items: center; gap: 14px; text-align: left; font-weight: 400; content-visibility: auto; contain-intrinsic-height: 74px; }
+.row .grow { display: flex; flex-direction: column; gap: 1px; }
+.row b { font-size: 1.06rem; font-weight: 600; }
+.row small { color: var(--muted); }
+.row > .icon { color: var(--muted); }
 .grow { flex: 1; min-width: 0; }
-button.left { text-align: left; background: none; border: none; padding: 4px 0; display: flex; flex-direction: column; }
-.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-.tools label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
-.exercise.superset { border-left: 4px solid var(--accent); }
-.set { padding: 4px 0; border-top: 1px solid var(--line); }
-.set.warmup select.type { color: var(--warm); }
-.set.done input, .set.done select { opacity: 0.6; }
-.set-hint { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 0.8rem; align-items: center; min-height: 20px; }
-.set-hint button.link { min-height: 24px; padding: 0; font-size: 0.8rem; margin-left: auto; }
-button.step { width: 40px; padding: 0; flex: none; font-size: 1.2rem; }
-button.tick { width: 52px; flex: none; font-size: 1.2rem; color: var(--muted); }
-button.tick.on { background: var(--ok); border-color: var(--ok); color: #06281a; }
-.x { color: var(--muted); }
-.set.current { background: color-mix(in srgb, var(--accent) 10%, transparent); margin: 0 -8px; padding: 4px 8px; border-radius: 8px; }
-.chip { align-self: flex-start; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 0 8px; }
-.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
-.dock-info { display: flex; align-items: center; gap: 8px; }
-.dock-top { display: flex; justify-content: space-between; gap: 8px; font-size: 0.85rem; }
-.dock-next { display: flex; flex-direction: column; line-height: 1.25; }
-.dock-next b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dock .count b { font-size: 1.15rem; color: var(--accent); }
-.dock.over .count b { color: var(--ok); }
-.dock button.step { width: 46px; font-size: 0.9rem; }
-button.big-tick { width: 100%; min-height: 56px; font-size: 1.6rem; background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-.sheet { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
-.sheet .search { margin: 10px 12px; width: auto; }
-.sheet .list { overflow-y: auto; padding: 0 12px 24px; display: flex; flex-direction: column; gap: 8px; }
-.media { width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; background: #000; }
-.check { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+
+/* Home */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0 -8px; }
+.week > * { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; background: none; font-size: 0.82rem; font-weight: 400; color: var(--muted); }
+.week .today { color: var(--text); font-weight: 700; }
+.week .date { width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line); display: grid; place-items: center; font-size: 0.94rem; font-weight: 600; }
+.week .today .date { border: 2px solid var(--text); }
+.hero { position: relative; overflow: hidden; border-radius: 24px; background: var(--panel); margin: 6px -8px 0; padding: 18px 14px 14px; min-height: 300px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.hero .words { position: relative; width: 50%; padding-left: 4px; }
+.hero .name { font: 700 2.6rem/1 var(--display); margin: 2px 0 10px; overflow-wrap: anywhere; }
+.hero .name.long { font-size: 1.9rem; }
+.hero .figure { position: absolute; right: -28px; top: 0; width: 248px; height: 248px; }
+.hero .figure.whole { right: -60px; }
+.hero .big { position: relative; }
+
+/* Muscle figure: the two drawings are kept once in the page and shown through <use>. */
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.figure { display: block; }
+.bodies { display: flex; justify-content: center; gap: 12px; }
+.bodies .figure { width: 38%; max-width: 170px; height: auto; }
+.fig-base { fill: var(--base); }
+.fig-skin { fill: var(--base); }
+.fig-shade { fill: #000; opacity: 0.05; }
+.fig-light { fill: #fff; opacity: 0.2; }
+.fig-line { fill: var(--figure-line); }
+.fig-inner { fill: var(--figure-inner); }
+.fig-hair { fill: var(--hair); }
+.fig-edge { fill: none; }
+.tile .figure { --flat: none; }
+.fig-shade, .fig-light { display: var(--flat, inline); }
+[data-muscle="adductors"] { fill: var(--m-adductors, var(--muscle)); }
+[data-muscle="biceps"] { fill: var(--m-biceps, var(--muscle)); }
+[data-muscle="biceps-femoris"] { fill: var(--m-biceps-femoris, var(--muscle)); }
+[data-muscle="brachialis"] { fill: var(--m-brachialis, var(--muscle)); }
+[data-muscle="brachioradialis"] { fill: var(--m-brachioradialis, var(--muscle)); }
+[data-muscle="deltoid-ant"] { fill: var(--m-deltoid-ant, var(--muscle)); }
+[data-muscle="deltoid-lat"] { fill: var(--m-deltoid-lat, var(--muscle)); }
+[data-muscle="deltoid-post"] { fill: var(--m-deltoid-post, var(--muscle)); }
+[data-muscle="erector-spinae"] { fill: var(--m-erector-spinae, var(--muscle)); }
+[data-muscle="forearm-extensors"] { fill: var(--m-forearm-extensors, var(--muscle)); }
+[data-muscle="forearm-flexors"] { fill: var(--m-forearm-flexors, var(--muscle)); }
+[data-muscle="gastrocnemius"] { fill: var(--m-gastrocnemius, var(--muscle)); }
+[data-muscle="gluteus-maximus"] { fill: var(--m-gluteus-maximus, var(--muscle)); }
+[data-muscle="gluteus-medius"] { fill: var(--m-gluteus-medius, var(--muscle)); }
+[data-muscle="infraspinatus"] { fill: var(--m-infraspinatus, var(--muscle)); }
+[data-muscle="latissimus"] { fill: var(--m-latissimus, var(--muscle)); }
+[data-muscle="neck"] { fill: var(--m-neck, var(--muscle)); }
+[data-muscle="obliques"] { fill: var(--m-obliques, var(--muscle)); }
+[data-muscle="pectoralis"] { fill: var(--m-pectoralis, var(--muscle)); }
+[data-muscle="peroneus"] { fill: var(--m-peroneus, var(--muscle)); }
+[data-muscle="rectus-abdominis"] { fill: var(--m-rectus-abdominis, var(--muscle)); }
+[data-muscle="rectus-femoris"] { fill: var(--m-rectus-femoris, var(--muscle)); }
+[data-muscle="sartorius"] { fill: var(--m-sartorius, var(--muscle)); }
+[data-muscle="semitendinosus"] { fill: var(--m-semitendinosus, var(--muscle)); }
+[data-muscle="serratus"] { fill: var(--m-serratus, var(--muscle)); }
+[data-muscle="soleus"] { fill: var(--m-soleus, var(--muscle)); }
+[data-muscle="tensor-fasciae"] { fill: var(--m-tensor-fasciae, var(--muscle)); }
+[data-muscle="teres-major"] { fill: var(--m-teres-major, var(--muscle)); }
+[data-muscle="tibialis-anterior"] { fill: var(--m-tibialis-anterior, var(--muscle)); }
+[data-muscle="trapezius"] { fill: var(--m-trapezius, var(--muscle)); }
+[data-muscle="triceps"] { fill: var(--m-triceps, var(--muscle)); }
+[data-muscle="vastus-lateralis"] { fill: var(--m-vastus-lateralis, var(--muscle)); }
+[data-muscle="vastus-medialis"] { fill: var(--m-vastus-medialis, var(--muscle)); }
+.scale-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.88rem; color: var(--muted); }
+.scale-note .scale { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, var(--muscle-low)), var(--accent)); }
+
+/* Panels, facts, tables */
+.panel { background: var(--panel); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.stagewide { background: var(--panel); margin: 0 calc(-1 * var(--gutter)); padding: 16px var(--gutter); display: flex; flex-direction: column; gap: 12px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.facts b { display: block; font: 700 1.75rem/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.facts span { font-size: 0.88rem; color: var(--muted); }
+.panel ul { margin: 0; padding-left: 1.2rem; }
+.tag { color: var(--accent-text); font-size: 0.88rem; font-weight: 600; }
+.line { border-top: 1px solid var(--line); padding-top: 12px; }
+table.timeline { width: 100%; border-collapse: collapse; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
+table.timeline td { padding: 8px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+table.timeline tr:first-child td { border-top: 0; }
+table.timeline td.right { text-align: right; white-space: nowrap; }
+table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--warm); font-weight: 600; }
+.setlist { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 2px 14px; font-variant-numeric: tabular-nums; }
+.setlist .warmup { color: var(--muted); }
+.check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .num { flex: none; }
-.sets li.warmup { color: var(--muted); }
-table.timeline { width: 100%; border-collapse: collapse; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
-table.timeline td { padding: 5px 4px; border-top: 1px solid var(--line); vertical-align: top; }
-table.timeline td.right { text-align: right; white-space: nowrap; }
-table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--warm); }
+.set-line { display: flex; align-items: center; gap: 6px; }
+.x { color: var(--muted); }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.tools label .num { flex: none; }
 .setup form { display: flex; flex-direction: column; gap: 10px; }
+
+/* Exercises that open and close: live workout, routine editor, exercise picker */
+.fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
+.fold.superset { box-shadow: inset 4px 0 0 var(--text); }
+.fold-head { display: flex; align-items: center; }
+.fold-head button.row { min-width: 0; flex: 1; min-height: 74px; }
+.fold-head b { font: 700 1.3rem/1.1 var(--display); }
+.fold-head .icon.done { color: var(--ok); stroke-width: 2.8; }
+.fold-head .turn { transition: transform 0.15s; }
+.fold-head [aria-expanded="true"] .turn { transform: rotate(90deg); }
+.fold-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 4px; }
+.fold-body > .tools { padding: 8px; }
+main:not(.workout) .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); margin: 0 calc(-1 * var(--gutter)); }
+.stage { position: relative; background: var(--stage); color: var(--stage-text); display: grid; place-items: center; min-height: 190px; margin: 0 -12px 6px; overflow: hidden; }
+.stage .media { display: block; width: 100%; max-height: 210px; object-fit: contain; }
+.stage .art { width: 190px; height: 190px; }
+.stage button { position: absolute; right: 12px; bottom: 12px; background: #ffffff; color: #15171a; }
+.stage:empty { display: none; }
+.set-row { display: flex; align-items: center; gap: 6px; min-height: 48px; padding-left: 10px; font-variant-numeric: tabular-nums; }
+.set-row .n { width: 26px; flex: none; color: var(--muted); }
+.set-row .value { flex: 1; min-width: 0; background: none; padding: 6px 0; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; font-weight: 400; }
+.set-row .value b { min-width: 104px; font-weight: 600; }
+.set-row .value small { color: var(--muted); }
+button.tick { width: 48px; min-height: 48px; padding: 0; flex: none; display: grid; place-items: center; background: none; color: color-mix(in srgb, var(--muted) 50%, transparent); }
+button.tick.on { color: var(--ok); }
+button.tick .icon { stroke-width: 2.8; }
+.set-type { position: relative; flex: none; width: 40px; height: 44px; border-radius: 14px; background: var(--panel); display: grid; place-items: center; font-weight: 600; }
+.set-type.warmup { color: var(--warm); }
+.set-type select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; }
+.set-type:focus-within { outline: 3px solid color-mix(in srgb, var(--text) 45%, transparent); }
+.set-row, .set-now { scroll-margin: 80px 0 200px; }
+.set-now { border: 2px solid var(--line); border-radius: 20px; padding: 10px; margin: 4px 0; display: flex; flex-direction: column; gap: 6px; }
+.set-now.current { border-color: var(--text); }
+.steppers { display: flex; justify-content: space-between; gap: 8px; }
+.stepper { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.stepper:only-child { margin: 0 auto; }
+.stepper button { width: 44px; height: 52px; padding: 0; border-radius: 16px; display: grid; place-items: center; flex: none; }
+.stepper label { width: 78px; min-width: 0; text-align: center; font-size: 0.82rem; color: var(--muted); line-height: 1.2; }
+.stepper input.num { display: block; background: none; width: 100%; min-width: 0; min-height: 40px; padding: 0; font: 700 2.3rem/1 var(--display); color: var(--text); }
+.stepper.reps label { width: 50px; }
+.set-hint { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.88rem; align-items: center; color: var(--muted); padding: 0 4px; }
+.set-hint button { min-height: 32px; padding: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.set-hint button.danger { margin-left: auto; }
+.set-hint select { width: auto; min-height: 40px; padding: 4px 10px; }
+.workout-end { padding: 16px var(--gutter); display: flex; flex-direction: column; gap: 12px; }
+.pad { padding: 0 var(--gutter); }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.dock > * { max-width: 616px; margin: 0 auto; }
+.dock-info { min-height: 60px; display: flex; align-items: center; gap: 8px; }
+.dock-info button { width: 58px; padding: 0; }
+.dock-info .grow { padding-left: 8px; }
+.dock-info .count { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
+.dock-info .count b { font: 700 1.9rem/1 var(--display); color: var(--text); }
+.dock.over .count b { color: var(--accent-text); }
+.dock-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.dock .big { min-height: 60px; border-radius: 18px; font-size: 1.18rem; }
+.dock .big .icon { stroke-width: 2.8; }
+
+/* Full-page sheet */
+.sheet { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; flex-direction: column; }
+.sheet .bar { width: 100%; }
+.sheet .search { margin: 4px var(--gutter) 10px; width: auto; }
+.sheet .list { overflow-y: auto; padding-bottom: 24px; }
 
 /* Charts: one series in the accent colour, recessive grid and axis. */
 .chart { margin: 0 0 12px; }
-.chart figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.chart figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.chart figcaption > span:first-child { font-size: 1.06rem; font-weight: 700; color: var(--text); }
 .chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
-.chart .axis { fill: var(--muted); font-size: 10px; }
-.chart .series { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.chart .dot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
-.chart .mark { fill: var(--accent); opacity: 0.75; }
-.chart .mark.picked { opacity: 1; }
-.records { margin: 6px 0 0; padding-left: 18px; }
-
-/* Exercise drawings are masks, so they take the text colour of the theme. */
-.art { flex: none; width: 44px; height: 44px; background: var(--text); mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
-.art.large { display: block; width: 100%; height: 220px; }
-.art.none { display: grid; place-items: center; background: var(--line); color: var(--muted); border-radius: 10px; mask: none; -webkit-mask: none; font-weight: 600; }
-
-/* Muscle map: one hue, from the figure's neutral muscle colour to the accent. */
-.bodymap { margin: 0; --muscle: #8e9db2; }
-.bodymap svg.b { --muscle: #8e9db2; --base: #acb8c9; --skin: #cdb29f; --line: #101723; --inner: #344053; --hair: #423a3e; --edge: #c4d4e8; --light: 0.1; display: block; width: 100%; height: auto; }
-.bodymap .bodies { display: flex; gap: 8px; justify-content: center; }
-.bodymap .bodies > div { flex: 1; max-width: 200px; }
-.bodymap figcaption { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.8rem; margin-top: 4px; }
-.bodymap .scale { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, var(--muscle)), var(--accent)); }
-.bodymap .hair { fill: var(--hair); }
-.bodymap .edge { fill: none; stroke: var(--edge); stroke-width: 3; }
-.bodymap .base { fill: var(--base); }
-.bodymap .skin { fill: var(--skin); }
-.bodymap .shade { fill: #2c1511; opacity: 0.055; }
-.bodymap .light { fill: #fff; opacity: var(--light); }
-.bodymap .line { fill: var(--line); }
-.bodymap .inner { fill: var(--inner); }
-.bodymap [data-muscle="adductors"] { fill: var(--m-adductors, var(--muscle)); }
-.bodymap [data-muscle="biceps"] { fill: var(--m-biceps, var(--muscle)); }
-.bodymap [data-muscle="biceps-femoris"] { fill: var(--m-biceps-femoris, var(--muscle)); }
-.bodymap [data-muscle="brachialis"] { fill: var(--m-brachialis, var(--muscle)); }
-.bodymap [data-muscle="brachioradialis"] { fill: var(--m-brachioradialis, var(--muscle)); }
-.bodymap [data-muscle="deltoid-ant"] { fill: var(--m-deltoid-ant, var(--muscle)); }
-.bodymap [data-muscle="deltoid-lat"] { fill: var(--m-deltoid-lat, var(--muscle)); }
-.bodymap [data-muscle="deltoid-post"] { fill: var(--m-deltoid-post, var(--muscle)); }
-.bodymap [data-muscle="erector-spinae"] { fill: var(--m-erector-spinae, var(--muscle)); }
-.bodymap [data-muscle="forearm-extensors"] { fill: var(--m-forearm-extensors, var(--muscle)); }
-.bodymap [data-muscle="forearm-flexors"] { fill: var(--m-forearm-flexors, var(--muscle)); }
-.bodymap [data-muscle="gastrocnemius"] { fill: var(--m-gastrocnemius, var(--muscle)); }
-.bodymap [data-muscle="gluteus-maximus"] { fill: var(--m-gluteus-maximus, var(--muscle)); }
-.bodymap [data-muscle="gluteus-medius"] { fill: var(--m-gluteus-medius, var(--muscle)); }
-.bodymap [data-muscle="infraspinatus"] { fill: var(--m-infraspinatus, var(--muscle)); }
-.bodymap [data-muscle="latissimus"] { fill: var(--m-latissimus, var(--muscle)); }
-.bodymap [data-muscle="neck"] { fill: var(--m-neck, var(--muscle)); }
-.bodymap [data-muscle="obliques"] { fill: var(--m-obliques, var(--muscle)); }
-.bodymap [data-muscle="pectoralis"] { fill: var(--m-pectoralis, var(--muscle)); }
-.bodymap [data-muscle="peroneus"] { fill: var(--m-peroneus, var(--muscle)); }
-.bodymap [data-muscle="rectus-abdominis"] { fill: var(--m-rectus-abdominis, var(--muscle)); }
-.bodymap [data-muscle="rectus-femoris"] { fill: var(--m-rectus-femoris, var(--muscle)); }
-.bodymap [data-muscle="sartorius"] { fill: var(--m-sartorius, var(--muscle)); }
-.bodymap [data-muscle="semitendinosus"] { fill: var(--m-semitendinosus, var(--muscle)); }
-.bodymap [data-muscle="serratus"] { fill: var(--m-serratus, var(--muscle)); }
-.bodymap [data-muscle="soleus"] { fill: var(--m-soleus, var(--muscle)); }
-.bodymap [data-muscle="tensor-fasciae"] { fill: var(--m-tensor-fasciae, var(--muscle)); }
-.bodymap [data-muscle="teres-major"] { fill: var(--m-teres-major, var(--muscle)); }
-.bodymap [data-muscle="tibialis-anterior"] { fill: var(--m-tibialis-anterior, var(--muscle)); }
-.bodymap [data-muscle="trapezius"] { fill: var(--m-trapezius, var(--muscle)); }
-.bodymap [data-muscle="triceps"] { fill: var(--m-triceps, var(--muscle)); }
-.bodymap [data-muscle="vastus-lateralis"] { fill: var(--m-vastus-lateralis, var(--muscle)); }
-.bodymap [data-muscle="vastus-medialis"] { fill: var(--m-vastus-medialis, var(--muscle)); }
-.set-hint button.link.mode { margin-left: 0; }
-.animation { display: flex; flex-direction: column; align-items: center; width: 100%; }
-.animation .media { background: none; max-height: 300px; }
+.chart .axis { fill: var(--muted); font-size: 11px; }
+.chart .series { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
+.chart .mark { fill: color-mix(in srgb, var(--text) 24%, var(--bg)); }
+.chart .mark.picked { fill: var(--text); }
+/* Small phones: the figure gives way to the words, the big numbers shrink a little. */
+@media (max-width: 379px) {
+  .hero .figure { right: -72px; }
+  .stepper button { width: 40px; }
+  .stepper input.num { font-size: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

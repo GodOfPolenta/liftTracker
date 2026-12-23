@@ -4,7 +4,7 @@ import { save, signOut, sync } from "../lib/store";
 import type { Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { ImportHistory } from "./ImportHistory";
-import { navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
 
 export function More() {
   const state = useStore();
@@ -14,21 +14,25 @@ export function More() {
   const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
   const status = state.sync.status;
   return (
-    <Page title={t("nav.more")}>
+    <Page title={t("more.title")} back="/">
       <p className="muted">{t("more.user", { name: state.me?.name ?? "" })}</p>
 
       <h2>{t("more.gym")}</h2>
+      <div className="rows">
       {gyms.map((g) => (
-        <button key={g.id} className="card row" onClick={() => navigate(`/more/gym/${g.id}`)}>
-          <b>{g.name}</b>
-          <small className="muted">
-            {g.shared ? t("gym.shared") : ""}
-            {state.profile.default_gym_id === g.id ? ` · ${t("gym.default")}` : ""}
-          </small>
+        <button key={g.id} className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
+          <span className="grow">
+            <b>{g.name}</b>
+            {g.shared && <small>{t("gym.shared")}</small>}
+          </span>
+          {state.profile.default_gym_id === g.id && <Icon name="check" size={20} />}
+          <Icon name="next" size={20} />
         </button>
       ))}
+      </div>
       <button className="link" onClick={() => navigate("/more/gym")}>
-        + {t("gym.new")}
+        <Icon name="plus" size={20} />
+        {t("gym.new")}
       </button>
 
       <h2>{t("more.sync")}</h2>
@@ -70,6 +74,11 @@ export function More() {
         {t("more.artCredit")}{" "}
         <a href="/exercise-art/ATTRIBUTION.md" target="_blank" rel="noreferrer">
           Open Exercise Art / Alex Mollard, CC BY-SA 4.0
+        </a>
+      </p>
+      <p className="muted">
+        <a href="/licenses/barlow-OFL.txt" target="_blank" rel="noreferrer">
+          {t("more.fontCredit")}
         </a>
       </p>
       <button

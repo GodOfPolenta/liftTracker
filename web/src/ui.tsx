@@ -3,9 +3,11 @@
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { fetchMedia, type MediaView } from "./lib/api";
+import { artFor } from "./lib/art";
 import { parseNumber } from "./lib/format";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
+import type { SetType } from "./lib/types";
 import { getState, type State, subscribe } from "./lib/store";
 
 export function useStore(): State {
@@ -52,10 +54,10 @@ export function Page(props: { title: string; back?: string; actions?: ReactNode;
   const t = useT();
   return (
     <>
-      <header className="bar">
+      <header className={props.back === undefined ? "bar" : "bar back"}>
         {props.back !== undefined && (
           <button className="ghost" onClick={() => navigate(props.back!)} aria-label={t("common.back")}>
-            ‹
+            <Icon name="back" />
           </button>
         )}
         <h1>{props.title}</h1>
@@ -101,11 +103,93 @@ export function NumberField(props: {
   );
 }
 
-/** Line drawing of an exercise in the text colour, or its initial when the set has none. */
-export function ExerciseArt(props: { src: string | null; initial?: string; large?: boolean }) {
-  if (!props.src) return props.large ? null : <span className="art none">{(props.initial ?? "").slice(0, 1).toUpperCase()}</span>;
+/** Drawing of an exercise on its tile, or its initial when the set has none. */
+export function ExerciseTile(props: { exercise: Parameters<typeof artFor>[0]; small?: boolean }) {
+  const src = artFor(props.exercise);
+  const name = props.exercise.name_it ?? props.exercise.name_en ?? props.exercise.name ?? "";
+  return (
+    <span className={`tile light ${props.small ? "small" : ""}`} aria-hidden="true">
+      {src ? <ExerciseArt src={src} /> : name.slice(0, 1).toUpperCase()}
+    </span>
+  );
+}
+
+function ExerciseArt(props: { src: string }) {
   const image = `url("${props.src}")`;
-  return <span className={props.large ? "art large" : "art"} style={{ maskImage: image, WebkitMaskImage: image }} aria-hidden="true" />;
+  return <span className="art" style={{ maskImage: image, WebkitMaskImage: image }} aria-hidden="true" />;
+}
+
+const ICONS = {
+  train: "M3 12h18M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5",
+  routines: "M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5",
+  history: "M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4",
+  progress: "M4 19h16M6 15l4-5 4 3 5-7",
+  settings: "M4 7h8.8M17.2 7H20M4 17h2.8M11.2 17H20M15 4.8a2.2 2.2 0 1 0 .01 0M9 14.8a2.2 2.2 0 1 0 .01 0",
+  back: "M15 5l-7 7 7 7",
+  next: "M9 5l7 7-7 7",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  close: "M6 6l12 12M18 6L6 18",
+  info: "M12 3.5a8.5 8.5 0 1 0 .01 0M12 11v5M12 7.8v.1",
+} as const;
+
+export function Icon(props: { name: keyof typeof ICONS; size?: number; className?: string }) {
+  const size = props.size ?? 24;
+  return (
+    <svg className={`icon ${props.className ?? ""}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
+      <path d={ICONS[props.name]} />
+    </svg>
+  );
+}
+
+/** An exercise that opens and closes: picture, name and one line about it, then its content. */
+export function Fold(props: {
+  id?: string;
+  exercise: Parameters<typeof artFor>[0];
+  name: string;
+  info: ReactNode;
+  open: boolean;
+  onToggle: () => void;
+  done?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <section id={props.id} className={`fold ${props.className ?? ""}`}>
+      <div className="fold-head">
+        <button className="row" aria-expanded={props.open} onClick={props.onToggle}>
+          <ExerciseTile exercise={props.exercise} />
+          <span className="grow">
+            <b>{props.name}</b>
+            <small>{props.info}</small>
+          </span>
+          {props.done && <Icon name="check" className="done" />}
+          <Icon name="next" size={22} className="turn" />
+        </button>
+      </div>
+      {props.open && <div className="fold-body">{props.children}</div>}
+    </section>
+  );
+}
+
+const TYPES: SetType[] = ["warmup", "normal", "drop", "failure"];
+
+/** Kind of a set: the row shows its number or an initial, the menu the full names. */
+export function SetTypeSelect(props: { type: SetType; position: number; onChange: (type: SetType) => void }) {
+  const t = useT();
+  return (
+    <span className={`set-type ${props.type}`}>
+      <span aria-hidden="true">{props.type === "normal" ? props.position : t(`set.${props.type}`).slice(0, 1)}</span>
+      <select aria-label={t("set.type")} value={props.type} onChange={(e) => props.onChange(e.target.value as SetType)}>
+        {TYPES.map((type) => (
+          <option key={type} value={type}>
+            {t(`set.${type}`)}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
 }
 
 /** Image or clip of an exercise from the instance's media, if there is one; otherwise its drawing. */
@@ -135,15 +219,15 @@ export function Media(props: { exerciseId: string; mediaRef?: string | null; art
       if (url) URL.revokeObjectURL(url);
     };
   }, [token, props.exerciseId, props.mediaRef, wanted]);
-  if (!media) return props.art ? <ExerciseArt src={props.art} large /> : null;
-  if (media.video) return <video className="media" src={media.url} autoPlay loop muted playsInline />;
+  if (!media) return props.art ? <div className="stage"><ExerciseArt src={props.art} /></div> : null;
+  if (media.video) return <div className="stage"><video className="media" src={media.url} autoPlay loop muted playsInline /></div>;
   const other = media.views.find((v) => v !== media.view);
-  if (!media.view) return <img className="media" src={media.url} alt="" />;
+  if (!media.view) return <div className="stage"><img className="media" src={media.url} alt="" /></div>;
   return (
-    <div className="animation">
+    <div className="stage">
       <img className="media" src={media.url} alt="" />
       {other && (
-        <button className="link" onClick={() => setWanted(other)}>
+        <button onClick={() => setWanted(other)}>
           {t(other === "back" ? "media.showBack" : "media.showFront")}
         </button>
       )}

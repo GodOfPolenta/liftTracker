@@ -1290,7 +1290,7 @@
 "source": "builtin",
 "source_ref": "Barbell_Bench_Press_-_Medium_Grip",
 "name_en": "Barbell Bench Press - Medium Grip",
-"name_it": null,
+"name_it": "Panca piana con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -1318,7 +1318,7 @@
 "source": "builtin",
 "source_ref": "Barbell_Curl",
 "name_en": "Barbell Curl",
-"name_it": null,
+"name_it": "Curl con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -1370,7 +1370,7 @@
 "source": "builtin",
 "source_ref": "Barbell_Deadlift",
 "name_en": "Barbell Deadlift",
-"name_it": null,
+"name_it": "Stacco da terra",
 "equipment_kinds": [
 "barbell"
 ],
@@ -1519,7 +1519,7 @@
 "source": "builtin",
 "source_ref": "Barbell_Hip_Thrust",
 "name_en": "Barbell Hip Thrust",
-"name_it": null,
+"name_it": "Hip thrust con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -1547,7 +1547,7 @@
 "source": "builtin",
 "source_ref": "Barbell_Incline_Bench_Press_-_Medium_Grip",
 "name_en": "Barbell Incline Bench Press - Medium Grip",
-"name_it": null,
+"name_it": "Panca inclinata con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -1715,7 +1715,7 @@
 "source": "builtin",
 "source_ref": "Barbell_Shoulder_Press",
 "name_en": "Barbell Shoulder Press",
-"name_it": null,
+"name_it": "Lento avanti da seduto con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -1852,7 +1852,7 @@
 "source": "builtin",
 "source_ref": "Barbell_Squat",
 "name_en": "Barbell Squat",
-"name_it": null,
+"name_it": "Squat con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -2223,7 +2223,7 @@
 "source": "builtin",
 "source_ref": "Bent_Over_Barbell_Row",
 "name_en": "Bent Over Barbell Row",
-"name_it": null,
+"name_it": "Rematore con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -3258,7 +3258,7 @@
 "source": "builtin",
 "source_ref": "Cable_Crunch",
 "name_en": "Cable Crunch",
-"name_it": null,
+"name_it": "Crunch al cavo",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -3615,7 +3615,7 @@
 "source": "builtin",
 "source_ref": "Cable_Rope_Overhead_Triceps_Extension",
 "name_en": "Cable Rope Overhead Triceps Extension",
-"name_it": null,
+"name_it": "Tricipiti sopra la testa al cavo",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -4547,7 +4547,7 @@
 "source": "builtin",
 "source_ref": "Chin-Up",
 "name_en": "Chin-Up",
-"name_it": null,
+"name_it": "Trazioni a presa supina",
 "equipment_kinds": [],
 "primary_muscles": [
 "lats"
@@ -4996,7 +4996,7 @@
 "source": "builtin",
 "source_ref": "Close-Grip_Front_Lat_Pulldown",
 "name_en": "Close-Grip Front Lat Pulldown",
-"name_it": null,
+"name_it": "Lat machine a presa stretta",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -5371,7 +5371,7 @@
 "source": "builtin",
 "source_ref": "Dead_Bug",
 "name_en": "Dead Bug",
-"name_it": null,
+"name_it": "Dead bug",
 "equipment_kinds": [],
 "primary_muscles": [
 "abdominals"
@@ -5837,7 +5837,7 @@
 "source": "builtin",
 "source_ref": "Dips_-_Chest_Version",
 "name_en": "Dips - Chest Version",
-"name_it": null,
+"name_it": "Dip per il petto",
 "equipment_kinds": [
 "other"
 ],
@@ -5865,7 +5865,7 @@
 "source": "builtin",
 "source_ref": "Dips_-_Triceps_Version",
 "name_en": "Dips - Triceps Version",
-"name_it": null,
+"name_it": "Dip per i tricipiti",
 "equipment_kinds": [],
 "primary_muscles": [
 "triceps"
@@ -6207,7 +6207,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_Bench_Press",
 "name_en": "Dumbbell Bench Press",
-"name_it": null,
+"name_it": "Panca piana con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -6267,7 +6267,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_Bicep_Curl",
 "name_en": "Dumbbell Bicep Curl",
-"name_it": null,
+"name_it": "Curl con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -6449,7 +6449,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_Lunges",
 "name_en": "Dumbbell Lunges",
-"name_it": null,
+"name_it": "Affondi con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -6619,7 +6619,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_One-Arm_Triceps_Extension",
 "name_en": "Dumbbell One-Arm Triceps Extension",
-"name_it": null,
+"name_it": "Tricipiti a un braccio con manubrio",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -6732,7 +6732,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_Rear_Lunge",
 "name_en": "Dumbbell Rear Lunge",
-"name_it": null,
+"name_it": "Affondo inverso con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -6850,7 +6850,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_Shoulder_Press",
 "name_en": "Dumbbell Shoulder Press",
-"name_it": null,
+"name_it": "Lento avanti con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -6933,7 +6933,7 @@
 "source": "builtin",
 "source_ref": "Dumbbell_Squat",
 "name_en": "Dumbbell Squat",
-"name_it": null,
+"name_it": "Squat con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -7416,7 +7416,7 @@
 "source": "builtin",
 "source_ref": "EZ-Bar_Curl",
 "name_en": "EZ-Bar Curl",
-"name_it": null,
+"name_it": "Curl con bilanciere EZ",
 "equipment_kinds": [
 "barbell"
 ],
@@ -7468,7 +7468,7 @@
 "source": "builtin",
 "source_ref": "Face_Pull",
 "name_en": "Face Pull",
-"name_it": null,
+"name_it": "Face pull",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -7980,7 +7980,7 @@
 "source": "builtin",
 "source_ref": "Front_Barbell_Squat",
 "name_en": "Front Barbell Squat",
-"name_it": null,
+"name_it": "Squat frontale",
 "equipment_kinds": [
 "barbell"
 ],
@@ -8450,7 +8450,7 @@
 "source": "builtin",
 "source_ref": "Goblet_Squat",
 "name_en": "Goblet Squat",
-"name_it": null,
+"name_it": "Goblet squat",
 "equipment_kinds": [
 "fixed_weight"
 ],
@@ -8639,7 +8639,7 @@
 "source": "builtin",
 "source_ref": "Hammer_Curls",
 "name_en": "Hammer Curls",
-"name_it": null,
+"name_it": "Curl a martello",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -8934,7 +8934,7 @@
 "source": "builtin",
 "source_ref": "Hanging_Leg_Raise",
 "name_en": "Hanging Leg Raise",
-"name_it": null,
+"name_it": "Leg raise alla sbarra",
 "equipment_kinds": [],
 "primary_muscles": [
 "abdominals"
@@ -9338,7 +9338,7 @@
 "source": "builtin",
 "source_ref": "Hyperextensions_Back_Extensions",
 "name_en": "Hyperextensions (Back Extensions)",
-"name_it": null,
+"name_it": "Iperestensioni",
 "equipment_kinds": [
 "other"
 ],
@@ -9665,7 +9665,7 @@
 "source": "builtin",
 "source_ref": "Incline_Dumbbell_Press",
 "name_en": "Incline Dumbbell Press",
-"name_it": null,
+"name_it": "Panca inclinata con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -11401,7 +11401,7 @@
 "source": "builtin",
 "source_ref": "Landmine_180s",
 "name_en": "Landmine 180's",
-"name_it": null,
+"name_it": "Landmine 180",
 "equipment_kinds": [
 "barbell"
 ],
@@ -11603,7 +11603,7 @@
 "source": "builtin",
 "source_ref": "Leg_Extensions",
 "name_en": "Leg Extensions",
-"name_it": null,
+"name_it": "Leg extension",
 "equipment_kinds": [
 "machine"
 ],
@@ -11653,7 +11653,7 @@
 "source": "builtin",
 "source_ref": "Leg_Press",
 "name_en": "Leg Press",
-"name_it": null,
+"name_it": "Leg press",
 "equipment_kinds": [
 "machine"
 ],
@@ -11756,7 +11756,7 @@
 "source": "builtin",
 "source_ref": "Leverage_Chest_Press",
 "name_en": "Leverage Chest Press",
-"name_it": null,
+"name_it": "Chest press a leva",
 "equipment_kinds": [
 "machine"
 ],
@@ -11895,7 +11895,7 @@
 "source": "builtin",
 "source_ref": "Leverage_Iso_Row",
 "name_en": "Leverage Iso Row",
-"name_it": null,
+"name_it": "Rematore a leva",
 "equipment_kinds": [
 "machine"
 ],
@@ -11923,7 +11923,7 @@
 "source": "builtin",
 "source_ref": "Leverage_Shoulder_Press",
 "name_en": "Leverage Shoulder Press",
-"name_it": null,
+"name_it": "Shoulder press a leva",
 "equipment_kinds": [
 "machine"
 ],
@@ -12667,7 +12667,7 @@
 "source": "builtin",
 "source_ref": "Lying_Leg_Curls",
 "name_en": "Lying Leg Curls",
-"name_it": null,
+"name_it": "Leg curl da sdraiato",
 "equipment_kinds": [
 "machine"
 ],
@@ -12771,7 +12771,7 @@
 "source": "builtin",
 "source_ref": "Lying_Rear_Delt_Raise",
 "name_en": "Lying Rear Delt Raise",
-"name_it": null,
+"name_it": "Croci inverse a petto appoggiato",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -13935,7 +13935,7 @@
 "source": "builtin",
 "source_ref": "One-Arm_Dumbbell_Row",
 "name_en": "One-Arm Dumbbell Row",
-"name_it": null,
+"name_it": "Rematore a un braccio con manubrio",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -14812,7 +14812,7 @@
 "source": "builtin",
 "source_ref": "Pallof_Press",
 "name_en": "Pallof Press",
-"name_it": null,
+"name_it": "Pallof press",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -15158,7 +15158,7 @@
 "source": "builtin",
 "source_ref": "Plank",
 "name_en": "Plank",
-"name_it": null,
+"name_it": "Plank",
 "equipment_kinds": [],
 "primary_muscles": [
 "abdominals"
@@ -15590,7 +15590,7 @@
 "source": "builtin",
 "source_ref": "Preacher_Curl",
 "name_en": "Preacher Curl",
-"name_it": null,
+"name_it": "Curl alla panca Scott",
 "equipment_kinds": [
 "barbell"
 ],
@@ -15755,7 +15755,7 @@
 "source": "builtin",
 "source_ref": "Pullups",
 "name_en": "Pullups",
-"name_it": null,
+"name_it": "Trazioni",
 "equipment_kinds": [],
 "primary_muscles": [
 "lats"
@@ -15892,7 +15892,7 @@
 "source": "builtin",
 "source_ref": "Push-Ups_-_Close_Triceps_Position",
 "name_en": "Push-Ups - Close Triceps Position",
-"name_it": null,
+"name_it": "Piegamenti a mani strette",
 "equipment_kinds": [],
 "primary_muscles": [
 "triceps"
@@ -15972,7 +15972,7 @@
 "source": "builtin",
 "source_ref": "Pushups",
 "name_en": "Pushups",
-"name_it": null,
+"name_it": "Piegamenti",
 "equipment_kinds": [],
 "primary_muscles": [
 "chest"
@@ -16563,7 +16563,7 @@
 "source": "builtin",
 "source_ref": "Reverse_Flyes",
 "name_en": "Reverse Flyes",
-"name_it": null,
+"name_it": "Croci inverse",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -16899,7 +16899,7 @@
 "source": "builtin",
 "source_ref": "Ring_Dips",
 "name_en": "Ring Dips",
-"name_it": null,
+"name_it": "Dip agli anelli",
 "equipment_kinds": [
 "other"
 ],
@@ -17007,7 +17007,7 @@
 "source": "builtin",
 "source_ref": "Romanian_Deadlift",
 "name_en": "Romanian Deadlift",
-"name_it": null,
+"name_it": "Stacco rumeno",
 "equipment_kinds": [
 "barbell"
 ],
@@ -17231,7 +17231,7 @@
 "source": "builtin",
 "source_ref": "Rowing_Stationary",
 "name_en": "Rowing, Stationary",
-"name_it": null,
+"name_it": "Vogatore",
 "equipment_kinds": [
 "machine"
 ],
@@ -17345,7 +17345,7 @@
 "source": "builtin",
 "source_ref": "Running_Treadmill",
 "name_en": "Running, Treadmill",
-"name_it": null,
+"name_it": "Corsa sul tapis roulant",
 "equipment_kinds": [
 "machine"
 ],
@@ -17694,7 +17694,7 @@
 "source": "builtin",
 "source_ref": "Seated_Cable_Rows",
 "name_en": "Seated Cable Rows",
-"name_it": null,
+"name_it": "Rematore al cavo da seduto",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -18687,7 +18687,7 @@
 "source": "builtin",
 "source_ref": "Side_Bridge",
 "name_en": "Side Bridge",
-"name_it": null,
+"name_it": "Plank laterale",
 "equipment_kinds": [],
 "primary_muscles": [
 "abdominals"
@@ -18765,7 +18765,7 @@
 "source": "builtin",
 "source_ref": "Side_Lateral_Raise",
 "name_en": "Side Lateral Raise",
-"name_it": null,
+"name_it": "Alzate laterali",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -20706,7 +20706,7 @@
 "source": "builtin",
 "source_ref": "Split_Squat_with_Dumbbells",
 "name_en": "Split Squat with Dumbbells",
-"name_it": null,
+"name_it": "Split squat con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -21244,7 +21244,7 @@
 "source": "builtin",
 "source_ref": "Standing_Calf_Raises",
 "name_en": "Standing Calf Raises",
-"name_it": null,
+"name_it": "Calf raise in piedi",
 "equipment_kinds": [
 "machine"
 ],
@@ -21298,7 +21298,7 @@
 "source": "builtin",
 "source_ref": "Standing_Dumbbell_Calf_Raise",
 "name_en": "Standing Dumbbell Calf Raise",
-"name_it": null,
+"name_it": "Calf raise in piedi con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -21774,7 +21774,7 @@
 "source": "builtin",
 "source_ref": "Standing_Military_Press",
 "name_en": "Standing Military Press",
-"name_it": null,
+"name_it": "Lento avanti con bilanciere",
 "equipment_kinds": [
 "barbell"
 ],
@@ -22308,7 +22308,7 @@
 "source": "builtin",
 "source_ref": "Stiff-Legged_Dumbbell_Deadlift",
 "name_en": "Stiff-Legged Dumbbell Deadlift",
-"name_it": null,
+"name_it": "Stacco rumeno con manubri",
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
@@ -22743,7 +22743,7 @@
 "source": "builtin",
 "source_ref": "Suspended_Push-Up",
 "name_en": "Suspended Push-Up",
-"name_it": null,
+"name_it": "Piegamenti agli anelli",
 "equipment_kinds": [
 "other"
 ],
@@ -22796,7 +22796,7 @@
 "source": "builtin",
 "source_ref": "Suspended_Row",
 "name_en": "Suspended Row",
-"name_it": null,
+"name_it": "Trazioni orizzontali agli anelli",
 "equipment_kinds": [
 "other"
 ],
@@ -23000,7 +23000,7 @@
 "source": "builtin",
 "source_ref": "T-Bar_Row_with_Handle",
 "name_en": "T-Bar Row with Handle",
-"name_it": null,
+"name_it": "Rematore al landmine",
 "equipment_kinds": [
 "barbell"
 ],
@@ -23354,7 +23354,7 @@
 "source": "builtin",
 "source_ref": "Triceps_Pushdown",
 "name_en": "Triceps Pushdown",
-"name_it": null,
+"name_it": "Pushdown per i tricipiti",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -23379,7 +23379,7 @@
 "source": "builtin",
 "source_ref": "Triceps_Pushdown_-_Rope_Attachment",
 "name_en": "Triceps Pushdown - Rope Attachment",
-"name_it": null,
+"name_it": "Pushdown con la corda",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -23920,7 +23920,7 @@
 "source": "builtin",
 "source_ref": "Walking_Treadmill",
 "name_en": "Walking, Treadmill",
-"name_it": null,
+"name_it": "Camminata sul tapis roulant",
 "equipment_kinds": [
 "machine"
 ],
@@ -24340,7 +24340,7 @@
 "source": "builtin",
 "source_ref": "Wide-Grip_Lat_Pulldown",
 "name_en": "Wide-Grip Lat Pulldown",
-"name_it": null,
+"name_it": "Lat machine",
 "equipment_kinds": [
 "cable_stack"
 ],

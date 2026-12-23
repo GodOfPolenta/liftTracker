@@ -51,3 +51,8 @@ export function normalizeContent(content: RoutineContent, modeOf: (exerciseId: s
     })),
   };
 }
+
+/** Planned reps as text: "8–10", or "8" when both ends are the same. */
+export function repsText(set: Pick<RoutineSet, "reps_min" | "reps_max"> | null | undefined): string {
+  return [set?.reps_min, set?.reps_max].filter((v, i, all) => v != null && all.indexOf(v) === i).join("–");
+}

@@ -8,6 +8,16 @@ opened, and can be installed to the home screen. Decisions: ADR 0015 and ADR 001
 
 Italian: [README.it.md](README.it.md).
 
+**Train** shows the week, the routine whose turn it is (the one done longest ago) and the
+others. A routine and a workout have the part of the body they train most as their icon,
+coloured by the sets each muscle gets; a cardio session or a workout of one exercise has
+the picture of that exercise. **History** lists weights and cardio together, week by week,
+and **Progress** has the week's muscles, the trends and each exercise. The app follows the
+light or dark theme of the device.
+
+A workout is one page with all its exercises folded: the one in progress is open, the
+next one opens by itself, and a tap opens or closes any of them.
+
 During a workout the bar at the bottom shows the rest that is running and the set to
 do next, with one button to tick it. Warm-up sets are aimed at the working load,
 a correction to a set follows down the sets still to do, a superset alternates its
@@ -19,7 +29,7 @@ also be confirmed from a Wear OS watch (see [`android/README.md`](../android/REA
 1. Install or update the backend (version 0.4 or later): see
    [`backend/README.md`](../backend/README.md).
 2. Open `http://<server address>:8000/` and paste your personal token (`lt_…`).
-3. In **More → Gym and equipment** enter your bars, plates and dumbbells once. People
+3. In **Settings** (the icon at the top right of **Train**), under **Gym and equipment**, enter your bars, plates and dumbbells once. People
    on the same server can share one gym.
 4. Create a routine, or let your assistant write it through the MCP server: its
    proposals appear under **Routines**, where you approve or reject them.
@@ -38,7 +48,7 @@ screen.
 ## Bring in your history from another app
 
 Export your workouts from the other app as a CSV file (one row per set), then in the
-web app open **More → Import a history** and choose the file. You first see what
+web app open **Settings** (the icon at the top right of **Train**), go to **Import a history** and choose the file. You first see what
 would be imported (workouts, period, exercises not found in the catalog) and nothing
 is stored until you confirm. Workouts you already have are skipped, so the same file
 can be sent twice without duplicates. The backend must be version 0.5 or later; the
@@ -57,11 +67,20 @@ take precedence over the drawing.
 
 ## Muscle map
 
-A finished workout and each week in "Week by week" show the front and the back of
+A finished workout and each week under **Progress** show the front and the back of
 the body, with every muscle coloured by the sets it got (`docs/stats.md`: 1 per
 primary muscle, 0.5 per secondary one). The two figures in `src/assets/` are this
 project's own drawings (AGPL); `src/lib/muscles.ts` says which parts of the figure
-each catalog muscle colours.
+each catalog muscle colours. `src/lib/focus.ts` picks the part of the figure used as the
+icon of a routine or a workout.
+
+## Look
+
+Black and white, so that colour always means something: red-orange for worked muscles and
+data, green for a set that is done. The colours of both themes are the variables at the top
+of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. The font is
+[Barlow](https://github.com/jpt/barlow) by Jeremy Tribby, under the SIL Open Font License
+(`public/licenses/barlow-OFL.txt`), bundled with the app. Icons are drawn in `src/ui.tsx`.
 
 ## Develop on Windows (PowerShell)
 

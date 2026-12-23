@@ -20,6 +20,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | C7 | Android: read Health Connect (body mass and composition, heart rate, sleep, exercise sessions) and upload; MCP tools for them | Done (backend 0.7, Android: More → Health data); to be tried on a phone |
 | C8 | Android: web logger inside the app; retire the Compose workout screens | Planned |
 | W2 | Watch: confirm the sets of the workout in progress from the wrist (ADR 0017, #12) | Done (web 0.9, Android and watch app); never tried on a real watch. Live heart rate per set is left for later |
+| H7 | Web app: new look with light and dark theme, icon of a workout from the muscle map, one history for weights and cardio, foldable exercises in the live workout | Web 0.10; new exercise pictures and muscle figure to follow |
 | C9 | Winter sports: exercise sessions and routes from Health Connect, per-run statistics | To be proven on a real session |
 
 The logger steps below (L2–L7) move to the web app (H1–H6).
