@@ -109,6 +109,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "save_workout_correction",
         "save_gym",
         "correct_loads_to_per_hand",
+        "import_workouts",
         "list_changes",
     }
     writers = {t["name"] for t in tools if not t["annotations"]["readOnlyHint"]}
@@ -118,6 +119,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "save_workout_correction",
         "save_gym",
         "correct_loads_to_per_hand",
+        "import_workouts",
     }
 
 

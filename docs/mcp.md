@@ -137,8 +137,9 @@ log with the document as it was before, so it can be undone by saving that copy 
 | `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note` | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` is kept as it was and a gym cannot be deleted here |
 | `list_changes` | `limit` (default 20), `with_before` | Corrections newest first: `id`, `at`, `actor`, `tool`, `kind`, `doc_id`, `note`, and with `with_before` the previous document |
 | `correct_loads_to_per_hand` | `exercise_id`, `total_loads` (the loads to halve), `note`, `dry_run` (default true) | For history where a pair of dumbbells was stored as its total: in every workout of the user, sets of that exercise with `load_mode` `total` and one of those loads get half the load and `per_hand`. Returns the workouts and sets concerned; with `dry_run` false each changed workout is one change-log entry |
+| `import_workouts` | `csv` (finished workouts as CSV text, one row per set, the format of the history import in `api.md`), `note` (where they come from), `time_zone` (IANA, for times without an offset, default `UTC`), `dry_run` (default true) | Adds workouts done elsewhere to the history. Same rules as the history import of the app: a workout that starts in the same minute as one already there is left out, unknown exercises become custom exercises, loads arrive as `total`. Returns the import report plus `workouts` (`id`, `started_at` of the new ones); with `dry_run` false also `change_ids`, one change-log entry per added workout, without a `before` |
 
-Creating or deleting a workout, and creating a gym, stay in the app.
+Logging a workout live, deleting a workout, and creating a gym, stay in the app.
 
 Since backend 0.14 `list_changes` also shows what an `ai` token wrote through the REST
 API, with `tool` = `rest` and no note. `before` is `null` for a document that did not
@@ -265,3 +266,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.8 | Backend 0.10: `correct_loads_to_per_hand`; stricter routine validation |
 | 0.9 | `get_health_summary` implemented in backend 0.15 |
 | 0.10 | Backend 0.16: heart rate in `get_workout` and `get_stats` |
+| 0.11 | Backend 0.17: `import_workouts` |

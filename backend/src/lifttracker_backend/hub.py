@@ -349,23 +349,19 @@ def add_hub_routes(
         try:
             text = raw.decode("utf-8-sig")
             now = now_iso()
-            documents, customs, report = importer.read_csv(
-                text, time_zone, who.user_id, store.exercises(who.user_id), now
+            with db.connect() as c:
+                rows = c.execute("SELECT started_at FROM workouts WHERE user_id = ?", (who.user_id,)).fetchall()
+            new, customs, report = importer.plan(
+                text, time_zone, who.user_id, store.exercises(who.user_id), now, [r["started_at"] for r in rows]
             )
         except UnicodeDecodeError as e:
             raise api_error(400, "unsupported_file", "the file is not UTF-8 text") from e
         except importer.ImportFailed as e:
             raise api_error(400, e.code, e.message) from e
-        with db.connect() as c:
-            rows = c.execute("SELECT started_at FROM workouts WHERE user_id = ?", (who.user_id,)).fetchall()
-        present = {importer.minute(datetime.fromisoformat(r["started_at"])) for r in rows}
-        new = [d for d in documents if importer.minute(datetime.fromisoformat(d["started_at"])) not in present]
-        report |= {"dry_run": dry_run, "new": len(new), "already_present": len(documents) - len(new)}
+        report |= {"dry_run": dry_run}
         if not dry_run:
-            used = {e["exercise"]["id"] for d in new for e in d["exercises"]}
             for exercise in customs:
-                if exercise["id"] in used:
-                    store.put("exercise", exercise["id"], who, exercise)
+                store.put("exercise", exercise["id"], who, exercise)
             for document in new:
                 save_workout(who.user_id, document["id"], document)
         return report
