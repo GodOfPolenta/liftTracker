@@ -47,7 +47,6 @@
     <string name="workout_no_value">–</string>
     <string name="workout_bpm">♥ %1$d</string>
     <string name="workout_bpm_description">Battiti %1$d</string>
-    <string name="workout_counted">contate</string>
     <string name="workout_more">Altro</string>
     <string name="test_mode_title">Modalità test</string>
     <string name="test_mode_desc">Registra movimenti, battito e messaggi Bluetooth in un file su questo orologio, per trovare i problemi.</string>

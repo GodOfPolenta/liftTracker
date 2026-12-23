@@ -25,7 +25,7 @@ import kotlinx.serialization.json.put
 
 /**
  * Foreground service of the workout on the wrist (`docs/watch-protocol.md`): holds the last snapshot and the
- * queue of events, talks to the phone, measures the heart rate, counts reps and signals the end of a rest.
+ * queue of events, talks to the phone, measures the heart rate and the pushes, and signals the end of a rest.
  *
  * All state lives on one handler thread. The permissions are checked by [WorkoutActivity] before it starts.
  */
@@ -134,7 +134,7 @@ class WorkoutService :
         gatt = WorkoutGattServer(this, handler, store.watchId, this)
         heart =
             WorkoutHeartRate(this, handler) { reading -> WorkoutStatus.update { it.copy(heart = reading) } }
-        motion = WorkoutMotion(this, handler, store) { counted -> WorkoutStatus.update { it.copy(counted = counted) } }
+        motion = WorkoutMotion(this, handler)
         gatt.open()
         refresh()
         handler.postDelayed(lifetime, LIFETIME_PERIOD_MS)
@@ -189,8 +189,8 @@ class WorkoutService :
                 val load = if (intent.hasExtra(EXTRA_LOAD)) intent.getDoubleExtra(EXTRA_LOAD, 0.0) else null
                 val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
                 // Read before the commit, which moves on to the next set.
-                val counted = motion.confirmed(set, reps)
-                logTap("confirm", workout, set, load, reps, counted?.reps)
+                val pushes = motion.confirmed(set, reps)
+                logTap("confirm", workout, set, load, reps)
                 // Before the next set is shown, so that the button is already locked on it.
                 WorkoutStatus.update {
                     it.copy(
@@ -200,26 +200,24 @@ class WorkoutService :
                     )
                 }
                 val now = System.currentTimeMillis()
-                commit(queue.done(workout, set, load, reps, now, counted?.reps, counted?.startedMs))
+                commit(queue.done(workout, set, load, reps, now, pushes))
                 buzzer.tick()
             }
 
             action == ACTION_UNDO && done -> {
-                logTap("undo", workout, set, null, null, null)
+                logTap("undo", workout, set, null, null)
                 commit(queue.undo(workout, set, System.currentTimeMillis()))
                 WorkoutStatus.update { it.copy(confirmation = null, turned = null, turnedLoad = null) }
             }
         }
     }
 
-    @Suppress("LongParameterList") // The fields of the event.
     private fun logTap(
         action: String,
         workout: String,
         set: String,
         load: Double?,
         reps: Int?,
-        counted: Int?,
     ) {
         WearTestMode.log?.event("tap") {
             put("action", action)
@@ -227,7 +225,6 @@ class WorkoutService :
             put("set", set)
             put("load", load)
             put("reps", reps)
-            put("counted", counted)
         }
     }
 
@@ -343,7 +340,7 @@ class WorkoutService :
         if (view != null) lastActive = SystemClock.elapsedRealtime()
         WorkoutStatus.update { it.copy(view = view) }
         updateHeart()
-        motion.update(view?.workout?.id, WatchWorkout.setToCount(view))
+        motion.update(view?.workout?.id, WatchWorkout.setToMeasure(view))
         buzzer.schedule(view?.restEndMs)
         showNotification()
     }

@@ -1,12 +1,12 @@
-# Rep counting samples
+# Push speed samples
 
-Short wrist and forearm clips for the golden tests of `docs/rep-counting.md`.
+Short wrist and forearm clips for the golden tests of `docs/push-speed.md`.
 
 - `*.csv`: time (s), acceleration (m/s²) and angular velocity (rad/s) at 25 Hz.
-- `labels.json`: the reps done, and the name of the exercise in the source.
-- `expected.json`: what the reference counts; `short.json`: the same for the first reps of a
-  clip (up to `until_s`), with the movement learned from the whole clip. Rewrite them with
-  `uv run python -m lifttracker_tools.rep_samples`, never by hand.
+- `labels.json`: the reps done, and the name of the exercise in the source. `rest` has none: its
+  number is only what the test asks for.
+- `expected.json`: start (s), duration (s) and stroke (m) of every push the reference finds. Rewrite it with
+  `uv run python -m lifttracker_tools.push_samples`, never by hand.
 
 Source: [Microsoft Exercise Recognition from Wearable Sensors dataset](https://github.com/microsoft/Exercise-Recognition-from-Wearable-Sensors)
 (Morris, Saponas, Guillory, Kelner, "RecoFit", CHI 2014), under the

@@ -26,9 +26,9 @@ dependencies {
 
 tasks.test {
     useJUnitPlatform()
-    // Golden clips of the rep counter, shared with the Python reference.
+    // Golden clips of the push speed, shared with the Python reference.
     inputs
-        .files(fileTree(rootProject.file("../tools/samples/rep-counting")))
-        .withPropertyName("repCountingSamples")
+        .files(fileTree(rootProject.file("../tools/samples/push-speed")))
+        .withPropertyName("pushSpeedSamples")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

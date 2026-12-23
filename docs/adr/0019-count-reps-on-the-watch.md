@@ -1,6 +1,6 @@
 # 0019. Counting reps on the watch
 
-Date: 2026-12-23 · Status: Accepted
+Date: 2026-12-23 · Status: Superseded by [0020](0020-speed-instead-of-counting-reps.md)
 
 ## Context
 
@@ -21,7 +21,7 @@ Ways that were considered:
 
 - **The watch counts, the person confirms.** The count fills in the reps on the set
   screen, marked as counted. Nothing is ticked by itself.
-- The method is in `rep-counting.md`: chains of similar cycles, chosen among the six
+- The method is in `rep-counting.md` (removed): chains of similar cycles, chosen among the six
   axes, with a vote between axes. The exercise does not need to be known. Python
   reference and Kotlin implementation are held together by golden tests (ADR 0008).
 - **It runs on the watch**, so it works with the phone out of range. No raw signal is

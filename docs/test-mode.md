@@ -1,10 +1,10 @@
 # Test mode
 
-Contract version: **0.2**
+Contract version: **0.3**
 
 A switch, off by default, in the phone app (More) and in the watch app (More). While it is
 on, the app writes down what it senses, decides and exchanges, to find out afterwards why a
-set was not counted, a message was lost or the incline moved. It changes nothing else: the
+set was not measured, a message was lost or the incline moved. It changes nothing else: the
 app behaves the same with it on.
 
 The files hold training and health data. They stay on the device until the user shares or
@@ -38,11 +38,10 @@ characters.
 | `heart` | watch | Every reading of the heart rate sensor: `at_ns` (its own time since boot), `bpm`, `accuracy` of the reading, `status` last announced by the sensor (-1 is no contact), `kept` (false when it is left out: no contact, or 0) |
 | `heart_sensor` | watch | `state`: `on`, `off`, `refused`; `allowed`, `not_allowed` when the system grants or refuses the service its `health` type. `wake_up` with `on` and `refused`: the sensor can wake the watch |
 | `screen` | watch | `state`: `on`, `off` (ambient included) |
-| `set` | watch | The set to count: `set`, `reps` planned; both null when none |
+| `set` | watch | The set to measure: `set`, `reps` planned; both null when none |
 | `gap` | watch | `samples` received in the last `period_ms`, when fewer than half of those expected |
-| `count` | watch | A new proposal: `set`, `reps`, `start_ns`, `end_ns`, `score`, `known` (found with a learned movement) |
-| `learned` | watch | The movement of the confirmed set was learned: `set` |
-| `tap` | watch | `action` (`confirm`, `undo`), `workout`, `set`, `load`, `reps`, `counted` |
+| `pushes` | watch | What was measured when a set was confirmed: `set`, `reps`, `found` (0 when the pushes were not clear) |
+| `tap` | watch | `action` (`confirm`, `undo`), `workout`, `set`, `load`, `reps` |
 | `turn` | watch | Reps or load turned by hand: `reps`, `load` |
 | `link` | both | `state`. Watch: `subscribed`, `unsubscribed`, `error`. Phone: the state of the watch link |
 | `snapshot` | both | `json` as sent or received (`watch-protocol.md`) |
@@ -57,8 +56,8 @@ characters.
 
 CSV with the header `ns,gyro_ns,ax,ay,az,gx,gy,gz`: the times since boot of the
 accelerometer and of the gyroscope sample, m/s² with gravity, rad/s, on the watch's axes. One row per accelerometer sample with the last gyroscope
-value, exactly what the counter gets, before any averaging. Rests between counted sets are
-included.
+value, before any averaging. The gyroscope is on only in test mode, for this file; its columns are 0 until it
+gives a value. The file covers the sets whose speed is measured (`push-speed.md`) and the rests before them.
 
 ## Getting the files
 
@@ -73,3 +72,4 @@ Turning the switch off keeps the files; Delete in the phone app and uninstalling
 | --- | --- |
 | 0.1 | First version |
 | 0.2 | Every heart rate reading, with what is left out, the state of its sensor, and the screen |
+| 0.3 | Reps are no longer counted: `count` and `learned` removed, `pushes` added |

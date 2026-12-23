@@ -2,12 +2,18 @@
 package io.github.lifttracker.core.watch
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.addJsonArray
 import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlin.math.round
 
 enum class WatchEventType(
     val wire: String,
@@ -25,10 +31,15 @@ data class WatchEvent(
     /** Of a `done` only. */
     val load: Double? = null,
     val reps: Int? = null,
-    /** The reps the watch counted, whatever was confirmed. */
-    val counted: Int? = null,
-    /** Start of the first counted rep (Unix time, ms). */
-    val startedMs: Long? = null,
+    /** The pushes measured, per rep; empty when the set was not measured. */
+    val pushes: List<WatchPush> = emptyList(),
+)
+
+/** One push of a set; [startMs] is Unix time. */
+data class WatchPush(
+    val startMs: Long,
+    val durationS: Double,
+    val strokeM: Double,
 )
 
 /**
@@ -45,9 +56,8 @@ data class EventQueue(
         load: Double?,
         reps: Int?,
         atMs: Long,
-        counted: Int? = null,
-        startedMs: Long? = null,
-    ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.DONE, atMs, load, reps, counted, startedMs))
+        pushes: List<WatchPush> = emptyList(),
+    ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.DONE, atMs, load, reps, pushes))
 
     fun undo(
         workout: String,
@@ -79,8 +89,7 @@ data class EventQueue(
                         if (e.type == WatchEventType.DONE) {
                             put("load", e.load?.let(::plainNumber) ?: JsonPrimitive(null as Number?))
                             put("reps", e.reps)
-                            e.counted?.let { put("counted", it) }
-                            e.startedMs?.let { put("started_ms", it) }
+                            if (e.pushes.isNotEmpty()) put("pushes", pushesJson(e.pushes))
                         }
                         put("at_ms", e.atMs)
                     }
@@ -103,9 +112,40 @@ data class EventQueue(
                     atMs = requireNotNull((o.value("at_ms") as? JsonPrimitive)?.longOrNull),
                     load = o.number("load"),
                     reps = o.number("reps")?.toInt(),
-                    counted = o.number("counted")?.toInt(),
-                    startedMs = (o.value("started_ms") as? JsonPrimitive)?.longOrNull,
+                    pushes =
+                        o
+                            .value("pushes")
+                            ?.array()
+                            ?.map(::push)
+                            .orEmpty(),
                 )
             }
     }
+}
+
+private const val PUSH_FIELDS = 3
+private const val DURATION_STEPS_PER_S = 100.0
+private const val STROKE_STEPS_PER_M = 1_000.0
+
+/** `[[start ms, duration s, stroke m], …]`, to 10 ms and 1 mm. */
+private fun pushesJson(pushes: List<WatchPush>) =
+    buildJsonArray {
+        pushes.forEach {
+            addJsonArray {
+                add(it.startMs)
+                add(plainNumber(round(it.durationS * DURATION_STEPS_PER_S) / DURATION_STEPS_PER_S))
+                add(plainNumber(round(it.strokeM * STROKE_STEPS_PER_M) / STROKE_STEPS_PER_M))
+            }
+        }
+    }
+
+private fun push(element: JsonElement): WatchPush {
+    val row = element.array()
+    require(row.size == PUSH_FIELDS) { "pushes" }
+    val (start, duration, stroke) = row.map { it as? JsonPrimitive }
+    return WatchPush(
+        startMs = requireNotNull(start?.longOrNull) { "pushes" },
+        durationS = requireNotNull(duration?.doubleOrNull) { "pushes" },
+        strokeM = requireNotNull(stroke?.doubleOrNull) { "pushes" },
+    )
 }

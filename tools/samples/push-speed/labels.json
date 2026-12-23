@@ -1,0 +1,6 @@
+{
+  "back-squat": {"reps": 15, "source": "Squat (hands behind head)"},
+  "bench-press": {"reps": 10, "source": "Chest Press (rack)"},
+  "rack-shoulder-press": {"reps": 15, "source": "Squat Rack Shoulder Press"},
+  "rest": {"reps": 5, "source": "Non-Exercise"}
+}
