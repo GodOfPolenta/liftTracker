@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.14** (draft) · Status: under review · Implementation: the
+Contract version: **0.15** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -227,6 +227,12 @@ and deleted by the person in the app.
 
 Prompts offered: `weekly_review` and `next_block`.
 
+## Implemented in backend 0.27
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `get_stats` | `group` = `day` too; new kind `progress` (`weeks`, default 12, 0 for the start; `time_zone`) | How regular the training is and how much stronger than `weeks` ago, as in `api.md`, `stats/progress`; the dates are not used |
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -339,3 +345,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.12 | Backend 0.18: `get_coach_context`, `get_progression`, `compare_with_plan`, coach notes and comments, `propose_routine_patch`, two prompts; a new proposal supersedes the pending ones of the same routine |
 | 0.13 | Backend 0.20: `same_station` warning in the routine validation |
 | 0.14 | Backend 0.22: `activities` with `leg_workouts` in `get_coach_context`; sleep, resting heart rate and HRV never asked for |
+| 0.15 | Backend 0.27: `get_stats` per day and kind `progress` |

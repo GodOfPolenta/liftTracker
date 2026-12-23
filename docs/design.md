@@ -28,6 +28,7 @@ the two is changed in the same PR. Values are implemented in `web/src/styles.css
 | muted | `#5d636b` | `#a3a9b1` | Secondary text |
 | action | `#15171a` on it `#ffffff` | `#f3f4f5` on it `#121315` | The main button, a chosen filter |
 | accent | `#e2321a` | `#f0432a` | Worked muscles, lines of a chart |
+| heat 1 to 4 | `#ee9f80` `#e5654a` `#c92e16` `#841a0c` | `#74382b` `#a8402c` `#e2553a` `#ff9d84` | Days of the calendar, from little to much; no training is panel |
 | accent text | `#c22a14` | `#ff7a60` | A new record, rest that is over |
 | ok | `#177a4c` | `#4cc38a` | Tick of a set that is done |
 | warm | `#8a5a00` | `#e0b341` | Warm-up sets, rest longer than planned |
@@ -73,6 +74,9 @@ the text size chosen in the system.
 | 680 to 899 | The same, 640 wide, panels with rounded corners |
 | From 900 | Tabs in a column on the left, two columns, the picture of an exercise beside its sets |
 | Watch | One set per screen, everything centred and symmetrical for either wrist |
+
+Progress has three parts, Effort, Strength and Muscles: chosen with buttons on a phone, one below the other from 900. The
+home page adds the calendar of the year from 900, where there is room for it; on a phone it is in Progress. From 1500 pages are 1240 wide instead of 1120.
 
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
@@ -156,6 +160,11 @@ comma. Buttons that delete ask first, and say what is lost. Leaving a page keeps
   listed with the picture and the name of that exercise, its time and distance.
 - The muscle map of a week, in History and Progress, goes back in time with arrows and a slider; the
   colours fade from one week to the next. In History the list then starts from the week shown.
+- The year of training is a calendar with one square a day, a column a week, darker for more time, volume or sets.
+  The four shades split the person's own days into equal groups. Pointing at a day reads it, a tap lists its
+  workouts below. On a phone it scrolls sideways and starts from today.
+- Strength then and now names the two sets compared before the percentage. The figure shows how much
+  stronger each muscle is, never weaker: a loss is read in the list, in grey.
 - An exercise is shown on a tile by its icon in the style of the figure, else by its line drawing, else
   by the figure with its muscles, never by a letter when its muscles are known. When open, by its
   animation on the light stage:

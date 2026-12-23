@@ -320,6 +320,8 @@ def _period_start(instant: datetime, zone_name: str | None, group: str, fallback
     except (KeyError, ValueError):
         zone = fallback
     local = instant.astimezone(zone).date()
+    if group == "day":
+        return local.isoformat()
     first = local.replace(day=1) if group == "month" else local - timedelta(days=local.weekday())
     return first.isoformat()
 
@@ -331,7 +333,7 @@ def periods(
     time_zone: str = "UTC",
     cardio: list[Workout] | None = None,
 ) -> list[dict[str, Any]]:
-    """Totals per calendar week (from Monday) or month, oldest first: weights with sets per muscle, and cardio."""
+    """Totals per day, calendar week (from Monday) or month, oldest first: weights with sets per muscle, and cardio."""
     try:
         fallback = ZoneInfo(time_zone)
     except (KeyError, ValueError):

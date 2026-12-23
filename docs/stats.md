@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.7. The rules behind every aggregate the backend computes
+Version 0.8. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -72,10 +72,45 @@ Workouts without set times (imports, old data) have `timing = null`.
 
 ## Periods
 
-Totals per calendar week (starting on Monday) or month, in the workout's own
+Totals per day, calendar week (starting on Monday) or month, in the workout's own
 `time_zone`. Weights: workouts, duration (without the time of their cardio), counted sets, reps, volume, and **sets per muscle**,
 where a counted set adds 1 to each primary muscle of its exercise and 0.5 to each
 secondary one. Cardio: sessions, time and distance.
+
+## Consistency
+
+How regular the training is (`backend/src/lifttracker_backend/progress.py`). A **training day** is a
+local date with at least one workout or cardio session.
+
+- `recent` are the last 28 days, today included, and `previous` the 28 before them: training days,
+  workouts, cardio sessions, time (weights and cardio together), volume and **strength records**.
+  `previous` is `null` when the history does not cover all of it: a newcomer has nothing to be compared with.
+- A strength record is a `max_load` or an `e1rm` that beats an earlier one, counted once per
+  exercise and workout. Records of volume and of reps at a load are not counted: there would be one in almost every workout.
+- `streak_weeks` counts the calendar weeks in a row with at least 2 training days (`streak_min_days`).
+  The current week counts once it has them, and does not break the row before. `longest_streak_weeks` is
+  the longest ever.
+
+There is no score of effort: time, volume and days are facts, one number made of them is not.
+
+## Strength compared
+
+How much stronger someone is than some weeks ago, or than at the start.
+
+- **Windows:** the best set of the last 28 days against the best of the 28 days that ended `weeks`
+  weeks ago. With `weeks` 0, against the first 28 days of each exercise. The two never overlap, and an exercise is
+  compared only when it was done in both.
+- **Measure**, one per exercise, the first that both windows have: estimated 1RM, else the heaviest load
+  (sets above 12 reps), else the most reps without a load. An exercise done with the body
+  (`tracking_type` `reps_only`) is always compared by reps without a load: a weight hung on the belt says little about the
+  whole. Of two equal sets the one with more reps is shown. Cardio is left out.
+- **Change** of an exercise: `now / before - 1`. **On the whole** it is the geometric mean over the exercises
+  compared with a load; those compared by reps are listed but left out, because one more rep out of
+  five is not 20% of strength.
+- **Per muscle:** the same mean over the exercises with that primary muscle.
+- **Trend:** one point a week, from the end of the first window to today, with the same mean over the
+  same exercises. Each one counts with its best of the 28 days up to that point, or with its last known value when
+  it was not done in them. The last point is therefore the change on the whole.
 
 ## Heart rate of a workout
 
@@ -163,3 +198,4 @@ program, body measurements.
 | 0.5 | Cardio and weights are counted apart |
 | 0.6 | A deleted workout takes the cardio sessions linked to it along |
 | 0.7 | The heart rate of a set longer than 60 s covers the whole set |
+| 0.8 | Totals per day; consistency; strength compared with an earlier time |

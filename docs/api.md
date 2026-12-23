@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.13. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.14. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -352,12 +352,19 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   "volume_kg", "duration_s", "distance_m"}], "records": {"max_load", "e1rm", "set_volume", "session_volume",
   "reps_at_load": {"<load_kg>": {...}}}, "record_history": [...]}`, sessions oldest
   first.
-- `GET /api/v1/stats/periods?group=week|month&time_zone=<IANA name>`: `{"group",
+- `GET /api/v1/stats/periods?group=day|week|month&time_zone=<IANA name>`: `{"group",
   "periods": [{"start", "workouts", "duration_s", "sets", "reps", "volume_kg",
   "sets_per_muscle": {"<muscle>": <sets>}, "cardio_sessions", "cardio_duration_s",
   "cardio_distance_m"}]}`, oldest first; all but the last three are weights only. `time_zone` is used only
   for workouts that carry none.
-
+- `GET /api/v1/stats/progress?weeks=12&time_zone=<IANA name>`: `{"today", "consistency":
+  {"first_day", "recent": {"training_days", "workouts", "cardio_sessions", "duration_s", "volume_kg",
+  "records"}, "previous": {<the same>} | null, "streak_weeks", "longest_streak_weeks",
+  "streak_min_days"}, "strength": {"weeks", "change_percent", "exercises": [{"exercise_id",
+  "exercise", "measure": "e1rm" | "max_load" | "reps", "before": {"value", "load_kg", "reps"}, "now":
+  {<the same>}, "change_percent"}], "muscles": {"<muscle>": <change in percent>}, "trend": [{"date",
+  "change_percent"}]}}`. `weeks` (0 to 260) says how long ago to compare the strength with, 0 the
+  start of each exercise. `strength.change_percent` is `null` when nothing can be compared.
 - `GET /api/v1/stats/workouts/{workout_id}` also carries `heart`: `{"source": "watch" |
   "health", "avg_bpm", "max_bpm", "min_bpm", "recovery_bpm", "sets": [{"exercise", "set",
   "warmup", "ended_at", "peak_bpm", "low_bpm", "recovery_bpm"}], "per_exercise":
@@ -470,3 +477,4 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 - 0.11 (2026-12-23): coach notes and comments; a new proposal supersedes the pending ones of the same routine.
 - 0.12 (2026-12-23): `max_speed_mps` of an activity; health summary: activities with heart rate and `loads_legs`, sleep, resting heart rate and HRV no longer listed as missing.
 - 0.13 (2026-12-23): statistics count cardio apart from weights (`cardio` of a workout, `cardio_*` of a period, cardio-only workouts under `cardio` in `stats/heart`).
+- 0.14 (2026-12-24): `stats/periods` per day; `stats/progress` (consistency, strength compared).

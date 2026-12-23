@@ -10,7 +10,7 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import cardio, catalog, importer, loads, stats
+from . import cardio, catalog, importer, loads, progress, stats
 from .coach import CoachStore
 from .config import Settings
 from .db import Database, Principal, now_iso
@@ -426,12 +426,21 @@ def add_hub_routes(
     @app.get("/api/v1/stats/periods")
     def period_stats(
         who: Who,
-        group: Annotated[str, Query(pattern="^(week|month)$")] = "week",
+        group: Annotated[str, Query(pattern="^(day|week|month)$")] = "week",
         time_zone: Annotated[str, Query()] = "UTC",
     ) -> dict[str, Any]:
         cardio = store.all("cardio", who.user_id)
         periods = stats.periods(history(who.user_id), store.exercises(who.user_id), group, time_zone, cardio)
         return {"group": group, "periods": periods}
+
+    @app.get("/api/v1/stats/progress")
+    def progress_stats(
+        who: Who,
+        weeks: Annotated[int, Query(ge=0, le=260)] = 12,
+        time_zone: Annotated[str, Query()] = "UTC",
+    ) -> dict[str, Any]:
+        everything, exercises = history(who.user_id), store.exercises(who.user_id)
+        return progress.overview(everything, store.all("cardio", who.user_id), exercises, weeks, time_zone)
 
     # Coach notes and comments: the assistant writes them through MCP, the person here.
 

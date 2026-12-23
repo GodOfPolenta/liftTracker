@@ -27,6 +27,11 @@
   --figure-line: #5b616a;
   --figure-inner: #7f858e;
   --hair: #8d939b;
+  /* Days of the calendar, from little to much; the scale turns round on a dark page. */
+  --heat-1: #ee9f80;
+  --heat-2: #e5654a;
+  --heat-3: #c92e16;
+  --heat-4: #841a0c;
   --display: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
   --gutter: 20px;
   color-scheme: light dark;
@@ -52,6 +57,10 @@
     --figure-line: #1d1f22;
     --figure-inner: #2f3338;
     --hair: #5a6068;
+    --heat-1: #74382b;
+    --heat-2: #a8402c;
+    --heat-3: #e2553a;
+    --heat-4: #ff9d84;
   }
 }
 * { box-sizing: border-box; }
@@ -63,6 +72,7 @@ main.workout { padding: 0 0 calc(170px + env(safe-area-inset-bottom)); gap: 0; }
 main.setup { padding-top: 15vh; }
 h1 { font: 700 1.9rem/1.1 var(--display); margin: 0; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 h2 { font-size: 1.06rem; font-weight: 700; margin: 12px 0 0; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+h3 { font-size: 1.06rem; font-weight: 700; margin: 0; }
 h2 small { font-weight: 400; color: var(--muted); }
 p { margin: 0; }
 a { color: inherit; }
@@ -341,6 +351,33 @@ button.tick .icon { stroke-width: 2.8; }
 .chart .mark { fill: color-mix(in srgb, var(--text) 48%, var(--bg)); }
 .chart .set-end { stroke: var(--muted); stroke-width: 1; opacity: 0.55; }
 .chart .mark.picked { fill: var(--text); }
+/* Year of training: one square a day. Narrower than its content on a phone, where it scrolls to today. */
+.year { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.year .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
+.year .scroll { overflow-x: auto; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); scrollbar-width: none; }
+.year svg { display: block; width: 100%; min-width: 980px; height: auto; cursor: pointer; border-radius: 6px; }
+.year svg text { fill: var(--muted); font-size: 10px; }
+.year svg:focus-visible { outline: 2px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: -2px; }
+.year .chosen { fill: none; stroke: var(--text); stroke-width: 2; }
+.year .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
+.year .legend { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.88rem; }
+.year .legend i { width: 13px; height: 13px; border-radius: 3px; }
+.heat-0 { fill: var(--panel); background: var(--panel); }
+.heat-1 { fill: var(--heat-1); background: var(--heat-1); }
+.heat-2 { fill: var(--heat-2); background: var(--heat-2); }
+.heat-3 { fill: var(--heat-3); background: var(--heat-3); }
+.heat-4 { fill: var(--heat-4); background: var(--heat-4); }
+.facts small { display: block; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* Strength then and now: one row per exercise, the bar as long as its change. */
+.part { display: flex; flex-direction: column; gap: 14px; }
+.result { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; }
+.result b { font: 700 2.8rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
+.gain { flex: none; width: 92px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-variant-numeric: tabular-nums; }
+.gain i { display: block; height: 6px; border-radius: 3px; background: var(--accent); min-width: 2px; }
+.gain.down i, .gain.reps i { background: color-mix(in srgb, var(--text) 48%, var(--bg)); }
+.banners { display: flex; flex-direction: column; gap: 12px; }
+@media (max-width: 899px) { .part.other { display: none; } }
 /* Small phones: the figure gives way to the words, the big numbers shrink a little. */
 @media (max-width: 379px) {
   .hero .figure { right: 12px; }
@@ -378,6 +415,13 @@ button.tick .icon { stroke-width: 2.8; }
   .stays { bottom: 0; }
   .with-map .weekmap { position: sticky; top: 88px; }
   .weekmap.low .bodies .figure { max-width: 150px; }
+  .charts.three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+  .part { gap: 18px; padding-bottom: 26px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .part > h2 { font: 700 1.5rem/1.1 var(--display); }
+  .year { background: none; }
+  .year .scroll { margin: 0; padding: 2px; }
+  .year svg { min-width: 0; }
+  .banners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; }
   .rows.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; }
   .week, .hero { margin-inline: 0; }
   .stagewide, .cols .stage { margin-inline: 0; border-radius: 20px; }
@@ -396,6 +440,7 @@ button.tick .icon { stroke-width: 2.8; }
   .dock > * { max-width: 720px; }
   .sheet { inset: 0; margin: auto; height: 90vh; width: min(680px, 90vw); border-radius: 24px; overflow: hidden; }
 }
+@media (min-width: 1500px) { .bar, main { max-width: 1240px; } }
 @media (hover: hover) {
   button.row:hover, .tabs button:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
 }
