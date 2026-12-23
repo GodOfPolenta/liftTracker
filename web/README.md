@@ -29,6 +29,11 @@ exercises and rests after each round, and finished exercises fold away. Inside t
 also be confirmed from a Wear OS watch (see [`android/README.md`](../android/README.md)),
 which records the heart rate too: **History** shows it per exercise, per rest and over time.
 
+After a workout its page asks how it went: reps left after the last set of each exercise,
+energy, pain, anything else. Every answer is optional. The comments of an assistant
+connected through MCP appear on the same page, and **Settings → Coach** holds the notes it
+keeps about you, which you can correct or delete.
+
 ## Use it
 
 1. Install or update the backend (version 0.4 or later): see

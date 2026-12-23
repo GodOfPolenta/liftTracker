@@ -46,6 +46,17 @@ export function More() {
         {t("gym.new")}
       </button>
 
+      <h2>{t("coach.title")}</h2>
+      <div className="rows">
+        <button className="row" onClick={() => navigate("/more/coach")}>
+          <span className="grow">
+            <b>{t("coach.notes")}</b>
+            <small>{t("coach.notesHelp")}</small>
+          </span>
+          <Icon name="next" size={20} />
+        </button>
+      </div>
+
       <h2>{t("more.sync")}</h2>
       <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
         {t(`sync.${status}`, { message: state.sync.message ?? "" })}

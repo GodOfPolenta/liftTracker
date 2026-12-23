@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import copy
+import itertools
 import json
 import uuid
 from pathlib import Path
@@ -449,3 +451,27 @@ def test_validation_names_what_the_format_does_not_have(env):
     assert sorted(e["code"] for e in result["errors"]) == ["invalid_reps", "invalid_set_type"]
     assert sorted(w["code"] for w in result["warnings"]) == ["load_mode_unusual", "unknown_field", "unknown_field"]
     assert ok(client, h["coach"], "validate_routine", content=content()) == {"ok": True, "errors": [], "warnings": []}
+
+
+def test_a_superset_on_one_station_is_a_warning(env):
+    client, h, _ = env
+
+    def codes(superset=(1, 1), **bar) -> list[tuple[str, str]]:
+        doc = gym(updated_at=f"2026-12-23T00:00:{next(second):02d}.000Z")
+        doc["stations"] = [{"id": "s1", "name": "Rack"}, {"id": "s2", "name": "Corner"}]
+        doc["equipment"][0] |= {"station_id": "s1"} | bar
+        assert client.put(f"/api/v1/gyms/{GYM}", json=doc, headers=h["alice"]).status_code == 200
+        routine_content = content()
+        second_bar = copy.deepcopy(routine_content["exercises"][0]) | {"key": "e3"}
+        routine_content["exercises"].append(second_bar)
+        routine_content["exercises"][0]["superset_group"], second_bar["superset_group"] = superset
+        result = ok(client, h["coach"], "validate_routine", content=routine_content)
+        assert result["ok"] is True
+        return [(w["code"], w["exercise_key"]) for w in result["warnings"]]
+
+    second = itertools.count()
+    assert codes() == [("same_station", "e3")]
+    assert codes(superset=(1, 2)) == []
+    assert codes(superset=(None, None)) == []
+    assert codes(quantity=2) == []
+    assert codes(station_id=None) == []

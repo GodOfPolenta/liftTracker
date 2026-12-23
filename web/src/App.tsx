@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { host } from "./lib/host";
 import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
+import { CoachPage } from "./views/Coach";
 import { GymEdit } from "./views/GymEdit";
 import { Health } from "./views/Health";
 import { HeartPage } from "./views/Heart";
@@ -56,6 +57,7 @@ export function App() {
   else if (section === "history" && id) view = <WorkoutDetail id={id} />;
   else if (section === "history") view = <History />;
   else if (section === "more" && id === "gym") view = <GymEdit id={route[2]} />;
+  else if (section === "more" && id === "coach") view = <CoachPage />;
   else if (section === "more") view = <More />;
   else view = <Home />;
 
