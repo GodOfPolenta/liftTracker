@@ -1,0 +1,11 @@
+{
+  "back-squat": {"reps": 15, "source": "Squat (hands behind head)"},
+  "bench-press": {"reps": 10, "source": "Chest Press (rack)"},
+  "dumbbell-curl": {"reps": 15, "source": "Two-arm Dumbbell Curl (both arms, not alternating)"},
+  "dumbbell-row": {"reps": 10, "source": "Dumbbell Row (knee on bench) (right arm)"},
+  "kettlebell-swing": {"reps": 15, "source": "Kettlebell Swing"},
+  "lateral-raise": {"reps": 10, "source": "Lateral Raise"},
+  "rack-shoulder-press": {"reps": 15, "source": "Squat Rack Shoulder Press"},
+  "rest": {"reps": 0, "source": "Non-Exercise"},
+  "triceps-extension": {"reps": 8, "source": "Triceps extension (lying down)"}
+}

@@ -18,10 +18,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -69,12 +73,13 @@ fun WorkoutScreen(
     state: WorkoutScreenState,
     onConfirm: (load: Double?, reps: Int?) -> Unit,
     onUndo: () -> Unit,
+    onRepsTurned: (TurnedReps) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val side = maxWidth
         val set = state.set
         when {
-            set != null -> SetContent(state, set, side, onConfirm, onUndo)
+            set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned)
             else -> MessageContent(state, side, onUndo)
         }
         TopLine(state, side)
@@ -88,6 +93,7 @@ private fun BoxScope.SetContent(
     side: Dp,
     onConfirm: (load: Double?, reps: Int?) -> Unit,
     onUndo: () -> Unit,
+    onRepsTurned: (TurnedReps) -> Unit,
 ) {
     set.rest?.let { rest ->
         CircularProgressIndicator(
@@ -126,8 +132,9 @@ private fun BoxScope.SetContent(
         }
     val repsState =
         remember(set.setId, set.reps, set.repsOptions) {
-            PickerState(set.repsOptions.size, set.repsOptions.indexOf(set.reps), false)
+            PickerState(set.repsOptions.size, set.repsOptions.indexOf(set.shownReps), false)
         }
+    FollowCount(set, repsState, onRepsTurned)
     ValuePickers(set, loadState, repsState, side)
 
     ConfirmButton(
@@ -138,6 +145,35 @@ private fun BoxScope.SetContent(
         },
         onUndo = onUndo,
     )
+}
+
+/**
+ * Moves the reps wheel to a new count without rebuilding it, until the person turns it. Every move of the wheel
+ * that was not asked for here is the person's.
+ */
+@Composable
+private fun FollowCount(
+    set: SetToDo,
+    repsState: PickerState,
+    onRepsTurned: (TurnedReps) -> Unit,
+) {
+    val asked = remember(repsState) { mutableIntStateOf(repsState.selectedOptionIndex) }
+    val turned by rememberUpdatedState(onRepsTurned)
+    LaunchedEffect(repsState) {
+        snapshotFlow { repsState.selectedOptionIndex }.collect { index ->
+            if (index != asked.intValue) {
+                asked.intValue = index
+                turned(TurnedReps(set.setId, set.reps, set.repsOptions.getOrNull(index)))
+            }
+        }
+    }
+    LaunchedEffect(repsState, set.shownReps) {
+        val index = set.repsOptions.indexOf(set.shownReps)
+        if (!set.turned && index >= 0 && index != repsState.selectedOptionIndex) {
+            asked.intValue = index
+            repsState.scrollToOption(index)
+        }
+    }
 }
 
 @Composable
@@ -161,7 +197,12 @@ private fun BoxScope.ValuePickers(
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             if (set.weighted) PickerLabel(set.loadLabel, width)
-            PickerLabel(set.repsLabel, width)
+            // Only the label changes with a count, so that nothing else moves.
+            if (set.counted != null && set.repsOptions.getOrNull(repsState.selectedOptionIndex) == set.counted) {
+                PickerLabel(stringResource(R.string.workout_counted), width, MaterialTheme.colorScheme.primary)
+            } else {
+                PickerLabel(set.repsLabel, width)
+            }
         }
         PickerGroup(
             selectedPickerState = if (loadActive) loadState else repsState,
@@ -192,12 +233,13 @@ private fun BoxScope.ValuePickers(
 private fun PickerLabel(
     text: String,
     width: Dp,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
 ) {
     Text(
         text,
         modifier = Modifier.width(width),
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = color,
         textAlign = TextAlign.Center,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -391,7 +433,7 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
             )
             val format = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
             val none = stringResource(R.string.workout_no_value)
-            val reps = set.reps?.toString() ?: none
+            val reps = set.shownReps?.toString() ?: none
             Text(
                 if (set.weighted) "${set.load?.let(format::format) ?: none} × $reps" else reps,
                 color = Color.White,

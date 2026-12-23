@@ -18,6 +18,9 @@ export interface WatchEvent {
   type: "done" | "undo";
   load?: number | null;
   reps?: number | null;
+  /** Reps the watch counted, whatever was confirmed, and the start of the first one. */
+  counted?: number;
+  started_ms?: number;
   at_ms: number;
 }
 
@@ -68,6 +71,8 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       reps_label: e.sets.some(sided) ? `${t("set.reps")} ${t("set.eachSide")}` : t("set.reps"),
       // The gym's loads are in the exercise's usual mode: they say nothing about another one.
       loads: mode === normal ? loadsIndex(loadsFor(c.gym, exercise)) : null,
+      count: !exercise || exercise.tracking_type.includes("reps"),
+      each_side: e.sets.some(sided),
     };
   });
   const sets = setsInOrder(w).map(({ exercise, set }) => {
@@ -115,7 +120,9 @@ export function parseWatchEvents(json: string): WatchEvents | null {
         typeof e.at_ms === "number" &&
         Number.isFinite(e.at_ms) &&
         number(e.load) &&
-        number(e.reps),
+        number(e.reps) &&
+        number(e.counted) &&
+        number(e.started_ms),
     );
     return ok ? { watch: m.watch, events: m.events as WatchEvent[] } : null;
   } catch {
@@ -132,12 +139,28 @@ export function applyWatchEvent(w: Workout, event: WatchEvent, usual: UsualMode,
   const set = exercise?.sets.find((s) => s.id === event.set);
   // A set already ticked keeps its values: the first confirmation wins.
   if (!exercise || !set || set.completed === (event.type === "done")) return w;
-  const change: Partial<WorkoutSet> = event.type === "done" ? { ...values(event), completed: true, ended_at: endOf(event, now) } : { completed: false, ended_at: null };
+  const change: Partial<WorkoutSet> = event.type === "done" ? { ...values(event), ...countOf(event, set, now), completed: true, ended_at: endOf(event, now) } : { ...notCounted(set), completed: false, ended_at: null };
   return updateSet(w, exercise.id, set.id, change, usual(exercise.exercise.id), now);
 }
 
 function values(event: WatchEvent): Partial<WorkoutSet> {
   return { load_kg: event.load ?? null, reps: event.reps ?? null };
+}
+
+/** What the set keeps of a count made by the watch. */
+function countOf(event: WatchEvent, set: WorkoutSet, now: number): Partial<WorkoutSet> {
+  if (typeof event.counted !== "number") return {};
+  const started = event.started_ms ?? null;
+  return {
+    reps_counted: event.counted,
+    sensor_config: "wrist",
+    origin: event.counted === event.reps ? "auto_detected" : "auto_corrected",
+    started_at: set.started_at ?? (started !== null && started < Math.min(event.at_ms, now) ? nowIso(started) : null),
+  };
+}
+
+function notCounted(set: WorkoutSet): Partial<WorkoutSet> {
+  return set.origin === "manual" ? {} : { reps_counted: null, sensor_config: null, origin: "manual", started_at: null };
 }
 
 function endOf(event: WatchEvent, now: number): string {

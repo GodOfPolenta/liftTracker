@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "tools/samples/**"
       - ".github/workflows/android.yml"
   push:
     branches: [main]
     paths:
       - "android/**"
+      - "tools/samples/**"
       - ".github/workflows/android.yml"
 
 permissions:
