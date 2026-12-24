@@ -198,6 +198,8 @@ def strength(workouts: list[Workout], exercises: Exercises, today: date, weeks: 
         if measure is None:
             continue
         ratio = now[measure][0] / before[measure][0]
+        # The same load for other reps, above the reps an estimate can use: better or worse, by how much is unknown.
+        unknown = measure == "max_load" and ratio == 1 and reps_of(now[measure][1]) != reps_of(before[measure][1])
         rows.append(
             {
                 "exercise_id": key,
@@ -205,17 +207,24 @@ def strength(workouts: list[Workout], exercises: Exercises, today: date, weeks: 
                 "measure": measure,
                 "before": _shown(before[measure]),
                 "now": _shown(now[measure]),
-                "change_percent": _r(100 * (ratio - 1)),
+                "change_percent": None if unknown else _r(100 * (ratio - 1)),
             }
         )
         starts.append(start)
-        if measure == "reps":
+        if measure == "reps" or unknown:
             continue
         ratios.append(ratio)
         lines.append((measure, before[measure][0], days))
         for muscle in known.get("primary_muscles") or []:
             muscles[muscle].append(ratio)
-    rows.sort(key=lambda r: (r["measure"] == "reps", -r["change_percent"], r["exercise"] or ""))
+    rows.sort(
+        key=lambda r: (
+            r["measure"] == "reps",
+            r["change_percent"] is None,
+            -(r["change_percent"] or 0),
+            r["exercise"] or "",
+        )
+    )
 
     trend: list[dict[str, Any]] = []
     if lines:

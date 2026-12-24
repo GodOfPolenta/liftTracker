@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { dates, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { loggedName } from "../lib/search";
@@ -33,7 +33,7 @@ interface ProgressStats {
   };
   strength: {
     change_percent: number | null;
-    exercises: { exercise_id: string; exercise: string | null; measure: "e1rm" | "max_load" | "reps"; before: Best; now: Best; change_percent: number }[];
+    exercises: { exercise_id: string; exercise: string | null; measure: "e1rm" | "max_load" | "reps"; before: Best; now: Best; change_percent: number | null }[];
     muscles: Record<string, number>;
     trend: { date: string; change_percent: number }[];
   };
@@ -76,7 +76,8 @@ export function Consistency() {
           <small>{t("effort.longest", { value: c.longest_streak_weeks })}</small>
         </div>
       </div>
-      <small className="muted">{t("effort.help", { days: c.streak_min_days })}</small>
+      <small className="muted">{previous && `${t("effort.beforeHelp")} `}
+        {t("effort.help", { days: c.streak_min_days })}</small>
     </>
   );
 }
@@ -92,19 +93,29 @@ export function Strength() {
   const base = useStats<ProgressStats>(path(12)).data;
   const first = base?.consistency.first_day;
   const age = base && first ? Math.round((Date.parse(base.today) - Date.parse(first)) / 86_400_000) : 0;
-  // Only the times there is something to compare with; three months ago unless the history is shorter.
-  const spans = ORDER.filter((s) => (s === 0 ? age >= 55 : age >= 7 * s));
+  // Only the times whose four weeks are all in the history; three months ago unless the history is shorter.
+  const spans = ORDER.filter((s) => (s === 0 ? age >= 55 : age >= 7 * s + 27));
   const span: Span = chosen !== null && spans.includes(chosen) ? chosen : spans.includes(12) ? 12 : 0;
-  const other = useStats<ProgressStats>(base && span !== 12 ? path(span) : null).data;
-  const data = (span === 12 ? base : other)?.strength;
+  const other = useStats<ProgressStats>(base && span !== 12 ? path(span) : null);
+  const answer = (span === 12 ? base : other.data)?.strength;
+  // While another time is being read the numbers before stay, dimmed.
+  const last = useRef(answer);
+  if (answer) last.current = answer;
   if (!base) return null;
+  const missing = span !== 12 && other.failed && !answer;
+  const data = missing ? undefined : last.current;
+  const start = first ? new Date(`${first}T12:00:00`) : new Date();
+  start.setDate(start.getDate() + 55);
 
   const percent = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${kg(Math.abs(Math.round(value)), locale)}%`;
+  const moreReps = (n: number) => t("strength.reps", { n: `${n > 0 ? "+" : "−"}${Math.abs(n)}` });
   const set = (b: Best) => (b.load_kg ? `${kg(b.load_kg, locale)} kg × ${b.reps}` : t("strength.reps", { n: b.reps }));
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
-  const loaded = data?.exercises.filter((e) => e.measure !== "reps").length ?? 0;
-  const most = Math.max(10, ...(data?.exercises.map((e) => Math.abs(e.change_percent)) ?? []));
-  const whole = Math.round(data?.change_percent ?? 0);
+  const loaded = data?.exercises.filter((e) => e.measure !== "reps" && e.change_percent !== null).length ?? 0;
+  const most = Math.max(10, ...(data?.exercises.map((e) => Math.abs(e.change_percent ?? 0)) ?? []));
+  // One decimal while the number is small.
+  const change = data?.change_percent ?? 0;
+  const whole = Math.abs(change) < 10 ? change : Math.round(change);
   return (
     <>
       {spans.length > 0 && (
@@ -126,12 +137,14 @@ export function Strength() {
           </div>
         </div>
       )}
-      {(spans.length === 0 || (data && data.exercises.length === 0)) && <p className="muted">{t("strength.none")}</p>}
-      {data && data.exercises.length > 0 && (
-        <div className="cols">
-          <div>
+      {spans.length === 0 && <p className="muted">{t("strength.wait", { day: start.toLocaleDateString(dates(locale), { day: "numeric", month: "long" }) })}</p>}
+      {spans.length > 0 && data?.exercises.length === 0 && <p className="muted">{t("strength.none")}</p>}
+      {missing && <p className="muted">{t("strength.offline")}</p>}
+      {spans.length > 0 && data && data.exercises.length > 0 && (
+        <div className={answer ? "stack" : "stack waiting"}>
             {data.change_percent !== null && (
-              <>
+              <div className="cols">
+                <div>
                 <div>
                   <div className="result">
                     <b>{whole === 0 ? "0%" : `${kg(Math.abs(whole), locale)}%`}</b>
@@ -140,16 +153,17 @@ export function Strength() {
                   <small className="muted">{loaded === 1 ? t("strength.averageOne") : t("strength.average", { n: loaded })}</small>
                 </div>
                 <Chart kind="line" title={t("strength.trend")} unit="%" points={data.trend.map((p) => ({ label: short(p.date), value: p.change_percent }))} />
+                </div>
+                <div>
                 <h3>{t("strength.figure")}</h3>
-                <div className="stagewide">
+                <div className="stagewide strength">
                   <BodyMap sets={data.muscles} full={SPANS[span]} unit="%" />
                 </div>
-              </>
+                </div>
+              </div>
             )}
-          </div>
-          <div>
             <h3>{t("strength.exercises")}</h3>
-            <div className="rows">
+            <div className="rows pairs">
               {data.exercises.map((e) => {
                 const ref = { id: e.exercise_id, name: e.exercise ?? "", source: "builtin" as const };
                 const known = state.exercises.get(e.exercise_id);
@@ -162,16 +176,15 @@ export function Strength() {
                         {set(e.before)} → {set(e.now)}
                       </small>
                     </span>
-                    <span className={`gain ${e.change_percent < 0 ? "down" : ""} ${e.measure === "reps" ? "reps" : ""}`}>
-                      <b>{percent(e.change_percent)}</b>
-                      {Math.round(e.change_percent) !== 0 && <i style={{ width: `${(100 * Math.abs(e.change_percent)) / most}%` }} />}
+                    <span className={`gain ${(e.change_percent ?? 0) < 0 ? "down" : ""} ${e.measure === "reps" ? "reps" : ""}`}>
+                      <b>{e.change_percent === null ? moreReps(e.now.reps - e.before.reps) : percent(e.change_percent)}</b>
+                      {e.change_percent !== null && Math.round(e.change_percent) !== 0 && <i style={{ width: `${(100 * Math.abs(e.change_percent)) / most}%` }} />}
                     </span>
                   </button>
                 );
               })}
             </div>
             <small className="muted">{t("strength.help")}</small>
-          </div>
         </div>
       )}
     </>

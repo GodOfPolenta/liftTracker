@@ -49,7 +49,7 @@ Per exercise, over the whole history, in the order the workouts started:
 | `session_volume` | Best total volume of the exercise in one workout |
 | `reps_at_load` | Most reps at each `load_kg` |
 
-A record falls only when the new value is strictly greater. Every time it falls an
+A record falls only when the new value, rounded to two decimals, is strictly greater. Every time it falls an
 event is kept with the `value`, the `previous` one, the workout and its start. The first
 time an exercise is done its values are stored with `previous = null`; they are a
 baseline, not shown as records. Editing or deleting a workout recomputes everything,
@@ -104,7 +104,8 @@ How much stronger someone is than some weeks ago, or than at the start.
   (sets above 12 reps), else the most reps without a load. An exercise done with the body
   (`tracking_type` `reps_only`) is always compared by reps without a load: a weight hung on the belt says little about the
   whole. Of two equal sets the one with more reps is shown. Cardio is left out.
-- **Change** of an exercise: `now / before - 1`. **On the whole** it is the geometric mean over the exercises
+- **Change** of an exercise: `now / before - 1`. It is `null` for the same heaviest load done for another number of reps:
+  better or worse, but nobody can say by how much; it stays out of the averages too. **On the whole** it is the geometric mean over the exercises
   compared with a load; those compared by reps are listed but left out, because one more rep out of
   five is not 20% of strength.
 - **Per muscle:** the same mean over the exercises with that primary muscle.

@@ -11,7 +11,8 @@ export function clock(seconds: number): string {
 
 export function kg(value: number | null | undefined, locale: string): string {
   if (value === null || value === undefined) return "";
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  // "always": Italian would write 6025 beside 13.061. The type library does not know the word yet.
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: "always" as unknown as boolean }).format(value);
 }
 
 /** Parses what a person types in a number field ("72,5" or "72.5"); empty or invalid gives null. */

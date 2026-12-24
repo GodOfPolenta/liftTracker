@@ -567,8 +567,9 @@ export interface Summary {
   exercises: number;
 }
 
+/** Totals by the rules of docs/stats.md: warm-ups give no sets and no volume. */
 export function summarize(w: Workout): Summary {
-  const sets = w.exercises.flatMap((e) => e.sets.filter((s) => s.completed));
+  const sets = w.exercises.flatMap((e) => e.sets.filter((s) => s.completed && s.set_type !== "warmup"));
   const duration = w.ended_at ? Math.round((Date.parse(w.ended_at) - Date.parse(w.started_at)) / 1000) : null;
   return {
     durationS: duration,

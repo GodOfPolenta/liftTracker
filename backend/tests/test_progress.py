@@ -86,6 +86,12 @@ def test_sets_of_many_reps_are_compared_by_load():
     assert found["exercises"][0]["now"] == {"value": 45, "load_kg": 45, "reps": 16}
 
 
+def test_the_same_load_for_more_reps_has_no_percentage():
+    found = strength([on(90, [a_set(1, 10, 14)]), on(2, [a_set(1, 10, 15)])], 12)
+    assert found["exercises"][0]["change_percent"] is None and found["change_percent"] is None
+    assert strength([on(90, [a_set(1, 10, 15)]), on(2, [a_set(1, 10, 15)])], 12)["change_percent"] == 0
+
+
 def test_nothing_to_compare():
     found = strength([on(2, [a_set(1, 45, 15)])], 12)
     assert found["change_percent"] is None and found["exercises"] == [] and found["trend"] == []

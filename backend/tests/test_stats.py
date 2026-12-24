@@ -63,6 +63,12 @@ def test_records_ignore_warmups_and_remember_when_they_fell():
     assert all(e["value"] != 100 for e in events)
 
 
+def test_the_same_set_again_is_not_a_record():
+    # 25 kg x 10 is an e1RM of 33.333...
+    same = [a_workout(i, day, [a_set(1, 25, 10)]) for i, day in ((1, "2026-11-30"), (2, "2026-12-02"))]
+    assert [e for e in stats.records(same)[1] if e["previous"] is not None] == []
+
+
 def test_exercise_sessions_and_periods():
     sessions = stats.exercise_sessions(history(), BENCH)
     assert [(s["sets"], s["max_load_kg"], s["e1rm_kg"]) for s in sessions] == [(2, 80.0, 93.3), (3, 82.5, 98.7)]

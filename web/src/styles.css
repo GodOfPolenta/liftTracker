@@ -343,7 +343,7 @@ button.tick .icon { stroke-width: 2.8; }
 .chart { margin: 0 0 12px; }
 .chart figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .chart figcaption > span:first-child { font-size: 1.06rem; font-weight: 700; color: var(--text); }
-.chart svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.chart svg { overflow: visible; display: block; width: 100%; height: auto; touch-action: pan-y; }
 .chart .grid { stroke: var(--line); stroke-width: 1; }
 .chart .axis { fill: var(--muted); font-size: 11px; }
 .chart .series { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
@@ -351,6 +351,7 @@ button.tick .icon { stroke-width: 2.8; }
 .chart .mark { fill: color-mix(in srgb, var(--text) 48%, var(--bg)); }
 .chart .set-end { stroke: var(--muted); stroke-width: 1; opacity: 0.55; }
 .chart .mark.picked { fill: var(--text); }
+.chart .mark.open { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
 /* Year of training: one square a day. Narrower than its content on a phone, where it scrolls to today. */
 .year { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .year .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
@@ -376,6 +377,9 @@ button.tick .icon { stroke-width: 2.8; }
 .gain { flex: none; width: 92px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-variant-numeric: tabular-nums; }
 .gain i { display: block; height: 6px; border-radius: 3px; background: var(--accent); min-width: 2px; }
 .gain.down i, .gain.reps i { background: color-mix(in srgb, var(--text) 48%, var(--bg)); }
+.waiting { opacity: 0.45; }
+.muscles .share { width: 34%; vertical-align: middle; }
+.muscles .share i { display: block; height: 6px; border-radius: 3px; background: var(--accent); }
 .banners { display: flex; flex-direction: column; gap: 12px; }
 @media (max-width: 899px) { .part.other { display: none; } }
 /* Small phones: the figure gives way to the words, the big numbers shrink a little. */
@@ -390,6 +394,7 @@ button.tick .icon { stroke-width: 2.8; }
   .stagewide, .cols .stage, .fold-head + .fold-body .stage { margin-inline: 0; border-radius: 20px; }
   .rows { margin-inline: -12px; }
   .rows button.row { padding-inline: 12px; border-radius: 14px; }
+  .row-with { padding-right: 12px; }
   main:not(.workout) > .fold { margin-inline: 0; }
   main.workout { max-width: 640px; }
 }
@@ -415,12 +420,15 @@ button.tick .icon { stroke-width: 2.8; }
   .stays { bottom: 0; }
   .with-map .weekmap { position: sticky; top: 88px; }
   .weekmap.low .bodies .figure { max-width: 150px; }
-  .charts.three { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
   .part { gap: 18px; padding-bottom: 26px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
   .part > h2 { font: 700 1.5rem/1.1 var(--display); }
   .year { background: none; }
   .year .scroll { margin: 0; padding: 2px; }
   .year svg { min-width: 0; }
+  .rows.pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .strength .bodies .figure { max-width: 150px; }
+  .bar { padding-right: 16px; }
+  .bar .actions .primary { margin-right: 12px; }
   .banners { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; }
   .rows.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 24px; }
   .week, .hero { margin-inline: 0; }

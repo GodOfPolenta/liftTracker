@@ -283,6 +283,9 @@ export function WorkoutDetail(props: { id: string }) {
           <Icon name="next" size={20} />
         </button>
       ))}
+      </div>
+      </div>
+      <div className="cols">
       {stats?.heart && <HeartCard heart={stats.heart} workout={w} />}
       {rows.length > 1 && (
         <section>
@@ -309,7 +312,6 @@ export function WorkoutDetail(props: { id: string }) {
           </table>
         </section>
       )}
-      </div>
       </div>
       {/* One at a time: another workout may be in progress, or this one still waiting to be sent. */}
       {w.ended_at && (

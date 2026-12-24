@@ -14,17 +14,16 @@ import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 interface Day {
   start: string;
   duration_s: number;
-  sets: number;
   volume_kg: number;
   cardio_duration_s: number;
 }
 
-const MEASURES = ["time", "volume", "sets"] as const;
+const MEASURES = ["time", "volume"] as const;
 type Measure = (typeof MEASURES)[number];
 
 export const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
-const valueOf = (d: Day, measure: Measure) => (measure === "time" ? d.duration_s + d.cardio_duration_s : measure === "volume" ? d.volume_kg : d.sets);
+const valueOf = (d: Day, measure: Measure) => (measure === "time" ? d.duration_s + d.cardio_duration_s : d.volume_kg);
 
 const CELL = 18;
 const SIDE = 15;
@@ -32,7 +31,7 @@ const LEFT = 26;
 const TOP = 16;
 
 /** What was chosen, kept while a workout opened from it is looked at. */
-let left: { measure: Measure; day: string | null } = { measure: "time", day: null };
+let left: { measure: Measure; day: string | null; scroll: number | null } = { measure: "time", day: null, scroll: null };
 
 /** The last year, one square a day, darker the more was done. Pointing at a day reads it, choosing it lists its workouts. */
 export function YearCalendar(props: { title?: string }) {
@@ -49,9 +48,9 @@ export function YearCalendar(props: { title?: string }) {
     [data, measure, today],
   );
   const ready = data !== null;
-  // On a phone the year is wider than the page: it starts from today.
+  // On a phone the year is wider than the page: it starts from today, or from where it was left.
   useEffect(() => {
-    if (scroller.current) scroller.current.scrollLeft = scroller.current.scrollWidth;
+    if (scroller.current) scroller.current.scrollLeft = left.scroll ?? scroller.current.scrollWidth;
   }, [ready]);
   if (!data) return null;
 
@@ -59,7 +58,7 @@ export function YearCalendar(props: { title?: string }) {
     left = { ...left, day };
     setChosen(day);
   };
-  const written = (value: number) => (measure === "time" ? minutes(value) : `${kg(Math.round(value), locale)} ${measure === "volume" ? "kg" : t("home.sets")}`);
+  const written = (value: number) => (measure === "time" ? minutes(value) : `${kg(Math.round(value), locale)} kg`);
   const cells = grid.weeks.flat();
   const at = (event: React.PointerEvent | React.MouseEvent) => {
     const box = event.currentTarget.getBoundingClientRect();
@@ -99,7 +98,7 @@ export function YearCalendar(props: { title?: string }) {
           ))}
         </div>
       </div>
-      <div className="scroll" ref={scroller}>
+      <div className="scroll" ref={scroller} onScroll={(e) => (left.scroll = e.currentTarget.scrollLeft)}>
         <svg
           viewBox={`0 0 ${LEFT + grid.weeks.length * CELL} ${TOP + 7 * CELL}`}
           tabIndex={0}

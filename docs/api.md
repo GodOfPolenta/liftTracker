@@ -362,7 +362,7 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   "records"}, "previous": {<the same>} | null, "streak_weeks", "longest_streak_weeks",
   "streak_min_days"}, "strength": {"weeks", "change_percent", "exercises": [{"exercise_id",
   "exercise", "measure": "e1rm" | "max_load" | "reps", "before": {"value", "load_kg", "reps"}, "now":
-  {<the same>}, "change_percent"}], "muscles": {"<muscle>": <change in percent>}, "trend": [{"date",
+  {<the same>}, "change_percent" | null}], "muscles": {"<muscle>": <change in percent>}, "trend": [{"date",
   "change_percent"}]}}`. `weeks` (0 to 260) says how long ago to compare the strength with, 0 the
   start of each exercise. `strength.change_percent` is `null` when nothing can be compared.
 - `GET /api/v1/stats/workouts/{workout_id}` also carries `heart`: `{"source": "watch" |

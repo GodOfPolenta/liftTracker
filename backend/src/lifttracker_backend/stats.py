@@ -142,11 +142,13 @@ def records(workouts: list[Workout]) -> tuple[dict[str, dict[str, Any]], list[di
     events: list[dict[str, Any]] = []
 
     def beat(exercise: dict[str, Any], kind: str, key: str, value: float, w: Workout, reps: int | None = None) -> None:
+        # Rounded before the comparison: 33.333 repeated must not beat its own 33.33.
+        value = round(value, 2)
         slot = best[exercise["id"]]["records"]
         previous = slot.get(key)
         if previous is not None and value <= previous["value"]:
             return
-        entry = {"value": _r(value, 2), "workout_id": w.get("id"), "at": w.get("started_at")}
+        entry = {"value": value, "workout_id": w.get("id"), "at": w.get("started_at")}
         if reps is not None and kind != "reps_at_load":
             entry["reps"] = reps
         slot[key] = entry
