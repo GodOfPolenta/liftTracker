@@ -8,6 +8,7 @@ import { answered, ENERGY, lastWorkingSet, PAIN, RIR, shouldAsk, withFeedback, w
 import { day } from "../lib/format";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { loggedName } from "../lib/search";
+import { ask } from "../lib/question";
 import { save } from "../lib/store";
 import type { Workout } from "../lib/types";
 import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -77,8 +78,8 @@ function NoteForm(props: { note?: Note; onSaved: () => void; onCancel: () => voi
           <button
             className="text danger"
             disabled={state === "busy"}
-            onClick={() => {
-              if (confirm(t("coach.deleteConfirm"))) void send(true);
+            onClick={async () => {
+              if (await ask({ text: t("coach.deleteConfirm"), action: t("coach.delete"), danger: true })) void send(true);
             }}
           >
             {t("coach.delete")}

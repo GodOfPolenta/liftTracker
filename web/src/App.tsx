@@ -11,6 +11,7 @@ import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
 import { More } from "./views/More";
 import { ExerciseProgress, Progress } from "./views/Progress";
+import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
 import { Routines } from "./views/Routines";
 import { Setup } from "./views/Setup";
@@ -64,6 +65,7 @@ export function App() {
   return (
     <div className="app">
       {view}
+      <Questions />
       <RestBar hidden={section === "workout" || section === ""} />
       <nav className={section === "workout" ? "tabs live" : "tabs"}>
           {TABS.map(([path, label, icon]) => (

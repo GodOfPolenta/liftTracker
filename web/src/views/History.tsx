@@ -8,7 +8,8 @@ import { pushSummary } from "../lib/push";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
 import { nowIso } from "../lib/ids";
-import { activeWorkout, reopenWorkout, save } from "../lib/store";
+import { ask } from "../lib/question";
+import { activeWorkout, getState, reopenWorkout, save } from "../lib/store";
 import { timedText } from "../lib/tracking";
 import type { WorkoutHeart } from "../lib/heart";
 import type { Workout, WorkoutSet } from "../lib/types";
@@ -328,10 +329,10 @@ export function WorkoutDetail(props: { id: string }) {
           </button>
           <button
             className="danger"
-            onClick={() => {
-              if (!confirm(t("history.deleteConfirm"))) return;
+            onClick={async () => {
+              if (!(await ask({ text: t("history.deleteConfirm"), action: t("history.delete"), danger: true }))) return;
               const now = nowIso();
-              save("workout", { ...w, updated_at: now, deleted_at: now });
+              save("workout", { ...(getState().workouts.get(w.id) ?? w), updated_at: now, deleted_at: now });
               navigate("/history", { replace: true });
             }}
           >
