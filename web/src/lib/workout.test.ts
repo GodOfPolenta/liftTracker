@@ -94,12 +94,40 @@ test("a workout started from a routine copies targets, rests and the routine rev
   expect(w.exercises.map((e) => e.exercise.name)).toEqual(["Squat", "Curl"]);
   const sets = w.exercises[0]!.sets;
   expect(sets.map((s) => [s.set_type, s.load_kg, s.reps, s.rest_planned_s])).toEqual([
-    ["warmup", 60, 5, 60],
+    ["warmup", 60, 5, 180],
     ["normal", 100, 5, 180],
     ["normal", 100, 5, 240],
   ]);
   expect(w.exercises[1]!.sets[0]).toMatchObject({ load_kg: null, load_mode: null, reps: 12, rest_planned_s: 120 });
   expect(new Set(w.exercises.flatMap((e) => e.sets.map((s) => s.id))).size).toBe(4);
+});
+
+test("only the last warm-up is rested like a working set, unless the routine says otherwise", () => {
+  const rests = (...exercises: { warmups: (number | null)[]; group?: number }[]) =>
+    startWorkout({
+      routine: {
+        ...routine,
+        content: {
+          exercises: exercises.map((e, i) => ({
+            key: `e${i}`,
+            exercise_id: i ? curl.id : squat.id,
+            rest_s: 180,
+            superset_group: e.group ?? null,
+            sets: [...e.warmups.map((rest_s) => ({ set_type: "warmup" as const, rest_s })), { set_type: "normal" as const }],
+          })),
+        },
+      },
+      exercises: catalog,
+      history: [],
+      timeZone: "Europe/Rome",
+      name: "x",
+      now: T0,
+    }).exercises.map((e) => e.sets.map((s) => s.rest_planned_s));
+  expect(rests({ warmups: [null, null, null] })).toEqual([[60, 60, 180, 180]]);
+  expect(rests({ warmups: [null, 90] })).toEqual([[60, 90, 180]]);
+  // In a superset the warm-ups of both come first.
+  expect(rests({ warmups: [null, null], group: 1 }, { warmups: [null, null], group: 1 })).toEqual([[60, 60, 180], [60, 180, 180]]);
+  expect(rests({ warmups: [null, null], group: 1 }, { warmups: [], group: 1 })).toEqual([[60, 180, 180], [180]]);
 });
 
 test("ticking a set stores when it ended, and unticking clears it", () => {
@@ -143,7 +171,7 @@ test("the timeline shows the time before each set and marks changeovers", () => 
   const rows = timeline(finishWorkout(doAll(start()), min(20)));
   expect(rows.map((r) => [r.exerciseName, r.sincePreviousS, r.plannedRestS, r.changeover])).toEqual([
     ["Squat", 180, null, false],
-    ["Squat", 240, 60, false],
+    ["Squat", 240, 180, false],
     ["Squat", 300, 180, false],
     ["Curl", 240, 240, true],
   ]);
@@ -262,7 +290,7 @@ test("warm-up ramps use loads the gym can make, rising and below the working loa
   ]);
 });
 
-test("warm-ups are added once before the working sets, with a short rest", () => {
+test("warm-ups are added once before the working sets, with a short rest between them", () => {
   let w = start();
   const cu = w.exercises[1]!;
   expect(addWarmups(w, cu.id, []).exercises).toEqual(w.exercises);
@@ -275,7 +303,7 @@ test("warm-ups are added once before the working sets, with a short rest", () =>
     ["warmup", 16, 3],
     ["normal", 20, 4],
   ]);
-  expect(sets[0]!.rest_planned_s).toBe(60);
+  expect(sets.map((s) => s.rest_planned_s)).toEqual([60, 60, 120, 120]);
   expect(sets[0]!.load_mode).toBe("per_hand");
   expect(addWarmups(w, cu.id, [4, 8], min(3)).exercises[1]!.sets).toHaveLength(4);
 });
@@ -300,7 +328,7 @@ test("planned warm-ups without a load are aimed at the first working set", () =>
   const w = startWorkout({ routine: planned, exercises: catalog, history: [], loadsFor: () => BAR_LOADS, timeZone: "UTC", name: "x", now: T0 });
   expect(w.exercises[0]!.sets.map((s) => [s.load_kg, s.reps, s.rest_planned_s])).toEqual([
     [50, 8, 60],
-    [75, 2, 60],
+    [75, 2, 120],
     [100, 5, 120],
   ]);
 });
