@@ -206,11 +206,28 @@ def heart_rate_in(span: Span, records: list[Record]) -> dict[str, Any] | None:
     }
 
 
+def _activities(records: list[Record]) -> list[tuple[Record, Span]]:
+    """The device's activities, those with a distance first."""
+    found = [(r, span) for r in records if r["type"] == "exercise" and (span := _span(r))]
+    return sorted(found, key=lambda a: a[0]["data"].get("distance_m") is None)
+
+
+def other_activities(sessions: list[dict[str, Any]], records: list[Record]) -> list[tuple[Record, Span]]:
+    """The device's activities that are neither a logged session nor a second copy of one another."""
+    logged = [span for s in sessions if (span := _span(s))]
+    kept: list[tuple[Record, Span]] = []
+    for r, span in _activities(records):
+        own = [other for _, other in kept]
+        rivals = own if r["data"]["exercise_type"] in SNOW else logged + own
+        if not any(_overlap(span, k) >= 0.5 for k in rivals):
+            kept.append((r, span))
+    return kept
+
+
 def _sessions(sessions: list[dict[str, Any]], records: list[Record]) -> tuple[list[Any], list[Any]]:
     """Logged sessions with their heart rate, and the device's activities that match none of them."""
     logged = [(s, span) for s in sessions if (span := _span(s))]
-    activities = [(r, span) for r in records if r["type"] == "exercise" and (span := _span(r))]
-    activities.sort(key=lambda a: a[0]["data"].get("distance_m") is None)
+    activities = _activities(records)
     rows = []
     for s, span in logged:
         distances = [
@@ -229,13 +246,8 @@ def _sessions(sessions: list[dict[str, Any]], records: list[Record]) -> tuple[li
                 "heart_rate": heart_rate_in(span, records),
             }
         )
-    kept: list[Span] = [span for _, span in logged]
     others = []
-    for r, span in activities:
-        rivals = kept[len(logged) :] if r["data"]["exercise_type"] in SNOW else kept
-        if any(_overlap(span, k) >= 0.5 for k in rivals):
-            continue
-        kept.append(span)
+    for r, span in other_activities(sessions, records):
         others.append(
             {
                 "type": r["data"]["exercise_type"],

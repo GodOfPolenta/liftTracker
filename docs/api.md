@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.14. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.15. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -373,8 +373,18 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   or `null`; `series.t_s` counts from the start of the workout.
 - `GET /api/v1/stats/heart`: `{"workouts": [{"workout_id", "name", "started_at", "avg_bpm",
   "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "workout_id", "name", "started_at", "duration_s",
-  "distance_m", "avg_bpm", "max_bpm", "efficiency"}], "resting": [{"date", "bpm"}], "vo2_max":
+  "distance_m", "avg_bpm", "max_bpm", "steady": {"speed_mps",
+  "incline_percent", "avg_bpm"} | null, "after_weights"}], "same_walks": [{"speed_mps", "incline_percent",
+  "sessions": [{"started_at", "avg_bpm"}], "sessions_needed", "change_bpm", "changed"}], "resting": [{"date", "bpm"}], "vo2_max":
   [{"date", "ml_per_kg_min"}]}`, oldest first; only what has a heart rate.
+
+- `GET /api/v1/stats/lifts?time_zone=<IANA name>` ("Held load"): `{"today", "sets": 3, "exercises": [{"exercise_id",
+  "exercise", "load_mode", "last_date", "lines": [{"reps_from": 3 | 5 | 8 | 12, "best", "before", "latest", "sessions",
+  "sessions_since_best", "days_since_best", "unchanged", "history": [...]}], "bodyweight": {<the same without
+  reps_from>} | null}]}`. `best`, `before`, `latest` and the points of `history` are `{"date", "load_kg", "reps"}`; the date of `before`
+  is the day 12 weeks ago. `load_kg` is `null` without a load.
+- `GET /api/v1/stats/activity?time_zone=<IANA name>` ("Activity"): `{"goal_min", "weeks": [{"start", "minutes",
+  "recorded_min", "phone_min", "partial"}], "days": [{"date", "type", "duration_min", "distance_m"}]}`, oldest first.
 
 ## Cardio sessions
 
@@ -479,3 +489,4 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 - 0.12 (2026-12-23): `max_speed_mps` of an activity; health summary: activities with heart rate and `loads_legs`, sleep, resting heart rate and HRV no longer listed as missing.
 - 0.13 (2026-12-23): statistics count cardio apart from weights (`cardio` of a workout, `cardio_*` of a period, cardio-only workouts under `cardio` in `stats/heart`).
 - 0.14 (2026-12-24): `stats/periods` per day; `stats/progress` (consistency, strength compared).
+- 0.15 (2026-12-24): `stats/lifts`, `stats/activity`; in `stats/heart` `steady`, `after_weights` and `same_walks` take the place of `efficiency`.

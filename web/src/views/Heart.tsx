@@ -124,6 +124,32 @@ function Trend(props: { title: string; unit: string; help?: string; rows: { at: 
   );
 }
 
+/** The same walk over time: only sessions at the same speed and incline can be compared. */
+function SameWalk(props: { walk: NonNullable<HeartTrend["same_walks"]>[number] }) {
+  const t = useT();
+  const locale = useLocale();
+  const { walk: w } = props;
+  const last = w.sessions.at(-1)!;
+  const title = t("heart.sameWalk", { speed: kg(Math.round(w.speed_mps * 36) / 10, locale), incline: kg(w.incline_percent, locale) });
+  const day = (iso: string) => new Date(iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
+  const said =
+    w.change_bpm === null
+      ? t("heart.walksSoFar", { bpm: bpm(last.avg_bpm), n: w.sessions.length, needed: w.sessions_needed })
+      : w.changed
+        ? t(w.change_bpm < 0 ? "heart.walkLower" : "heart.walkHigher", { bpm: kg(Math.abs(w.change_bpm), locale) })
+        : t("heart.walkSteady");
+  return (
+    <div>
+      {w.sessions.length > 1 ? (
+        <Chart kind="line" title={title} unit="bpm" points={w.sessions.map((s) => ({ label: day(s.started_at), value: Math.round(s.avg_bpm) }))} />
+      ) : (
+        <h3>{title}</h3>
+      )}
+      <p>{said}</p>
+    </div>
+  );
+}
+
 /** Heart rate over time: cardio fitness first, then the weights workouts, then what the phone knows. */
 export function HeartPage() {
   const t = useT();
@@ -137,14 +163,14 @@ export function HeartPage() {
         {data && data.cardio.length > 0 && (
           <section>
             <h2>{t("heart.cardio")}</h2>
-            <Trend title={t("heart.efficiency")} unit="" help={t("heart.efficiencyHelp")} rows={data.cardio.map((s) => ({ at: s.started_at, value: s.efficiency }))} />
+            {data.same_walks?.filter((w, i) => i === 0 || w.sessions.length > 1).map((w, i) => <SameWalk key={i} walk={w} />)}
+            {!!data.same_walks?.length && <p className="muted">{t("heart.sameWalkHelp")}</p>}
             <Trend title={t("heart.cardioAverage")} unit="bpm" rows={data.cardio.map((s) => ({ at: s.started_at, value: s.avg_bpm }))} />
           </section>
         )}
         {data && data.workouts.length > 0 && (
           <section>
             <h2>{t("heart.workouts")}</h2>
-            <Trend title={t("heart.workoutRecovery")} unit="bpm" help={t("heart.recoveryHelp")} rows={data.workouts.map((w) => ({ at: w.started_at, value: w.recovery_bpm }))} />
             <Trend title={t("heart.workoutAverage")} unit="bpm" rows={data.workouts.map((w) => ({ at: w.started_at, value: w.avg_bpm }))} />
           </section>
         )}

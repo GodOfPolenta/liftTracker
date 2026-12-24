@@ -190,6 +190,12 @@ class HealthStore:
             }
         }
 
+    def exercises(self, user_id: str) -> list[dict[str, Any]]:
+        """Every activity the phone knows, oldest first."""
+        query = "SELECT document FROM health_records WHERE user_id = ? AND type = 'exercise' ORDER BY start_at"
+        with self.db.connect() as c:
+            return [json.loads(r["document"]) for r in c.execute(query, (user_id,))]
+
     def summary(self, user_id: str, days: int, now: datetime | None = None) -> dict[str, Any]:
         """docs/health-summary.md: days, trends and heart rate per workout for the last `days` days."""
         now = now or datetime.now(UTC)
