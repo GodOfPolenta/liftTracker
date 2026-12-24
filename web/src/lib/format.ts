@@ -55,3 +55,8 @@ export function minutes(seconds: number): string {
 export function capital(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** "7–13 dicembre": Italian writes the days of a range as "07–13", with a zero they have nowhere else in the app. */
+export function dateRange(from: Date, to: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(dates(locale), options).formatRange(from, to).replace(/\b0(\d)\b/g, "$1");
+}

@@ -171,10 +171,13 @@ phone's back means no. Leaving a page keeps what was changed on it.
   it in the settings. In dark theme its body is dimmed, the worked muscles are not.
 - History and Progress keep weights and cardio apart. A workout with both is under both: its cardio is
   listed with the picture and the name of that exercise, its time and distance.
+- What was done is listed the same way everywhere: picture, name and day on the left, time and below it
+  volume or distance in a column on the right.
 - The muscle map, in History and Progress, goes back in time with arrows; the colours fade from one period to the
   next. In Progress it shows a week, 4 weeks, 12 weeks or a year, longer ones as sets per week, and the calendar
-  above it chooses the week with a tap and outlines the weeks shown. In History it shows a week, a date can be
-  chosen, and the list then starts from there. No slider: with years of training a finger covers too many weeks.
+  above it chooses the week with a tap and outlines the weeks shown. In History it shows a week, small so that
+  the list starts high on a phone; a tap on its title chooses a date, and the list then starts from there with the way
+  back to the latest weeks. Cardio has the same panel without the figure. No slider: with years of training a finger covers too many weeks.
 - The year of training is a calendar with one square a day, a column a week, darker for more time or volume.
   The four shades split the person's own days into equal groups. Pointing at a day reads it, a tap lists its
   workouts below. A dot marks the days with another activity read from the phone, such as snow or a hike. On a phone it scrolls sideways and starts from today.

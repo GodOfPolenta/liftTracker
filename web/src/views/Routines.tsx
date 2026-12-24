@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import { uuidv7 } from "../lib/ids";
 import { decideProposal, sync } from "../lib/store";
+import { finished, lastOf } from "../lib/plan";
 import type { Proposal } from "../lib/types";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
 import { ask } from "../lib/question";
+import { useWhen } from "./Home";
 import { RoutineRow } from "./RoutineRow";
 
 function ProposalCard(props: { proposal: Proposal }) {
@@ -68,6 +70,8 @@ export function Routines() {
     // Proposals are written on the server by the assistant: look for new ones when this page opens.
     void sync();
   }, []);
+  const when = useWhen();
+  const done = finished(state.workouts.values());
   const routines = [...state.routines.values()].filter((r) => !r.deleted_at).sort((a, b) => a.name.localeCompare(b.name));
   return (
     <Page
@@ -85,7 +89,7 @@ export function Routines() {
       {routines.length === 0 && state.proposals.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
       <div className="rows many">
         {routines.map((r) => (
-          <RoutineRow key={r.id} routine={r} note={r.revision ? t("routine.revision", { n: r.revision }) : undefined} />
+          <RoutineRow key={r.id} routine={r} note={when(lastOf(r, done))} />
         ))}
       </div>
     </Page>

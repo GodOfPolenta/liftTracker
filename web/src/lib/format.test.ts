@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { capital, clock, day, kg, minutes, parseNumber, pastDay, time } from "./format";
+import { capital, clock, dateRange, day, kg, minutes, parseNumber, pastDay, time } from "./format";
 
 test("English dates are written day first with a 24-hour clock", () => {
   expect(day("2026-12-21T19:05:00Z", "en", "UTC")).toBe("Mon, 21 Dec 2026");
@@ -40,4 +40,12 @@ test("lengths of time and capitals for summaries", () => {
   expect(minutes(3900)).toBe("1 h 05");
   expect(minutes(3590)).toBe("1 h 00");
   expect(capital("lunedì")).toBe("Lunedì");
+});
+
+test("the days of a range have no leading zero", () => {
+  const range = (locale: string, ...days: [number, number]) =>
+    dateRange(new Date(2026, 11, days[0]), new Date(2026, 11, days[1]), locale, { day: "numeric", month: "long" }).replace(/\s*[–-]\s*/, "–");
+  expect(range("it", 7, 13)).toBe("7–13 dicembre");
+  expect(range("it", 10, 20)).toBe("10–20 dicembre");
+  expect(range("en", 7, 13)).toBe("7–13 December");
 });
