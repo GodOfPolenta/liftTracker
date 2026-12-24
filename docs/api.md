@@ -361,7 +361,7 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
 - `GET /api/v1/stats/progress?weeks=12&time_zone=<IANA name>`: `{"today", "consistency":
   {"first_day", "recent": {"training_days", "workouts", "cardio_sessions", "duration_s", "volume_kg",
   "records"}, "previous": {<the same>} | null, "streak_weeks", "longest_streak_weeks",
-  "streak_min_days"}, "strength": {"weeks", "change_percent", "exercises": [{"exercise_id",
+  "streak_min_days"}, "strength": {"weeks", "break_days" | null, "change_percent", "exercises": [{"exercise_id",
   "exercise", "measure": "e1rm" | "max_load" | "reps", "before": {"value", "load_kg", "reps"}, "now":
   {<the same>}, "change_percent" | null}], "muscles": {"<muscle>": <change in percent>}, "trend": [{"date",
   "change_percent"}]}}`. `weeks` (0 to 260) says how long ago to compare the strength with, 0 the
