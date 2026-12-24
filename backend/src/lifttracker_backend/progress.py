@@ -4,7 +4,8 @@
 
 from collections import defaultdict
 from datetime import UTC, date, datetime, timedelta
-from math import exp, log
+from itertools import pairwise
+from statistics import median
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -25,6 +26,9 @@ from .stats import (
 
 WINDOW_DAYS = 28
 STREAK_DAYS = 2
+BREAK_DAYS = 21
+MIN_SESSIONS = 2
+LEARNING_SESSIONS = 2
 STRENGTH_RECORDS = ("max_load", "e1rm")
 
 
@@ -145,14 +149,22 @@ def _shown(found: tuple[float, dict[str, Any]]) -> dict[str, Any]:
     return {"value": _r(value), "load_kg": s.get("load_kg"), "reps": reps_of(s)}
 
 
-def _mean_change(ratios: list[float]) -> float | None:
-    """Geometric mean of the ratios, as a percentage: +10% and -10% cancel out as they should."""
-    return _r(100 * (exp(sum(map(log, ratios)) / len(ratios)) - 1)) if ratios else None
+def _middle(ratios: list[float]) -> float | None:
+    """The change of the exercise in the middle: a single one that grew ten times the others does not carry it."""
+    return _r(100 * (median(ratios) - 1)) if ratios else None
+
+
+def _break(days: set[date], today: date) -> int | None:
+    """Longest stretch without weights that ends within the last window, when it is long enough to cost strength."""
+    ends = [*sorted(days), today]
+    gaps = [(b - a).days for a, b in pairwise(ends) if b > today - timedelta(days=WINDOW_DAYS)]
+    longest = max(gaps, default=0)
+    return longest if longest >= BREAK_DAYS else None
 
 
 def strength(workouts: list[Workout], exercises: Exercises, today: date, weeks: int, time_zone: str) -> dict[str, Any]:
     """Best sets of the last 28 days against those of 28 days that ended `weeks` weeks ago, or, with `weeks` 0,
-    against the first 28 days of each exercise."""
+    against the 28 days that follow the first two sessions of each exercise."""
     zone = _zone(time_zone)
     per_exercise: dict[str, dict[date, Best]] = defaultdict(dict)
     names: dict[str, str | None] = {}
@@ -180,15 +192,22 @@ def strength(workouts: list[Workout], exercises: Exercises, today: date, weeks: 
                 found = _better(found, best)
         return found
 
+    def sessions_in(days: dict[date, Best], start: date) -> int:
+        return sum(start <= day < start + window for day in days)
+
+    # The first sessions of an exercise are spent learning it and finding the load: the start comes after them.
+    begun = {
+        key: sorted(days)[LEARNING_SESSIONS] for key, days in per_exercise.items() if len(days) > LEARNING_SESSIONS
+    }
     now_start = today - window + timedelta(days=1)
     rows: list[dict[str, Any]] = []
-    lines: list[tuple[str, float, dict[date, Best]]] = []
+    lines: list[tuple[str, float, dict[date, Best], date]] = []
     muscles: dict[str, list[float]] = defaultdict(list)
     ratios: list[float] = []
     starts: list[date] = []
     for key, days in per_exercise.items():
-        start = now_start - timedelta(days=7 * weeks) if weeks else min(days)
-        if start + window > now_start:
+        start = now_start - timedelta(days=7 * weeks) if weeks else begun.get(key, today)
+        if start + window > now_start or min(sessions_in(days, start), sessions_in(days, now_start)) < MIN_SESSIONS:
             continue
         before, now = best_in(days, start), best_in(days, now_start)
         known = exercises.get(key) or {}
@@ -214,7 +233,7 @@ def strength(workouts: list[Workout], exercises: Exercises, today: date, weeks: 
         if measure == "reps" or unknown:
             continue
         ratios.append(ratio)
-        lines.append((measure, before[measure][0], days))
+        lines.append((measure, before[measure][0], days, start))
         for muscle in known.get("primary_muscles") or []:
             muscles[muscle].append(ratio)
     rows.sort(
@@ -231,20 +250,21 @@ def strength(workouts: list[Workout], exercises: Exercises, today: date, weeks: 
         # One point a week, the last one today, from the end of the first window compared.
         end = min(starts) + window - timedelta(days=1)
         points = [today - timedelta(days=7 * i) for i in range((today - end).days // 7, -1, -1)]
-        last = [first for _, first, _ in lines]
+        last = [first for _, first, _, _ in lines]
         for at in points:
-            for i, (measure, _, days) in enumerate(lines):
+            for i, (measure, _, days, start) in enumerate(lines):
                 found = best_in(days, at - window + timedelta(days=1))
                 # Until its own first window is over an exercise stays at its starting point.
-                if measure in found and (weeks or at - min(days) >= window - timedelta(days=1)):
+                if measure in found and (weeks or at - start >= window - timedelta(days=1)):
                     last[i] = found[measure][0]
-            change = _mean_change([value / lines[i][1] for i, value in enumerate(last)])
+            change = _middle([value / lines[i][1] for i, value in enumerate(last)])
             trend.append({"date": at.isoformat(), "change_percent": change})
     return {
         "weeks": weeks,
-        "change_percent": _mean_change(ratios),
+        "break_days": _break({day for days in per_exercise.values() for day in days}, today),
+        "change_percent": _middle(ratios),
         "exercises": rows,
-        "muscles": {m: _mean_change(r) for m, r in sorted(muscles.items())},
+        "muscles": {m: _middle(r) for m, r in sorted(muscles.items())},
         "trend": trend,
     }
 

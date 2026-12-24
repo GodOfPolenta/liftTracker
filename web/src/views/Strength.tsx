@@ -32,6 +32,7 @@ interface ProgressStats {
     streak_min_days: number;
   };
   strength: {
+    break_days: number | null;
     change_percent: number | null;
     exercises: { exercise_id: string; exercise: string | null; measure: "e1rm" | "max_load" | "reps"; before: Best; now: Best; change_percent: number | null }[];
     muscles: Record<string, number>;
@@ -112,7 +113,8 @@ export function Strength() {
   const set = (b: Best) => (b.load_kg ? `${kg(b.load_kg, locale)} kg × ${b.reps}` : t("strength.reps", { n: b.reps }));
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   const loaded = data?.exercises.filter((e) => e.measure !== "reps" && e.change_percent !== null).length ?? 0;
-  const most = Math.max(10, ...(data?.exercises.map((e) => Math.abs(e.change_percent ?? 0)) ?? []));
+  // One exercise that tripled its load must not flatten the bars of the others.
+  const most = Math.min(50, Math.max(10, ...(data?.exercises.map((e) => Math.abs(e.change_percent ?? 0)) ?? [])));
   // One decimal while the number is small.
   const change = data?.change_percent ?? 0;
   const whole = Math.abs(change) < 10 ? change : Math.round(change);
@@ -140,6 +142,7 @@ export function Strength() {
       {spans.length === 0 && <p className="muted">{t("strength.wait", { day: start.toLocaleDateString(dates(locale), { day: "numeric", month: "long" }) })}</p>}
       {spans.length > 0 && data?.exercises.length === 0 && <p className="muted">{t("strength.none")}</p>}
       {missing && <p className="muted">{t("strength.offline")}</p>}
+      {spans.length > 0 && data && data.exercises.length > 0 && data.break_days !== null && <p>{t("strength.break", { days: data.break_days })}</p>}
       {spans.length > 0 && data && data.exercises.length > 0 && (
         <div className={answer ? "stack" : "stack waiting"}>
             {data.change_percent !== null && (
@@ -178,7 +181,7 @@ export function Strength() {
                     </span>
                     <span className={`gain ${(e.change_percent ?? 0) < 0 ? "down" : ""} ${e.measure === "reps" ? "reps" : ""}`}>
                       <b>{e.change_percent === null ? moreReps(e.now.reps - e.before.reps) : percent(e.change_percent)}</b>
-                      {e.change_percent !== null && Math.round(e.change_percent) !== 0 && <i style={{ width: `${(100 * Math.abs(e.change_percent)) / most}%` }} />}
+                      {e.change_percent !== null && Math.round(e.change_percent) !== 0 && <i style={{ width: `${Math.min(100, (100 * Math.abs(e.change_percent)) / most)}%` }} />}
                     </span>
                   </button>
                 );
