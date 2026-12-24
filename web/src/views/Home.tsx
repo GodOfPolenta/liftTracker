@@ -31,7 +31,8 @@ export function begin(routine: Routine | undefined, name: string): void {
   navigate("/workout");
 }
 
-function useWhen(): (w: Workout | undefined) => string {
+/** "Last time on Saturday": when a routine was done. */
+export function useWhen(): (w: Workout | undefined) => string {
   const t = useT();
   const locale = useLocale();
   return (w) => (w ? t("home.last", { day: pastDay(w.started_at, locale) }) : t("home.never"));

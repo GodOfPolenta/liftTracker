@@ -102,6 +102,8 @@ button.link.danger, .danger { color: var(--danger); }
 button.banner { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; }
 input, select, textarea { background: var(--panel); border: 0; border-radius: 14px; padding: 10px 14px; min-height: 48px; width: 100%; }
 ::placeholder { color: var(--muted); opacity: 1; }
+/* Keeps the arrow of the browser off the edge. */
+select { border-right: 10px solid transparent; }
 input[type="checkbox"] { flex: none; width: 22px; min-height: 22px; height: 22px; accent-color: var(--action); }
 textarea { min-height: 76px; }
 input.num { width: 4.6rem; text-align: center; padding: 10px 4px; flex: 1 1 3.4rem; min-width: 3.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -133,8 +135,10 @@ input.num { width: 4.6rem; text-align: center; padding: 10px 4px; flex: 1 1 3.4r
 .tile .figure { position: absolute; inset: 4% 0; width: 100%; height: 92%; object-fit: contain; }
 /* Exercise drawings are masks, so they take the text colour. */
 .art { display: block; width: 84%; height: 84%; background: currentColor; mask: center / contain no-repeat; -webkit-mask: center / contain no-repeat; }
+section > h2 + .rows { margin-top: 12px; }
 .rows { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--gutter)); }
-button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(--gutter); display: flex; align-items: center; gap: 14px; text-align: left; font-weight: 400; content-visibility: auto; contain-intrinsic-height: 74px; }
+button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(--gutter); display: flex; align-items: center; gap: 14px; text-align: left; font-weight: 400; content-visibility: auto; contain-intrinsic-height: 60px; }
+button.row:has(.tile.tall) { contain-intrinsic-height: 84px; }
 .row .grow { display: flex; flex-direction: column; gap: 1px; }
 /* A row that opens something, with its own button beside it. */
 .row-with { display: flex; align-items: center; gap: 4px; padding-right: var(--gutter); min-width: 0; }
@@ -142,6 +146,9 @@ button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(-
 .row-with > button:last-child:not(.row) { flex: none; }
 .row b { font-size: 1.06rem; font-weight: 600; }
 .row small { color: var(--muted); }
+/* Two numbers in a column of their own, so that a list is read downwards. */
+.row .numbers { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-variant-numeric: tabular-nums; }
+.row .numbers > span { font-weight: 600; }
 .row > .icon { color: var(--muted); }
 .grow { flex: 1; min-width: 0; }
 
@@ -217,9 +224,14 @@ button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(-
 .week-nav button:disabled { opacity: 0.25; }
 @media (max-width: 480px) { .chips.even button { flex: 1 1 auto; padding-inline: 10px; } }
 .year .turn button { min-width: 40px; padding-inline: 8px; }
-.jump { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.94rem; color: var(--muted); }
-.jump input { width: auto; min-height: 44px; background: var(--bg); color: var(--text); }
-.weekmap.low .bodies .figure { max-width: 118px; }
+/* The title of the week chooses a date: the field lies over it, unseen, so that a tap anywhere opens the calendar. */
+.jump { position: relative; min-height: 48px; justify-content: center; border-radius: 14px; }
+.jump b { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.jump .icon { color: var(--muted); }
+.jump input { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; padding: 0; opacity: 0; cursor: pointer; }
+.jump:focus-within { outline: 3px solid color-mix(in srgb, var(--text) 45%, transparent); }
+.weekmap.low .bodies .figure { max-width: 84px; }
+.weekmap.low .scale-note { display: none; }
 .with-map { display: flex; flex-direction: column; gap: 16px; }
 .scale-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.88rem; color: var(--muted); }
 .scale-note .scale { width: 90px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 25%, var(--muscle-low)), var(--accent)); }
@@ -252,6 +264,7 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .num { flex: none; }
+.field select { flex: none; width: 10.5rem; }
 .set-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .x { color: var(--muted); }
 .changes { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
