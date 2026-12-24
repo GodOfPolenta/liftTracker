@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { request } from "../lib/api";
 import { artFor } from "../lib/art";
+import { dayKey } from "../lib/calendar";
 import { isCardioExercise } from "../lib/cardio";
 import { scale } from "../lib/chart";
 import { dates, day, kg, minutes } from "../lib/format";
@@ -12,7 +13,9 @@ import { timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions } from "../lib/workout";
 import type { ExerciseRef } from "../lib/types";
 import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useStore, useT } from "../ui";
-import { WeekMap, weekTitle } from "./WeekMap";
+import { timeZone, YearCalendar } from "./Calendar";
+import { Consistency, Strength } from "./Strength";
+import { FULL, WeekMap, weekTitle } from "./WeekMap";
 
 export interface RecordEvent {
   exercise_id: string;
@@ -50,6 +53,9 @@ interface Period {
   cardio_distance_m: number;
 }
 
+/** The last answers, so that a page opened again shows at once what it showed before, while it asks anew. */
+const answers = new Map<string, unknown>();
+
 /** Reads one statistics document from the server; they are not kept on the device. */
 export function useStats<T>(path: string | null): { data: T | null; failed: boolean } {
   const token = useStore().token;
@@ -58,29 +64,45 @@ export function useStats<T>(path: string | null): { data: T | null; failed: bool
     if (!token || !path) return;
     let current = true;
     request<T>(token, "GET", path)
-      .then((r) => current && setResult({ path, data: r.body, failed: false }))
-      .catch(() => current && setResult({ path, data: null, failed: true }));
+      .then((r) => {
+        answers.set(`${token} ${path}`, r.body);
+        if (current) setResult({ path, data: r.body, failed: false });
+      })
+      .catch(() => current && setResult({ path, data: (answers.get(`${token} ${path}`) as T | undefined) ?? null, failed: true }));
     return () => {
       current = false;
     };
   }, [token, path]);
-  return result && result.path === path ? result : { data: null, failed: false };
+  if (result && result.path === path) return result;
+  return { data: (answers.get(`${token} ${path}`) as T | undefined) ?? null, failed: false };
 }
 
-const W = 340;
-const H = 150;
 const LEFT = 38;
 const BOTTOM = 20;
 
-/** One series over time, as a line or as bars. Touch or hover a point to read its value. `marks` are points to notice. */
-export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[] }) {
+/** One series over time, as a line or as bars. Touch or hover a point to read its value. `marks` are points to notice;
+ *  `open` says that the last point is still growing, as the week in progress is. */
+export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[]; open?: boolean }) {
   const locale = useLocale();
+  const figure = useRef<HTMLElement>(null);
+  // Drawn at its own size, so that text and lines are the same in a narrow and in a wide column.
+  const [W, setWidth] = useState(340);
+  const H = Math.round(Math.min(220, Math.max(150, W * 0.4)));
+  useLayoutEffect(() => {
+    const element = figure.current;
+    if (!element) return;
+    const measure = () => element.clientWidth > 0 && setWidth(element.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [props.points.length === 0]);
   const [picked, setPicked] = useState<number | null>(null);
   const { points } = props;
   if (points.length === 0) return null;
   const s = scale(points.map((p) => p.value), W - LEFT, H - BOTTOM, props.kind === "bars");
   const slot = (W - LEFT) / points.length;
-  const bar = Math.min(24, Math.max(2, slot - 2));
+  const bar = Math.min(28, Math.max(2, slot * 0.76));
   const shown = picked ?? points.length - 1;
   const chosen = points[shown]!;
   const path = points.map((p, i) => `${i === 0 ? "M" : "L"}${LEFT + s.x(i)},${s.y(p.value)}`).join(" ");
@@ -90,12 +112,13 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
     setPicked(Math.max(0, Math.min(points.length - 1, Math.floor(x / slot))));
   };
   return (
-    <figure className="chart">
+    <figure className="chart" ref={figure}>
       <figcaption>
         <span>{props.title}</span>
         <span>
           <b>
-            {kg(chosen.value, locale)} {props.unit}
+            {kg(chosen.value, locale)}
+            {props.unit === "%" ? "%" : ` ${props.unit}`}
           </b>{" "}
           <small className="muted">{chosen.label}</small>
         </span>
@@ -113,12 +136,13 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
           points.map((p, i) => {
             const top = s.y(p.value);
             const height = H - BOTTOM - top;
+            if (height <= 0) return null;
             const r = Math.min(4, bar / 2, height);
             const x = LEFT + s.x(i) - bar / 2;
             return (
               <path
                 key={i}
-                className={i === shown ? "mark picked" : "mark"}
+                className={`mark ${i === shown ? "picked" : ""} ${props.open && i === points.length - 1 ? "open" : ""}`}
                 d={`M${x},${H - BOTTOM} V${top + r} Q${x},${top} ${x + r},${top} H${x + bar - r} Q${x + bar},${top} ${x + bar},${top + r} V${H - BOTTOM} Z`}
               />
             );
@@ -287,74 +311,140 @@ function ExerciseList() {
   ));
 }
 
+const PARTS = ["effort", "strength", "muscles"] as const;
+
+/** The part shown on a phone, kept while its exercises and workouts are looked at. */
+let part: (typeof PARTS)[number] = "effort";
+
 export function Progress() {
   const t = useT();
   const locale = useLocale();
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-  const { data, failed } = useStats<{ periods: Period[] }>(`/api/v1/stats/periods?group=week&time_zone=${encodeURIComponent(zone)}`);
-  const weeks = data?.periods.slice(-12) ?? [];
+  const zone = encodeURIComponent(timeZone());
+  const { data, failed } = useStats<{ periods: Period[] }>(`/api/v1/stats/periods?group=week&time_zone=${zone}`);
+  const running = data?.periods.at(-1)?.start === dayKey(monday(new Date()));
+  const [chosenPart, setPart] = useState(part);
+  const periods = data?.periods ?? [];
+  const weeks = periods.slice(-12);
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short" });
+  const label = (w: Period, i: number) => (running && i === weeks.length - 1 ? t("progress.soFar") : short(w.start));
+  // On a wide screen the three parts are one below the other, on a phone one at a time.
+  const shown = (p: (typeof PARTS)[number]) => (p === chosenPart ? "part" : "part other");
+  return (
+    <Page title={t("nav.progress")}>
+      {failed && <p className="muted">{t(data ? "progress.stale" : "progress.offline")}</p>}
+      {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
+      {weeks.length > 0 && (
+        <>
+          <div className="chips narrow-only">
+            {PARTS.map((p) => (
+              <button
+                key={p}
+                aria-pressed={p === chosenPart}
+                onClick={() => {
+                  part = p;
+                  setPart(p);
+                }}
+              >
+                {t(`progress.${p}`)}
+              </button>
+            ))}
+          </div>
+          <section className={shown("effort")}>
+            <h2 className="wide-only">{t("progress.effort")}</h2>
+            <Consistency />
+            <YearCalendar />
+            <div className="charts">
+              <Chart kind="bars" open={running} title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w, i) => ({ label: label(w, i), value: w.sets }))} />
+              {weeks.some((w) => w.cardio_sessions > 0) && (
+                <Chart kind="bars" open={running} title={t("progress.cardioPerWeek")} unit="min" points={weeks.map((w, i) => ({ label: label(w, i), value: Math.round(w.cardio_duration_s / 60) }))} />
+              )}
+            </div>
+          </section>
+          <section className={shown("strength")}>
+            <h2 className="wide-only">{t("progress.strength")}</h2>
+            <Strength />
+          </section>
+          <section className={shown("muscles")}>
+            <h2 className="wide-only">{t("progress.muscles")}</h2>
+            <MusclesOfWeek periods={periods} />
+          </section>
+        </>
+      )}
+      <div className="banners">
+        <button className="banner" onClick={() => navigate("/progress/heart")}>
+          {t("heart.title")}
+          <Icon name="next" size={20} />
+        </button>
+        <button className="banner" onClick={() => navigate("/progress/health")}>
+          {t("health.title")}
+          <Icon name="next" size={20} />
+        </button>
+      </div>
+      <ExerciseList />
+    </Page>
+  );
+}
+
+/** Sets per muscle of one week, on the figure and in a table beside what is usual. */
+function MusclesOfWeek(props: { periods: Period[] }) {
+  const t = useT();
+  const locale = useLocale();
+  const { periods } = props;
   const [chosen, setChosen] = useState<number | null>(null);
   const now = new Date();
   const ago = (p: Period) => weeksAgo(new Date(`${p.start}T12:00:00`), now);
-  const periods = data?.periods ?? [];
-  const week = chosen ?? (periods.length ? ago(periods.at(-1)!) : 0);
+  const week = chosen ?? ago(periods.at(-1)!);
   const shown = periods.find((p) => ago(p) === week);
+  // The four weeks before, those without training included: only the time before the first week is left out.
+  const before = Math.min(4, ago(periods[0]!) - week);
+  const earlier = periods.filter((p) => ago(p) > week && ago(p) <= week + 4);
+  const usual = (muscle: string) => earlier.reduce((sum, p) => sum + (p.sets_per_muscle[muscle] ?? 0), 0) / before;
+  const sets = shown?.sets_per_muscle ?? {};
+  // Every muscle of the last months, so that one left out is seen as well.
+  const muscles = [...new Set(periods.slice(-12).concat(shown ?? []).flatMap((p) => Object.keys(p.sets_per_muscle)))].sort((a, b) => (sets[b] ?? 0) - (sets[a] ?? 0) || (before > 0 ? usual(b) - usual(a) : 0));
   return (
-    <Page title={t("nav.progress")}>
-      {failed && <p className="muted">{t("progress.offline")}</p>}
-      {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
-      {weeks.length > 0 && (
-        <div className="cols">
-          <section>
-            <WeekMap
-              week={week}
-              first={ago(periods[0]!)}
-              onWeek={setChosen}
-              title={weekTitle(monday(now, week), t, locale)}
-              note={
-                <>
-                  {t("history.weights")}: {shown?.workouts === 1 ? t("history.countOne") : t("history.count", { n: shown?.workouts ?? 0 })}
-                  {shown && shown.workouts > 0 && ` · ${minutes(shown.duration_s)} · ${kg(shown.volume_kg, locale)} kg`}
-                  <br />
-                  {t("cardio.title")}: {shown?.cardio_sessions === 1 ? t("progress.cardioOne") : t("progress.cardioCount", { n: shown?.cardio_sessions ?? 0 })}
-                  {shown && shown.cardio_sessions > 0 && ` · ${minutes(shown.cardio_duration_s)}`}
-                  {shown && shown.cardio_distance_m > 0 && ` · ${kg(Math.round(shown.cardio_distance_m / 100) / 10, locale)} km`}
-                </>
-              }
-              sets={shown?.sets_per_muscle ?? {}}
-            />
-            <table className="timeline">
-              <tbody>
-                {Object.entries(shown?.sets_per_muscle ?? {})
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([muscle, sets]) => (
-                    <tr key={muscle}>
-                      <td>{t(`muscle.${muscle}` as MessageKey)}</td>
-                      <td className="right">{kg(sets, locale)}</td>
-                    </tr>
-                  ))}
-              </tbody>
-            </table>
-          </section>
-          <section>
-            <Chart kind="bars" title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w) => ({ label: short(w.start), value: w.sets }))} />
-            <Chart kind="bars" title={t("progress.hoursPerWeek")} unit="h" points={weeks.map((w) => ({ label: short(w.start), value: Math.round(w.duration_s / 360) / 10 }))} />
-            {weeks.some((w) => w.cardio_sessions > 0) && (
-              <Chart kind="bars" title={t("progress.cardioPerWeek")} unit="min" points={weeks.map((w) => ({ label: short(w.start), value: Math.round(w.cardio_duration_s / 60) }))} />
-            )}
-          </section>
-        </div>
-      )}
-      <button className="banner" onClick={() => navigate("/progress/heart")}>
-        {t("heart.title")}
-        <Icon name="next" size={20} />
-      </button>
-      <button className="banner" onClick={() => navigate("/progress/health")}>
-        {t("health.title")}
-        <Icon name="next" size={20} />
-      </button>
-      <ExerciseList />
-    </Page>
+    <div className="cols">
+      <WeekMap
+        week={week}
+        first={ago(periods[0]!)}
+        onWeek={setChosen}
+        title={weekTitle(monday(now, week), t, locale)}
+        note={
+          <>
+            {t("history.weights")}: {shown?.workouts === 1 ? t("history.countOne") : t("history.count", { n: shown?.workouts ?? 0 })}
+            {shown && shown.workouts > 0 && ` · ${minutes(shown.duration_s)} · ${kg(Math.round(shown.volume_kg), locale)} kg`}
+            <br />
+            {t("cardio.title")}: {shown?.cardio_sessions === 1 ? t("progress.cardioOne") : t("progress.cardioCount", { n: shown?.cardio_sessions ?? 0 })}
+            {shown && shown.cardio_sessions > 0 && ` · ${minutes(shown.cardio_duration_s)}`}
+            {shown && shown.cardio_distance_m > 0 && ` · ${kg(Math.round(shown.cardio_distance_m / 100) / 10, locale)} km`}
+          </>
+        }
+        sets={shown?.sets_per_muscle ?? {}}
+      />
+      <div>
+      <table className="timeline muscles">
+        <thead>
+          <tr>
+            <th>{t("progress.muscle")}</th>
+            <th />
+            <th>{t("progress.sets")}</th>
+            {before > 0 && <th>{before === 1 ? t("progress.weekBefore") : t("progress.usual", { n: before })}</th>}
+          </tr>
+        </thead>
+        <tbody>
+          {muscles.map((muscle) => (
+            <tr key={muscle}>
+              <td>{t(`muscle.${muscle}` as MessageKey)}</td>
+              <td className="share">{sets[muscle] ? <i style={{ width: `${Math.min(100, (100 * sets[muscle]) / FULL)}%` }} /> : null}</td>
+              <td className="right">
+                <b>{kg(sets[muscle] ?? 0, locale)}</b>
+              </td>
+              {before > 0 && <td className="right muted">{kg(Math.round(usual(muscle) * 2) / 2, locale)}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
+    </div>
   );
 }

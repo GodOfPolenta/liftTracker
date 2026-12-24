@@ -5,6 +5,9 @@ import { monday, sameDay } from "../lib/plan";
 import { Icon, useT } from "../ui";
 import { BodyMap } from "./BodyMap";
 
+/** Sets in a week that give a muscle its full colour. */
+export const FULL = 12;
+
 export function weekTitle(start: Date, t: ReturnType<typeof useT>, locale: string): string {
   if (sameDay(start, monday(new Date()))) return t("history.thisWeek");
   if (sameDay(start, monday(new Date(), 1))) return t("history.lastWeek");
@@ -30,7 +33,7 @@ export function WeekMap(props: { week: number; first: number; onWeek: (week: num
           <Icon name="next" />
         </button>
       </div>
-      <BodyMap sets={props.sets} full={12} />
+      <BodyMap sets={props.sets} full={FULL} />
       {first > 1 && (
         <input type="range" aria-label={t("week.choose")} aria-valuetext={props.title} min={0} max={first} value={first - week} onChange={(e) => onWeek(first - Number(e.target.value))} />
       )}

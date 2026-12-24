@@ -8,8 +8,9 @@ import { loadsFor } from "../lib/plates";
 import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { startWorkout, summarize } from "../lib/workout";
-import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT, useWide } from "../ui";
 import { MainFigure } from "./BodyMap";
+import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
 import { RoutineRow } from "./RoutineRow";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
@@ -106,6 +107,7 @@ export function Home() {
   const locale = useLocale();
   const when = useWhen();
   const active = activeWorkout(state);
+  const wide = useWide();
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
@@ -179,6 +181,7 @@ export function Home() {
         </div>
       )}
       </div>
+      {wide && done.length > 0 && <YearCalendar title={t("calendar.title")} />}
     </Page>
   );
 }

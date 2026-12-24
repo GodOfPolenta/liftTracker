@@ -177,8 +177,8 @@ export function MainFigure(props: { sets: Record<string, number>; card?: boolean
   return ready ? <Figure side={side} style={colours(props.sets, most)} /> : null;
 }
 
-/** Front and back of the body with each muscle coloured by the work it got. */
-export function BodyMap(props: { sets: Record<string, number>; full: number }) {
+/** Front and back of the body with each muscle coloured by the work it got, or by another measure with its `unit`. */
+export function BodyMap(props: { sets: Record<string, number>; full: number; unit?: string }) {
   const t = useT();
   const drawn = useDrawn();
   const ready = useFigures(drawn);
@@ -200,7 +200,7 @@ export function BodyMap(props: { sets: Record<string, number>; full: number }) {
         <span>0</span>
         <span className="scale" />
         <span>
-          {props.full}+ {t("home.sets")}
+          {props.unit ? `${props.full}${props.unit}+` : `${props.full}+ ${t("home.sets")}`}
         </span>
       </div>
     </>

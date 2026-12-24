@@ -31,6 +31,7 @@ test("numbers typed with a comma or a dot", () => {
   expect(parseNumber("abc")).toBeNull();
   expect(parseNumber("-5")).toBeNull();
   expect(kg(72.5, "it")).toBe("72,5");
+  expect(kg(6025, "it")).toBe("6.025");
   expect(kg(null, "it")).toBe("");
 });
 

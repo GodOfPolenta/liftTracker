@@ -93,6 +93,20 @@ export function useLeaving(leave: { readonly current: Leave }): void {
   }, [leave]);
 }
 
+const WIDE = "(min-width: 900px)";
+
+/** The layout of a PC (docs/design.md, "Layout"): for what is not worth asking the server for on a phone. */
+export function useWide(): boolean {
+  return useSyncExternalStore(
+    (changed) => {
+      const query = matchMedia(WIDE);
+      query.addEventListener("change", changed);
+      return () => query.removeEventListener("change", changed);
+    },
+    () => matchMedia(WIDE).matches,
+  );
+}
+
 /** A ticking clock for countdowns; re-renders every second while mounted. */
 export function useNow(): number {
   const [now, setNow] = useState(Date.now);

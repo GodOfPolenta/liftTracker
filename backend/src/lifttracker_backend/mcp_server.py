@@ -14,7 +14,7 @@ from mcp.types import ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from . import __version__, cardio, health, importer, loads, stats
+from . import __version__, cardio, health, importer, loads, progress, stats
 from .coach import CATEGORIES, CoachStore, apply_changes
 from .config import Settings
 from .db import Database, Principal, now_iso
@@ -292,15 +292,20 @@ def create_mcp(
         kind: Annotated[
             str,
             Field(
-                description="'periods' (totals per week or month with sets per muscle), 'workout' (summary, records "
-                "set, where the time went set by set, heart rate), 'exercise' (trend per session, records and their "
-                "history), 'records' (every record set or beaten in the date range) or 'heart' (heart rate and "
-                "recovery per workout, heart rate and efficiency per cardio session, resting heart rate, VO2 max)"
+                description="'periods' (totals per day, week or month with sets per muscle), 'workout' (summary, "
+                "records set, where the time went set by set, heart rate), 'exercise' (trend per session, records and "
+                "their history), 'records' (every record set or beaten in the date range), 'heart' (heart rate and "
+                "recovery per workout, heart rate and efficiency per cardio session, resting heart rate, VO2 max) "
+                "or 'progress' (how regular the training is, and strength now compared with `weeks` ago)"
             ),
         ],
         workout_id: Annotated[str | None, Field(description="for kind 'workout'")] = None,
         exercise_id: Annotated[str | None, Field(description="catalog id, for kind 'exercise'")] = None,
-        group: Annotated[str, Field(description="'week' or 'month', for kind 'periods'")] = "week",
+        group: Annotated[str, Field(description="'day', 'week' or 'month', for kind 'periods'")] = "week",
+        weeks: Annotated[
+            int, Field(ge=0, le=260, description="for kind 'progress'; 0 compares with the start of each exercise")
+        ] = 12,
+        time_zone: Annotated[str, Field(description="IANA name, for kind 'progress': decides what today is")] = "UTC",
         from_date: DateArg = None,
         to_date: DateArg = None,
     ) -> dict[str, Any]:
@@ -335,16 +340,18 @@ def create_mcp(
                 "records": best.get(wanted, {}).get("records", {}),
                 "record_history": [e for e in events if e["exercise_id"] == wanted and e["kind"] != "reps_at_load"],
             }
+        if kind == "progress":
+            return progress.overview(everything, store.all("cardio", user_id), exercises, weeks, time_zone)
         if kind == "records":
             _, events = stats.records(everything)
             return {"records": [e for e in events if e["previous"] is not None and in_range(e["at"], start, end)]}
         if kind == "periods":
-            if group not in ("week", "month"):
-                raise ToolError("validation_failed: group is 'week' or 'month'")
+            if group not in ("day", "week", "month"):
+                raise ToolError("validation_failed: group is 'day', 'week' or 'month'")
             chosen = [w for w in everything if in_range(w.get("started_at"), start, end)]
             cardio = [c for c in store.all("cardio", user_id) if in_range(c.get("started_at"), start, end)]
             return {"group": group, "periods": stats.periods(chosen, exercises, group, cardio=cardio)}
-        raise ToolError("validation_failed: kind is 'periods', 'workout', 'exercise' or 'records'")
+        raise ToolError("validation_failed: kind is 'periods', 'workout', 'exercise', 'records', 'heart' or 'progress'")
 
     @mcp.tool(annotations=READ_ONLY)
     def get_health_overview(ctx: Context) -> dict[str, Any]:
