@@ -259,6 +259,8 @@
     <string name="treadmill_range_no_heart">Accesa, in attesa: non arrivano i battiti. Porta l\'orologio stretto, poco sopra l\'osso del polso.</string>
     <string name="treadmill_range_no_incline">Accesa, in attesa: il tapis roulant non comunica la pendenza.</string>
     <string name="treadmill_range_still">Accesa, in attesa: il nastro è fermo.</string>
+    <string name="treadmill_range_heart_fell">Accesa: i battiti letti sono scesi di colpo, quindi la pendenza non sale. Porta l\'orologio stretto. Per ripartire, spegnila e riaccendila.</string>
+    <string name="treadmill_range_heart_low">Accesa: i battiti sono molto sotto la fascia, quindi la pendenza non sale. Controlla l\'orologio o aumenta la velocità.</string>
     <string name="treadmill_off_manual">Si è spenta: hai cambiato la pendenza dal tapis roulant.</string>
     <string name="treadmill_off_failed">Si è spenta: il tapis roulant non ha accettato il comando.</string>
     <string name="treadmill_off_link">Si è spenta: il collegamento con il tapis roulant è caduto. La pendenza resta dov\'è.</string>

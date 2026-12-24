@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.4** · Status: draft
+Contract version: **0.5** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -97,10 +97,24 @@ below 0 %, to the highest incline allowed.
 | Incline above the highest allowed, and no command sent yet or the last one was above it too | Go to the highest allowed | – |
 | `now` > high + 10 | Down 2 steps | 20 s after the last change |
 | `now` > high and `trend` > −2 | Down 1 step | 30 s after the last change |
-| `now` < low and `trend` < 2 | Up 1 step | 60 s after the last change, or after turning on |
+| `now` < low for 15 s in a row and `trend` < 2, and the reading is not in doubt (below) | Up 1 step | 60 s after the last change, or after turning on |
 | Otherwise | Nothing | – |
 
 Without 30 s of history there is no `trend` and the incline is not raised.
+
+**Reading in doubt.** A sensor on the wrist can suddenly read far too low while the pulse stays high; raising
+the incline then would be the wrong way. The 15 s below low let such a fall show itself before anything is sent. So the incline is not raised, and the app says why:
+
+- while `now` is more than 30 bpm below low;
+- after a sudden fall: `now` is more than 15 bpm below its highest value in the last 60 s of
+  readings, on a belt that has not become easier. This lasts until `now` is back within 10 bpm of that value, the belt
+  has been still, or the control is turned off and on again. Times without readings do not count, so a value that comes back much
+  lower after a gap is a fall too. `now` is used here once it holds 10 s of readings.
+
+A belt has become easier when its speed went down by 0.1 m/s or more, or its incline by 0.5 % or
+more, whoever did it: the pulse then falls for real, so for 120 s no fall is looked for and the incline is
+not raised, and the 60 s begin again after them. Lowering is never held back by any of this. The numbers are
+a judgement, not measured.
 
 It holds still, and says why, while the last reading is older than 10 s, the machine does
 not report its incline or the belt is not moving; the times above start again afterwards. It turns itself off, and says why, when:
@@ -122,3 +136,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.2 | The display stays on while recording; offered on the user's own exercises logged by distance |
 | 0.3 | Offered on the user's own exercises named after the treadmill, and on the exercise instead of inside its set |
 | 0.4 | One press starts the belt after a countdown, and one press, also on the watch, stops it, ends the session and saves it |
+| 0.5 | The incline is not raised on a heart rate that fell all at once or is far below the range |

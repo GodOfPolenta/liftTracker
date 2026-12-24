@@ -260,6 +260,8 @@
     <string name="treadmill_range_no_heart">On, waiting: there is no recent heart rate. Wear the watch tight, a little above the wrist bone.</string>
     <string name="treadmill_range_no_incline">On, waiting: the treadmill does not say its incline.</string>
     <string name="treadmill_range_still">On, waiting: the belt is not moving.</string>
+    <string name="treadmill_range_heart_fell">On: the heart rate reading dropped all at once, so the incline does not go up. Wear the watch tight. To start again, turn this off and on.</string>
+    <string name="treadmill_range_heart_low">On: the heart rate is far below the range, so the incline does not go up. Check the watch, or go faster.</string>
     <string name="treadmill_off_manual">Turned off: the incline was changed on the treadmill.</string>
     <string name="treadmill_off_failed">Turned off: the treadmill did not accept the command.</string>
     <string name="treadmill_off_link">Turned off: the connection to the treadmill was lost. The incline stays where it is.</string>
