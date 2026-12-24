@@ -60,6 +60,9 @@ class WorkoutBuzzer(
     /** A set was confirmed. */
     fun tick() = vibrate(VibrationEffect.createOneShot(TICK_MS, VibrationEffect.DEFAULT_AMPLITUDE))
 
+    /** The watch opened a workout by itself. */
+    fun opened() = vibrate(VibrationEffect.createOneShot(OPENED_MS, VibrationEffect.DEFAULT_AMPLITUDE))
+
     private fun signal(endMs: Long) {
         // Not for a rest that ended a while ago, and only once when the phone moves the end a little.
         if (System.currentTimeMillis() - endMs > LATE_LIMIT_MS || abs(endMs - signalled) < LATE_LIMIT_MS) return
@@ -78,6 +81,7 @@ class WorkoutBuzzer(
 
     private companion object {
         const val TICK_MS = 40L
+        const val OPENED_MS = 250L
         const val LATE_LIMIT_MS = 5_000L
         const val WAKE_MARGIN_MS = 2_000L
         const val MAX_REST_MS = 30 * 60 * 1_000L

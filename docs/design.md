@@ -135,6 +135,8 @@ and margins of the web pages they are opened from.
   finished one.
 - With the wrist down the watch shows how long the rest is ("Rest of 1 min 30 s"), never the time of day it
   ends at. With the screen on it counts down.
+- The watch opens on the workout by itself when one starts on the phone. A switch in its "More" ("Altro")
+  turns this off.
 - The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from
   a small "More" ("Altro") button, shown only when there is no workout.
 

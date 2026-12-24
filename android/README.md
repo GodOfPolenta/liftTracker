@@ -32,7 +32,10 @@ The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 4. Back in Wireless debugging the watch shows another `IP:PORT` (for connecting). On the
    PC: `adb connect IP:PORT`.
 5. `adb install -r liftTracker-wear-X.Y.Z.apk` (or the debug APK).
-6. Turn Wireless debugging off again to save battery.
+6. Once only, so that the workout opens on the watch by itself when you start it on the phone:
+   `adb shell appops set io.github.lifttracker.wear SYSTEM_ALERT_WINDOW allow`. Without it the watch may only
+   show a notification to tap. (For the debug APK the name ends in `.debug`.) Then open liftTracker on the watch once.
+7. Turn Wireless debugging off again to save battery.
 
 The watch app adds one entry to the app list, **liftTracker**: the workout in progress on the
 phone, to confirm sets from the wrist (see below). When no workout is in progress, **More**

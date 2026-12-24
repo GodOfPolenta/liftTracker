@@ -58,6 +58,14 @@ class WorkoutGattServer(
 
     val subscribed: Boolean get() = central != null
 
+    /** Advertises less often, while only waiting for the phone. */
+    var lowPower = false
+        set(value) {
+            if (value == field) return
+            field = value
+            startAdvertising()
+        }
+
     fun open() {
         if (server != null || manager.adapter?.isEnabled != true) return
         val opened = manager.openGattServer(context, callback)
@@ -312,8 +320,13 @@ class WorkoutGattServer(
         val settings =
             AdvertiseSettings
                 .Builder()
-                .setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_BALANCED)
-                .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
+                .setAdvertiseMode(
+                    if (lowPower) {
+                        AdvertiseSettings.ADVERTISE_MODE_LOW_POWER
+                    } else {
+                        AdvertiseSettings.ADVERTISE_MODE_BALANCED
+                    },
+                ).setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM)
                 .setConnectable(true)
                 .setTimeout(0)
                 .build()

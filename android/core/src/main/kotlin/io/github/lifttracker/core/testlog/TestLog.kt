@@ -204,7 +204,7 @@ class TestLog(
     }
 
     companion object {
-        const val MAX_FILES = 20
+        const val MAX_FILES = 100
         const val MAX_BYTES = 200L * 1024 * 1024
         private const val MOTION_HEADER = "ns,gyro_ns,ax,ay,az,gx,gy,gz\n"
         private const val FLUSH_MS = 2_000L

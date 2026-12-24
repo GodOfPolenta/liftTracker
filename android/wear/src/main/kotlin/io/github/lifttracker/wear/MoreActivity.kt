@@ -14,6 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -56,8 +59,33 @@ private fun MoreScreen() {
             onClick = { context.startActivity(Intent(context, HeartRateActivity::class.java)) },
             modifier = Modifier.fillMaxWidth(),
         ) { Text(stringResource(R.string.hr_app_name)) }
+        OpenWithWorkoutSwitch()
         WearTestMode.mode?.let { TestModeSwitch(it) }
     }
+}
+
+@Composable
+private fun OpenWithWorkoutSwitch() {
+    val context = LocalContext.current
+    val store = remember { WorkoutStore(context) }
+    var on by remember { mutableStateOf(store.openWithWorkout) }
+    SwitchButton(
+        checked = on,
+        onCheckedChange = {
+            on = it
+            store.openWithWorkout = it
+            // On: starts it. Off: brings it out of waiting, so that it stops as usual.
+            if (nearbyDevicesAllowed(context)) WorkoutService.start(context)
+        },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.open_with_workout_title)) },
+    )
+    Text(
+        stringResource(R.string.open_with_workout_desc),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
 }
 
 @Composable

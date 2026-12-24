@@ -16,14 +16,36 @@ class WorkoutNotification(
     private val context: Context,
 ) {
     fun createChannel() {
-        context.getSystemService(NotificationManager::class.java).createNotificationChannel(
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
                 context.getString(R.string.workout_channel),
                 NotificationManager.IMPORTANCE_LOW,
             ),
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                WAITING_CHANNEL_ID,
+                context.getString(R.string.workout_waiting_start),
+                NotificationManager.IMPORTANCE_MIN,
+            ),
+        )
     }
+
+    /** Silent and not on the watch face: the service only waits for the phone. */
+    fun buildWaiting(): Notification =
+        NotificationCompat
+            .Builder(context, WAITING_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.app_name))
+            .setContentText(context.getString(R.string.workout_waiting_start))
+            .setContentIntent(openWorkoutScreen(context))
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setSilent(true)
+            .setOngoing(true)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
 
     /** The status is the running rest, or else the next exercise. */
     fun build(view: WatchView?): Notification {
@@ -67,5 +89,6 @@ class WorkoutNotification(
     companion object {
         const val ID = 3
         private const val CHANNEL_ID = "workout"
+        private const val WAITING_CHANNEL_ID = "workout_waiting"
     }
 }
