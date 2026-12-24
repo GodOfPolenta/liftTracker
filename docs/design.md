@@ -116,6 +116,10 @@ and margins of the web pages they are opened from.
   inside the range; with a new load, from the top of the range.
 - The big button does the current set. It ignores a second tap for 0.7 seconds, because its set has
   just changed.
+- A set held for a time, such as a plank, has "Start set 2" ("Avvia serie 2") in the place of the button that ticks it. Five seconds
+  to get into position count down, with "Cancel", then the time counts up, as large as a rest, and the button is "Stop"
+  ("Ferma"): it ticks the set with the time held. It rings at the start and at the goal, and never stops by itself. Phone and
+  watch show the same time and either can stop it. "Done without the timer", in small under the set, takes the seconds typed.
 - A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.
 - A set done by reps is not ticked without its reps: the field opens instead. The same happens once for
   a missing load; a second tap ticks the set without it.
@@ -137,6 +141,8 @@ and margins of the web pages they are opened from.
   counting on. Name of the exercise on one line, no pictures, no charts.
 - On the treadmill one press ends everything: "Stop and save" on its screen, or the tick of its set on the
   phone or on the watch. The belt starts only from its screen, after a large countdown with "Cancel".
+- On the watch a set held for a time shows its goal large, then the seconds in its place; the button says "Start", "Cancel", "Stop".
+  The screen stays on while the time runs, for 10 minutes at most.
 - For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset 1/2" or
   "Circuit 2/3". No bar beside it: the edge is for the rest.
 - The watch shows the heart rate small at the top. When it measures but has read nothing for 10 s, it shows
