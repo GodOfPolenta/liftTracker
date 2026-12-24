@@ -97,21 +97,27 @@ There is no score of effort: time, volume and days are facts, one number made of
 
 How much stronger someone is than some weeks ago, or than at the start.
 
-- **Windows:** the best set of the last 28 days against the best of the 28 days that ended `weeks`
-  weeks ago. With `weeks` 0, against the first 28 days of each exercise. The two never overlap, and an exercise is
-  compared only when it was done in both.
-- **Measure**, one per exercise, the first that both windows have: estimated 1RM, else the heaviest load
-  (sets above 12 reps), else the most reps without a load. An exercise done with the body
-  (`tracking_type` `reps_only`) is always compared by reps without a load: a weight hung on the belt says little about the
+- **Windows:** the best set of the last 28 days against the best of the 28 days that ended `weeks` weeks ago.
+  With `weeks` 0, against the 28 days that begin with the third session of each exercise: the first two go
+  into learning it and finding the load. The two never overlap, and an exercise is compared only when it was
+  done on at least 2 days of both.
+- **Measure**, one per exercise, the first that both windows have: estimated 1RM, else the heaviest load (sets
+  above 12 reps), else the most reps without a load. An exercise done with the body (`tracking_type`
+  `reps_only`) is always compared by reps without a load: a weight hung on the belt says little about the
   whole. Of two equal sets the one with more reps is shown. Cardio is left out.
-- **Change** of an exercise: `now / before - 1`. It is `null` for the same heaviest load done for another number of reps:
-  better or worse, but nobody can say by how much; it stays out of the averages too. **On the whole** it is the geometric mean over the exercises
-  compared with a load; those compared by reps are listed but left out, because one more rep out of
-  five is not 20% of strength.
-- **Per muscle:** the same mean over the exercises with that primary muscle.
-- **Trend:** one point a week, from the end of the first window to today, with the same mean over the
-  same exercises. Each one counts with its best of the 28 days up to that point, or with its last known value when
+- **Change** of an exercise: `now / before - 1`. It is `null` for the same heaviest load done for another
+  number of reps: better or worse, but nobody can say by how much; it stays out of the totals too. **On the
+  whole** it is the median over the exercises compared with a load, so that one new exercise, or one that went
+  from a small plate to a large one, does not carry it; those compared by reps are listed but left out,
+  because one more rep out of five is not 20% of strength.
+- **Per muscle:** the same median over the exercises with that primary muscle.
+- **Trend:** one point a week, from the end of the first window to today, with the same median over the same
+  exercises. Each one counts with its best of the 28 days up to that point, or with its last known value when
   it was not done in them. The last point is therefore the change on the whole.
+- **Break:** `break_days` is the longest stretch without weights that ends in the last 28 days, when it is of
+  21 days or more, else `null`. After one the numbers read lower than the strength is, and the app says so.
+
+A change of less than about 5% in one exercise is within the error of the estimate.
 
 ## Held load
 
