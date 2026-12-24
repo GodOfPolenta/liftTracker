@@ -71,7 +71,8 @@ Standard deviations are those of the whole population.
 
 Worked out when shown, never stored: `1 − last / fastest`, of the mean speeds, never below 0. When
 the bar is racked straight after the last rep the two movements join and that push may be cut
-short, so pushes with a stroke below 80 % of the median stroke of the set are left out.
+short; the first one can hold the unrack and look faster and longer. So pushes with a stroke below 80 % or above 125 % of the
+median stroke of the set are left out.
 
 ## What is known about it
 

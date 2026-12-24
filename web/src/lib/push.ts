@@ -15,8 +15,8 @@ const MEASURED = new Set([
   "Seated_Barbell_Military_Press",
 ]);
 
-/** A push shorter than this share of the usual one was cut by racking the bar. */
-const WHOLE_STROKE = 0.8;
+/** Outside these shares of the usual stroke, taking the bar off the rack or putting it back is part of the push. */
+const WHOLE_STROKE = [0.8, 1.25] as const;
 
 export function measuresSpeed(exercise: ExerciseRef): boolean {
   return exercise.source === "builtin" && MEASURED.has(exercise.source_ref ?? "");
@@ -41,7 +41,8 @@ export function pushSummary(pushes: Push[] | undefined): { fastest: number; slow
   const strokes = pushes.map((p) => p.rom_m).sort((a, b) => a - b);
   const half = strokes.length >> 1;
   const usual = strokes.length % 2 ? strokes[half]! : (strokes[half - 1]! + strokes[half]!) / 2;
-  const whole = pushes.filter((p) => p.rom_m >= WHOLE_STROKE * usual).map((p) => p.mean_velocity_mps);
+  const whole = pushes.filter((p) => p.rom_m >= WHOLE_STROKE[0] * usual && p.rom_m <= WHOLE_STROKE[1] * usual).map((p) => p.mean_velocity_mps);
+  if (whole.length === 0) return null;
   const fastest = Math.max(...whole);
   return { fastest, slowdown: 1 - whole.at(-1)! / fastest };
 }

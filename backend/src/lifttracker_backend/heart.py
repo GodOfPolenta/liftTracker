@@ -19,10 +19,12 @@ WINDOW_BEFORE_S = 60
 WINDOW_AFTER_S = 20
 RECOVERY_FROM_S, RECOVERY_TO_S, RECOVERY_CLEAR_S = 50, 70, 100
 MIN_RECOVERIES = 3
-CARDIO_WARMUP_S = 300
-CARDIO_MIN_ROWS = 60
 MIN_SPEED_MPS = 0.5
-RUN_FROM_MPS = 2.0
+STEADY_FROM_S, STEADY_MIN_S, STEADY_SHARE = 600, 600, 0.8
+SAME_SPEED_MPS, SAME_INCLINE = 0.056, 0.5  # 0.2 km/h
+LOST_DROP_BPM = 15
+AFTER_WEIGHTS_S = 3600
+WALKS_COMPARED, WALK_CHANGE_BPM = 4, 5
 
 
 class Series:
@@ -168,20 +170,66 @@ def workout_heart(w: dict[str, Any], series: Series | None) -> dict[str, Any] | 
     }
 
 
-def efficiency(session: dict[str, Any]) -> float | None:
-    """Estimated oxygen per heartbeat times 1000 (ACSM walking and running equations)."""
+def steady_walk(session: dict[str, Any]) -> dict[str, Any] | None:
+    """Speed, incline and mean heart rate once warm, when both were kept and the readings can be trusted."""
     samples = session.get("samples") or {}
     times = samples.get("t_s") or []
     empty = [None] * len(times)
-    speeds, inclines, bpms = (samples.get(k) or empty for k in ("speed_mps", "incline_percent", "hr_bpm"))
-    oxygen, beats = [], []
-    for t, speed, incline, bpm in zip(times, speeds, inclines, bpms, strict=False):
-        if t < CARDIO_WARMUP_S or not bpm or speed is None or speed < MIN_SPEED_MPS:
-            continue
-        v, g = speed * 60, max(0.0, incline or 0.0) / 100
-        oxygen.append(0.1 * v + 1.8 * v * g + 3.5 if speed < RUN_FROM_MPS else 0.2 * v + 0.9 * v * g + 3.5)
-        beats.append(bpm)
-    return _r(1000 * fmean(oxygen) / fmean(beats)) if len(beats) >= CARDIO_MIN_ROWS else None
+    columns = (samples.get(k) or empty for k in ("speed_mps", "incline_percent", "hr_bpm"))
+    warm = [row for row in zip(times, *columns, strict=False) if row[0] >= STEADY_FROM_S and row[1] is not None]
+    moving = [row for row in warm if row[1] >= MIN_SPEED_MPS]
+    if not moving or moving[-1][0] - moving[0][0] < STEADY_MIN_S:
+        return None
+    speed, incline = median(r[1] for r in moving), median(r[2] or 0.0 for r in moving)
+    kept = [r for r in moving if abs(r[1] - speed) <= SAME_SPEED_MPS and abs((r[2] or 0.0) - incline) <= SAME_INCLINE]
+    read = [r for r in kept if r[3]]
+    if len(kept) < STEADY_SHARE * len(moving) or len(read) < STEADY_SHARE * len(kept):
+        return None
+    minutes: dict[int, list[float]] = {}
+    for r in read:
+        minutes.setdefault(int(r[0] // 60), []).append(r[3])
+    means = {m: fmean(v) for m, v in minutes.items()}
+    same = {r[0] for r in kept}
+    changed = {int(r[0] // 60) for r in warm if r[0] not in same}
+    for m, value in means.items():
+        # A pulse does not fall like this while the work stays the same: the watch lost it.
+        if m + 1 in means and not {m, m + 1} & changed and value - means[m + 1] > LOST_DROP_BPM:
+            return None
+    return {"speed_mps": round(speed, 2), "incline_percent": _r(incline), "avg_bpm": _r(fmean(means.values()))}
+
+
+def same_walks(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Groups of sessions walked alike, the latest first, with how the heart rate moved. `rows` oldest first."""
+    left = [r for r in rows if r["steady"] and not r["after_weights"]]
+    groups = []
+    while left:
+        last = left[-1]["steady"]
+
+        def alike(row: dict[str, Any], like: dict[str, Any] = last) -> bool:
+            one = row["steady"]
+            return (
+                abs(one["speed_mps"] - like["speed_mps"]) <= SAME_SPEED_MPS
+                and abs(one["incline_percent"] - like["incline_percent"]) <= SAME_INCLINE
+            )
+
+        group = [r for r in left if alike(r)]
+        left = [r for r in left if not alike(r)]
+        beats = [r["steady"]["avg_bpm"] for r in group]
+        enough = len(beats) >= 2 * WALKS_COMPARED
+        moved = (
+            median(beats[-WALKS_COMPARED:]) - median(beats[-2 * WALKS_COMPARED : -WALKS_COMPARED]) if enough else None
+        )
+        groups.append(
+            {
+                "speed_mps": last["speed_mps"],
+                "incline_percent": last["incline_percent"],
+                "sessions": [{"started_at": r["started_at"], "avg_bpm": r["steady"]["avg_bpm"]} for r in group],
+                "sessions_needed": 2 * WALKS_COMPARED,
+                "change_bpm": _r(moved),
+                "changed": abs(moved) >= WALK_CHANGE_BPM if moved is not None else None,
+            }
+        )
+    return groups
 
 
 def _oldest_first(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -226,6 +274,17 @@ class HeartReader:
     ) -> dict[str, Any]:
         recorded = [s for s in cardio if (s.get("summary") or {}).get("avg_hr_bpm") is not None]
         rows, logged = [], []
+        lifted = [
+            end.timestamp()
+            for w in workouts
+            if not w.get("deleted_at") and not (cardio_part(w, exercises) or {}).get("only")
+            if (end := _instant(w.get("ended_at")))
+        ]
+
+        def after_weights(doc: dict[str, Any]) -> bool:
+            start = _instant(doc.get("started_at"))
+            return start is not None and any(-60 <= start.timestamp() - end <= AFTER_WEIGHTS_S for end in lifted)
+
         for w in workouts:
             heart = None if w.get("deleted_at") else self.workout(w)
             part = cardio_part(w, exercises)
@@ -243,7 +302,8 @@ class HeartReader:
                         "distance_m": part["distance_m"] or None,
                         "avg_bpm": heart["avg_bpm"],
                         "max_bpm": heart["max_bpm"],
-                        "efficiency": None,
+                        "steady": None,
+                        "after_weights": after_weights(w),
                     }
                 )
             elif heart:
@@ -261,13 +321,16 @@ class HeartReader:
                 "distance_m": s["summary"].get("distance_m"),
                 "avg_bpm": s["summary"]["avg_hr_bpm"],
                 "max_bpm": s["summary"].get("max_hr_bpm"),
-                "efficiency": efficiency(s),
+                "steady": steady_walk(s),
+                "after_weights": after_weights(s),
             }
             for s in recorded
         ]
+        walked = _oldest_first(sessions + logged)
         return {
             "workouts": _oldest_first(rows),
-            "cardio": _oldest_first(sessions + logged),
+            "cardio": walked,
+            "same_walks": same_walks(walked),
             "resting": self._daily("resting_heart_rate", "bpm"),
             "vo2_max": self._daily("vo2_max", "ml_per_kg_min"),
         }
