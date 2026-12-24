@@ -21,7 +21,7 @@ import { HeartCard } from "./Heart";
 import { WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { type RecordEvent, recordText, useStats } from "./Progress";
 import { WeekMap, weekTitle } from "./WeekMap";
-import { ExerciseTile, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
@@ -223,7 +223,8 @@ export function WorkoutDetail(props: { id: string }) {
       <div>
       <h2>{t("history.sets")}</h2>
       <div className="rows">
-        {w.exercises.map((e) => {
+        <Groups items={w.exercises} keyOf={(e) => e.id}>
+        {(e) => {
           const best = e1rm(e.sets);
           return (
             <button key={e.id} className="row" onClick={() => navigate(`/exercise/${e.exercise.id}`)}>
@@ -249,7 +250,8 @@ export function WorkoutDetail(props: { id: string }) {
               <Icon name="next" size={20} />
             </button>
           );
-        })}
+        }}
+        </Groups>
       </div>
       {w.exercises.some((e) => e.sets.some((x) => x.completed && x.pushes)) && <p className="muted">{t("history.pushHelp")}</p>}
       {recordings.map((x) => (

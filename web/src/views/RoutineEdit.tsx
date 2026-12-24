@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from "react";
 import { kg } from "../lib/format";
+import { blocksOf, canLink } from "../lib/groups";
 import { nowIso } from "../lib/ids";
-import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent, repsText } from "../lib/routine";
+import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
 import { ask } from "../lib/question";
 import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { Fold, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
+import { Fold, groupKind, Groups, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";
@@ -96,10 +97,12 @@ export function RoutineEdit(props: { id: string }) {
           </button>
         </section>
       )}
-      {content.exercises.map((item) => {
+      <Groups items={content.exercises} keyOf={(e) => e.key}>
+      {(item) => {
         const exercise = state.exercises.get(item.exercise_id);
         const work = item.sets.filter((x) => x.set_type !== "warmup");
         const fields = fieldsOf(exercise);
+        const together = blocksOf(content.exercises).find((b) => b.includes(item))!.length;
         const title = exercise ? exerciseName(exercise, locale) : item.exercise_id;
         return (
           <Fold
@@ -162,17 +165,20 @@ export function RoutineEdit(props: { id: string }) {
                   onChange={(v) => change(changeRoutineExercise(content, item.key, (e) => ({ ...e, rest_s: v })))}
                 />
               </label>
-              <button onClick={() => change(moveRoutineExercise(content, item.key, -1))}>{t("workout.moveUp")}</button>
-              <button onClick={() => change(moveRoutineExercise(content, item.key, 1))}>{t("workout.moveDown")}</button>
+              <button onClick={() => change(arrangeRoutine(content, item.key, "up"))}>{t("workout.moveUp")}</button>
+              <button onClick={() => change(arrangeRoutine(content, item.key, "down"))}>{t("workout.moveDown")}</button>
+              {canLink(content.exercises, item) && <button onClick={() => change(arrangeRoutine(content, item.key, "link"))}>{t("workout.linkNext")}</button>}
+              {together > 1 && <button onClick={() => change(arrangeRoutine(content, item.key, "unlink"))}>{t(`workout.unlink.${groupKind(together)}`)}</button>}
               <button className="danger" onClick={async () => {
-                  if (await ask({ text: t("routine.removeConfirm", { name: title }), action: t("workout.removeExercise"), danger: true })) change(changeRoutineExercise(content, item.key, () => null));
+                  if (await ask({ text: t("routine.removeConfirm", { name: title }), action: t("workout.removeExercise"), danger: true })) change(removeRoutineExercise(content, item.key));
                 }}>
                 {t("workout.removeExercise")}
               </button>
             </div>
           </Fold>
         );
-      })}
+      }}
+      </Groups>
       <button className="big" onClick={() => setPicking(true)}>
         <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>

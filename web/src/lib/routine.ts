@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Editing routine content (docs/data-model.md, "Routine content"). Pure functions.
 
+import { keep, link, move, unlink } from "./groups";
 import { fieldsOf } from "./tracking";
 import type { Exercise, RoutineContent, RoutineExercise, RoutineSet } from "./types";
 
@@ -20,17 +21,21 @@ export function addRoutineExercise(content: RoutineContent, exercise: Exercise, 
   return { ...content, exercises: [...content.exercises, item] };
 }
 
-export function changeRoutineExercise(content: RoutineContent, key: string, f: (e: RoutineExercise) => RoutineExercise | null): RoutineContent {
-  return { ...content, exercises: content.exercises.flatMap((e) => (e.key === key ? (f(e) ?? []) : e)) };
+export function changeRoutineExercise(content: RoutineContent, key: string, f: (e: RoutineExercise) => RoutineExercise): RoutineContent {
+  return { ...content, exercises: content.exercises.map((e) => (e.key === key ? f(e) : e)) };
 }
 
-export function moveRoutineExercise(content: RoutineContent, key: string, by: 1 | -1): RoutineContent {
-  const from = content.exercises.findIndex((e) => e.key === key);
-  const to = from + by;
-  if (from < 0 || to < 0 || to >= content.exercises.length) return content;
-  const list = [...content.exercises];
-  [list[from], list[to]] = [list[to]!, list[from]!];
-  return { ...content, exercises: list };
+export function removeRoutineExercise(content: RoutineContent, key: string): RoutineContent {
+  return { ...content, exercises: keep(content.exercises, (e) => e.key !== key) };
+}
+
+/** Moves an exercise, puts it in a superset with the next one or takes it out. */
+export function arrangeRoutine(content: RoutineContent, key: string, how: "up" | "down" | "link" | "unlink"): RoutineContent {
+  const item = content.exercises.find((e) => e.key === key);
+  if (!item) return content;
+  const list = content.exercises;
+  const next = how === "link" ? link(list, item) : how === "unlink" ? unlink(list, item) : move(list, item, how === "up" ? -1 : 1);
+  return next === list ? content : { ...content, exercises: next };
 }
 
 /** A set's load needs a mode, and a set without load has none: what the backend validation expects. */

@@ -98,6 +98,14 @@ and margins of the web pages they are opened from.
   one tap below, under "Step by step" ("Passo per passo"). On a wide page they stand under the animation.
 - While resting, the time is large enough to be read from the bench, with the next set under it and the
   name of its exercise when it changes. The button stays where it was.
+- Exercises done in turns are held together the same way in the routine, in the workout and in a finished one: one
+  title above them, one bar 4 wide in the text colour beside them all, 24 of space from what comes before and
+  after. The title is "Superset" for two exercises and "Circuit" ("Circuito") from three on, which work the
+  same, with the rounds: "3 rounds", then "round 2 of 3" once begun. During the workout it stays in sight. No colour or letter per group.
+- Going from one exercise of a group to the next, the bar at the bottom says "No rest, go to" with the
+  exercise as large as during a rest.
+- "Superset with the next exercise" makes a group or adds to it, "Take out of the superset" leaves the others
+  together. Moving never breaks a group: inside it the exercises swap, from its edge the whole group moves.
 - A superset stays still: going from one of its exercises to the other scrolls only if the set to do is out
   of view.
 - A set to do has an empty circle, a set that is done a green tick.

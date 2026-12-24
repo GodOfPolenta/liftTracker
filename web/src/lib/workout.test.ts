@@ -5,11 +5,12 @@ import {
   addExercise,
   addSet,
   addWarmups,
+  leaveSuperset,
+  linkNext,
   doNow,
   replaceExercise,
   adjustRest,
   nextSet,
-  toggleSuperset,
   warmupRamp,
   e1rm,
   exerciseSessions,
@@ -338,7 +339,7 @@ test("a superset is done round by round and rests only after the round", () => {
   const [sq, cu] = w.exercises;
   w = addSet(w, cu!.id, min(0));
   expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 1 } });
-  w = toggleSuperset(w, sq!.id, min(0));
+  w = linkNext(w, sq!.id, min(0));
   expect(w.exercises.map((e) => e.superset_group)).toEqual([1, 1]);
   // The warm-up comes before the rounds, with its own rest.
   w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(0));
@@ -352,7 +353,7 @@ test("a superset is done round by round and rests only after the round", () => {
   expect(restState(w, min(2))).toMatchObject({ changeover: false, plannedS: 120 });
   w = adjustRest(w, 15, min(2));
   expect(restState(w, min(2))!.plannedS).toBe(135);
-  w = toggleSuperset(w, sq!.id, min(3));
+  w = leaveSuperset(w, sq!.id, min(3));
   // Nobody is left in a superset alone.
   expect(w.exercises.map((e) => e.superset_group)).toEqual([null, null]);
   for (const e of w.exercises) for (const s of e.sets) if (!s.completed) w = toggleSet(w, e.id, s.id, min(5));

@@ -6,6 +6,7 @@ import { fetchMedia, type MediaView } from "./lib/api";
 import { artFor, iconFor } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
+import { blocksOf, type Grouped, roundsOf } from "./lib/groups";
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
@@ -389,6 +390,43 @@ export function Fold(props: {
       )}
     </section>
   );
+}
+
+/** What a group of exercises is called: a superset, or a circuit from three exercises on. They work the same. */
+export const groupKind = (n: number) => (n > 2 ? "circuit" : "superset");
+
+/**
+ * A list of exercises with those done in turns held together: one title with the rounds, one bar beside
+ * them all and space around, so that two groups in a row are read as two.
+ */
+export function Groups<T extends Grouped & Parameters<typeof roundsOf>[0][number]>(props: {
+  items: T[];
+  keyOf: (item: T) => string;
+  as?: "section" | "li";
+  children: (item: T, grouped: boolean) => ReactNode;
+}) {
+  const t = useT();
+  const Tag = props.as ?? "section";
+  const used = new Set<number>();
+  return blocksOf(props.items).map((block) => {
+    const first = block[0]!;
+    if (block.length === 1) return props.children(first, false);
+    // The number of the group keeps the place while its exercises change; imported lists may use one twice.
+    const number = first.superset_group!;
+    const key = used.has(number) ? props.keyOf(first) : `group${number}`;
+    used.add(number);
+    const { n, now } = roundsOf(block);
+    const name = t(`group.${groupKind(block.length)}`);
+    const rounds = now !== null ? t("group.round", { now, n }) : n === 1 ? t("group.oneRound") : t("group.rounds", { n });
+    return (
+      <Tag key={key} className="group" aria-label={name}>
+        <div className="group-head">
+          <b>{name}</b> <small>{n > 0 && rounds}</small>
+        </div>
+        {block.map((item) => props.children(item, true))}
+      </Tag>
+    );
+  });
 }
 
 const TYPES: SetType[] = ["warmup", "normal", "drop", "failure"];

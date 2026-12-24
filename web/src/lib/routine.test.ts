@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, nextKey, normalizeContent, repsText } from "./routine";
+import { addRoutineExercise, removeRoutineExercise, arrangeRoutine, changeRoutineExercise, nextKey, normalizeContent, repsText } from "./routine";
 import type { Exercise, RoutineContent } from "./types";
 
 const curl: Exercise = {
@@ -20,7 +20,7 @@ test("keys stay unique after removing and adding", () => {
   c = addRoutineExercise(c, curl, 90);
   c = addRoutineExercise(c, plank, 90);
   expect(c.exercises.map((e) => e.key)).toEqual(["e1", "e2"]);
-  c = changeRoutineExercise(c, "e1", () => null);
+  c = removeRoutineExercise(c, "e1");
   expect(nextKey(c)).toBe("e3");
   c = addRoutineExercise(c, curl, 90);
   expect(c.exercises.map((e) => e.key)).toEqual(["e2", "e3"]);
@@ -32,8 +32,8 @@ test("keys stay unique after removing and adding", () => {
 test("moving and normalising", () => {
   let c: RoutineContent = { exercises: [] };
   c = addRoutineExercise(addRoutineExercise(c, curl, 90), plank, 90);
-  expect(moveRoutineExercise(c, "e2", -1).exercises.map((e) => e.key)).toEqual(["e2", "e1"]);
-  expect(moveRoutineExercise(c, "e1", -1)).toBe(c);
+  expect(arrangeRoutine(c, "e2", "up").exercises.map((e) => e.key)).toEqual(["e2", "e1"]);
+  expect(arrangeRoutine(c, "e1", "up")).toBe(c);
   c = changeRoutineExercise(c, "e1", (e) => ({
     ...e,
     sets: [

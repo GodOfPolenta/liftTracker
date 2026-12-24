@@ -234,6 +234,8 @@ Immutable snapshot of a routine.
   the program decides which one is used each week.
 - `superset_group`: consecutive exercises with the same value are done round by round
   (one set of each, then the rest); the rest of a set applies after the round.
+  A group has two exercises or more: one left alone loses the value. Two groups in a
+  row have different values.
 - A set's `rest_s` overrides the exercise's. The exercise's `rest_s` is for the working
   sets and for the last warm-up before them: the other warm-up sets without their own
   `rest_s` get 60 seconds. In a superset the last warm-up is that of the whole block.
