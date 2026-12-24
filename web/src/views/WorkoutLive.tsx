@@ -6,7 +6,7 @@ import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { host, reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
 import { loggedName } from "../lib/search";
-import { type Fields, fieldsOf, hasRecording, isTreadmill, namesTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
+import { type Fields, fieldsOf, hasRecording, isHeld, isTreadmill, namesTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
 import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
@@ -16,6 +16,7 @@ import {
   addWarmups,
   adjustRest,
   blockOf,
+  cancelTimer,
   DEFAULT_REST_S,
   doNow,
   finishWorkout,
@@ -30,9 +31,12 @@ import {
   removeSet,
   replaceExercise,
   restState,
+  runningSet,
   setLoadMode,
   setNumber,
   setSided,
+  startTimer,
+  stopTimer,
   sided,
   toggleSet,
   totalLoadKg,
@@ -43,6 +47,7 @@ import {
 } from "../lib/workout";
 import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
 import { Fold, Groups, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
+import { readySound } from "./Rest";
 import { ExercisePicker } from "./ExercisePicker";
 
 function modeFor(exercise: Exercise | undefined): LoadMode {
@@ -83,12 +88,17 @@ function missingReps(set: WorkoutSet, exercise: Exercise | undefined): boolean {
   return !set.completed && fieldsOf(exercise).reps && set.reps === null && !timedText(set, "en");
 }
 
-function focusField(setId: string, field: "load" | "reps"): void {
+function focusField(setId: string, field: "load" | "reps" | "time"): void {
   // After the row has been drawn with its fields.
   setTimeout(() => document.querySelector<HTMLInputElement>(`#set-${setId} .${field} input`)?.focus());
 }
 
 const focusReps = (setId: string) => focusField(setId, "reps");
+
+/** The same for the seconds of a set held for a time and ticked without its timer. */
+function missingTime(set: WorkoutSet, exercise: Exercise | undefined): boolean {
+  return !set.completed && isHeld(exercise) && !set.duration_s;
+}
 
 const askedLoad = new Set<string>();
 
@@ -103,9 +113,11 @@ function missingLoad(set: WorkoutSet, exercise: Exercise | undefined): boolean {
 function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
   const t = useT();
   const locale = useLocale();
-  const now = useNow();
   const { workout: w } = props;
   const reopened = useStore().reopened?.id === w.id;
+  const running = reopened ? null : runningSet(w);
+  // Often enough for its seconds to change on time.
+  const now = useNow(running ? 200 : 1000);
   const rest = reopened ? null : restState(w, now);
   const next = nextSet(w);
   const nextId = next?.set.id;
@@ -130,9 +142,47 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
     if (Date.now() - tickedAt.current < 700) return;
     if (missingLoad(item.set, exercises.get(item.exercise.exercise.id))) return focusField(item.set.id, "load");
     if (missingReps(item.set, exercises.get(item.exercise.exercise.id))) return focusReps(item.set.id);
+    if (missingTime(item.set, exercises.get(item.exercise.exercise.id))) return focusField(item.set.id, "time");
     tickedAt.current = Date.now();
     props.apply(toggleSet(w, item.exercise.id, item.set.id));
   };
+  const timed = !reopened && next !== null && isHeld(exercises.get(next.exercise.exercise.id));
+  const begin = (item: NextSet) => {
+    if (Date.now() - tickedAt.current < 700) return;
+    if (missingLoad(item.set, exercises.get(item.exercise.exercise.id))) return focusField(item.set.id, "load");
+    tickedAt.current = Date.now();
+    readySound();
+    props.apply(startTimer(w, item.exercise.id, item.set.id));
+  };
+  const stop = () => {
+    if (Date.now() - tickedAt.current < 700) return;
+    tickedAt.current = Date.now();
+    props.apply(stopTimer(w));
+  };
+  if (running) {
+    const ms = now - Date.parse(running.set.started_at!);
+    const goal = running.set.duration_s ? t("workout.goal", { reps: clock(running.set.duration_s) }) : "";
+    return (
+      <div className="dock resting">
+        <div className="dock-info">
+          <div className="grow" role="timer">
+            <span className="count">
+              {ms < 0 ? t("workout.getReady") : t("workout.holding")} <b>{ms < 0 ? Math.ceil(-ms / 1000) : clock(Math.floor(ms / 1000))}</b>
+            </span>
+            <span className="coming">{[nextTitle, goal].filter(Boolean).join(" · ")}</span>
+          </div>
+          {ms >= 0 && (
+            <button aria-label={t("workout.cancelTimer")} onClick={() => props.apply(cancelTimer(w))}>
+              <Icon name="close" size={22} />
+            </button>
+          )}
+        </div>
+        <button className={`${ms < 0 ? "" : "primary "}big`} onClick={stop}>
+          {t(ms < 0 ? "workout.cancelTimer" : "workout.stopTimer")}
+        </button>
+      </div>
+    );
+  }
   const resting = rest !== null && !rest.changeover && next !== null;
   const newExercise = next !== null && next.exercise.id !== lastCompleted(w)?.exercise.id;
   const warmup = next?.set.set_type === "warmup";
@@ -174,7 +224,12 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
           </>
         )}
       </div>
-      {next ? (
+      {next && timed ? (
+        <button className="primary big" onClick={() => begin(next)}>
+          <Icon name="play" size={26} />
+          {t(warmup ? "workout.startWarmup" : "workout.startSet", { n: setNumber(next.exercise, next.set) })}
+        </button>
+      ) : next ? (
         <button className="primary big big-tick" onClick={() => tick(next)}>
           <Icon name="check" size={26} />
           {t(warmup ? "workout.warmupDone" : "workout.setDone", { n: setNumber(next.exercise, next.set) })}
@@ -208,6 +263,8 @@ function SetRow(props: {
   fields: Fields;
   current: boolean;
   editing: boolean;
+  /** It has a timer, not running now: it can also be ticked without. */
+  timer: boolean;
   /** The bar is loaded with plates, so the load can only be the whole one. */
   plates: boolean;
   onEdit: () => void;
@@ -290,7 +347,7 @@ function SetRow(props: {
           </div>
         )}
         {unit && (
-          <label className="big-field">
+          <label className="big-field time">
             <NumberField
               value={shownDuration(s.duration_s, unit)}
               label={t(`set.${unit}`)}
@@ -322,6 +379,7 @@ function SetRow(props: {
           </span>
         )}
         {previous && <span>{previous}</span>}
+        {props.current && props.timer && <button onClick={props.onToggle}>{t("workout.withoutTimer")}</button>}
         {props.editing && !props.current && (
           <button className="danger" onClick={props.onRemove}>
             {t("workout.removeSet")}
@@ -421,7 +479,8 @@ function ExerciseCard(props: {
   const place = w.exercises.findIndex((e) => e.id === item.id);
   const together = blockOf(w, item.id).length;
   const shown = item.sets.find((s) => !s.completed) ?? item.sets.at(-1);
-  const goal = repsText((shown?.set_type === "warmup" ? work[0] : shown)?.planned);
+  const plan = (shown?.set_type === "warmup" ? work[0] : shown)?.planned;
+  const goal = repsText(plan) || timedText(plan ?? {}, locale);
   const closedText = finished
     ? work.map((s) => setText(s, locale, t).replaceAll(" ", "\u00a0")).join(" · ")
     : [doneCount > 0 ? t("workout.progress", { done: doneCount, n: work.length }) : t("workout.planned", { n: work.length }), goal, work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""]
@@ -463,6 +522,7 @@ function ExerciseCard(props: {
           loads={loads}
           mode={mode}
           fields={fields}
+          timer={isHeld(exercise) && state.reopened?.id !== w.id && !s.started_at}
           plates={onBar(s)}
           onChange={(change) => correct(s.id, change)}
           onToggle={() => {
@@ -472,6 +532,9 @@ function ExerciseCard(props: {
             } else if (missingReps(s, exercise)) {
               setEditing(s.id);
               focusReps(s.id);
+            } else if (missingTime(s, exercise)) {
+              setEditing(s.id);
+              focusField(s.id, "time");
             } else {
               props.apply(toggleSet(w, item.id, s.id));
               reportTick(w.id, s.id, !s.completed);

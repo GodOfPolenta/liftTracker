@@ -116,10 +116,10 @@ A plank is started and stopped on the phone or on the watch, in any mix: both sh
   the time starts. It ends the rest. If the set is already running or done, the first one wins.
 - **While running** the time counts up. At the start and when `goal_s` is reached the watch vibrates; it then goes on
   counting until it is stopped.
-- **Stop** is a `done` with `at_ms` = the moment of the tap and `duration_s` = the whole seconds, rounded, since
-  `started_ms`. The web app stores them as `ended_at` and `duration_s`, and `started_at` = `at_ms` minus `duration_s`.
+- **Stop** is a `done` with `at_ms` = the moment of the tap and `duration_s` = the full seconds since `started_ms`,
+  the number on the screen. The web app stores them as `ended_at` and `duration_s`, and `started_at` = `at_ms` minus `duration_s`.
   A `done` without `duration_s` leaves the one of the set as it is.
-- **Cancel.** A stop before a full second (rounded) has passed, so also during the 5 s, is no set: the watch sends
+- **Cancel.** A stop before a full second has passed, so also during the 5 s, is no set: the watch sends
   `undo`. On a set not done, `undo` takes `started_ms` away.
 - `undo` of a done set also takes `started_ms` away, and its goal is the planned one again.
 - Clocks of phone and watch are taken as equal, as for `rest_end_ms`.

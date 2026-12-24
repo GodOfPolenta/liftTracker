@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import type { Exercise, Routine, Workout } from "./types";
 import {
   addExercise,
+  cancelTimer,
   addSet,
   addWarmups,
   leaveSuperset,
@@ -18,11 +19,14 @@ import {
   followersOf,
   lastPerformance,
   restState,
+  runningSet,
   setLoadMode,
   setSided,
   setVolumeKg,
   sided,
+  startTimer,
   startWorkout,
+  stopTimer,
   summarize,
   timeline,
   toggleSet,
@@ -431,4 +435,37 @@ test("a replaced exercise keeps its place, the sets left and their goal, not the
   w = replaceExercise(w, old.id, press, [], min(2));
   expect(w.exercises.slice(0, 2).map((e) => [e.exercise.id, e.sets.length])).toEqual([[old.exercise.id, 1], [press.id, Math.max(1, work.length - 1)]]);
   expect(nextSet(w)!.exercise.exercise.id).toBe(press.id);
+});
+
+test("a set held for a time is started and stopped, and the rest waits meanwhile", () => {
+  const plank: Exercise = { ...exercise("ex-plank", "Plank"), tracking_type: "duration", category: "strength" };
+  const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: plank.id, rest_s: 60, sets: [30, 30].map((duration_s) => ({ set_type: "normal" as const, duration_s })) }] } };
+  let w = startWorkout({ routine: plan, exercises: new Map([[plank.id, plank]]), history: [], timeZone: "Europe/Rome", name: "x", now: T0 });
+  const e = w.exercises[0]!;
+  const [a, b] = e.sets.map((s) => s.id) as [string, string];
+  expect(startTimer(w, e.id, b, T0)).toBe(w);
+
+  w = startTimer(w, e.id, a, T0 + 5_000, T0);
+  expect(runningSet(w)!.set.id).toBe(a);
+  expect(startTimer(w, e.id, a, T0 + 9_000)).toBe(w);
+  expect(runningSet(stopTimer(w, T0 + 5_900))).toBeNull();
+  expect(stopTimer(w, T0 + 5_900).exercises[0]!.sets[0]).toMatchObject({ completed: false, duration_s: 30 });
+
+  w = stopTimer(w, T0 + 46_900);
+  expect(w.exercises[0]!.sets[0]).toMatchObject({ completed: true, duration_s: 41 });
+  expect(w.exercises[0]!.sets[1]).toMatchObject({ completed: false, duration_s: 30 });
+  expect(restState(w, T0 + 46_900)!.remainingS).toBe(60);
+  w = startTimer(w, e.id, b, T0 + 60_000, T0 + 55_000);
+  expect(restState(w, T0 + 61_000)).toBeNull();
+  expect(restState(cancelTimer(w, T0 + 61_000), T0 + 61_000)).not.toBeNull();
+
+  // Another set comes first: the timer ends. An unticked set does not start by itself.
+  const back = toggleSet(w, e.id, a, T0 + 62_000);
+  expect(back.exercises[0]!.sets.map((s) => s.started_at)).toEqual([null, null]);
+  expect(back.exercises[0]!.sets[0]!.duration_s).toBe(41);
+
+  // Added later, the time of the last time is the goal.
+  const done = finishWorkout(w, T0 + 90_000);
+  const later = addExercise({ ...start(), exercises: [] }, plank, [done], 60, min(60));
+  expect(later.exercises[0]!.sets[0]!.duration_s).toBe(41);
 });

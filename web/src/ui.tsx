@@ -110,12 +110,12 @@ export function useWide(): boolean {
 }
 
 /** A ticking clock for countdowns; re-renders every second while mounted. */
-export function useNow(): number {
+export function useNow(everyMs = 1000): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => setNow(Date.now()), everyMs);
     return () => clearInterval(id);
-  }, []);
+  }, [everyMs]);
   return now;
 }
 

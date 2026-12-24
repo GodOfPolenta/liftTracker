@@ -41,7 +41,7 @@ characters.
 | `set` | watch | The set to measure: `set`, `reps` planned; both null when none |
 | `gap` | watch | `samples` received in the last `period_ms`, when fewer than half of those expected |
 | `pushes` | watch | What was measured when a set was confirmed: `set`, `reps`, `found` (0 when the pushes were not clear) |
-| `tap` | watch | `action` (`confirm`, `undo`), `workout`, `set`, `load`, `reps` |
+| `tap` | watch | `action` (`confirm`, `undo`, `start`), `workout`, `set`, `load`, `reps`, `duration_s` (only for a set held for a time) |
 | `turn` | watch | Reps or load turned by hand: `reps`, `load` |
 | `link` | both | `state`. Watch: `subscribed`, `unsubscribed`, `error`. Phone: the state of the watch link |
 | `opening` | watch | A new workout opened the watch by itself. `how`: `activity` (the screen was started), `notification` (only the notification) |
