@@ -154,7 +154,10 @@ buttons. The same thing has the same name everywhere:
 | Finish | Termina |
 
 Loads read `90 kg × 8`, a goal `6–8`, times `2:30`, durations `46 min`. Italian uses the decimal
-comma. Buttons that delete ask first, and say what is lost. Leaving a page keeps what was changed on it.
+comma. Buttons that delete ask first, and say what is lost.
+The question is the app's own, never a box of the browser: from the bottom on a phone, in the middle on
+a wide page; first the button that names what it does, red when something is lost, then "Back". The
+phone's back means no. Leaving a page keeps what was changed on it.
 
 ## Pictures
 

@@ -5,6 +5,7 @@ import { decideProposal, sync } from "../lib/store";
 import type { Proposal } from "../lib/types";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
+import { ask } from "../lib/question";
 import { RoutineRow } from "./RoutineRow";
 
 function ProposalCard(props: { proposal: Proposal }) {
@@ -16,7 +17,7 @@ function ProposalCard(props: { proposal: Proposal }) {
   const current = p.routine_id ? state.routines.get(p.routine_id) : undefined;
   const decide = async (decision: "approve" | "reject") => {
     const newer = current?.revision != null && p.base_revision !== null && current.revision > p.base_revision;
-    if (decision === "approve" && newer && !confirm(t("routines.approveOver"))) return;
+    if (decision === "approve" && newer && !(await ask({ text: t("routines.approveOver"), action: t("routines.approve"), danger: true }))) return;
     setBusy(true);
     setError(false);
     try {

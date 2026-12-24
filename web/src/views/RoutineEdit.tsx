@@ -4,7 +4,8 @@ import { kg } from "../lib/format";
 import { nowIso } from "../lib/ids";
 import { addRoutineExercise, changeRoutineExercise, moveRoutineExercise, normalizeContent, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
-import { activeWorkout, save, saveLeaving } from "../lib/store";
+import { ask } from "../lib/question";
+import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
@@ -43,7 +44,7 @@ export function RoutineEdit(props: { id: string }) {
   };
   const store = (): Routine | null => {
     if (name.trim() === "") {
-      alert(t("routine.unnamed"));
+      void ask({ text: t("routine.unnamed") });
       return null;
     }
     const doc = build(name.trim());
@@ -163,7 +164,9 @@ export function RoutineEdit(props: { id: string }) {
               </label>
               <button onClick={() => change(moveRoutineExercise(content, item.key, -1))}>{t("workout.moveUp")}</button>
               <button onClick={() => change(moveRoutineExercise(content, item.key, 1))}>{t("workout.moveDown")}</button>
-              <button className="danger" onClick={() => confirm(t("routine.removeConfirm", { name: title })) && change(changeRoutineExercise(content, item.key, () => null))}>
+              <button className="danger" onClick={async () => {
+                  if (await ask({ text: t("routine.removeConfirm", { name: title }), action: t("workout.removeExercise"), danger: true })) change(changeRoutineExercise(content, item.key, () => null));
+                }}>
                 {t("workout.removeExercise")}
               </button>
             </div>
@@ -190,11 +193,11 @@ export function RoutineEdit(props: { id: string }) {
       {stored && (
         <button
           className="link danger"
-          onClick={() => {
-            if (!confirm(t("routine.deleteConfirm"))) return;
+          onClick={async () => {
+            if (!(await ask({ text: t("routine.deleteConfirm"), action: t("routine.delete"), danger: true }))) return;
             const now = nowIso();
             deleted.current = true;
-            save("routine", { ...stored, updated_at: now, deleted_at: now });
+            save("routine", { ...(getState().routines.get(stored.id) ?? stored), updated_at: now, deleted_at: now });
             navigate("/routines", { replace: true });
           }}
         >
