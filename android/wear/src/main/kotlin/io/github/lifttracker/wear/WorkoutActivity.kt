@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,14 +18,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.put
 
 private const val TICK_MS = 200L
+private const val AWAKE_AFTER_REST_MS = 2_000L
 private const val ASKED = "asked_permissions"
 
 /** Its own key: who answered before the heart rate was measured is asked for it once too. */
@@ -135,11 +139,20 @@ private fun Content(
 ) {
     val context = LocalContext.current
     val status by WorkoutStatus.state.collectAsStateWithLifecycle()
-    // In ambient mode a new heart rate alone is not drawn: the screen changes once a minute.
+    val latest by rememberUpdatedState(status)
+    val view = LocalView.current
+    // In ambient mode a new heart rate alone is not drawn: the screen changes once a minute, and once a second
+    // while a rest runs.
     val drawn = if (ambient) status.copy(heart = null) else status
     val screen by produceState(current(status), drawn, ambient, ambientUpdates) {
         value = current(status)
-        // Nothing needs seconds in ambient mode.
+        if (ambient) {
+            countDownInAmbient(context, status.view?.restEndMs) {
+                value = current(latest)
+                // Lets a dozing display draw at once.
+                view.invalidate()
+            }
+        }
         while (!ambient) {
             delay(TICK_MS)
             value = current(status)
@@ -166,6 +179,29 @@ private fun Content(
             },
             onMore = { context.startActivity(Intent(context, MoreActivity::class.java)) },
         )
+    }
+}
+
+/** Draws at every second of the rest. The watch is kept awake only until the rest ends. */
+private suspend fun countDownInAmbient(
+    context: Context,
+    restEndMs: Long?,
+    draw: () -> Unit,
+) {
+    val leftMs = (restEndMs ?: return) - System.currentTimeMillis()
+    if (leftMs <= 0) return
+    val wakeLock =
+        context
+            .getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "lifttracker:ambient-rest")
+    wakeLock.acquire(leftMs + AWAKE_AFTER_REST_MS)
+    try {
+        while (true) {
+            delay(nextRestChangeMs(restEndMs, System.currentTimeMillis()) ?: break)
+            draw()
+        }
+    } finally {
+        if (wakeLock.isHeld) wakeLock.release()
     }
 }
 
