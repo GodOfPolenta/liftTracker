@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.wear.ongoing.OngoingActivity
 import androidx.wear.ongoing.Status
 import io.github.lifttracker.core.watch.WatchView
+import io.github.lifttracker.core.watch.WatchWorkout
 
 /** The notification of the workout service, also the ongoing activity shown on the watch face. */
 class WorkoutNotification(
@@ -47,7 +48,7 @@ class WorkoutNotification(
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
 
-    /** The status is the running rest, or else the next exercise. */
+    /** The status is the running rest or timed set, or else the next exercise. */
     fun build(view: WatchView?): Notification {
         val open = openWorkoutScreen(context)
         val next =
@@ -64,12 +65,17 @@ class WorkoutNotification(
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-        val restLeft = view?.restEndMs?.minus(System.currentTimeMillis()) ?: 0
+        val now = System.currentTimeMillis()
+        val restLeft = view?.restEndMs?.minus(now) ?: 0
+        val startedMs = WatchWorkout.running(view)?.startedMs
         val part =
-            if (restLeft > 0) {
-                Status.TimerPart(SystemClock.elapsedRealtime() + restLeft)
-            } else {
-                Status.TextPart(next)
+            when {
+                // To the start of the time, then counting up.
+                startedMs != null && startedMs > now ->
+                    Status.TimerPart(SystemClock.elapsedRealtime() + startedMs - now)
+                startedMs != null -> Status.StopwatchPart(SystemClock.elapsedRealtime() - (now - startedMs))
+                restLeft > 0 -> Status.TimerPart(SystemClock.elapsedRealtime() + restLeft)
+                else -> Status.TextPart(next)
             }
         OngoingActivity
             .Builder(context, ID, builder)

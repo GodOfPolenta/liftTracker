@@ -34,8 +34,10 @@ class WatchTicks {
                 return emptyList()
             }
         return events.mapNotNull { event ->
+            // The start of a timed set ticks nothing.
+            if (event.type == WatchEventType.START) return@mapNotNull null
             // What identifies it: the rest may be written differently when it is sent again.
-            val key = event.copy(load = null, reps = null, pushes = emptyList())
+            val key = event.copy(load = null, reps = null, pushes = emptyList(), durationS = null)
             if (!seen.add(key)) return@mapNotNull null
             if (seen.size > REMEMBERED) seen.remove(seen.first())
             val done = event.type == WatchEventType.DONE

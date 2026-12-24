@@ -7,39 +7,54 @@ import android.os.PowerManager
 import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.VibratorManager
+import io.github.lifttracker.core.watch.WatchWorkout
 import kotlin.math.abs
 
 /**
- * The vibrations of a workout. The end of a rest is signalled with the screen off too: a partial wake lock
- * is held for the rest only, with a timeout. Call it from [handler]'s thread.
+ * The vibrations of a workout. The end of a rest, and the start and goal of a timed set, are signalled with the
+ * screen off too: a partial wake lock is held until then only, with a timeout. Call it from [handler]'s thread.
  */
+@Suppress("TooManyFunctions") // Rests and timed sets share the vibrator.
 class WorkoutBuzzer(
     context: Context,
     private val handler: Handler,
-    /** Called when a rest ends. */
-    private val onRestOver: () -> Unit,
+    /** Called when a rest ends or a timed set signals. */
+    private val onSignal: () -> Unit,
 ) {
     private val vibrator = context.getSystemService(VibratorManager::class.java).defaultVibrator
-    private val wakeLock =
-        context
-            .getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "liftTracker:rest")
-            .apply { setReferenceCounted(false) }
+    private val power = context.getSystemService(PowerManager::class.java)
+    private val wakeLock = partialWakeLock("liftTracker:rest")
+    private val timerWakeLock = partialWakeLock("liftTracker:timer")
 
     private var scheduled: Long? = null
     private var signalled = 0L
+
+    /** Start and goal of the running time. */
+    private var timer: Pair<Long, Int?>? = null
+    private var timerSignalled = 0L
 
     private val restOver =
         Runnable {
             val end = scheduled ?: return@Runnable
             signal(end)
             release()
-            onRestOver()
+            onSignal()
+        }
+
+    private val timerDue =
+        object : Runnable {
+            var atMs = 0L
+
+            override fun run() {
+                signalTimer(atMs)
+                armTimer()
+                onSignal()
+            }
         }
 
     fun schedule(endMs: Long?) {
         if (endMs == scheduled) return
-        cancel()
+        cancelRest()
         scheduled = endMs
         if (endMs == null) return
         val left = endMs - System.currentTimeMillis()
@@ -51,10 +66,58 @@ class WorkoutBuzzer(
         }
     }
 
+    /** The time of a timed set; null [startedMs] when none runs. The same times again change nothing. */
+    fun time(
+        startedMs: Long?,
+        goalS: Int?,
+    ) {
+        val next = startedMs?.let { it to goalS }
+        if (next == timer) return
+        cancelTimer()
+        timer = next
+        armTimer()
+    }
+
+    private fun armTimer() {
+        val (startedMs, goalS) = timer ?: return
+        val now = System.currentTimeMillis()
+        WatchWorkout.signalTimes(startedMs, goalS).lastOrNull { it <= now }?.let(::signalTimer)
+        val next = WatchWorkout.nextSignalMs(startedMs, goalS, now)
+        if (next == null || next - now > MAX_REST_MS) {
+            if (timerWakeLock.isHeld) timerWakeLock.release()
+            return
+        }
+        timerWakeLock.acquire(next - now + WAKE_MARGIN_MS)
+        timerDue.atMs = next
+        handler.removeCallbacks(timerDue)
+        handler.postDelayed(timerDue, next - now)
+    }
+
+    /**
+     * Not for a time long past, and each only once: unlike a rest end, the goal of a short hold can be within
+     * seconds of its start.
+     */
+    private fun signalTimer(atMs: Long) {
+        if (System.currentTimeMillis() - atMs > LATE_LIMIT_MS || atMs < timerSignalled + SAME_SIGNAL_MS) return
+        timerSignalled = atMs
+        pulse()
+    }
+
     fun cancel() {
+        cancelRest()
+        cancelTimer()
+    }
+
+    private fun cancelRest() {
         handler.removeCallbacks(restOver)
         scheduled = null
         release()
+    }
+
+    private fun cancelTimer() {
+        handler.removeCallbacks(timerDue)
+        timer = null
+        if (timerWakeLock.isHeld) timerWakeLock.release()
     }
 
     /** A set was confirmed. */
@@ -67,8 +130,13 @@ class WorkoutBuzzer(
         // Not for a rest that ended a while ago, and only once when the phone moves the end a little.
         if (System.currentTimeMillis() - endMs > LATE_LIMIT_MS || abs(endMs - signalled) < LATE_LIMIT_MS) return
         signalled = endMs
-        vibrate(VibrationEffect.createWaveform(PULSE_TIMINGS, PULSE_AMPLITUDES, -1))
+        pulse()
     }
+
+    private fun pulse() = vibrate(VibrationEffect.createWaveform(PULSE_TIMINGS, PULSE_AMPLITUDES, -1))
+
+    private fun partialWakeLock(tag: String) =
+        power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, tag).apply { setReferenceCounted(false) }
 
     private fun vibrate(effect: VibrationEffect) {
         // The alarm usage is allowed to vibrate while the app is not on screen.
@@ -83,6 +151,7 @@ class WorkoutBuzzer(
         const val TICK_MS = 40L
         const val OPENED_MS = 250L
         const val LATE_LIMIT_MS = 5_000L
+        const val SAME_SIGNAL_MS = 1_000L
         const val WAKE_MARGIN_MS = 2_000L
         const val MAX_REST_MS = 30 * 60 * 1_000L
         val PULSE_TIMINGS = longArrayOf(0, 400, 200, 400)

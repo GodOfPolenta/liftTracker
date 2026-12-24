@@ -17,6 +17,7 @@ import android.os.SystemClock
 import io.github.lifttracker.core.watch.EventQueue
 import io.github.lifttracker.core.watch.HeartSampler
 import io.github.lifttracker.core.watch.Outgoing
+import io.github.lifttracker.core.watch.SnapshotSet
 import io.github.lifttracker.core.watch.WatchLifetime
 import io.github.lifttracker.core.watch.WatchSnapshot
 import io.github.lifttracker.core.watch.WatchView
@@ -25,7 +26,8 @@ import kotlinx.serialization.json.put
 
 /**
  * Foreground service of the workout on the wrist (`docs/watch-protocol.md`): holds the last snapshot and the
- * queue of events, talks to the phone, measures the heart rate and the pushes, and signals the end of a rest.
+ * queue of events, talks to the phone, measures the heart rate and the pushes, and signals the end of a rest
+ * and the times of a timed set.
  * Between workouts it can stay on only waiting for the phone: nothing shown, measured or timed.
  *
  * All state lives on one handler thread. The permissions are checked before it starts.
@@ -258,37 +260,85 @@ class WorkoutService :
         val set = intent.getStringExtra(EXTRA_SET)
         if (workout != current.workout.id || set == null) return
         // Guards against a tap that arrives twice, or after the phone changed the set.
-        val done =
-            current.workout.sets
-                .find { it.id == set }
-                ?.done ?: return
+        val target = current.workout.sets.find { it.id == set } ?: return
         used()
-        when {
-            action == ACTION_CONFIRM && !done -> {
-                val load = if (intent.hasExtra(EXTRA_LOAD)) intent.getDoubleExtra(EXTRA_LOAD, 0.0) else null
-                val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
-                // Read before the commit, which moves on to the next set.
-                val pushes = motion.confirmed(set, reps)
-                logTap("confirm", workout, set, load, reps)
-                // Before the next set is shown, so that the button is already locked on it.
-                WorkoutStatus.update {
-                    it.copy(
-                        confirmation = Confirmation(workout, set, lastUsed),
-                        turned = null,
-                        turnedLoad = null,
-                    )
-                }
-                val now = System.currentTimeMillis()
-                commit(queue.done(workout, set, load, reps, now, pushes))
-                buzzer.tick()
-            }
+        act(action, intent, current, target)
+    }
 
-            action == ACTION_UNDO && done -> {
-                logTap("undo", workout, set, null, null)
-                commit(queue.undo(workout, set, System.currentTimeMillis()))
-                WorkoutStatus.update { it.copy(confirmation = null, turned = null, turnedLoad = null) }
-            }
+    private fun act(
+        action: String,
+        intent: Intent,
+        current: WatchView,
+        target: SnapshotSet,
+    ) {
+        val workout = current.workout.id
+        val set = target.id
+        val timed = current.workout.exercises[target.ex].timed
+        val running = target.startedMs != null
+        when {
+            action == ACTION_START && !target.done && timed && !running -> start(current, set)
+            // A timed set is only ticked by stopping its time.
+            action == ACTION_CONFIRM && !target.done && (!timed || running) -> confirm(intent, workout, target)
+            action == ACTION_UNDO && (target.done || running) -> undo(workout, set)
         }
+    }
+
+    private fun start(
+        current: WatchView,
+        set: String,
+    ) {
+        // Only the set to do can run.
+        if (current.current?.let(current.workout.sets::get)?.id != set) return
+        val workout = current.workout.id
+        logTap("start", workout, set, null, null)
+        WorkoutStatus.update { it.copy(confirmation = null) }
+        commit(queue.start(workout, set, System.currentTimeMillis() + WatchWorkout.TIMER_LEAD_MS))
+        buzzer.tick()
+    }
+
+    private fun confirm(
+        intent: Intent,
+        workout: String,
+        target: SnapshotSet,
+    ) {
+        val set = target.id
+        val now = System.currentTimeMillis()
+        val durationS = target.startedMs?.let { WatchWorkout.heldSeconds(it, now) }
+        // Stopped before a full second: no set.
+        if (target.startedMs != null && durationS == null) {
+            undo(workout, set)
+            return
+        }
+        val load = if (intent.hasExtra(EXTRA_LOAD)) intent.getDoubleExtra(EXTRA_LOAD, 0.0) else null
+        val reps = if (intent.hasExtra(EXTRA_REPS)) intent.getIntExtra(EXTRA_REPS, 0) else null
+        // Read before the commit, which moves on to the next set.
+        val pushes = motion.confirmed(set, reps)
+        logTap("confirm", workout, set, load, reps, durationS)
+        // Before the next set is shown, so that the button is already locked on it.
+        WorkoutStatus.update {
+            it.copy(
+                confirmation = Confirmation(workout, set, lastUsed),
+                turned = null,
+                turnedLoad = null,
+            )
+        }
+        commit(queue.done(workout, set, load, reps, now, pushes, durationS))
+        buzzer.tick()
+    }
+
+    private fun undo(
+        workout: String,
+        set: String,
+    ) {
+        logTap("undo", workout, set, null, null)
+        // Cancelling a time keeps what was turned: it is the same set still.
+        val cancel =
+            view
+                ?.workout
+                ?.sets
+                ?.any { it.id == set && !it.done } == true
+        commit(queue.undo(workout, set, System.currentTimeMillis()))
+        if (!cancel) WorkoutStatus.update { it.copy(confirmation = null, turned = null, turnedLoad = null) }
     }
 
     private fun logTap(
@@ -297,6 +347,7 @@ class WorkoutService :
         set: String,
         load: Double?,
         reps: Int?,
+        durationS: Int? = null,
     ) {
         WearTestMode.log?.event("tap") {
             put("action", action)
@@ -304,6 +355,7 @@ class WorkoutService :
             put("set", set)
             put("load", load)
             put("reps", reps)
+            durationS?.let { put("duration_s", it) }
         }
     }
 
@@ -426,6 +478,8 @@ class WorkoutService :
         updateHeart()
         motion.update(view?.workout?.id, WatchWorkout.setToMeasure(view))
         buzzer.schedule(view?.restEndMs)
+        val timed = WatchWorkout.running(view)
+        buzzer.time(timed?.startedMs, timed?.goalS)
         showNotification()
     }
 
@@ -466,6 +520,7 @@ class WorkoutService :
     companion object {
         private const val ACTION_CONFIRM = "io.github.lifttracker.wear.CONFIRM"
         private const val ACTION_UNDO = "io.github.lifttracker.wear.UNDO"
+        private const val ACTION_START = "io.github.lifttracker.wear.START"
         private const val ACTION_WAIT = "io.github.lifttracker.wear.WAIT"
         private const val EXTRA_WORKOUT = "workout"
         private const val EXTRA_SET = "set"
@@ -496,6 +551,15 @@ class WorkoutService :
             if (load != null) intent.putExtra(EXTRA_LOAD, load)
             if (reps != null) intent.putExtra(EXTRA_REPS, reps)
             context.startForegroundService(intent)
+        }
+
+        /** Starts the time of a timed set. */
+        fun startSet(
+            context: Context,
+            workout: String,
+            set: String,
+        ) {
+            context.startForegroundService(intent(context, ACTION_START, workout, set))
         }
 
         fun undo(

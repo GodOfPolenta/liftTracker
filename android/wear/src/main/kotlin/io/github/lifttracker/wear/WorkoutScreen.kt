@@ -71,6 +71,8 @@ fun WorkoutScreen(
     state: WorkoutScreenState,
     onConfirm: (load: Double?, reps: Int?) -> Unit,
     onUndo: () -> Unit,
+    onStart: () -> Unit,
+    onCancel: () -> Unit,
     onRepsTurned: (TurnedReps) -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
     onMore: () -> Unit,
@@ -79,6 +81,7 @@ fun WorkoutScreen(
         val side = maxWidth
         val set = state.set
         when {
+            set?.timed == true -> TimedContent(state, set, side, onConfirm, onUndo, onStart, onCancel, onLoadTurned)
             set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned, onLoadTurned)
             else -> MessageContent(state, side, onUndo, onMore)
         }
@@ -96,30 +99,9 @@ private fun BoxScope.SetContent(
     onRepsTurned: (TurnedReps) -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
 ) {
-    // Open at the bottom, where the button is.
-    set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
-    Column(
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = side * 0.08f).width(side * TEXT_WIDTH),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        GroupLine(set)
-        Text(
-            set.exercise,
-            style = MaterialTheme.typography.titleSmall,
-            fontFamily = BarlowSemiCondensed,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.basicMarquee(),
-        )
-    }
+    SetHeader(set, side)
 
-    // A new state only when this set or its values change, so turning is not undone by other snapshots.
-    val loadState =
-        remember(set.setId, set.load, set.loadOptions) {
-            PickerState(set.loadOptions.size, set.loadOptions.indexOf(set.shownLoad), false)
-        }
+    val loadState = rememberLoadState(set)
     val repsState =
         remember(set.setId, set.reps, set.repsOptions) {
             PickerState(set.repsOptions.size, set.repsOptions.indexOf(set.shownReps), false)
@@ -142,6 +124,159 @@ private fun BoxScope.SetContent(
         onUndo = onUndo,
     )
 }
+
+/** The rest along the edge, and on top the set and the exercise. */
+@Composable
+private fun BoxScope.SetHeader(
+    set: SetToDo,
+    side: Dp,
+) {
+    // Open at the bottom, where the button is.
+    set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
+    Column(
+        modifier = Modifier.align(Alignment.TopCenter).padding(top = side * 0.08f).width(side * TEXT_WIDTH),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        GroupLine(set)
+        Text(
+            set.exercise,
+            style = MaterialTheme.typography.titleSmall,
+            fontFamily = BarlowSemiCondensed,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.basicMarquee(),
+        )
+    }
+}
+
+/** A new state only when this set or its values change, so turning is not undone by other snapshots. */
+@Composable
+private fun rememberLoadState(set: SetToDo): PickerState =
+    remember(set.setId, set.load, set.loadOptions) {
+        PickerState(set.loadOptions.size, set.loadOptions.indexOf(set.shownLoad), false)
+    }
+
+/** A set held for a time: the goal, the seconds to get into position, then the time counting up. */
+@Composable
+private fun BoxScope.TimedContent(
+    state: WorkoutScreenState,
+    set: SetToDo,
+    side: Dp,
+    onConfirm: (load: Double?, reps: Int?) -> Unit,
+    onUndo: () -> Unit,
+    onStart: () -> Unit,
+    onCancel: () -> Unit,
+    onLoadTurned: (TurnedLoad) -> Unit,
+) {
+    SetHeader(set, side)
+    val timer = set.timer
+    when {
+        timer == null -> {
+            val goal = set.goalS?.let { clock(it.toLong()) } ?: stringResource(R.string.workout_no_value)
+            if (set.weighted) {
+                LoadAndTime(set, goal, side, onLoadTurned)
+            } else {
+                BigTime(goal, Modifier.align(Alignment.Center))
+            }
+        }
+        timer.leadS > 0 ->
+            Text(
+                timer.leadS.toString(),
+                modifier = Modifier.align(Alignment.Center),
+                style = MaterialTheme.typography.numeralExtraLarge,
+                maxLines = 1,
+            )
+        else -> BigTime(clock(timer.heldS), Modifier.align(Alignment.Center))
+    }
+
+    when {
+        timer == null && state.undo != UndoButton.NONE -> ConfirmButton(state.undo, onConfirm = {}, onUndo = onUndo)
+        timer == null -> TimerButton(R.string.workout_start, quiet = false, onStart)
+        timer.leadS > 0 -> TimerButton(R.string.workout_cancel, quiet = true) { if (!timer.locked) onCancel() }
+        else -> TimerButton(R.string.workout_stop, quiet = false) { onConfirm(set.shownLoad, set.reps) }
+    }
+}
+
+@Composable
+private fun BigTime(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Text(text, modifier = modifier, style = MaterialTheme.typography.numeralLarge, maxLines = 1)
+}
+
+/** The load wheel beside the goal, placed as the two wheels of a set with reps. */
+@Composable
+private fun BoxScope.LoadAndTime(
+    set: SetToDo,
+    time: String,
+    side: Dp,
+    onLoadTurned: (TurnedLoad) -> Unit,
+) {
+    val loadState = rememberLoadState(set)
+    FollowLoad(set, loadState, onLoadTurned)
+    val loadText = rememberLoadText(set)
+    val width = side * PICKER_WIDTH
+    Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            PickerLabel(set.loadLabel, width)
+            Spacer(Modifier.width(width))
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            PickerGroup(
+                selectedPickerState = loadState,
+                // It would take the whole width otherwise.
+                modifier = Modifier.width(width).height(side * PICKER_HEIGHT),
+                autoCenter = false,
+            ) {
+                PickerGroupItem(
+                    pickerState = loadState,
+                    selected = true,
+                    onSelected = {},
+                    modifier = Modifier.width(width),
+                    contentDescription = { "${set.loadLabel}: ${loadText(loadState.selectedOptionIndex)}" },
+                ) { index, selected -> PickerValue(loadText(index), selected) }
+            }
+            // Half the screen is left to it: smaller than alone.
+            val style =
+                if (time.length > LONG_VALUE) {
+                    MaterialTheme.typography.numeralSmall
+                } else {
+                    MaterialTheme.typography.numeralMedium
+                }
+            Text(time, modifier = Modifier.width(width), style = style, textAlign = TextAlign.Center, maxLines = 1)
+        }
+    }
+}
+
+/** Start, Cancel (grey, as undo) or Stop. */
+@Composable
+private fun BoxScope.TimerButton(
+    label: Int,
+    quiet: Boolean,
+    onClick: () -> Unit,
+) {
+    EdgeButton(
+        onClick = onClick,
+        buttonSize = EdgeButtonSize.Small,
+        colors = if (quiet) quietButtonColors() else ButtonDefaults.buttonColors(),
+        modifier = Modifier.align(Alignment.BottomCenter),
+    ) {
+        Text(stringResource(label), maxLines = 1)
+    }
+}
+
+@Composable
+private fun quietButtonColors() =
+    ButtonDefaults.buttonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.error,
+    )
 
 /** Which exercise of a superset or circuit this is; nothing for one on its own. */
 @Composable
@@ -221,10 +356,8 @@ private fun BoxScope.ValuePickers(
     onRepsSelected: (Boolean) -> Unit,
 ) {
     val loadActive = set.weighted && (set.noReps || !repsSelected)
-    val locale = LocalConfiguration.current.locales[0]
-    val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false } }
     val none = stringResource(R.string.workout_no_value)
-    val loadText = { index: Int -> set.loadOptions.getOrNull(index)?.let(format::format) ?: none }
+    val loadText = rememberLoadText(set)
     val repsText = { index: Int -> set.repsOptions.getOrNull(index)?.toString() ?: none }
     val width = side * PICKER_WIDTH
     Column(
@@ -260,6 +393,14 @@ private fun BoxScope.ValuePickers(
             }
         }
     }
+}
+
+@Composable
+private fun rememberLoadText(set: SetToDo): (Int) -> String {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false } }
+    val none = stringResource(R.string.workout_no_value)
+    return { index -> set.loadOptions.getOrNull(index)?.let(format::format) ?: none }
 }
 
 @Composable
@@ -316,10 +457,7 @@ private fun BoxScope.ConfirmButton(
             if (undo == UndoButton.NONE) {
                 ButtonDefaults.buttonColors()
             } else {
-                ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    contentColor = MaterialTheme.colorScheme.error,
-                )
+                quietButtonColors()
             },
         modifier = Modifier.align(Alignment.BottomCenter),
     ) {
@@ -425,6 +563,22 @@ private fun NotConnectedDot(modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * The target of a set. That of a timed one is its goal, not said again while the goal stands large below it
+ * ([atRest]).
+ */
+private fun targetText(
+    set: SetToDo,
+    atRest: Boolean,
+): String? =
+    when {
+        !set.timed -> set.target
+        atRest -> null
+        else -> set.goalS?.let { clock(it.toLong()) }
+    }
+
+private fun clock(seconds: Long): String = "%d:%02d".format(seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
+
 /** Set, target and the countdown, on one line. */
 @Composable
 private fun statusLine(set: SetToDo): AnnotatedString {
@@ -437,7 +591,7 @@ private fun statusLine(set: SetToDo): AnnotatedString {
         )
     val labelStyle = SpanStyle(color = if (set.warmup) WearColors.warm else Color.Unspecified)
     val parts =
-        listOf(set.label to labelStyle, set.target to SpanStyle(), rest to restStyle)
+        listOf(set.label to labelStyle, targetText(set, set.timer == null) to SpanStyle(), rest to restStyle)
             .filter { !it.first.isNullOrEmpty() }
     return buildAnnotatedString {
         parts.forEachIndexed { index, (text, style) ->
@@ -452,7 +606,7 @@ private fun restText(rest: RestCountdown): String =
     if (rest.leftS == 0L) {
         stringResource(R.string.workout_rest_over)
     } else {
-        "%d:%02d".format(rest.leftS / SECONDS_PER_MINUTE, rest.leftS % SECONDS_PER_MINUTE)
+        clock(rest.leftS)
     }
 
 /** Load and reps on one line, or null for an exercise with neither. */
@@ -470,7 +624,7 @@ private fun ambientValues(set: SetToDo): String? {
     }
 }
 
-/** Wrist down: black and little light, nothing to press. The rest counts down here too. */
+/** Wrist down: black and little light, nothing to press. The rest and a running time count here too. */
 @Composable
 fun AmbientWorkoutScreen(state: WorkoutScreenState) {
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
@@ -489,7 +643,7 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                 return@Column
             }
             Text(
-                listOf(set.label, set.target).filterNot { it.isNullOrEmpty() }.joinToString(" · "),
+                listOf(set.label, targetText(set, atRest = false)).filterNot { it.isNullOrEmpty() }.joinToString(" · "),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
@@ -504,6 +658,13 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                 textAlign = TextAlign.Center,
             )
             ambientValues(set)?.let { Text(it, color = Color.White, style = MaterialTheme.typography.numeralSmall) }
+            set.timer?.let {
+                Text(
+                    if (it.leadS > 0) it.leadS.toString() else clock(it.heldS),
+                    color = Color.White,
+                    style = MaterialTheme.typography.numeralMedium,
+                )
+            }
             rest?.let {
                 Text(
                     restText(it),

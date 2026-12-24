@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.ambient.AmbientLifecycleObserver
+import io.github.lifttracker.core.watch.WatchWorkout
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.put
 
@@ -142,12 +144,12 @@ private fun Content(
     val latest by rememberUpdatedState(status)
     val view = LocalView.current
     // In ambient mode a new heart rate alone is not drawn: the screen changes once a minute, and once a second
-    // while a rest runs.
+    // while a rest or a timed set runs.
     val drawn = if (ambient) status.copy(heart = null) else status
     val screen by produceState(current(status), drawn, ambient, ambientUpdates) {
         value = current(status)
         if (ambient) {
-            countDownInAmbient(context, status.view?.restEndMs) {
+            countInAmbient(context, status.view?.restEndMs, WatchWorkout.running(status.view)?.startedMs) {
                 value = current(latest)
                 // Lets a dozing display draw at once.
                 view.invalidate()
@@ -158,6 +160,7 @@ private fun Content(
             value = current(status)
         }
     }
+    SideEffect { view.keepScreenOn = screen.set?.timer?.keepScreenOn == true }
     if (ambient) {
         AmbientWorkoutScreen(screen)
     } else {
@@ -168,6 +171,12 @@ private fun Content(
             },
             onUndo = {
                 status.confirmation?.let { WorkoutService.undo(context, it.workoutId, it.setId) }
+            },
+            onStart = {
+                screen.set?.let { WorkoutService.startSet(context, it.workoutId, it.setId) }
+            },
+            onCancel = {
+                screen.set?.let { WorkoutService.undo(context, it.workoutId, it.setId) }
             },
             onRepsTurned = { turned ->
                 logTurn(turned.reps, null)
@@ -182,13 +191,18 @@ private fun Content(
     }
 }
 
-/** Draws at every second of the rest. The watch is kept awake only until the rest ends. */
-private suspend fun countDownInAmbient(
+/**
+ * Draws at every second of a rest or of a timed set. The watch is kept awake only until the rest ends, or for
+ * the first [TIMER_AWAKE_MS] of the time.
+ */
+private suspend fun countInAmbient(
     context: Context,
     restEndMs: Long?,
+    startedMs: Long?,
     draw: () -> Unit,
 ) {
-    val leftMs = (restEndMs ?: return) - System.currentTimeMillis()
+    val endMs = startedMs?.let { it + TIMER_AWAKE_MS } ?: restEndMs ?: return
+    val leftMs = endMs - System.currentTimeMillis()
     if (leftMs <= 0) return
     val wakeLock =
         context
@@ -197,7 +211,9 @@ private suspend fun countDownInAmbient(
     wakeLock.acquire(leftMs + AWAKE_AFTER_REST_MS)
     try {
         while (true) {
-            delay(nextRestChangeMs(restEndMs, System.currentTimeMillis()) ?: break)
+            val now = System.currentTimeMillis()
+            val next = if (startedMs != null) nextTimerChangeMs(startedMs, now) else nextRestChangeMs(restEndMs, now)
+            delay(next ?: break)
             draw()
         }
     } finally {
