@@ -4,14 +4,12 @@ import { calendar, dayKey } from "../lib/calendar";
 import { cardioPart, separateSessions } from "../lib/cardio";
 import { capital, dates, kg, minutes } from "../lib/format";
 import { activityKey, activityName } from "../lib/health";
-import { muscleSets } from "../lib/muscles";
 import { agoOf, type Period } from "../lib/period";
 import { finished } from "../lib/plan";
-import { summarize } from "../lib/workout";
-import { ExerciseTile, Icon, navigate, useLocale, useStore, useT } from "../ui";
-import { cardioLine, partLine, useCardio } from "./Cardio";
+import { Icon, navigate, useLocale, useStore, useT } from "../ui";
+import { useCardio } from "./Cardio";
+import { DoneRow } from "./DoneRow";
 import { useStats } from "./Progress";
-import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 
 interface Day {
   start: string;
@@ -228,7 +226,6 @@ export function YearCalendar(props: { first?: number; period?: Period; onWeek?: 
 /** What was done on a day, each row opening its page. */
 function DayList(props: { day: string }) {
   const state = useStore();
-  const locale = useLocale();
   const cardio = useCardio();
   const all = finished(state.workouts.values());
   const on = (iso: string) => dayKey(new Date(iso)) === props.day;
@@ -237,34 +234,11 @@ function DayList(props: { day: string }) {
   if (workouts.length + sessions.length === 0) return null;
   return (
     <div className="rows many">
-      {workouts.map((w) => {
-        const part = cardioPart(w, state.exercises);
-        const s = summarize(w);
-        const line = part?.only
-          ? partLine(part, locale)
-          : [s.durationS !== null ? minutes(s.durationS) : "", s.volumeKg > 0 ? `${kg(s.volumeKg, locale)} kg` : ""].filter(Boolean).join(" · ");
-        return (
-          <button key={w.id} className="row" onClick={() => navigate(`/history/${w.id}`)}>
-            {part?.only ? (
-              <ExerciseTile exercise={part.exercises[0]!.exercise} tall />
-            ) : (
-              <WorkoutIcon sets={muscleSets([w], state.exercises)} exercises={w.exercises.map((e) => e.exercise)} />
-            )}
-            <span className="grow">
-              <b>{w.name}</b>
-              <small>{line}</small>
-            </span>
-          </button>
-        );
-      })}
+      {workouts.map((w) => (
+        <DoneRow key={w.id} item={{ workout: w, part: cardioPart(w, state.exercises) }} onOpen={navigate} />
+      ))}
       {sessions.map((c) => (
-        <button key={c.id} className="row" onClick={() => navigate(`/cardio/${c.id}`)}>
-          <WorkoutIcon sets={{}} exercises={[{ name: c.name, ...TREADMILL }]} />
-          <span className="grow">
-            <b>{c.name}</b>
-            <small>{cardioLine(c, locale)}</small>
-          </span>
-        </button>
+        <DoneRow key={c.id} item={{ cardio: c }} onOpen={navigate} />
       ))}
     </div>
   );

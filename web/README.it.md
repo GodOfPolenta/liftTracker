@@ -85,7 +85,7 @@ tabella. Foto o clip installate sul server hanno la precedenza sul disegno.
 
 Un allenamento finito e ogni settimana in **Storico** e **Progressi** mostrano il corpo
 davanti e dietro, con ogni muscolo colorato in base alle serie ricevute (1 per i
-muscoli principali, 0,5 per i secondari). Le frecce e la barra scorrevole portano indietro
+muscoli principali, 0,5 per i secondari). Le frecce portano indietro
 nelle settimane. La figura in `src/assets/figure-*.webp` è una resa 3D di questo progetto
 (AGPL) di un corpo MakeHuman (CC0); accanto a ogni lato, `figure-*-map.png` contiene il
 numero del muscolo di ogni pixel e `src/lib/paint.ts` lo colora. Nelle impostazioni si può

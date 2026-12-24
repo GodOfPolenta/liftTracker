@@ -59,17 +59,6 @@ export function partLine(part: { durationS: number; distanceM: number }, locale:
   return [part.durationS ? minutes(part.durationS) : "", part.distanceM ? `${kg(km(part.distanceM)!, locale)} km` : ""].filter(Boolean).join(" · ");
 }
 
-export function cardioLine(s: CardioSession, locale: string): string {
-  const sum = s.summary ?? {};
-  return [
-    sum.duration_s != null ? minutes(sum.duration_s) : null,
-    sum.distance_m != null ? `${kg(km(sum.distance_m)!, locale)} km` : null,
-    sum.avg_hr_bpm != null ? `${Math.round(sum.avg_hr_bpm)} bpm` : null,
-  ]
-    .filter((x) => x !== null)
-    .join(" · ");
-}
-
 export function CardioDetail(props: { id: string }) {
   const t = useT();
   const locale = useLocale();
