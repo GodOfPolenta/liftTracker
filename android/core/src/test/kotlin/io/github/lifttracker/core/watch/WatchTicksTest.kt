@@ -36,6 +36,18 @@ class WatchTicksTest {
     }
 
     @Test
+    fun `a start ticks nothing and the rest of its message is read`() {
+        val start: EventQueue.() -> EventQueue = { start("w", "s", NOW + 5_000) }
+        val timed: EventQueue.() -> EventQueue = { done("w", "s", null, null, NOW - 1_000, durationS = 30) }
+        assertEquals(
+            listOf(WatchTick("w", "s", true, 1_000), WatchTick("w", "s", false, 0)),
+            ticks.read(message(start, timed, undo), NOW),
+        )
+        // The same done written without its duration is the same one.
+        assertEquals(emptyList<WatchTick>(), ticks.read(message(start, done(1_000)), NOW))
+    }
+
+    @Test
     fun `a malformed message gives nothing and is read whole or not at all`() {
         val good = message(done(1_000))
         val broken = good.replace("]}", ",{\"seq\":2}]}")

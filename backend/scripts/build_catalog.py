@@ -31,7 +31,15 @@ OUT = Path(__file__).resolve().parent.parent / "src" / "lifttracker_backend" / "
 
 
 #: Strength exercises that are a position to hold: counted in seconds.
-HELD = {"Plank", "Side_Bridge"}
+HELD = {
+    "Plank",
+    "Side_Bridge",
+    "Isometric_Chest_Squeezes",
+    "Isometric_Neck_Exercise_-_Front_And_Back",
+    "Isometric_Neck_Exercise_-_Sides",
+}
+#: The same with a load: held or carried for a time.
+HELD_LOAD = {"Farmers_Walk", "Rickshaw_Carry", "Yoke_Walk", "Plate_Pinch"}
 
 
 def exercise_id(source_ref: str) -> str:
@@ -43,6 +51,8 @@ def convert(e: dict) -> dict:
     category = e.get("category")
     if category in ("stretching", "cardio") or e["id"] in HELD:
         tracking = "duration"
+    elif e["id"] in HELD_LOAD:
+        tracking = "weight_duration"
     elif equipment in ("body only", None):
         tracking = "reps_only"
     else:

@@ -10,7 +10,7 @@ import type { MessageKey } from "../lib/messages";
 import { agoOf, earlier, type Period, setsPerWeek, SPANS, totals, type WeekTotals } from "../lib/period";
 import { finished, monday } from "../lib/plan";
 import { exerciseName, loggedName } from "../lib/search";
-import { timedText } from "../lib/tracking";
+import { isHeld, timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions } from "../lib/workout";
 import type { ExerciseRef } from "../lib/types";
 import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -231,6 +231,9 @@ export function ExerciseProgress(props: { id: string }) {
                   <Chart kind="bars" title={t("cardio.distance")} unit="km" points={data.sessions.filter((x) => x.distance_m).map((x) => ({ label: short(x.started_at), value: Math.round(x.distance_m! / 10) / 100 }))} />
                   <Chart kind="bars" title={t("history.duration")} unit="min" points={data.sessions.filter((x) => x.duration_s).map((x) => ({ label: short(x.started_at), value: Math.round(x.duration_s! / 60) }))} />
                 </>
+              )}
+              {isHeld(exercise) && !isCardioExercise(exercise) && (
+                <Chart kind="bars" title={t("history.duration")} unit="s" points={data.sessions.filter((x) => x.duration_s).map((x) => ({ label: short(x.started_at), value: Math.round(x.duration_s!) }))} />
               )}
               <HeldLoad id={props.id}>
                 <Chart

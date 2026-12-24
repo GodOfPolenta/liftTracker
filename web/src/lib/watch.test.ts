@@ -165,3 +165,31 @@ test("messages that are not events of the watch are refused", () => {
   expect(parseWatchEvents(JSON.stringify({ ...ok, events: [{ ...ok.events[0], load: -1 }] }))).toBeNull();
   expect(parseWatchEvents(JSON.stringify({ ...ok, events: [{ ...ok.events[0], load: "15" }] }))).toBeNull();
 });
+
+test("a plank is started and stopped on the watch", () => {
+  const plank: Exercise = { ...exercise("press", "total", []), tracking_type: "duration", category: "strength" };
+  const exercises = new Map([...catalog, ["press", plank] as const]);
+  const base = workout();
+  let w: Workout = { ...base, exercises: base.exercises.slice(0, 1).map((e) => ({ ...e, sets: [
+    set("a1", 1, { load_kg: null, reps: null, duration_s: 30, planned: { set_type: "normal", duration_s: 30 } }),
+    set("a2", 2, { load_kg: null, reps: null }),
+  ] })) };
+  const sent = (x: Workout): any => watchSnapshot(x, { ...context, exercises });
+  const event = (type: WatchEvent["type"], ms: number, more: Partial<WatchEvent> = {}): WatchEvent => ({ seq: 1, workout: "w", set: "a1", type, at_ms: ms, ...more });
+  expect(sent(w).workout.exercises[0]).toMatchObject({ timed: true, count: false });
+  expect(sent(w).workout.sets.map((s: any) => [s.goal_s, s.started_ms])).toEqual([[30, null], [null, null]]);
+  expect(applyWatchEvent(w, event("undo", at(1)), usual, at(1))).toBe(w);
+
+  w = applyWatchEvent(w, event("start", at(1) + 5_000), usual, at(1));
+  expect(sent(w).workout.sets[0].started_ms).toBe(at(1) + 5_000);
+  expect(sent(w).workout.rest_end_ms).toBeNull();
+  expect(sent(applyWatchEvent(w, event("undo", at(1)), usual, at(1))).workout.sets[0].started_ms).toBeNull();
+
+  const held = applyWatchEvent(w, event("done", at(2), { duration_s: 55 }), usual, at(2));
+  expect(held.exercises[0]!.sets[0]).toMatchObject({ completed: true, duration_s: 55, started_at: "2026-12-22T18:01:05.000Z", ended_at: "2026-12-22T18:02:00.000Z" });
+  expect(sent(held).workout.rest_end_ms).toBe(at(3.5));
+  expect(applyWatchEvent(held, event("undo", at(2)), usual, at(2)).exercises[0]!.sets[0]).toMatchObject({ completed: false, duration_s: 30, started_at: null });
+
+  const json = JSON.stringify({ schema: "lifttracker.watch-events/1", watch: "aa", events: [event("start", at(1)), event("done", at(2), { duration_s: 55 })] });
+  expect(parseWatchEvents(json)!.events).toHaveLength(2);
+});

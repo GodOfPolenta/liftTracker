@@ -20,6 +20,9 @@ enum class WatchEventType(
 ) {
     DONE("done"),
     UNDO("undo"),
+
+    /** The time of a timed set starts; `at_ms` is that moment. */
+    START("start"),
 }
 
 data class WatchEvent(
@@ -33,6 +36,8 @@ data class WatchEvent(
     val reps: Int? = null,
     /** The pushes measured, per rep; empty when the set was not measured. */
     val pushes: List<WatchPush> = emptyList(),
+    /** Of the `done` of a timed set: the whole seconds held. */
+    val durationS: Int? = null,
 )
 
 /** One push of a set; [startMs] is Unix time. */
@@ -57,7 +62,15 @@ data class EventQueue(
         reps: Int?,
         atMs: Long,
         pushes: List<WatchPush> = emptyList(),
-    ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.DONE, atMs, load, reps, pushes))
+        durationS: Int? = null,
+    ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.DONE, atMs, load, reps, pushes, durationS))
+
+    /** [atMs] is when the time starts, which can be after now. */
+    fun start(
+        workout: String,
+        set: String,
+        atMs: Long,
+    ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.START, atMs))
 
     fun undo(
         workout: String,
@@ -90,6 +103,7 @@ data class EventQueue(
                             put("load", e.load?.let(::plainNumber) ?: JsonPrimitive(null as Number?))
                             put("reps", e.reps)
                             if (e.pushes.isNotEmpty()) put("pushes", pushesJson(e.pushes))
+                            e.durationS?.let { put("duration_s", it) }
                         }
                         put("at_ms", e.atMs)
                     }
@@ -118,6 +132,7 @@ data class EventQueue(
                             ?.array()
                             ?.map(::push)
                             .orEmpty(),
+                    durationS = o.number("duration_s")?.toInt(),
                 )
             }
     }

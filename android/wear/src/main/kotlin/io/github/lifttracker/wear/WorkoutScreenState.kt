@@ -11,6 +11,9 @@ const val TAP_GUARD_MS = 800L
 /** How old a heart rate may be and still be shown or sent as the current one. */
 const val HEART_FRESH_MS = 10_000L
 
+/** How long after its start a timed set keeps the screen on and is redrawn each second in ambient mode. */
+const val TIMER_AWAKE_MS = 10 * 60 * 1_000L
+
 private const val MS_PER_S = 1_000L
 
 /** `sets[].type` of a warm-up set in the snapshot. */
@@ -42,6 +45,41 @@ fun nextRestChangeMs(
     return if (leftMs > 0) (leftMs - 1) % MS_PER_S + 1 else null
 }
 
+/** How long until a running time shows another second, or null without one and once it keeps nothing awake. */
+fun nextTimerChangeMs(
+    startedMs: Long?,
+    nowMs: Long,
+): Long? {
+    val since = nowMs - (startedMs ?: return null)
+    if (since >= TIMER_AWAKE_MS) return null
+    // Before the start the number counts down, after it up.
+    return if (since < 0) (-since - 1) % MS_PER_S + 1 else MS_PER_S - since % MS_PER_S
+}
+
+/** The time of a timed set, running or about to. */
+data class HeldTimer(
+    /** Seconds to the start, 0 once it has started. */
+    val leadS: Long,
+    /** Whole seconds since the start. */
+    val heldS: Long,
+    /** Just tapped: the button ignores a second tap. */
+    val locked: Boolean,
+    val keepScreenOn: Boolean,
+)
+
+private fun heldTimer(
+    startedMs: Long,
+    nowMs: Long,
+): HeldTimer {
+    val since = nowMs - startedMs
+    return HeldTimer(
+        leadS = ((-since).coerceAtLeast(0) + MS_PER_S - 1) / MS_PER_S,
+        heldS = since.coerceAtLeast(0) / MS_PER_S,
+        locked = since + WatchWorkout.TIMER_LEAD_MS in 0 until TAP_GUARD_MS,
+        keepScreenOn = since < TIMER_AWAKE_MS,
+    )
+}
+
 /** The set to do, ready to draw. */
 data class SetToDo(
     val workoutId: String,
@@ -66,6 +104,12 @@ data class SetToDo(
     val noReps: Boolean = false,
     /** "Superset 1/2"; null for an exercise on its own. */
     val group: String? = null,
+    /** Held for a time: started and stopped instead of confirmed. */
+    val timed: Boolean = false,
+    /** Seconds to hold, null without a goal. */
+    val goalS: Int? = null,
+    /** Null while not running. */
+    val timer: HeldTimer? = null,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 }
@@ -91,6 +135,8 @@ fun undoButton(
     nowElapsedMs: Long,
 ): UndoButton {
     if (confirmation == null || view == null || confirmation.workoutId != view.workout.id) return UndoButton.NONE
+    // While a time runs the button stops it.
+    if (WatchWorkout.running(view) != null) return UndoButton.NONE
     // The phone or an earlier tap may have unticked it already.
     if (view.workout.sets.none { it.id == confirmation.setId && it.done }) return UndoButton.NONE
     val since = nowElapsedMs - confirmation.atElapsedMs
@@ -160,7 +206,10 @@ private fun setToDo(
         rest = rest,
         shownReps = if (handReps != null) handReps.reps else set.reps,
         shownLoad = if (handLoad != null) handLoad.load else set.load,
-        noReps = exercise.noReps,
+        noReps = exercise.noReps || exercise.timed,
         group = exercise.group,
+        timed = exercise.timed,
+        goalS = set.goalS,
+        timer = set.startedMs?.takeIf { exercise.timed }?.let { heldTimer(it, nowMs) },
     )
 }

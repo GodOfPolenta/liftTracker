@@ -3,13 +3,13 @@ import { useEffect, useRef } from "react";
 import { clock } from "../lib/format";
 import { host } from "../lib/host";
 import { activeWorkout } from "../lib/store";
-import { nextSet, restState } from "../lib/workout";
+import { nextSet, restState, runningSet } from "../lib/workout";
 import { Icon, navigate, useNow, useStore, useT } from "../ui";
 
 let audio: AudioContext | null = null;
 
 /** iPhones let a page sound only after a touch: every tap during a workout keeps the sound ready. */
-function readySound(): void {
+export function readySound(): void {
   try {
     audio ??= new AudioContext();
     if (audio.state !== "running") audio.resume().catch(() => undefined);
@@ -45,9 +45,10 @@ export function RestBar(props: { hidden: boolean }) {
 
 function Running(props: { workoutId: string; hidden: boolean }) {
   const t = useT();
-  const now = useNow();
   const state = useStore();
   const w = state.workouts.get(props.workoutId)!;
+  const timer = state.reopened?.id === w.id ? undefined : runningSet(w)?.set;
+  const now = useNow(timer ? 200 : 1000);
   const rest = state.reopened?.id === w.id ? null : restState(w, now);
   const running = rest && !rest.changeover && nextSet(w) ? rest : null;
   // Rings only for a rest seen running, however late the browser wakes the page up.
@@ -61,6 +62,15 @@ function Running(props: { workoutId: string; hidden: boolean }) {
       if (!host()?.restStart) beep();
     }
   });
+  // A timer rings when its time starts and at the goal. The app has no signal of its own for it.
+  const begins = timer ? Date.parse(timer.started_at!) : null;
+  const goal = timer?.duration_s ?? null;
+  const seenAt = useRef(now);
+  useEffect(() => {
+    const signals = begins === null ? [] : [begins, ...(goal ? [begins + goal * 1000] : [])];
+    if (signals.some((at) => seenAt.current < at && at <= now)) beep();
+    seenAt.current = now;
+  }, [begins, goal, now]);
   useEffect(() => {
     if (host()?.restStart) return;
     addEventListener("click", readySound);
@@ -70,6 +80,11 @@ function Running(props: { workoutId: string; hidden: boolean }) {
   return (
     <button className="primary restbar" onClick={() => navigate("/workout")}>
       <span className="grow">{w.name}</span>
+      {begins !== null && (
+        <span>
+          {t(now < begins ? "workout.getReady" : "workout.holding")} <b>{now < begins ? Math.ceil((begins - now) / 1000) : clock(Math.floor((now - begins) / 1000))}</b>
+        </span>
+      )}
       {running && (
         <span>
           {running.remainingS > 0 ? t("workout.rest") : t("workout.restOver")} <b>{clock(Math.abs(running.remainingS))}</b>

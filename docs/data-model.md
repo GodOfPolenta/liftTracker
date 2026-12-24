@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.19** (draft) · Status: under review
+Contract version: **0.20** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -331,7 +331,7 @@ history, and stored on the workout when it starts.
 | `rir` | int? | |
 | `notes` | text? | |
 | `completed` | bool | |
-| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set recorded by the treadmill, the end and the duration of its session |
+| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set held for a time, `started_at` is when its timer began (while not `completed`, the timer is running); on a set recorded by the treadmill, the end and the duration of its session |
 | `planned` | json? | Targets copied from the routine and the progression rule |
 | `rest_planned_s` | int? | |
 | `origin` | enum | `manual` by default. `auto_detected`: the reps are those a sensor counted; `auto_corrected`: a sensor counted, the user changed the number |
@@ -535,3 +535,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.17 | `started_at` of a set recorded by the treadmill |
 | 0.18 | `category` of the user's own exercises |
 | 0.19 | The last warm-up set is rested like a working set |
+| 0.20 | `started_at` of a set held for a time |

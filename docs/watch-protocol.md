@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.9** · Status: draft
+Contract version: **0.10** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -46,6 +46,7 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].weighted` | `false`: no load is shown |
 | `exercises[].count` | `false` for exercises without reps: the watch then shows no reps and confirms the set as it is. Otherwise absent: the watch confirms no set without reps. (`true` made watch apps before 0.6 count them) |
 | `exercises[].speed` | `true`: the watch measures the pushes of its sets (`push-speed.md`). Absent: `false` |
+| `exercises[].timed` | `true`: its sets are held for a time. The watch starts and stops them ("Timed sets" below). Absent: `false`. Always together with `count: false` |
 | `exercises[].group` | For an exercise done in turns with others: name of the group and place in it, ready to show ("Superset 1/2", "Circuit 2/3"). Absent for one on its own |
 | `load_label`, `reps_label` | Ready to show, in the user's language |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
@@ -54,6 +55,8 @@ JSON, always complete: a new one replaces the previous one.
 | `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |
 | `load`, `reps` | Numbers exactly as stored in the set (`data-model.md`), or `null` |
 | `sets[].reps_follow` | `true` when the planned reps are a range: a corrected number goes down to the later sets (below). Absent: `false` |
+| `sets[].goal_s` | Only for a timed exercise: the seconds to hold, or `null` without a goal |
+| `sets[].started_ms` | Only for a timed exercise: when the time of the set starts or started (Unix time, ms; it can be a few seconds ahead), or `null` when it is not running. Only the set to do can have it, and `rest_end_ms` is then `null` |
 | `rest_s` | Rest after this set, `0` when the next exercise of a superset follows at once |
 
 ## Events (watch → web app)
@@ -74,6 +77,9 @@ The message always holds every event not yet acknowledged, oldest first.
 
 `pushes` is there only when the watch measured the set: per rep, in order, the start of the push (Unix
 time, ms), its duration (s) and its stroke (m).
+
+`type` is `done`, `undo` or `start`. `start` and the `duration_s` of a `done` are only sent for timed exercises, so
+only to a web app that knows them.
 
 Rules for the watch:
 
@@ -100,6 +106,23 @@ Rules for the web app:
 - A `done` for a workout that was finished in the meantime puts the set back into it:
   finishing drops the sets not ticked, so the page keeps the last workout as it was
   before finishing.
+
+## Timed sets
+
+A plank is started and stopped on the phone or on the watch, in any mix: both show the same time, counted from
+`started_ms`.
+
+- **Start.** The time starts 5 s after the tap, to get into position. The watch sends `start` with `at_ms` = the moment
+  the time starts. It ends the rest. If the set is already running or done, the first one wins.
+- **While running** the time counts up. At the start and when `goal_s` is reached the watch vibrates; it then goes on
+  counting until it is stopped.
+- **Stop** is a `done` with `at_ms` = the moment of the tap and `duration_s` = the full seconds since `started_ms`,
+  the number on the screen. The web app stores them as `ended_at` and `duration_s`, and `started_at` = `at_ms` minus `duration_s`.
+  A `done` without `duration_s` leaves the one of the set as it is.
+- **Cancel.** A stop before a full second has passed, so also during the 5 s, is no set: the watch sends
+  `undo`. On a set not done, `undo` takes `started_ms` away.
+- `undo` of a done set also takes `started_ms` away, and its goal is the planned one again.
+- Clocks of phone and watch are taken as equal, as for `rest_end_ms`.
 
 ## Heart rate (watch → web app)
 
@@ -195,3 +218,5 @@ workout" in the watch's More, on by default).
 | 0.6 | No reps are counted: `each_side`, `counted` and `started_ms` removed, `count` only `false`. Speed of the pushes: `speed` and `pushes` |
 | 0.7 | The Android app reads `done` and `undo` of the set recorded on the treadmill; messages unchanged |
 | 0.8 | The watch waits for the phone in low power mode and opens by itself with a new workout; messages unchanged |
+| 0.9 | `group`: place of an exercise in its superset or circuit |
+| 0.10 | Timed sets: `timed`, `goal_s`, `started_ms`, the event `start`, `duration_s` in `done` |

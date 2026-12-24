@@ -7,9 +7,10 @@ import { nowIso } from "./ids";
 import type { MessageKey } from "./messages";
 import { loadsFor } from "./plates";
 import { exerciseName } from "./search";
+import { isHeld } from "./tracking";
 import { measuresSpeed, pushesOf } from "./push";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { blockOf, DEFAULT_REST_S, goesOn, hasRange, nextSet, restState, setsInOrder, sided, updateSet } from "./workout";
+import { blockOf, DEFAULT_REST_S, goesOn, hasRange, nextSet, restState, setsInOrder, sided, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
 
 export type Acks = Record<string, number>;
 
@@ -17,11 +18,13 @@ export interface WatchEvent {
   seq: number;
   workout: string;
   set: string;
-  type: "done" | "undo";
+  type: "done" | "undo" | "start";
   load?: number | null;
   reps?: number | null;
   /** Per rep: start of the push (Unix, ms), duration (s), stroke (m). Checked by `pushesOf`. */
   pushes?: unknown;
+  /** Seconds held, for a timed set. */
+  duration_s?: number | null;
   at_ms: number;
 }
 
@@ -46,6 +49,14 @@ function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): numb
 function targetOf(set: WorkoutSet): string | null {
   const range = [set.planned?.reps_min, set.planned?.reps_max].filter((v) => v !== null && v !== undefined);
   return range.length ? [...new Set(range)].join("–") : null;
+}
+
+/** The goal and the running timer of a set held for a time. */
+function timeOf(set: WorkoutSet): object {
+  return {
+    goal_s: (set.completed ? set.planned?.duration_s : set.duration_s) ?? null,
+    started_ms: set.started_at && !set.completed ? Date.parse(set.started_at) : null,
+  };
 }
 
 /** What the watch shows of the workout, complete and ready to display. */
@@ -74,6 +85,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       // The gym's loads are in the exercise's usual mode: they say nothing about another one.
       loads: mode === normal ? loadsIndex(loadsFor(c.gym, exercise)) : null,
       ...(exercise && !exercise.tracking_type.includes("reps") ? { count: false } : {}),
+      ...(isHeld(exercise) ? { timed: true } : {}),
       speed: measuresSpeed(e.exercise),
       ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${block.indexOf(e) + 1}/${block.length}` } : {}),
     };
@@ -92,6 +104,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       reps_follow: hasRange(set.planned),
       rest_s: restAfter(w, exercise, set),
       done: set.completed,
+      ...(isHeld(c.exercises.get(exercise.exercise.id)) ? timeOf(set) : {}),
     };
   });
   const rest = restState(w);
@@ -120,10 +133,11 @@ export function parseWatchEvents(json: string): WatchEvents | null {
         Number.isInteger(e.seq) &&
         typeof e.workout === "string" &&
         typeof e.set === "string" &&
-        (e.type === "done" || e.type === "undo") &&
+        (e.type === "done" || e.type === "undo" || e.type === "start") &&
         typeof e.at_ms === "number" &&
         Number.isFinite(e.at_ms) &&
         number(e.load) &&
+        number(e.duration_s) &&
         number(e.reps),
     );
     return ok ? { watch: m.watch, events: m.events as WatchEvent[] } : null;
@@ -140,13 +154,24 @@ export function applyWatchEvent(w: Workout, event: WatchEvent, usual: UsualMode,
   const exercise = w.exercises.find((e) => e.sets.some((s) => s.id === event.set));
   const set = exercise?.sets.find((s) => s.id === event.set);
   // A set already ticked keeps its values: the first confirmation wins.
-  if (!exercise || !set || set.completed === (event.type === "done")) return w;
-  const change: Partial<WorkoutSet> = event.type === "done" ? { ...values(event), ...pushesOf(event), completed: true, ended_at: endOf(event, now) } : { pushes: undefined, completed: false, ended_at: null };
+  if (!exercise || !set || (set.completed && event.type !== "undo")) return w;
+  if (event.type === "start") return startTimer(w, exercise.id, set.id, Math.min(event.at_ms, now + TIMER_LEAD_S * 1000), now);
+  if (event.type === "undo" && !set.completed && !set.started_at) return w;
+  const change: Partial<WorkoutSet> =
+    event.type === "done"
+      ? { ...values(event), ...held(event, now), ...pushesOf(event), completed: true, ended_at: endOf(event, now) }
+      : { pushes: undefined, completed: false, started_at: null, ended_at: null, ...(set.completed && set.started_at && set.planned?.duration_s ? { duration_s: set.planned.duration_s } : {}) };
   return updateSet(w, exercise.id, set.id, change, usual(exercise.exercise.id), now);
 }
 
 function values(event: WatchEvent): Partial<WorkoutSet> {
   return { load_kg: event.load ?? null, reps: event.reps ?? null };
+}
+
+/** The time held, when the watch measured it. */
+function held(event: WatchEvent, now: number): Partial<WorkoutSet> {
+  if (!event.duration_s) return {};
+  return { duration_s: Math.round(event.duration_s), started_at: nowIso(Math.min(event.at_ms, now) - Math.round(event.duration_s) * 1000) };
 }
 
 function endOf(event: WatchEvent, now: number): string {

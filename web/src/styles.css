@@ -354,7 +354,7 @@ button.tick .icon { stroke-width: 2.8; }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .dock > * { max-width: 616px; margin: 0 auto; }
 .dock-info { min-height: 60px; display: flex; align-items: center; gap: 8px; }
-.dock-info button { width: 58px; padding: 0; }
+.dock-info button { width: 58px; padding: 0; display: grid; place-items: center; }
 .dock-info .grow { padding-left: 8px; }
 .dock-info .count { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
 .dock-info .count b { font: 700 1.9rem/1 var(--display); color: var(--text); }

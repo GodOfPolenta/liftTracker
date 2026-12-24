@@ -29,6 +29,11 @@ export function fieldsOf(exercise: Exercise | undefined): Fields {
   };
 }
 
+/** Held for some seconds, such as a plank: its sets have a timer. */
+export function isHeld(exercise: Exercise | undefined): boolean {
+  return fieldsOf(exercise).duration === "s";
+}
+
 /** The catalog's treadmill exercises, and the user's own ones named so or logged by distance without a load (docs/treadmill.md). */
 export function isTreadmill(exercise: Exercise | undefined): boolean {
   if (exercise?.source === "builtin") return (exercise.source_ref ?? "").endsWith("_Treadmill");

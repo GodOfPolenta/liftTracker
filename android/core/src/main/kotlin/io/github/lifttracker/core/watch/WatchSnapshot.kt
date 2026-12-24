@@ -48,6 +48,8 @@ data class SnapshotExercise(
     val speed: Boolean = false,
     /** Superset or circuit and the place in it, ready to show; null for an exercise on its own. */
     val group: String? = null,
+    /** Its sets are held for a time: the watch starts and stops them. */
+    val timed: Boolean = false,
 )
 
 data class SnapshotSet(
@@ -62,6 +64,10 @@ data class SnapshotSet(
     val done: Boolean,
     /** The planned reps are a range (`reps_follow`): the confirmed ones carry to the later sets. */
     val repsFollow: Boolean = false,
+    /** Seconds to hold, of a timed set with a goal. */
+    val goalS: Int? = null,
+    /** When the time of a timed set starts or started (Unix time, ms); null when it is not running. */
+    val startedMs: Long? = null,
 )
 
 private fun read(root: JsonObject): WatchSnapshot {
@@ -115,6 +121,7 @@ private fun exercise(o: JsonObject) =
         noReps = o.flag("count") == false,
         speed = o.flag("speed") ?: false,
         group = o.text("group"),
+        timed = o.flag("timed") ?: false,
     )
 
 private fun set(o: JsonObject) =
@@ -129,4 +136,6 @@ private fun set(o: JsonObject) =
         restS = o.number("rest_s")?.toInt() ?: 0,
         done = o.flag("done") ?: false,
         repsFollow = o.flag("reps_follow") ?: false,
+        goalS = o.number("goal_s")?.toInt(),
+        startedMs = o.number("started_ms")?.toLong(),
     )
