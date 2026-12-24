@@ -261,6 +261,14 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     mine = client.get(f"/api/v1/media/{own}?view=back", headers=h["alice"])
     assert (mine.content, mine.headers["x-media-views"]) == (b"curl-21-front", "front")
     assert client.get(f"/api/v1/media/{own}", headers=h["bob"]).status_code == 404
+    # An imported exercise known only inside a workout is found by the name written there.
+    only_there = "0195f000-0000-7000-8000-00000000c022"
+    past = workout()
+    past["exercises"][0]["exercise"] = {"id": only_there, "name": "Curl 21", "source": "custom", "source_ref": None}
+    assert client.get(f"/api/v1/media/{only_there}", headers=h["alice"]).status_code == 404
+    client.put(f"/api/v1/workouts/{past['id']}", json=past, headers=h["alice"])
+    assert client.get(f"/api/v1/media/{only_there}", headers=h["alice"]).content == b"curl-21-front"
+    assert client.get(f"/api/v1/media/{only_there}", headers=h["bob"]).status_code == 404
     # The library names catalog exercises by their free-exercise-db id instead of ours.
     index["bench-press"] = {"main": "back", "free_exercise_db": [builtin()[0][BENCH]["source_ref"]], "names": []}
     (folder / "index.json").write_text(json.dumps(index))

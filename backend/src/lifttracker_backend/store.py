@@ -191,6 +191,18 @@ class Store:
             result[doc["id"]] = {**doc, "source": "custom"}
         return result
 
+    def exercise_in_workouts(self, user_id: str, exercise_id: str) -> dict[str, Any] | None:
+        """An exercise that only the user's workouts know, as happens with imported ones, as written there."""
+        with self.db.connect() as c:
+            rows = c.execute(
+                "SELECT document FROM workouts WHERE user_id = ? AND document LIKE ?", (user_id, f"%{exercise_id}%")
+            )
+            for row in rows:
+                for entry in json.loads(row["document"]).get("exercises", []):
+                    if str(entry["exercise"].get("id", "")).lower() == exercise_id:
+                        return entry["exercise"]
+        return None
+
     def gym(self, user_id: str, gym_id: str | None = None) -> dict[str, Any] | None:
         """The named gym, else the user's default, else their only gym."""
         gym_id = gym_id or self.profile(user_id).get("default_gym_id")
