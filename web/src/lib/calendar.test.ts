@@ -14,6 +14,12 @@ test("a year is 53 weeks from Monday, up to today", () => {
   expect(months.map((m) => m.date.getMonth())).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
 });
 
+test("a year back ends with the week the later one starts with", () => {
+  const { weeks } = calendar(new Map(), TODAY, 1);
+  expect(weeks).toHaveLength(53);
+  expect(weeks.at(-1)!.map((d) => d.key)).toEqual(calendar(new Map(), TODAY).weeks[0]!.map((d) => d.key));
+});
+
 test("the days with training split into four levels on the person's own scale", () => {
   const limits = quartiles([0, 0, 10, 20, 30, 40, 50, 60, 70, 80]);
   expect(limits).toEqual([20, 40, 60]);

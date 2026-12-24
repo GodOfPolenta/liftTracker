@@ -211,7 +211,10 @@ button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(-
 .week-nav > div { display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums; }
 .week-nav b { font-size: 1.1rem; }
 .week-nav button:disabled { opacity: 0.25; }
-.weekmap input[type="range"] { background: none; padding: 0; min-height: 44px; accent-color: var(--action); cursor: pointer; }
+@media (max-width: 480px) { .chips.even button { flex: 1 1 auto; padding-inline: 10px; } }
+.year .turn button { min-width: 40px; padding-inline: 8px; }
+.jump { display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 0.94rem; color: var(--muted); }
+.jump input { width: auto; min-height: 44px; background: var(--bg); color: var(--text); }
 .weekmap.low .bodies .figure { max-width: 118px; }
 .with-map { display: flex; flex-direction: column; gap: 16px; }
 .scale-note { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.88rem; color: var(--muted); }
@@ -375,9 +378,12 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .year { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .year .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; }
 .year .scroll { overflow-x: auto; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); scrollbar-width: none; }
-.year svg { display: block; width: 100%; min-width: 980px; height: auto; cursor: pointer; border-radius: 6px; }
-.year svg text { fill: var(--muted); font-size: 10px; }
-.year svg:focus-visible { outline: 2px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: -2px; }
+.year .scroll svg { display: block; width: 100%; min-width: 980px; height: auto; cursor: pointer; border-radius: 6px; }
+.year .scroll svg text { fill: var(--muted); font-size: 10px; }
+.year .scroll svg:focus-visible:not(:has(.chosen)) { outline: 2px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: -2px; }
+.year .looked { fill: none; stroke: var(--text); stroke-width: 1.5; }
+.year .turn { display: flex; align-items: center; min-height: 44px; }
+.year .turn button:disabled { opacity: 0.25; }
 .year .chosen { fill: none; stroke: var(--text); stroke-width: 2; }
 .year .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 .year .legend { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.88rem; }
@@ -443,10 +449,11 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
   .with-map .weekmap { position: sticky; top: 88px; }
   .weekmap.low .bodies .figure { max-width: 150px; }
   .part { gap: 18px; padding-bottom: 26px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .part.joined { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
   .part > h2 { font: 700 1.5rem/1.1 var(--display); }
   .year { background: none; }
   .year .scroll { margin: 0; padding: 2px; }
-  .year svg { min-width: 0; }
+  .year .scroll svg { min-width: 0; }
   .rows.pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
   .strength .bodies .figure { max-width: 150px; }
   .bar { padding-right: 16px; }

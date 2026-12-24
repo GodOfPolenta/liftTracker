@@ -135,7 +135,7 @@ test("finishing keeps only completed sets and the summary counts both dumbbells"
   w = addSet(w, w.exercises[1]!.id, min(17));
   w = finishWorkout(w, min(20));
   expect(w.exercises.map((e) => e.sets.length)).toEqual([3, 1]);
-  expect(summarize(w)).toEqual({ durationS: 1200, sets: 3, volumeKg: 100 * 5 * 2 + 12 * 2 * 11, exercises: 2 });
+  expect(summarize(w)).toEqual({ durationS: 1200, sets: 3, volumeKg: 100 * 5 * 2 + 12 * 2 * 11, warmupKg: 300, exercises: 2 });
   expect(e1rm(w.exercises[0]!.sets)).toBe(116.7);
 });
 

@@ -34,8 +34,10 @@ export function levelOf(value: number, limits: readonly number[]): number {
   return value > 0 ? 1 + limits.filter((limit) => value > limit).length : 0;
 }
 
-export function calendar(values: Map<string, number>, today: Date, weeks = 53): Calendar {
-  const first = monday(today, weeks - 1);
+/** `back` moves the 53 weeks shown that many years of 52 weeks into the past. */
+export function calendar(values: Map<string, number>, today: Date, back = 0): Calendar {
+  const weeks = 53;
+  const first = monday(today, weeks - 1 + 52 * back);
   const last = dayKey(today);
   const grid: CalendarDay[][] = [];
   for (let w = 0; w < weeks; w++) {

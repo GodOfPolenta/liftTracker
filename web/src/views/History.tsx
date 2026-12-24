@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { capital, clock, dates, day, kg, minutes, time } from "../lib/format";
 import { type CardioPart, cardioPart, separateSessions, weightsOf } from "../lib/cardio";
 import { muscleSets } from "../lib/muscles";
-import { byWeek, monday, weeksAgo } from "../lib/plan";
+import { byWeek, weeksAgo } from "../lib/plan";
 import { pushSummary } from "../lib/push";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
@@ -84,10 +84,10 @@ export function History() {
       {withMap && (
         <WeekMap
           low
-          week={week}
+          jump
+          period={{ span: 1, end: week }}
           first={Math.max(...ago)}
-          onWeek={setChosen}
-          title={weekTitle(monday(now, week), t, locale)}
+          onEnd={setChosen}
           note={`${t("history.weights")}: ${ofWeek.length === 1 ? t("history.countOne") : t("history.count", { n: ofWeek.length })}`}
           sets={muscleSets(ofWeek, state.exercises)}
         />
@@ -210,6 +210,7 @@ export function WorkoutDetail(props: { id: string }) {
             <div>
               <b>{kg(s.volumeKg, locale)} kg</b>
               <span>{t("history.volume")}</span>
+              {s.warmupKg > 0 && <small>{t("history.warmup", { volume: kg(s.warmupKg, locale) })}</small>}
             </div>
           </>
         )}
