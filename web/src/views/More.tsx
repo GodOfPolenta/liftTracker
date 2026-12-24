@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
+import { ask } from "../lib/question";
 import { save, signOut, sync } from "../lib/store";
 import type { AnimationStyle, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
@@ -124,8 +125,8 @@ export function More() {
       </p>
       <button
         className="link danger"
-        onClick={() => {
-          if (confirm(t("more.signOutConfirm"))) void signOut();
+        onClick={async () => {
+          if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
         }}
       >
         {t("more.signOut")}

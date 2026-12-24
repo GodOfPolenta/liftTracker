@@ -6,6 +6,7 @@ import { host, reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
 import { loggedName } from "../lib/search";
 import { type Fields, fieldsOf, hasRecording, isTreadmill, namesTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
+import { ask } from "../lib/question";
 import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import {
@@ -401,9 +402,13 @@ function ExerciseCard(props: {
     if (plates === null) return t("workout.platesImpossible");
     return plates.length ? t("workout.perSide", { plates: plates.map((p) => kg(p, locale)).join(" + ") }) : t("workout.platesBarOnly");
   };
-  const remove = (s: WorkoutSet) => {
-    if (!s.completed || confirm(t("workout.removeDone"))) props.apply(removeSet(w, item.id, s.id));
+  /** Done sets are lost only after a yes; the watch may have changed the workout while the question was open. */
+  const lose = async (done: boolean, action: string, change: (now: Workout) => Workout) => {
+    if (done && !(await ask({ text: t("workout.removeDone"), action, danger: true }))) return;
+    const now = activeWorkout();
+    if (now?.id === w.id) props.apply(change(now));
   };
+  const remove = (s: WorkoutSet) => void lose(s.completed, t("workout.removeSet"), (now) => removeSet(now, item.id, s.id));
   /** A choice that is made once closes the options: the sets come back into view. */
   const choose = (next: Workout) => {
     setOptions(false);
@@ -501,9 +506,7 @@ function ExerciseCard(props: {
           )}
           <button
             className="danger"
-            onClick={() => {
-              if (doneCount === 0 || confirm(t("workout.removeDone"))) props.apply(removeExercise(w, item.id));
-            }}
+            onClick={() => void lose(doneCount > 0, t("workout.removeExercise"), (now) => removeExercise(now, item.id))}
           >
             {t("workout.removeExercise")}
           </button>
@@ -549,13 +552,17 @@ export function WorkoutLive() {
   const turn = turnId ?? "";
   const byHand = hand.turn === turn ? hand.open : {};
   const isOpen = (id: string) => byHand[id] ?? (reopened !== null || block.includes(id));
-  const finish = () => {
+  const finish = async () => {
     if (!recordingSet(w.id) && !w.exercises.some((e) => e.sets.some((s) => s.completed))) {
-      alert(t("workout.finishEmpty"));
+      void ask({ text: t("workout.finishEmpty") });
       return;
     }
-    if (current ? !confirm(t(reopened ? "workout.saveConfirm" : "workout.finishConfirm")) : !reopened && !confirm(t("workout.finishAll"))) return;
-    const done = finishWorkout(closeRecording(w), Date.now(), reopened?.ended_at);
+    const text = current ? t(reopened ? "workout.saveConfirm" : "workout.finishConfirm") : reopened ? null : t("workout.finishAll");
+    if (text && !(await ask({ text, action: t(reopened ? "workout.saveChanges" : "workout.finish") }))) return;
+    // The watch may have ticked a set while the question was open.
+    const now = activeWorkout();
+    if (now?.id !== w.id) return;
+    const done = finishWorkout(closeRecording(now), Date.now(), reopened?.ended_at);
     if (reopened) closeReopened();
     leaving.current = true;
     reportRest(null);
@@ -563,8 +570,8 @@ export function WorkoutLive() {
     setActiveWorkout(null);
     navigate(`/history/${done.id}`, { replace: true });
   };
-  const discard = () => {
-    if (!confirm(t(reopened ? "workout.discardChanges" : "workout.discardConfirm"))) return;
+  const discard = async () => {
+    if (!(await ask({ text: t(reopened ? "workout.discardChanges" : "workout.discardConfirm"), action: t(reopened ? "workout.undoChanges" : "workout.discard"), danger: true }))) return;
     leaving.current = true;
     reportRest(null);
     discardLocalWorkout(w.id);
