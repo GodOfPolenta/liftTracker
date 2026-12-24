@@ -6,7 +6,7 @@ import { fetchMedia, type MediaView } from "./lib/api";
 import { artFor, iconFor } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
-import { blocksOf, type Grouped, roundsOf } from "./lib/groups";
+import { blocksOf, type Grouped, groupKind, roundsOf } from "./lib/groups";
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
@@ -391,9 +391,6 @@ export function Fold(props: {
     </section>
   );
 }
-
-/** What a group of exercises is called: a superset, or a circuit from three exercises on. They work the same. */
-export const groupKind = (n: number) => (n > 2 ? "circuit" : "superset");
 
 /**
  * A list of exercises with those done in turns held together: one title with the rounds, one bar beside

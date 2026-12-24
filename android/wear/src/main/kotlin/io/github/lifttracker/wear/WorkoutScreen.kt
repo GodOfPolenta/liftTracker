@@ -103,6 +103,7 @@ private fun BoxScope.SetContent(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        GroupLine(set)
         Text(
             set.exercise,
             style = MaterialTheme.typography.titleSmall,
@@ -140,6 +141,20 @@ private fun BoxScope.SetContent(
         },
         onUndo = onUndo,
     )
+}
+
+/** Which exercise of a superset or circuit this is; nothing for one on its own. */
+@Composable
+private fun GroupLine(set: SetToDo) {
+    set.group?.let {
+        Text(
+            it,
+            fontSize = 11.sp,
+            lineHeight = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    }
 }
 
 /** Empties along the edge as the rest goes by. */
@@ -479,6 +494,7 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                 style = MaterialTheme.typography.labelMedium,
                 maxLines = 1,
             )
+            GroupLine(set)
             Text(
                 set.exercise,
                 color = Color.White,

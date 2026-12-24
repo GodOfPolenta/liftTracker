@@ -46,6 +46,8 @@ data class SnapshotExercise(
     val noReps: Boolean = false,
     /** The watch measures the pushes of its sets (`docs/push-speed.md`). */
     val speed: Boolean = false,
+    /** Superset or circuit and the place in it, ready to show; null for an exercise on its own. */
+    val group: String? = null,
 )
 
 data class SnapshotSet(
@@ -112,6 +114,7 @@ private fun exercise(o: JsonObject) =
         loads = o.number("loads")?.toInt(),
         noReps = o.flag("count") == false,
         speed = o.flag("speed") ?: false,
+        group = o.text("group"),
     )
 
 private fun set(o: JsonObject) =

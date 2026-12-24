@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { canLink } from "../lib/groups";
+import { canLink, groupKind } from "../lib/groups";
 import { useEffect, useRef, useState } from "react";
 import { clock, kg, minutes } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
@@ -42,7 +42,7 @@ import {
   updateSet,
 } from "../lib/workout";
 import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
-import { Fold, groupKind, Groups, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
+import { Fold, Groups, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 
 function modeFor(exercise: Exercise | undefined): LoadMode {
