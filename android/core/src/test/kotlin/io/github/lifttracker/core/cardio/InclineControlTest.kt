@@ -340,4 +340,168 @@ class InclineControlTest {
             if (reachable) assertTrue(heart in 118.0..142.0, "$rest: ended at $heart")
         }
     }
+
+    /** Steady in the range for 100 s, then the reading collapses. */
+    private fun collapsed(to: Int = 95): Rig {
+        val rig = Rig()
+        rig.bpm = 135
+        rig.run(100)
+        rig.bpm = to
+        return rig
+    }
+
+    @Test
+    fun `a reading that collapses never raises`() {
+        val rig = collapsed()
+        rig.run(1000)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+        assertEquals(InclineStatus.HEART_RATE_FELL, rig.control.status)
+    }
+
+    @Test
+    fun `a collapse from anywhere in the range never raises, not even once`() {
+        for (from in 131..150) {
+            for (to in 100..from - 16) {
+                val rig = Rig(range = HeartRange(130, 150, 10.0))
+                rig.bpm = from
+                rig.run(100)
+                rig.bpm = to
+                rig.run(500)
+                assertEquals(emptyList<Pair<Int, Double>>(), rig.commands, "$from to $to")
+            }
+        }
+    }
+
+    @Test
+    fun `a reading that comes back much lower after a gap is a fall too`() {
+        val rig = Rig()
+        rig.bpm = 135
+        rig.run(100)
+        rig.bpm = null
+        rig.run(400)
+        rig.bpm = 95
+        rig.run(1300)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+        assertEquals(InclineStatus.HEART_RATE_FELL, rig.control.status)
+    }
+
+    @Test
+    fun `a fall is over once the reading is back within 10 bpm`() {
+        val rig = Rig(range = HeartRange(130, 150, 10.0))
+        rig.bpm = 148
+        rig.run(100)
+        rig.bpm = 100
+        rig.run(200)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+        // 8 below what it fell from: over. A minute later 128 is no new fall.
+        rig.bpm = 140
+        rig.run(300)
+        rig.bpm = 128
+        rig.run(500)
+        assertTrue(rig.commands.isNotEmpty())
+    }
+
+    @Test
+    fun `off and on again allows raising after a fall`() {
+        val rig = collapsed()
+        rig.run(300)
+        rig.control.turnOff()
+        rig.control.turnOn(rig.second * 1000L)
+        rig.run(400)
+        assertEquals(listOf(361 to 1.0), rig.commands)
+    }
+
+    @Test
+    fun `a belt that was still ends the doubt`() {
+        val rig = collapsed()
+        rig.run(300)
+        rig.speed = 0.0
+        rig.run(305)
+        rig.speed = 2.0
+        rig.run(400)
+        assertEquals(listOf(366 to 1.0), rig.commands)
+    }
+
+    @Test
+    fun `more than 30 bpm below the range it does not raise`() {
+        val far = Rig()
+        far.bpm = 89
+        far.run(900)
+        assertEquals(emptyList<Pair<Int, Double>>(), far.commands)
+        assertEquals(InclineStatus.HEART_RATE_TOO_LOW, far.control.status)
+
+        val near = Rig()
+        near.bpm = 91
+        near.run(60)
+        assertEquals(listOf(60 to 1.0), near.commands)
+    }
+
+    @Test
+    fun `a fall after slowing down is real and raises again after 120 seconds`() {
+        val rig = Rig()
+        rig.bpm = 135
+        rig.run(100)
+        rig.speed = 1.9
+        rig.bpm = 105
+        rig.run(220)
+        assertEquals(emptyList<Pair<Int, Double>>(), rig.commands)
+        assertEquals(InclineStatus.HOLDING, rig.control.status)
+        rig.run(221)
+        assertEquals(listOf(221 to 1.0), rig.commands)
+    }
+
+    @Test
+    fun `small slowdowns add up`() {
+        val rig = Rig()
+        rig.bpm = 135
+        rig.run(100)
+        rig.speed = 1.95
+        rig.run(101)
+        rig.speed = 1.9
+        rig.bpm = 105
+        rig.run(222)
+        assertEquals(listOf(222 to 1.0), rig.commands)
+    }
+
+    @Test
+    fun `a fall after its own lowering is real`() {
+        val rig = Rig(incline = 8.0)
+        rig.bpm = 145
+        rig.run(0)
+        rig.bpm = 105
+        rig.run(120)
+        assertEquals(listOf(0 to 7.0), rig.commands)
+        rig.run(121)
+        assertEquals(listOf(0 to 7.0, 121 to 8.0), rig.commands)
+    }
+
+    @Test
+    fun `a slow drift down still raises`() {
+        val rig = Rig()
+        for (second in 0..360) {
+            rig.bpm = 130 - second / 12
+            rig.run(second)
+        }
+        assertTrue(rig.commands.size >= 3, "${rig.commands}")
+    }
+
+    @Test
+    fun `in doubt it still lowers`() {
+        val rig = Rig(incline = 8.0)
+        rig.bpm = 135
+        rig.run(100)
+        rig.bpm = 115
+        rig.run(200)
+        assertEquals(InclineStatus.HEART_RATE_FELL, rig.control.status)
+        rig.control.range = HeartRange(80, 110, 10.0)
+        rig.run(201)
+        assertEquals(listOf(201 to 7.0), rig.commands)
+    }
+
+    @Test
+    fun `a fall is said rather than a reading too low`() {
+        val rig = collapsed(to = 80)
+        rig.run(300)
+        assertEquals(InclineStatus.HEART_RATE_FELL, rig.control.status)
+    }
 }

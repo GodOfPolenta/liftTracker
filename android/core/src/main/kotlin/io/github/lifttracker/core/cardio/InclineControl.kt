@@ -10,7 +10,21 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
-enum class InclineStatus { OFF, HOLDING, RAISING, LOWERING, WAITING_HEART_RATE, WAITING_INCLINE, BELT_STILL }
+enum class InclineStatus {
+    OFF,
+    HOLDING,
+    RAISING,
+    LOWERING,
+    WAITING_HEART_RATE,
+    WAITING_INCLINE,
+    BELT_STILL,
+
+    /** Not raising: the heart rate reading fell all at once. */
+    HEART_RATE_FELL,
+
+    /** Not raising: the heart rate is far below the range. */
+    HEART_RATE_TOO_LOW,
+}
 
 /** Why the control turned itself off. */
 enum class InclineOff { MANUAL_CHANGE, COMMAND_FAILED, LINK_LOST, SESSION_ENDED }
@@ -41,8 +55,12 @@ class InclineControl(
         private set
 
     private val heart = HeartHistory()
+    private val doubt = HeartDoubt()
     private var turnedOnMs = 0L
     private var lastChangeMs: Long? = null
+
+    /** Since when the mean is below the range, without a break. */
+    private var belowMs: Long? = null
     private var commanded: Double? = null
     private var commandedMs = 0L
 
@@ -61,8 +79,10 @@ class InclineControl(
         status = InclineStatus.HOLDING
         offReason = null
         heart.clear()
+        doubt.clear()
         turnedOnMs = atMs
         lastChangeMs = null
+        belowMs = null
         commanded = null
         found = null
         pending = false
@@ -93,8 +113,10 @@ class InclineControl(
         }
         val bpm = input.bpm
         val incline = input.inclinePercent
+        val still = input.speedMps == null || input.speedMps < BeltWatcher.MOVING_MPS
+        if (still) doubt.clear() else doubt.feed(input)
         return when {
-            input.speedMps == null || input.speedMps < BeltWatcher.MOVING_MPS -> hold(InclineStatus.BELT_STILL)
+            still -> hold(InclineStatus.BELT_STILL)
             bpm == null -> hold(InclineStatus.WAITING_HEART_RATE)
             incline == null || step <= 0 -> hold(InclineStatus.WAITING_INCLINE)
             else -> decide(input.atMs, bpm, incline)
@@ -112,6 +134,7 @@ class InclineControl(
     private fun hold(why: InclineStatus): Double? {
         status = why
         held = true
+        belowMs = null
         heart.clear()
         return null
     }
@@ -127,12 +150,14 @@ class InclineControl(
             lastChangeMs = atMs
         }
         heart.add(atMs, bpm)
+        val below = heart.mean(atMs).let { it != null && it < range.lowBpm }
+        belowMs = if (below) belowMs ?: atMs else null
         if (pending) return null
         val lowest = onGrid(max(machine.minPercent, 0.0), increment, ::ceil)
         val highest = onGrid(min(range.maxInclinePercent, machine.maxPercent), increment, ::floor)
         val next = if (highest < lowest) null else next(atMs, incline, lowest, highest)
         if (next == null) {
-            status = progress(atMs, incline)
+            status = doubted(atMs) ?: progress(atMs, incline)
             return null
         }
         commanded = next
@@ -162,6 +187,17 @@ class InclineControl(
         }
     }
 
+    /** Why the reading does not allow raising although it is below the range, or null. */
+    private fun doubted(atMs: Long): InclineStatus? {
+        val now = heart.mean(atMs) ?: return null
+        return when {
+            now >= range.lowBpm -> null
+            doubt.fell -> InclineStatus.HEART_RATE_FELL
+            now < range.lowBpm - FAR_BELOW_BPM -> InclineStatus.HEART_RATE_TOO_LOW
+            else -> null
+        }
+    }
+
     private fun lower(
         atMs: Long,
         now: Double,
@@ -180,8 +216,11 @@ class InclineControl(
         }
     }
 
-    /** Never without a trend, and not before the waiting time. */
+    /** Never in doubt or without a trend, and not before the waiting time. */
     private fun mayRaise(atMs: Long): Boolean {
+        if (doubt.easing(atMs) || doubted(atMs) != null) return false
+        // By then the mean holds only new readings: a sudden fall has shown itself.
+        if (belowMs.let { it == null || atMs - it < BELOW_MS }) return false
         val trend = heart.trend(atMs) ?: return false
         return trend < TREND_BPM && atMs - (lastChangeMs ?: turnedOnMs) >= UP_MS
     }
@@ -224,7 +263,9 @@ class InclineControl(
         const val FAST_DOWN_MS = 20_000L
         const val DOWN_MS = 30_000L
         const val UP_MS = 60_000L
+        const val BELOW_MS = 15_000L
         private const val FAR_ABOVE_BPM = 10
+        private const val FAR_BELOW_BPM = 30
         private const val TREND_BPM = 2.0
         private const val MIN_TOLERANCE = 0.5
         private const val EPSILON = 1e-6
