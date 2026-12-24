@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Exercises done in turns, in a routine and in a workout: consecutive ones with the same
+// `superset_group` (docs/data-model.md). Pure functions; every change keeps the groups whole.
+
+export interface Grouped {
+  superset_group?: number | null;
+}
+
+/** The list cut into what is done together: a single exercise, or the exercises of one group. */
+export function blocksOf<T extends Grouped>(list: T[]): T[][] {
+  const blocks: T[][] = [];
+  for (const item of list) {
+    const last = blocks.at(-1);
+    if (last && item.superset_group != null && last[0]!.superset_group === item.superset_group) last.push(item);
+    else blocks.push([item]);
+  }
+  return blocks;
+}
+
+/** Back to one list. An exercise left alone is an ordinary one again, and no two groups share a number. */
+export function fromBlocks<T extends Grouped>(blocks: T[][]): T[] {
+  const taken = new Set<number>();
+  let next = Math.max(0, ...blocks.flat().map((e) => e.superset_group ?? 0)) + 1;
+  return blocks.flatMap((block) => {
+    let group: number | null = null;
+    if (block.length > 1) {
+      group = block.find((e) => e.superset_group != null)?.superset_group ?? next++;
+      if (taken.has(group)) group = next++;
+      taken.add(group);
+    }
+    return block.map((e) => ((e.superset_group ?? null) === group ? e : { ...e, superset_group: group }));
+  });
+}
+
+const indexIn = <T>(blocks: T[][], item: T) => blocks.findIndex((b) => b.includes(item));
+
+/** The list with only some of its exercises: groups that become neighbours stay apart. */
+export function keep<T extends Grouped>(list: T[], wanted: (item: T) => boolean): T[] {
+  return fromBlocks(blocksOf(list).map((b) => b.filter(wanted)).filter((b) => b.length > 0));
+}
+
+/** One place up or down inside its group; from the edge of the group the whole group moves, past a whole group. */
+export function move<T extends Grouped>(list: T[], item: T, by: 1 | -1): T[] {
+  const blocks = blocksOf(list);
+  const at = indexIn(blocks, item);
+  const block = blocks[at];
+  if (!block) return list;
+  const inside = block.indexOf(item);
+  if (block[inside + by]) {
+    blocks[at] = block.map((e, i) => (i === inside ? block[inside + by]! : i === inside + by ? item : e));
+  } else {
+    const other = blocks[at + by];
+    if (!other) return list;
+    blocks[at] = other;
+    blocks[at + by] = block;
+  }
+  return fromBlocks(blocks);
+}
+
+/** True for an exercise that can take the next one into its group: the last of a group, or one on its own. */
+export function canLink<T extends Grouped>(list: T[], item: T): boolean {
+  return blocksOf(list).slice(0, -1).some((b) => b.at(-1) === item);
+}
+
+/** Puts an exercise, with its group, together with what comes after it. */
+export function link<T extends Grouped>(list: T[], item: T): T[] {
+  if (!canLink(list, item)) return list;
+  const blocks = blocksOf(list);
+  const at = indexIn(blocks, item);
+  blocks.splice(at, 2, [...blocks[at]!, ...blocks[at + 1]!]);
+  return fromBlocks(blocks);
+}
+
+/** Takes an exercise out of its group; the others stay together, and one from the middle follows them. */
+export function unlink<T extends Grouped>(list: T[], item: T): T[] {
+  const blocks = blocksOf(list);
+  const at = indexIn(blocks, item);
+  const block = blocks[at];
+  if (!block || block.length < 2) return list;
+  const alone = [{ ...item, superset_group: null }];
+  const others = block.filter((e) => e !== item);
+  blocks.splice(at, 1, ...(block[0] === item ? [alone, others] : [others, alone]));
+  return fromBlocks(blocks);
+}
+
+/** How many rounds a group has, and the one being done once it has begun. */
+export function roundsOf(block: { sets: { set_type: string; completed?: boolean }[] }[]): { n: number; now: number | null } {
+  const work = block.map((e) => e.sets.filter((s) => s.set_type !== "warmup"));
+  const n = Math.max(0, ...work.map((sets) => sets.length));
+  const begun = block.some((e) => e.sets.some((s) => s.completed));
+  const open = Array.from({ length: n }, (_, i) => i).find((i) => work.some((sets) => sets[i] && !sets[i]!.completed));
+  return { n, now: begun && open !== undefined ? open + 1 : null };
+}

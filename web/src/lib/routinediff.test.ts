@@ -26,7 +26,14 @@ test("only what changes is told, before and after", () => {
 
 test("new keys, another order and an exercise in the place of another are recognised", () => {
   const before = { exercises: [ex("e1", "squat", [set(6, 80)]), ex("e2", "curl", [set(8, 20)])] };
-  expect(diffRoutine(before, { exercises: [ex("a", "curl", [set(8, 20)]), ex("b", "squat", [set(6, 80)])] }, "en")).toEqual({ changes: [], same: 2, reordered: true });
+  expect(diffRoutine(before, { exercises: [ex("a", "curl", [set(8, 20)]), ex("b", "squat", [set(6, 80)])] }, "en")).toEqual({ changes: [], same: 2, reordered: true, regrouped: false });
   const swapped = diffRoutine(before, { exercises: [ex("e1", "squat", [set(6, 80)]), ex("e2", "hammer", [set(8, 20)])] }, "en");
   expect(swapped.changes).toEqual([{ kind: "changed", exercise_id: "hammer", instead_of: "curl", lines: [] }]);
+});
+
+test("a change of the supersets is seen even when no exercise changes", () => {
+  const plan = (...groups: (number | null)[]) => ({ exercises: groups.map((superset_group, i) => ({ ...ex(`e${i}`, `x${i}`, [set(8, 20)]), superset_group })) });
+  expect(diffRoutine(plan(null, null, null), plan(1, 1, null), "en")).toMatchObject({ changes: [], regrouped: true });
+  expect(diffRoutine(plan(1, 1, 2, 2), plan(3, 3, 1, 1), "en").regrouped).toBe(false);
+  expect(diffRoutine(plan(1, 1, 2, 2), plan(1, 1, 1, 1), "en").regrouped).toBe(true);
 });

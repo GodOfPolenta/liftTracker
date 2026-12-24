@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { canLink } from "../lib/groups";
 import { useEffect, useRef, useState } from "react";
 import { clock, kg, minutes } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
@@ -34,13 +35,14 @@ import {
   setSided,
   sided,
   toggleSet,
-  toggleSuperset,
   totalLoadKg,
   totalReps,
+  leaveSuperset,
+  linkNext,
   updateSet,
 } from "../lib/workout";
 import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
-import { Fold, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
+import { Fold, groupKind, Groups, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 
 function modeFor(exercise: Exercise | undefined): LoadMode {
@@ -135,7 +137,8 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const newExercise = next !== null && next.exercise.id !== lastCompleted(w)?.exercise.id;
   const warmup = next?.set.set_type === "warmup";
   let label = t("workout.ready");
-  if (rest?.changeover && next?.exercise.superset_group != null) label = t("workout.nowSuperset");
+  const changeover = rest?.changeover === true && next !== null;
+  if (changeover) label = t("workout.nowSuperset");
   if (!next) label = t(w.exercises.length ? "workout.allDone" : "workout.noExercises");
   return (
     <div className={`dock ${resting ? "resting" : ""} ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
@@ -148,13 +151,13 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
           ) : (
             <span className="muted">{label}</span>
           )}
-          {next && resting && (
+          {next && (resting || changeover) && (
             <span className="coming">
               {newExercise && `${nextTitle} · `}
               <span className="nowrap">{nextText}</span>
             </span>
           )}
-          {next && !resting && (
+          {next && !resting && !changeover && (
             <small>
               {nextText} · {nextTitle}
             </small>
@@ -416,6 +419,7 @@ function ExerciseCard(props: {
   };
   const currentSet = item.sets.find((s) => s.id === props.currentSetId);
   const place = w.exercises.findIndex((e) => e.id === item.id);
+  const together = blockOf(w, item.id).length;
   const shown = item.sets.find((s) => !s.completed) ?? item.sets.at(-1);
   const goal = repsText((shown?.set_type === "warmup" ? work[0] : shown)?.planned);
   const closedText = finished
@@ -432,14 +436,12 @@ function ExerciseCard(props: {
       name={loggedName(item.exercise, state.exercises, locale)}
       info={
         <>
-          {item.superset_group != null && `${t("workout.superset")} · `}
           {props.open ? openText || closedText : closedText}
         </>
       }
       done={finished}
       open={props.open}
       onToggle={props.onToggle}
-      className={item.superset_group != null ? "superset" : ""}
       exerciseId={item.exercise.id}
       known={exercise}
     >
@@ -493,9 +495,8 @@ function ExerciseCard(props: {
           {canWarm && <button onClick={() => choose(addWarmups(w, item.id, loads))}>{t("workout.addWarmups")}</button>}
           {place > 0 && <button onClick={() => props.apply(moveExercise(w, item.id, -1))}>{t("workout.moveUp")}</button>}
           {place < w.exercises.length - 1 && <button onClick={() => props.apply(moveExercise(w, item.id, 1))}>{t("workout.moveDown")}</button>}
-          {(item.superset_group != null || w.exercises.at(-1)?.id !== item.id) && (
-            <button onClick={() => choose(toggleSuperset(w, item.id))}>{item.superset_group != null ? t("workout.unlink") : t("workout.linkNext")}</button>
-          )}
+          {canLink(w.exercises, item) && <button onClick={() => choose(linkNext(w, item.id))}>{t("workout.linkNext")}</button>}
+          {together > 1 && <button onClick={() => choose(leaveSuperset(w, item.id))}>{t(`workout.unlink.${groupKind(together)}`)}</button>}
           <button onClick={() => choose(setSided(w, item.id, !item.sets.some(sided)))}>
             {item.sets.some(sided) ? t("workout.repsWhole") : t("workout.repsEachSide")}
           </button>
@@ -592,20 +593,22 @@ export function WorkoutLive() {
         </div>
       </header>
       <main className="workout">
-        {w.exercises.map((item) => (
-          <ExerciseCard
-            key={item.id}
-            workout={w}
-            item={item}
-            gym={gym}
-            currentSetId={current?.set.id}
-            open={isOpen(item.id)}
-            waiting={reopened === null && !block.includes(item.id)}
-            onReplace={() => setReplacing(item.id)}
-            onToggle={() => setHand({ turn, open: { ...byHand, [item.id]: !isOpen(item.id) } })}
-            apply={apply}
-          />
-        ))}
+        <Groups items={w.exercises} keyOf={(e) => e.id}>
+          {(item) => (
+            <ExerciseCard
+              key={item.id}
+              workout={w}
+              item={item}
+              gym={gym}
+              currentSetId={current?.set.id}
+              open={isOpen(item.id)}
+              waiting={reopened === null && !block.includes(item.id)}
+              onReplace={() => setReplacing(item.id)}
+              onToggle={() => setHand({ turn, open: { ...byHand, [item.id]: !isOpen(item.id) } })}
+              apply={apply}
+            />
+          )}
+        </Groups>
         <div className="workout-end">
           {w.exercises.length > 0 && (
             <button className="big" onClick={() => setPicking(true)}>

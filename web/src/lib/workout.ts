@@ -2,6 +2,7 @@
 // The workout in progress and what is read back from finished ones. Pure functions:
 // every change returns a new document, with `updated_at` set by the caller's clock.
 
+import { blocksOf, keep, link, move, unlink } from "./groups";
 import { fieldsOf } from "./tracking";
 import { nowIso, uuidv7 } from "./ids";
 import type {
@@ -124,7 +125,7 @@ function warmupBeforeWork(plans: RoutineExercise[], index: number): number {
 export function startWorkout(o: StartOptions): Workout {
   const now = o.now ?? Date.now();
   const items: WorkoutExercise[] = [];
-  const plans = (o.routine?.content.exercises ?? []).filter((e) => o.exercises.has(e.exercise_id));
+  const plans = keep(o.routine?.content.exercises ?? [], (e) => o.exercises.has(e.exercise_id));
   for (const [index, planned] of plans.entries()) {
     const exercise = o.exercises.get(planned.exercise_id);
     if (!exercise) continue;
@@ -210,7 +211,7 @@ export function addExercise(w: Workout, e: Exercise, history: Workout[], restS: 
 }
 
 export function removeExercise(w: Workout, exerciseId: string, now = Date.now()): Workout {
-  return touch(w, withoutLoneGroups(w.exercises.filter((e) => e.id !== exerciseId)), now);
+  return touch(w, keep(w.exercises, (e) => e.id !== exerciseId), now);
 }
 
 /**
@@ -254,12 +255,8 @@ export function doNow(w: Workout, exerciseId: string, now = Date.now()): Workout
 }
 
 export function moveExercise(w: Workout, exerciseId: string, by: 1 | -1, now = Date.now()): Workout {
-  const from = w.exercises.findIndex((e) => e.id === exerciseId);
-  const to = from + by;
-  if (from < 0 || to < 0 || to >= w.exercises.length) return w;
-  const list = [...w.exercises];
-  [list[from], list[to]] = [list[to]!, list[from]!];
-  return touch(w, withoutLoneGroups(list), now);
+  const item = w.exercises.find((e) => e.id === exerciseId);
+  return item ? touch(w, move(w.exercises, item, by), now) : w;
 }
 
 export function addSet(w: Workout, exerciseId: string, now = Date.now()): Workout {
@@ -375,15 +372,7 @@ export function totalLoadKg(s: WorkoutSet): number | null {
 
 /** Consecutive exercises with the same superset group are done as one block, round by round. */
 export function blockOf(w: Workout, exerciseId: string): WorkoutExercise[] {
-  const index = w.exercises.findIndex((e) => e.id === exerciseId);
-  const item = w.exercises[index];
-  if (!item) return [];
-  if (item.superset_group == null) return [item];
-  let from = index;
-  let to = index;
-  while (from > 0 && w.exercises[from - 1]!.superset_group === item.superset_group) from--;
-  while (to < w.exercises.length - 1 && w.exercises[to + 1]!.superset_group === item.superset_group) to++;
-  return w.exercises.slice(from, to + 1);
+  return blocksOf(w.exercises).find((b) => b.some((e) => e.id === exerciseId)) ?? [];
 }
 
 export interface NextSet {
@@ -405,14 +394,7 @@ export function setNumber(item: WorkoutExercise, set: WorkoutSet): number {
  * before all of them until it is done.
  */
 export function setsInOrder(w: Workout): NextSet[] {
-  const blocks: WorkoutExercise[][] = [];
-  const seen = new Set<string>();
-  for (const item of w.exercises) {
-    if (seen.has(item.id)) continue;
-    const block = blockOf(w, item.id);
-    block.forEach((e) => seen.add(e.id));
-    blocks.push(block);
-  }
+  const blocks = blocksOf(w.exercises);
   const open = (block: WorkoutExercise[]) => block.some((e) => e.sets.some((s) => !s.completed));
   const last = lastCompleted(w);
   const begun = last ? blocks.findIndex((b) => b.some((e) => e.id === last.exercise.id)) : -1;
@@ -430,30 +412,21 @@ export function setsInOrder(w: Workout): NextSet[] {
   });
 }
 
-/** A superset is at least two exercises in a row: one left alone is an ordinary exercise again. */
-function withoutLoneGroups(exercises: WorkoutExercise[]): WorkoutExercise[] {
-  return exercises.map((e, i) =>
-    e.superset_group == null || exercises[i - 1]?.superset_group === e.superset_group || exercises[i + 1]?.superset_group === e.superset_group
-      ? e
-      : { ...e, superset_group: null },
-  );
-}
-
 /** The set to do now. */
 export function nextSet(w: Workout): NextSet | null {
   return setsInOrder(w).find((s) => !s.set.completed) ?? null;
 }
 
-/** Links an exercise with the one after it in a superset, or takes it out of its superset. */
-export function toggleSuperset(w: Workout, exerciseId: string, now = Date.now()): Workout {
-  const index = w.exercises.findIndex((e) => e.id === exerciseId);
-  const item = w.exercises[index];
-  if (!item) return w;
-  if (item.superset_group != null) return touch(w, withoutLoneGroups(w.exercises.map((e) => (e.id === exerciseId ? { ...e, superset_group: null } : e))), now);
-  const after = w.exercises[index + 1];
-  if (!after) return w;
-  const group = after.superset_group ?? Math.max(0, ...w.exercises.map((e) => e.superset_group ?? 0)) + 1;
-  return touch(w, w.exercises.map((e, i) => (i === index || i === index + 1 ? { ...e, superset_group: group } : e)), now);
+/** Puts an exercise (or its superset) in one superset with what comes after it. */
+export function linkNext(w: Workout, exerciseId: string, now = Date.now()): Workout {
+  const item = w.exercises.find((e) => e.id === exerciseId);
+  return item ? touch(w, link(w.exercises, item), now) : w;
+}
+
+/** Takes an exercise out of its superset. */
+export function leaveSuperset(w: Workout, exerciseId: string, now = Date.now()): Workout {
+  const item = w.exercises.find((e) => e.id === exerciseId);
+  return item ? touch(w, unlink(w.exercises, item), now) : w;
 }
 
 /** Rest between warm-up sets. After the last one the rest is that of the exercise. */
@@ -535,9 +508,10 @@ export function toggleSet(w: Workout, exerciseId: string, setId: string, now = D
 
 /** Ends the workout with the sets that were done. One reopened to be corrected keeps the end it had. */
 export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | null = null): Workout {
-  const exercises = w.exercises
-    .map((e) => ({ ...e, sets: e.sets.filter((s) => s.completed).map((s, i) => ({ ...s, position: i + 1 })) }))
-    .filter((e) => e.sets.length > 0);
+  const exercises = keep(w.exercises, (e) => e.sets.some((s) => s.completed)).map((e) => ({
+    ...e,
+    sets: e.sets.filter((s) => s.completed).map((s, i) => ({ ...s, position: i + 1 })),
+  }));
   const { now_id: _, ...rest } = w;
   return { ...touch(rest, exercises, now), ended_at: endedAt ?? nowIso(now) };
 }

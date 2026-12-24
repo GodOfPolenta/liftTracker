@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What differs between two versions of a routine, for proposals and earlier versions. Pure functions.
 
+import { blocksOf } from "./groups";
 import { clock, kg } from "./format";
 import { repsText } from "./routine";
 import { timedText } from "./tracking";
@@ -23,6 +24,8 @@ export interface RoutineDiff {
   same: number;
   /** The exercises that stay come in another order. */
   reordered: boolean;
+  /** Exercises are put together in supersets, or taken apart, in another way. */
+  regrouped: boolean;
 }
 
 function setText(s: RoutineSet, locale: Locale): string {
@@ -88,5 +91,10 @@ export function diffRoutine(before: RoutineContent, after: RoutineContent, local
   }
   for (const a of left) changes.push({ kind: "removed", exercise_id: a.exercise_id, lines: [] });
   const kept = after.exercises.flatMap((b) => (pairs.has(b) ? [before.exercises.indexOf(pairs.get(b)!)] : []));
-  return { changes, same, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
+  // Compared by what stays: who is with whom, whatever the number of the group.
+  const groups = (list: RoutineExercise[], id: (e: RoutineExercise) => number) =>
+    JSON.stringify(blocksOf(list).filter((b) => b.length > 1).map((b) => b.map(id).sort((x, y) => x - y)).sort((x, y) => x[0]! - y[0]!));
+  const place = (e: RoutineExercise) => (pairs.has(e) ? before.exercises.indexOf(pairs.get(e)!) : before.exercises.length + after.exercises.indexOf(e));
+  const regrouped = groups(before.exercises, (e) => before.exercises.indexOf(e)) !== groups(after.exercises, place);
+  return { changes, same, regrouped, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
 }

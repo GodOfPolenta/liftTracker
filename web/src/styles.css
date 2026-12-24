@@ -278,8 +278,22 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 
 /* Exercises that open and close: live workout, routine editor, exercise picker */
 .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
-.fold.superset { position: relative; }
-.fold.superset::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 4px; background: var(--text); }
+/* Exercises done in turns: one title, one bar beside them all, space before and after. */
+.group { position: relative; padding-top: 6px; }
+.group::before { content: ""; position: absolute; z-index: 2; inset: 0 auto 0 0; width: 4px; border-radius: 0 4px 4px 0; background: var(--text); }
+.group-head { padding: 4px var(--gutter); }
+.group-head small { margin-left: 6px; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+/* During the workout the title, with the round, stays in sight while its exercises scroll. */
+main.workout .group-head { position: sticky; z-index: 1; top: calc(64px + env(safe-area-inset-top)); background: var(--bg); }
+.group :is(.set-row, .set-now) { scroll-margin-top: 110px; }
+.group > .fold:last-child { border-bottom: 0; }
+/* The page scrolls to the first exercise of the group: its title stays in view. */
+.group-head + .fold { scroll-margin-top: calc(104px + env(safe-area-inset-top)); }
+main.workout > * + .group, main.workout > .group + *, .rows > * + .group, .rows > .group + * { margin-top: 24px; }
+main:not(.workout) > .group { margin: 12px calc(-1 * var(--gutter)); }
+.summary .group { list-style: none; margin: 8px 0 8px -20px; padding: 0 0 0 20px; }
+.summary .group p { margin: 0; }
+.summary .group-head { padding: 0; }
 .fold-head { display: flex; align-items: center; }
 .fold-head button.row { min-width: 0; flex: 1; min-height: 74px; }
 /* The picture of an exercise that shows how it is done. */
