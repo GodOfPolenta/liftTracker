@@ -125,4 +125,13 @@ class WorkoutScreenStateTest {
         val again = read.copy(measuringSinceElapsedMs = 20_000L)
         assertEquals(false, workoutScreenState(again, 0, 20_000L + HEART_FRESH_MS - 1).heartMissing)
     }
+
+    @Test
+    fun `the countdown changes at each whole second and stops at the end`() {
+        assertEquals(1_000L, nextRestChangeMs(90_000L, 0L))
+        assertEquals(400L, nextRestChangeMs(90_000L, 600L))
+        assertEquals(1L, nextRestChangeMs(90_000L, 89_999L))
+        assertNull(nextRestChangeMs(90_000L, 90_000L))
+        assertNull(nextRestChangeMs(null, 0L))
+    }
 }

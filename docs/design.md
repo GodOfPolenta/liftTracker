@@ -133,8 +133,8 @@ and margins of the web pages they are opened from.
   "♥ --" there: the sensor cannot read the wrist.
 - Speed measured by the watch is never shown during the workout, only in small grey text beside the set of the
   finished one.
-- With the wrist down the watch shows how long the rest is ("Rest of 1 min 30 s"), never the time of day it
-  ends at. With the screen on it counts down.
+- With the wrist down the watch keeps showing the set, the exercise, load and reps. The rest counts down there
+  too, every second, with the edge that empties as on the lit screen, in grey. Never the time of day it ends at.
 - The watch opens on the workout by itself when one starts on the phone. A switch in its "More" ("Altro")
   turns this off.
 - The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from

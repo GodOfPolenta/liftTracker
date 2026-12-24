@@ -96,20 +96,8 @@ private fun BoxScope.SetContent(
     onRepsTurned: (TurnedReps) -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
 ) {
-    set.rest?.let { rest ->
-        CircularProgressIndicator(
-            progress = { rest.fraction },
-            modifier = Modifier.fillMaxSize().padding(2.dp),
-            startAngle = 130f,
-            endAngle = 50f,
-            strokeWidth = 4.dp,
-            colors =
-                ProgressIndicatorDefaults.colors(
-                    indicatorColor = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.outline,
-                ),
-        )
-    }
+    // Open at the bottom, where the button is.
+    set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
     Column(
         modifier = Modifier.align(Alignment.TopCenter).padding(top = side * 0.08f).width(side * TEXT_WIDTH),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -151,6 +139,28 @@ private fun BoxScope.SetContent(
             if (set.missingReps(reps)) repsSelected = true else onConfirm(load, reps)
         },
         onUndo = onUndo,
+    )
+}
+
+/** Empties along the edge as the rest goes by. */
+@Composable
+private fun RestRing(
+    rest: RestCountdown,
+    startAngle: Float,
+    endAngle: Float,
+    color: Color,
+) {
+    CircularProgressIndicator(
+        progress = { rest.fraction },
+        modifier = Modifier.fillMaxSize().padding(2.dp),
+        startAngle = startAngle,
+        endAngle = endAngle,
+        strokeWidth = 4.dp,
+        colors =
+            ProgressIndicatorDefaults.colors(
+                indicatorColor = color,
+                trackColor = MaterialTheme.colorScheme.outline,
+            ),
     )
 }
 
@@ -403,14 +413,7 @@ private fun NotConnectedDot(modifier: Modifier = Modifier) {
 /** Set, target and the countdown, on one line. */
 @Composable
 private fun statusLine(set: SetToDo): AnnotatedString {
-    val rest =
-        set.rest?.let {
-            if (it.leftS == 0L) {
-                stringResource(R.string.workout_rest_over)
-            } else {
-                "%d:%02d".format(it.leftS / SECONDS_PER_MINUTE, it.leftS % SECONDS_PER_MINUTE)
-            }
-        }
+    val rest = set.rest?.let { restText(it) }
     val restStyle =
         SpanStyle(
             fontFamily = BarlowSemiCondensed,
@@ -430,23 +433,38 @@ private fun statusLine(set: SetToDo): AnnotatedString {
 }
 
 @Composable
-private fun duration(seconds: Long): String {
-    val minutes = seconds / SECONDS_PER_MINUTE
-    val rest = seconds % SECONDS_PER_MINUTE
+private fun restText(rest: RestCountdown): String =
+    if (rest.leftS == 0L) {
+        stringResource(R.string.workout_rest_over)
+    } else {
+        "%d:%02d".format(rest.leftS / SECONDS_PER_MINUTE, rest.leftS % SECONDS_PER_MINUTE)
+    }
+
+/** Load and reps on one line, or null for an exercise with neither. */
+@Composable
+private fun ambientValues(set: SetToDo): String? {
+    val locale = LocalConfiguration.current.locales[0]
+    val format = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
+    val none = stringResource(R.string.workout_no_value)
+    val reps = set.shownReps?.toString() ?: none
+    val load = set.shownLoad?.let(format::format) ?: none
     return when {
-        minutes == 0L -> stringResource(R.string.workout_seconds, rest)
-        rest == 0L -> stringResource(R.string.workout_minutes, minutes)
-        else -> stringResource(R.string.workout_minutes_seconds, minutes, rest)
+        set.noReps -> load.takeIf { set.weighted }
+        set.weighted -> "$load × $reps"
+        else -> reps
     }
 }
 
-/** Wrist down: black, little light, nothing that needs seconds. */
+/** Wrist down: black and little light, nothing to press. The rest counts down here too. */
 @Composable
 fun AmbientWorkoutScreen(state: WorkoutScreenState) {
-    val locale = LocalConfiguration.current.locales[0]
     Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        val set = state.set
+        val rest = set?.rest
+        if (rest != null && rest.leftS > 0) {
+            RestRing(rest, startAngle = -90f, endAngle = 270f, color = MaterialTheme.colorScheme.primaryDim)
+        }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-            val set = state.set
             if (set == null) {
                 Text(
                     stringResource(if (state.hasWorkout) R.string.workout_complete else R.string.workout_none),
@@ -456,6 +474,12 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                 return@Column
             }
             Text(
+                listOf(set.label, set.target).filterNot { it.isNullOrEmpty() }.joinToString(" · "),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
+            Text(
                 set.exercise,
                 color = Color.White,
                 fontFamily = BarlowSemiCondensed,
@@ -463,20 +487,13 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                 maxLines = 2,
                 textAlign = TextAlign.Center,
             )
-            val format = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
-            val none = stringResource(R.string.workout_no_value)
-            val reps = set.shownReps?.toString() ?: none
-            val load = set.shownLoad?.let(format::format) ?: none
-            val values =
-                when {
-                    set.noReps -> load.takeIf { set.weighted }
-                    set.weighted -> "$load × $reps"
-                    else -> reps
-                }
-            values?.let { Text(it, color = Color.White, style = MaterialTheme.typography.numeralSmall) }
-            // Its whole length: what is left would be old within seconds. The watch vibrates at the end.
-            set.rest?.takeIf { it.leftS > 0 }?.let {
-                Text(stringResource(R.string.workout_rest_length, duration(it.totalS)), color = Color.White)
+            ambientValues(set)?.let { Text(it, color = Color.White, style = MaterialTheme.typography.numeralSmall) }
+            rest?.let {
+                Text(
+                    restText(it),
+                    color = if (it.leftS == 0L) WearColors.accentText else Color.White,
+                    style = MaterialTheme.typography.numeralSmall,
+                )
             }
             state.bpm?.let {
                 Text(

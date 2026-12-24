@@ -40,10 +40,6 @@
     <string name="workout_confirm">Serie fatta</string>
     <string name="workout_undo">Annulla</string>
     <string name="workout_rest_over">Via</string>
-    <string name="workout_rest_length">Recupero di %1$s</string>
-    <string name="workout_seconds">%1$d s</string>
-    <string name="workout_minutes">%1$d min</string>
-    <string name="workout_minutes_seconds">%1$d min %2$d s</string>
     <string name="workout_no_value">–</string>
     <string name="workout_bpm">♥ %1$d</string>
     <string name="workout_bpm_description">Battiti %1$d</string>
