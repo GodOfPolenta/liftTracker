@@ -146,7 +146,6 @@ function SameWalk(props: { walk: NonNullable<HeartTrend["same_walks"]>[number] }
         <h3>{title}</h3>
       )}
       <p>{said}</p>
-      <p className="muted">{t("heart.sameWalkHelp")}</p>
     </div>
   );
 }
@@ -164,7 +163,8 @@ export function HeartPage() {
         {data && data.cardio.length > 0 && (
           <section>
             <h2>{t("heart.cardio")}</h2>
-            {data.same_walks?.map((w, i) => <SameWalk key={i} walk={w} />)}
+            {data.same_walks?.filter((w, i) => i === 0 || w.sessions.length > 1).map((w, i) => <SameWalk key={i} walk={w} />)}
+            {!!data.same_walks?.length && <p className="muted">{t("heart.sameWalkHelp")}</p>}
             <Trend title={t("heart.cardioAverage")} unit="bpm" rows={data.cardio.map((s) => ({ at: s.started_at, value: s.avg_bpm }))} />
           </section>
         )}
