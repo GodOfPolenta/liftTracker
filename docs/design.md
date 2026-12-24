@@ -94,6 +94,8 @@ and margins of the web pages they are opened from.
   only where it differs.
 - The picture of an exercise has a small play mark: a tap shows how it is done, animation and instructions,
   over the page. The rest keeps running, and the phone's back closes it. Nothing opens by itself.
+- The instructions of an exercise are three points: how to start, how to move, what to avoid. The full text is
+  one tap below, under "Step by step" ("Passo per passo"). On a wide page they stand under the animation.
 - While resting, the time is large enough to be read from the bench, with the next set under it and the
   name of its exercise when it changes. The button stays where it was.
 - A superset stays still: going from one of its exercises to the other scrolls only if the set to do is out
@@ -137,6 +139,11 @@ and margins of the web pages they are opened from.
   a small "More" ("Altro") button, shown only when there is no workout.
 
 ## Words
+
+The language, Italian or English, is the first choice in Settings and belongs to the profile, so it is the same on every
+device; until it is chosen, it is that of the browser. It covers the web app, also inside the Android app, the
+rest notification, and the names and labels sent to the watch. The native Android screens and the watch app's own words
+follow the language of the device, or the one chosen for the app in the system settings.
 
 Both languages use the plain words of a gym, sentence case, no exclamation marks, no full stop on
 buttons. The same thing has the same name everywhere:

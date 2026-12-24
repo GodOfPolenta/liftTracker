@@ -8,7 +8,7 @@ import { customExercise, type CustomKind, KINDS } from "../lib/custom";
 import { MUSCLES } from "../lib/muscles";
 import { save } from "../lib/store";
 import { artFor } from "../lib/art";
-import { ExerciseTile, Icon, Media, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Icon, Instructions, Media, useLocale, useStore, useT } from "../ui";
 
 export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: () => void }) {
   const state = useStore();
@@ -93,7 +93,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
             {preview === e.id && (
               <div className="fold-body">
                 <Media exerciseId={e.id} mediaRef={e.media_ref} art={artFor(e)} />
-                <p className="muted pre">{(locale === "it" && e.instructions_it) || e.instructions_en}</p>
+                <Instructions exercise={e} known={e} />
               </div>
             )}
           </section>

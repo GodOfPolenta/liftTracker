@@ -17,7 +17,7 @@ light or dark theme of the device.
 
 Phone and PC run the same app: on a wide screen the tabs move to the left, pages use two
 columns and the picture of an exercise stands beside its sets. If the server ships two
-styles of exercise animations, **Settings** lets you choose one.
+styles of exercise animations, **Settings** lets you choose one. The language, Italian or English, is there too.
 
 A workout is one page with all its exercises folded: the one in progress is open, the
 next one opens by itself, and a tap opens or closes any of them.

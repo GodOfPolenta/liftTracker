@@ -1,0 +1,309 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// The points that matter for each exercise that has an animation: how to start, how to move, what to
+// avoid. Written for this project, by the name of the exercise's icon (art.ts), so the user's own
+// exercises have them too. The longer text of the catalog is separate.
+import { iconSlug } from "./art";
+import type { Locale } from "./i18n";
+
+type Points = readonly [string, string, string];
+
+export const HOW_TO: Record<string, Record<Locale, Points>> = {
+  "back-squat": {
+    en: ["Bar on the upper back, feet about shoulder width, toes slightly out", "Go down between your legs until the thighs are at least parallel to the floor", "Knees in line with the toes, back firm, whole foot on the floor"],
+    it: ["Bilanciere in alto sulla schiena, piedi larghi come le spalle, punte un po' in fuori", "Scendi tra le gambe finché le cosce sono almeno parallele al pavimento", "Ginocchia in linea con le punte, schiena ferma, tutto il piede a terra"],
+  },
+  "barbell-curl": {
+    en: ["Stand tall, palms up, hands at shoulder width", "Bend only the elbows, up to shoulder height", "Elbows still at your sides: do not swing your back"],
+    it: ["In piedi, palmi in su, mani alla larghezza delle spalle", "Piega solo i gomiti, fino all'altezza delle spalle", "Gomiti fermi ai fianchi: non darti slancio con la schiena"],
+  },
+  "barbell-row": {
+    en: ["Knees slightly bent, torso well forward, back flat", "Pull the bar to the belly, elbows going back", "The torso stays still: if it rises, the weight is too much"],
+    it: ["Ginocchia poco piegate, busto ben inclinato in avanti, schiena piatta", "Tira il bilanciere verso la pancia, portando i gomiti indietro", "Il busto resta fermo: se si alza, il peso è troppo"],
+  },
+  "bench-press": {
+    en: ["Shoulder blades together and down, feet firm on the floor", "Lower the bar to the middle of the chest, forearms vertical", "Push up without lifting shoulders or hips from the bench"],
+    it: ["Scapole vicine e basse, piedi ben piantati a terra", "Porta il bilanciere a metà petto, con gli avambracci verticali", "Spingi senza staccare spalle e sedere dalla panca"],
+  },
+  "bird-dog": {
+    en: ["On hands and knees, hands under the shoulders, knees under the hips", "Stretch one arm and the opposite leg until they are in line with the back", "Hips level: do not arch the lower back"],
+    it: ["A quattro zampe, mani sotto le spalle e ginocchia sotto le anche", "Allunga un braccio e la gamba opposta, in linea con la schiena", "Bacino fermo e in piano: non inarcare la zona lombare"],
+  },
+  "bulgarian-split-squat": {
+    en: ["Back foot on the bench, front foot far enough forward", "Go straight down until the front thigh is about parallel to the floor", "Push with the front leg, its knee in line with the toes"],
+    it: ["Piede dietro sulla panca, quello davanti abbastanza avanti", "Scendi in verticale finché la coscia davanti è circa parallela al pavimento", "Spingi con la gamba davanti, ginocchio in linea con la punta del piede"],
+  },
+  "cable-crunch": {
+    en: ["Kneel with the rope beside your head", "Curl the back, bringing the ribs towards the hips", "Hips still: do not sit back on your heels and do not pull with the arms"],
+    it: ["In ginocchio, con la corda ai lati della testa", "Arrotola la schiena, avvicinando le costole al bacino", "Bacino fermo: non sederti sui talloni e non tirare con le braccia"],
+  },
+  "cable-fly": {
+    en: ["One foot forward, torso leaning a little, elbows slightly bent", "Bring the hands together in front of the chest in a wide arc", "Go back until you feel the chest stretch, always the same bend at the elbows"],
+    it: ["Un piede avanti, busto un po' inclinato, gomiti leggermente piegati", "Unisci le mani davanti al petto con un arco ampio", "Torna finché senti il petto allungarsi, con i gomiti piegati sempre uguale"],
+  },
+  "cable-lateral-raise": {
+    en: ["Low pulley at your side, handle in the far hand", "Raise the arm sideways and a little forward, up to shoulder height", "Shoulder low and torso still, come down slowly"],
+    it: ["Cavo basso di lato, maniglia nella mano più lontana", "Alza il braccio di lato e un po' in avanti, fino all'altezza della spalla", "Spalla bassa e busto fermo, scendi piano"],
+  },
+  "chest-supported-reverse-fly": {
+    en: ["Chest on the inclined bench, arms hanging, elbows slightly bent", "Open the arms to the sides up to shoulder height", "Chest stays on the bench: light weight, no swing"],
+    it: ["Petto sulla panca inclinata, braccia che pendono, gomiti leggermente piegati", "Apri le braccia di lato fino all'altezza delle spalle", "Il petto resta appoggiato: peso leggero, niente slancio"],
+  },
+  "chest-supported-row": {
+    en: ["Chest on the inclined bench, arms hanging, palms facing each other", "Pull the elbows back towards the hips and bring the shoulder blades together", "Chest stays on the bench, arms fully stretched at the bottom"],
+    it: ["Petto sulla panca inclinata, braccia che pendono, palmi uno verso l'altro", "Porta i gomiti indietro verso i fianchi e avvicina le scapole", "Il petto resta appoggiato, in basso le braccia si distendono del tutto"],
+  },
+  "chin-up": {
+    en: ["Palms towards you, hands at shoulder width", "Pull the elbows down until the chin is over the bar", "Come down until the arms are straight, without swinging the legs"],
+    it: ["Palmi verso di te, mani alla larghezza delle spalle", "Tira i gomiti in basso finché il mento supera la sbarra", "Scendi fino a braccia distese, senza oscillare con le gambe"],
+  },
+  "close-grip-bench-press": {
+    en: ["Hands about shoulder width, not closer: the wrists would suffer", "Lower the bar to the lower chest with the elbows near the body", "Push until the arms are straight, shoulders on the bench"],
+    it: ["Mani circa alla larghezza delle spalle, non di meno: soffrirebbero i polsi", "Porta il bilanciere alla parte bassa del petto, gomiti vicini al corpo", "Spingi fino a distendere le braccia, spalle sulla panca"],
+  },
+  "close-grip-pulldown": {
+    en: ["Thighs locked, chest up, torso leaning back a little", "Pull the handle to the upper chest, elbows down near the body", "Let the arms stretch fully on the way up, without swinging"],
+    it: ["Cosce bloccate, petto in fuori, busto appena inclinato indietro", "Tira la maniglia alla parte alta del petto, gomiti in basso vicino al corpo", "In salita distendi del tutto le braccia, senza oscillare"],
+  },
+  "curl-21": {
+    en: ["7 reps from the bottom to halfway", "7 reps from halfway to the top, then 7 full ones, without a pause", "Elbows still at your sides, a lighter weight than usual"],
+    it: ["7 ripetizioni dal basso a metà", "7 da metà in alto, poi 7 complete, senza pausa", "Gomiti fermi ai fianchi, peso più leggero del solito"],
+  },
+  "dead-bug": {
+    en: ["On your back, arms up, hips and knees at 90 degrees", "Stretch one arm behind you and the opposite leg, close to the floor", "Lower back always pressed to the floor: if it lifts, stretch less"],
+    it: ["A pancia in su, braccia in alto, anche e ginocchia a 90 gradi", "Allunga un braccio dietro la testa e la gamba opposta, vicino al pavimento", "Zona lombare sempre schiacciata a terra: se si stacca, allungati di meno"],
+  },
+  deadlift: {
+    en: ["Bar over the middle of the foot, close to the shins, back flat", "Push the floor away, hips and shoulders rising together", "Bar always close to the legs; at the top stand straight, without leaning back"],
+    it: ["Bilanciere sopra metà piede, vicino alle tibie, schiena piatta", "Spingi via il pavimento: bacino e spalle salgono insieme", "Bilanciere sempre vicino alle gambe; in alto resta dritto, senza andare indietro"],
+  },
+  "diamond-push-up": {
+    en: ["Hands close together under the chest", "Lower the chest to the hands, elbows near the body", "Body in one line, from head to heels"],
+    it: ["Mani vicine tra loro, sotto il petto", "Porta il petto verso le mani, gomiti vicini al corpo", "Corpo in linea, dalla testa ai talloni"],
+  },
+  "dumbbell-bench-press": {
+    en: ["Shoulder blades together, feet firm on the floor", "Lower the dumbbells beside the chest, forearms vertical", "Push up and slightly inwards, without banging them together"],
+    it: ["Scapole vicine, piedi ben piantati a terra", "Porta i manubri ai lati del petto, avambracci verticali", "Spingi in alto e un po' verso l'interno, senza farli sbattere"],
+  },
+  "dumbbell-calf-raise": {
+    en: ["Balls of the feet on the step, heels free", "Rise as high as you can and stop for a moment", "Lower the heels slowly below the step, knees almost straight"],
+    it: ["Avampiedi sul gradino, talloni liberi", "Sali più in alto che puoi e fermati un attimo", "Scendi piano con i talloni sotto il gradino, ginocchia quasi distese"],
+  },
+  "dumbbell-curl": {
+    en: ["Stand tall, palms facing forward", "Bend only the elbows, up to shoulder height", "Elbows still at your sides, come down slowly until the arms are straight"],
+    it: ["In piedi, palmi in avanti", "Piega solo i gomiti, fino all'altezza delle spalle", "Gomiti fermi ai fianchi, scendi piano fino a distendere le braccia"],
+  },
+  "dumbbell-lunge": {
+    en: ["Take a long step forward", "Go straight down until the back knee is just off the floor", "Push with the front heel to come back, torso upright"],
+    it: ["Fai un passo lungo in avanti", "Scendi in verticale finché il ginocchio dietro sfiora il pavimento", "Spingi con il tallone davanti per tornare, busto dritto"],
+  },
+  "dumbbell-reverse-lunge": {
+    en: ["Take a long step back, on the ball of the foot", "Go straight down until the back knee is just off the floor", "Push with the front leg to come back, knee in line with the toes"],
+    it: ["Fai un passo lungo indietro, appoggiando l'avampiede", "Scendi in verticale finché il ginocchio dietro sfiora il pavimento", "Torna su spingendo con la gamba davanti, ginocchio in linea con la punta"],
+  },
+  "dumbbell-romanian-deadlift": {
+    en: ["Knees slightly bent and always at the same angle", "Push the hips back, dumbbells close to the legs", "Stop when the back of the thighs pulls: the back stays flat"],
+    it: ["Ginocchia poco piegate, sempre allo stesso modo", "Porta il bacino indietro, manubri vicini alle gambe", "Fermati quando tira dietro le cosce: la schiena resta piatta"],
+  },
+  "dumbbell-shrug": {
+    en: ["Arms straight at your sides", "Lift the shoulders straight up towards the ears and stop for a moment", "Do not roll the shoulders and do not bend the elbows"],
+    it: ["Braccia distese lungo i fianchi", "Alza le spalle in verticale verso le orecchie e fermati un attimo", "Non ruotare le spalle e non piegare i gomiti"],
+  },
+  "dumbbell-squat": {
+    en: ["Dumbbells at your sides, feet about shoulder width", "Go down until the thighs are about parallel to the floor", "Chest up, knees in line with the toes, heels on the floor"],
+    it: ["Manubri ai lati, piedi circa alla larghezza delle spalle", "Scendi finché le cosce sono circa parallele al pavimento", "Petto in alto, ginocchia in linea con le punte, talloni a terra"],
+  },
+  "ez-bar-curl": {
+    en: ["Hands on the slanted parts of the bar, wrists relaxed", "Bend only the elbows, up to shoulder height", "Elbows still at your sides: do not swing your back"],
+    it: ["Mani sulle parti inclinate del bilanciere, polsi rilassati", "Piega solo i gomiti, fino all'altezza delle spalle", "Gomiti fermi ai fianchi: non darti slancio con la schiena"],
+  },
+  "face-pull": {
+    en: ["Pulley at face height or a little higher, one end of the rope in each hand", "Pull towards the face, opening the hands beside the ears", "Elbows high and back, torso still"],
+    it: ["Cavo all'altezza del viso o poco sopra, un capo della corda per mano", "Tira verso il viso, aprendo le mani ai lati delle orecchie", "Gomiti alti e indietro, busto fermo"],
+  },
+  "front-plank": {
+    en: ["Elbows under the shoulders, on forearms and toes", "Tighten belly and glutes, body in one line", "Do not let the hips drop or rise, and keep breathing"],
+    it: ["Gomiti sotto le spalle, appoggio su avambracci e punte dei piedi", "Stringi pancia e glutei, corpo in linea", "Non far cadere né alzare il bacino, e continua a respirare"],
+  },
+  "front-squat": {
+    en: ["Bar on the front of the shoulders, elbows high", "Go straight down between your legs, torso upright", "If the elbows drop, the bar rolls forward: keep them up"],
+    it: ["Bilanciere sulla parte davanti delle spalle, gomiti alti", "Scendi in verticale tra le gambe, busto dritto", "Se i gomiti scendono il bilanciere scivola avanti: tienili alti"],
+  },
+  "goblet-squat": {
+    en: ["Hold the weight close to the chest with both hands", "Go down between your legs, elbows inside the knees", "Chest up, heels on the floor"],
+    it: ["Tieni il peso vicino al petto con due mani", "Scendi tra le gambe, gomiti all'interno delle ginocchia", "Petto in alto, talloni a terra"],
+  },
+  "hammer-curl": {
+    en: ["Palms facing the body, thumbs up", "Bend only the elbows, up to shoulder height", "Do not turn the wrists and do not swing"],
+    it: ["Palmi verso il corpo, pollici in su", "Piega solo i gomiti, fino all'altezza delle spalle", "Non ruotare i polsi e non darti slancio"],
+  },
+  "hanging-leg-raise": {
+    en: ["Hang with straight arms, shoulders active", "Raise the legs at least to hip height, rolling the hips up", "Come down slowly, without swinging. Too hard? Bend the knees"],
+    it: ["Appeso a braccia distese, spalle attive", "Alza le gambe almeno all'altezza delle anche, arrotolando il bacino", "Scendi piano, senza oscillare. Troppo difficile? Piega le ginocchia"],
+  },
+  "hip-thrust": {
+    en: ["Shoulder blades on the edge of the bench, padded bar on the hips", "Push with the heels until torso and thighs are in line", "At the top the shins are vertical: squeeze the glutes, do not arch the back"],
+    it: ["Scapole sul bordo della panca, bilanciere con imbottitura sul bacino", "Spingi con i talloni finché busto e cosce sono in linea", "In alto le tibie sono verticali: stringi i glutei, non inarcare la schiena"],
+  },
+  "incline-barbell-press": {
+    en: ["Bench at about 30 degrees, shoulder blades together", "Lower the bar to the upper chest, forearms vertical", "Push straight up, hips on the bench"],
+    it: ["Panca a circa 30 gradi, scapole vicine", "Porta il bilanciere alla parte alta del petto, avambracci verticali", "Spingi in verticale, sedere sulla panca"],
+  },
+  "incline-dumbbell-press": {
+    en: ["Bench at about 30 degrees, shoulder blades together", "Lower the dumbbells beside the upper chest", "Push up and slightly inwards, without arching the back"],
+    it: ["Panca a circa 30 gradi, scapole vicine", "Porta i manubri ai lati della parte alta del petto", "Spingi in alto e un po' verso l'interno, senza inarcare la schiena"],
+  },
+  "incline-treadmill-walk": {
+    en: ["Set speed and incline so that you can still talk", "Upright, natural steps, arms swinging", "Do not hold the handles: it takes away much of the work"],
+    it: ["Scegli velocità e pendenza che ti lasciano ancora parlare", "Busto dritto, passo naturale, braccia che oscillano", "Non reggerti alle maniglie: toglie buona parte del lavoro"],
+  },
+  "jammer-chest-press": {
+    en: ["Handles at chest height, shoulder blades together against the bench", "Push forward until the arms are almost straight", "Come back slowly, without letting the shoulders slip forward"],
+    it: ["Impugnature all'altezza del petto, scapole vicine contro la panca", "Spingi in avanti fino ad avere le braccia quasi distese", "Torna piano, senza far scivolare avanti le spalle"],
+  },
+  "jammer-leg-press": {
+    en: ["Back and hips flat against the seat, feet at shoulder width", "Bend the knees to about 90 degrees", "Push with the whole foot, without locking the knees at the end"],
+    it: ["Schiena e bacino ben appoggiati, piedi alla larghezza delle spalle", "Piega le ginocchia fino a circa 90 gradi", "Spingi con tutto il piede, senza bloccare le ginocchia alla fine"],
+  },
+  "jammer-row": {
+    en: ["Torso leaning forward, back flat, arms straight", "Pull the elbows back and bring the shoulder blades together", "Torso still, let the arms stretch on the way back"],
+    it: ["Busto inclinato in avanti, schiena piatta, braccia distese", "Porta i gomiti indietro e avvicina le scapole", "Busto fermo, al ritorno lascia distendere le braccia"],
+  },
+  "jammer-shoulder-press": {
+    en: ["Handles at shoulder height, one foot forward, belly tight", "Push up and forward, following the arc of the arms", "Do not arch the back to finish the push"],
+    it: ["Impugnature all'altezza delle spalle, un piede avanti, pancia contratta", "Spingi in alto e in avanti, seguendo l'arco delle leve", "Non inarcare la schiena per finire la spinta"],
+  },
+  "landmine-180": {
+    en: ["End of the bar in both hands, arms almost straight, feet wide", "Take it from one hip to the other in an arc in front of you", "Hips and feet turn with the bar: do not twist only the back"],
+    it: ["Punta del bilanciere con due mani, braccia quasi distese, piedi larghi", "Portalo da un fianco all'altro con un arco davanti a te", "Bacino e piedi accompagnano il giro: non torcere solo la schiena"],
+  },
+  "landmine-row": {
+    en: ["Astride the bar, hips back, back flat", "Pull the handle to the belly, elbows near the body", "Torso still, arms fully stretched at the bottom"],
+    it: ["A cavallo del bilanciere, bacino indietro, schiena piatta", "Tira la maniglia verso la pancia, gomiti vicini al corpo", "Busto fermo, in basso le braccia si distendono del tutto"],
+  },
+  "lat-pulldown": {
+    en: ["Thighs locked, chest up, hands wider than the shoulders", "Pull the bar to the upper chest, elbows down", "Let the arms stretch fully on the way up, without swinging"],
+    it: ["Cosce bloccate, petto in fuori, mani più larghe delle spalle", "Tira la barra alla parte alta del petto, gomiti verso il basso", "In salita distendi del tutto le braccia, senza oscillare"],
+  },
+  "lateral-raise": {
+    en: ["Elbows slightly bent, dumbbells at your sides", "Raise the arms sideways and a little forward, up to shoulder height", "No swing: if you need it, the weight is too much"],
+    it: ["Gomiti leggermente piegati, manubri ai lati", "Alza le braccia di lato e un po' in avanti, fino all'altezza delle spalle", "Niente slancio: se ti serve, il peso è troppo"],
+  },
+  "leg-extension": {
+    en: ["Knees in line with the machine's pivot, roller just above the feet", "Straighten the legs and stop for a moment at the top", "Come down slowly, hips on the seat"],
+    it: ["Ginocchia in linea con il perno, rullo appena sopra i piedi", "Distendi le gambe e fermati un attimo in alto", "Scendi piano, sedere sul sedile"],
+  },
+  "lying-leg-curl": {
+    en: ["Face down, knees in line with the pivot, roller above the heels", "Bend the knees as far as you can", "Hips stay on the bench, come down slowly"],
+    it: ["A pancia in giù, ginocchia in linea con il perno, rullo sopra i talloni", "Piega le ginocchia più che puoi", "Il bacino resta sulla panca, scendi piano"],
+  },
+  "one-arm-dumbbell-row": {
+    en: ["One hand and one knee on the bench, back flat", "Pull the elbow back towards the hip", "Shoulders level: do not turn the torso to pull more"],
+    it: ["Una mano e un ginocchio sulla panca, schiena piatta", "Porta il gomito indietro verso il fianco", "Spalle in piano: non ruotare il busto per tirare di più"],
+  },
+  "one-arm-triceps-extension": {
+    en: ["Arm up beside the head, belly tight", "Lower the dumbbell behind the head by bending only the elbow", "Upper arm still, back not arched"],
+    it: ["Braccio in alto accanto alla testa, pancia contratta", "Porta il manubrio dietro la testa piegando solo il gomito", "La parte alta del braccio resta ferma, schiena non inarcata"],
+  },
+  "overhead-cable-triceps": {
+    en: ["Back to the pulley, one foot forward, elbows beside the head", "Straighten the arms up and forward", "Only the forearms move: elbows still, back not arched"],
+    it: ["Spalle al cavo, un piede avanti, gomiti ai lati della testa", "Distendi le braccia in alto e in avanti", "Si muovono solo gli avambracci: gomiti fermi, schiena non inarcata"],
+  },
+  "overhead-press": {
+    en: ["Bar on the front of the shoulders, glutes and belly tight", "Push straight up, moving the head back just enough to let the bar pass", "At the top the bar is over the middle of the foot, back not arched"],
+    it: ["Bilanciere sulla parte davanti delle spalle, glutei e pancia contratti", "Spingi in verticale, spostando appena la testa per far passare il bilanciere", "In alto il bilanciere è sopra metà piede, schiena non inarcata"],
+  },
+  "plank-to-push-up": {
+    en: ["Start in a plank on your forearms, feet a little apart", "Put down one hand, then the other, and straighten the arms", "Hips as still as possible; change the arm that starts"],
+    it: ["Parti dal plank sugli avambracci, piedi un po' larghi", "Appoggia una mano, poi l'altra, e distendi le braccia", "Bacino più fermo possibile; cambia il braccio che comincia"],
+  },
+  "preacher-curl": {
+    en: ["Back of the arms flat on the pad, armpits close to its edge", "Lower slowly until the arms are almost straight", "Bend the elbows without lifting them from the pad"],
+    it: ["Parte dietro delle braccia ben appoggiata, ascelle vicine al bordo", "Scendi piano fino ad avere le braccia quasi distese", "Piega i gomiti senza staccarli dall'appoggio"],
+  },
+  "pull-up": {
+    en: ["Palms facing each other, arms straight, chest up", "Pull the elbows down until the chin passes the hands", "Come down until the arms are straight, without swinging"],
+    it: ["Palmi uno verso l'altro, braccia distese, petto in fuori", "Tira i gomiti in basso finché il mento supera le mani", "Scendi fino a braccia distese, senza oscillare"],
+  },
+  "pull-up-bar": {
+    en: ["Palms forward, hands a little wider than the shoulders", "Pull the elbows down until the chin is over the bar", "Come down until the arms are straight, without swinging"],
+    it: ["Palmi in avanti, mani un po' più larghe delle spalle", "Tira i gomiti in basso finché il mento supera la sbarra", "Scendi fino a braccia distese, senza oscillare"],
+  },
+  "push-up": {
+    en: ["Hands a little wider than the shoulders, body in one line", "Lower the chest almost to the floor, elbows halfway between body and shoulders", "Do not let the hips drop"],
+    it: ["Mani un po' più larghe delle spalle, corpo in linea", "Porta il petto quasi a terra, gomiti a metà tra il corpo e le spalle", "Non far cadere il bacino"],
+  },
+  "ring-dip": {
+    en: ["Straight arms, rings close to the body and still", "Go down with control until the elbows are at about 90 degrees", "First learn to hold the rings still at the top, then go down"],
+    it: ["Braccia distese, anelli vicini al corpo e fermi", "Scendi con controllo finché i gomiti sono a circa 90 gradi", "Impara prima a tenere fermi gli anelli in alto, poi scendi"],
+  },
+  "ring-push-up": {
+    en: ["Rings just off the floor, body in one line", "Go down keeping the rings close to the chest", "Push up and straighten the arms, without letting the rings open"],
+    it: ["Anelli poco sopra il pavimento, corpo in linea", "Scendi tenendo gli anelli vicini al petto", "Spingi fino a distendere le braccia, senza far aprire gli anelli"],
+  },
+  "ring-row": {
+    en: ["Hang under the rings with straight arms, body in one line", "Pull the chest to the rings, bringing the shoulder blades together", "The more horizontal you are, the harder it is"],
+    it: ["Sotto gli anelli a braccia distese, corpo in linea", "Porta il petto agli anelli, avvicinando le scapole", "Più il corpo è orizzontale, più è difficile"],
+  },
+  "romanian-deadlift": {
+    en: ["Knees slightly bent and always at the same angle", "Push the hips back, bar close to the legs", "Stop when the back of the thighs pulls: the back stays flat"],
+    it: ["Ginocchia poco piegate, sempre allo stesso modo", "Porta il bacino indietro, bilanciere vicino alle gambe", "Fermati quando tira dietro le cosce: la schiena resta piatta"],
+  },
+  "rope-pushdown": {
+    en: ["Elbows at your sides, torso leaning a little", "Straighten the arms and open the rope at the bottom", "Only the forearms move: elbows still"],
+    it: ["Gomiti ai fianchi, busto appena inclinato", "Distendi le braccia e apri la corda in basso", "Si muovono solo gli avambracci: gomiti fermi"],
+  },
+  "rowing-machine": {
+    en: ["Push with the legs first, then the torso goes back, last the arms pull", "To return, the opposite order: arms, torso, legs", "Back straight, the return slower than the pull"],
+    it: ["Prima spingono le gambe, poi il busto va indietro, per ultime tirano le braccia", "Al ritorno l'ordine contrario: braccia, busto, gambe", "Schiena dritta, ritorno più lento della tirata"],
+  },
+  "seated-cable-row": {
+    en: ["Knees slightly bent, back straight, arms stretched", "Pull the handle to the belly and bring the shoulder blades together", "The torso stays still: do not swing back"],
+    it: ["Ginocchia poco piegate, schiena dritta, braccia distese", "Tira la maniglia alla pancia e avvicina le scapole", "Il busto resta fermo: non andare indietro con lo slancio"],
+  },
+  "seated-dumbbell-press": {
+    en: ["Back against the bench, dumbbells beside the shoulders, elbows a little forward", "Push up until the arms are straight", "Lower to shoulder height, without arching the back"],
+    it: ["Schiena contro la panca, manubri ai lati delle spalle, gomiti un po' in avanti", "Spingi in alto fino a distendere le braccia", "Scendi all'altezza delle spalle, senza inarcare la schiena"],
+  },
+  "side-plank": {
+    en: ["Elbow under the shoulder, legs straight", "Lift the hips until the body is in one line", "Do not let the hips drop or turn, and keep breathing"],
+    it: ["Gomito sotto la spalla, gambe distese", "Alza il bacino finché il corpo è in linea", "Non far cadere né ruotare il bacino, e continua a respirare"],
+  },
+  "single-leg-glute-bridge": {
+    en: ["On your back, one foot on the floor, the other leg raised", "Push with the heel until torso and thigh are in line", "Hips level: squeeze the glute, do not arch the back"],
+    it: ["A pancia in su, un piede a terra, l'altra gamba sollevata", "Spingi con il tallone finché busto e coscia sono in linea", "Bacino in piano: stringi il gluteo, non inarcare la schiena"],
+  },
+  "skull-crusher": {
+    en: ["On your back, arms up, elbows at shoulder width", "Lower the bar towards the forehead or just behind it", "Only the forearms move: elbows still and not flaring out"],
+    it: ["Sulla panca, braccia in alto, gomiti alla larghezza delle spalle", "Porta il bilanciere verso la fronte o poco dietro", "Si muovono solo gli avambracci: gomiti fermi, senza allargarli"],
+  },
+  "split-squat": {
+    en: ["Feet still, one well in front of the other", "Go straight down until the back knee is just off the floor", "Weight on the front leg, knee in line with the toes"],
+    it: ["Piedi fermi, uno ben davanti all'altro", "Scendi in verticale finché il ginocchio dietro sfiora il pavimento", "Peso sulla gamba davanti, ginocchio in linea con la punta"],
+  },
+  "straight-arm-pulldown": {
+    en: ["Arms straight in front of you, torso leaning a little", "Pull the bar to the thighs in an arc", "Elbows always at the same angle, torso still"],
+    it: ["Braccia distese davanti a te, busto un po' inclinato", "Porta la barra alle cosce con un arco", "Gomiti sempre piegati allo stesso modo, busto fermo"],
+  },
+  superman: {
+    en: ["Face down, arms stretched ahead", "Lift arms, chest and legs a little and hold for two seconds", "Look at the floor: do not force the neck or go too high"],
+    it: ["A pancia in giù, braccia distese in avanti", "Solleva di poco braccia, petto e gambe e tieni due secondi", "Guarda il pavimento: non forzare il collo e non salire troppo"],
+  },
+  "triceps-dip": {
+    en: ["Straight arms, shoulders low, torso leaning a little forward", "Go down until the elbows are at about 90 degrees, keeping them close", "If the front of the shoulder hurts, go down less"],
+    it: ["Braccia distese, spalle basse, busto un po' in avanti", "Scendi finché i gomiti sono a circa 90 gradi, tenendoli vicini", "Se fa male davanti alla spalla, scendi di meno"],
+  },
+  "triceps-pushdown": {
+    en: ["Elbows at your sides, torso leaning a little", "Push the bar down until the arms are straight", "Only the forearms move: elbows still"],
+    it: ["Gomiti ai fianchi, busto appena inclinato", "Spingi la barra in basso fino a distendere le braccia", "Si muovono solo gli avambracci: gomiti fermi"],
+  },
+  "weighted-back-extension": {
+    en: ["Pad just below the hips, weight held to the chest", "Go down bending at the hips, back flat", "Come up until the body is in one line, no further"],
+    it: ["Cuscino appena sotto le anche, peso tenuto al petto", "Scendi piegandoti alle anche, schiena piatta", "Risali finché il corpo è in linea, non oltre"],
+  },
+};
+
+/** The points of an exercise in a language, or none when it has no animation. */
+export function howTo(exercise: Parameters<typeof iconSlug>[0], locale: Locale): readonly string[] {
+  const slug = iconSlug(exercise);
+  return (slug && HOW_TO[slug]?.[locale]) || [];
+}
