@@ -380,6 +380,7 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .year .scroll { overflow-x: auto; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); scrollbar-width: none; }
 .year .scroll svg { display: block; width: 100%; min-width: 980px; height: auto; cursor: pointer; border-radius: 6px; }
 .year .scroll svg text { fill: var(--muted); font-size: 10px; }
+.year .scroll svg:has(.chosen):focus-visible { outline: none; }
 .year .scroll svg:focus-visible:not(:has(.chosen)) { outline: 2px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: -2px; }
 .year .looked { fill: none; stroke: var(--text); stroke-width: 1.5; }
 .year .turn { display: flex; align-items: center; min-height: 44px; }
