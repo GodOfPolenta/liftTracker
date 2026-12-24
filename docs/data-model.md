@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.18** (draft) · Status: under review
+Contract version: **0.19** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -235,7 +235,8 @@ Immutable snapshot of a routine.
 - `superset_group`: consecutive exercises with the same value are done round by round
   (one set of each, then the rest); the rest of a set applies after the round.
 - A set's `rest_s` overrides the exercise's. The exercise's `rest_s` is for the working
-  sets: a warm-up set without its own `rest_s` gets 60 seconds.
+  sets and for the last warm-up before them: the other warm-up sets without their own
+  `rest_s` get 60 seconds. In a superset the last warm-up is that of the whole block.
 - A `warmup` set may carry no `load_kg`: the app then aims it at the first working set
   when the workout starts (two warm-ups: about 50% and 75% of that load, three: 40%,
   60%, 80%; rounded to what the gym can load), so a routine keeps working as the
@@ -531,3 +532,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.16 | `pushes` on a set; `reps_counted` removed |
 | 0.17 | `started_at` of a set recorded by the treadmill |
 | 0.18 | `category` of the user's own exercises |
+| 0.19 | The last warm-up set is rested like a working set |

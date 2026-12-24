@@ -9,6 +9,7 @@ import type {
   ExerciseRef,
   LoadMode,
   Routine,
+  RoutineExercise,
   RoutineSet,
   Workout,
   WorkoutExercise,
@@ -107,18 +108,34 @@ export interface StartOptions {
   now?: number;
 }
 
+/**
+ * Position of the warm-up set that the working sets follow, which is rested like one of them; -1 for none.
+ * In a superset the warm-ups of all its exercises come first: only the last of them all has it.
+ */
+function warmupBeforeWork(plans: RoutineExercise[], index: number): number {
+  const { sets, superset_group: group } = plans[index]!;
+  if (!sets.some((s) => s.set_type !== "warmup")) return -1;
+  for (let i = index + 1; group != null && plans[i]?.superset_group === group; i++) {
+    if (plans[i]!.sets.some((s) => s.set_type === "warmup")) return -1;
+  }
+  return sets.findLastIndex((s) => s.set_type === "warmup");
+}
+
 export function startWorkout(o: StartOptions): Workout {
   const now = o.now ?? Date.now();
   const items: WorkoutExercise[] = [];
-  for (const planned of o.routine?.content.exercises ?? []) {
+  const plans = (o.routine?.content.exercises ?? []).filter((e) => o.exercises.has(e.exercise_id));
+  for (const [index, planned] of plans.entries()) {
     const exercise = o.exercises.get(planned.exercise_id);
     if (!exercise) continue;
     const last = lastPerformance(o.history, exercise.id);
     const work = last.filter((s) => s.set_type !== "warmup");
+    const exerciseRest = planned.rest_s ?? o.defaultRestS ?? DEFAULT_REST_S;
+    const lastWarmup = warmupBeforeWork(plans, index);
     let workIndex = 0;
     const sets = planned.sets.map((plan, i) => {
       const previous = plan.set_type === "warmup" ? undefined : (work[workIndex++] ?? work.at(-1));
-      const rest = plan.rest_s ?? (plan.set_type === "warmup" ? WARMUP_REST_S : (planned.rest_s ?? o.defaultRestS ?? DEFAULT_REST_S));
+      const rest = plan.rest_s ?? (plan.set_type === "warmup" && i !== lastWarmup ? WARMUP_REST_S : exerciseRest);
       return newSet(i + 1, { ...fromPlan(plan, previous, exercise, work), rest_planned_s: rest }, now + i);
     });
     const target = sets.find((s) => s.set_type !== "warmup")?.load_kg ?? null;
@@ -439,6 +456,7 @@ export function toggleSuperset(w: Workout, exerciseId: string, now = Date.now())
   return touch(w, w.exercises.map((e, i) => (i === index || i === index + 1 ? { ...e, superset_group: group } : e)), now);
 }
 
+/** Rest between warm-up sets. After the last one the rest is that of the exercise. */
 export const WARMUP_REST_S = 60;
 const RAMPS: Record<number, [number, number][]> = {
   1: [[0.6, 5]],
@@ -472,8 +490,9 @@ export function addWarmups(w: Workout, exerciseId: string, loads: number[], now 
     (e) => {
       const first = e.sets.find((s) => s.set_type !== "warmup");
       if (!first || first.load_kg === null || e.sets.some((s) => s.set_type === "warmup")) return e;
-      const warm = warmupRamp(first.load_kg, loads).map((r, i) =>
-        newSet(i + 1, { ...r, set_type: "warmup", load_mode: first.load_mode, rest_planned_s: WARMUP_REST_S }, now + i),
+      const full = Math.max(WARMUP_REST_S, first.rest_planned_s ?? DEFAULT_REST_S);
+      const warm = warmupRamp(first.load_kg, loads).map((r, i, all) =>
+        newSet(i + 1, { ...r, set_type: "warmup", load_mode: first.load_mode, rest_planned_s: i === all.length - 1 ? full : WARMUP_REST_S }, now + i),
       );
       return { ...e, sets: [...warm, ...e.sets].map((s, i) => ({ ...s, position: i + 1 })) };
     },
