@@ -10,6 +10,9 @@ a weekly total is never computed in two places.
 A set counts when it is `completed` and its `set_type` is not `warmup`. Drop sets and
 sets to failure count. Planned sets that were not done never count.
 
+Warm-ups move weight too, but they are written down on some days and not on others, and they do not make a workout
+harder: in totals and trends they would look like growth. The page of a workout shows their volume apart, beside that of the sets that count.
+
 - **Reps** are `reps`; for a set logged per side, the lower of `reps_left` and
   `reps_right`.
 - **Volume** of a set is `load_kg × reps`, doubled when `load_mode` is `per_hand` or

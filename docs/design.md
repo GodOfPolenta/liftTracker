@@ -76,7 +76,8 @@ the text size chosen in the system.
 | From 900 | Tabs in a column on the left, two columns, the animation of an exercise beside its sets, the button under them |
 | Watch | One set per screen, everything centred and symmetrical for either wrist |
 
-Progress has three parts, Effort, Strength and Muscles: chosen with buttons on a phone, one below the other from 900. The
+Progress has three parts, Effort, Muscles and Strength: chosen with buttons on a phone, one below the other from 900. The
+calendar belongs to Effort and Muscles, so on a phone it is in both. The
 home page adds the calendar of the year from 900, where there is room for it; on a phone it is in Progress. From 1500 pages are 1240 wide instead of 1120.
 
 No page or feature exists only on one width of the web app. Native Android screens keep the header
@@ -170,11 +171,14 @@ phone's back means no. Leaving a page keeps what was changed on it.
   it in the settings. In dark theme its body is dimmed, the worked muscles are not.
 - History and Progress keep weights and cardio apart. A workout with both is under both: its cardio is
   listed with the picture and the name of that exercise, its time and distance.
-- The muscle map of a week, in History and Progress, goes back in time with arrows and a slider; the
-  colours fade from one week to the next. In History the list then starts from the week shown.
+- The muscle map, in History and Progress, goes back in time with arrows; the colours fade from one period to the
+  next. In Progress it shows a week, 4 weeks, 12 weeks or a year, longer ones as sets per week, and the calendar
+  above it chooses the week with a tap and outlines the weeks shown. In History it shows a week, a date can be
+  chosen, and the list then starts from there. No slider: with years of training a finger covers too many weeks.
 - The year of training is a calendar with one square a day, a column a week, darker for more time or volume.
   The four shades split the person's own days into equal groups. Pointing at a day reads it, a tap lists its
   workouts below. A dot marks the days with another activity read from the phone, such as snow or a hike. On a phone it scrolls sideways and starts from today.
+  With more than a year of training, arrows turn it a year at a time.
 - Strength then and now names the two sets compared before the percentage. The figure shows how much
   stronger each muscle is, never weaker: a loss is read in the list, in grey.
 - Charts are drawn at the size of their column, with the same text and lines everywhere. The week in progress is
@@ -182,7 +186,7 @@ phone's back means no. Leaving a page keeps what was changed on it.
 - Cardio minutes per week stand beside a dashed line at the recommended 150. A week below it has the same colour.
 - An exercise shows the load held for three sets, one row per range of reps, with that of twelve weeks ago; the estimated
   1RM is drawn only when there is no such line yet. "The same for n weeks" is said in grey, it is not a warning.
-- Sets per muscle stand beside the average of the four weeks before, with the muscles left out at 0.
+- Sets per muscle stand beside the average of the four weeks before, or the period before as long as the one shown, with the muscles left out at 0.
 - An exercise is shown on a tile by its icon in the style of the figure, else by its line drawing, else
   by the figure with its muscles, never by a letter when its muscles are known. Its
   animation, on the light stage, shows the main side first, the other on request. On a page less than 900 wide it

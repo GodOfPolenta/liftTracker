@@ -181,7 +181,7 @@ export function Home() {
         </div>
       )}
       </div>
-      {wide && done.length > 0 && <YearCalendar title={t("calendar.title")} />}
+      {wide && done.length > 0 && <YearCalendar />}
     </Page>
   );
 }
