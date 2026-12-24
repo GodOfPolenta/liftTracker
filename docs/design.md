@@ -171,11 +171,14 @@ comma. Buttons that delete ask first, and say what is lost. Leaving a page keeps
   colours fade from one week to the next. In History the list then starts from the week shown.
 - The year of training is a calendar with one square a day, a column a week, darker for more time or volume.
   The four shades split the person's own days into equal groups. Pointing at a day reads it, a tap lists its
-  workouts below. On a phone it scrolls sideways and starts from today.
+  workouts below. A dot marks the days with another activity read from the phone, such as snow or a hike. On a phone it scrolls sideways and starts from today.
 - Strength then and now names the two sets compared before the percentage. The figure shows how much
   stronger each muscle is, never weaker: a loss is read in the list, in grey.
 - Charts are drawn at the size of their column, with the same text and lines everywhere. The week in progress is
   an empty bar: it is not a drop.
+- Cardio minutes per week stand beside a dashed line at the recommended 150. A week below it has the same colour.
+- An exercise shows the load held for three sets, one row per range of reps, with that of twelve weeks ago; the estimated
+  1RM is drawn only when there is no such line yet. "The same for n weeks" is said in grey, it is not a warning.
 - Sets per muscle stand beside the average of the four weeks before, with the muscles left out at 0.
 - An exercise is shown on a tile by its icon in the style of the figure, else by its line drawing, else
   by the figure with its muscles, never by a letter when its muscles are known. Its

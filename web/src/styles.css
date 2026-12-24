@@ -228,6 +228,8 @@ button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(-
 .tag { color: var(--accent-text); font-size: 0.88rem; font-weight: 600; }
 .line { border-top: 1px solid var(--line); padding-top: 12px; }
 table.timeline { width: 100%; border-collapse: collapse; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
+table.held { margin-bottom: 14px; }
+table.held td small { display: block; }
 table.timeline td { padding: 8px 4px; border-top: 1px solid var(--line); vertical-align: top; }
 table.timeline th { padding: 5px 4px; text-align: right; font-weight: 400; font-size: 0.82rem; color: var(--muted); vertical-align: bottom; }
 table.timeline th:first-child { text-align: left; }
@@ -365,6 +367,7 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .chart .series { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .chart .dot { fill: var(--accent); stroke: var(--bg); stroke-width: 2; }
 .chart .mark { fill: color-mix(in srgb, var(--text) 48%, var(--bg)); }
+.chart .goal { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .chart .set-end { stroke: var(--muted); stroke-width: 1; opacity: 0.55; }
 .chart .mark.picked { fill: var(--text); }
 .chart .mark.open { fill: var(--bg); stroke: var(--text); stroke-width: 1.5; }
@@ -379,6 +382,9 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .year .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 16px; font-size: 0.94rem; font-variant-numeric: tabular-nums; }
 .year .legend { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 0.88rem; }
 .year .legend i { width: 13px; height: 13px; border-radius: 3px; }
+.year circle.other-day { fill: var(--text); stroke: var(--bg); stroke-width: 1.5; }
+.year .legend i.other-day { width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
+.year .legend i.other-day + span { margin-right: 12px; }
 .heat-0 { fill: var(--panel); background: var(--panel); }
 .heat-1 { fill: var(--heat-1); background: var(--heat-1); }
 .heat-2 { fill: var(--heat-2); background: var(--heat-2); }

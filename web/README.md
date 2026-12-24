@@ -12,7 +12,7 @@ Italian: [README.it.md](README.it.md).
 others. A routine and a workout have the part of the body they train most as their icon,
 coloured by the sets each muscle gets; a cardio session or a workout of one exercise has
 the picture of that exercise. **History** lists weights and cardio together, week by week,
-and **Progress** has the calendar of the year, how regular the training is, how much stronger you are than some time ago, the week's muscles, the trends, each exercise and the health data the phone sends (steps, sleep, body mass). The app follows the
+and **Progress** has the calendar of the year, how regular the training is, how much stronger you are than some time ago, the week's muscles, the trends, each exercise with the load held for three sets, and the health data the phone sends (steps, sleep, body mass). The app follows the
 light or dark theme of the device.
 
 Phone and PC run the same app: on a wide screen the tabs move to the left, pages use two

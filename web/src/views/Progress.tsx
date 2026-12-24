@@ -13,7 +13,8 @@ import { timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions } from "../lib/workout";
 import type { ExerciseRef } from "../lib/types";
 import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useStore, useT } from "../ui";
-import { timeZone, YearCalendar } from "./Calendar";
+import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar";
+import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
 import { FULL, WeekMap, weekTitle } from "./WeekMap";
 
@@ -81,8 +82,8 @@ const LEFT = 38;
 const BOTTOM = 20;
 
 /** One series over time, as a line or as bars. Touch or hover a point to read its value. `marks` are points to notice;
- *  `open` says that the last point is still growing, as the week in progress is. */
-export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[]; open?: boolean }) {
+ *  `goal` is a level to compare with; `open` says that the last point is still growing, as the week in progress is. */
+export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[]; open?: boolean; goal?: number }) {
   const locale = useLocale();
   const figure = useRef<HTMLElement>(null);
   // Drawn at its own size, so that text and lines are the same in a narrow and in a wide column.
@@ -100,8 +101,12 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
   const [picked, setPicked] = useState<number | null>(null);
   const { points } = props;
   if (points.length === 0) return null;
-  const s = scale(points.map((p) => p.value), W - LEFT, H - BOTTOM, props.kind === "bars");
   const slot = (W - LEFT) / points.length;
+  // The goal takes part in the height of the chart, not in the places along it.
+  const s = {
+    ...scale([...points.map((p) => p.value), ...(props.goal ? [props.goal] : [])], W - LEFT, H - BOTTOM, props.kind === "bars"),
+    x: (index: number) => slot * (index + 0.5),
+  };
   const bar = Math.min(28, Math.max(2, slot * 0.76));
   const shown = picked ?? points.length - 1;
   const chosen = points[shown]!;
@@ -147,6 +152,7 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
               />
             );
           })}
+        {props.goal !== undefined && <line className="goal" x1={LEFT} x2={W} y1={s.y(props.goal)} y2={s.y(props.goal)} />}
         {props.kind === "line" && (
           <>
             {props.marks?.map((i) => <line key={i} className="set-end" x1={LEFT + s.x(i)} x2={LEFT + s.x(i)} y1={0} y2={H - BOTTOM} />)}
@@ -233,13 +239,15 @@ export function ExerciseProgress(props: { id: string }) {
                   <Chart kind="bars" title={t("history.duration")} unit="min" points={data.sessions.filter((x) => x.duration_s).map((x) => ({ label: short(x.started_at), value: Math.round(x.duration_s! / 60) }))} />
                 </>
               )}
-              <Chart
-                kind="line"
-                title={t("progress.e1rm")}
-                unit="kg"
-                points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: x.e1rm_kg! }))}
-              />
-              <Chart kind="bars" title={t("progress.volume")} unit="kg" points={data.sessions.filter((x) => !isCardioExercise(exercise) || x.volume_kg > 0).map((x) => ({ label: short(x.started_at), value: x.volume_kg }))} />
+              <HeldLoad id={props.id}>
+                <Chart
+                  kind="line"
+                  title={t("progress.e1rm")}
+                  unit="kg"
+                  points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: x.e1rm_kg! }))}
+                />
+              </HeldLoad>
+              <Chart kind="bars" title={t("progress.volume")} unit="kg" points={data.sessions.filter((x, _, all) => (isCardioExercise(exercise) ? x.volume_kg > 0 : all.some((y) => y.volume_kg > 0))).map((x) => ({ label: short(x.started_at), value: x.volume_kg }))} />
             </section>
             <section>
               <h2>{t("progress.sessions")}</h2>
@@ -311,6 +319,20 @@ function ExerciseList() {
   ));
 }
 
+/** Minutes of cardio per week beside what is recommended: the app's own, and what the phone knows of the rest. */
+function CardioWeeks(props: { label: (start: string, running: boolean) => string }) {
+  const t = useT();
+  const { data } = useStats<Activity>(activityPath);
+  const weeks = data?.weeks.slice(-12) ?? [];
+  if (!data || !weeks.some((w) => w.minutes > 0)) return null;
+  return (
+    <div>
+      <Chart kind="bars" open title={t("progress.cardioPerWeek")} unit="min" goal={data.goal_min} points={weeks.map((w) => ({ label: props.label(w.start, w.partial), value: w.minutes }))} />
+      <small className="muted">{t("progress.cardioGoal", { minutes: data.goal_min })}</small>
+    </div>
+  );
+}
+
 const PARTS = ["effort", "strength", "muscles"] as const;
 
 /** The part shown on a phone, kept while its exercises and workouts are looked at. */
@@ -355,9 +377,7 @@ export function Progress() {
             <YearCalendar />
             <div className="charts">
               <Chart kind="bars" open={running} title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w, i) => ({ label: label(w, i), value: w.sets }))} />
-              {weeks.some((w) => w.cardio_sessions > 0) && (
-                <Chart kind="bars" open={running} title={t("progress.cardioPerWeek")} unit="min" points={weeks.map((w, i) => ({ label: label(w, i), value: Math.round(w.cardio_duration_s / 60) }))} />
-              )}
+              <CardioWeeks label={(start, soFar) => (soFar ? t("progress.soFar") : short(start))} />
             </div>
           </section>
           <section className={shown("strength")}>
