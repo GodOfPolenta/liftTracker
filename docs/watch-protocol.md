@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.8** · Status: draft
+Contract version: **0.9** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -46,6 +46,7 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].weighted` | `false`: no load is shown |
 | `exercises[].count` | `false` for exercises without reps: the watch then shows no reps and confirms the set as it is. Otherwise absent: the watch confirms no set without reps. (`true` made watch apps before 0.6 count them) |
 | `exercises[].speed` | `true`: the watch measures the pushes of its sets (`push-speed.md`). Absent: `false` |
+| `exercises[].group` | For an exercise done in turns with others: name of the group and place in it, ready to show ("Superset 1/2", "Circuit 2/3"). Absent for one on its own |
 | `load_label`, `reps_label` | Ready to show, in the user's language |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
 | `sets[].ex` | Index into `exercises` |

@@ -38,6 +38,16 @@ class WatchSnapshotTest {
     }
 
     @Test
+    fun `the group is read and null when absent`() {
+        val snapshot =
+            WatchSnapshot.parse(
+                """{"schema":"lifttracker.watch/1","workout":{"id":"w","sets":[],
+                "exercises":[{"name":"Press","group":"Superset 1/2"},{"name":"Squat"}]}}""",
+            )!!
+        assertEquals(listOf("Superset 1/2", null), snapshot.workout!!.exercises.map { it.group })
+    }
+
+    @Test
     fun `reps follow is read and false when absent`() {
         val snapshot =
             WatchSnapshot.parse(

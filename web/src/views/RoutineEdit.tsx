@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from "react";
 import { kg } from "../lib/format";
-import { blocksOf, canLink } from "../lib/groups";
+import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
 import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
@@ -10,7 +10,7 @@ import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { Fold, groupKind, Groups, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
+import { Fold, Groups, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";

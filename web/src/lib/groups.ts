@@ -17,6 +17,9 @@ export function blocksOf<T extends Grouped>(list: T[]): T[][] {
   return blocks;
 }
 
+/** What a group of exercises is called: a superset, or a circuit from three exercises on. They work the same. */
+export const groupKind = (n: number) => (n > 2 ? "circuit" : "superset");
+
 /** Back to one list. An exercise left alone is an ordinary one again, and no two groups share a number. */
 export function fromBlocks<T extends Grouped>(blocks: T[][]): T[] {
   const taken = new Set<number>();

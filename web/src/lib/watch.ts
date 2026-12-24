@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The workout in progress on the watch: snapshots out, events in (docs/watch-protocol.md). Pure functions.
 
+import { groupKind } from "./groups";
 import { type Locale, translate } from "./i18n";
 import { nowIso } from "./ids";
 import type { MessageKey } from "./messages";
@@ -8,7 +9,7 @@ import { loadsFor } from "./plates";
 import { exerciseName } from "./search";
 import { measuresSpeed, pushesOf } from "./push";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { DEFAULT_REST_S, goesOn, hasRange, nextSet, restState, setsInOrder, sided, updateSet } from "./workout";
+import { blockOf, DEFAULT_REST_S, goesOn, hasRange, nextSet, restState, setsInOrder, sided, updateSet } from "./workout";
 
 export type Acks = Record<string, number>;
 
@@ -64,6 +65,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
     const exercise = c.exercises.get(e.exercise.id);
     const normal = exercise?.default_load_mode ?? "total";
     const mode = e.sets.find((s) => s.load_mode)?.load_mode ?? normal;
+    const block = blockOf(w, e.id);
     return {
       name: exerciseName(e.exercise, c.locale),
       weighted: !exercise || exercise.tracking_type.startsWith("weight"),
@@ -73,6 +75,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       loads: mode === normal ? loadsIndex(loadsFor(c.gym, exercise)) : null,
       ...(exercise && !exercise.tracking_type.includes("reps") ? { count: false } : {}),
       speed: measuresSpeed(e.exercise),
+      ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${block.indexOf(e) + 1}/${block.length}` } : {}),
     };
   });
   const sets = setsInOrder(w).map(({ exercise, set }) => {

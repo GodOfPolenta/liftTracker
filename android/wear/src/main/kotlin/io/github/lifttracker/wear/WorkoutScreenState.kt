@@ -64,6 +64,8 @@ data class SetToDo(
     val shownLoad: Double? = load,
     /** The exercise has no reps: none are shown. Otherwise a set is not confirmed without them. */
     val noReps: Boolean = false,
+    /** "Superset 1/2"; null for an exercise on its own. */
+    val group: String? = null,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 }
@@ -159,5 +161,6 @@ private fun setToDo(
         shownReps = if (handReps != null) handReps.reps else set.reps,
         shownLoad = if (handLoad != null) handLoad.load else set.load,
         noReps = exercise.noReps,
+        group = exercise.group,
     )
 }

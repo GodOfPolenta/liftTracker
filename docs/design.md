@@ -137,6 +137,8 @@ and margins of the web pages they are opened from.
   counting on. Name of the exercise on one line, no pictures, no charts.
 - On the treadmill one press ends everything: "Stop and save" on its screen, or the tick of its set on the
   phone or on the watch. The belt starts only from its screen, after a large countdown with "Cancel".
+- For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset 1/2" or
+  "Circuit 2/3". No bar beside it: the edge is for the rest.
 - The watch shows the heart rate small at the top. When it measures but has read nothing for 10 s, it shows
   "♥ --" there: the sensor cannot read the wrist.
 - Speed measured by the watch is never shown during the workout, only in small grey text beside the set of the

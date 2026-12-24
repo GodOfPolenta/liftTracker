@@ -103,6 +103,15 @@ test("reps counted per side are labelled", () => {
   expect(snap(w).workout.exercises[1].reps_label).toBe("rip. per lato");
 });
 
+test("an exercise of a group says which one of it is, one on its own does not", () => {
+  const groups = (w: Workout) => snap(w).workout.exercises.map((e: { group?: string }) => e.group);
+  expect(groups(workout())).toEqual([undefined, undefined]);
+  expect(groups(workout(true))).toEqual(["Superset 1/2", "Superset 2/2"]);
+  const three = workout(true);
+  three.exercises.push({ ...three.exercises[1]!, id: "i-third", position: 3 });
+  expect(groups(three)).toEqual(["Circuito 1/3", "Circuito 2/3", "Circuito 3/3"]);
+});
+
 test("a superset is interleaved and rests only after the round", () => {
   const w = workout(true);
   expect(setsInOrder(w).map((s) => s.set.id)).toEqual(["w1", "a1", "b1", "a2", "b2"]);
