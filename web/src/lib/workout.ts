@@ -489,7 +489,7 @@ export function adjustRest(w: Workout, deltaS: number, now = Date.now()): Workou
   return updateSet(w, last.exercise.id, last.set.id, { rest_planned_s: planned }, last.set.load_mode ?? "total", now);
 }
 
-function lastCompleted(w: Workout): NextSet | null {
+export function lastCompleted(w: Workout): NextSet | null {
   let last: NextSet | null = null;
   for (const exercise of w.exercises) {
     for (const set of exercise.sets) {

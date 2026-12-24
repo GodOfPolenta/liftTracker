@@ -8,8 +8,7 @@ import { activeWorkout, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { artFor } from "../lib/art";
-import { Fold, Icon, type Leave, Media, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
+import { Fold, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";
@@ -109,7 +108,8 @@ export function RoutineEdit(props: { id: string }) {
             info={[t("workout.planned", { n: work.length }), fields.reps ? repsText(work[0]) : work[0] ? timedText(work[0], locale) : "", work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""].filter(Boolean).join(" · ")}
             open={open === item.key}
             onToggle={() => setOpen(open === item.key ? null : item.key)}
-            media={<Media exerciseId={item.exercise_id} mediaRef={exercise?.media_ref} art={exercise ? artFor(exercise) : null} />}
+            exerciseId={item.exercise_id}
+            known={exercise}
           >
             {item.sets.map((s, i) => (
               <div key={i} className="set-line">

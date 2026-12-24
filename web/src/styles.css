@@ -260,6 +260,11 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .fold.superset::before { content: ""; position: absolute; z-index: 1; inset: 0 auto 0 0; width: 4px; background: var(--text); }
 .fold-head { display: flex; align-items: center; }
 .fold-head button.row { min-width: 0; flex: 1; min-height: 74px; }
+/* The picture of an exercise that shows how it is done. */
+button.show { position: relative; flex: none; padding: 7px 0 7px var(--gutter); background: none; border-radius: 0; }
+button.show + button.row { padding-left: 14px; }
+.play { position: absolute; right: -5px; bottom: 3px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg); background: var(--action); color: var(--action-text); display: grid; place-items: center; }
+.play .icon { fill: currentColor; stroke-width: 1; }
 .fold-head b { font: 700 1.3rem/1.1 var(--display); }
 .fold-head .icon.done { color: var(--ok); stroke-width: 2.8; }
 .fold-head .turn { transition: transform 0.15s; }
@@ -289,7 +294,7 @@ button.tick .icon { stroke-width: 2.8; }
 .set-type.warmup { color: var(--warm); }
 .set-type select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; }
 .set-type:focus-within { outline: 3px solid color-mix(in srgb, var(--text) 45%, transparent); }
-.set-row, .set-now { scroll-margin: 80px 0 200px; }
+.set-row, .set-now { scroll-margin: 80px 0 250px; }
 .set-now { border: 2px solid var(--line); border-radius: 20px; padding: 10px; margin: 4px 0; display: flex; flex-direction: column; gap: 6px; }
 .set-now.current { border-color: var(--text); }
 .steppers { display: flex; justify-content: space-between; gap: 8px; }
@@ -319,6 +324,13 @@ button.tick .icon { stroke-width: 2.8; }
 .dock-info .count b { font: 700 1.9rem/1 var(--display); color: var(--text); }
 .dock.over .count b { color: var(--accent-text); }
 .dock-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+/* While resting the time can be read from the bench, and what comes next under it. */
+.dock.resting .dock-info { padding: 8px 0 10px; }
+.dock.resting .count { flex-wrap: wrap; gap: 0 10px; }
+.dock.resting .count b { font-size: 4rem; line-height: 0.95; }
+.coming { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
+.nowrap { white-space: nowrap; }
+main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-inset-bottom)); }
 .dock .big { min-height: 60px; border-radius: 18px; font-size: 1.18rem; }
 .dock .big .icon { stroke-width: 2.8; }
 
@@ -338,6 +350,10 @@ button.tick .icon { stroke-width: 2.8; }
 .new-exercise select { min-height: 48px; }
 .sheet [hidden] { display: none; }
 .sheet .list { overflow-y: auto; padding-bottom: 24px; }
+.sheet.peek { inset: auto 0 0; height: auto; max-height: 88vh; border-radius: 24px 24px 0 0; overflow: hidden; }
+.sheet.peek .stage .media { max-height: 44vh; }
+.sheet.peek .stage { margin-bottom: 14px; }
+.sheet.peek h1 { white-space: normal; font-size: 1.6rem; }
 
 /* Charts: one series in the accent colour, recessive grid and axis. */
 .chart { margin: 0 0 12px; }
@@ -445,7 +461,13 @@ button.tick .icon { stroke-width: 2.8; }
   .facts.line { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
   .dock { left: var(--rail); }
   .restbar { left: calc(var(--rail) + 24px); right: 24px; bottom: 20px; border-radius: 16px; }
-  .dock > * { max-width: 720px; }
+  /* The time under the picture, the button under the sets it ticks. */
+  .dock { padding: 10px 0; }
+  .dock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: center; padding-inline: max(16px, calc((100vw - var(--rail) - 1120px) / 2 + 16px)); }
+  .dock > * { max-width: none; width: 100%; margin: 0; }
+  .dock.resting .dock-info { padding: 0; }
+  .dock.resting .count b { font-size: 3rem; }
+  main.workout:has(+ .dock.resting) { padding-bottom: 150px; }
   .sheet { inset: 0; margin: auto; height: 90vh; width: min(680px, 90vw); border-radius: 24px; overflow: hidden; }
 }
 @media (min-width: 1500px) { .bar, main { max-width: 1240px; } }
