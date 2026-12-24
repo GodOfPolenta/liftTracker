@@ -542,20 +542,26 @@ private fun Stepper(
     }
 }
 
+/** Why the control is off, or how to turn it on. */
+private fun offSentence(
+    reason: InclineOff?,
+    recording: Boolean,
+): Int =
+    when (reason) {
+        InclineOff.MANUAL_CHANGE -> R.string.treadmill_off_manual
+        InclineOff.COMMAND_FAILED -> R.string.treadmill_off_failed
+        InclineOff.LINK_LOST -> R.string.treadmill_off_link
+        InclineOff.SESSION_ENDED -> R.string.treadmill_off_ended
+        null -> if (recording) R.string.treadmill_range_off else R.string.treadmill_range_later
+    }
+
 /** What the control is doing, or why it is off. */
 @Composable
 private fun rangeSentence(
     control: RangeState,
     recording: Boolean,
 ): String {
-    val off =
-        when (control.offReason) {
-            InclineOff.MANUAL_CHANGE -> R.string.treadmill_off_manual
-            InclineOff.COMMAND_FAILED -> R.string.treadmill_off_failed
-            InclineOff.LINK_LOST -> R.string.treadmill_off_link
-            InclineOff.SESSION_ENDED -> R.string.treadmill_off_ended
-            null -> if (recording) R.string.treadmill_range_off else R.string.treadmill_range_later
-        }
+    val off = offSentence(control.offReason, recording)
     return stringResource(
         when (control.status) {
             InclineStatus.OFF -> off
@@ -565,6 +571,8 @@ private fun rangeSentence(
             InclineStatus.WAITING_HEART_RATE -> R.string.treadmill_range_no_heart
             InclineStatus.WAITING_INCLINE -> R.string.treadmill_range_no_incline
             InclineStatus.BELT_STILL -> R.string.treadmill_range_still
+            InclineStatus.HEART_RATE_FELL -> R.string.treadmill_range_heart_fell
+            InclineStatus.HEART_RATE_TOO_LOW -> R.string.treadmill_range_heart_low
         },
     )
 }

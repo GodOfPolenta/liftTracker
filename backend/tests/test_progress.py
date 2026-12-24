@@ -52,19 +52,24 @@ def test_consistency_of_a_newcomer_has_nothing_to_compare():
     assert empty["first_day"] is None and empty["recent"]["training_days"] == 0
 
 
+def twice(days_ago: int, *args) -> list[dict]:
+    """The same workout on two days: an exercise is compared when each window has at least two."""
+    return [on(days_ago, *args), on(days_ago - 1, *args)]
+
+
 def test_strength_compares_the_best_sets_of_two_windows():
     workouts = [
         on(120, [a_set(1, 200, 5)]),  # before the first window: not looked at
-        on(100, [a_set(1, 80, 1)], [a_set(1, None, 6)]),
+        *twice(100, [a_set(1, 80, 1)], [a_set(1, None, 6)]),
         on(90, [a_set(1, 75, 1), a_set(2, 120, 1, set_type="warmup")]),
         on(50, [a_set(1, 84, 1)]),
-        on(5, [a_set(1, 88, 1)], [a_set(1, None, 9), a_set(2, 10, 5)]),
+        *twice(6, [a_set(1, 88, 1)], [a_set(1, None, 9), a_set(2, 10, 5)]),
     ]
     found = strength(workouts, 12)
     bench, curl = found["exercises"]
     assert bench["measure"] == "e1rm" and bench["change_percent"] == 10
     assert bench["before"] == {"value": 80, "load_kg": 80, "reps": 1}
-    # Done with the body: reps, listed last and left out of the average.
+    # Done with the body: reps, listed last and left out of the whole.
     assert curl["measure"] == "reps" and (curl["before"]["value"], curl["now"]["value"]) == (6, 9)
     assert found["change_percent"] == 10 and found["muscles"] == {"chest": 10}
     assert found["trend"][0] == {"date": "2026-10-01", "change_percent": 0}
@@ -73,23 +78,48 @@ def test_strength_compares_the_best_sets_of_two_windows():
     assert len(found["trend"]) == 13
 
 
-def test_strength_since_the_start_uses_the_first_weeks_of_each_exercise():
-    workouts = [on(200, [a_set(1, 50, 1)]), on(190, [a_set(1, 60, 1)]), on(3, [a_set(1, 90, 1)])]
-    found = strength(workouts, 0)
+def test_strength_since_the_start_leaves_out_the_first_two_sessions():
+    workouts = [on(200 - i, [a_set(1, load, 1)]) for i, load in enumerate((30, 40, 60, 60))]
+    found = strength([*workouts, *twice(3, [a_set(1, 90, 1)])], 0)
     assert found["exercises"][0]["before"]["value"] == 60 and found["change_percent"] == 50
     assert found["trend"][0]["change_percent"] == 0 and found["trend"][-1]["change_percent"] == 50
 
 
+def test_one_session_is_not_enough_to_compare():
+    assert strength([on(90, [a_set(1, 80, 5)]), *twice(3, [a_set(1, 90, 5)])], 12)["exercises"] == []
+
+
+def test_the_whole_is_the_exercise_in_the_middle():
+    def workout(days_ago: int, loads: tuple[int, ...]) -> dict:
+        w = on(days_ago, [a_set(1, loads[0], 1)])
+        for i, load in enumerate(loads[1:]):
+            extra = {"id": f"x{i}", "position": 2 + i, "exercise": {"id": f"x{i}", "name": f"X{i}"}}
+            w["exercises"].append(extra | {"sets": [a_set(1, load, 1)]})
+        return w
+
+    days = [(d, (100, 100, 5)) for d in (91, 90)] + [(d, (110, 104, 20)) for d in (3, 2)]
+    assert strength([workout(*x) for x in days], 12)["change_percent"] == 10
+
+
+def test_a_long_break_is_told():
+    before = twice(90, [a_set(1, 80, 5)])
+    assert strength([*before, on(40, [a_set(1, 80, 5)]), *twice(6, [a_set(1, 80, 5)])], 12)["break_days"] == 34
+    assert strength([*before, on(20, [a_set(1, 80, 5)]), on(33, [a_set(1, 80, 5)])], 12)["break_days"] is None
+    # A break that ended long ago no longer counts, one still going on does.
+    assert strength([on(x, [a_set(1, 80, 5)]) for x in (90, 32, 20, 10)], 12)["break_days"] is None
+    assert strength(before, 12)["break_days"] == 89
+
+
 def test_sets_of_many_reps_are_compared_by_load():
-    found = strength([on(90, [a_set(1, 30, 15)]), on(2, [a_set(1, 45, 14), a_set(2, 45, 16)])], 12)
+    found = strength([*twice(90, [a_set(1, 30, 15)]), *twice(2, [a_set(1, 45, 14), a_set(2, 45, 16)])], 12)
     assert found["exercises"][0]["measure"] == "max_load" and found["change_percent"] == 50
     assert found["exercises"][0]["now"] == {"value": 45, "load_kg": 45, "reps": 16}
 
 
 def test_the_same_load_for_more_reps_has_no_percentage():
-    found = strength([on(90, [a_set(1, 10, 14)]), on(2, [a_set(1, 10, 15)])], 12)
+    found = strength([*twice(90, [a_set(1, 10, 14)]), *twice(2, [a_set(1, 10, 15)])], 12)
     assert found["exercises"][0]["change_percent"] is None and found["change_percent"] is None
-    assert strength([on(90, [a_set(1, 10, 15)]), on(2, [a_set(1, 10, 15)])], 12)["change_percent"] == 0
+    assert strength([*twice(90, [a_set(1, 10, 15)]), *twice(2, [a_set(1, 10, 15)])], 12)["change_percent"] == 0
 
 
 def test_nothing_to_compare():
@@ -100,11 +130,11 @@ def test_nothing_to_compare():
 def test_progress_over_rest_and_mcp(env):  # noqa: F811
     client, h, _ = env
     today = datetime.now(UTC)
-    for i, (days, load) in enumerate(((90, 80), (1, 100))):
+    for i, (days, load) in enumerate(((91, 80), (90, 80), (2, 100), (1, 100))):
         w = a_workout(i, (today - timedelta(days=days)).date().isoformat(), [a_set(1, load, 5)])
         assert client.put(f"/api/v1/workouts/{w['id']}", json=w, headers=h["alice"]).is_success
     found = client.get("/api/v1/stats/progress?weeks=12", headers=h["alice"]).json()
-    assert found["strength"]["change_percent"] == 25 and found["consistency"]["recent"]["workouts"] == 1
+    assert found["strength"]["change_percent"] == 25 and found["consistency"]["recent"]["workouts"] == 2
     assert client.get("/api/v1/stats/progress", headers=h["bob"]).json()["strength"]["exercises"] == []
     assert client.get("/api/v1/stats/progress").status_code == 401
     assert client.get("/api/v1/stats/periods?group=day", headers=h["alice"]).json()["group"] == "day"

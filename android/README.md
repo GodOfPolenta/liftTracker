@@ -156,8 +156,8 @@ Do it with the safety key attached, walking slowly, ready to use the console.
    starts with. Press **Stop and save**: the belt slows down, the session is saved and no
    warning follows. Repeat from a set of the workout and tick it on the watch.
 5. Start a workout with the watch on, or wear a strap: the heart rate appears with its source.
-6. Set the highest incline to 3 % and a range above your current heart rate, turn it on.
-   After about a minute the incline goes up by 1 % and never passes 3 %.
+6. Set the highest incline to 3 % and a range above your current heart rate (its low value
+   at most 30 bpm above it), turn it on. After about a minute the incline goes up by 1 % and never passes 3 %.
 7. Set the range below your heart rate: the incline goes down.
 8. Turn it on again if needed and change the incline on the console: within about half a
    minute after the app's last command it turns off and says why.
