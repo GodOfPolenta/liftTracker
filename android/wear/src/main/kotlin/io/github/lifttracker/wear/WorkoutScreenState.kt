@@ -33,6 +33,15 @@ data class RestCountdown(
     val fraction: Float get() = if (totalS > 0) leftS.toFloat() / totalS else 0f
 }
 
+/** How long until the countdown shows another second, or null when no rest is running. */
+fun nextRestChangeMs(
+    restEndMs: Long?,
+    nowMs: Long,
+): Long? {
+    val leftMs = (restEndMs ?: return null) - nowMs
+    return if (leftMs > 0) (leftMs - 1) % MS_PER_S + 1 else null
+}
+
 /** The set to do, ready to draw. */
 data class SetToDo(
     val workoutId: String,
