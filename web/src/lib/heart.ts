@@ -81,7 +81,7 @@ export function setMarks(heart: WorkoutHeart, startedAt: string): number[] {
 
 export interface HeartTrend {
   workouts: { workout_id: string; name: string; started_at: string; avg_bpm: number; max_bpm: number; recovery_bpm: number | null }[];
-  cardio: { session_id: string | null; name: string; started_at: string; avg_bpm: number; max_bpm: number | null }[];
+  cardio: { session_id: string | null; name: string; started_at: string; avg_bpm: number; max_bpm: number | null; steady?: { speed_mps: number; incline_percent: number; avg_bpm: number } | null; after_weights?: boolean }[];
   /** Missing from a server older than the app. */
   same_walks?: { speed_mps: number; incline_percent: number; sessions: { started_at: string; avg_bpm: number }[]; sessions_needed: number; change_bpm: number | null; changed: boolean | null }[];
   resting: { date: string; bpm: number }[];

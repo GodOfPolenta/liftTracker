@@ -354,4 +354,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.13 | Backend 0.20: `same_station` warning in the routine validation |
 | 0.14 | Backend 0.22: `activities` with `leg_workouts` in `get_coach_context`; sleep, resting heart rate and HRV never asked for |
 | 0.15 | Backend 0.27: `get_stats` per day and kind `progress` |
-| 0.16 | Backend 0.28: held loads, activity, the same walk over time; `sessions_since_best` removed |
+| 0.16 | Backend 0.28: held loads, activity, the same walk over time; in `get_coach_context`, `held` takes the place of the e1RM's `sessions_since_best` |
