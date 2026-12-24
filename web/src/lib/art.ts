@@ -209,9 +209,14 @@ export function artFor(exercise: Named): string | null {
   return slug ? `/exercise-art/${slug}.svg` : null;
 }
 
+/** Name of the icon and animation of an exercise, for what is written about it (howto.ts). */
+export function iconSlug(exercise: Named): string | undefined {
+  return find(exercise, ICON_BY_REF, ICON_BY_NAME);
+}
+
 /** Address of the icon for an exercise in the style of the figure, or null when there is none for it. */
 export function iconFor(exercise: Named, drawn = false): string | null {
-  const slug = find(exercise, ICON_BY_REF, ICON_BY_NAME);
+  const slug = iconSlug(exercise);
   return slug ? `/exercise-icons/${drawn ? "drawn/" : ""}${slug}.webp` : null;
 }
 

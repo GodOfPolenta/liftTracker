@@ -168,7 +168,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain) and have
 | `unilateral` | bool | Reps are logged per side |
 | `default_load_mode` | enum | |
 | `vbt_capable` | bool | Sensor metrics make sense for this exercise |
-| `instructions_en`, `instructions_it` | text? | |
+| `instructions_en`, `instructions_it` | text? | One step per line. Italian exists for the built-in exercises that have an animation; without it the English text is shown |
 | `media_ref` | text? | Key into the media installed on the instance (`api.md`, "Exercise media"); never a bundled third-party file. The source of the media is replaceable without touching exercises |
 | `archived` | bool | Hidden from pickers, kept for history |
 

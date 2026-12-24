@@ -29,61 +29,13 @@ export function More() {
         </button>
       )}
 
-      <h2>{t("more.gym")}</h2>
-      <div className="rows">
-      {gyms.map((g) => (
-        <button key={g.id} className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
-          <span className="grow">
-            <b>{g.name}</b>
-            {g.shared && <small>{t("gym.shared")}</small>}
-          </span>
-          {state.profile.default_gym_id === g.id && <Icon name="check" size={20} />}
-          <Icon name="next" size={20} />
-        </button>
-      ))}
-      </div>
-      <button className="link" onClick={() => navigate("/more/gym")}>
-        <Icon name="plus" size={20} />
-        {t("gym.new")}
-      </button>
-
-      <h2>{t("coach.title")}</h2>
-      <div className="rows">
-        <button className="row" onClick={() => navigate("/more/coach")}>
-          <span className="grow">
-            <b>{t("coach.notes")}</b>
-            <small>{t("coach.notesHelp")}</small>
-          </span>
-          <Icon name="next" size={20} />
-        </button>
-      </div>
-
-      <h2>{t("more.sync")}</h2>
-      <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
-        {t(`sync.${status}`, { message: state.sync.message ?? "" })}
-        {state.pending.size > 0 && ` · ${t("sync.pending", { n: state.pending.size })}`}
-        {state.failed.size > 0 && ` · ${t("sync.failed", { n: state.failed.size })}`}
-      </p>
-      {[...state.failed].map(([key, message]) => (
-        <p key={key} className="error">
-          {key}: {message}
-        </p>
-      ))}
-      <button onClick={() => void sync()}>{t("more.syncNow")}</button>
-
-      <h2>{t("more.language")}</h2>
-      <select aria-label={t("more.language")} value={locale} onChange={(e) => setProfile({ locale: e.target.value as "it" | "en" })}>
-        <option value="it">Italiano</option>
-        <option value="en">English</option>
-      </select>
+      <h2>{t("more.look")}</h2>
       <label className="field">
-        {t("more.defaultRest")}
-        <NumberField
-          integer
-          label={t("more.defaultRest")}
-          value={state.profile.default_rest_s ?? DEFAULT_REST_S}
-          onChange={(v) => v !== null && setProfile({ default_rest_s: v })}
-        />
+        {t("more.language")}
+        <select value={locale} onChange={(e) => setProfile({ locale: e.target.value as "it" | "en" })}>
+          <option value="it">Italiano</option>
+          <option value="en">English</option>
+        </select>
       </label>
       {styles.length > 1 && (
         <label className="field">
@@ -104,10 +56,63 @@ export function More() {
           <option value="drawn">{t("more.figure.drawn")}</option>
         </select>
       </label>
+
+      <h2>{t("more.gym")}</h2>
+      <div className="rows">
+      {gyms.map((g) => (
+        <button key={g.id} className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
+          <span className="grow">
+            <b>{g.name}</b>
+            {g.shared && <small>{t("gym.shared")}</small>}
+          </span>
+          {state.profile.default_gym_id === g.id && <Icon name="check" size={20} />}
+          <Icon name="next" size={20} />
+        </button>
+      ))}
+      </div>
+      <button className="link" onClick={() => navigate("/more/gym")}>
+        <Icon name="plus" size={20} />
+        {t("gym.new")}
+      </button>
+
+      <h2>{t("more.workout")}</h2>
+      <label className="field">
+        {t("more.defaultRest")}
+        <NumberField
+          integer
+          label={t("more.defaultRest")}
+          value={state.profile.default_rest_s ?? DEFAULT_REST_S}
+          onChange={(v) => v !== null && setProfile({ default_rest_s: v })}
+        />
+      </label>
+
+      <h2>{t("coach.title")}</h2>
+      <div className="rows">
+        <button className="row" onClick={() => navigate("/more/coach")}>
+          <span className="grow">
+            <b>{t("coach.notes")}</b>
+            <small>{t("coach.notesHelp")}</small>
+          </span>
+          <Icon name="next" size={20} />
+        </button>
+      </div>
       <label className="check">
         <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
         {t("more.aiApply")}
       </label>
+
+      <h2>{t("more.sync")}</h2>
+      <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
+        {t(`sync.${status}`, { message: state.sync.message ?? "" })}
+        {state.pending.size > 0 && ` · ${t("sync.pending", { n: state.pending.size })}`}
+        {state.failed.size > 0 && ` · ${t("sync.failed", { n: state.failed.size })}`}
+      </p>
+      {[...state.failed].map(([key, message]) => (
+        <p key={key} className="error">
+          {key}: {message}
+        </p>
+      ))}
+      <button onClick={() => void sync()}>{t("more.syncNow")}</button>
 
       <ImportHistory />
 

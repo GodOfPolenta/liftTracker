@@ -16,7 +16,7 @@ andamenti, ogni esercizio con il carico tenuto per tre serie e i dati di salute 
 
 Telefono e PC usano la stessa app: su uno schermo largo le schede passano a sinistra, le
 pagine usano due colonne e la figura di un esercizio sta accanto alle sue serie. Se il
-server contiene due stili di animazioni, in **Impostazioni** scegli quale vedere.
+server contiene due stili di animazioni, in **Impostazioni** scegli quale vedere. Lì trovi anche la lingua, italiano o inglese.
 
 Un allenamento è una pagina sola con tutti gli esercizi richiusi: quello in corso è
 aperto, il successivo si apre da solo, e con un tocco apri o chiudi quello che vuoi.

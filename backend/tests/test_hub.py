@@ -488,3 +488,9 @@ def test_a_superset_on_one_station_is_a_warning(env):
     assert codes(superset=(None, None)) == []
     assert codes(quantity=2) == []
     assert codes(station_id=None) == []
+
+
+def test_exercises_with_italian_instructions_have_an_italian_name_too():
+    translated = [e for e in builtin()[0].values() if e["instructions_it"]]
+    assert len(translated) == 74
+    assert all(e["name_it"] and e["instructions_en"] for e in translated)

@@ -6,6 +6,7 @@ import { fetchMedia, type MediaView } from "./lib/api";
 import { artFor, iconFor } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
+import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
 import type { Exercise, Routine, SetType } from "./lib/types";
@@ -240,8 +241,43 @@ export function Icon(props: { name: keyof typeof ICONS; size?: number; className
   );
 }
 
+/**
+ * How an exercise is done, in words: the points that matter, with the catalog's full text one tap away.
+ * Without points the full text is shown at once. A text that exists only in English says so to screen readers.
+ */
+export function Instructions(props: { exercise: Parameters<typeof howTo>[0]; known: Exercise | undefined }) {
+  const t = useT();
+  const locale = useLocale();
+  const points = howTo(props.exercise, locale);
+  const own = locale === "it" ? props.known?.instructions_it : null;
+  const text = own || props.known?.instructions_en;
+  const full = text && (
+    <ol className="muted" lang={locale === "it" && !own ? "en" : undefined}>
+      {text.split("\n").map((step, i) => (
+        <li key={i}>{step.replace(/^\d+\. /, "")}</li>
+      ))}
+    </ol>
+  );
+  if (points.length === 0) return full ? <div className="howto">{full}</div> : null;
+  return (
+    <div className="howto">
+      <ul>
+        {points.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+      {full && (
+        <details>
+          <summary>{t("media.fullText")}</summary>
+          {full}
+        </details>
+      )}
+    </div>
+  );
+}
+
 /** How an exercise is done, over the page: its animation and its instructions. The phone's back closes it. */
-function HowTo(props: { name: string; media: ReactNode; text: string | null | undefined; onClosed: () => void }) {
+function HowTo(props: { name: string; children: ReactNode; onClosed: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const { onClosed } = props;
@@ -271,8 +307,7 @@ function HowTo(props: { name: string; media: ReactNode; text: string | null | un
         </div>
       </header>
       <div className="list">
-        {props.media}
-        {props.text && <p className="muted pre pad">{props.text}</p>}
+        {props.children}
       </div>
     </dialog>
   );
@@ -297,14 +332,14 @@ export function Fold(props: {
   children: ReactNode;
 }) {
   const t = useT();
-  const locale = useLocale();
   const wide = useWide();
   const [howTo, setHowTo] = useState(false);
   const closed = useRef(() => setHowTo(false)).current;
   const { known } = props;
   const art = artFor(props.exercise);
-  const text = (locale === "it" && known?.instructions_it) || known?.instructions_en;
+  const text = known?.instructions_it || known?.instructions_en;
   const media = <Media exerciseId={props.exerciseId} mediaRef={known?.media_ref} art={art} />;
+  const words = <Instructions exercise={props.exercise} known={known} />;
   const picture = !wide && Boolean(art || iconFor(props.exercise, false) || known?.media_ref || text);
   return (
     <section id={props.id} className={`fold ${props.className ?? ""}`}>
@@ -337,11 +372,21 @@ export function Fold(props: {
       </div>
       {props.open && (
         <div className="fold-open">
-          {wide && media}
+          {wide && (
+            <div>
+              {media}
+              {words}
+            </div>
+          )}
           <div className="fold-body">{props.children}</div>
         </div>
       )}
-      {howTo && <HowTo name={props.name} media={media} text={text} onClosed={closed} />}
+      {howTo && (
+        <HowTo name={props.name} onClosed={closed}>
+          {media}
+          {words}
+        </HowTo>
+      )}
     </section>
   );
 }
