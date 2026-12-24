@@ -1,6 +1,6 @@
 # Test mode
 
-Contract version: **0.4**
+Contract version: **0.5**
 
 A switch, off by default, in the phone app (More) and in the watch app (More). While it is
 on, the app writes down what it senses, decides and exchanges, to find out afterwards why a
@@ -21,7 +21,7 @@ release build too: `/sdcard/Android/data/<package>/files/test-log/`.
 | `motion-<yyyyMMdd-HHmmss>.csv` | Watch | Raw accelerometer and gyroscope. A new file each time the sensors start |
 
 Times in the names are local. Writing happens off the main thread and is flushed at least every 2 s. The newest
-20 files are kept, and nothing is written once the folder holds 200 MB. A failed write never
+100 files are kept, and nothing is written once the folder holds 200 MB. A failed write never
 disturbs the workout.
 
 ## Events
@@ -44,6 +44,7 @@ characters.
 | `tap` | watch | `action` (`confirm`, `undo`), `workout`, `set`, `load`, `reps` |
 | `turn` | watch | Reps or load turned by hand: `reps`, `load` |
 | `link` | both | `state`. Watch: `subscribed`, `unsubscribed`, `error`. Phone: the state of the watch link |
+| `opening` | watch | A new workout opened the watch by itself. `how`: `activity` (the screen was started), `notification` (only the notification) |
 | `snapshot` | both | `json` as sent or received (`watch-protocol.md`) |
 | `message` | both | `json` of a message from the watch, as sent or received, live values included |
 | `written` | phone | `version` of the snapshot the watch has confirmed |
@@ -74,3 +75,4 @@ Turning the switch off keeps the files; Delete in the phone app and uninstalling
 | 0.2 | Every heart rate reading, with what is left out, the state of its sensor, and the screen |
 | 0.3 | Reps are no longer counted: `count` and `learned` removed, `pushes` added |
 | 0.4 | `treadmill_command` also for starting the belt |
+| 0.5 | 100 files kept instead of 20 |

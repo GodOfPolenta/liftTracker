@@ -39,6 +39,7 @@ class WorkoutActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) turnScreenOnIfAsked(intent)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         setContent {
             LiftTrackerWearTheme {
@@ -48,15 +49,35 @@ class WorkoutActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        turnScreenOnIfAsked(intent)
+    }
+
     override fun onStart() {
         super.onStart()
         WorkoutStatus.screenOpen = true
+        WorkoutOpening.cancel(this)
         startService()
     }
 
     override fun onStop() {
         WorkoutStatus.screenOpen = false
+        // Only for the launch that asked for it.
+        showOverLock(false)
         super.onStop()
+    }
+
+    /** Only when the watch opened the screen by itself, not at every launch. */
+    private fun turnScreenOnIfAsked(intent: Intent) {
+        if (!intent.getBooleanExtra(EXTRA_TURN_SCREEN_ON, false)) return
+        intent.removeExtra(EXTRA_TURN_SCREEN_ON)
+        showOverLock(true)
+    }
+
+    private fun showOverLock(on: Boolean) {
+        setShowWhenLocked(on)
+        setTurnScreenOn(on)
     }
 
     private val ambientCallback =
@@ -75,13 +96,10 @@ class WorkoutActivity : ComponentActivity() {
         }
 
     private fun startService() {
-        val ready =
-            granted(Manifest.permission.BLUETOOTH_ADVERTISE) && granted(Manifest.permission.BLUETOOTH_CONNECT)
+        val ready = nearbyDevicesAllowed(this)
         WorkoutStatus.update { it.copy(permissionMissing = !ready) }
         if (ready) WorkoutService.start(this)
     }
-
-    private fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 }
 
 @Composable

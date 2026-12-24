@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.7** · Status: draft
+Contract version: **0.8** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -161,6 +161,27 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
   on. It connects to the first watch found and remembers its id; from then on only to
   that one, until the option is turned off and on again.
 
+## Opening by itself
+
+The workout starts on the phone and the watch opens on it, without being touched (switch "Open with the
+workout" in the watch's More, on by default).
+
+- **Waiting.** After the app has been opened once and Bluetooth allowed, its service stays on while the switch
+  is on, also after a restart of the watch and an update of the app. Without a workout for 10 minutes and with
+  the screen closed it only waits: it advertises in low power mode, reads no sensor, runs no timer and shows
+  a silent notification. After a restart
+  or an update it waits at once, unless a workout was used in the last 3 hours. With the switch off it stops
+  instead, does not open by itself, and the app must be opened by hand.
+- **Abandoned workout.** A workout without phone and taps for 3 hours is no longer shown or measured, and the
+  watch goes back to waiting. Queue and samples stay stored; the next snapshot, or opening the app, brings
+  it back.
+- **Opening.** A snapshot with a workout other than the one shown last opens the workout screen and turns the
+  display on, once per workout, unless the screen is already open. Android lets an app in the
+  background do this only with "Display over other apps", which many watches offer only through `adb` (see
+  `android/README.md`). The watch also posts a notification with vibration and a full screen intent, which
+  the system may show as a card to tap; it goes away when the screen opens or the workout ends.
+- The phone changes nothing: it looks for the watch from the start of a workout, as before.
+
 ## Change log
 
 | Version | Change |
@@ -172,3 +193,4 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
 | 0.5 | `reps_follow`: corrected reps of a planned range go down to the later sets |
 | 0.6 | No reps are counted: `each_side`, `counted` and `started_ms` removed, `count` only `false`. Speed of the pushes: `speed` and `pushes` |
 | 0.7 | The Android app reads `done` and `undo` of the set recorded on the treadmill; messages unchanged |
+| 0.8 | The watch waits for the phone in low power mode and opens by itself with a new workout; messages unchanged |

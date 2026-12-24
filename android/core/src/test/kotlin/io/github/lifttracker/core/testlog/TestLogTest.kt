@@ -54,7 +54,7 @@ class TestLogTest {
 
     @Test
     fun `only the newest files are kept`() {
-        repeat(TestLog.MAX_FILES + 5) { File(folder, "motion-20250101-0000%02d.csv".format(it)).writeText("x") }
+        repeat(TestLog.MAX_FILES + 5) { File(folder, "motion-20250101-000%03d.csv".format(it)).writeText("x") }
         val log = TestLog(folder, clock)
         log.event("start")
         log.flush()

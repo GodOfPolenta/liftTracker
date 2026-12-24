@@ -11,7 +11,7 @@ import android.content.Intent
  * The workout screen as the launcher icon opens it, so that the icon and the notifications share one task.
  * Screens above it are closed, and it is not created twice.
  */
-private fun workoutScreen(context: Context): Intent =
+fun workoutScreen(context: Context): Intent =
     Intent
         .makeMainActivity(ComponentName(context, WorkoutActivity::class.java))
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

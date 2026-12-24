@@ -50,6 +50,10 @@
     <string name="workout_bpm_missing">♥ --</string>
     <string name="workout_bpm_missing_description">Battiti non rilevati: stringi il cinturino</string>
     <string name="workout_more">Altro</string>
+    <string name="open_with_workout_title">Apri con l\'allenamento</string>
+    <string name="open_with_workout_desc">L\'orologio resta raggiungibile e si apre da solo quando avvii un allenamento sul telefono.</string>
+    <string name="workout_waiting_start">In attesa di un allenamento</string>
+    <string name="workout_started">Allenamento iniziato</string>
     <string name="test_mode_title">Modalità test</string>
     <string name="test_mode_desc">Registra movimenti, battito e messaggi Bluetooth in un file su questo orologio, per trovare i problemi.</string>
 </resources>
