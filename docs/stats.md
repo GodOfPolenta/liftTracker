@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.8. The rules behind every aggregate the backend computes
+Version 0.9. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -113,6 +113,35 @@ How much stronger someone is than some weeks ago, or than at the start.
   same exercises. Each one counts with its best of the 28 days up to that point, or with its last known value when
   it was not done in them. The last point is therefore the change on the whole.
 
+## Held load
+
+Whether a lift moves, like with like (`lifts.py`). The e1RM of a day of eights reads several percent below that of a
+day of fives with the same strength, so a lift trained both ways seems to go up and down. Here every range of reps is a line of its own.
+
+- **Held** at `R` reps: the heaviest load done for 3 sets of at least `R` reps in a day, which is the third heaviest load among
+  the counted sets with `R` reps or more; `reps` is what all three reached. Drop sets are left out. It needs no plan, so it works
+  on imported workouts too.
+- **Lines** are kept at 3, 5, 8 and 12 reps (`reps_from`). A day belongs to the line of its heaviest held load, the highest `R` if
+  several have it. A line whose best is not heavier than that of a line with more reps is left out.
+- `best`: the heaviest, then the most reps, on the first day it was reached. `before`: the best up to 12 weeks ago, `null` when there was none.
+  `latest`: the last day of the line. `sessions_since_best` counts the days of that line after the best.
+- `unchanged`: at least 5 sessions and 42 days since the best, with the line trained in the last 28 days. It is a fact and
+  not a verdict: on a real history half of such alarms were followed by progress, and shorter rules were wrong more often.
+- **Without a load** (`bodyweight`): the same with the reps held for 3 sets.
+- Only sets logged with the `load_mode` of the last session are compared.
+
+## Activity
+
+Cardio minutes and training outside the app (`activity.py`).
+
+- **Minutes** per calendar week: recorded cardio sessions and the cardio of workouts, plus the phone's activities
+  that are not one of them (`health-summary.md`, "Workouts": an overlap of half is the same session). Each at least 10 minutes long. Walks of the phone
+  only from 4.5 km/h, so a walk without a distance is left out. Strength, stretching and snow sports add no minutes:
+  a day on the snow holds lifts and breaks.
+- `goal_min` is 150, the lower end of what the WHO recommends for moderate activity (150 to 300). It is a reference, not a target of the person.
+- **Days:** the phone's activities of at least 20 minutes that are neither a walk nor already logged, such as snow sports, hiking or cycling. They are training days
+  for a calendar. Walks never are.
+
 ## Heart rate of a workout
 
 From the workout's own `heart_rate`; without it, from the `heart_rate` health records that
@@ -133,23 +162,29 @@ average (`source` is then `health`). Fewer than 12 readings give `null`.
 - **Recovery of the workout:** the median over its sets, when at least 3 have one.
 - **Series:** the readings averaged into at most 240 points, for the chart.
 
-## Cardio fitness over time
+## The same walk over time
 
-**Efficiency** of a treadmill session: estimated oxygen used per heartbeat, times 1000. It
-grows when the same work costs fewer beats, at any speed and incline. Rows after
-the first 5 minutes, with the belt moving (0.5 m/s or more) and a heart rate, at least 60 of
-them (5 minutes). Oxygen use follows the ACSM equations, with `v` in m/min and the
-grade `g` as a ratio (never below 0):
+Whether the same work costs fewer beats (`heart.py`). A number that mixes speed, incline and
+heart rate was tried first (oxygen per heartbeat) and dropped: part of the pulse is there at rest, so at the same
+fitness it is higher the harder the walk.
 
-- walking, below 2.0 m/s: `0.1 v + 1.8 v g + 3.5`;
-- running: `0.2 v + 0.9 v g + 3.5`.
-
-Efficiency = 1000 × mean of these ÷ mean heart rate. It is comparable only between
-sessions of the same person and not when holding the handrails.
+- **Steady** part of a treadmill session: from minute 10, with the belt moving (0.5 m/s or more), over at least 10 minutes.
+  Speed and incline are their medians there. It counts when at least 80 % of the rows stay within 0.2 km/h and
+  0.5 % of them, and at least 80 % of those rows have a heart rate; `avg_bpm` is the mean of the minutes.
+- **Not trusted:** when the mean of a minute is more than 15 bpm below the one before and speed and incline did not change, the
+  watch lost the pulse: the session has no `steady`.
+- **After weights** (started within 60 minutes from the end of a weights workout): left out of the comparison.
+- **Groups:** sessions within 0.2 km/h and 0.5 % of the latest one, then the same with those left.
+- **Change:** median of the last 4 sessions of the group minus the median of the 4 before; `null` below 8.
+  It is a real change from 5 bpm (`changed`): less is within what sleep, heat and coffee do. The 5 bpm are provisional,
+  from a few walks of one person.
 
 The trend lists, oldest first: per workout average and highest bpm and recovery; per cardio
-session heart rate and efficiency, workouts of cardio only included (without efficiency); and per day the resting heart rate and VO₂ max of the
+session heart rate, `steady` and `after_weights`, workouts of cardio only included (without `steady`); and per day the resting heart rate and VO₂ max of the
 health records (the last of the day).
+
+There is no automatic heart rate range. Formulas from the age miss a single person by about 20 bpm either way, more than the
+ranges differ from one another, and body weight and height do not change them. The person sets the range.
 
 ## Progression
 
@@ -166,7 +201,7 @@ session with the exercise.
 | --- | --- |
 | `increase` | Every planned set was done and each reached the top of its range (`reps_max`, else `reps_min`) |
 | `too_heavy` | In the last two sessions at least half of the planned sets were done below the bottom of their range (`reps_min`, else `reps_max`) |
-| `continue` | Anything else |
+| `continue` | Anything else, also when the load was lowered during the session more than the plan does |
 | `no_history` | The exercise was never done |
 | `no_target` | The routine gives no reps for it (time or distance) |
 
@@ -180,9 +215,6 @@ with the person and their coach, who also know about pain, sleep and deload week
 did not reach `increase`: 2 means the same load was missed twice. `increases_in_a_row`
 counts the latest sessions that each used more load than the one before: a lift that
 goes up every time, without a pause, deserves a second look even when every set was done.
-
-`sessions_since_best` counts the sessions after the one with the best e1RM (0 = the
-latest is the best). It is `null` for an exercise without e1RM.
 
 ## Later
 
@@ -200,3 +232,4 @@ program, body measurements.
 | 0.6 | A deleted workout takes the cardio sessions linked to it along |
 | 0.7 | The heart rate of a set longer than 60 s covers the whole set |
 | 0.8 | Totals per day; consistency; strength compared with an earlier time |
+| 0.9 | Held load; activity; the same walk over time in place of the efficiency; no `increase` after lowering the load |

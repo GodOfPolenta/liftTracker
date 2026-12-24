@@ -10,11 +10,12 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, Query, Request, Response
 from fastapi.responses import FileResponse, JSONResponse
 
-from . import cardio, catalog, importer, loads, progress, stats
+from . import activity, cardio, catalog, importer, lifts, loads, progress, stats
 from .coach import CoachStore
 from .config import Settings
 from .db import Database, Principal, now_iso
 from .guard import MAX_IMPORT
+from .health import HealthStore
 from .heart import HeartReader
 from .store import Store, StoreError, parse_time
 
@@ -441,6 +442,16 @@ def add_hub_routes(
     ) -> dict[str, Any]:
         everything, exercises = history(who.user_id), store.exercises(who.user_id)
         return progress.overview(everything, store.all("cardio", who.user_id), exercises, weeks, time_zone)
+
+    @app.get("/api/v1/stats/lifts")
+    def lift_stats(who: Who, time_zone: Annotated[str, Query()] = "UTC") -> dict[str, Any]:
+        return lifts.lifts(history(who.user_id), store.exercises(who.user_id), time_zone)
+
+    @app.get("/api/v1/stats/activity")
+    def activity_stats(who: Who, time_zone: Annotated[str, Query()] = "UTC") -> dict[str, Any]:
+        recorded, records = store.all("cardio", who.user_id), HealthStore(db).exercises(who.user_id)
+        exercises = store.exercises(who.user_id)
+        return activity.activity(history(who.user_id), recorded, records, exercises, time_zone)
 
     # Coach notes and comments: the assistant writes them through MCP, the person here.
 

@@ -11,7 +11,8 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from . import loads, stats
+from . import lifts, loads, stats
+from .activity import activity
 from .db import Database, Principal, now_iso
 from .health import HealthStore
 from .store import Store, StoreError
@@ -95,6 +96,19 @@ def _bounds(planned: Doc) -> tuple[int | None, int | None]:
     return (low if low is not None else high), (high if high is not None else low)
 
 
+def _load_kept(sets: list[Doc], targets: list[Doc]) -> bool:
+    """Whether no set was made lighter than the plan makes it, next to the heaviest one."""
+
+    def shares(rows: list[Doc]) -> list[float]:
+        loads_kg = [float(r.get("load_kg") or 0) for r in rows]
+        top = max(loads_kg, default=0.0)
+        return [load / top if top else 1.0 for load in loads_kg]
+
+    wanted = shares(targets) if all(t.get("load_kg") for t in targets) else [1.0] * len(targets)
+    # A plan that goes down by a few percent is rounded to the plates there are.
+    return all(s >= w - 0.02 for s, w in zip(shares(sets[: len(targets)]), wanted, strict=False))
+
+
 def progression(content: Doc, routine_id: str, workouts: list[Doc], exercises: dict[str, Doc], gym: Doc | None) -> list:
     """Per exercise of a routine: targets, the last three sessions and whether more load is due."""
     history = stats.ordered(workouts)
@@ -111,8 +125,10 @@ def progression(content: Doc, routine_id: str, workouts: list[Doc], exercises: d
         load, mode = (heaviest["load_kg"], heaviest.get("load_mode")) if heaviest else (None, None)
 
         def reached(sets: list[Doc], targets: list[Doc] = planned) -> bool:
-            return len(sets) >= len(targets) and all(
-                (stats.reps_of(s) or 0) >= _bounds(p)[1] for s, p in zip(sets, targets, strict=False)
+            return (
+                len(sets) >= len(targets)
+                and all((stats.reps_of(s) or 0) >= _bounds(p)[1] for s, p in zip(sets, targets, strict=False))
+                and _load_kept(sets, targets)
             )
 
         def missed(sets: list[Doc], targets: list[Doc] = planned) -> bool:
@@ -242,8 +258,8 @@ def compare_with_plan(workout: Doc, content: Doc, exercises: dict[str, Doc]) -> 
     return {"exercises": rows, "added": added}
 
 
-def exercise_trends(workouts: list[Doc], since: datetime) -> list[Doc]:
-    """Every exercise done since a date, with its best and latest e1RM over the whole history."""
+def exercise_trends(workouts: list[Doc], since: datetime, held: dict[str, Doc]) -> list[Doc]:
+    """Every exercise done since a date, with its best e1RM over the whole history and the loads held."""
     names: dict[str, str | None] = {}
     for w in stats.ordered(workouts):
         for e in w.get("exercises", []):
@@ -265,7 +281,7 @@ def exercise_trends(workouts: list[Doc], since: datetime) -> list[Doc]:
                 "last_done_at": recent[-1]["started_at"],
                 "best_e1rm_kg": max(values) if values else None,
                 "latest_e1rm_kg": values[-1] if values else None,
-                "sessions_since_best": len(values) - 1 - values.index(max(values)) if values else None,
+                "held": lifts.compact(held[exercise_id]) if exercise_id in held else None,
             }
         )
     return sorted(rows, key=lambda r: (-r["sessions"], r["exercise"] or ""))
@@ -528,6 +544,13 @@ class CoachStore:
         workouts, notes = self.workouts(user_id), self.notes(user_id)
         cardio = self.store.all("cardio", user_id)
         rows = weekly(workouts, cardio, exercises, weeks, now)
+        zone = str(workouts[-1].get("time_zone") or "UTC") if workouts else "UTC"
+        health_store = HealthStore(self.db)
+        moved = activity(workouts, cardio, health_store.exercises(user_id), exercises, zone, now)
+        minutes = {w["start"]: w["minutes"] for w in moved["weeks"]}
+        for row in rows:
+            row["aerobic_min"] = minutes.get(row["start"], 0)
+        held = {r["exercise_id"]: r for r in lifts.lifts(workouts, exercises, zone, now)["exercises"]}
         since = now - timedelta(weeks=weeks)
         recent = [w for w in workouts if (stats._instant(w.get("started_at")) or now) >= since]
         recent_ids = {w.get("id") for w in recent}
@@ -585,7 +608,7 @@ class CoachStore:
             elif p["status"] in ("approved", "rejected"):
                 decided.append(item)
         decided = sorted(decided, key=lambda p: p["decided_at"] or "", reverse=True)[:5]
-        summary = HealthStore(self.db).summary(user_id, 14, now)
+        summary = health_store.summary(user_id, 14, now)
         health = {k: summary[k] for k in ("trends", "body_mass", "missing", "stale")}
         health["activities"] = [
             a | {"leg_workouts": leg_workouts(a, workouts, exercises)} if a["loads_legs"] else a
@@ -603,7 +626,7 @@ class CoachStore:
             "recent_workouts": latest,
             "routines": sorted(plans, key=lambda r: r["name"] or ""),
             "next_routine_id": _next_routine(plans, now),
-            "exercises": exercise_trends(workouts, since),
+            "exercises": exercise_trends(workouts, since, held),
             "proposals": {"pending": pending, "decided": decided},
             "health": health,
             "gaps": _gaps(profile, notes, gym, recent, exercises, [c for c in cardio if _since(c, since)]),

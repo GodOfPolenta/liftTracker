@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.15** (draft) · Status: under review · Implementation: the
+Contract version: **0.16** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -156,7 +156,7 @@ exist.
 | Tool | Change |
 | --- | --- |
 | `get_workout` | The heart rate samples are left out of `workout`; `heart` holds their statistics (`stats.md`) instead. `save_workout_correction` keeps the stored samples |
-| `get_stats` | Kind `workout` also returns `heart` (without `series`); new kind `heart`: the trend of heart rate, recovery and cardio efficiency (`api.md`, `stats/heart`) within the dates |
+| `get_stats` | Kind `workout` also returns `heart` (without `series`); new kind `heart`: the trend of heart rate and recovery (`api.md`, `stats/heart`) within the dates |
 
 ## Implemented in backend 0.18
 
@@ -191,8 +191,8 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
 - `next_routine_id`: of the routines done in the last four weeks, the one done longest
   ago (the one the app proposes), so that a rotation goes on from what was done and not
   from the day of the week;
-- `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and
-  `sessions_since_best`;
+- `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and `held`, the loads held
+  for three sets per range of reps (`stats.md`, "Held load"): the one to judge progress by;
 - `proposals`: the pending ones (`outdated` = true when the routine changed after the
   proposal was written) and the last 5 decided, so that a rejected idea is not
   proposed again unchanged;
@@ -232,6 +232,14 @@ Prompts offered: `weekly_review` and `next_block`.
 | Tool | Arguments | Returns |
 | --- | --- | --- |
 | `get_stats` | `group` = `day` too; new kind `progress` (`weeks`, default 12, 0 for the start; `time_zone`) | How regular the training is and how much stronger than `weeks` ago, as in `api.md`, `stats/progress`; the dates are not used |
+
+## Implemented in backend 0.28
+
+| Tool | Change |
+| --- | --- |
+| `get_stats` | Kind `lifts`: the load held for three sets, per exercise and range of reps; with `exercise_id` also session by session. Kind `activity`: cardio minutes per week and other activities as training days. Kind `heart`: `same_walks`, compared over the whole history, in place of the efficiency (`stats.md`) |
+| `get_coach_context` | `held` per exercise in place of `sessions_since_best`; `aerobic_min` per week |
+| `get_progression` | No `increase` when the load was lowered during the session more than the routine does |
 
 ## Conventions
 
@@ -346,3 +354,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.13 | Backend 0.20: `same_station` warning in the routine validation |
 | 0.14 | Backend 0.22: `activities` with `leg_workouts` in `get_coach_context`; sleep, resting heart rate and HRV never asked for |
 | 0.15 | Backend 0.27: `get_stats` per day and kind `progress` |
+| 0.16 | Backend 0.28: held loads, activity, the same walk over time; `sessions_since_best` removed |

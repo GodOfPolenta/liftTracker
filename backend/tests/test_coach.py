@@ -5,7 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from test_mcp import call, env, ok  # noqa: F401 (env is a fixture)
 
-from lifttracker_backend import coach
+from lifttracker_backend import coach, lifts
 from lifttracker_backend.admin import main as admin_main
 from lifttracker_backend.store import StoreError
 
@@ -174,10 +174,22 @@ def test_weeks_include_the_empty_ones_and_cardio():
     assert rows[2]["cardio_duration_s"] == 1800 and rows[2]["partial"] and not rows[1]["partial"]
 
 
-def test_trend_counts_sessions_since_the_best():
-    history = [session("2026-12-10", [8], 60), session("2026-12-14", [8], 70), session("2026-12-18", [8], 65)]
-    row = coach.exercise_trends(history, datetime(2026, 12, 12, tzinfo=UTC))[0]
-    assert (row["sessions"], row["sessions_since_best"]) == (2, 1)
+def test_trend_counts_the_recent_sessions_and_carries_the_held_load():
+    history = [session("2026-12-10", [8] * 3, 60), session("2026-12-14", [8] * 3, 70), session("2026-12-18", [8], 65)]
+    now = datetime(2026, 12, 20, tzinfo=UTC)
+    held = {r["exercise_id"]: r for r in lifts.lifts(history, EXERCISES, "UTC", now)["exercises"]}
+    row = coach.exercise_trends(history, datetime(2026, 12, 12, tzinfo=UTC), held)[0]
+    assert row["sessions"] == 2 and row["held"]["lines"][0]["best"]["load_kg"] == 70
+    assert "history" not in row["held"]["lines"][0]
+
+
+def test_a_load_lowered_during_the_session_is_not_ready_for_more():
+    top = [{"set_type": "normal", "load_kg": 62.5, "load_mode": "total", "reps": 8, "completed": True}]
+    assert status([session("2026-12-20", [8, 8], 60, extra=top)])["status"] == "continue"
+    # The same drop, when it is planned, is what the routine asks for; so is a whole session a bit lighter.
+    stepped = [planned(load=62.5), planned(), planned()]
+    assert status([session("2026-12-20", [8, 8], 60, extra=top)], stepped)["status"] == "increase"
+    assert status([session("2026-12-20", [8, 8, 8], 57.5)])["status"] == "increase"
 
 
 def test_patch_changes_only_what_it_says():
@@ -276,7 +288,8 @@ def test_context_brings_everything_together(hub):
     assert context["next_routine_id"] == RT
     assert "sleep" not in context["health"]["missing"] and context["health"]["activities"] == []
     assert context["health"]["body_mass"] is None
-    assert context["exercises"][0]["sessions_since_best"] in (0, 1)
+    assert context["exercises"][0]["held"]["lines"][0]["best"]["load_kg"] == 60
+    assert context["weeks"][-1]["aerobic_min"] == 0
     assert {g["code"] for g in context["gaps"]} == {"no_limitations", "no_effort"}
 
 
