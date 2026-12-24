@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { calendar, dayKey } from "../lib/calendar";
 import { cardioPart, separateSessions } from "../lib/cardio";
 import { capital, dates, kg, minutes } from "../lib/format";
+import { activityKey, activityName } from "../lib/health";
 import { muscleSets } from "../lib/muscles";
 import { finished } from "../lib/plan";
 import { summarize } from "../lib/workout";
@@ -18,10 +19,19 @@ interface Day {
   cardio_duration_s: number;
 }
 
+/** What the phone knows of the training done outside the app, and the minutes of cardio per week. */
+export interface Activity {
+  goal_min: number;
+  weeks: { start: string; minutes: number; partial: boolean }[];
+  days: { date: string; type: string; duration_min: number; distance_m: number | null }[];
+}
+
 const MEASURES = ["time", "volume"] as const;
 type Measure = (typeof MEASURES)[number];
 
 export const timeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+export const activityPath = `/api/v1/stats/activity?time_zone=${encodeURIComponent(timeZone())}`;
 
 const valueOf = (d: Day, measure: Measure) => (measure === "time" ? d.duration_s + d.cardio_duration_s : d.volume_kg);
 
@@ -38,6 +48,15 @@ export function YearCalendar(props: { title?: string }) {
   const t = useT();
   const locale = useLocale();
   const { data } = useStats<{ periods: Day[] }>(`/api/v1/stats/periods?group=day&time_zone=${encodeURIComponent(timeZone())}`);
+  const activity = useStats<Activity>(activityPath).data;
+  const others = useMemo(() => new Set(activity?.days.map((d) => d.date)), [activity]);
+  const othersOn = (day: string) =>
+    (activity?.days ?? [])
+      .filter((a) => a.date === day)
+      .map((a) => {
+        const key = activityKey(a.type);
+        return `${key ? t(key) : activityName(a.type)} ${minutes(a.duration_min * 60)}`;
+      });
   const [measure, setMeasure] = useState(left.measure);
   const [chosen, setChosen] = useState(left.day);
   const [pointed, setPointed] = useState<string | null>(null);
@@ -126,6 +145,9 @@ export function YearCalendar(props: { title?: string }) {
             week.map((d, y) => <rect key={d.key} className={`heat-${d.level}`} x={LEFT + x * CELL} y={TOP + y * CELL} width={SIDE} height={SIDE} rx={3} />),
           )}
           {grid.weeks.map((week, x) =>
+            week.map((d, y) => others.has(d.key) && <circle key={d.key} className="other-day" cx={LEFT + x * CELL + SIDE / 2} cy={TOP + y * CELL + SIDE / 2} r={3} />),
+          )}
+          {grid.weeks.map((week, x) =>
             week.map((d, y) => d.key === read && <rect key={d.key} className="chosen" x={LEFT + x * CELL} y={TOP + y * CELL} width={SIDE} height={SIDE} rx={3} />),
           )}
         </svg>
@@ -134,13 +156,19 @@ export function YearCalendar(props: { title?: string }) {
         <span aria-live="polite">
           {reading ? (
             <>
-              <b>{long(reading.date)}</b> · {reading.value > 0 ? written(reading.value) : t("calendar.rest")}
+              <b>{long(reading.date)}</b> · {[...(reading.value > 0 ? [written(reading.value)] : []), ...othersOn(reading.key)].join(" · ") || t("calendar.rest")}
             </>
           ) : (
             summary
           )}
         </span>
         <span className="legend" aria-hidden="true">
+          {cells.some((c) => others.has(c.key)) && (
+            <>
+              <i className="other-day" />
+              <span>{t("calendar.others")}</span>
+            </>
+          )}
           {t("calendar.less")}
           {[0, 1, 2, 3, 4].map((level) => (
             <i key={level} className={`heat-${level}`} />
