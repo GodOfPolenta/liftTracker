@@ -19,6 +19,7 @@ import {
   finishWorkout,
   type Followers,
   followersOf,
+  lastCompleted,
   lastPerformance,
   moveExercise,
   type NextSet,
@@ -37,9 +38,8 @@ import {
   totalReps,
   updateSet,
 } from "../lib/workout";
-import { artFor } from "../lib/art";
 import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
-import { Fold, Icon, Media, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
+import { Fold, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 
 function modeFor(exercise: Exercise | undefined): LoadMode {
@@ -97,7 +97,7 @@ function missingLoad(set: WorkoutSet, exercise: Exercise | undefined): boolean {
 }
 
 /** The one place to look during a workout: the rest that is running, the set to do next, one button to tick it. */
-function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
+function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
   const t = useT();
   const locale = useLocale();
   const now = useNow();
@@ -106,7 +106,7 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   const rest = reopened ? null : restState(w, now);
   const next = nextSet(w);
   const nextId = next?.set.id;
-  const nextExercise = next?.exercise.id;
+  const { turn } = props;
   const scrolledIn = useRef<string | undefined>(undefined);
   const restEnd = rest && !rest.changeover && next ? rest.since + rest.plannedS * 1000 : null;
   const exercises = useStore().exercises;
@@ -116,11 +116,11 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
     reportRest(restEnd !== null && restEnd > Date.now() ? { endMs: restEnd, title: nextTitle, text: nextText } : null);
   }, [restEnd, nextTitle, nextText]);
   useEffect(() => {
-    // A new exercise is brought into view by the page; inside it, only keep the next set visible.
-    const moved = scrolledIn.current !== nextExercise;
-    scrolledIn.current = nextExercise;
+    // A new exercise is brought into view by the page; inside it, or its superset, only keep the next set visible.
+    const moved = scrolledIn.current !== turn;
+    scrolledIn.current = turn;
     if (nextId && !moved) document.getElementById(`set-${nextId}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [nextId, nextExercise]);
+  }, [nextId, turn]);
   // The button keeps its place while its set changes: a double tap must not tick two.
   const tickedAt = useRef(0);
   const tick = (item: NextSet) => {
@@ -131,12 +131,13 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
     props.apply(toggleSet(w, item.exercise.id, item.set.id));
   };
   const resting = rest !== null && !rest.changeover && next !== null;
+  const newExercise = next !== null && next.exercise.id !== lastCompleted(w)?.exercise.id;
   const warmup = next?.set.set_type === "warmup";
   let label = t("workout.ready");
-  if (rest?.changeover) label = t("workout.nowSuperset");
+  if (rest?.changeover && next?.exercise.superset_group != null) label = t("workout.nowSuperset");
   if (!next) label = t(w.exercises.length ? "workout.allDone" : "workout.noExercises");
   return (
-    <div className={`dock ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
+    <div className={`dock ${resting ? "resting" : ""} ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
       <div className="dock-info">
         <div className="grow">
           {resting ? (
@@ -146,7 +147,13 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
           ) : (
             <span className="muted">{label}</span>
           )}
-          {next && (
+          {next && resting && (
+            <span className="coming">
+              {newExercise && `${nextTitle} · `}
+              <span className="nowrap">{nextText}</span>
+            </span>
+          )}
+          {next && !resting && (
             <small>
               {nextText} · {nextTitle}
             </small>
@@ -182,6 +189,11 @@ function Dock(props: { workout: Workout; apply: (next: Workout) => void; onFinis
   );
 }
 
+/** The number of a set, or the initial of its kind. */
+function setLabel(s: WorkoutSet, number: number, t: ReturnType<typeof useT>): string {
+  return s.set_type === "normal" ? String(number) : `${t(`set.${s.set_type}`).slice(0, 1)}${s.set_type === "warmup" ? number : ""}`;
+}
+
 /** One set: a line to read, or large controls when it is the next one or the user is correcting it. */
 function SetRow(props: {
   set: WorkoutSet;
@@ -206,15 +218,16 @@ function SetRow(props: {
   const locale = useLocale();
   const { onChange } = props;
   const previous = props.previous && `${t("workout.previous")} ${props.previous.load_kg !== null ? `${kg(props.previous.load_kg, locale)} × ` : ""}${props.previous.reps ?? timedText(props.previous, locale)}`;
+  const same = props.previous && setText(props.previous, locale, t) === setText(s, locale, t);
   const unit = fields.duration;
-  const label = s.set_type === "normal" ? props.number : `${t(`set.${s.set_type}`).slice(0, 1)}${s.set_type === "warmup" ? props.number : ""}`;
+  const label = setLabel(s, props.number, t);
   if (!props.current && !props.editing) {
     return (
       <div id={`set-${s.id}`} className="set-row">
         <span className="n">{label}</span>
         <button className="value" aria-label={t("workout.editSet", { n: props.number })} onClick={props.onEdit}>
           <b>{setText(s, locale, t)}</b>
-          {!s.completed && previous && <small>{previous}</small>}
+          {!s.completed && previous && !same && <small>{previous}</small>}
         </button>
         <button className={`tick ${s.completed ? "on" : ""}`} aria-label={t("workout.done")} aria-pressed={s.completed} onClick={props.onToggle}>
           <Icon name="check" />
@@ -305,7 +318,7 @@ function SetRow(props: {
           </span>
         )}
         {previous && <span>{previous}</span>}
-        {(props.editing || props.current) && (
+        {props.editing && !props.current && (
           <button className="danger" onClick={props.onRemove}>
             {t("workout.removeSet")}
           </button>
@@ -388,6 +401,16 @@ function ExerciseCard(props: {
     if (plates === null) return t("workout.platesImpossible");
     return plates.length ? t("workout.perSide", { plates: plates.map((p) => kg(p, locale)).join(" + ") }) : t("workout.platesBarOnly");
   };
+  const remove = (s: WorkoutSet) => {
+    if (!s.completed || confirm(t("workout.removeDone"))) props.apply(removeSet(w, item.id, s.id));
+  };
+  /** A choice that is made once closes the options: the sets come back into view. */
+  const choose = (next: Workout) => {
+    setOptions(false);
+    props.apply(next);
+  };
+  const currentSet = item.sets.find((s) => s.id === props.currentSetId);
+  const place = w.exercises.findIndex((e) => e.id === item.id);
   const shown = item.sets.find((s) => !s.completed) ?? item.sets.at(-1);
   const goal = repsText((shown?.set_type === "warmup" ? work[0] : shown)?.planned);
   const closedText = finished
@@ -412,7 +435,8 @@ function ExerciseCard(props: {
       open={props.open}
       onToggle={props.onToggle}
       className={item.superset_group != null ? "superset" : ""}
-      media={<Media exerciseId={item.exercise.id} mediaRef={exercise?.media_ref} art={artFor(item.exercise)} />}
+      exerciseId={item.exercise.id}
+      known={exercise}
     >
       {item.notes && <p className="muted">{item.notes}</p>}
       {treadmillSet && (
@@ -446,9 +470,7 @@ function ExerciseCard(props: {
               reportTick(w.id, s.id, !s.completed);
             }
           }}
-          onRemove={() => {
-            if (!s.completed || confirm(t("workout.removeDone"))) props.apply(removeSet(w, item.id, s.id));
-          }}
+          onRemove={() => remove(s)}
           onClose={() => setEditing(null)}
           onMode={(next) => props.apply(setLoadMode(w, item.id, next))}
         />
@@ -463,15 +485,20 @@ function ExerciseCard(props: {
       {options && (
         <div className="tools">
           {!finished && <button onClick={props.onReplace}>{t("workout.replace")}</button>}
-          {canWarm && <button onClick={() => props.apply(addWarmups(w, item.id, loads))}>{t("workout.addWarmups")}</button>}
-          <button onClick={() => props.apply(moveExercise(w, item.id, -1))}>{t("workout.moveUp")}</button>
-          <button onClick={() => props.apply(moveExercise(w, item.id, 1))}>{t("workout.moveDown")}</button>
+          {canWarm && <button onClick={() => choose(addWarmups(w, item.id, loads))}>{t("workout.addWarmups")}</button>}
+          {place > 0 && <button onClick={() => props.apply(moveExercise(w, item.id, -1))}>{t("workout.moveUp")}</button>}
+          {place < w.exercises.length - 1 && <button onClick={() => props.apply(moveExercise(w, item.id, 1))}>{t("workout.moveDown")}</button>}
           {(item.superset_group != null || w.exercises.at(-1)?.id !== item.id) && (
-            <button onClick={() => props.apply(toggleSuperset(w, item.id))}>{item.superset_group != null ? t("workout.unlink") : t("workout.linkNext")}</button>
+            <button onClick={() => choose(toggleSuperset(w, item.id))}>{item.superset_group != null ? t("workout.unlink") : t("workout.linkNext")}</button>
           )}
-          <button onClick={() => props.apply(setSided(w, item.id, !item.sets.some(sided)))}>
+          <button onClick={() => choose(setSided(w, item.id, !item.sets.some(sided)))}>
             {item.sets.some(sided) ? t("workout.repsWhole") : t("workout.repsEachSide")}
           </button>
+          {currentSet && (
+            <button className="danger" onClick={() => remove(currentSet)}>
+              {t("workout.removeThis", { n: setLabel(currentSet, setNumber(item, currentSet), t) })}
+            </button>
+          )}
           <button
             className="danger"
             onClick={() => {
@@ -504,9 +531,9 @@ export function WorkoutLive() {
   const currentId = w ? nextSet(w)?.exercise.id : undefined;
   const turnId = w && currentId ? blockOf(w, currentId)[0]?.id : undefined;
   useEffect(() => {
-    // The workout moved on to another exercise: bring it to the top, picture and controls in view.
-    if (currentId) document.getElementById(`exercise-${currentId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
-  }, [currentId]);
+    // The workout moved on to another exercise or superset: bring it to the top. Inside a superset the page stays still.
+    if (turnId) document.getElementById(`exercise-${turnId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [turnId]);
   useEffect(() => {
     // Opened with no workout in progress (for example from an old link): go home.
     if (!w && !leaving.current) navigate("/", { replace: true });
@@ -590,7 +617,7 @@ export function WorkoutLive() {
           </button>
         </div>
       </main>
-      <Dock workout={w} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
+      <Dock workout={w} turn={turn} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
       {replacing && (
         <ExercisePicker
           onClose={() => setReplacing(null)}

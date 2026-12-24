@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Shared hooks and small components.
 
-import { type ReactNode, useEffect, useState, useSyncExternalStore, useLayoutEffect } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { fetchMedia, type MediaView } from "./lib/api";
 import { artFor, iconFor } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
-import type { Routine, SetType } from "./lib/types";
+import type { Exercise, Routine, SetType } from "./lib/types";
 import { getState, type State, subscribe } from "./lib/store";
 import { MainFigure } from "./views/BodyMap";
 
@@ -227,6 +227,7 @@ const ICONS = {
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   close: "M6 6l12 12M18 6L6 18",
+  play: "M8.5 5.5v13l10-6.5z",
   info: "M12 3.5a8.5 8.5 0 1 0 .01 0M12 11v5M12 7.8v.1",
 } as const;
 
@@ -239,7 +240,48 @@ export function Icon(props: { name: keyof typeof ICONS; size?: number; className
   );
 }
 
-/** An exercise that opens and closes: picture, name and one line about it, then its content. */
+/** How an exercise is done, over the page: its animation and its instructions. The phone's back closes it. */
+function HowTo(props: { name: string; media: ReactNode; text: string | null | undefined; onClosed: () => void }) {
+  const t = useT();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const { onClosed } = props;
+  useEffect(() => {
+    dialog.current?.showModal();
+    addEventListener("popstate", onClosed);
+    return () => removeEventListener("popstate", onClosed);
+  }, [onClosed]);
+  const close = () => history.back();
+  return (
+    <dialog
+      ref={dialog}
+      className="sheet peek"
+      aria-label={props.name}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => e.target === dialog.current && close()}
+    >
+      <header className="bar">
+        <h1>{props.name}</h1>
+        <div className="actions">
+          <button className="ghost" aria-label={t("common.close")} onClick={close}>
+            <Icon name="close" />
+          </button>
+        </div>
+      </header>
+      <div className="list">
+        {props.media}
+        {props.text && <p className="muted pre pad">{props.text}</p>}
+      </div>
+    </dialog>
+  );
+}
+
+/**
+ * An exercise that opens and closes: picture, name and one line about it, then its content.
+ * Its animation is beside the content on a wide page; on a phone a tap on the picture shows it.
+ */
 export function Fold(props: {
   id?: string;
   exercise: Parameters<typeof artFor>[0];
@@ -249,15 +291,42 @@ export function Fold(props: {
   onToggle: () => void;
   done?: boolean;
   className?: string;
-  /** Picture of the exercise: above the rest on a phone, beside it on a wide screen. */
-  media?: ReactNode;
+  exerciseId: string;
+  /** The exercise as this device knows it. */
+  known: Exercise | undefined;
   children: ReactNode;
 }) {
+  const t = useT();
+  const locale = useLocale();
+  const wide = useWide();
+  const [howTo, setHowTo] = useState(false);
+  const closed = useRef(() => setHowTo(false)).current;
+  const { known } = props;
+  const art = artFor(props.exercise);
+  const text = (locale === "it" && known?.instructions_it) || known?.instructions_en;
+  const media = <Media exerciseId={props.exerciseId} mediaRef={known?.media_ref} art={art} />;
+  const picture = !wide && Boolean(art || iconFor(props.exercise, false) || known?.media_ref || text);
   return (
     <section id={props.id} className={`fold ${props.className ?? ""}`}>
       <div className="fold-head">
+        {picture && (
+          <button
+            className="show"
+            aria-label={`${t("media.howTo")}: ${props.name}`}
+            onClick={() => {
+              // A step to go back from, so that the phone's back closes the picture and not the page.
+              history.pushState(history.state, "");
+              setHowTo(true);
+            }}
+          >
+            <ExerciseTile exercise={props.exercise} />
+            <span className="play">
+              <Icon name="play" size={14} />
+            </span>
+          </button>
+        )}
         <button className="row" aria-expanded={props.open} onClick={props.onToggle}>
-          <ExerciseTile exercise={props.exercise} />
+          {!picture && <ExerciseTile exercise={props.exercise} />}
           <span className="grow">
             <b>{props.name}</b>
             <small>{props.info}</small>
@@ -267,11 +336,12 @@ export function Fold(props: {
         </button>
       </div>
       {props.open && (
-        <div className={props.media ? "fold-open" : undefined}>
-          {props.media}
+        <div className="fold-open">
+          {wide && media}
           <div className="fold-body">{props.children}</div>
         </div>
       )}
+      {howTo && <HowTo name={props.name} media={media} text={text} onClosed={closed} />}
     </section>
   );
 }

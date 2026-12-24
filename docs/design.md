@@ -11,7 +11,8 @@ the two is changed in the same PR. Values are implemented in `web/src/styles.css
    muscles that worked and for data drawn from them, green only for a set that is done.
 2. **The next action is the largest thing on the screen**: one black (or white) button, always in
    the same place, at the bottom.
-3. **Words before symbols.** An icon alone is allowed for back, close, add, remove, check, settings.
+3. **Words before symbols.** An icon alone is allowed for back, close, add, remove, check, settings,
+   and play on a picture.
 4. **Nothing explained twice.** No hint repeated under every row, no text that says what a button
    already says.
 5. **Same data, less of it.** A smaller screen shows fewer things, never different ones: names, order,
@@ -72,7 +73,7 @@ the text size chosen in the system.
 | --- | --- |
 | Up to 679 | One column. Four tabs at the bottom: Train, Routines, History, Progress. Settings behind an icon |
 | 680 to 899 | The same, 640 wide, panels with rounded corners |
-| From 900 | Tabs in a column on the left, two columns, the picture of an exercise beside its sets |
+| From 900 | Tabs in a column on the left, two columns, the animation of an exercise beside its sets, the button under them |
 | Watch | One set per screen, everything centred and symmetrical for either wrist |
 
 Progress has three parts, Effort, Strength and Muscles: chosen with buttons on a phone, one below the other from 900. The
@@ -88,7 +89,14 @@ and margins of the web pages they are opened from.
   While another workout is in progress the routine says which one, with the way back to it.
 - The exercise to do is open, the others closed; a tap opens or closes any of them. When the last set
   of an exercise is done, the next one opens and comes into view.
-- The current set has large controls; the others are one line: number, load × reps, last time, tick.
+- The current set has large controls; the others are one line: number, load × reps, tick, and the last time
+  only where it differs.
+- The picture of an exercise has a small play mark: a tap shows how it is done, animation and instructions,
+  over the page. The rest keeps running, and the phone's back closes it. Nothing opens by itself.
+- While resting, the time is large enough to be read from the bench, with the next set under it and the
+  name of its exercise when it changes. The button stays where it was.
+- A superset stays still: going from one of its exercises to the other scrolls only if the set to do is out
+  of view.
 - A set to do has an empty circle, a set that is done a green tick.
 - A corrected load also changes the later sets not yet done that had the same one. Corrected reps stay
   on their set when the plan says one number. When it gives a range they also change the later sets with
@@ -100,7 +108,8 @@ and margins of the web pages they are opened from.
 - A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.
 - A set done by reps is not ticked without its reps: the field opens instead. The same happens once for
   a missing load; a second tap ticks the set without it.
-- The set to do can be removed from its own controls, like any other.
+- The set to do is removed from the options of its exercise, any other from its own controls. No red button
+  beside what is pressed at every set.
 - An exercise whose turn is later has "Do this now": it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
 - A proposal for a routine shows what changes, old value and new, with the whole routine one tap away.
@@ -169,9 +178,9 @@ comma. Buttons that delete ask first, and say what is lost. Leaving a page keeps
   an empty bar: it is not a drop.
 - Sets per muscle stand beside the average of the four weeks before, with the muscles left out at 0.
 - An exercise is shown on a tile by its icon in the style of the figure, else by its line drawing, else
-  by the figure with its muscles, never by a letter when its muscles are known. When open, by its
-  animation on the light stage:
-  the main side first, the other on request.
+  by the figure with its muscles, never by a letter when its muscles are known. Its
+  animation, on the light stage, shows the main side first, the other on request. On a page less than 900 wide it
+  opens from the picture, so the sets have the room; on a wider one it is always beside them.
 - The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
   it is the same on every device.
 - Motion stops at the state it reached, without bouncing; none is needed to understand a page, and
