@@ -1,0 +1,54 @@
+name: Firmware
+
+on:
+  pull_request:
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+  push:
+    branches: [main]
+    paths:
+      - "firmware/**"
+      - ".github/workflows/firmware.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firmware-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: firmware/treadmill
+
+jobs:
+  treadmill:
+    name: Treadmill bridge
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - name: PlatformIO
+        run: uv tool install platformio
+      - name: Rules on the computer
+        run: pio test -e native
+      - name: Build
+        run: pio run -e esp32dev -e seeed_xiao_esp32c3
+      - name: One file to flash at address 0
+        run: |
+          mkdir -p out
+          pip install --quiet esptool
+          boot=$(find ~/.platformio/packages -name boot_app0.bin | head -1)
+          b=.pio/build/esp32dev
+          python -m esptool --chip esp32 merge-bin -o out/liftTracker-treadmill-esp32dev.bin \
+            0x1000 "$b/bootloader.bin" 0x8000 "$b/partitions.bin" 0xe000 "$boot" 0x10000 "$b/firmware.bin"
+          b=.pio/build/seeed_xiao_esp32c3
+          python -m esptool --chip esp32c3 merge-bin -o out/liftTracker-treadmill-xiao-esp32c3.bin \
+            0x0 "$b/bootloader.bin" 0x8000 "$b/partitions.bin" 0xe000 "$boot" 0x10000 "$b/firmware.bin"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: treadmill-firmware
+          path: firmware/treadmill/out/*.bin
+          if-no-files-found: error
