@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
+import LiftTrackerCore
+
+/// How the values of the treadmill are written.
+enum TreadmillFormat {
+    static let mpsToKmh = 3.6
+    static let metresPerKm = 1000.0
+
+    static func number(_ value: Double, decimals: Int) -> String {
+        String(format: "%.\(decimals)f", locale: Locale.current, value)
+    }
+
+    /// The pattern of `key` with the value, "-" without one.
+    static func value(_ key: String, _ value: Double?, decimals: Int = 1) -> String {
+        guard let value else { return "-" }
+        return L(key, number(value, decimals: decimals))
+    }
+
+    /// "05:07" below one hour, "1:05:07" from one hour on.
+    static func duration(_ seconds: Int64) -> String {
+        let s = max(seconds, 0)
+        let (hours, minutes, rest) = (s / 3600, s % 3600 / 60, s % 60)
+        return hours > 0
+            ? String(format: "%d:%02d:%02d", Int(hours), Int(minutes), Int(rest))
+            : String(format: "%02d:%02d", Int(minutes), Int(rest))
+    }
+
+    static func notice(_ notice: TreadmillNotice) -> String {
+        switch notice {
+        case .connectionFailed: L("treadmill_n_failed")
+        case .disconnected: L("treadmill_n_disc")
+        case .linkLost: L("treadmill_n_lost")
+        case .nothingRecorded: L("treadmill_n_nothing")
+        case .notSaved: L("treadmill_n_notsaved")
+        case .stopFailed: L("treadmill_n_stop_failed")
+        case .startFailed: L("treadmill_n_start_failed")
+        }
+    }
+
+    static func uploadError(_ error: CardioUploadError) -> String {
+        switch error {
+        case .unreachable: L("upload_error_unreachable")
+        case .server: L("upload_error_server")
+        case .unauthorized: L("upload_error_unauthorized")
+        case .rejected: L("upload_error_rejected")
+        }
+    }
+
+    static func source(_ source: HeartSource) -> String {
+        switch source {
+        case .watch: L("treadmill_source_watch")
+        case .strap: L("treadmill_source_strap")
+        case .machine: L("treadmill_source_machine")
+        }
+    }
+
+    /// What the control is doing, or why it is off.
+    static func rangeSentence(_ control: RangeState, recording: Bool) -> String {
+        switch control.status {
+        case .off: offSentence(control.offReason, recording: recording)
+        case .holding: L("treadmill_range_holding")
+        case .raising: L("treadmill_range_raising")
+        case .lowering: L("treadmill_range_lowering")
+        case .waitingHeartRate: L("treadmill_range_no_heart")
+        case .waitingIncline: L("treadmill_range_no_incline")
+        case .beltStill: L("treadmill_range_still")
+        case .heartRateFell: L("treadmill_range_heart_fell")
+        case .heartRateTooLow: L("treadmill_range_heart_low")
+        }
+    }
+
+    private static func offSentence(_ reason: InclineOff?, recording: Bool) -> String {
+        switch reason {
+        case .manualChange: L("treadmill_off_manual")
+        case .commandFailed: L("treadmill_off_failed")
+        case .linkLost: L("treadmill_off_link")
+        case .sessionEnded: L("treadmill_off_ended")
+        case nil: recording ? L("treadmill_range_off") : L("treadmill_range_later")
+        }
+    }
+}
