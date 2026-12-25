@@ -1,0 +1,4 @@
+# A runner newer than the actionlint release in ci.yml.
+self-hosted-runner:
+  labels:
+    - macos-26

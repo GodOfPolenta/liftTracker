@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #if DEBUG
+import Foundation
 import LiftTrackerCore
 
 /// A clock moved by hand, so that a demo state stands still.
