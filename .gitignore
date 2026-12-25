@@ -32,6 +32,8 @@ captures/
 *.ipa
 DerivedData/
 ios/**/Info.generated.plist
+ios/**/*.entitlements
+ios/build/
 
 # PlatformIO
 .pio/
