@@ -48,6 +48,9 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
           </div>
         )}
       </div>
+      {h.enough === false && h.coverage != null && (
+        <small className="muted">{t("heart.lost", { percent: Math.round(h.coverage * 100) })}</small>
+      )}
       {h.source === "health" && <small className="muted">{t("heart.fromHealth")}</small>}
       <Chart kind="line" title={t("heart.chart")} unit="bpm" points={points} marks={setMarks(h, w.started_at)} />
       {h.sets.length > 0 && (

@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.15. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.16. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -367,7 +367,7 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   "change_percent"}]}}`. `weeks` (0 to 260) says how long ago to compare the strength with, 0 the
   start of each exercise. `strength.change_percent` is `null` when nothing can be compared.
 - `GET /api/v1/stats/workouts/{workout_id}` also carries `heart`: `{"source": "watch" |
-  "health", "avg_bpm", "max_bpm", "min_bpm", "recovery_bpm", "sets": [{"exercise", "set",
+  "health", "coverage": 0.97 | null, "enough", "avg_bpm", "max_bpm", "min_bpm", "recovery_bpm", "sets": [{"exercise", "set",
   "warmup", "ended_at", "peak_bpm", "low_bpm", "recovery_bpm"}], "per_exercise":
   [{"exercise", "sets", "avg_bpm", "peak_bpm", "recovery_bpm"}], "series": {"t_s", "bpm"}}`
   or `null`; `series.t_s` counts from the start of the workout.

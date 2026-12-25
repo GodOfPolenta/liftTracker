@@ -27,7 +27,7 @@ def lifted(**changes) -> dict:
     sets = [a_set(i + 1, 80, 5, at(end)) for i, end in enumerate((300, 500, 700))]
     times = list(range(0, 900, 5))
     series = {"source": "watch", "started_at": at(0), "t_s": times, "bpm": [bpm_at(t) for t in times]}
-    return a_workout(2, "2026-12-02", sets) | {"heart_rate": series} | changes
+    return a_workout(2, "2026-12-02", sets) | {"ended_at": at(900), "heart_rate": series} | changes
 
 
 def test_each_set_has_its_peak_low_and_recovery():
@@ -112,6 +112,25 @@ def test_only_walks_alike_are_compared_and_only_with_enough_of_them():
     assert [(g["incline_percent"], len(g["sessions"]), g["change_bpm"]) for g in fitter] == [(4, 8, -6), (0, 2, None)]
     assert fitter[0]["changed"] is True
     assert heart.same_walks(rows([143] * 4 + [140] * 4))[0]["changed"] is False
+
+
+def test_a_watch_that_lost_the_pulse_gives_no_recovery():
+    def read(keep, source="watch"):
+        w = lifted()
+        kept = [(t, b) for t, b in zip(w["heart_rate"]["t_s"], w["heart_rate"]["bpm"], strict=True) if keep(t)]
+        w["heart_rate"] |= {"source": source, "t_s": [t for t, _ in kept], "bpm": [b for _, b in kept]}
+        return heart.workout_heart(w, heart.own_series(w))
+
+    whole = read(lambda t: True)
+    assert whole["coverage"] == 1 and whole["enough"] and whole["recovery_bpm"] == 40
+    # Pauses of 30 s are how the sensor works, longer ones are lost.
+    assert read(lambda t: t % 30 == 0)["coverage"] > 0.99
+    # Lost: from 20 to 200 s and from 600 s to the end, 480 s of 900.
+    lost = read(lambda t: t < 25 or 200 <= t <= 600)
+    assert lost["coverage"] == 0.47 and not lost["enough"] and lost["recovery_bpm"] is None
+    assert lost["avg_bpm"] and lost["max_bpm"] == 150
+    sparse = read(lambda t: t % 60 == 0, "health")
+    assert sparse["coverage"] is None and sparse["enough"]
 
 
 def test_heart_rate_is_kept_checked_and_served(env):  # noqa: F811
