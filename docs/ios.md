@@ -44,7 +44,7 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
 | --- | --- | --- |
 | Phone → watch | `snapshot`: zlib-compressed JSON (Data), `v`: number that only grows (Unix ms) | Application context at every change, and an interactive message as well when the watch app is reachable. The watch ignores a `v` not above the last one |
 | Watch → phone | `events` and `heart`: the two messages, zlib-compressed | Interactive message when the phone is reachable, which also wakes the phone app; otherwise the latest of both in the application context |
-| Watch → phone | `live`: the live value | Interactive message only, dropped when not reachable |
+| Watch → phone | `live`: the live value, not compressed | Interactive message only, dropped when not reachable |
 
 - "Connected" means reachable. The rules for storing, repeating and acknowledging do not change; the watch sends its queue
   when the phone becomes reachable, not on a subscription.
@@ -70,6 +70,7 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
 
 `treadmill.md` holds as it is. Differences:
 
+- The search shows every Bluetooth device, those with the treadmill service first, since some machines do not advertise it.
 - CoreBluetooth in the background keeps a recording going with the display off. The app does not restart by itself if the system or the user closes it: the
   session up to then is lost, as for any app closed by the user. A draft written every 30 s covers it: at the next start it is offered to
   save like any finished session, with the times it has.
@@ -88,10 +89,15 @@ Read with the user's permission and uploaded like Health Connect data (`api.md`,
 units and batches. Workouts and samples written by this app itself are left out. HealthKit never says that reading
 was refused: the screen shows what arrived, not what is allowed.
 
+- HealthKit has one sample per sleep stage: samples of the same source less than 1 h apart become one `sleep` record with
+  its stages. Time in bed is left out.
+- Heart rate variability is not sent: Apple measures SDNN, the server knows RMSSD, and the two cannot be compared.
+
 ## Test mode
 
 As in `test-mode.md`, without `motion` files. Files are in the app's Documents folder `test-log`. The watch hands its files to the phone
-(`transferFile`) when a workout ends, so that "Share" on the phone holds both. An `error` line (`where`, `message`) is written on both devices for what
+(`transferFile`) when a workout ends, so that "Share" on the phone holds both. A file that has grown since is
+sent again and takes the place of the earlier copy. An `error` line (`where`, `message`) is written on both devices for what
 failed in HealthKit, WatchConnectivity, CoreBluetooth and the web view.
 
 "Check the installation" in the phone's settings shows in one place whether the signed app has what it needs: signature valid until (read

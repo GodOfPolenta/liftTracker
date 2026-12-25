@@ -60,6 +60,7 @@ I sensori sono **opzionali**: l'app si usa completamente anche solo con la regis
 | Cartella | Contenuto |
 | --- | --- |
 | [`android/`](android/) | App Kotlin + Jetpack Compose (`:core` Kotlin puro, `:app` telefono/tablet, poi `:wear`) |
+| [`ios/`](ios/) | App Swift + SwiftUI per iPhone e Apple Watch, da installare a casa con un Apple Account gratuito |
 | [`firmware/`](firmware/) | Firmware PlatformIO per il sensore ESP32 + MPU-6050 |
 | [`hardware/`](hardware/) | Cablaggio, distinta materiali, case parametrico stampabile in 3D (build123d) |
 | [`tools/`](tools/) | Algoritmo di riferimento in Python, analisi dei dump dei sensori, golden test |
