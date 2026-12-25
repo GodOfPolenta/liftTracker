@@ -131,6 +131,12 @@ const ICON_BY_REF: Record<string, string> = {
   Superman: "superman",
   "Push-Ups_-_Close_Triceps_Position": "diamond-push-up",
   Rowing_Stationary: "rowing-machine",
+  Knee_Hip_Raise_On_Parallel_Bars: "parallel-bar-knee-raise",
+  "Band_Assisted_Pull-Up": "assisted-pull-up",
+  Leverage_Incline_Chest_Press: "jammer-incline-press",
+  Standing_Dumbbell_Triceps_Extension: "overhead-dumbbell-extension",
+  Dumbbell_Floor_Press: "dumbbell-floor-press",
+  Butt_Lift_Bridge: "glute-bridge",
 };
 
 /** Like `BY_NAME`, for the icons. */
@@ -191,6 +197,14 @@ const ICON_BY_NAME: Record<string, string> = {
   "plank to push up": "plank-to-push-up",
   "piegamenti plank": "plank-to-push-up",
   vogatore: "rowing-machine",
+  "ring pull up": "ring-pull-up",
+  "trazioni agli anelli": "ring-pull-up",
+  "dip assistiti": "assisted-dip",
+  "assisted dip": "assisted-dip",
+  "dip con elastico": "assisted-dip",
+  "trazioni con elastico": "assisted-pull-up",
+  "distensioni con manubri a terra": "dumbbell-floor-press",
+  "ponte glutei": "glute-bridge",
 };
 
 type Named = { id?: string; source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
