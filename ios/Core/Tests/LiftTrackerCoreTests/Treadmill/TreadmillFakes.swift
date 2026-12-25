@@ -11,7 +11,9 @@ let trainingStartMs: Int64 = 1_797_933_600_000 // 2026-12-22T10:00:00Z
 func treadmillTime() -> TestScheduler { TestScheduler(elapsedMs: 0, nowMs: trainingStartMs) }
 
 func temporaryFolder() -> URL {
-    FileManager.default.temporaryDirectory.appendingPathComponent("cardio-\(UUID().uuidString)", isDirectory: true)
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lifttracker-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    return folder
 }
 
 @MainActor

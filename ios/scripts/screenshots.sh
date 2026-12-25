@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Starts debug builds in the simulators and saves one picture per demo screen in build/screens.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=build/screens
+mkdir -p "$out"
+xcodegen generate --quiet
+xcodebuild -project LiftTracker.xcodeproj -scheme LiftTracker -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY="-" -quiet build
+xcodebuild -project LiftTracker.xcodeproj -scheme LiftTrackerWatch -configuration Debug \
+  -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/simwatch CODE_SIGN_IDENTITY="-" -quiet build
+
+device() { # name pattern -> udid of the newest one
+  xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+found = [d for r, ds in sorted(json.load(sys.stdin)["devices"].items()) for d in ds if re.search(sys.argv[1], d["name"])]
+print(found[-1]["udid"] if found else "")' "$1"
+}
+shoot() { # udid bundle file wait args...
+  local udid=$1 bundle=$2 file=$3 wait=$4
+  shift 4
+  xcrun simctl terminate "$udid" "$bundle" >/dev/null 2>&1 || true
+  xcrun simctl launch --stdout="$PWD/$out/$file.log" --stderr="$PWD/$out/$file.log" "$udid" "$bundle" "$@" >/dev/null
+  sleep "$wait"
+  xcrun simctl io "$udid" screenshot "$out/$file.png" >/dev/null 2>&1
+  # Still running, not crashed.
+  xcrun simctl spawn "$udid" launchctl list | grep -q "$bundle" || { echo "::error::$file: the app is not running"; failed=1; }
+}
+failed=0
+
+phone=$(device '^iPhone [0-9]+$')
+xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b >/dev/null
+xcrun simctl status_bar "$phone" override --time 9:41 --batteryLevel 100 || true
+xcrun simctl install "$phone" build/sim/Build/Products/Debug-iphonesimulator/LiftTracker.app
+app=io.github.lifttracker.ios
+for screen in server web-error settings health check treadmill-search treadmill-connected treadmill-countdown \
+  treadmill-recording treadmill-range treadmill-ending treadmill-finished treadmill-warning; do
+  shoot "$phone" $app "phone-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
+done
+if [[ -f build/demo-token ]]; then
+  shoot "$phone" $app phone-web 25 -demo web -server http://127.0.0.1:8000 -token "$(cat build/demo-token)" -AppleLanguages "(it)" -AppleLocale it_IT
+  grep -q "host ownTabs" "$out/phone-web.log" || { echo "::error::the page did not reach the app"; failed=1; }
+fi
+xcrun simctl ui "$phone" appearance dark
+for screen in settings treadmill-recording treadmill-warning; do shoot "$phone" $app "phone-dark-$screen" 4 -demo "$screen"; done
+xcrun simctl ui "$phone" content_size accessibility-large
+for screen in settings treadmill-recording; do shoot "$phone" $app "phone-large-$screen" 4 -demo "$screen" -AppleLanguages "(it)"; done
+xcrun simctl shutdown "$phone"
+
+for size in 'SE.*40mm' 'SE.*44mm'; do
+  watch=$(device "$size")
+  [[ -n "$watch" ]] || { echo "::warning::no simulator $size"; continue; }
+  name="watch-$(sed 's/.*\*//' <<<"$size")"
+  xcrun simctl boot "$watch"; xcrun simctl bootstatus "$watch" -b >/dev/null
+  xcrun simctl install "$watch" build/simwatch/Build/Products/Debug-watchsimulator/LiftTrackerWatch.app
+  for screen in none set rest rest-over superset warmup bodyweight long undo complete held-goal held-lead held-running \
+    held-load dimmed dimmed-held more; do
+    shoot "$watch" $app.watchkitapp "$name-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
+  done
+  xcrun simctl shutdown "$watch"
+done
+exit "$failed"

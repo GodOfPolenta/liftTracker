@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Makes LiftTracker.xcodeproj with `xcodegen` (never committed). See README.md.
+name: LiftTracker
+options:
+  bundleIdPrefix: io.github.lifttracker
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+packages:
+  LiftTrackerCore:
+    path: Core
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
+targets:
+  LiftTracker:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      - package: LiftTrackerCore
+      - target: LiftTrackerWatch
+        embed: true
+    entitlements:
+      path: App/LiftTracker.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    info:
+      path: App/Info.generated.plist
+      properties:
+        CFBundleDisplayName: liftTracker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, it]
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: Background
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [bluetooth-central]
+        UIAppFonts: [barlow_400.ttf, barlow_600.ttf, barlow_semi_condensed_700.ttf]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSBluetoothAlwaysUsageDescription: Finds the treadmill and records it.
+        NSHealthShareUsageDescription: Copies body measures, heart rate, sleep and activities to your own server.
+        NSHealthUpdateUsageDescription: Saves the workouts done with the watch.
+        NSLocalNetworkUsageDescription: Talks to your own server at home.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lifttracker.ios
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  LiftTrackerWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - Watch
+      - Shared
+    dependencies:
+      - package: LiftTrackerCore
+    entitlements:
+      path: Watch/LiftTrackerWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    info:
+      path: Watch/Info.generated.plist
+      properties:
+        CFBundleDisplayName: liftTracker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, it]
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: io.github.lifttracker.ios
+        WKBackgroundModes: [workout-processing]
+        UIAppFonts: [barlow_400.ttf, barlow_600.ttf, barlow_semi_condensed_700.ttf]
+        NSHealthShareUsageDescription: Reads the heart rate during a workout.
+        NSHealthUpdateUsageDescription: Saves the workout in Apple Health.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: io.github.lifttracker.ios.watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+schemes:
+  LiftTracker:
+    build:
+      targets:
+        LiftTracker: all
+  LiftTrackerWatch:
+    build:
+      targets:
+        LiftTrackerWatch: all

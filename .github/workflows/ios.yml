@@ -1,0 +1,73 @@
+name: iOS
+
+on:
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  push:
+    branches: [main]
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: ios
+
+jobs:
+  core:
+    name: Rules (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.2
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: apt-get update -q && apt-get install -yq unzip python3
+      - run: swift test --package-path Core
+
+  ipa:
+    name: Unsigned app
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - name: Build
+        run: scripts/build-ipa.sh "0.1.0" "${{ github.run_number }}"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: liftTracker-ipa
+          path: ios/build/*.ipa
+          if-no-files-found: error
+
+  screens:
+    name: Simulator screenshots
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: brew install xcodegen
+      - name: Rules on Apple's Foundation
+        run: swift test --package-path Core
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Server for the web page
+        run: scripts/demo-server.sh
+      - name: Screenshots
+        run: scripts/screenshots.sh
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: ios-screens
+          path: ios/build/screens
+          if-no-files-found: ignore
