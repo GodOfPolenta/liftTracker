@@ -75,7 +75,7 @@ final class PhoneLink: NSObject, ObservableObject {
         }
     }
 
-    private func startWatchApp(_ done: @escaping @MainActor (Bool) -> Void) {
+    private func startWatchApp(_ done: @escaping @MainActor @Sendable (Bool) -> Void) {
         guard HKHealthStore.isHealthDataAvailable(), status.installed else {
             done(false)
             return

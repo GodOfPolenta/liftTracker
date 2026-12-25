@@ -15,7 +15,7 @@ extension WebHost: WKNavigationDelegate {
         if url.scheme?.lowercased() == "about" || WebOrigin.same(loaded.url, url.absoluteString) { return .allow }
         let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
         if mainFrame, let scheme = url.scheme?.lowercased(), externalSchemes.contains(scheme) {
-            UIApplication.shared.open(url)
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
         }
         return .cancel
     }

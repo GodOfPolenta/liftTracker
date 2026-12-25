@@ -6,10 +6,12 @@ cd "$(dirname "$0")/.."
 out=build/screens
 mkdir -p "$out"
 xcodegen generate --quiet
+failed="" # both are built, so that one run shows the errors of both
 xcodebuild -project LiftTracker.xcodeproj -scheme LiftTracker -configuration Debug \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY="-" -quiet build
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY="-" -IDEBuildingContinueBuildingAfterErrors=YES -quiet build || failed=1
 xcodebuild -project LiftTracker.xcodeproj -scheme LiftTrackerWatch -configuration Debug \
-  -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/simwatch CODE_SIGN_IDENTITY="-" -quiet build
+  -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/simwatch CODE_SIGN_IDENTITY="-" -IDEBuildingContinueBuildingAfterErrors=YES -quiet build || failed=1
+[ -z "$failed" ] || exit 1
 
 device() { # name pattern -> udid of the newest one
   xcrun simctl list devices available -j | python3 -c '
