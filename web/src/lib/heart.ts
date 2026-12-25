@@ -58,6 +58,9 @@ export function addHeart(w: Workout, samples: HeartSample[], now = Date.now()): 
 
 export interface WorkoutHeart {
   source: string;
+  /** Share of the workout with readings, 0 to 1; null when it cannot be told. Missing from a server older than the app. */
+  coverage?: number | null;
+  enough?: boolean;
   avg_bpm: number;
   max_bpm: number;
   min_bpm: number;

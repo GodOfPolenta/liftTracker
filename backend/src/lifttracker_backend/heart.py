@@ -19,6 +19,7 @@ WINDOW_BEFORE_S = 60
 WINDOW_AFTER_S = 20
 RECOVERY_FROM_S, RECOVERY_TO_S, RECOVERY_CLEAR_S = 50, 70, 100
 MIN_RECOVERIES = 3
+LOST_AFTER_S, MIN_COVERAGE = 30, 0.7
 MIN_SPEED_MPS = 0.5
 STEADY_FROM_S, STEADY_MIN_S, STEADY_SHARE = 600, 600, 0.8
 SAME_SPEED_MPS, SAME_INCLINE = 0.056, 0.5  # 0.2 km/h
@@ -105,6 +106,15 @@ def _set_start(s: dict[str, Any], end: float) -> float:
     return min(end - WINDOW_BEFORE_S, known)
 
 
+def _coverage(series: Series, start: float, end: float) -> float | None:
+    """Share of the workout with readings: a pause of the sensor over LOST_AFTER_S counts as lost, all of it."""
+    if series.source == "health" or end <= start:
+        return None
+    times = [start, *(t for t in series.t if start < t < end), end]
+    lost = sum(b - a for a, b in pairwise(times) if b - a > LOST_AFTER_S)
+    return round(1 - lost / (end - start), 2)
+
+
 def workout_heart(w: dict[str, Any], series: Series | None) -> dict[str, Any] | None:
     start = _instant(w.get("started_at"))
     if series is None or start is None:
@@ -149,12 +159,17 @@ def workout_heart(w: dict[str, Any], series: Series | None) -> dict[str, Any] | 
         group["peaks"].append(peak)
         group["recoveries"].append(recovery)
     recoveries = [s["recovery_bpm"] for s in sets if s["recovery_bpm"] is not None]
+    ended = _instant(w.get("ended_at"))
+    coverage = _coverage(series, start.timestamp(), ended.timestamp() if ended else series.t[-1])
+    enough = coverage is None or coverage >= MIN_COVERAGE
     return {
         "source": series.source,
+        "coverage": coverage,
+        "enough": enough,
         "avg_bpm": _r(fmean(series.bpm)),
         "max_bpm": _r(max(series.bpm)),
         "min_bpm": _r(min(series.bpm)),
-        "recovery_bpm": _median(recoveries) if len(recoveries) >= MIN_RECOVERIES else None,
+        "recovery_bpm": _median(recoveries) if enough and len(recoveries) >= MIN_RECOVERIES else None,
         "sets": sets,
         "per_exercise": [
             {
@@ -306,7 +321,7 @@ class HeartReader:
                         "after_weights": after_weights(w),
                     }
                 )
-            elif heart:
+            elif heart and heart["enough"]:
                 rows.append(
                     {"workout_id": w.get("id"), "name": w.get("name"), "started_at": w.get("started_at")}
                     | {k: heart[k] for k in ("avg_bpm", "max_bpm", "recovery_bpm")}

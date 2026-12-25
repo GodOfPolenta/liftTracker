@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.9. The rules behind every aggregate the backend computes
+Version 0.10. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
 a weekly total is never computed in two places.
@@ -158,6 +158,11 @@ fall between its start and end, when they give at least one reading every 2 minu
 average (`source` is then `health`). Fewer than 12 readings give `null`.
 
 - **Whole workout:** average, highest and lowest bpm.
+- **Coverage:** the share of the workout with readings. A pause between two readings over 30 s, the start
+  and the end of the workout included, counts as lost: a watch on the wrist can lose the pulse for minutes
+  during weights. `null` when the source is `health`, whose readings are sparse by nature. Below 70 %
+  `enough` is false: the workout has no recovery, stays out of the averages over time, and the app
+  says that average and highest are only indicative.
 - **Set window:** from 60 s before the set ended, or from its start when it lasted longer (its
   `started_at`, else its end minus its `duration_s`), but not before the previous set ended, to
   20 s after, because the pulse at the wrist follows the effort with a delay. **Peak** is
@@ -168,7 +173,7 @@ average (`source` is then `health`). Fewer than 12 readings give `null`.
   the faster the heart slows down.
 - **Low** of a set: the lowest reading between its end and the end of the next set.
 - **Per exercise:** mean bpm over its set windows, highest peak, median recovery.
-- **Recovery of the workout:** the median over its sets, when at least 3 have one.
+- **Recovery of the workout:** the median over its sets, when at least 3 have one and the coverage is enough.
 - **Series:** the readings averaged into at most 240 points, for the chart.
 
 ## The same walk over time
@@ -242,3 +247,4 @@ program, body measurements.
 | 0.7 | The heart rate of a set longer than 60 s covers the whole set |
 | 0.8 | Totals per day; consistency; strength compared with an earlier time |
 | 0.9 | Held load; activity; the same walk over time in place of the efficiency; no `increase` after lowering the load |
+| 0.10 | Coverage of the heart rate of a workout; below 70 % no recovery and no place in the trend |
