@@ -26,6 +26,13 @@ captures/
 *.apk
 *.aab
 
+# iOS: the Xcode project is generated from project.yml
+.build/
+*.xcodeproj/
+*.ipa
+DerivedData/
+ios/**/Info.generated.plist
+
 # PlatformIO
 .pio/
 

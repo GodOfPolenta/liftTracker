@@ -6,6 +6,8 @@ The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and 
 it what a browser page cannot do. The web app works the same in a browser, where the
 host object below does not exist: everything here is optional for the page.
 
+The iPhone app offers the same object to the same page; what differs is in `ios.md`.
+
 ## Loading
 
 - The web view loads `<server address>/` from the server configured in the app

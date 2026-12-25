@@ -7,6 +7,8 @@ records without buttons and holds a heart rate range with the incline (ADR 0018)
 rules live in `:core` as pure code with tests; the document it writes is the cardio
 session of `data-model.md`.
 
+The iPhone app follows the same rules, ported to `ios/Core` with the same tests (`ios.md`).
+
 ## Connection
 
 - The app remembers the last treadmill it connected to. Opening the treadmill screen looks

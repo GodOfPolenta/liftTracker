@@ -29,7 +29,8 @@ maintainer reviews, tests in the gym and decides.
    Sensor data enriches sets; it is never required.
 6. **Algorithm parity.** The Kotlin (`android/core`) and Python (`tools/`)
    implementations of the algorithm must produce the same results on the same
-   dumps, within the tolerances in `docs/algorithm.md`. Golden tests enforce it in CI.
+   dumps, within the tolerances in `docs/algorithm.md`. Golden tests enforce it in CI. Rules ported to Swift (`ios/Core`) change
+   together with the Kotlin ones, with their tests.
 7. **Authentication is mandatory** on every backend and MCP endpoint (per-user
    tokens), because people will expose their instance to a network.
 8. **License headers.** New source files start with an SPDX line:
@@ -50,6 +51,7 @@ maintainer reviews, tests in the gym and decides.
 | Area | Choice |
 | --- | --- |
 | Android | Kotlin, Jetpack Compose, multi-module Gradle (`:core` pure Kotlin/JVM, `:app`, `:wear`), manual DI (`AppContainer`), Room, Kable for BLE |
+| iPhone, Apple Watch (`ios/`, ADR 0022) | Swift, SwiftUI, no third-party code; rules in the package `ios/Core`, tested on Linux too; project made by XcodeGen; built unsigned in CI |
 | Firmware | PlatformIO, Arduino framework, NimBLE-Arduino, own MPU-6050 register driver |
 | Tools / backend / case | Python 3.12, uv, ruff, pytest; FastAPI; build123d |
 | Web app (`web/`, ADR 0016) | TypeScript (strict), React, Vite, Vitest; no other runtime dependency; logic in `web/src/lib` with tests; served by the backend |
@@ -137,6 +139,7 @@ Rules:
 | `docs/app-host.md` | What the Android app gives the web app it shows |
 | `docs/test-mode.md` | Test mode: what the apps write down during a test, and where |
 | `docs/treadmill.md` | Treadmill in the Android app: automatic recording, heart rate held with the incline |
+| `docs/ios.md` | iPhone and Apple Watch apps: what differs from Android |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
 
 Files listed here may not exist yet; they are created by the PR that introduces them.

@@ -20,4 +20,5 @@ Contracts are written before the code that implements them.
 | [`design.md`](design.md) | 1.0, look and behaviour of web, Android and watch |
 | [`treadmill.md`](treadmill.md) | Draft 0.1 |
 | [`test-mode.md`](test-mode.md) | Draft 0.3 |
+| [`ios.md`](ios.md) | Draft 0.1, iPhone and Apple Watch apps |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |
