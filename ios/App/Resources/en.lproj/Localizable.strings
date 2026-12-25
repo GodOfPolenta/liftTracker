@@ -67,7 +67,7 @@
 "open_settings" = "Open Settings";
 "rest_over_title" = "Rest over";
 "server_cleartext_warning" = "This address is not on your local network and does not use HTTPS: the token and your data would travel unencrypted, and iOS may block it. Use an https:// address.";
-"server_intro" = "Send finished workouts and sensor recordings to your own liftTracker server. Optional: the app works without it.";
+"server_intro" = "Workouts, treadmill sessions and Apple Health data stay on your own liftTracker server. Whoever runs the server gives you the address and the token.";
 "server_local_network" = "Check that the server is on and the iPhone is on the same network. If you did not allow liftTracker to find devices on the local network, allow it in Settings > Privacy & Security > Local Network.";
 "server_remove" = "Remove";
 "server_remove_q" = "Remove the server? The address and the token are deleted from this iPhone, the web app closes and nothing more is sent. Data already on the server stays there.";

@@ -7,7 +7,8 @@ struct RestEdge: View {
     let cornerRadius: CGFloat
     let dimmed: Bool
 
-    private static let width: CGFloat = 4
+    /// Any wider and it touches the time of day in the corner.
+    private static let width: CGFloat = 3
 
     var body: some View {
         let edge = ScreenEdge(cornerRadius: cornerRadius - Self.width / 2)

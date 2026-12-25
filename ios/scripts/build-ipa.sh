@@ -27,6 +27,8 @@ for bundle in "$watch" "$app"; do
   codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q com.apple.developer.healthkit
 done
 test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$watch/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+# Series 4 to 8 and the SE run arm64_32, newer watches arm64.
+lipo "$watch/LiftTrackerWatch" -verify_arch arm64_32
 lipo -archs "$watch/LiftTrackerWatch"
 
 ipa="liftTracker-$version-unsigned.ipa"
