@@ -7,6 +7,7 @@ import WatchConnectivity
 /// What the settings and the installation check show of the watch.
 struct WatchStatus: Equatable {
     var supported = false
+    var activated = false
     var paired = false
     var installed = false
     var reachable = false
@@ -34,7 +35,7 @@ final class PhoneLink: NSObject, ObservableObject {
         super.init()
         status.supported = session != nil
         link.onPublish = { [weak self] snapshot in self?.send(snapshot) }
-        link.onWorkoutStarted = { [weak self] in self?.startWatchApp() }
+        link.onWorkoutStarted = { [weak self] done in self?.startWatchApp(done) }
     }
 
     func activate() {
@@ -74,17 +75,25 @@ final class PhoneLink: NSObject, ObservableObject {
         }
     }
 
-    private func startWatchApp() {
-        guard HKHealthStore.isHealthDataAvailable(), status.installed else { return }
-        Self.start(healthStore, log as? TestLogProxy)
+    private func startWatchApp(_ done: @escaping @MainActor (Bool) -> Void) {
+        guard HKHealthStore.isHealthDataAvailable(), status.installed else {
+            done(false)
+            return
+        }
+        Self.start(healthStore, log as? TestLogProxy, done)
     }
 
-    private nonisolated static func start(_ store: HKHealthStore, _ log: TestLogProxy?) {
+    private nonisolated static func start(
+        _ store: HKHealthStore, _ log: TestLogProxy?, _ done: @escaping @MainActor @Sendable (Bool) -> Void
+    ) {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = .traditionalStrengthTraining
         configuration.locationType = .indoor
-        store.startWatchApp(with: configuration) { _, error in
+        store.startWatchApp(with: configuration) { started, error in
             if let error { log?.error(where: "healthkit", message: error.localizedDescription) }
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated { done(started) }
+            }
         }
     }
 
@@ -96,12 +105,15 @@ final class PhoneLink: NSObject, ObservableObject {
         }
         // What was published before the session was ready, or while the watch was away.
         let ready = next.installed && (!was.installed || (next.reachable && !was.reachable))
-        if ready && link.enabled, let published = link.published { send(published) }
+        // With the option off only the end of a workout is left to send.
+        if ready, let published = link.published, link.enabled || !published.running { send(published) }
+        if next.installed && (!was.installed || !was.activated && next.activated) { link.retryOpen() }
         if next.reachable { link.flush() }
     }
 
-    private func received(_ messages: WatchPayload.FromWatch) {
-        if link.enabled && (messages.live != nil || messages.heart != nil) {
+    /// `arrived`: just now, and not left from before the app started.
+    private func received(_ messages: WatchPayload.FromWatch, arrived: Bool) {
+        if arrived && link.enabled && (messages.live != nil || messages.heart != nil) {
             UserDefaults.standard.set(Date().timeIntervalSince1970 * 1000, forKey: Self.lastHeartKey)
         }
         for message in [messages.events, messages.heart, messages.live].compactMap({ $0 }) {
@@ -117,6 +129,8 @@ extension PhoneLink: WCSessionDelegate {
     ) {
         if let error { report(error.localizedDescription) }
         statusChanged(session)
+        // What the watch left while the app did not run.
+        if activationState == .activated { take(session.receivedApplicationContext, arrived: false) }
     }
 
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
@@ -169,14 +183,15 @@ extension PhoneLink: WCSessionDelegate {
         }
     }
 
-    private nonisolated func take(_ dictionary: [String: Any]) {
+    private nonisolated func take(_ dictionary: [String: Any], arrived: Bool = true) {
         let messages = WatchPayload.decodeMessages(dictionary, using: Zlib())
-        onMain { $0.received(messages) }
+        onMain { $0.received(messages, arrived: arrived) }
     }
 
     private nonisolated func statusChanged(_ session: WCSession) {
         let next = WatchStatus(
-            supported: true, paired: session.isPaired, installed: session.isWatchAppInstalled,
+            supported: true, activated: session.activationState == .activated,
+            paired: session.isPaired, installed: session.isWatchAppInstalled,
             reachable: session.activationState == .activated && session.isReachable)
         onMain { $0.update(next) }
     }

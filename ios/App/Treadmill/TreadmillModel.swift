@@ -17,6 +17,7 @@ final class TreadmillModel: ObservableObject {
     var onFilledSet: (@MainActor () -> Void)?
     /// A session was saved: the app sends it.
     var onSessionsChanged: (@MainActor () -> Void)?
+    var onStateChanged: (@MainActor (TreadmillState) -> Void)?
 
     private let recording: TreadmillRecording
     private let cardio: CardioSync
@@ -49,6 +50,7 @@ final class TreadmillModel: ObservableObject {
         recording.onChange = { [weak self] next in
             self?.state = next
             self?.keepScreenOn()
+            self?.onStateChanged?(next)
         }
         recording.onFilledSet = { [weak self] in self?.onFilledSet?() }
         cardio.onChange = { [weak self] list in self?.sessions = list }

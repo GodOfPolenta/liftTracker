@@ -337,6 +337,51 @@ struct WatchWorkoutControllerTests {
         #expect(later.screenState().hasWorkout)
     }
 
+    @Test func aDoubleTapOnCancelDoesNotStartAgain() {
+        let controller = running(timed: true)
+        controller.start()
+        time.advance(tapGuardMs)
+        controller.cancel()
+        time.advance(tapGuardMs - 1)
+        controller.start()
+        #expect(watch.queue.events.map(\.type) == [.start, .undo])
+        time.advance(1)
+        controller.start()
+        #expect(watch.queue.events.map(\.type) == [.start, .undo, .start])
+    }
+
+    @Test func anOldReadingIsSampledButNotShownOrSentAsCurrent() {
+        let controller = running()
+        time.advance(60_000)
+        controller.heartReading(bpm: 100, atMs: time.nowMs - heartFreshMs)
+        #expect(controller.screenState().bpm == nil)
+        time.advance(5_000)
+        #expect(watch.lives.isEmpty)
+        #expect(!watch.heart.entries.isEmpty)
+        controller.heartReading(bpm: 110, atMs: time.nowMs - heartFreshMs + 1)
+        #expect(controller.screenState().bpm == 110)
+    }
+
+    @Test func flushNowSendsWhatWaitsForTheGap() {
+        let controller = running()
+        controller.confirm(load: 20, reps: 10)
+        controller.receive(snapshot: snapshot(), version: 2)
+        #expect(watch.events.count == 1)
+        controller.flushNow()
+        #expect(watch.events.count == 2)
+        time.advance(5_000)
+        #expect(watch.events.count == 2)
+    }
+
+    @Test func losingThePhoneIsNoUse() {
+        let controller = running()
+        time.advance(60_000)
+        let used = watch.usedAtMs
+        watch.isReachable = false
+        controller.reachabilityChanged()
+        #expect(watch.usedAtMs == used)
+    }
+
     @Test func turnedValuesAreKept() {
         let controller = running()
         controller.turned(reps: 12)

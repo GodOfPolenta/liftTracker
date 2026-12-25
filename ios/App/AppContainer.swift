@@ -24,7 +24,19 @@ final class AppContainer: ObservableObject {
     lazy var handoff: TreadmillHandoff = TreadmillHandoff(treadmillValues)
     private let cardioStore = CardioFileStore(folder: AppFolders.support.appendingPathComponent("cardio"))
 
-    lazy var rest: RestController = RestController(sink: RestNotifications()) { Int64(Date().timeIntervalSince1970 * 1000) }
+    lazy var rest: RestController = {
+        let sink = RestNotifications { [weak self] in
+            // The page calls on the main thread.
+            MainActor.assumeIsolated {
+                guard let phone = self?.phone else { return false }
+                return phone.enabled && phone.status.reachable
+            }
+        }
+        return RestController(sink: sink) { Int64(Date().timeIntervalSince1970 * 1000) }
+    }()
+    private let beltWarning = BeltStopNotification()
+    /// Held while the treadmill is ending: its timers do not run in a suspended app.
+    private var endingTask: BackgroundTask?
 
     /// The workout in progress on the watch.
     lazy var phone: PhoneLink = PhoneLink(scheduler: scheduler, testMode: testMode, log: log)
@@ -42,7 +54,11 @@ final class AppContainer: ObservableObject {
     lazy var treadmillModel: TreadmillModel = {
         let model = TreadmillModel(
             recording: treadmill, cardio: cardio, scheduler: scheduler, memory: treadmillMemory, central: central)
-        model.onFilledSet = { [weak self] in self?.router.toRoot() }
+        model.onFilledSet = { [weak self] in
+            self?.router.toRoot()
+            self?.web.treadmillChanged()
+        }
+        model.onStateChanged = { [weak self] state in self?.holdWhileEnding(state) }
         model.onSessionsChanged = { [weak self] in self?.syncCardio() }
         return model
     }()
@@ -71,6 +87,7 @@ final class AppContainer: ObservableObject {
         central.log = log
         // Takes up what a closed app left behind, and listens to the treadmill's end.
         _ = treadmillModel
+        beltWarning.onFailed = { [weak self] in self?.router.showTreadmill() }
         phone.link.onMessage = { [weak self] message in self?.watchSetTicks.receive(message) }
         phone.activate()
         if serverURL != nil { askNotificationPermission() }
@@ -84,6 +101,15 @@ final class AppContainer: ObservableObject {
         syncCardio()
         web.becameActive()
         phone.link.flush()
+        beltWarning.becameActive()
+    }
+
+    /// Also a pulled down Control Center or a system prompt: nobody watches the countdown.
+    func becameInactive() {
+        #if DEBUG
+        if Demo.screenName != nil { return }
+        #endif
+        treadmill.cancelStart()
     }
 
     func enteredBackground() {
@@ -103,6 +129,22 @@ final class AppContainer: ObservableObject {
             askNotificationPermission()
             syncCardio()
             health.sync(onlyIfDue: true)
+        }
+    }
+
+    private func holdWhileEnding(_ state: TreadmillState) {
+        if state.ending || state.stoppingBelt {
+            if endingTask == nil { endingTask = BackgroundTask("treadmill stop") }
+        } else if endingTask != nil {
+            // Later: the end of the grace time is followed at once by the stopping of the belt.
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    let now = self.treadmill.state
+                    if now.ending || now.stoppingBelt { return }
+                    self.endingTask?.end()
+                    self.endingTask = nil
+                }
+            }
         }
     }
 
@@ -131,11 +173,10 @@ final class AppContainer: ObservableObject {
             handoff: handoff,
             testLog: { [weak self] in self?.testMode.log },
             outputs: TreadmillOutputs(
-                belt: BeltStopNotification(),
-                onSaved: { [weak self] forWorkout in
+                belt: beltWarning,
+                onSaved: { [weak self] _ in
                     self?.cardio.refresh()
                     self?.syncCardio()
-                    if forWorkout { self?.web.treadmillChanged() }
                 }))
         recording.sessionName = L("treadmill_record_title")
         return recording

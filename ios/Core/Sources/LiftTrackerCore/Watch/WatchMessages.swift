@@ -26,6 +26,14 @@ func runningWorkoutId(_ snapshot: String) -> String? {
     workoutIn(snapshot) ?? nil
 }
 
+/// `snapshot` with no workout, the rest as it is; nil when it is not a snapshot.
+func withoutWorkout(_ snapshot: String) -> String? {
+    guard case var .object(fields) = WatchJSON.parse(snapshot),
+          let index = fields.firstIndex(where: { $0.0 == "workout" }) else { return nil }
+    fields[index].1 = .null
+    return WatchJSON.object(fields).text
+}
+
 /// The script that hands an events or heart message to the page, with the message escaped as a string literal.
 /// Its value is true when the page took it.
 public func eventsScript(_ message: String) -> String {

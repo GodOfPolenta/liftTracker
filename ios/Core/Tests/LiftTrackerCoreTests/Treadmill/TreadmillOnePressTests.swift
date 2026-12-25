@@ -11,6 +11,8 @@ private final class Warnings: BeltWarningSink {
     var cleared = 0
 
     func warn() { warnings += 1 }
+    var expected: [Int64] = []
+    func expect(inMs ms: Int64) { expected.append(ms) }
     func clear() { cleared += 1 }
 }
 
@@ -211,6 +213,17 @@ struct TreadmillOnePressTests {
         #expect(rig.belt.warnings == 1)
         #expect(recording.state.notice == .stopFailed)
         #expect(rig.store.sessions().count == 1)
+    }
+
+    @Test func theWarningIsExpectedWithTheStopAndTakenBackWhenTheBeltStandsStill() {
+        let recording = rig.recording()
+        recording.endNow()
+        #expect(rig.belt.expected == [BeltStopper.expectedWarningMs])
+        #expect(rig.belt.cleared == 0)
+        rig.speed = 0.0
+        rig.run(1)
+        #expect(rig.belt.cleared == 1)
+        #expect(rig.belt.warnings == 0)
     }
 
     @Test func noAnswerWarns() {

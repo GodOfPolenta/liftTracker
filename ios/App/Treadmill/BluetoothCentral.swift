@@ -121,17 +121,21 @@ final class BluetoothCentral: NSObject, ObservableObject {
 
     private func stateChanged(_ next: CBManagerState) {
         state = next
-        if next == .unknown || next == .resetting { return }
-        for token in Array(waiting.keys) { answer(token) }
+        if next == .unknown { return }
         if next == .poweredOn {
+            for token in Array(waiting.keys) { answer(token) }
             applyScans()
-        } else {
-            log?.error(where: "bluetooth", message: "state \(next.rawValue)")
-            // The connections are gone without a word about each.
-            let lost = Array(peers.values)
-            peers = [:]
-            for peer in lost { peer.peerClosed() }
+            return
         }
+        log?.error(where: "bluetooth", message: "state \(next.rawValue)")
+        // While resetting, who waits goes on waiting.
+        if next != .resetting {
+            for token in Array(waiting.keys) { answer(token) }
+        }
+        // The connections are gone without a word about each.
+        let lost = Array(peers.values)
+        peers = [:]
+        for peer in lost { peer.peerClosed() }
     }
 
     private func discovered(_ peripheral: CBPeripheral, name: String?, services: [CBUUID], rssi: Int) {

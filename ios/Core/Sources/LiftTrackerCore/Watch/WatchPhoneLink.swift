@@ -24,6 +24,8 @@ public final class WatchPhoneLink {
     private static let enabledKey = "watch_enabled"
     private static let versionKey = "watch_version"
     private static let workoutKey = "watch_workout"
+    /// The snapshot that would end the workout the watch may hold; empty when it holds none.
+    private static let endKey = "watch_end"
 
     private let scheduler: Scheduler
     private let values: KeyValues
@@ -34,8 +36,8 @@ public final class WatchPhoneLink {
 
     /// A snapshot to send to the watch.
     public var onPublish: ((PublishedSnapshot) -> Void)?
-    /// A workout not seen before is in progress: the app starts the watch app.
-    public var onWorkoutStarted: (() -> Void)?
+    /// A workout not opened before is in progress: the app starts the watch app and reports whether it did.
+    public var onWorkoutStarted: ((_ done: @escaping @MainActor (Bool) -> Void) -> Void)?
     /// Sees every message of the watch but the live one, with or without a page.
     public var onMessage: ((String) -> Void)?
     /// Hands a message to the page (`eventsScript`) and reports whether it took it; nil without a page.
@@ -52,6 +54,12 @@ public final class WatchPhoneLink {
     private var waiting: [Outgoing: String] = [:]
     private var delivering: Set<Outgoing> = []
     private var generation = 0
+    /// The last snapshot of the page, also while the option is off.
+    private var page: String?
+    /// The workout the watch app was last asked to open for.
+    private var attempted: String?
+    /// The version of the last snapshot made here to end a workout: it stays to be sent.
+    private var withdrawn: Int64?
 
     public init(scheduler: Scheduler, values: KeyValues, log: EventLogging? = nil) {
         self.scheduler = scheduler
@@ -66,9 +74,9 @@ public final class WatchPhoneLink {
         values.set(Self.enabledKey, on ? "true" : "false")
         if !on {
             live = nil
-        } else if let published {
-            onPublish?(published)
-            open(published)
+            withdraw()
+        } else if let page, let running = workoutRunning(page) {
+            send(page, running: running)
         }
     }
 
@@ -76,20 +84,52 @@ public final class WatchPhoneLink {
     public func publish(_ json: String) {
         guard fitsWatch(json), let running = workoutRunning(json) else { return }
         log?.event("snapshot", [("json", .string(json))])
-        // Always growing, also across restarts and a clock set back.
+        page = json
+        if enabled { send(json, running: running) }
+    }
+
+    /// There is no page any more that the snapshot would belong to: the watch is told that the workout is over.
+    public func forgetSnapshot() {
+        page = nil
+        withdraw()
+    }
+
+    /// Asks again for the watch app when it could not be opened: the app calls it when the watch app became
+    /// installed or the connection was set up.
+    public func retryOpen() {
+        guard enabled, let published, published.running else { return }
+        open(published, again: true)
+    }
+
+    private func send(_ json: String, running: Bool) {
+        let next = PublishedSnapshot(version: nextVersion(), json: json, running: running)
+        published = next
+        values.set(Self.endKey, running ? withoutWorkout(json) ?? "" : "")
+        onPublish?(next)
+        open(next, again: false)
+    }
+
+    /// Ends on the watch the workout sent last, also one of an earlier run of the app; the acknowledgements stay.
+    private func withdraw() {
+        attempted = nil
+        values.set(Self.workoutKey, "")
+        guard let json = values.string(Self.endKey), !json.isEmpty else {
+            if published?.version != withdrawn { published = nil }
+            return
+        }
+        values.set(Self.endKey, "")
+        let next = PublishedSnapshot(version: nextVersion(), json: json, running: false)
+        published = next
+        withdrawn = next.version
+        onPublish?(next)
+    }
+
+    /// Always growing, also across restarts and a clock set back.
+    private func nextVersion() -> Int64 {
         let last = values.string(Self.versionKey).flatMap { Int64($0) } ?? 0
         let version = max(scheduler.nowMs, last + 1)
         values.set(Self.versionKey, String(version))
-        let next = PublishedSnapshot(version: version, json: json, running: running)
-        published = next
-        guard enabled else { return }
-        onPublish?(next)
-        open(next)
-    }
-
-    /// There is no page any more that the snapshot would belong to.
-    public func forgetSnapshot() {
-        published = nil
+        return version
     }
 
     /// A message of the watch. The live value stays here; the others wait for the page.
@@ -136,11 +176,16 @@ public final class WatchPhoneLink {
         return live.bpm
     }
 
-    private func open(_ snapshot: PublishedSnapshot) {
+    /// The workout counts as opened only once the watch app was started.
+    private func open(_ snapshot: PublishedSnapshot, again: Bool) {
         let workout = runningWorkoutId(snapshot.json)
-        guard WatchOpening.shouldOpen(enabled: true, workout: workout,
+        guard let workout, let onWorkoutStarted, again || workout != attempted,
+              WatchOpening.shouldOpen(enabled: true, workout: workout,
                                       lastShown: values.string(Self.workoutKey), screenOpen: false) else { return }
-        values.set(Self.workoutKey, workout)
-        onWorkoutStarted?()
+        attempted = workout
+        onWorkoutStarted { [weak self] started in
+            guard let self, started, self.attempted == workout else { return }
+            self.values.set(Self.workoutKey, workout)
+        }
     }
 }

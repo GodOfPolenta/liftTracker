@@ -60,8 +60,9 @@ final class WatchModel: ObservableObject {
         health.onReading = { [weak self] bpm, atMs in self?.controller.heartReading(bpm: bpm, atMs: atMs) }
         health.onFailed = { [weak self] in
             self?.controller.sessionFailed()
-            // Without a session only a notification can tell the end of a rest.
-            self?.alerts.requestAuthorization()
+            // Without a session only a notification can tell the end of a rest. While Health is still
+            // undecided its question comes first.
+            if self?.health.permission != .notAsked { self?.alerts.requestAuthorization() }
         }
     }
 

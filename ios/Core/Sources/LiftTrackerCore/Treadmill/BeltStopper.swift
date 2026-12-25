@@ -4,6 +4,10 @@
 @MainActor
 public protocol BeltWarningSink: AnyObject {
     func warn()
+    /// A stop was just sent: warn after `ms` unless `clear` or `warn` comes first, so that the warning
+    /// comes also when the app is suspended before the check is over.
+    func expect(inMs ms: Int64)
+    /// Takes back the warning, also one still expected.
     func clear()
 }
 
@@ -11,6 +15,7 @@ public protocol BeltWarningSink: AnyObject {
 public final class NoBeltWarning: BeltWarningSink {
     public init() {}
     public func warn() {}
+    public func expect(inMs ms: Int64) {}
     public func clear() {}
 }
 
@@ -20,6 +25,8 @@ public final class NoBeltWarning: BeltWarningSink {
 @MainActor
 public final class BeltStopper {
     public static let stillLimitMs: Int64 = 15_000
+    /// From sending the stop to the warning expected: the answer, the check and a margin.
+    public static let expectedWarningMs: Int64 = stillLimitMs + 10_000
 
     private let scheduler: Scheduler
     private let testLog: @MainActor () -> EventLogging?
@@ -32,6 +39,7 @@ public final class BeltStopper {
 
     private var active = false
     private var warned = false
+    private var expected = false
     private var command: Cancellable?
     private var timer: Cancellable?
 
@@ -76,6 +84,8 @@ public final class BeltStopper {
         command?.cancel()
         timer?.cancel()
         let sentMs = scheduler.elapsedMs
+        expected = true
+        warning.expect(inMs: Self.expectedWarningMs)
         command = control.stopBelt { [weak self] stopped in
             guard let self else { return }
             self.testLog()?.event("treadmill_command", [
@@ -119,8 +129,9 @@ public final class BeltStopper {
         active = false
         round += 1
         timer?.cancel()
-        if still && warned { warning.clear() }
+        if still && (warned || expected) { warning.clear() }
         if !still { warning.warn() }
+        expected = false
         warned = !still
         onChange(false)
         onResult(still)

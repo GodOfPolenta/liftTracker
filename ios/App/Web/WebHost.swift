@@ -31,6 +31,8 @@ final class WebHost: NSObject, ObservableObject {
             return
         }
         if webView != nil && loaded == config { return }
+        // Another server: the workout of the page before has no page any more.
+        if let loaded, !WebOrigin.same(loaded.url, config.url) { container.phone.link.forgetSnapshot() }
         discard()
         loaded = config
         let view = makeWebView()
@@ -40,9 +42,10 @@ final class WebHost: NSObject, ObservableObject {
 
     /// The server was removed: no page and no rest of it remain.
     func close() {
+        // Also without a page: the watch may hold a workout of an earlier run.
+        container.phone.link.forgetSnapshot()
         guard loaded != nil else { return }
         container.rest.stop()
-        container.phone.link.forgetSnapshot()
         discard()
         loaded = nil
     }

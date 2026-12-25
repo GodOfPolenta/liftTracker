@@ -32,6 +32,10 @@ At `restStart` the app schedules a local notification with sound for the end of 
 `restStop` or a new rest removes it. The countdown itself is on the page and on the watch; iOS has no
 notification that counts.
 
+With the watch option on and the watch app reachable at `restStart`, the watch tells the end of the rest: the
+notification is then `passive` and without sound (a passive one does not alert on the watch). With the app in
+front the phone still rings, with a sound the app plays itself.
+
 ## Workout on the watch
 
 Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConnectivity instead of Bluetooth.
@@ -46,14 +50,20 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
   when the phone becomes reachable, not on a subscription.
 - The option "Use the watch during workouts" is **on** by default: WatchConnectivity costs nothing without a workout.
 - **Opening.** With a new workout the phone asks HealthKit to start the watch app (`startWatchApp`). It opens the
-  workout screen, and the switch "Open with the workout" of the watch app is not needed.
+  workout screen, and the switch "Open with the workout" of the watch app is not needed. A workout counts as
+  opened only once that succeeded; after a failure it is tried again when the watch app becomes installed or the
+  connection is set up.
+- **Ending from the phone.** Turning the option off, removing the server or configuring one of another origin
+  during a workout sends the last snapshot with `workout: null` (new `v`, same acknowledgements), so the watch
+  stops showing and measuring it.
 - **Workout session.** While a snapshot holds a workout the watch app runs an `HKWorkoutSession` (traditional
   strength training, indoor). It keeps the app running with the wrist down and gives the heart rate. The 5 s windows are as
   in `watch-protocol.md`, each reading at the time it was measured.
 - When the workout ends the session is saved in Apple Health if it lasted 5 minutes or more, otherwise thrown away.
   Abandoned (3 h without phone and taps): thrown away.
 - Without HealthKit or its permission the sets work the same. There is no session then, so the watch schedules a
-  local notification for the end of a rest or of the goal of a timed set.
+  local notification for the end of a rest or of the goal of a timed set. It asks for the notification
+  permission only once Health is unavailable, refused or failed, never while Health is still undecided.
 - `pushes` and `speed` are not used: the Apple Watch app never measures the speed.
 
 ## Treadmill
@@ -65,6 +75,12 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
   save like any finished session, with the times it has.
 - "Heart rate source" `watch` is the live value of the Apple Watch.
 - The warning about a belt not seen still is a notification with sound, repeated 3 times at 10 s, and a full-width warning on the screen.
+  With the app in front the treadmill screen is shown, and without the notification permission the app plays
+  the sound and vibrates itself.
+- iOS suspends the app's timers in the background: while the session is ending or the belt is being stopped the
+  app holds a background task, and with the stop it already schedules that notification for 25 s later, taken
+  back when the belt is seen still.
+- The start countdown is also cancelled when the app becomes inactive.
 
 ## Apple Health
 

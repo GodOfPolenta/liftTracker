@@ -185,7 +185,10 @@ struct WatchPhoneLinkTests {
         let link = WatchPhoneLink(scheduler: time, values: values)
         var started = 0
         var sent: [Bool] = []
-        link.onWorkoutStarted = { started += 1 }
+        link.onWorkoutStarted = { done in
+            started += 1
+            done(true)
+        }
         link.onPublish = { sent.append($0.running) }
         link.publish(snapshot("a"))
         link.publish(snapshot("a"))
@@ -204,7 +207,10 @@ struct WatchPhoneLinkTests {
         var started = 0
         var sent = 0
         var messages = 0
-        link.onWorkoutStarted = { started += 1 }
+        link.onWorkoutStarted = { done in
+            started += 1
+            done(true)
+        }
         link.onPublish = { _ in sent += 1 }
         link.onMessage = { _ in messages += 1 }
         link.publish(snapshot("a"))
@@ -213,6 +219,54 @@ struct WatchPhoneLinkTests {
         link.setEnabled(true)
         #expect(started == 1 && sent == 1)
         #expect(WatchPhoneLink(scheduler: time, values: values).enabled)
+    }
+
+    private func workout(of link: WatchPhoneLink) -> String? {
+        link.published.flatMap { runningWorkoutId($0.json) }
+    }
+
+    @Test func turningOffOrLosingThePageEndsTheWorkoutOnTheWatch() {
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var sent: [PublishedSnapshot] = []
+        link.onPublish = { sent.append($0) }
+        link.publish(#"{"schema":"lifttracker.watch/1","acks":{"x":3},"heart_acks":{"x":5},"workout":{"id":"a"}}"#)
+        link.setEnabled(false)
+        #expect(sent.count == 2)
+        #expect(sent[1].version > sent[0].version)
+        #expect(!sent[1].running)
+        #expect(sent[1].json == #"{"schema":"lifttracker.watch/1","acks":{"x":3},"heart_acks":{"x":5},"workout":null}"#)
+        link.setEnabled(false)
+        link.forgetSnapshot()
+        #expect(sent.count == 2)
+        link.publish(snapshot("a"))
+        #expect(sent.count == 2)
+        link.setEnabled(true)
+        #expect(sent.count == 3 && sent[2].running && sent[2].version > sent[1].version)
+        // Also after the app was started again, before any page.
+        let again = WatchPhoneLink(scheduler: time, values: values)
+        again.onPublish = { sent.append($0) }
+        again.forgetSnapshot()
+        #expect(sent.count == 4 && !sent[3].running && workout(of: again) == nil)
+        again.forgetSnapshot()
+        #expect(sent.count == 4)
+    }
+
+    @Test func aWorkoutCountsAsOpenedOnlyOnceTheWatchAppStarted() {
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var answers: [@MainActor (Bool) -> Void] = []
+        link.onWorkoutStarted = { answers.append($0) }
+        link.publish(snapshot("a"))
+        link.publish(snapshot("a"))
+        #expect(answers.count == 1)
+        answers[0](false)
+        link.publish(snapshot("a"))
+        #expect(answers.count == 1)
+        link.retryOpen()
+        #expect(answers.count == 2)
+        answers[1](true)
+        link.retryOpen()
+        link.publish(snapshot("a"))
+        #expect(answers.count == 2)
     }
 
     @Test func theLatestOfEachWaitsForThePage() {

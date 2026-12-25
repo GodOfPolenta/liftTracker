@@ -16,7 +16,6 @@ public final class WatchWorkoutController {
     /// A workout left open is not measured for ever.
     private static let maxMeasureMs: Int64 = 4 * 60 * 60 * 1_000
     private static let savedSessionMs: Int64 = 5 * 60 * 1_000
-    private static let maxReadingAgeMs: Int64 = 10 * 60 * 1_000
     /// The web app refuses a whole message holding more.
     private static let maxBpm = 300.0
 
@@ -77,6 +76,7 @@ public final class WatchWorkoutController {
     private var timerSignalled: Int64?
     private var alerts: [WatchAlert: Int64] = [:]
     private var redraws: [Cancellable] = []
+    private var cancelledAt: Int64?
 
     public init(scheduler: Scheduler, store: WatchStoring, sender: WatchSending, buzzer: WatchBuzzing,
                 session: WatchSessioning, alerting: WatchAlerting, log: EventLogging? = nil) {
@@ -146,14 +146,32 @@ public final class WatchWorkoutController {
         open()
         // Still unacknowledged: send again, but not in a tight loop with the phone.
         resend?.cancel()
-        resend = scheduler.after(gapLeft(lastSentAt)) { [weak self] in self?.sendQueue() }
+        resend = scheduler.after(gapLeft(lastSentAt)) { [weak self] in
+            self?.resend = nil
+            self?.sendQueue()
+        }
         if before != nil && before != state.view?.workout.id {
             // The workout is over: its last samples go at once.
             resendHeart?.cancel()
             sendHeart()
         } else if heartLeft {
             resendHeart?.cancel()
-            resendHeart = scheduler.after(gapLeft(lastHeartSentAt)) { [weak self] in self?.sendHeart() }
+            resendHeart = scheduler.after(gapLeft(lastHeartSentAt)) { [weak self] in
+                self?.resendHeart = nil
+                self?.sendHeart()
+            }
+        }
+    }
+
+    /// Sends what waits now, without the gap: the app is about to be suspended.
+    public func flushNow() {
+        resend?.cancel()
+        resend = nil
+        sendQueue()
+        if resendHeart != nil {
+            resendHeart?.cancel()
+            resendHeart = nil
+            sendHeart()
         }
     }
 
@@ -161,8 +179,10 @@ public final class WatchWorkoutController {
         let reachable = sender.isReachable
         log?.event("link", [("state", .string(reachable ? "reachable" : "unreachable"))])
         state.connected = reachable
-        used()
-        if reachable { abandoned = false }
+        if reachable {
+            used()
+            abandoned = false
+        }
         refresh()
         if reachable {
             sendQueue()
@@ -222,6 +242,8 @@ public final class WatchWorkoutController {
     public func start(setId: String? = nil) {
         guard let (view, target) = tapped(setId), view.workout.exercises[target.ex].timed,
               target.startedMs == nil, undoNow() == .none else { return }
+        // The second tap of a double tap on Cancel.
+        if let cancelledAt, scheduler.elapsedMs - cancelledAt < tapGuardMs { return }
         used()
         logTap("start", view.workout.id, target.id, nil, nil, nil)
         state.confirmation = nil
@@ -234,6 +256,7 @@ public final class WatchWorkoutController {
     /// Cancels the running time: the set stays to do.
     public func cancel(setId: String? = nil) {
         guard let (view, target) = tapped(setId), target.startedMs != nil, !lockedTimer(target) else { return }
+        cancelledAt = scheduler.elapsedMs
         used()
         undoSet(view.workout.id, target)
     }
@@ -401,10 +424,10 @@ public final class WatchWorkoutController {
         log?.event("heart", [("at_ms", .int(atMs)), ("bpm", .double(bpm)), ("kept", .bool(kept))])
         // The last value of before, which the system may hand out on starting.
         guard kept, atMs >= session.sinceMs else { return }
-        var age = scheduler.nowMs - atMs
-        if age < 0 || age > Self.maxReadingAgeMs { age = 0 }
+        // An older one, handed out late, is only sampled.
+        let age = max(scheduler.nowMs - atMs, 0)
         let atElapsed = scheduler.elapsedMs - age
-        if atElapsed >= (state.heart?.atElapsedMs ?? .min) {
+        if age < heartFreshMs && atElapsed >= (state.heart?.atElapsedMs ?? .min) {
             let reading = LiveReading(bpm: Int(bpm.rounded()), atMs: atMs)
             latest = reading
             state.heart = HeartReading(bpm: reading.bpm, atElapsedMs: atElapsed)

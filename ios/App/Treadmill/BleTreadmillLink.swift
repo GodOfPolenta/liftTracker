@@ -61,7 +61,8 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
         }
         readyToken = central.whenReady { [weak self] usable in
             guard let self, self.step == .connecting else { return }
-            let found = usable ? self.peripheral ?? self.id.flatMap { self.central.retrieve($0) } : nil
+            // Retrieved again: after Bluetooth was reset the object of before is of no use.
+            let found = usable ? self.id.flatMap { self.central.retrieve($0) } ?? self.peripheral : nil
             guard let found else {
                 self.fail()
                 return
@@ -98,6 +99,7 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
         let failedToConnect = step != .ready
         self.callbacks = nil
         release()
+        peripheral = nil
         callbacks.closed(failedToConnect)
     }
 

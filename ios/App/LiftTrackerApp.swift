@@ -16,6 +16,7 @@ struct LiftTrackerApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: delegate.container.becameActive()
+            case .inactive: delegate.container.becameInactive()
             case .background: delegate.container.enteredBackground()
             default: break
             }
