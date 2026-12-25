@@ -81,7 +81,7 @@ NAMES_IT = {
     "Single_Leg_Glute_Bridge": "Ponte glutei a una gamba",
     "Knee_Hip_Raise_On_Parallel_Bars": "Ginocchia al petto alle parallele",
     "Band_Assisted_Pull-Up": "Trazioni con elastico",
-    "Leverage_Incline_Chest_Press": "Spinta inclinata a leva (jammer arms)",
+    "Leverage_Incline_Chest_Press": "Chest press inclinata a leva",
     "Standing_Dumbbell_Triceps_Extension": "Estensioni tricipiti con manubrio a due mani",
     "Dumbbell_Floor_Press": "Distensioni con manubri a terra",
     "Butt_Lift_Bridge": "Ponte glutei",
