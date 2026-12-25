@@ -43,6 +43,11 @@ second Apple Account, used only for signing, is a sensible choice.
    (made as in the [backend guide](../backend/README.md)). Allow the local network, notifications and Health when asked.
 8. **Check.** In the settings of the app open *Check the installation*: it shows until when the signature is valid and what is missing.
 
+### Renew every week
+
+Before the 7 days are over sign and install the same `.ipa` again, over the app that is there, **without deleting it**: the data stays. The
+automatic renewal of WatchBridge (0.1.9) covers iPhone-only apps, not those with a watch app like this one, so it is done by hand.
+
 ### Heart rate and Apple Health
 
 They need the HealthKit capability **in the signature**, not only in the package. Apple's table includes it for free

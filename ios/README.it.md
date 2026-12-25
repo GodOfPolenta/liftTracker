@@ -35,6 +35,11 @@ Apple Account, usato solo per firmare.
    nella [guida del backend](../backend/README.it.md)). Consenti rete locale, notifiche e Salute quando lo chiede.
 8. **Controlla.** Nelle impostazioni dell'app apri *Controlla l'installazione*: dice fino a quando vale la firma e che cosa manca.
 
+### Rinnovo ogni settimana
+
+Prima che passino i 7 giorni firma e installa di nuovo lo stesso `.ipa` sopra l'app che c'è, **senza eliminarla**: i dati restano. Il rinnovo automatico
+di WatchBridge (0.1.9) vale per le app solo iPhone, non per quelle con l'app per l'orologio come questa, quindi si fa a mano.
+
 ### Battiti e Apple Salute
 
 Serve la funzione HealthKit **nella firma**, non solo nel pacchetto. La tabella di Apple la comprende per gli account
