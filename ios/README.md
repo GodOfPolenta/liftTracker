@@ -24,9 +24,8 @@ The way Apple provides is Xcode on a Mac, signed in with your Apple Account; the
 - 3 devices, 3 apps per device, 10 new app identifiers a week (this app uses 2: phone and watch).
 
 1. **Xcode.** Install Xcode 26 or later from the App Store, a version that supports the systems of your iPhone and watch, and `brew install xcodegen`.
-2. **Project.** In this folder run `xcodegen`, open `LiftTracker.xcodeproj`, add your Apple Account in *Xcode → Settings → Accounts*. For both
-   targets, in *Signing & Capabilities*, turn on *Automatically manage signing*, choose your *Personal Team* and give an identifier of your own
-   (the watch one is the phone one followed by `.watchkitapp`; the same change goes in `WKCompanionAppBundleIdentifier` of the watch app).
+2. **Project.** Open Xcode once and add your Apple Account in *Xcode → Settings → Accounts*. Then, in this folder, run `scripts/setup.sh`: it finds your
+   *Personal Team*, gives the apps an identifier of your own, and opens the project ready to be signed. Your values stay in `Local.xcconfig`, outside the repository.
 3. **Developer Mode.** Connect the iPhone with the cable and tap *Trust*. On iPhone and watch: *Settings → Privacy & Security → Developer Mode*, on, restart, confirm.
 4. **Run** the scheme `LiftTracker` on the iPhone, then `LiftTrackerWatch` on the watch. If the iPhone asks, trust your account in *Settings → General → VPN &
    Device Management*.

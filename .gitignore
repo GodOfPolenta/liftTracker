@@ -57,6 +57,5 @@ recordings/
 *.lt-rec.zip
 !tools/samples/**
 
-# PlatformIO
-.pio/
 firmware/treadmill/out/
+ios/Local.xcconfig

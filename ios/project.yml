@@ -11,6 +11,9 @@ options:
 packages:
   LiftTrackerCore:
     path: Core
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -18,8 +21,6 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     GENERATE_INFOPLIST_FILE: NO
     ENABLE_USER_SCRIPT_SANDBOXING: YES
-    CODE_SIGN_STYLE: Manual
-    DEVELOPMENT_TEAM: ""
     SWIFT_TREAT_WARNINGS_AS_ERRORS: NO
 targets:
   LiftTracker:
@@ -58,7 +59,7 @@ targets:
         NSLocalNetworkUsageDescription: Talks to your own server at home.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.lifttracker.ios
+        PRODUCT_BUNDLE_IDENTIFIER: $(LIFTTRACKER_ID)
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
   LiftTrackerWatch:
@@ -81,14 +82,14 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, it]
         WKApplication: true
-        WKCompanionAppBundleIdentifier: io.github.lifttracker.ios
+        WKCompanionAppBundleIdentifier: $(LIFTTRACKER_ID)
         WKBackgroundModes: [workout-processing]
         UIAppFonts: [barlow_400.ttf, barlow_600.ttf, barlow_semi_condensed_700.ttf]
         NSHealthShareUsageDescription: Reads the heart rate during a workout.
         NSHealthUpdateUsageDescription: Saves the workout in Apple Health.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: io.github.lifttracker.ios.watchkitapp
+        PRODUCT_BUNDLE_IDENTIFIER: $(LIFTTRACKER_ID).watchkitapp
         TARGETED_DEVICE_FAMILY: "4"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
 schemes:

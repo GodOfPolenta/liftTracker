@@ -16,9 +16,8 @@ gratuito ([tabella di Apple](https://developer.apple.com/support/compare-members
 - 3 dispositivi, 3 app per dispositivo e 10 nuovi identificativi a settimana (questa app ne usa 2: telefono e orologio).
 
 1. **Xcode.** Installa dall'App Store Xcode 26 o successivo, in una versione adatta ai sistemi di iPhone e orologio, e `brew install xcodegen`.
-2. **Progetto.** In questa cartella esegui `xcodegen`, apri `LiftTracker.xcodeproj` e aggiungi il tuo Apple Account in *Xcode → Settings → Accounts*. Per
-   entrambi i target, in *Signing & Capabilities*, attiva *Automatically manage signing*, scegli il tuo *Personal Team* e metti un identificativo tuo
-   (quello dell'orologio è quello del telefono seguito da `.watchkitapp`; lo stesso va in `WKCompanionAppBundleIdentifier` dell'app per l'orologio).
+2. **Progetto.** Apri Xcode una volta e aggiungi il tuo Apple Account in *Xcode → Settings → Accounts*. Poi, in questa cartella, esegui `scripts/setup.sh`: trova il
+   tuo *Personal Team*, dà alle app un identificativo tuo e apre il progetto pronto da firmare. I tuoi dati restano in `Local.xcconfig`, fuori dal repository.
 3. **Modalità sviluppatore.** Collega l'iPhone con il cavo e tocca *Autorizza*. Su iPhone e orologio: *Impostazioni → Privacy e sicurezza → Modalità sviluppatore*, attiva, riavvia, conferma.
 4. **Avvia** lo schema `LiftTracker` sull'iPhone, poi `LiftTrackerWatch` sull'orologio. Se l'iPhone lo chiede, autorizza il tuo account in *Impostazioni → Generali → VPN e
    gestione dispositivi*.
