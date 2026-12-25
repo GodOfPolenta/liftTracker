@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#if DEBUG
+import Foundation
+import LiftTrackerCore
+
+/// The made up state behind each demo screen.
+enum DemoWorkout {
+    static func state(_ name: String, nowMs: Int64) -> WorkoutState {
+        if name == "none" { return WorkoutState(connected: true) }
+        var exercise = weighted("Panca piana con manubri")
+        var set = SnapshotSet(id: "b", ex: 0, label: "2/4", type: "normal", target: "8–10", load: 22.5, reps: 10,
+                              restS: 120, done: false)
+        var restEndMs: Int64?
+        var confirmation: SetConfirmation?
+        var allDone = false
+        switch name {
+        case "rest", "dimmed":
+            restEndMs = nowMs + 83_000
+        case "rest-over":
+            restEndMs = nowMs - 2_000
+        case "superset":
+            exercise = weighted("Curl con bilanciere", group: "Superserie 1/2")
+        case "warmup":
+            set.label = "Riscaldamento"
+            set.type = "warmup"
+            set.target = nil
+            set.load = 10
+        case "bodyweight":
+            exercise = SnapshotExercise(name: "Piegamenti sulle braccia", weighted: false, loadLabel: "",
+                                        repsLabel: "ripetizioni", loads: nil)
+            set.load = nil
+            set.target = "12–15"
+            set.reps = nil
+        case "long":
+            exercise = weighted("Alzate laterali ai cavi incrociate su panca inclinata")
+            set.load = 102.75
+        case "undo":
+            restEndMs = nowMs + 119_000
+            // Tapped a moment ago, past the guard against a second tap.
+            confirmation = SetConfirmation(workoutId: "demo", setId: "a", atElapsedMs: 98_000)
+        case "complete":
+            allDone = true
+        case "held-goal", "held-lead", "held-running", "held-load", "dimmed-held":
+            exercise = SnapshotExercise(name: name == "held-load" ? "Plank zavorrato" : "Plank",
+                                        weighted: name == "held-load", loadLabel: "kg", repsLabel: "",
+                                        loads: nil, noReps: true, timed: true)
+            set.target = nil
+            set.reps = nil
+            set.load = name == "held-load" ? 10 : nil
+            set.goalS = 60
+            if name == "held-lead" { set.startedMs = nowMs + 3_000 }
+            if name == "held-running" || name == "dimmed-held" { set.startedMs = nowMs - 34_000 }
+        default:
+            break
+        }
+        var first = set
+        first.id = "a"
+        first.label = "1/4"
+        first.done = true
+        first.goalS = nil
+        first.startedMs = nil
+        set.done = allDone
+        let workout = SnapshotWorkout(id: "demo", name: "Spinta", restEndMs: restEndMs, loads: [],
+                                      exercises: [exercise], sets: [first, set])
+        let view = WatchView(workout: workout, current: allDone ? nil : 1, restEndMs: restEndMs, restS: 120,
+                             lastDone: "a")
+        return WorkoutState(view: view, connected: name != "warmup", confirmation: confirmation,
+                            heart: HeartReading(bpm: 128, atElapsedMs: 99_000))
+    }
+
+    private static func weighted(_ name: String, group: String? = nil) -> SnapshotExercise {
+        SnapshotExercise(name: name, weighted: true, loadLabel: "kg per mano", repsLabel: "ripetizioni", loads: nil,
+                         group: group)
+    }
+}
+#endif
