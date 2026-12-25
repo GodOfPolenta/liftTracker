@@ -15,44 +15,28 @@ the heart rate, the treadmill that records itself, Apple Health copied to your s
 
 **Status:** built and tested by GitHub Actions and in the simulator. **Not yet tried on a real iPhone, Apple Watch or treadmill.**
 
-## You do not need a Mac, nor the paid developer programme
+## Install with a free Apple Account
 
-GitHub Actions builds an **unsigned** package (`.ipa`). You sign it at home with your own free Apple Account and
-install it over USB. Limits set by Apple for free accounts:
+The way Apple provides is Xcode on a Mac, signed in with your Apple Account; the paid developer programme is not needed. Limits of a free account
+([Apple's table](https://developer.apple.com/support/compare-memberships/)):
 
-- the signature lasts **7 days**, then the app does not open until it is signed again (data stays, do not delete the app);
-- 3 apps per device, 10 new app identifiers a week (this app uses 2: phone and watch).
+- the signature lasts **7 days**, then the app does not open until it is installed again (over the old one, **without deleting it**: the data stays);
+- 3 devices, 3 apps per device, 10 new app identifiers a week (this app uses 2: phone and watch).
 
-Never put your Apple Account, its password or a certificate in this repository or in GitHub Actions. A
-second Apple Account, used only for signing, is a sensible choice.
+1. **Xcode.** Install Xcode 26 or later from the App Store, a version that supports the systems of your iPhone and watch, and `brew install xcodegen`.
+2. **Project.** In this folder run `xcodegen`, open `LiftTracker.xcodeproj`, add your Apple Account in *Xcode → Settings → Accounts*. For both
+   targets, in *Signing & Capabilities*, turn on *Automatically manage signing*, choose your *Personal Team* and give an identifier of your own
+   (the watch one is the phone one followed by `.watchkitapp`; the same change goes in `WKCompanionAppBundleIdentifier` of the watch app).
+3. **Developer Mode.** Connect the iPhone with the cable and tap *Trust*. On iPhone and watch: *Settings → Privacy & Security → Developer Mode*, on, restart, confirm.
+4. **Run** the scheme `LiftTracker` on the iPhone, then `LiftTrackerWatch` on the watch. If the iPhone asks, trust your account in *Settings → General → VPN &
+   Device Management*.
+5. **Server.** Open liftTracker, enter the address of your server, for example `http://192.168.1.10:8000`, and the token (made as in the
+   [backend guide](../backend/README.md)). Allow the local network, notifications and Health when asked.
+6. **Check.** In the settings of the app open *Check the installation*: it shows until when the signature is valid and what is missing.
 
-## Install from Windows
-
-1. **Package.** On GitHub open *Actions → iOS*, choose the latest green run and download the artifact `liftTracker-ipa` (you must be signed
-   in to GitHub). Extract the zip: inside is `liftTracker-<version>-unsigned.ipa`.
-2. **Apple driver.** Install Apple Devices from the Microsoft Store (PowerShell: `winget install --id 9NP83LWLPZ9K --source msstore`). Connect the iPhone with
-   the cable, unlock it and tap *Trust*.
-3. **Signing program.** Any program that signs and installs an `.ipa` with a free account should do for the phone. For
-   the watch it must also sign and install the watch app in the package; [WatchBridge](https://github.com/AdminZachary/WatchBridge) is a
-   free one for Windows that does (independent project, still young).
-4. **Developer Mode.** On the iPhone: *Settings → Privacy & Security → Developer Mode*, on, restart, confirm. On the watch the same menu
-   appears after the computer has asked for it (WatchBridge has a step for that).
-5. **Sign and install** the `.ipa` with your Apple Account and the code that Apple sends.
-6. **Trust.** On the iPhone: *Settings → General → VPN & Device Management*, tap your account, *Trust*. The first time it needs the internet.
-7. **Server.** Open liftTracker, enter the address of your server, for example `http://192.168.1.10:8000`, and the token
-   (made as in the [backend guide](../backend/README.md)). Allow the local network, notifications and Health when asked.
-8. **Check.** In the settings of the app open *Check the installation*: it shows until when the signature is valid and what is missing.
-
-### Renew every week
-
-Before the 7 days are over sign and install the same `.ipa` again, over the app that is there, **without deleting it**: the data stays. The
-automatic renewal of WatchBridge (0.1.9) covers iPhone-only apps, not those with a watch app like this one, so it is done by hand.
-
-### Heart rate and Apple Health
-
-They need the HealthKit capability **in the signature**, not only in the package. Apple's table includes it for free
-accounts, but not every signing program asks for it. Without it everything else works: sets, rest, treadmill.
-*Check the installation* tells which case you are in. At the time of writing WatchBridge does not request it.
+GitHub Actions also builds an unsigned package (`.ipa`), which checks that the app builds. There are programs, also for Windows, that sign such a package without
+Xcode: they are not made by Apple, and Apple's agreements ask to use its services only through its own tools. Never put your
+Apple Account, its password or a certificate in this repository or in GitHub Actions.
 
 ## Build it yourself
 

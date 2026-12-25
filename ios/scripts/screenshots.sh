@@ -27,7 +27,10 @@ shoot() { # udid bundle file wait args...
   sleep "$wait"
   xcrun simctl io "$udid" screenshot "$out/$file.png" >/dev/null 2>&1
   # Still running, not crashed.
-  xcrun simctl spawn "$udid" launchctl list | grep -q "$bundle" || { echo "::error::$file: the app is not running"; failed=1; }
+  # The list first in a variable: grep -q closes the pipe early, which pipefail takes for a failure.
+  local running
+  running=$(xcrun simctl spawn "$udid" launchctl list)
+  grep -q "$bundle" <<<"$running" || { echo "::error::$file: the app is not running"; failed=1; }
 }
 failed=0
 

@@ -37,7 +37,7 @@ public final class WatchPhoneLink {
     /// A snapshot to send to the watch.
     public var onPublish: ((PublishedSnapshot) -> Void)?
     /// A workout not opened before is in progress: the app starts the watch app and reports whether it did.
-    public var onWorkoutStarted: ((_ done: @escaping @MainActor (Bool) -> Void) -> Void)?
+    public var onWorkoutStarted: ((_ done: @escaping @MainActor @Sendable (Bool) -> Void) -> Void)?
     /// Sees every message of the watch but the live one, with or without a page.
     public var onMessage: ((String) -> Void)?
     /// Hands a message to the page (`eventsScript`) and reports whether it took it; nil without a page.
