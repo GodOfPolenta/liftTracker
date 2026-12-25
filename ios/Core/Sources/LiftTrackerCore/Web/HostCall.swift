@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
+
+/// One call of the page to `window.LiftTrackerHost`, as it arrives through the prompt (docs/ios.md).
+/// The caller first checks that it comes from the main frame of the configured server.
+public enum HostCall: Equatable, Sendable {
+    case token
+    /// `endEpochMs` is not a number when the page gave none: the rest before it still ends.
+    case restStart(endEpochMs: Double, title: String, text: String)
+    case restStop
+    case watchPublish(json: String)
+    case treadmillOpen(workoutId: String, setId: String)
+    case treadmillTake
+    case treadmillRecording
+    case treadmillDone(workoutId: String, setId: String)
+    case treadmillUndone(workoutId: String, setId: String)
+    case ownTabs
+    case settingsOpen
+
+    /// The message of the prompt; its default text holds the call.
+    public static let promptName = "lifttracker-host"
+
+    /// The largest watch message (docs/watch-protocol.md).
+    private static let maxSnapshotBytes = 512 * 1024
+
+    /// The page waits for a string from these; for the others the answer is empty.
+    public var returnsValue: Bool {
+        switch self {
+        case .token, .treadmillTake, .treadmillRecording: true
+        default: false
+        }
+    }
+
+    /// Nil for another prompt, an unknown method or arguments that cannot be used.
+    public static func parse(prompt: String, defaultText: String?) -> HostCall? {
+        guard prompt == promptName, let data = defaultText?.data(using: .utf8),
+              let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let method = object["m"] as? String
+        else { return nil }
+        let arguments = object["a"] as? [Any] ?? []
+        func text(_ index: Int) -> String? {
+            index < arguments.count ? arguments[index] as? String : nil
+        }
+        func ids() -> (String, String)? {
+            guard let workout = text(0), let set = text(1), isUuid(workout), isUuid(set) else { return nil }
+            return (workout, set)
+        }
+        switch method {
+        case "token": return .token
+        case "restStart":
+            let end = arguments.first as? Double ?? .nan
+            return .restStart(endEpochMs: end, title: text(1) ?? "", text: text(2) ?? "")
+        case "restStop": return .restStop
+        case "watchPublish":
+            guard let json = text(0), !json.isEmpty, json.utf8.count <= maxSnapshotBytes else { return nil }
+            return .watchPublish(json: json)
+        case "treadmillOpen": return ids().map { .treadmillOpen(workoutId: $0.0, setId: $0.1) }
+        case "treadmillTake": return .treadmillTake
+        case "treadmillRecording": return .treadmillRecording
+        case "treadmillDone": return ids().map { .treadmillDone(workoutId: $0.0, setId: $0.1) }
+        case "treadmillUndone": return ids().map { .treadmillUndone(workoutId: $0.0, setId: $0.1) }
+        case "ownTabs": return .ownTabs
+        case "settingsOpen": return .settingsOpen
+        default: return nil
+        }
+    }
+
+    private static func isUuid(_ text: String) -> Bool {
+        text.wholeMatch(of: #/[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}/#) != nil
+    }
+}
