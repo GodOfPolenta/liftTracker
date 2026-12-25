@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Foundation
+
+/// How long the button offers to undo, and how long it ignores taps after a confirmation.
+public let undoWindowMs: Int64 = 4_000
+public let tapGuardMs: Int64 = 800
+
+/// How old a heart rate may be and still be shown or sent as the current one.
+public let heartFreshMs: Int64 = 10_000
+
+/// How long after its start a timed set keeps the screen on and is redrawn each second in ambient mode.
+public let timerAwakeMs: Int64 = 10 * 60 * 1_000
+
+private let msPerS: Int64 = 1_000
+
+/// `sets[].type` of a warm-up set in the snapshot.
+private let warmupType = "warmup"
+
+public enum UndoButton: Equatable, Sendable {
+    /// Nothing to undo: the button confirms.
+    case none
+    /// Shown, but a tap does nothing yet.
+    case locked
+    case ready
+}
+
+/// The set confirmed last on this watch, which the button can still undo for a moment.
+public struct SetConfirmation: Equatable, Sendable {
+    public var workoutId: String
+    public var setId: String
+    /// Monotonic time of the tap.
+    public var atElapsedMs: Int64
+
+    public init(workoutId: String, setId: String, atElapsedMs: Int64) {
+        self.workoutId = workoutId
+        self.setId = setId
+        self.atElapsedMs = atElapsedMs
+    }
+}
+
+/// The reps the person turned to by hand, kept while the workout screen is not drawn.
+public struct TurnedReps: Equatable, Sendable {
+    public var setId: String
+    /// The reps of the set when they were turned: a new value from the phone replaces the hand's.
+    public var planned: Int?
+    public var reps: Int?
+
+    public init(setId: String, planned: Int?, reps: Int?) {
+        self.setId = setId
+        self.planned = planned
+        self.reps = reps
+    }
+}
+
+/// The load the person turned to by hand, kept while the workout screen is not drawn.
+public struct TurnedLoad: Equatable, Sendable {
+    public var setId: String
+    /// The load of the set when it was turned: a new value from the phone replaces the hand's.
+    public var planned: Double?
+    public var load: Double?
+
+    public init(setId: String, planned: Double?, load: Double?) {
+        self.setId = setId
+        self.planned = planned
+        self.load = load
+    }
+}
+
+/// A heart rate just read; `atElapsedMs` is monotonic.
+public struct HeartReading: Equatable, Sendable {
+    public var bpm: Int
+    public var atElapsedMs: Int64
+
+    public init(bpm: Int, atElapsedMs: Int64) {
+        self.bpm = bpm
+        self.atElapsedMs = atElapsedMs
+    }
+}
+
+/// What the screen is drawn from.
+public struct WorkoutState: Equatable, Sendable {
+    public var view: WatchView?
+    /// The phone is reachable.
+    public var connected: Bool
+    public var confirmation: SetConfirmation?
+    /// The user did not allow something the app needs.
+    public var permissionMissing: Bool
+    public var error: String?
+    /// The heart rate read last, while measuring.
+    public var heart: HeartReading?
+    /// Since when (monotonic) the workout session is measuring, or nil.
+    public var measuringSinceElapsedMs: Int64?
+    public var turned: TurnedReps?
+    public var turnedLoad: TurnedLoad?
+
+    public init(view: WatchView? = nil, connected: Bool = false, confirmation: SetConfirmation? = nil,
+                permissionMissing: Bool = false, error: String? = nil, heart: HeartReading? = nil,
+                measuringSinceElapsedMs: Int64? = nil, turned: TurnedReps? = nil, turnedLoad: TurnedLoad? = nil) {
+        self.view = view
+        self.connected = connected
+        self.confirmation = confirmation
+        self.permissionMissing = permissionMissing
+        self.error = error
+        self.heart = heart
+        self.measuringSinceElapsedMs = measuringSinceElapsedMs
+        self.turned = turned
+        self.turnedLoad = turnedLoad
+    }
+}
+
+/// The running rest in whole seconds; `leftS` 0 means it has ended.
+public struct RestCountdown: Equatable, Sendable {
+    public var leftS: Int64
+    public var totalS: Int64
+
+    public init(leftS: Int64, totalS: Int64) {
+        self.leftS = leftS
+        self.totalS = totalS
+    }
+
+    public var fraction: Double { totalS > 0 ? Double(leftS) / Double(totalS) : 0 }
+}
+
+/// How long until the countdown shows another second, or nil when no rest is running.
+public func nextRestChangeMs(restEndMs: Int64?, nowMs: Int64) -> Int64? {
+    guard let restEndMs else { return nil }
+    let leftMs = restEndMs &- nowMs
+    return leftMs > 0 ? (leftMs - 1) % msPerS + 1 : nil
+}
+
+/// How long until a running time shows another second, or nil without one and once it keeps nothing awake.
+public func nextTimerChangeMs(startedMs: Int64?, nowMs: Int64) -> Int64? {
+    guard let startedMs else { return nil }
+    let since = nowMs &- startedMs
+    if since >= timerAwakeMs { return nil }
+    // Before the start the number counts down, after it up.
+    return since < 0 ? (-since - 1) % msPerS + 1 : msPerS - since % msPerS
+}
+
+/// The time of a timed set, running or about to.
+public struct HeldTimer: Equatable, Sendable {
+    /// Seconds to the start, 0 once it has started.
+    public var leadS: Int64
+    /// Whole seconds since the start.
+    public var heldS: Int64
+    /// Just tapped: the button ignores a second tap.
+    public var locked: Bool
+    public var keepScreenOn: Bool
+
+    public init(leadS: Int64, heldS: Int64, locked: Bool, keepScreenOn: Bool) {
+        self.leadS = leadS
+        self.heldS = heldS
+        self.locked = locked
+        self.keepScreenOn = keepScreenOn
+    }
+
+    init(startedMs: Int64, nowMs: Int64) {
+        let since = nowMs &- startedMs
+        let sinceLead = since &+ WatchWorkout.timerLeadMs
+        self.init(
+            leadS: (max(-since, 0) + msPerS - 1) / msPerS,
+            heldS: max(since, 0) / msPerS,
+            locked: sinceLead >= 0 && sinceLead < tapGuardMs,
+            keepScreenOn: since < timerAwakeMs
+        )
+    }
+}
+
+/// The set to do, ready to draw.
+public struct SetToDo: Equatable, Sendable {
+    public var workoutId: String
+    public var setId: String
+    public var exercise: String
+    public var label: String
+    public var warmup: Bool
+    public var target: String?
+    public var weighted: Bool
+    public var loadLabel: String
+    public var repsLabel: String
+    public var load: Double?
+    public var reps: Int?
+    public var loadOptions: [Double?]
+    public var repsOptions: [Int?]
+    public var rest: RestCountdown?
+    /// What the reps wheel and the ambient screen show.
+    public var shownReps: Int?
+    /// What the load wheel and the ambient screen show.
+    public var shownLoad: Double?
+    /// The exercise has no reps: none are shown. Otherwise a set is not confirmed without them.
+    public var noReps: Bool
+    /// "Superset 1/2"; nil for an exercise on its own.
+    public var group: String?
+    /// Held for a time: started and stopped instead of confirmed.
+    public var timed: Bool
+    /// Seconds to hold, nil without a goal.
+    public var goalS: Int?
+    /// Nil while not running.
+    public var timer: HeldTimer?
+
+    public func missingReps(_ picked: Int?) -> Bool { !noReps && picked == nil }
+}
+
+/// Everything the workout screen draws.
+public struct WorkoutScreenState: Equatable, Sendable {
+    public var hasWorkout: Bool
+    /// Nil with a workout when every set is done.
+    public var set: SetToDo?
+    public var connected: Bool
+    public var undo: UndoButton
+    public var permissionMissing: Bool
+    public var error: String?
+    /// The current heart rate, or nil without a fresh reading.
+    public var bpm: Int?
+    /// Measuring, but nothing was read for too long: the strap is likely loose.
+    public var heartMissing: Bool
+}
+
+public func undoButton(_ confirmation: SetConfirmation?, view: WatchView?, nowElapsedMs: Int64) -> UndoButton {
+    guard let confirmation, let view, confirmation.workoutId == view.workout.id else { return .none }
+    // While a time runs the button stops it.
+    if WatchWorkout.running(view) != nil { return .none }
+    // The phone or an earlier tap may have unticked it already.
+    if !view.workout.sets.contains(where: { $0.id == confirmation.setId && $0.done }) { return .none }
+    let since = nowElapsedMs - confirmation.atElapsedMs
+    if since >= undoWindowMs { return .none }
+    return since < tapGuardMs ? .locked : .ready
+}
+
+public func workoutScreenState(_ state: WorkoutState, nowMs: Int64, nowElapsedMs: Int64) -> WorkoutScreenState {
+    var bpm: Int?
+    if let heart = state.heart, state.view != nil, nowElapsedMs - heart.atElapsedMs < heartFreshMs {
+        bpm = heart.bpm
+    }
+    return WorkoutScreenState(
+        hasWorkout: state.view != nil,
+        set: state.view.flatMap { setToDo($0, nowMs, state.turned, state.turnedLoad) },
+        connected: state.connected,
+        undo: undoButton(state.confirmation, view: state.view, nowElapsedMs: nowElapsedMs),
+        permissionMissing: state.permissionMissing,
+        error: state.error,
+        bpm: bpm,
+        heartMissing: heartMissing(state, nowElapsedMs)
+    )
+}
+
+/// Counted from the last reading, or from when measuring began if that is later.
+private func heartMissing(_ state: WorkoutState, _ nowElapsedMs: Int64) -> Bool {
+    guard state.view != nil, let since = state.measuringSinceElapsedMs else { return false }
+    return nowElapsedMs - max(since, state.heart?.atElapsedMs ?? since) >= heartFreshMs
+}
+
+private func setToDo(_ view: WatchView, _ nowMs: Int64, _ turnedReps: TurnedReps?,
+                     _ turnedLoad: TurnedLoad?) -> SetToDo? {
+    guard let set = view.currentSet else { return nil }
+    let exercise = view.workout.exercises[set.ex]
+    let rest = view.restEndMs.map { end -> RestCountdown in
+        let leftS = (max(end &- nowMs, 0) + msPerS - 1) / msPerS
+        return RestCountdown(leftS: leftS, totalS: max(Int64(view.restS), leftS))
+    }
+    let loadOptions = WatchWorkout.loadOptions(list: WatchWorkout.loads(of: set, in: view.workout), current: set.load)
+    var shownReps = set.reps
+    if let turnedReps, turnedReps.setId == set.id, turnedReps.planned == set.reps { shownReps = turnedReps.reps }
+    var shownLoad = set.load
+    if let turnedLoad, turnedLoad.setId == set.id, turnedLoad.planned == set.load,
+       loadOptions.contains(turnedLoad.load) {
+        shownLoad = turnedLoad.load
+    }
+    return SetToDo(
+        workoutId: view.workout.id,
+        setId: set.id,
+        exercise: exercise.name,
+        label: set.label,
+        warmup: set.type == warmupType,
+        target: set.target,
+        weighted: exercise.weighted,
+        loadLabel: exercise.loadLabel,
+        repsLabel: exercise.repsLabel,
+        load: set.load,
+        reps: set.reps,
+        loadOptions: loadOptions,
+        repsOptions: WatchWorkout.repsOptions(current: set.reps),
+        rest: rest,
+        shownReps: shownReps,
+        shownLoad: shownLoad,
+        noReps: exercise.noReps || exercise.timed,
+        group: exercise.group,
+        timed: exercise.timed,
+        goalS: set.goalS,
+        timer: exercise.timed ? set.startedMs.map { HeldTimer(startedMs: $0, nowMs: nowMs) } : nil
+    )
+}
