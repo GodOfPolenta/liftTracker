@@ -52,6 +52,10 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     en: ["Low pulley at your side, handle in the far hand", "Raise the arm sideways and a little forward, up to shoulder height", "Shoulder low and torso still, come down slowly"],
     it: ["Cavo basso di lato, maniglia nella mano più lontana", "Alza il braccio di lato e un po' in avanti, fino all'altezza della spalla", "Spalla bassa e busto fermo, scendi piano"],
   },
+  "cable-row-bench": {
+    en: ["Knees a little bent, arms straight, back flat", "Pull the handle to the navel, elbows close to your sides", "The torso hardly moves: do not swing to lift more"],
+    it: ["Ginocchia un po' piegate, braccia distese, schiena piatta", "Tira l'impugnatura verso l'ombelico, gomiti vicini ai fianchi", "Il busto quasi non si muove: non dondolare per tirare di più"],
+  },
   "chest-supported-reverse-fly": {
     en: ["Chest on the inclined bench, arms hanging, elbows slightly bent", "Open the arms to the sides up to shoulder height", "Chest stays on the bench: light weight, no swing"],
     it: ["Petto sulla panca inclinata, braccia che pendono, gomiti leggermente piegati", "Apri le braccia di lato fino all'altezza delle spalle", "Il petto resta appoggiato: peso leggero, niente slancio"],
@@ -148,6 +152,10 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     en: ["Hold the weight close to the chest with both hands", "Go down between your legs, elbows inside the knees", "Chest up, heels on the floor"],
     it: ["Tieni il peso vicino al petto con due mani", "Scendi tra le gambe, gomiti all'interno delle ginocchia", "Petto in alto, talloni a terra"],
   },
+  "hack-squat": {
+    en: ["Back and hips against the pad, shoulders under the pads, feet well forward", "Go down in 2 seconds until the thighs are about parallel to the platform", "Push with the whole foot, heels down, without locking the knees at the top"],
+    it: ["Schiena e bacino contro lo schienale, spalle sotto i cuscini, piedi ben avanti", "Scendi in 2 secondi finché le cosce sono circa parallele alla pedana", "Spingi con tutto il piede, talloni giù, senza bloccare le ginocchia in alto"],
+  },
   "hammer-curl": {
     en: ["Palms facing the body, thumbs forward", "Bend only the elbows and bring the dumbbells towards the shoulders", "Do not turn the wrists and do not swing"],
     it: ["Palmi verso il corpo, pollici in avanti", "Piega solo i gomiti e porta i manubri verso le spalle", "Non ruotare i polsi e non darti slancio"],
@@ -155,6 +163,14 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
   "hanging-leg-raise": {
     en: ["Hang with straight arms, shoulders active", "Raise the legs at least to hip height, rolling the hips up", "Come down slowly, without swinging. Too hard? Bend the knees"],
     it: ["Appeso a braccia distese, spalle attive", "Alza le gambe almeno all'altezza delle anche, arrotolando il bacino", "Scendi piano, senza oscillare. Troppo difficile? Piega le ginocchia"],
+  },
+  "hip-abduction-machine": {
+    en: ["Back against the rest, pads on the outside of the knees", "Push the knees outwards as far as you can without lifting the hips", "Come back slowly: the weights must not slam"],
+    it: ["Schiena contro lo schienale, cuscini all'esterno delle ginocchia", "Spingi le ginocchia in fuori fin dove riesci senza alzare il bacino", "Torna piano: i pesi non devono sbattere"],
+  },
+  "hip-adduction-machine": {
+    en: ["Back against the rest, pads on the inside of the knees", "Start only as wide as is comfortable for your groin", "Bring the knees together, hold for a moment, open slowly"],
+    it: ["Schiena contro lo schienale, cuscini all'interno delle ginocchia", "Parti da un'apertura comoda, senza forzare l'inguine", "Avvicina le ginocchia, fermati un attimo, riapri piano"],
   },
   "hip-thrust": {
     en: ["Shoulder blades on the edge of the bench, padded bar on the hips", "Push with the heels until torso and thighs are in line", "At the top the shins are vertical: squeeze the glutes, do not arch the back"],
@@ -212,9 +228,33 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     en: ["Knees in line with the machine's pivot, roller just above the feet", "Straighten the legs and stop for a moment at the top", "Come down slowly, hips on the seat"],
     it: ["Ginocchia in linea con il perno, rullo appena sopra i piedi", "Distendi le gambe e fermati un attimo in alto", "Scendi piano, sedere sul sedile"],
   },
+  "leg-press-45": {
+    en: ["Back and hips flat on the pad, feet as wide as the hips", "Go down in 2 seconds until the knees are at about 90 degrees", "If the lower back lifts off the pad you are going too low; do not lock the knees"],
+    it: ["Schiena e bacino ben appoggiati, piedi larghi come le anche", "Scendi in 2 secondi finché le ginocchia sono a circa 90 gradi", "Se il bacino si stacca stai scendendo troppo; non bloccare le ginocchia"],
+  },
   "lying-leg-curl": {
     en: ["Face down, knees in line with the pivot, roller above the heels", "Bend the knees as far as you can", "Hips stay on the bench, come down slowly"],
     it: ["A pancia in giù, ginocchia in linea con il perno, rullo sopra i talloni", "Piega le ginocchia più che puoi", "Il bacino resta sulla panca, scendi piano"],
+  },
+  "machine-chest-press": {
+    en: ["Set the seat so the handles are at the middle of the chest", "Shoulder blades on the pad, push until the arms are almost straight", "Come back slowly, elbows a little lower than the shoulders"],
+    it: ["Regola la seduta: impugnature all'altezza di metà petto", "Scapole contro lo schienale, spingi finché le braccia sono quasi distese", "Torna indietro piano, gomiti un po' più bassi delle spalle"],
+  },
+  "machine-leg-extension": {
+    en: ["Knees in line with the pivot of the machine, roller just above the feet", "Lift until the legs are straight and hold for a moment", "Come down slowly, hips on the seat"],
+    it: ["Ginocchia in linea con il perno della macchina, rullo appena sopra i piedi", "Alza finché le gambe sono distese e fermati un attimo", "Scendi piano, con il bacino sul sedile"],
+  },
+  "machine-lying-leg-curl": {
+    en: ["Knees just off the pad, in line with the pivot; roller just above the heels", "Bring the heels towards the glutes, hips down on the pad", "Lower slowly until the legs are almost straight"],
+    it: ["Ginocchia appena fuori dal cuscino, in linea col perno; rullo sopra i talloni", "Porta i talloni verso i glutei, bacino appoggiato al cuscino", "Scendi piano finché le gambe sono quasi distese"],
+  },
+  "machine-row": {
+    en: ["Chest against the pad for the whole set, arms straight", "Pull the elbows back beside your trunk and bring the shoulder blades together", "Let the weight go back slowly, shoulders down"],
+    it: ["Petto contro il cuscino per tutta la serie, braccia distese", "Tira i gomiti indietro accanto al busto e avvicina le scapole", "Lascia tornare il peso piano, spalle basse"],
+  },
+  "machine-shoulder-press": {
+    en: ["Handles at chin height, back against the pad", "Push up until the arms are almost straight, without shrugging", "Come down slowly to chin height, forearms vertical"],
+    it: ["Impugnature all'altezza del mento, schiena contro lo schienale", "Spingi in alto finché le braccia sono quasi distese, senza alzare le spalle", "Scendi piano fino al mento, avambracci verticali"],
   },
   "one-arm-dumbbell-row": {
     en: ["One hand and one knee on the bench, back flat", "Pull the elbow back towards the hip", "Shoulders level: do not turn the torso to pull more"],
@@ -240,6 +280,10 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     en: ["Forearms on the pads, back against the pad, shoulders down", "Bring the knees up above the hips and curl the pelvis a little", "Come down slowly, without swinging the legs"],
     it: ["Avambracci sui cuscinetti, schiena appoggiata, spalle basse", "Porta le ginocchia sopra l'altezza delle anche e arrotola un po' il bacino", "Scendi piano, senza dondolare le gambe"],
   },
+  "pec-deck-fly": {
+    en: ["Hands at chest height, elbows a little bent and always the same", "Close the arms in front of you, as in a hug", "Open slowly until the arms are in line with the shoulders, no further"],
+    it: ["Mani all'altezza del petto, gomiti un po' piegati e sempre uguali", "Chiudi le braccia davanti a te, come in un abbraccio", "Riapri piano finché le braccia sono in linea con le spalle, non oltre"],
+  },
   "plank-to-push-up": {
     en: ["Start in a plank on your forearms, feet a little apart", "Put down one hand, then the other, and straighten the arms", "Hips as still as possible; change the arm that starts"],
     it: ["Parti dal plank sugli avambracci, piedi un po' larghi", "Appoggia una mano, poi l'altra, e distendi le braccia", "Bacino più fermo possibile; cambia il braccio che comincia"],
@@ -259,6 +303,10 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
   "push-up": {
     en: ["Hands a little wider than the shoulders, body in one line", "Lower the chest almost to the floor, elbows at about 45 degrees from the body", "Do not let the hips drop"],
     it: ["Mani un po' più larghe delle spalle, corpo in linea", "Porta il petto quasi a terra, gomiti a circa 45 gradi dal corpo", "Non far cadere il bacino"],
+  },
+  "reverse-pec-deck": {
+    en: ["Chest against the pad, handles at shoulder height, elbows a little bent", "Open the arms until they are in line with the shoulders", "Shoulders away from the ears: use a light weight"],
+    it: ["Petto contro il cuscino, impugnature all'altezza delle spalle, gomiti morbidi", "Apri le braccia finché sono in linea con le spalle", "Spalle lontane dalle orecchie: usa un peso leggero"],
   },
   "ring-dip": {
     en: ["Straight arms, rings close to the body and still", "Go down with control until the elbows are at about 90 degrees", "First learn to hold the rings still at the top, then go down"],
@@ -292,9 +340,17 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     en: ["Knees slightly bent, back straight, arms stretched", "Pull the handle to the belly and bring the shoulder blades together", "The torso stays still: do not swing back"],
     it: ["Ginocchia poco piegate, schiena dritta, braccia distese", "Tira la maniglia alla pancia e avvicina le scapole", "Il busto resta fermo: non andare indietro con lo slancio"],
   },
+  "seated-calf-raise": {
+    en: ["Balls of the feet on the step, pad on the thighs just above the knees", "Let the heels go below the step, then rise as high as you can", "Hold at the top for a moment, no bouncing at the bottom"],
+    it: ["Avampiedi sul gradino, cuscino sulle cosce appena sopra le ginocchia", "Lascia scendere i talloni sotto il gradino, poi sali più in alto che puoi", "Fermati un attimo in alto e non rimbalzare in basso"],
+  },
   "seated-dumbbell-press": {
     en: ["Back against the bench, dumbbells beside the shoulders, elbows a little forward", "Push up until the arms are straight", "Lower to shoulder height, without arching the back"],
     it: ["Schiena contro la panca, manubri ai lati delle spalle, gomiti un po' in avanti", "Spingi in alto fino a distendere le braccia", "Scendi all'altezza delle spalle, senza inarcare la schiena"],
+  },
+  "seated-leg-curl": {
+    en: ["Knees in line with the pivot, thighs held down by the pad", "Pull the heels down and back under the seat", "Let the legs come up slowly until they are almost straight"],
+    it: ["Ginocchia in linea con il perno, cosce tenute ferme dal cuscino", "Porta i talloni in basso e indietro, sotto il sedile", "Lascia risalire le gambe piano, finché sono quasi distese"],
   },
   "side-plank": {
     en: ["Elbow under the shoulder, legs straight", "Lift the hips until the body is in one line", "Do not let the hips drop or turn, and keep breathing"],
@@ -311,6 +367,10 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
   "split-squat": {
     en: ["Feet still, one well in front of the other", "Go straight down until the back knee is just off the floor", "Weight on the front leg, knee in line with the toes"],
     it: ["Piedi fermi, uno ben davanti all'altro", "Scendi in verticale finché il ginocchio dietro sfiora il pavimento", "Peso sulla gamba davanti, ginocchio in linea con la punta"],
+  },
+  "standing-calf-machine": {
+    en: ["Shoulders under the pads, balls of the feet on the step", "Heels below the step, then up as high as you can", "Knees almost straight and still: only the ankles move"],
+    it: ["Spalle sotto i cuscini, avampiedi sul gradino", "Talloni sotto il gradino, poi su più in alto che puoi", "Ginocchia quasi distese e ferme: si muovono solo le caviglie"],
   },
   "straight-arm-pulldown": {
     en: ["Arms almost straight in front of you, torso leaning a little", "Pull the bar to the thighs in an arc", "Keep the slight bend at the elbows the same, torso still"],
@@ -335,7 +395,7 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
 };
 
 /** The points of an exercise in a language, or none when it has no animation. */
-export function howTo(exercise: Parameters<typeof iconSlug>[0], locale: Locale): readonly string[] {
-  const slug = iconSlug(exercise);
+export function howTo(exercise: Parameters<typeof iconSlug>[0], locale: Locale, gym = false): readonly string[] {
+  const slug = iconSlug(exercise, gym);
   return (slug && HOW_TO[slug]?.[locale]) || [];
 }

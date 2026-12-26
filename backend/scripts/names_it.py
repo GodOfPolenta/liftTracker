@@ -85,4 +85,13 @@ NAMES_IT = {
     "Standing_Dumbbell_Triceps_Extension": "Estensioni tricipiti con manubrio a due mani",
     "Dumbbell_Floor_Press": "Distensioni con manubri a terra",
     "Butt_Lift_Bridge": "Ponte glutei",
+    "Machine_Bench_Press": "Chest press alla macchina",
+    "Machine_Shoulder_Military_Press": "Shoulder press alla macchina",
+    "Seated_Leg_Curl": "Leg curl da seduto",
+    "Thigh_Abductor": "Abductor",
+    "Thigh_Adductor": "Adductor",
+    "Butterfly": "Pec deck",
+    "Reverse_Machine_Flyes": "Croci inverse alla pec deck",
+    "Hack_Squat": "Hack squat",
+    "Seated_Calf_Raise": "Calf da seduto",
 }

@@ -205,6 +205,7 @@ class Database:
                 "CASE WHEN EXISTS (SELECT 1 FROM users) THEN 'member' ELSE 'admin' END)",
                 (user_id, name, now_iso()),
             )
+            _first_profile(c, user_id)
         return user_id
 
     def create_first_user(self, name: str) -> str | None:
@@ -216,6 +217,8 @@ class Database:
                 "SELECT ?, ?, ?, 'admin' WHERE NOT EXISTS (SELECT 1 FROM users)",
                 (user_id, name, now_iso()),
             ).rowcount
+            if made:
+                _first_profile(c, user_id)
         return user_id if made else None
 
     def has_users(self) -> bool:
@@ -376,6 +379,17 @@ class Database:
     def user_for_token(self, token: str) -> str | None:
         principal = self.principal_for_token(token)
         return principal.user_id if principal else None
+
+
+def _first_profile(c: sqlite3.Connection, user_id: str) -> None:
+    """New people see the machines of a gym; profiles older than this choice keep the home equipment.
+
+    Dated 1970, so that whatever a device sends replaces it."""
+    doc = {"id": user_id, "animation_gear": "gym", "updated_at": "1970-01-01T00:00:00Z"}
+    c.execute(
+        "INSERT INTO docs (kind, id, user_id, updated_at, document, seq) VALUES ('profile', ?, ?, ?, ?, ?)",
+        (user_id, user_id, doc["updated_at"], json.dumps(doc), next_seq(c)),
+    )
 
 
 def next_seq(c: sqlite3.Connection) -> int:

@@ -3,7 +3,7 @@ import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { ask } from "../lib/question";
 import { save, signOut, sync } from "../lib/store";
-import type { AnimationStyle, Profile } from "../lib/types";
+import type { AnimationGear, AnimationStyle, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { ImportHistory } from "./ImportHistory";
 import { useStats } from "./Progress";
@@ -56,6 +56,15 @@ export function More() {
                 {t(`more.animations.${s}`)}
               </option>
             ))}
+          </select>
+        </label>
+      )}
+      {styles.length > 0 && (
+        <label className="field">
+          {t("more.gear")}
+          <select value={state.profile.animation_gear ?? "home"} onChange={(e) => setProfile({ animation_gear: e.target.value as AnimationGear })}>
+            <option value="gym">{t("more.gear.gym")}</option>
+            <option value="home">{t("more.gear.home")}</option>
           </select>
         </label>
       )}

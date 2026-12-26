@@ -244,6 +244,10 @@ sides that exist); `?view=front|back` asks for one side, otherwise `main` is sen
 A second style lives in the subfolder `3d/` with the same file names and the same index:
 `?style=drawn|3d` asks for one (default `drawn`), `X-Media-Style` says which was sent. An
 exercise that lacks the style asked for is sent in the one it has.
+Some exercises exist twice, on the equipment of a gym at home and on the machine of a commercial
+gym: the entry of the second has `"gear": "gym"` in the index. `?gear=home|gym` asks for one;
+without it the profile's `animation_gear` decides. An exercise that exists once is sent whatever
+is asked.
 Without the folder the fallback is simply absent.
 
 ## Gyms

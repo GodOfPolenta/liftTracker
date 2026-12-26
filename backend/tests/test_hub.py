@@ -182,8 +182,9 @@ def test_changes_feed_is_per_user_and_includes_deletes(env):
     client.put(f"/api/v1/routines/{ROUTINE}", json=routine(), headers=h["alice"])
     client.put(f"/api/v1/workouts/{workout()['id']}", json=workout(), headers=h["alice"])
     feed = client.get("/api/v1/changes", headers=h["alice"]).json()
-    assert [c["kind"] for c in feed["changes"]] == ["gym", "routine", "workout"] and feed["more"] is False
-    assert [c["kind"] for c in client.get("/api/v1/changes", headers=h["bob"]).json()["changes"]] == ["gym"]
+    assert [c["kind"] for c in feed["changes"]] == ["profile", "gym", "routine", "workout"]
+    assert feed["more"] is False
+    assert [c["kind"] for c in client.get("/api/v1/changes", headers=h["bob"]).json()["changes"]] == ["profile", "gym"]
     gone = routine(T2, deleted_at=T2)
     assert client.put(f"/api/v1/routines/{ROUTINE}", json=gone, headers=h["alice"]).is_success
     later = client.get(f"/api/v1/changes?since={feed['next']}", headers=h["alice"]).json()
@@ -286,6 +287,17 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     )
     assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
     assert client.get(f"/api/v1/media/{own}?style=3d", headers=h["alice"]).headers["x-media-style"] == "drawn"
+    # The same exercise at home and on a gym machine: the profile decides, a query parameter wins.
+    index["bench-machine"] = {**index["bench-press"], "main": "front", "gear": "gym"}
+    (folder / "index.json").write_text(json.dumps(index))
+    (folder / "bench-machine-front.webp").write_bytes(b"machine")
+    assert client.get("/api/v1/me", headers=h["alice"]).json()["profile"]["animation_gear"] == "gym"  # someone new
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"machine"
+    assert client.get(f"/api/v1/media/{BENCH}?gear=home", headers=h["alice"]).content == b"bench-press-back"
+    client.put("/api/v1/me/profile", json={"locale": "it", "updated_at": T1}, headers=h["alice"])
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
+    assert client.get(f"/api/v1/media/{BENCH}?gear=gym", headers=h["alice"]).content == b"machine"
+    assert client.get(f"/api/v1/media/{own}?gear=gym", headers=h["alice"]).content == b"curl-21-front"
     # A set installed on the instance still wins over the shipped animation.
     (data / "media").mkdir()
     (data / "media" / "bench.webp").write_bytes(b"installed")
@@ -492,5 +504,5 @@ def test_a_superset_on_one_station_is_a_warning(env):
 
 def test_exercises_with_italian_instructions_have_an_italian_name_too():
     translated = [e for e in builtin()[0].values() if e["instructions_it"]]
-    assert len(translated) == 80
+    assert len(translated) == 89
     assert all(e["name_it"] and e["instructions_en"] for e in translated)
