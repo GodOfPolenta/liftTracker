@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.16. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.17. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -11,13 +11,14 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
 
 - JSON over HTTP; the base path is `/api/v1`. Run it behind HTTPS (reverse proxy or
   tunnel) whenever it is reachable from outside the local network.
-- Every endpoint under `/api/v1` needs a per-user bearer token:
+- Every endpoint under `/api/v1`, except the three marked "no token" in "Access", needs a per-user bearer token:
   `Authorization: Bearer <token>`. A missing or unknown token gets `401`.
 - A token sees only its own user's data. Another user's object gets `404`, never
   `403`, so ids of other users cannot be probed.
 - Tokens are random, at least 32 bytes, shown once when created and stored only as a
-  SHA-256 hash. They are created and revoked with the admin command line inside the
-  container (see `backend/README.md`), never through the API.
+  SHA-256 hash. A device gets one through the first run or a pairing code ("Access" below);
+  those of assistants are created with the admin command line inside the container (see
+  `backend/README.md`).
 - A token has a `scope` (`read` or `read_write`) and an `actor` (`user` or `ai`).
   Writing with a `read` token gets `403` `forbidden`. Tokens created before 0.3 are
   `read_write` / `user`.
@@ -27,8 +28,7 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
 - `GET /healthz` needs no token, for the container health check. It returns
   `{"status": "ok"}` and nothing else.
 - The web app's own files (HTML, scripts, styles, icons) under `/` are served without
-  a token: they contain no user data. The app asks for the token on first start and
-  keeps it on the device.
+  a token: they contain no user data. The app keeps its token on the device.
 
 ### Limits and headers
 
@@ -47,6 +47,36 @@ Since backend 0.14:
 
 Errors are `{"error": "<snake_case_code>", "message": "<text>"}` with a 4xx or 5xx
 status.
+
+## Access
+
+First run, devices and people (ADR 0024). A **pairing code** is 8 characters of
+`0-9 A-Z` without `I L O U`, written `ABCD-EFGH`. The server accepts lower case, spaces and
+dashes, and reads `O` as `0`, `I` and `L` as `1`. It works once, and is stored only as a hash.
+A new code for a person cancels the one before it.
+
+| Endpoint | Who | Meaning |
+| --- | --- | --- |
+| `GET /setup` | no token | `{"needed": bool, "code_required": bool}`. `needed` only while the server has no user |
+| `POST /setup` | no token | `{"name", "label", "setup_code"?}` creates the first user, an administrator, and returns `{"token", "user": {"id", "name"}}`. `409` `already_set_up` afterwards, `403` `wrong_setup_code` when `LIFTTRACKER_SETUP_CODE` is set and does not match |
+| `POST /pairings/claim` | no token | `{"code", "label"}` returns `{"token", "user"}` as above. `404` `wrong_code` when unknown, used or expired |
+| `POST /pairings` | the user | A code for another device of the same user, valid 10 minutes: `{"code", "expires_at"}` |
+| `GET /devices` | the user | `{"devices": [{"id", "label", "scope", "actor", "created_at", "last_used_at", "current"}]}` of this user |
+| `DELETE /devices/{id}` | the user | Revokes that device's token |
+| `GET /people` | administrator | `{"people": [{"id", "name", "role", "created_at", "devices"}]}` |
+| `POST /people` | administrator | `{"name"}` creates a user and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
+| `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
+
+- "The user" and "administrator" mean a `read_write` token with `actor` `user`: an assistant cannot
+  connect devices or add people.
+- Names and labels are 1 to 60 characters. Bodies must be `application/json` (`415` otherwise), so a
+  page of another site cannot send them.
+- After 10 wrong codes in a minute every attempt gets `429` `too_many_attempts` until the minute is over.
+- `role` is `admin` or `member`. The first user is the administrator; on a server older than 0.31, the
+  user created first. It gives no access to the data of others through the API.
+
+**QR code.** `<server address>/#/pair/<code>`. The page asks before it uses the code. On Android it also
+offers the app, through `lifttracker://pair?server=<server address, percent-encoded>&code=<code>`.
 
 ## Workouts
 
@@ -174,7 +204,7 @@ cursor. A device that only writes may ignore the feed.
 
 ## Profile
 
-`GET /api/v1/me` returns `{"id", "name", "token": {"scope", "actor"}, "profile":
+`GET /api/v1/me` returns `{"id", "name", "role", "token": {"scope", "actor"}, "profile":
 {…}, "animation_styles": ["drawn"]}` (the last one lists the styles of exercise animation
 this server ships, see "Exercise media"); `PUT /api/v1/me/profile` stores the profile document (fields of `user` in
 `data-model.md` except `id`, plus `updated_at`).
@@ -490,3 +520,4 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 - 0.13 (2026-12-23): statistics count cardio apart from weights (`cardio` of a workout, `cardio_*` of a period, cardio-only workouts under `cardio` in `stats/heart`).
 - 0.14 (2026-12-24): `stats/periods` per day; `stats/progress` (consistency, strength compared).
 - 0.15 (2026-12-24): `stats/lifts`, `stats/activity`; in `stats/heart` `steady`, `after_weights` and `same_walks` take the place of `efficiency`.
+- 0.17 (2026-12-26): "Access": first run, pairing codes, devices and people; `role` in `/me`.

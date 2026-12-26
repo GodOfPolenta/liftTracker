@@ -83,6 +83,14 @@ home page adds the calendar of the year from 900, where there is room for it; on
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
 
+## Connecting a device
+
+- A device that is not connected shows one page with one thing to do: a name on a new server, a code on any other.
+- Nobody is asked for a token. A code is shown as a QR code, black on white in both themes, with the address and the
+  eight characters below it for who types it, and how long it lasts.
+- Nothing connects by itself: the page or the app opened by a QR code asks first, and the app shows the address.
+- After the first profile is created, a short list says what is worth doing next. All of it can be skipped.
+
 ## Workout in progress
 
 - Looking never starts anything: a tap on a routine opens its exercises. A workout starts only from a
