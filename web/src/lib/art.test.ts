@@ -32,4 +32,6 @@ test("an exercise animated at home and on a gym machine has the icon of the equi
   expect(iconFor({ source_ref: "Leg_Press" }, false, true)).toBe("/exercise-icons/leg-press-45.webp");
   expect(iconFor({ source_ref: "Barbell_Squat" }, false, true)).toBe("/exercise-icons/back-squat.webp");
   expect(iconFor({ source_ref: "Hack_Squat" })).toBe("/exercise-icons/hack-squat.webp");
+  expect(iconFor({ source_ref: "Walking_Treadmill" })).toBe("/exercise-icons/incline-treadmill-walk.webp");
+  expect(iconFor({ source_ref: "Walking_Treadmill" }, false, true)).toBe("/exercise-icons/treadmill-walk.webp");
 });

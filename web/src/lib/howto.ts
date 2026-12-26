@@ -128,6 +128,10 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     en: ["Dumbbells at your sides, feet about shoulder width", "Go down until the thighs are about parallel to the floor", "Chest up, knees in line with the toes, heels on the floor"],
     it: ["Manubri ai lati, piedi circa alla larghezza delle spalle", "Scendi finché le cosce sono circa parallele al pavimento", "Petto in alto, ginocchia in linea con le punte, talloni a terra"],
   },
+  "elliptical-trainer": {
+    en: ["Upright, whole foot on the pedal", "Push with the legs and use the arms too, pushing and pulling the handles", "Even rhythm, without leaning on the handles"],
+    it: ["Busto dritto, tutto il piede sul pedale", "Spingi con le gambe e usa anche le braccia, spingendo e tirando le leve", "Ritmo regolare, senza appoggiarti alle leve"],
+  },
   "ez-bar-curl": {
     en: ["Hands on the slanted parts of the bar, wrists relaxed", "Bend only the elbows and bring the bar towards the shoulders", "Elbows still at your sides: do not swing your back"],
     it: ["Mani sulle parti inclinate del bilanciere, polsi rilassati", "Piega solo i gomiti e porta il bilanciere verso le spalle", "Gomiti fermi ai fianchi: non darti slancio con la schiena"],
@@ -368,9 +372,17 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     en: ["Feet still, one well in front of the other", "Go straight down until the back knee is just off the floor", "Weight on the front leg, knee in line with the toes"],
     it: ["Piedi fermi, uno ben davanti all'altro", "Scendi in verticale finché il ginocchio dietro sfiora il pavimento", "Peso sulla gamba davanti, ginocchio in linea con la punta"],
   },
+  "stair-climber": {
+    en: ["Whole foot on the step, push down through the heel", "Trunk almost upright, hands only resting on the rails", "Start slowly: if you have to lean on the rails, lower the speed"],
+    it: ["Tutto il piede sul gradino, spingi con il tallone", "Busto quasi dritto, mani solo appoggiate ai corrimano", "Parti piano: se devi reggerti ai corrimano, abbassa la velocità"],
+  },
   "standing-calf-machine": {
     en: ["Shoulders under the pads, balls of the feet on the step", "Heels below the step, then up as high as you can", "Knees almost straight and still: only the ankles move"],
     it: ["Spalle sotto i cuscini, avampiedi sul gradino", "Talloni sotto il gradino, poi su più in alto che puoi", "Ginocchia quasi distese e ferme: si muovono solo le caviglie"],
+  },
+  "stationary-bike": {
+    en: ["Saddle height: with the pedal at its lowest the knee stays a little bent", "Ball of the foot on the pedal, knees in line with the feet", "Still hips, light hands: if you rock from side to side, lower the saddle"],
+    it: ["Altezza della sella: con il pedale in basso il ginocchio resta un po' piegato", "Avampiede sul pedale, ginocchia in linea con i piedi", "Bacino fermo, mani leggere: se dondoli di lato abbassa la sella"],
   },
   "straight-arm-pulldown": {
     en: ["Arms almost straight in front of you, torso leaning a little", "Pull the bar to the thighs in an arc", "Keep the slight bend at the elbows the same, torso still"],
@@ -379,6 +391,14 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
   superman: {
     en: ["Face down, arms stretched ahead", "Lift arms, chest and legs a little and hold for two seconds", "Look at the floor: do not force the neck or go too high"],
     it: ["A pancia in giù, braccia distese in avanti", "Solleva di poco braccia, petto e gambe e tieni due secondi", "Guarda il pavimento: non forzare il collo e non salire troppo"],
+  },
+  "treadmill-run": {
+    en: ["Look ahead, shoulders loose, elbows at about 90 degrees", "Short, quick steps: the foot lands under you, not far in front", "Do not hold the handles; step off only when the belt has stopped"],
+    it: ["Guarda avanti, spalle morbide, gomiti a circa 90 gradi", "Passi corti e rapidi: il piede arriva sotto di te, non troppo avanti", "Non reggerti alle maniglie; scendi solo a nastro fermo"],
+  },
+  "treadmill-walk": {
+    en: ["Upright, eyes ahead, arms swinging", "Land on the heel, roll over the foot and push off with the toes", "Do not hold the handles; for more effort raise the speed or the incline"],
+    it: ["Busto dritto, sguardo avanti, braccia che oscillano", "Appoggia il tallone, rulla sul piede e spingi con le dita", "Non reggerti alle maniglie; per faticare di più alza velocità o pendenza"],
   },
   "triceps-dip": {
     en: ["Straight arms, shoulders low, torso leaning a little forward", "Go down until the elbows are at about 90 degrees, keeping them close", "If the front of the shoulder hurts, go down less"],

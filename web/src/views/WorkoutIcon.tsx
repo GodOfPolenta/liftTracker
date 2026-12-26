@@ -4,7 +4,7 @@ import type { ExerciseRef } from "../lib/types";
 import { ExerciseTile } from "../ui";
 import { MainFigure } from "./BodyMap";
 
-/** Picture of the treadmill in the exercise icons; the other machines have none yet. */
+/** Picture of a recorded cardio session: all of them come from the treadmill. */
 export const TREADMILL = { source_ref: "Walking_Treadmill" };
 
 /**

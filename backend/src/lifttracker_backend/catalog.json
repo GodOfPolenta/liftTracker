@@ -2572,7 +2572,7 @@
 "source": "builtin",
 "source_ref": "Bicycling_Stationary",
 "name_en": "Bicycling, Stationary",
-"name_it": null,
+"name_it": "Cyclette",
 "equipment_kinds": [
 "machine"
 ],
@@ -2592,7 +2592,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, seat yourself on the bike and adjust the seat to your height.\nSelect the desired option from the menu. You may have to start pedaling to turn it on. You can use the manual setting, or you can select a program to use. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. The level of resistance can be changed throughout the workout. The handles can be used to monitor your heart rate to help you stay at an appropriate intensity.",
-"instructions_it": null,
+"instructions_it": "Siediti sulla cyclette e regola la sella sulla tua altezza.\nScegli il programma dal menu: a volte bisogna iniziare a pedalare per accenderla. Puoi usare la modalità manuale o un programma. Di solito puoi inserire età e peso per stimare le calorie. La resistenza si può cambiare durante l'allenamento. Con le maniglie puoi controllare i battiti e restare all'intensità giusta.",
 "media_ref": null,
 "archived": false
 },
@@ -7232,7 +7232,7 @@
 "source": "builtin",
 "source_ref": "Elliptical_Trainer",
 "name_en": "Elliptical Trainer",
-"name_it": null,
+"name_it": "Ellittica",
 "equipment_kinds": [
 "machine"
 ],
@@ -7252,7 +7252,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, step onto the elliptical and select the desired option from the menu. Most ellipticals have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\nThe handles can be used to monitor your heart rate to help you stay at an appropriate intensity.",
-"instructions_it": null,
+"instructions_it": "Sali sull'ellittica e scegli il programma dal menu: quasi tutte hanno una modalità manuale. Di solito puoi inserire età e peso per stimare le calorie. Cambiando la pendenza cambi l'intensità.\nCon le maniglie puoi controllare i battiti e restare all'intensità giusta.",
 "media_ref": null,
 "archived": false
 },
@@ -10384,7 +10384,7 @@
 "source": "builtin",
 "source_ref": "Jogging_Treadmill",
 "name_en": "Jogging, Treadmill",
-"name_it": null,
+"name_it": "Corsa leggera sul tapis roulant",
 "equipment_kinds": [
 "machine"
 ],
@@ -10403,7 +10403,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than jogging outside. A 150 lb person will burn almost 250 calories jogging for 30 minutes, compared to more than 450 calories running. Maintain proper posture as you jog, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
-"instructions_it": null,
+"instructions_it": "Sali sul tapis roulant e scegli il programma dal menu: quasi tutti hanno una modalità manuale. Di solito puoi inserire età e peso per stimare le calorie. Cambiando la pendenza cambi l'intensità.\nIl tapis roulant è comodo, fa bene al cuore e di solito ha meno impatto di una corsa all'aperto. Una persona di 68 kg consuma quasi 250 calorie con 30 minuti di corsa leggera, contro le oltre 450 di una corsa veloce. Mantieni una buona postura e usa le maniglie solo quando serve, per esempio per scendere o per controllare i battiti.",
 "media_ref": null,
 "archived": false
 },
@@ -17365,7 +17365,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than running outside. A 150 lb person will burn over 450 calories running 8 miles per hour for 30 minutes. Maintain proper posture as you run, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
-"instructions_it": null,
+"instructions_it": "Sali sul tapis roulant e scegli il programma dal menu: quasi tutti hanno una modalità manuale. Di solito puoi inserire età e peso per stimare le calorie. Cambiando la pendenza cambi l'intensità.\nIl tapis roulant è comodo, fa bene al cuore e di solito ha meno impatto di una corsa all'aperto. Una persona di 68 kg consuma oltre 450 calorie correndo 30 minuti a 13 km/h. Mantieni una buona postura e usa le maniglie solo quando serve, per esempio per scendere o per controllare i battiti.",
 "media_ref": null,
 "archived": false
 },
@@ -22197,7 +22197,7 @@
 "source": "builtin",
 "source_ref": "Step_Mill",
 "name_en": "Step Mill",
-"name_it": null,
+"name_it": "Scala a gradini",
 "equipment_kinds": [
 "machine"
 ],
@@ -22217,7 +22217,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, step onto the stepmill and select the desired option from the menu. You can choose a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Use caution so that you don't trip as you climb the stairs. It is recommended that you maintain your grip on the handles so that you don't fall.\nStepmills offer convenience, cardiovascular benefits, and usually have less impact than running outside while offering a similar rate of calories burned. They are typically much harder than other cardio equipment. A 150 lb person will typically burn over 300 calories in 30 minutes, compared to about 175 calories walking.",
-"instructions_it": null,
+"instructions_it": "Sali sulla scala e scegli il programma dal menu, oppure la modalità manuale. Di solito puoi inserire età e peso per stimare le calorie. Fai attenzione a non inciampare mentre sali: è meglio tenere le mani sui corrimano, per non cadere.\nLa scala a gradini è comoda, fa bene al cuore e di solito ha meno impatto di una corsa all'aperto, con un consumo simile. In genere è molto più faticosa delle altre macchine per il cardio. Una persona di 68 kg consuma di solito oltre 300 calorie in 30 minuti, contro le circa 175 di una camminata.",
 "media_ref": null,
 "archived": false
 },
