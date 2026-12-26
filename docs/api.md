@@ -244,6 +244,10 @@ sides that exist); `?view=front|back` asks for one side, otherwise `main` is sen
 A second style lives in the subfolder `3d/` with the same file names and the same index:
 `?style=drawn|3d` asks for one (default `drawn`), `X-Media-Style` says which was sent. An
 exercise that lacks the style asked for is sent in the one it has.
+The subfolder `3d-woman/` holds the `3d` style with the female figure, same names and same sides:
+`?model=man|woman` asks for a figure; without it the profile decides (`figure_model`, else `sex`).
+`X-Media-Model` says which was sent: an exercise without the woman is sent with the man, and the
+drawn style has only the man.
 Some exercises exist twice, on the equipment of a gym at home and on the machine of a commercial
 gym: the entry of the second has `"gear": "gym"` in the index. `?gear=home|gym` asks for one;
 without it the profile's `animation_gear` decides. An exercise that exists once is sent whatever

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Colours the muscles of the rendered figure (`src/assets/figure-*.webp`): the map picture beside it
-// holds, for each pixel, the number of its muscle. Pure functions.
+// holds, for each pixel, the number of its muscle, CLOTH higher where dark clothes cover it. Pure functions.
 
 /** Muscles of the map by number, from 1; 0 is no muscle. */
 export const MUSCLES = [
@@ -39,6 +39,11 @@ export const MUSCLES = [
   "vastus-medialis",
 ] as const;
 
+/** Added to the number of a muscle under the clothes of the woman. */
+const CLOTH = 100;
+/** Dark clothes are lightened where a muscle worked, or its colour would stay almost black: added to and share kept of a pixel. */
+const LIFT = { add: 70, keep: 0.9 };
+
 type Rgb = readonly [number, number, number];
 
 /** The accent colour of each theme, and how bright the body stays: on a dark page it steps back. */
@@ -63,9 +68,12 @@ export function paint(pixels: Uint8ClampedArray, map: Uint8ClampedArray, levels:
     return accent.map((c) => GAIN * (body * (1 - share) + (c / 255) * share));
   });
   for (let i = 0; i < pixels.length; i += 4) {
-    const f = factor[map[i]!] ?? factor[0]!;
-    pixels[i] = pixels[i]! * f[0]!;
-    pixels[i + 1] = pixels[i + 1]! * f[1]!;
-    pixels[i + 2] = pixels[i + 2]! * f[2]!;
+    const muscle = map[i]! % CLOTH;
+    const f = factor[muscle] ?? factor[0]!;
+    const lift = map[i]! > CLOTH && (levels[MUSCLES[muscle - 1]!] ?? 0) > 0;
+    for (let c = 0; c < 3; c++) {
+      const value = pixels[i + c]!;
+      pixels[i + c] = (lift ? LIFT.add + LIFT.keep * value : value) * f[c]!;
+    }
   }
 }
