@@ -9,6 +9,10 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+    ignore:
+      # From v6 the default cache is a proprietary component with its own terms of use; v5 is all MIT.
+      - dependency-name: "gradle/actions*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: npm
     directory: /web
     schedule:
