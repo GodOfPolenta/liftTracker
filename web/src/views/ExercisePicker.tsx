@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useMemo, useRef, useState } from "react";
-import { exerciseName, searchExercises, timesUsed } from "../lib/search";
+import { exerciseName, matchedName, searchExercises, timesUsed } from "../lib/search";
 import type { MessageKey } from "../lib/messages";
 import type { Exercise } from "../lib/types";
 import { capital } from "../lib/format";
@@ -8,12 +8,12 @@ import { customExercise, type CustomKind, KINDS } from "../lib/custom";
 import { MUSCLES } from "../lib/muscles";
 import { save } from "../lib/store";
 import { artFor } from "../lib/art";
-import { ExerciseTile, Icon, Instructions, Media, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Icon, Instructions, Media, useNameLocale, useStore, useT } from "../ui";
 
 export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: () => void }) {
   const state = useStore();
   const t = useT();
-  const locale = useLocale();
+  const naming = useNameLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -82,7 +82,8 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
               <button className="row" onClick={() => props.onPick(e)}>
                 <ExerciseTile exercise={e} />
                 <span className="grow">
-                  <b>{exerciseName(e, locale)}</b>
+                  <b>{exerciseName(e, naming)}</b>
+                  {matchedName(e, query, naming) && <small>{matchedName(e, query, naming)}</small>}
                   <small>{e.primary_muscles.map((m) => t(`muscle.${m}` as MessageKey)).join(", ")}</small>
                 </span>
               </button>

@@ -84,6 +84,30 @@ export function Begin() {
   );
 }
 
+/** The data may well be there: nothing to begin, only to try again. */
+export function Unreadable() {
+  const t = useT();
+  return (
+    <Frame title={t("local.unreadable")} help={t("local.unreadableHelp")} error={null}>
+      <button className="primary big" onClick={() => location.reload()}>
+        {t("setup.retry")}
+      </button>
+    </Frame>
+  );
+}
+
+/** Two pages open together would write over each other, and there is no server to put it right. */
+export function OpenElsewhere(props: { onHere: () => void }) {
+  const t = useT();
+  return (
+    <Frame title={t("local.elsewhere")} help={t("local.elsewhereHelp")} error={null}>
+      <button className="primary big" onClick={props.onHere}>
+        {t("local.here")}
+      </button>
+    </Frame>
+  );
+}
+
 /** The first page of a device that is not connected: a new server gets its first person, any other asks for a code. */
 export function Setup() {
   const t = useT();

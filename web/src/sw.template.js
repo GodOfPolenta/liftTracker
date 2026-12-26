@@ -5,10 +5,11 @@ const CACHE = "lifttracker-__VERSION__";
 const FILES = "__FILES__";
 
 self.addEventListener("install", (event) => {
+  // The names in assets/ change with their content; the others could come from the cache of the old version.
   event.waitUntil(
     caches
       .open(CACHE)
-      .then((cache) => cache.addAll(FILES))
+      .then((cache) => cache.addAll(FILES.map((f) => (f.startsWith("./assets/") ? f : new Request(f, { cache: "reload" })))))
       .then(() => self.skipWaiting()),
   );
 });

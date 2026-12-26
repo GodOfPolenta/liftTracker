@@ -61,7 +61,11 @@ function catalog(): Plugin {
 const local = () => ({
   base: "./",
   build: { outDir: "dist-local" },
-  define: { "import.meta.env.VITE_CATALOG": JSON.stringify(createHash("sha256").update(readFileSync(CATALOG)).digest("hex").slice(0, 16)) },
+  define: {
+    "import.meta.env.VITE_CATALOG": JSON.stringify(createHash("sha256").update(readFileSync(CATALOG)).digest("hex").slice(0, 16)),
+    // The public site has them beside the app, where the demo uses them too.
+    "import.meta.env.VITE_ANIMATIONS": JSON.stringify(process.env.ANIMATIONS_URL ?? "../animations/"),
+  },
 });
 
 /** `--mode demo`: the public demo (demo/), served from a folder of a site, with its storage in memory. */

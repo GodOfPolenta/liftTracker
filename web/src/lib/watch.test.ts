@@ -46,7 +46,7 @@ function workout(superset = false): Workout {
   };
 }
 
-const context = { exercises: catalog, gym, locale: "it" as const, acks: { aa: 3 } };
+const context = { exercises: catalog, gym, locale: "it" as const, naming: "it" as const, acks: { aa: 3 } };
 const snap = (w: Workout | undefined): any => watchSnapshot(w, context);
 const done = (id: string, load: number | null, reps: number, m: number, seq = 1): WatchEvent => ({
   seq, workout: "w", set: id, type: "done", load, reps, at_ms: at(m),

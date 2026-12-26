@@ -3,32 +3,11 @@
 // backend/src/lifttracker_backend/stats.py and activity.py: stats-examples.json checks both. Pure functions.
 
 import { cardioPart, isCardio } from "./cardio";
+import { round, sum } from "./round";
 import type { Exercise, Workout, WorkoutSet } from "./types";
 import { setVolumeKg } from "./workout";
 
 export type Exercises = Map<string, Exercise>;
-
-/** Rounds as Python does: an exact half goes to the even digit. */
-export function round(value: number, digits = 0): number {
-  const twice = value * 2 ** (digits + 1);
-  if (Number.isInteger(twice) && twice % 2 !== 0) {
-    const below = Math.floor(value * 10 ** digits);
-    return (below % 2 === 0 ? below : below + 1) / 10 ** digits;
-  }
-  return Number(value.toFixed(digits));
-}
-
-/** Adds as Python's `sum` does, without losing the small digits. */
-export function sum(values: Iterable<number>): number {
-  let total = 0;
-  let lost = 0;
-  for (const v of values) {
-    const next = total + v;
-    lost += Math.abs(total) >= Math.abs(v) ? total - next + v : v - next + total;
-    total = next;
-  }
-  return total + lost;
-}
 
 /** A calendar day as days since 1970, so that weeks and windows are plain numbers. */
 export type Day = number;

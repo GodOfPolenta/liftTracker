@@ -78,8 +78,7 @@ export function BackupCard() {
               href={file.url}
               download={name}
               onClick={(e) => {
-                share(e, file.data, name);
-                backupMade();
+                void share(e, file.data, name).then((saved) => saved && backupMade());
               }}
             >
               {t("data.save", { mb: Math.max(0.1, file.data.size / 1e6).toFixed(1) })}

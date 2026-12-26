@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { heldLoads } from "./held";
-import { activity, exerciseSessions, periods, records, round, sum, workoutStats } from "./stats";
+import { activity, exerciseSessions, periods, records, workoutStats } from "./stats";
+import { round, sum } from "./round";
 import examples from "./stats-examples.json";
 import { overview } from "./strength";
 import type { Exercise, Workout } from "./types";

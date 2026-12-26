@@ -12,11 +12,11 @@ type Data = Pick<State, "me" | "profile" | "workouts" | "exercises">;
 export function answer(data: Data, method: string, path: string, now = Date.now()): unknown {
   if (method !== "GET") return null;
   const url = new URL(path, "http://local.invalid");
-  const { exercises } = data;
+  const exercises = new Map([...data.exercises].filter(([, e]) => !e.deleted_at));
   const workouts = [...data.workouts.values()].filter((w) => w.ended_at && !w.deleted_at);
   const zone = url.searchParams.get("time_zone") ?? "UTC";
   const [what = "", which = "", id = ""] = url.pathname.replace("/api/v1/", "").toLowerCase().split("/");
-  if (what === "me" && !which) return { ...data.me, profile: data.profile };
+  if (what === "me" && !which) return { ...data.me, profile: data.profile, animation_styles: ["3d"] };
   if (what === "cardio" && !which) return { sessions: [] };
   if (what !== "stats") return null;
   switch (which) {

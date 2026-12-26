@@ -4,7 +4,7 @@ import { change, type HeartTrend, setMarks, type WorkoutHeart } from "../lib/hea
 import { loggedName } from "../lib/search";
 import type { Workout } from "../lib/types";
 import { setNumber } from "../lib/workout";
-import { Page, useLocale, useStore, useT } from "../ui";
+import { Page, useLocale, useNameLocale, useStore, useT } from "../ui";
 import { Chart, useStats } from "./Progress";
 
 const bpm = (value: number | null) => (value === null ? "–" : String(Math.round(value)));
@@ -14,11 +14,11 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
   const t = useT();
   const { heart: h, workout: w } = props;
   const { exercises } = useStore();
-  const locale = useLocale();
+  const naming = useNameLocale();
   // The server knows an exercise by the name it was logged with.
   const nameOf = (logged: string | null) => {
     const ref = w.exercises.find((e) => e.exercise.name === logged)?.exercise;
-    return ref ? loggedName(ref, exercises, locale) : logged;
+    return ref ? loggedName(ref, exercises, naming) : logged;
   };
   // The server gives the place of a set in its exercise, warm-ups included.
   const numberOf = (s: WorkoutHeart["sets"][number]) => {

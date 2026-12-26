@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { LOCAL_BUILD, LOCAL_TOKEN } from "./local";
+import { LOCAL_TOKEN } from "./local";
 import { otherHeader } from "./other";
 import type { AnimationGear, AnimationStyle, FigureModel } from "./types";
 
@@ -22,10 +22,12 @@ export interface ApiResult<T> {
 }
 
 let inPage: ((method: string, path: string) => unknown) | null = null;
+let mediaInPage: ((id: string, view?: MediaView, gear?: AnimationGear, model?: FigureModel) => Promise<FetchedMedia | null>) | null = null;
 
 /** Without a server the page answers itself; null is for what it cannot do (docs/local-mode.md). */
-export function answerInPage(answer: typeof inPage): void {
+export function answerInPage(answer: typeof inPage, media: typeof mediaInPage): void {
   inPage = answer;
+  mediaInPage = media;
 }
 
 export async function request<T>(
@@ -123,7 +125,7 @@ export interface FetchedMedia {
 }
 
 export async function fetchMedia(token: string, ref: string, view?: MediaView, style?: AnimationStyle, gear?: AnimationGear, model?: FigureModel): Promise<FetchedMedia | null> {
-  if (LOCAL_BUILD) return null;
+  if (token === LOCAL_TOKEN) return (await mediaInPage?.(ref, view, gear, model)) ?? null;
   try {
     const query = new URLSearchParams({ ...(view && { view }), ...(style && { style }), ...(gear && { gear }), ...(model && { model }) }).toString();
     const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}${query && `?${query}`}`, {

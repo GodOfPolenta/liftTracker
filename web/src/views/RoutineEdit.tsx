@@ -12,7 +12,7 @@ import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { Fold, Groups, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useStore, useT } from "../ui";
+import { Fold, Groups, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useNameLocale, useStore, useT } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";
@@ -21,6 +21,7 @@ export function RoutineEdit(props: { id: string }) {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const stored = state.routines.get(props.id);
   const active = activeWorkout(state);
   const [name, setName] = useState(stored?.name ?? "");
@@ -107,7 +108,7 @@ export function RoutineEdit(props: { id: string }) {
         const block = blocksOf(content.exercises).find((b) => b.includes(item))!;
         const together = block.length;
         const restLabel = t(together < 2 ? "routine.rest" : item === block.at(-1) ? "routine.restRound" : "routine.restNext");
-        const title = exercise ? exerciseName(exercise, locale) : item.exercise_id;
+        const title = exercise ? exerciseName(exercise, naming) : item.exercise_id;
         return (
           <Fold
             key={item.key}

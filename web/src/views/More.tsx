@@ -4,9 +4,11 @@ import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import { ask } from "../lib/question";
+import { nameLocale } from "../lib/search";
 import { save, signOut, sync } from "../lib/store";
 import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
+import { AnimationsCard } from "./Animations";
 import { BackupCard } from "./Backup";
 import { ImportHistory } from "./ImportHistory";
 import { MyData } from "./MyData";
@@ -56,6 +58,13 @@ export function More() {
       <label className="field">
         {t("more.language")}
         <select value={locale} onChange={(e) => setProfile({ locale: e.target.value as "it" | "en" })}>
+          <option value="it">Italiano</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label className="field">
+        {t("more.exerciseNames")}
+        <select value={nameLocale(state.profile, locale)} onChange={(e) => setProfile({ exercise_names: e.target.value as "it" | "en" })}>
           <option value="it">Italiano</option>
           <option value="en">English</option>
         </select>
@@ -160,6 +169,7 @@ export function More() {
       {SERVER && <ImportHistory />}
       {SERVER && <MyData role={me?.role} />}
       {!DEMO && <BackupCard />}
+      {LOCAL_BUILD && <AnimationsCard />}
 
       {!DEMO && <p className="muted">{t("more.install")}</p>}
       <p className="muted">

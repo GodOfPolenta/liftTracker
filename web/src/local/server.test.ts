@@ -27,7 +27,7 @@ test("answers the pages as a server would, without deleted workouts and the one 
   expect(get(`/stats/exercises/${id}`)).toMatchObject({ exercise_id: id, records });
   const [workout, one] = Object.entries(answers.workouts)[0]!;
   expect(get(`/stats/workouts/${workout}?v=1`)).toEqual(one);
-  expect(get("/me")).toEqual({ ...data.me, profile: data.profile });
+  expect(get("/me")).toEqual({ ...data.me, profile: data.profile, animation_styles: ["3d"] });
 });
 
 test("says no to what needs a server", () => {

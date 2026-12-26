@@ -3,7 +3,8 @@
 // compared"), for the app without a server: the rules of backend/src/lifttracker_backend/progress.py.
 
 import { isCardio } from "./cardio";
-import { counted, type Day, dayOf, type Exercises, isoDay, localDay, mondayOf, ordered, periods, records, repsOf, round, setE1rm, sum, workoutDay } from "./stats";
+import { round, sum } from "./round";
+import { counted, type Day, dayOf, type Exercises, isoDay, localDay, mondayOf, ordered, periods, records, repsOf, setE1rm, workoutDay } from "./stats";
 import type { Workout, WorkoutSet } from "./types";
 
 const WINDOW = 28;

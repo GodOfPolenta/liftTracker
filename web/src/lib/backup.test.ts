@@ -6,7 +6,7 @@ import type { Exercise, Gym, Routine, Workout } from "./types";
 
 const NOW = "2026-12-27T10:00:00.000Z";
 const at = (day: number) => `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`;
-const workout = (id: string, day: number, more: Partial<Workout> = {}) => ({ ...examples.workouts[0], id, started_at: at(day), ended_at: at(day), updated_at: at(day), ...more }) as unknown as Workout;
+const workout = (id: string, day: number, more: Partial<Workout> = {}) => ({ ...examples.workouts[0], schema: "lifttracker.workout/1", id, started_at: at(day), ended_at: at(day), updated_at: at(day), ...more }) as unknown as Workout;
 const routine = { id: "r1", name: "A", content: { exercises: [] }, updated_at: at(1) } as Routine;
 const gym = { id: "g1", name: "Home", shared: true, group_ids: ["x"], stations: [], equipment: [], updated_at: at(1) } as Gym;
 const own = { ...examples.exercises[0], id: "e1", updated_at: at(1) } as unknown as Exercise;
@@ -49,6 +49,10 @@ test("the newer copy stays, and what was deleted comes back", () => {
   expect(toRestore(backup, { ...full, workouts: by(workout("w1", 1, { updated_at: "2026-11-01T10:00:00Z" })) }, NOW)).toHaveLength(1);
   const [[, back]] = toRestore(backup, { ...full, workouts: by(workout("w1", 1, { updated_at: at(9), deleted_at: at(9) })) }, NOW) as [["workout", Workout]];
   expect([back.updated_at, back.deleted_at]).toEqual([NOW, undefined]);
+});
+
+test("the workout in progress or being corrected is left alone", () => {
+  expect(toRestore(backup, { ...full, workouts: by(workout("w1", 1, { updated_at: "2026-11-01T10:00:00Z", ended_at: null })) }, NOW, "w1")).toEqual([]);
 });
 
 test("reminds after three workouts and a week, and not after a backup", () => {

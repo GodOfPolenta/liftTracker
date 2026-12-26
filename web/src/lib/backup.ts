@@ -46,7 +46,7 @@ const isTime = (v: unknown): boolean => typeof v === "string" && !Number.isNaN(D
 
 /** What the pages need to show a document at all; the rest may be missing. */
 const FITS: Record<"workouts" | "routines" | "gyms" | "exercises", (d: Record<string, unknown>) => boolean> = {
-  workouts: (d) => isTime(d.started_at) && isTime(d.ended_at) && areObjects(d.exercises) && d.exercises.every((e) => isObject(e.exercise) && typeof e.exercise.id === "string" && areObjects(e.sets)),
+  workouts: (d) => d.schema === "lifttracker.workout/1" && isTime(d.started_at) && isTime(d.ended_at) && areObjects(d.exercises) && d.exercises.every((e) => isObject(e.exercise) && typeof e.exercise.id === "string" && areObjects(e.sets)),
   routines: (d) => typeof d.name === "string" && isObject(d.content) && areObjects(d.content.exercises) && d.content.exercises.every((e) => typeof e.exercise_id === "string" && areObjects(e.sets)),
   gyms: (d) => typeof d.name === "string" && areObjects(d.stations) && areObjects(d.equipment),
   exercises: (d) => typeof d.name_en === "string" && ["equipment_kinds", "primary_muscles", "secondary_muscles"].every((k) => Array.isArray(d[k])),
@@ -70,8 +70,9 @@ export function parseBackup(text: string): Backup | null {
 
 export type Restored = [kind: DocKind, doc: Workout | Routine | Gym | Exercise];
 
-/** The documents of a backup to store here: those missing, newer than the copy here, or deleted here since. */
-export function toRestore(backup: Backup, here: Documents, now: string): Restored[] {
+/** The documents of a backup to store here: those missing, newer than the copy here, or deleted here since.
+ *  `busy` is the workout in progress, which stays as it is. */
+export function toRestore(backup: Backup, here: Documents, now: string, busy: string | null = null): Restored[] {
   const pick = <T extends Workout | Routine | Gym | Exercise>(kind: DocKind, docs: T[], known: Map<string, T>): Restored[] =>
     docs.flatMap((doc): Restored[] => {
       const own = known.get(doc.id);
@@ -84,7 +85,7 @@ export function toRestore(backup: Backup, here: Documents, now: string): Restore
     ...pick("exercise", backup.exercises, here.exercises),
     ...pick("gym", backup.gyms.map(({ group_ids: _, ...gym }) => gym), here.gyms),
     ...pick("routine", backup.routines, here.routines),
-    ...pick("workout", backup.workouts, here.workouts),
+    ...pick("workout", backup.workouts.filter((w) => w.id !== busy), here.workouts),
   ];
 }
 

@@ -9,6 +9,7 @@ o ai manubri misurano velocità e qualità di ogni ripetizione, contano le ripet
 riconoscono da soli inizio e fine di ogni serie.
 
 **[Prova la demo](https://godofpolenta.github.io/liftTracker/)** (dati inventati, niente da installare) ·
+**[Usala senza server](https://godofpolenta.github.io/liftTracker/app/)** (i dati restano sul tuo dispositivo) ·
 **[Per iniziare](docs/getting-started.it.md)** (da zero al primo allenamento)
 
 > **Stato: sviluppo iniziale.** Il diario web, il backend e l'app Android si possono

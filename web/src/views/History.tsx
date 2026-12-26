@@ -9,6 +9,7 @@ import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
 import type { RecordEvent } from "../lib/stats";
 import { nowIso } from "../lib/ids";
+import { LOCAL_BUILD } from "../lib/local";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { activeWorkout, getState, reopenWorkout, save } from "../lib/store";
@@ -23,7 +24,7 @@ import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
 import { WeekMap, weekTitle } from "./WeekMap";
-import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
@@ -86,7 +87,7 @@ export function History() {
           </button>
         ))}
       </div>
-      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t("cardio.empty") : t("history.empty")}</p>}
+      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t(LOCAL_BUILD ? "local.noCardio" : "cardio.empty") : t("history.empty")}</p>}
       {cardio.failed && filter !== "weights" && <p className="muted">{t("history.cardioOffline")}</p>}
       {entries.length > 0 && (
         <div className="with-map">
@@ -146,6 +147,7 @@ export function WorkoutDetail(props: { id: string }) {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const w = state.workouts.get(props.id);
   const synced = w !== undefined && !state.pending.has(`workout:${w.id}`);
   const { data: stats } = useStats<WorkoutStats>(synced ? `/api/v1/stats/workouts/${w.id}?v=${encodeURIComponent(w.updated_at)}` : null);
@@ -158,7 +160,7 @@ export function WorkoutDetail(props: { id: string }) {
   const refs = new Map(w.exercises.map((e) => [e.exercise.id, e.exercise]));
   const recordName = (r: RecordEvent) => {
     const ref = refs.get(r.exercise_id);
-    return ref ? loggedName(ref, state.exercises, locale) : r.exercise;
+    return ref ? loggedName(ref, state.exercises, naming) : r.exercise;
   };
   return (
     <Page title={w.name} back="/history">
@@ -232,7 +234,7 @@ export function WorkoutDetail(props: { id: string }) {
             <button key={e.id} className="row" onClick={() => navigate(`/exercise/${e.exercise.id}`)}>
               <ExerciseTile exercise={e.exercise} />
               <span className="grow">
-                <b>{loggedName(e.exercise, state.exercises, locale)}</b>
+                <b>{loggedName(e.exercise, state.exercises, naming)}</b>
                 <small className="setlist">
                   {e.sets
                     .filter((x) => x.completed)
@@ -278,7 +280,7 @@ export function WorkoutDetail(props: { id: string }) {
                   <tr key={r.setId} className={over > 60 ? "slow" : ""}>
                     <td>{time(r.endedAt, locale, w.time_zone)}</td>
                     <td>
-                      {state.exercises.has(r.exerciseId) || refs.has(r.exerciseId) ? loggedName(refs.get(r.exerciseId)!, state.exercises, locale) : r.exerciseName} {r.number}
+                      {state.exercises.has(r.exerciseId) || refs.has(r.exerciseId) ? loggedName(refs.get(r.exerciseId)!, state.exercises, naming) : r.exerciseName} {r.number}
                       {r.warmup && <small className="muted"> · {t("set.warmup")}</small>}
                       {r.changeover && <small className="muted"> · {t("history.changeover")}</small>}
                       {over > 60 && <small> · {t("history.over", { time: clock(over) })}</small>}

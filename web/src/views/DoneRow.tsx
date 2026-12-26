@@ -7,7 +7,7 @@ import { loggedName } from "../lib/search";
 import { shownKm } from "../lib/tracking";
 import type { Workout } from "../lib/types";
 import { summarize } from "../lib/workout";
-import { ExerciseTile, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, useLocale, useNameLocale, useStore, useT } from "../ui";
 import type { CardioSession } from "./Cardio";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 
@@ -21,6 +21,7 @@ export function DoneRow(props: { item: Done; day?: string; cardio?: boolean; onO
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const { item } = props;
   const time = (s: number | null | undefined) => (s ? minutes(s) : "");
   const far = (m: number | null | undefined) => (m ? `${kg(shownKm(m)!, locale)} km` : "");
@@ -40,7 +41,7 @@ export function DoneRow(props: { item: Done; day?: string; cardio?: boolean; onO
       const first = part.exercises[0]!.exercise;
       picture = <ExerciseTile exercise={first} tall />;
       if (!part.only) {
-        name = loggedName(first, state.exercises, locale);
+        name = loggedName(first, state.exercises, naming);
         under = w.name;
       }
       numbers = [time(part.durationS), far(part.distanceM)];

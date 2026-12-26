@@ -139,6 +139,9 @@ npm run build:local
 npx vite preview --mode serverless --outDir dist-local   # http://localhost:4173
 ```
 
+There the exercises show their icons: the animations come from `../animations/`, or from the address in
+`$env:ANIMATIONS_URL` when it is built. `.github/workflows/demo.yml` publishes the app beside the demo, in `app/`.
+
 **Settings → Backup** saves a file. The app on a server loads the same file, and that is how to move there.
 
 ## Public demo

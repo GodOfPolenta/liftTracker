@@ -8,6 +8,7 @@ sensors clipped to the barbell or dumbbells measure the speed and quality of eve
 rep, count reps and detect the start and end of each set on their own.
 
 **[Try the demo](https://godofpolenta.github.io/liftTracker/)** (invented data, nothing to install) ·
+**[Use it without a server](https://godofpolenta.github.io/liftTracker/app/)** (your data stay on your device) ·
 **[Getting started](docs/getting-started.md)** (from zero to the first workout)
 
 > **Status: early development.** The web logger, the backend and the Android app can be

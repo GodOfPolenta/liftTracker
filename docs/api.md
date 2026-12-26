@@ -314,6 +314,8 @@ cursor. A device that only writes may ignore the feed.
 this server ships, see "Exercise media"); `PUT /api/v1/me/profile` stores the profile document (fields of `user` in
 `data-model.md` except `id`, plus `updated_at`).
 
+Without a server the web app answers some of these requests itself: `local-mode.md`.
+
 ## Exercise catalog
 
 ### `GET /api/v1/exercises`

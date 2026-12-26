@@ -63,6 +63,7 @@ device, recording (sensor dumps), change_log, api_token
 | `id` | uuid | |
 | `display_name` | text | |
 | `locale` | text | `it` or `en` |
+| `exercise_names` | text? | `it` or `en`: the language the exercise names are shown in, also on the watch; absent follows `locale` |
 | `unit_system` | enum | `metric` \| `imperial` (display only) |
 | `birth_year` | int? | |
 | `sex` | enum? | `female` \| `male` \| `other`; optional, used for norms and for the figure shown when `figure_model` is absent |

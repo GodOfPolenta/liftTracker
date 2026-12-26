@@ -47,7 +47,7 @@ import {
   updateSet,
 } from "../lib/workout";
 import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
-import { Fold, Groups, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNow, useStore, useT } from "../ui";
+import { Fold, Groups, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNameLocale, useNow, useStore, useT } from "../ui";
 import { readySound } from "./Rest";
 import { ExercisePicker } from "./ExercisePicker";
 
@@ -114,6 +114,7 @@ function missingLoad(set: WorkoutSet, exercise: Exercise | undefined): boolean {
 function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const { workout: w } = props;
   const reopened = useStore().reopened?.id === w.id;
   const running = reopened ? null : runningSet(w);
@@ -127,7 +128,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const restStart = rest && !rest.changeover && next ? rest.since : null;
   const restEnd = rest && restStart !== null ? restStart + rest.plannedS * 1000 : null;
   const exercises = useStore().exercises;
-  const nextTitle = next ? loggedName(next.exercise.exercise, exercises, locale) : "";
+  const nextTitle = next ? loggedName(next.exercise.exercise, exercises, naming) : "";
   const nextText = next ? setText(next.set, locale, t) : "";
   useEffect(() => {
     reportRest(restStart !== null && restEnd !== null && restEnd > Date.now() ? { startMs: restStart, endMs: restEnd, title: nextTitle, text: nextText } : null);
@@ -433,6 +434,7 @@ function ExerciseCard(props: {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const [options, setOptions] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const { workout: w, item } = props;
@@ -494,7 +496,7 @@ function ExerciseCard(props: {
     <Fold
       id={`exercise-${item.id}`}
       exercise={item.exercise}
-      name={loggedName(item.exercise, state.exercises, locale)}
+      name={loggedName(item.exercise, state.exercises, naming)}
       info={
         <>
           {props.open ? openText || closedText : closedText}

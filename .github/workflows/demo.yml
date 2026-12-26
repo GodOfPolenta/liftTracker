@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 name: Demo
 
-# The public demo on GitHub Pages: the web app with invented data and no server (web/README.md, "Public demo").
+# The public site on GitHub Pages: the demo, with invented data (web/README.md, "Public demo"), and in app/ the app
+# without a server (docs/local-mode.md). Both use the animations in animations/.
 # Pull requests only build it. To publish it, once: Settings > Pages > Source: GitHub Actions.
 on:
   pull_request:
@@ -43,7 +44,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: "3.12"
-      - run: npm ci --no-audit --no-fund && npm run build:demo
+      - run: npm ci --no-audit --no-fund && npm run build:demo && npm run build:local
         working-directory: web
       # The same animations as the server image.
       - name: Invented data and animations
@@ -57,6 +58,9 @@ jobs:
           for language in it en; do
             uv run python ../web/demo/seed.py "$language" "$RUNNER_TEMP/animations" ../web/dist-demo
           done
+          cp -r "$RUNNER_TEMP/animations/3d" "$RUNNER_TEMP/animations/3d-woman" "$RUNNER_TEMP/animations/index.json" ../web/dist-demo/animations/
+          mv ../web/dist-local ../web/dist-demo/app
+          test -s ../web/dist-demo/app/catalog.json
           test -s ../web/dist-demo/data.it.json && test -s ../web/dist-demo/data.en.json
       # Until Pages is turned on in the settings of the repository there is nowhere to publish.
       - id: pages

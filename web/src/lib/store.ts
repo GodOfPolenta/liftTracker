@@ -4,7 +4,7 @@
 
 import { ApiFailure, request } from "./api";
 import { other, type Other, databaseOf, restartAs } from "./other";
-import { type Backup, toRestore } from "./backup";
+import { type Backup, type Restored, toRestore } from "./backup";
 import { forgetOthers, idb, writeKv } from "./idb";
 import { nowIso, uuidv7 } from "./ids";
 import { LOCAL_BUILD, LOCAL_TOKEN } from "./local";
@@ -22,6 +22,8 @@ export type SyncStatus = "idle" | "syncing" | "offline" | "error" | "unauthorize
 
 export interface State {
   ready: boolean;
+  /** The storage of the device could not be read at the start: what it holds is not known. */
+  unreadable: boolean;
   token: string | null;
   me: Me | null;
   profile: Profile;
@@ -46,6 +48,7 @@ type Doc = Workout | Routine | Gym | Profile | Exercise;
 
 let state: State = {
   ready: false,
+  unreadable: false,
   token: null,
   me: null,
   profile: {},
@@ -150,7 +153,7 @@ export async function load(): Promise<void> {
     });
     restoreLeft();
   } catch (e) {
-    set({ ready: true });
+    set({ ready: true, unreadable: true });
     persistError(e);
   }
 }
@@ -238,48 +241,51 @@ export async function signOut(): Promise<void> {
 
 /** Begins without a server: this device becomes the only place of the data (docs/local-mode.md). */
 export async function startLocal(name: string, backup?: Backup): Promise<void> {
+  // What is there but could not be read would be taken for missing.
+  if (state.unreadable || state.token) throw new Error("already begun");
   const me: Me = { id: uuidv7(), name: name || backup?.name || "", token: { scope: "read_write", actor: "user" } };
   // The browser may still say no; then it can empty the storage when the disk is full.
   void navigator.storage?.persist?.().catch(() => false);
-  await idb.set("kv", "me", me);
-  await idb.set("kv", "token", LOCAL_TOKEN);
-  set({ token: LOCAL_TOKEN, me });
-  if (backup) {
-    save("profile", backup.profile);
-    await restoreBackup(backup);
-    backupMade(Date.parse(backup.created_at) || Date.now());
-  }
+  const kv = { me, token: LOCAL_TOKEN, ...(backup && { backupAt: Date.parse(backup.created_at) || Date.now() }) };
+  await take(backup ? toRestore(backup, state, nowIso()) : [], false, [
+    ...Object.entries(kv).map(([key, value]): Write => ["kv", key, value]),
+    ...(backup ? [["docs", docKey("profile", me.id), backup.profile] as Write] : []),
+  ]);
+  set({ ...kv, ...(backup && { profile: backup.profile }) });
   await sync();
 }
 
-/** Adds the documents of a backup to those here, and to the server if there is one. Says how many were taken. */
-export async function restoreBackup(backup: Backup): Promise<number> {
-  const docs = toRestore(backup, state, nowIso());
+type Write = Parameters<typeof idb.setAll>[0][number];
+
+/** Stores documents in one go, so that a full disk leaves everything as it was, and only then shows them. */
+async function take(docs: Restored[], send: boolean, more: Write[] = []): Promise<void> {
+  const queued = send ? docs.map(([kind, doc]): Write => ["outbox", docKey(kind, doc.id), { queued_at: nowIso() }]) : [];
+  await idb.setAll([...docs.map(([kind, doc]): Write => ["docs", docKey(kind, doc.id), doc]), ...queued, ...more]);
   const next = { workouts: new Map(state.workouts), routines: new Map(state.routines), gyms: new Map(state.gyms), exercises: new Map(state.exercises) };
   const pending = new Set(state.pending);
   const failed = new Map(state.failed);
-  const sent = state.token !== LOCAL_TOKEN;
-  const writes: Promise<unknown>[] = [];
   for (const [kind, doc] of docs) {
-    const key = docKey(kind, doc.id);
     if (kind === "workout") next.workouts.set(doc.id, doc as Workout);
     else if (kind === "routine") next.routines.set(doc.id, doc as Routine);
     else if (kind === "gym") next.gyms.set(doc.id, doc as Gym);
     else next.exercises.set(doc.id, { ...(doc as Exercise), source: "custom" });
-    writes.push(idb.set("docs", key, doc));
-    if (sent) {
-      pending.add(key);
-      failed.delete(key);
-      writes.push(idb.set("outbox", key, { queued_at: nowIso() }));
-    }
+    if (send) pending.add(docKey(kind, doc.id));
+    if (send) failed.delete(docKey(kind, doc.id));
   }
-  await Promise.all(writes);
   set({ ...next, pending, failed });
-  if (sent) scheduleSync(0);
+}
+
+/** Adds the documents of a backup to those here, and to the server if there is one. Says how many were taken. */
+export async function restoreBackup(backup: Backup): Promise<number> {
+  const docs = toRestore(backup, state, nowIso(), state.activeWorkoutId);
+  const send = state.token !== LOCAL_TOKEN;
+  await take(docs, send);
+  if (send) scheduleSync(0);
   return docs.length;
 }
 
-export function backupMade(at = Date.now()): void {
+export function backupMade(): void {
+  const at = Date.now();
   set({ backupAt: at });
   idb.set("kv", "backupAt", at).catch(persistError);
 }

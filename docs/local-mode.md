@@ -37,7 +37,29 @@ Requests of the app (`api.md`) are answered inside the page by `web/src/local/se
 | `GET /api/v1/stats/exercises/{id}`, `periods`, `progress`, `activity`, `lifts` | As in `stats.md`, without recorded cardio sessions and health data |
 | Anything else | `404` with the code `needs_server` |
 
+`GET /api/v1/media/{id}` is answered with the animations below, and the profile's `animation_styles` are `["3d"]`.
+
+**One window at a time.** Two pages open together would write over each other. The page in use holds a lock
+(`navigator.locks`); another one says so and offers to take its place, and the first then stops.
+
+**Nothing fails in silence.** If the storage cannot be read at the start, the app says so and only offers to try again: beginning
+or loading a backup there could cover data that exist. If something cannot be saved, a message stays on every
+page. A backup is loaded whole or not at all.
+
 The catalog of exercises is a file of the site (`catalog.json`), the same as the backend's.
+
+## Animations
+
+Taken from the site one file at a time, about 1 MB for each exercise and side, and kept on the device (Cache Storage
+`animations`). Only the `3d` style, with the man or the woman. The index and the choice between them follow `api.md`, "Exercise media".
+
+- **In advance:** the main side of the exercises in the routines, one after the other, unless turned off on this device or the
+  phone says that it is on mobile data or saving data. An iPhone does not say.
+- **When opened:** any other exercise, and the other side when it is asked for. From then on they work with no network.
+- **Corrected ones** are noticed by their `ETag`, asked for once per file after each start, and are shown the next time.
+- Settings show how much space they take and can free it. Icons are part of the app.
+
+The address is `ANIMATIONS_URL` when the app is built; by default `../animations/`, next to the app.
 
 ## Backup
 
@@ -57,6 +79,7 @@ One JSON file, `lifttracker-<date>.json`:
 - **Loading** adds to what is there. Of two copies of the same document the one with the newer `updated_at` stays; a
   document deleted here and present in the file comes back. The profile is taken only on a device that has just
   started.
+- The workout in progress, or being corrected, is not replaced.
 - A file with another `schema`, or with a document without `id` or `updated_at`, is refused as a whole.
 - **On a server** the same button is in the settings of the app: the documents are loaded on the device and then sent
   like any change made there (`PUT`, `api.md`). The profile and `group_ids` of a gym are not taken.
@@ -67,4 +90,4 @@ One JSON file, `lifttracker-<date>.json`:
 
 | Version | Change |
 | --- | --- |
-| 0.1 | First version, in the browser |
+| 0.1 | First version, in the browser: <https://godofpolenta.github.io/liftTracker/app/> |
