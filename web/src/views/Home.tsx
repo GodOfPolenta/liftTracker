@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cardioPart } from "../lib/cardio";
+import { reportEvent } from "../lib/events";
 import { capital, dates, minutes, pastDay, time } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
 import { muscleSets } from "../lib/muscles";
@@ -28,6 +29,7 @@ export function begin(routine: Routine | undefined, name: string): void {
   });
   save("workout", workout, { local: true });
   setActiveWorkout(workout.id);
+  reportEvent(s.token, "workout.started");
   navigate("/workout");
 }
 

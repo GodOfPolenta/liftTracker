@@ -180,6 +180,12 @@ browser quando sei a casa.
   `lifttracker-admin revoke <nome> --label phone`. `lifttracker-admin list-tokens <nome>`
   mostra le etichette e l'ultimo uso di ogni token: revoca quelli che non usa più nessuno.
 
+## Automazioni di casa
+
+Con la variabile d'ambiente `LIFTTRACKER_WEBHOOK_URL` il server avvisa un altro sistema (per
+esempio Home Assistant) quando inizia un allenamento o si usa il tapis roulant. Eventi, regole di
+sicurezza ed esempio con una presa intelligente: [`docs/automations.md`](../docs/automations.md).
+
 ## Sviluppo e test su Windows (PowerShell)
 
 Vedi la sezione corrispondente in [README.md](README.md): i comandi sono gli stessi.
