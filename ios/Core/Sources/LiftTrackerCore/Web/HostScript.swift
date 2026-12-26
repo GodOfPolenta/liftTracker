@@ -57,6 +57,9 @@ public let hostScript = #"""
     writable: false,
     value: Object.freeze({
       token: read("token"),
+      restSince: function (startEpochMs) {
+        call("restSince", [number(startEpochMs)]);
+      },
       restStart: function (endEpochMs, title, body) {
         call("restStart", [number(endEpochMs), text(title), text(body)]);
       },

@@ -12,6 +12,9 @@ struct LiftTrackerApp: App {
                 .tint(Palette.text)
                 .foregroundStyle(Palette.text)
                 .font(AppFont.text(16))
+                .onOpenURL { url in
+                    if url == RestAttributes.openURL { delegate.container.router.toRoot() }
+                }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

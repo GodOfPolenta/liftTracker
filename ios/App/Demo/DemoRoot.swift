@@ -13,6 +13,7 @@ struct DemoRoot: View {
         case "web-error": WebErrorView(retry: {}, settings: {}).background(Palette.background)
         case "settings": DemoSettings()
         case "health": health
+        case "rest": DemoRest()
         case "check": CheckContent(lines: CheckLine.lines(facts), again: {})
         default: DemoTreadmillScreen(name: name)
         }
@@ -47,6 +48,28 @@ private extension EmbeddedProfile {
               let profile = EmbeddedProfile.parse(data)
         else { return nil }
         self = profile
+    }
+}
+
+/// The Live Activity as the Lock Screen shows it, running and over; also started for real, for the Dynamic Island.
+private struct DemoRest: View {
+    @State private var activity = RestActivity()
+    private let state = RestAttributes.ContentState(
+        start: Date().addingTimeInterval(-36), end: Date().addingTimeInterval(54),
+        title: "Alzate posteriori con manubri su panca inclinata", text: "12,5 kg × 12", over: L("rest_over_title"))
+
+    var body: some View {
+        VStack(spacing: 24) {
+            RestActivityView(state: state, isOver: false).background(Palette.panel)
+            RestActivityView(state: state, isOver: true).background(Palette.panel)
+        }
+        .padding(16)
+        .frame(maxHeight: .infinity)
+        .background(Palette.background)
+        .onAppear {
+            let now = Int64(Date().timeIntervalSince1970 * 1000)
+            activity.show(Rest(endEpochMs: now + 54_000, title: state.title, text: state.text, startEpochMs: now - 36_000))
+        }
     }
 }
 

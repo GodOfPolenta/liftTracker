@@ -157,6 +157,8 @@ final class WebHost: NSObject, ObservableObject {
         switch call {
         case .token:
             return loaded?.token ?? ""
+        case let .restSince(startEpochMs):
+            container.rest.since(startEpochMs: startEpochMs)
         case let .restStart(endEpochMs, title, text):
             container.rest.start(endEpochMs: endEpochMs, title: title, text: text)
         case .restStop:
@@ -195,6 +197,7 @@ private extension HostCall {
     var debugName: String {
         switch self {
         case .token: "token"
+        case .restSince: "restSince"
         case .restStart: "restStart"
         case .restStop: "restStop"
         case .watchPublish: "watchPublish"

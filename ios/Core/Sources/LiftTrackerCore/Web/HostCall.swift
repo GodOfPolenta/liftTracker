@@ -5,6 +5,8 @@ import Foundation
 /// The caller first checks that it comes from the main frame of the configured server.
 public enum HostCall: Equatable, Sendable {
     case token
+    /// Not a number when the page gave none.
+    case restSince(startEpochMs: Double)
     /// `endEpochMs` is not a number when the page gave none: the rest before it still ends.
     case restStart(endEpochMs: Double, title: String, text: String)
     case restStop
@@ -47,6 +49,7 @@ public enum HostCall: Equatable, Sendable {
         }
         switch method {
         case "token": return .token
+        case "restSince": return .restSince(startEpochMs: arguments.first as? Double ?? .nan)
         case "restStart":
             let end = arguments.first as? Double ?? .nan
             return .restStart(endEpochMs: end, title: text(1) ?? "", text: text(2) ?? "")

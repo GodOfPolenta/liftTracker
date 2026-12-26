@@ -13,7 +13,7 @@ La via prevista da Apple è Xcode su un Mac, con il tuo Apple Account: il progra
 gratuito ([tabella di Apple](https://developer.apple.com/support/compare-memberships/)):
 
 - la firma dura **7 giorni**, poi l'app non si apre finché non la installi di nuovo (sopra quella vecchia, **senza eliminarla**: i dati restano);
-- 3 dispositivi, 3 app per dispositivo e 10 nuovi identificativi a settimana (questa app ne usa 2: telefono e orologio).
+- 3 dispositivi, 3 app per dispositivo e 10 nuovi identificativi a settimana (questa app ne usa 3: telefono, conto del recupero, orologio).
 
 1. **Xcode.** Installa dall'App Store Xcode 26 o successivo, in una versione adatta ai sistemi di iPhone e orologio, e `brew install xcodegen`.
 2. **Progetto.** Apri Xcode una volta e aggiungi il tuo Apple Account in *Xcode → Settings → Accounts*. Poi, in questa cartella, esegui `scripts/setup.sh`: trova il

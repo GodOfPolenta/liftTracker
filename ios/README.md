@@ -10,7 +10,8 @@ the heart rate, the treadmill that records itself, Apple Health copied to your s
 | `Core/` | Package `LiftTrackerCore`: rules and state machines, no screens, tested on Linux too |
 | `App/` | iPhone app, iOS 17 or later |
 | `Watch/` | Apple Watch app, watchOS 10 or later, inside the iPhone app |
-| `Shared/` | Colours, fonts and system helpers of both |
+| `Widgets/` | Countdown of the rest on the Lock Screen and in the Dynamic Island |
+| `Shared/` | Colours, fonts and system helpers of all |
 | `scripts/` | Unsigned package, screenshots, server with invented data |
 
 **Status:** built and tested by GitHub Actions and in the simulator. **Not yet tried on a real iPhone, Apple Watch or treadmill.**
@@ -21,7 +22,7 @@ The way Apple provides is Xcode on a Mac, signed in with your Apple Account; the
 ([Apple's table](https://developer.apple.com/support/compare-memberships/)):
 
 - the signature lasts **7 days**, then the app does not open until it is installed again (over the old one, **without deleting it**: the data stays);
-- 3 devices, 3 apps per device, 10 new app identifiers a week (this app uses 2: phone and watch).
+- 3 devices, 3 apps per device, 10 new app identifiers a week (this app uses 3: phone, countdown of the rest, watch).
 
 1. **Xcode.** Install Xcode 26 or later from the App Store, a version that supports the systems of your iPhone and watch, and `brew install xcodegen`.
 2. **Project.** Open Xcode once and add your Apple Account in *Xcode → Settings → Accounts*. Then, in this folder, run `scripts/setup.sh`: it finds your

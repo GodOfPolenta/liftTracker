@@ -8,11 +8,12 @@ enum NotificationCategory {
     static let belt = "belt"
 }
 
-/// The end of a rest as a scheduled notification with sound (docs/ios.md). Without the permission nothing
+/// The end of a rest as a scheduled notification with sound, and its countdown (docs/ios.md). Without the permission nothing
 /// is shown and nothing fails.
 final class RestNotifications: RestSink {
     private static let identifierKey = "rest_notification"
 
+    private let activity: RestActivity
     private var center: UNUserNotificationCenter { .current() }
     /// The watch tells the end of the rest: the phone's notification makes no sound and does not alert.
     private let watchSignals: () -> Bool
@@ -20,11 +21,15 @@ final class RestNotifications: RestSink {
     private var ring: DispatchWorkItem?
     private static let lateLimitS: TimeInterval = 5
 
-    init(watchSignals: @escaping () -> Bool) {
+    init(activity: RestActivity, watchSignals: @escaping () -> Bool) {
+        self.activity = activity
         self.watchSignals = watchSignals
     }
 
     func show(_ rest: Rest) {
+        let activity = activity
+        // The page calls on the main thread.
+        MainActor.assumeIsolated { activity.show(rest) }
         let content = UNMutableNotificationContent()
         content.title = L("rest_over_title")
         content.body = [rest.title, rest.text]
@@ -62,6 +67,8 @@ final class RestNotifications: RestSink {
     }
 
     func cancel() {
+        let activity = activity
+        MainActor.assumeIsolated { activity.end() }
         ring?.cancel()
         ring = nil
         guard let identifier = UserDefaults.standard.string(forKey: Self.identifierKey) else { return }

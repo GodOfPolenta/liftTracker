@@ -21,7 +21,10 @@ cp -R build/device/Build/Products/Release-iphoneos/LiftTracker.app build/Payload
 app=build/Payload/LiftTracker.app
 watch="$app/Watch/LiftTrackerWatch.app"
 test -d "$watch"
+widgets="$app/PlugIns/LiftTrackerWidgets.appex"
+test -d "$widgets"
 codesign --force --sign - --entitlements Watch/LiftTrackerWatch.entitlements --timestamp=none "$watch"
+codesign --force --sign - --timestamp=none "$widgets"
 codesign --force --sign - --entitlements App/LiftTracker.entitlements --timestamp=none "$app"
 for bundle in "$watch" "$app"; do
   codesign -d --entitlements - --xml "$bundle" 2>/dev/null | grep -q com.apple.developer.healthkit
