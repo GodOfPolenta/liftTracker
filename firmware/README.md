@@ -1,5 +1,7 @@
 # firmware
 
+*[Italiano](README.it.md)*
+
 | Folder | Content |
 | --- | --- |
 | `treadmill/` | Treadmill bridge: an ESP32 next to the treadmill that reads it over Bluetooth. **Status:** first test, it only listens and prints |

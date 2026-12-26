@@ -65,15 +65,6 @@ jobs:
         run: scripts/demo-server.sh
       - name: Screenshots
         run: scripts/screenshots.sh
-      - name: Pictures in the log (temporary, for the review of this branch)
-        if: always()
-        run: |
-          mkdir -p build/small
-          for f in build/screens/*.png; do
-            n=$(basename "$f" .png)
-            sips -Z 1000 -s format jpeg -s formatOptions 60 "$f" --out "build/small/$n.jpg" >/dev/null
-          done
-          tar -cf - -C build/small . | base64 -b 2000 | sed 's/^/PIC:/'
       - uses: actions/upload-artifact@v5
         if: always()
         with:
