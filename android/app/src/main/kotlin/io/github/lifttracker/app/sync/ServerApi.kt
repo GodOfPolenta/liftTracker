@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.app.sync
 
+import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.ConnectionStatus
+import io.github.lifttracker.core.sync.PairingClaim
 import io.github.lifttracker.core.sync.UploadRules
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,7 +16,7 @@ import java.security.MessageDigest
 /** Result of a call: the HTTP status, or null when the server could not be reached. */
 data class HttpResult(
     val code: Int?,
-    /** Response body of a successful (below 400) answer; only read when the caller asked for it. */
+    /** Response body, only read when the caller asked for it; of an error answer only for the pairing claim. */
     val body: String? = null,
 )
 
@@ -26,6 +28,25 @@ open class ServerApi {
             null -> ConnectionStatus.UNREACHABLE to null
             else -> UploadRules.connectionStatus(code) to code
         }
+    }
+
+    /** Trades a pairing code for a token; the only call without one. Neither is logged. */
+    suspend fun claimPairing(
+        url: String,
+        code: String,
+        label: String,
+    ): ClaimResult {
+        val result =
+            request(
+                ServerConfig(url, token = ""),
+                "POST",
+                PairingClaim.PATH,
+                contentType = "application/json",
+                body = PairingClaim.requestBody(code, label).toByteArray(Charsets.UTF_8),
+                readBody = true,
+                readError = true,
+            )
+        return PairingClaim.read(result.code, result.body)
     }
 
     suspend fun putRecording(
@@ -104,6 +125,7 @@ open class ServerApi {
         body: ByteArray? = null,
         file: File? = null,
         readBody: Boolean = false,
+        readError: Boolean = false,
     ): HttpResult =
         withContext(Dispatchers.IO) {
             var conn: HttpURLConnection? = null
@@ -114,36 +136,39 @@ open class ServerApi {
                 conn.readTimeout = READ_TIMEOUT_MS
                 // A redirect would resend the token to another address.
                 conn.instanceFollowRedirects = false
-                conn.setRequestProperty("Authorization", "Bearer ${config.token}")
+                if (config.token.isNotEmpty()) conn.setRequestProperty("Authorization", "Bearer ${config.token}")
                 conn.setRequestProperty("Accept", "application/json")
                 contentType?.let { conn.setRequestProperty("Content-Type", it) }
                 headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-                if (body != null || file != null) {
-                    conn.doOutput = true
-                    if (file !=
-                        null
-                    ) {
-                        conn.setFixedLengthStreamingMode(file.length())
-                    } else {
-                        conn.setFixedLengthStreamingMode(body!!.size)
-                    }
-                    conn.outputStream.use { out ->
-                        if (file != null) file.inputStream().use { it.copyTo(out, BUFFER) } else out.write(body!!)
-                    }
-                }
+                if (body != null || file != null) send(conn, body, file)
                 val code = conn.responseCode
                 val stream = if (code >= HTTP_ERROR_MIN) conn.errorStream else conn.inputStream
                 // Drain so the connection can be reused.
                 // Always read to the end so the connection can be reused (nullOutputStream() needs API 33).
                 val bytes = stream?.use { it.readBytes() }
-                val text = bytes?.takeIf { readBody && code < HTTP_ERROR_MIN }?.toString(Charsets.UTF_8)
+                val text = bytes?.takeIf { readBody && (readError || code < HTTP_ERROR_MIN) }?.toString(Charsets.UTF_8)
                 HttpResult(code, text)
             } catch (_: IOException) {
+                HttpResult(null)
+            } catch (_: IllegalArgumentException) {
+                // An address that parses but cannot be opened, such as a port out of range.
                 HttpResult(null)
             } finally {
                 conn?.disconnect()
             }
         }
+
+    private fun send(
+        conn: HttpURLConnection,
+        body: ByteArray?,
+        file: File?,
+    ) {
+        conn.doOutput = true
+        conn.setFixedLengthStreamingMode(file?.length() ?: body!!.size.toLong())
+        conn.outputStream.use { out ->
+            if (file != null) file.inputStream().use { it.copyTo(out, BUFFER) } else out.write(body!!)
+        }
+    }
 
     companion object {
         private const val CONNECT_TIMEOUT_MS = 10_000

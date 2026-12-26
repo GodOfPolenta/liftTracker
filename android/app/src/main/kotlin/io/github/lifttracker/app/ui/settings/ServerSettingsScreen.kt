@@ -39,8 +39,10 @@ import io.github.lifttracker.app.ui.components.PageScaffold
 import io.github.lifttracker.app.ui.components.PrimaryButton
 import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.TextAction
+import io.github.lifttracker.app.ui.pairing.claimFailureText
 import io.github.lifttracker.app.ui.theme.extraColors
 import io.github.lifttracker.core.sync.ConnectionStatus
+import io.github.lifttracker.core.sync.Credential
 
 @Composable
 fun ServerSettingsScreen(
@@ -82,32 +84,21 @@ fun ServerSettingsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            AppTextField(
-                value = state.token,
-                onValueChange = vm::onTokenChange,
-                label = stringResource(R.string.server_token),
-                supportingText =
-                    if (state.tokenMissing) stringResource(R.string.server_token_missing) else null,
-                isError = state.tokenMissing,
-                visualTransformation =
-                    if (state.showToken) VisualTransformation.None else PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                trailingIcon = {
-                    IconButton(onClick = vm::toggleToken) {
-                        Icon(
-                            if (state.showToken) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = stringResource(R.string.server_token_toggle),
-                        )
-                    }
-                },
-                modifier = Modifier.fillMaxWidth(),
+            CodeField(state, onChange = vm::onTokenChange, onToggle = vm::toggleToken)
+            Text(
+                stringResource(R.string.server_qr_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton(stringResource(R.string.action_save), vm::save)
+            PrimaryButton(stringResource(R.string.action_save), vm::save, enabled = !state.claiming)
+            if (state.claiming) Text(stringResource(R.string.pair_connecting))
+            state.claimFailure?.let { Text(claimFailureText(it), color = MaterialTheme.colorScheme.error) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SecondaryButton(
                     stringResource(R.string.server_test),
                     onClick = vm::test,
-                    enabled = !state.testing && state.token.isNotEmpty(),
+                    // A code cannot be tested without spending it.
+                    enabled = !state.testing && (Credential.isToken(state.token) || state.saved),
                 )
                 TextAction(stringResource(R.string.server_remove), onClick = { askRemove = true }, danger = true)
             }
@@ -118,6 +109,39 @@ fun ServerSettingsScreen(
         }
     }
     if (askRemove) RemoveDialog(onRemove = vm::clear, onDismiss = { askRemove = false })
+}
+
+@Composable
+private fun CodeField(
+    state: ServerSettingsState,
+    onChange: (String) -> Unit,
+    onToggle: () -> Unit,
+) {
+    AppTextField(
+        value = state.token,
+        onValueChange = onChange,
+        label = stringResource(R.string.server_code),
+        supportingText =
+            stringResource(if (state.tokenMissing) R.string.server_code_missing else R.string.server_code_hint),
+        isError = state.tokenMissing,
+        // A code is typed in the open; a token stays hidden.
+        visualTransformation =
+            if (state.showToken || !Credential.isToken(state.token)) {
+                VisualTransformation.None
+            } else {
+                PasswordVisualTransformation()
+            },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        trailingIcon = {
+            IconButton(onClick = onToggle) {
+                Icon(
+                    if (state.showToken) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = stringResource(R.string.server_token_toggle),
+                )
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

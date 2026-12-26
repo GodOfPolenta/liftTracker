@@ -45,6 +45,19 @@ opens its two other uses:
   then finds the watch like any liftTracker sensor;
 - **HR strap**: broadcasts the heart rate like a Bluetooth chest strap.
 
+## Connect the app to your server (optional)
+
+No token has to be typed.
+
+1. In the web app of your server, on a device that is already connected, open **Settings → Devices and people →
+   Connect a device**. It shows a QR code and an 8-character code, valid for 10 minutes.
+2. Scan the QR code with the phone's camera, open the page and choose to open the app. Check the
+   address the app shows and tap **Connect**.
+3. Without the camera: in the app open **More → Server**, type the server address and the code, and
+   tap **Save**. On a phone where the app has no profile yet, create one first.
+
+The code field also accepts an `lt_` token, and phones set up with a token keep working.
+
 ## Health data (Health Connect, optional)
 
 With a server configured (More → Server), the app can copy what other apps and devices
@@ -70,7 +83,7 @@ the changes, including deletions. The app also syncs when it is opened, at most 
 
 With a server configured (More → Server) the app opens on the **Workout** tab, which shows
 the web app served by that server (contract: [`docs/app-host.md`](../docs/app-host.md)).
-The token typed in the app signs the page in. Links to other sites open in the browser. If
+The app signs the page in with the token it received when it was connected. Links to other sites open in the browser. If
 the server cannot be reached, tap **Retry**. Without a server the tab only offers the
 server settings; the other tabs work as before.
 

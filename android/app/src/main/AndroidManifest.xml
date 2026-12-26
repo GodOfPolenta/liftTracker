@@ -98,14 +98,25 @@
             android:name=".web.RestOverReceiver"
             android:exported="false" />
 
-        <!-- Not recreated on rotation and the like, so the web view of a workout in progress stays. -->
+        <!-- Not recreated on rotation and the like, so the web view of a workout in progress stays.
+             singleTask: a link opened from the browser reaches this same activity (onNewIntent). -->
         <activity
             android:name=".MainActivity"
+            android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- lifttracker://pair?server=…&code=…, from the server's own page (ADR 0024). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="pair"
+                    android:scheme="lifttracker" />
             </intent-filter>
         </activity>
 

@@ -2,6 +2,7 @@
 package io.github.lifttracker.app
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import io.github.lifttracker.app.data.ProfileRepository
 import io.github.lifttracker.app.data.WorkoutRepository
@@ -31,6 +32,8 @@ import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.treadmill.WatchSetTicks
 import io.github.lifttracker.app.watch.WatchLink
+import io.github.lifttracker.core.sync.ClaimResult
+import io.github.lifttracker.core.sync.PairingClaim
 import io.github.lifttracker.core.testlog.TestMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +94,12 @@ class AppContainer(
     val sync: SyncStore by lazy {
         SyncStore(appContext.getSharedPreferences("lifttracker_server", Context.MODE_PRIVATE))
     }
+
+    /** Claims a pairing code under the phone's model name. */
+    suspend fun claimPairing(
+        server: String,
+        code: String,
+    ): ClaimResult = ServerApi().claimPairing(server, code, PairingClaim.label(Build.MODEL.orEmpty()))
 
     val uploader: WorkoutUploader by lazy { WorkoutUploader(workouts, sync) }
 
