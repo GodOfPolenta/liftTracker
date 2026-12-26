@@ -51,6 +51,12 @@ def test_a_setup_with_the_wrist_turned_is_not_a_rep() -> None:
     assert found[0].start_s > 10.5
 
 
+def test_a_last_push_cut_short_is_still_one() -> None:
+    found = lift([0.4] * 7 + [0.16], [2.5] * 7 + [1.6], 8)
+    assert len(found) == 8
+    assert found[-1].stroke_m < 0.6 * found[3].stroke_m
+
+
 def test_nothing_when_it_is_not_clear() -> None:
     assert lift([0.4] * 5, [2.5] * 5, 2) == []
     assert lift([0.4] * 5, [2.5] * 5, 6) == []
