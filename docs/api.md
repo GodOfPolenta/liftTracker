@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.18. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.19. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -63,8 +63,9 @@ A new code for a person cancels the one before it.
 | `POST /pairings` | the user | A code for another device of the same user, valid 10 minutes: `{"code", "expires_at"}` |
 | `GET /devices` | the user | `{"devices": [{"id", "label", "scope", "actor", "created_at", "last_used_at", "current"}]}` of this user |
 | `DELETE /devices/{id}` | the user | Revokes that device's token |
-| `GET /people` | administrator | `{"people": [{"id", "name", "role", "created_at", "devices"}]}` |
-| `POST /people` | administrator | `{"name"}` creates a user and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
+| `POST /assistants` | the user | `{"label"}` returns `{"token"}`, a `read_write` token with `actor` `ai`, shown this once. It is listed among the devices |
+| `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices"}]}` |
+| `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
 | `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
 
 - "The user" and "administrator" mean a `read_write` token with `actor` `user`: an assistant cannot
@@ -78,6 +79,50 @@ A new code for a person cancels the one before it.
 **QR code.** `<server address>/#/pair/<code>`. The page asks before it uses the code. On Android it also
 offers the app, through `lifttracker://pair?server=<server address, percent-encoded>&code=<code>`.
 
+### Groups
+
+People who share something belong to the same **group** (ADR 0025). A person can be in several groups, or in
+none. Being in a group shows nothing of a person by itself: not their data, and not even their name.
+
+| Endpoint | Who | Meaning |
+| --- | --- | --- |
+| `GET /groups` | administrator | `{"groups": [{"id", "name", "coach_id"}]}`. `name` is empty for the first group until someone names it |
+| `POST /groups` | administrator | `{"name"}` creates a group and returns it |
+| `PATCH /groups/{id}` | administrator | `{"name"?, "coach_id"?}`: the coach is anyone of the server, `null` for none. Returns the group |
+| `DELETE /groups/{id}` | administrator | Only an empty one (`409` `not_empty`) |
+| `PUT`, `DELETE /groups/{id}/members/{user id}` | administrator | A person joins or leaves. Who leaves takes along the gyms they had shared with that group; copies stay on the devices that already had them |
+| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends": [{"id", "name"}], "coaches": [{"id", "name", "accepted"}], "athletes": [{"id", "name", "accepted"}]}` |
+| `PUT /me/groups/{id}` | the user | `{"friends": bool}`: shares as a friend with that group, or stops. Answers like `GET /me/groups` |
+| `PUT /me/coaches/{user id}` | the user | `{"accepted": bool}`: the answer to the coach of a group of theirs, which can be changed at any time. Answers like `GET /me/groups` |
+
+There are two levels of sharing, both off until the person turns them on.
+
+- **Friends** see each other: two people who both share as friends with the same group. Who does not share does not
+  see the others either, so everyone sees who can look at them.
+- **Coach.** A group has at most one. The coach sees a person of the group who has accepted, and writes their
+  routines. The answer holds as long as the two have a group in common with that coach; afterwards the person is
+  asked again. `athletes` are the people the user is the coach of.
+
+### Seeing someone else
+
+A friend or a coach sends their own token and `X-Person: <user id>`. The endpoint then answers as for that person,
+whose id and name `GET /me` returns, within these limits; the rest is `403` `forbidden`.
+
+| | Friend | Coach |
+| --- | --- | --- |
+| Workouts, with heart rate and notes; cardio sessions; statistics | read | read |
+| Feedback of a workout (effort, energy, pain) | no | read |
+| Routines, folders, own exercises | read | read and write |
+| Gyms, exercise catalog and media | read | read |
+| Proposals, comments on workouts | no | read and write |
+| Profile | only what the pages need to be shown | read |
+| Body measurements, health records and summary, resting heart rate, coach notes | no | read |
+
+- Without a consent, or after it ends, every request is `403` `not_shared`.
+- What a coach writes has `author` `coach`; what the assistant of a coach writes has `ai` (`mcp.md`, "For a coach").
+  The assistant of a friend is refused.
+- The administrator has no other way in: they choose the coach, and only the person can accept.
+
 ### Leaving
 
 Everyone can take their data away and leave. The same tokens as above: never an assistant.
@@ -90,7 +135,7 @@ Everyone can take their data away and leave. The same tokens as above: never an 
 
 The ZIP file holds:
 
-- `data.json` (`schema` `lifttracker.export/1`): `user`, `devices`, `workouts`, `documents` (by kind: `routine`, `gym`,
+- `data.json` (`schema` `lifttracker.export/1`): `user`, `devices`, `coaching`, `workouts`, `documents` (by kind: `routine`, `gym`,
   `exercise`, `measurement`, `profile`, `cardio`, `coach_note`, …), `routine_revisions`, `proposals`, `changes`,
   `health_records` and the list of `recordings`, written as the rest of this API writes them, deleted ones included.
   No token and no hash. A gym shared by someone else is not in it;
@@ -102,7 +147,8 @@ Deleting:
 - There is no way back, so `name` must be the exact name of the person (`400` `wrong_name`).
 - It removes the user, tokens, codes, documents, health records and files at once, and rewrites the database
   file so that nothing deleted stays in it. Backups and snapshots of the server are not touched: they go when the administrator deletes them.
-- A gym the person had **shared** stays for the others and passes to the administrator.
+- A gym the person had **shared** stays for the others and passes to one of them.
+- The people they coached have no coach any more.
 - The administrator cannot be deleted (`409` `administrator`): to end a server, delete its data folder.
 - Other devices of the person get `401` and keep their local copy until they are disconnected.
 
@@ -297,7 +343,9 @@ Without the folder the fallback is simply absent.
 }
 ```
 
-Only the owner can change `shared` or delete the gym; any user can edit a shared gym.
+Only the owner can change `shared` or delete the gym; anyone it is shared with can edit a shared gym.
+`group_ids` says with which groups of the owner it is shared. Only the owner sends and receives it. When it is
+missing, a gym already shared stays as it is, and one shared for the first time goes to all the groups of the owner.
 `GET /api/v1/gyms/{gym_id}/loads?kind=barbell|dumbbell&equipment_id=<id>` returns the
 achievable loads computed from the inventory (`{"loads_kg": [...], "load_mode": …}`),
 the same computation the MCP validation uses.
@@ -563,3 +611,4 @@ name. Clients send once and ignore any failure.
 - 0.16 (2026-12-26): `events` for home automations.
 - 0.17 (2026-12-26): "Access": first run, pairing codes, devices and people; `role` in `/me`.
 - 0.18 (2026-12-26): "Leaving": export and deletion of a person.
+- 0.19 (2026-12-26): groups, friends and coaches, `X-Person`; tokens for assistants from the app.

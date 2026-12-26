@@ -41,6 +41,13 @@ export function More() {
         </button>
       )}
 
+      {!DEMO && (
+        <button className="banner" onClick={() => navigate("/more/groups")}>
+          {t("groups.title")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
+
       <h2>{t("more.look")}</h2>
       <label className="field">
         {t("more.language")}

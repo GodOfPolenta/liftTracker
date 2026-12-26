@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
 import { host } from "./lib/host";
+import { other } from "./lib/other";
+import { getState, leaveOther, sync } from "./lib/store";
+import { ask } from "./lib/question";
 import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
+import { Assistant } from "./views/Assistant";
 import { CoachPage } from "./views/Coach";
+import { Groups } from "./views/Groups";
 import { GymEdit } from "./views/GymEdit";
 import { Health } from "./views/Health";
 import { HeartPage } from "./views/Heart";
@@ -13,6 +18,7 @@ import { More } from "./views/More";
 import { ExerciseProgress, Progress } from "./views/Progress";
 import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
+import { RoutineOnly } from "./views/RoutineChanges";
 import { Routines } from "./views/Routines";
 import { Devices } from "./views/Devices";
 import { Pair, Setup, Welcome } from "./views/Setup";
@@ -49,9 +55,13 @@ export function App() {
   if (!connected) return <Setup />;
   if (section === "welcome") return <Welcome />;
 
-  const tab = section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
+  const seen = other();
+  const tab = seen && section === "" ? "routines" : section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
   let view;
-  if (section === "workout") view = <WorkoutLive />;
+  // Someone else's pages have nothing to train with and nothing to set up.
+  if (seen && ["", "workout", "more"].includes(section)) view = <Routines />;
+  else if (section === "workout") view = <WorkoutLive />;
+  else if (section === "routines" && id && seen?.level === "friend") view = <RoutineOnly id={id} />;
   else if (section === "routines" && id) view = <RoutineEdit id={id} />;
   else if (section === "routines") view = <Routines />;
   else if (section === "progress" && id === "health") view = <Health />;
@@ -63,27 +73,50 @@ export function App() {
   else if (section === "history") view = <History />;
   else if (section === "more" && id === "gym") view = <GymEdit id={route[2]} />;
   else if (section === "more" && id === "coach") view = <CoachPage />;
+  else if (section === "more" && id === "groups") view = <Groups />;
+  else if (section === "more" && id === "assistant") view = <Assistant />;
   else if (section === "more" && id === "devices") view = <Devices />;
   else if (section === "more") view = <More />;
   else view = <Home />;
 
   return (
     <div className="app">
+      {seen && <OtherBar name={seen.name} />}
       {view}
       <Questions />
       <RestBar hidden={section === "workout" || section === ""} />
-      <nav className={section === "workout" ? "tabs live" : "tabs"}>
-          {TABS.map(([path, label, icon]) => (
+      <nav className={section === "workout" && !seen ? "tabs live" : seen ? "tabs three" : "tabs"}>
+          {TABS.filter(([path]) => path !== "" || !seen).map(([path, label, icon]) => (
             <button key={path} className={tab === path ? "on" : ""} aria-current={tab === path ? "page" : undefined} onClick={() => navigate(`/${path}`)}>
               <Icon name={icon} />
               {t(label)}
             </button>
           ))}
-          <button className={tab === "more" ? "wide-only on" : "wide-only"} aria-current={tab === "more" ? "page" : undefined} onClick={() => navigate("/more")}>
+          {!seen && <button className={tab === "more" ? "wide-only on" : "wide-only"} aria-current={tab === "more" ? "page" : undefined} onClick={() => navigate("/more")}>
             <Icon name="settings" />
             {t("more.title")}
-          </button>
+          </button>}
       </nav>
+    </div>
+  );
+}
+
+/** Always in sight while the pages show someone else. */
+function OtherBar(props: { name: string }) {
+  const t = useT();
+  const leave = async () => {
+    // The page may still hold a routine being written: it is saved when the page is left.
+    navigate("/routines");
+    await new Promise((done) => setTimeout(done, 50));
+    await sync();
+    const waiting = getState().pending.size + getState().failed.size;
+    if (waiting > 0 && !(await ask({ text: t("other.unsent"), action: t("other.leave"), danger: true }))) return;
+    await leaveOther();
+  };
+  return (
+    <div className="otherbar" role="status">
+      <span className="grow">{t("other.of", { name: props.name })}</span>
+      <button onClick={() => void leave()}>{t("other.leave")}</button>
     </div>
   );
 }

@@ -288,6 +288,12 @@ p.code { font: 700 2.3rem/1 var(--display); letter-spacing: 0.06em; font-variant
 .row.person { display: flex; align-items: center; gap: 14px; padding: 7px var(--gutter); min-height: 60px; }
 .person-more { display: flex; flex-direction: column; gap: 10px; padding: 4px var(--gutter) 16px; }
 form.panel .actions { display: flex; gap: 10px; }
+.otherbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 8px; background: var(--action); color: var(--action-text); font-weight: 700; }
+.otherbar button { min-height: 44px; background: var(--bg); color: var(--text); }
+.otherbar ~ main .bar { top: calc(60px + env(safe-area-inset-top)); padding-top: 6px; }
+.otherbar .grow { flex: 1; }
+.tabs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.command { font-family: ui-monospace, monospace; font-size: 0.88rem; }
 form.add { display: flex; gap: 8px; }
 form.add button { flex: none; display: flex; align-items: center; gap: 8px; }
 

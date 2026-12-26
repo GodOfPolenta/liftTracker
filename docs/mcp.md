@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.16** (draft) · Status: under review · Implementation: the
+Contract version: **0.17** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -23,9 +23,8 @@ data model (`data-model.md`); it is implemented with the backend.
   needs the database).
 - Every request needs a bearer token (`Authorization: Bearer <token>`). Tokens are per
   user, created in the app or the web dashboard, with scope `read` or `read_write`.
-- A token only sees its own user's data. A user may grant a token access to other
-  profiles of the same installation (e.g. a coach token for two athletes); every tool
-  then takes a `user_id` argument, defaulting to the token's user.
+- A token only sees its own user's data. The assistant of a coach
+  reaches another person with one more header (see "For a coach").
 - Every direct write is recorded in the change log with who made it, the tool and
   the document as it was before (`list_changes`); routine changes are kept as
   revisions instead.
@@ -241,6 +240,16 @@ Prompts offered: `weekly_review` and `next_block`.
 | `get_coach_context` | `held` per exercise in place of `sessions_since_best`; `aerobic_min` per week |
 | `get_progression` | No `increase` when the load was lowered during the session more than the routine does |
 
+## For a coach
+
+Since backend 0.36. A person who coaches others (`api.md`, "Groups") connects their assistant once more for each
+of them: same address, same token, and the header `X-Person: <user id>`. The web app prepares the command.
+
+- Every tool then works on that person. The answer is `403` `not_shared` when they have not accepted, or no longer do.
+- Not available for someone else (the tool answers `forbidden`): `list_recordings`, `get_recording`,
+  `save_workout_correction`, `correct_loads_to_per_hand`, `save_gym`, `import_workouts`, `list_changes`.
+- Routines stay proposals, unless the person has turned on `ai_can_apply`. The person or the coach approves them.
+
 ## Conventions
 
 - Units are SI and field names match `data-model.md` (`load_kg`, `load_mode`, `rest_s`…).
@@ -355,3 +364,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.14 | Backend 0.22: `activities` with `leg_workouts` in `get_coach_context`; sleep, resting heart rate and HRV never asked for |
 | 0.15 | Backend 0.27: `get_stats` per day and kind `progress` |
 | 0.16 | Backend 0.28: held loads, activity, the same walk over time; in `get_coach_context`, `held` takes the place of the e1RM's `sessions_since_best` |
+| 0.17 | Backend 0.36: "For a coach", the header `X-Person` |

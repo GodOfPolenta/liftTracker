@@ -16,13 +16,13 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import __version__, activity, cardio, health, importer, lifts, loads, progress, stats
 from .coach import CATEGORIES, CoachStore, apply_changes
+from .coaching import COACH_TOOLS, PERSON_HEADER, acting
 from .config import Settings
-from .db import Database, Principal, now_iso
+from .db import COACH, OWN, Database, Principal, now_iso
 from .health import HealthStore
 from .heart import HeartReader
 from .store import Store, StoreError
 
-USER_KEY = "lifttracker_user_id"
 PRINCIPAL_KEY = "lifttracker_principal"
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
 WRITES = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
@@ -84,8 +84,17 @@ class AuthMiddleware:
                 )
                 await send({"type": "http.response.body", "body": body})
                 return
+            person = headers.get(PERSON_HEADER.encode())
+            if person is not None:
+                principal = acting(self.db, principal, person.decode("latin-1"))
+                if principal is None or principal.level != COACH:
+                    message = "only the coach of this person can do this"
+                    body = json.dumps({"error": "not_shared", "message": message}).encode()
+                    head = [(b"content-type", b"application/json")]
+                    await send({"type": "http.response.start", "status": 403, "headers": head})
+                    await send({"type": "http.response.body", "body": body})
+                    return
             state = scope.setdefault("state", {})
-            state[USER_KEY] = principal.user_id
             state[PRINCIPAL_KEY] = principal
         await self.app(scope, receive, send)
 
@@ -170,20 +179,33 @@ def recording_summary(path: Any, max_events: int) -> dict[str, Any]:
     }
 
 
+def principal_in(ctx: Context) -> Principal:
+    request = ctx.request_context.request
+    principal = getattr(request, "state", None) and getattr(request.state, PRINCIPAL_KEY, None)
+    if principal is None:
+        raise ToolError("forbidden: no authenticated user")
+    return principal
+
+
+class CoachableServer(MCPServer):
+    """Refuses the tools a coach may not use for someone else, before they run."""
+
+    async def call_tool(self, name: str, arguments: dict[str, Any], context: Context | None = None) -> Any:
+        if context is None or (principal_in(context).level != OWN and name not in COACH_TOOLS):
+            raise ToolError("forbidden: a coach cannot use this tool for this person")
+        return await super().call_tool(name, arguments, context)
+
+
 def create_mcp(
     db: Database,
     settings: Settings,
     save_workout: Callable[[str, str, Any], dict[str, str]],
     api_error: type[Exception],
 ) -> MCPServer:
-    mcp = MCPServer("liftTracker", instructions=INSTRUCTIONS, version=__version__)
+    mcp = CoachableServer("liftTracker", instructions=INSTRUCTIONS, version=__version__)
 
     def user_of(ctx: Context) -> str:
-        request = ctx.request_context.request
-        user_id = getattr(request, "state", None) and getattr(request.state, USER_KEY, None)
-        if not user_id:
-            raise ToolError("forbidden: no authenticated user")
-        return user_id
+        return principal_in(ctx).user_id
 
     def workout_rows(user_id: str, start: datetime | None, end: datetime | None) -> list[dict[str, Any]]:
         with db.connect() as c:
@@ -493,13 +515,6 @@ def create_mcp(
 
     store = Store(db)
 
-    def principal_of(ctx: Context) -> Principal:
-        request = ctx.request_context.request
-        principal = getattr(request, "state", None) and getattr(request.state, PRINCIPAL_KEY, None)
-        if principal is None:
-            raise ToolError("forbidden: no authenticated user")
-        return principal
-
     def guarded(action: Any) -> Any:
         try:
             return action()
@@ -613,7 +628,7 @@ def create_mcp(
         idempotency_key: str | None = None,
     ) -> dict[str, Any]:
         """Propose a new routine or a new version of one. With validation errors nothing is saved."""
-        principal = principal_of(ctx)
+        principal = principal_in(ctx)
         return guarded(lambda: store.propose(principal, name, content, routine_id, rationale, gym_id, idempotency_key))
 
     @mcp.tool(annotations=READ_ONLY)
@@ -624,13 +639,13 @@ def create_mcp(
     @mcp.tool(annotations=WRITES)
     def withdraw_proposal(ctx: Context, proposal_id: str) -> dict[str, Any]:
         """Cancel a pending proposal."""
-        principal = principal_of(ctx)
+        principal = principal_in(ctx)
         return guarded(lambda: store.decide(principal, proposal_id.lower(), "withdraw"))
 
     # Direct corrections (0.9): workouts and gyms, each one kept in the change log.
 
     def writer_of(ctx: Context) -> Principal:
-        principal = principal_of(ctx)
+        principal = principal_in(ctx)
         if not principal.can_write:
             raise ToolError("forbidden: this token cannot write")
         return principal
@@ -823,7 +838,7 @@ def create_mcp(
     @mcp.tool(annotations=READ_ONLY)
     def get_coach_context(ctx: Context, weeks: Annotated[int, Field(ge=1, le=26)] = 6) -> dict[str, Any]:
         """Call this first: notes from earlier conversations, recent weeks, routines, trends, proposals and gaps."""
-        principal = principal_of(ctx)
+        principal = principal_in(ctx)
         return guarded(lambda: coach.context(principal, weeks))
 
     @mcp.tool(annotations=READ_ONLY)
@@ -918,7 +933,7 @@ def create_mcp(
 
         It starts from the current revision, and replaces a proposal still pending for the same routine.
         """
-        principal = principal_of(ctx)
+        principal = principal_in(ctx)
 
         def propose() -> dict[str, Any]:
             routine = coach.routine(principal.user_id, routine_id)

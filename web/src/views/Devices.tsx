@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import { host } from "../lib/host";
 import { day } from "../lib/format";
@@ -8,8 +8,8 @@ import { appLink, onlyHere, pairAddress, platformOf } from "../lib/pairing";
 import { qrCode, qrPath } from "../lib/qr";
 import { ask } from "../lib/question";
 import { getState, signOut } from "../lib/store";
-import { DeletePerson } from "./MyData";
-import { Icon, Page, useLocale, useNow, useStore, useT } from "../ui";
+import { People } from "./People";
+import { Page, useLocale, useNow, useT } from "../ui";
 
 interface Device {
   id: string;
@@ -18,12 +18,7 @@ interface Device {
   last_used_at: string | null;
   current: boolean;
 }
-interface Person {
-  id: string;
-  name: string;
-  devices: number;
-}
-interface Code {
+export interface Code {
   code: string;
   expires_at: string;
 }
@@ -46,7 +41,7 @@ function QrCode(props: { text: string }) {
 }
 
 /** A code to scan or to type on the device to connect, until it is over. */
-function ShownCode(props: { made: Code; name?: string }) {
+export function ShownCode(props: { made: Code; name?: string }) {
   const t = useT();
   const { code, expires_at } = props.made;
   const left = Math.ceil((Date.parse(expires_at) - useNow()) / 60_000);
@@ -68,21 +63,15 @@ function ShownCode(props: { made: Code; name?: string }) {
 export function Devices() {
   const t = useT();
   const locale = useLocale();
-  const state = useStore();
   const [devices, setDevices] = useState<Device[] | null>(null);
-  const [people, setPeople] = useState<Person[] | null>(null);
-  /** The code on show, and for whom: a person's name, or nobody for this person's own devices. */
-  const [shown, setShown] = useState<{ made: Code; name?: string } | null>(null);
-  const [name, setName] = useState("");
-  /** The person whose actions are on show. */
-  const [open, setOpen] = useState<string | null>(null);
+  const [admin, setAdmin] = useState(false);
+  const [shown, setShown] = useState<Code | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
 
   const read = useCallback(async () => {
     try {
       setDevices((await call<{ devices: Device[] }>("GET", "/devices")).devices);
-      const me = await call<{ role?: string }>("GET", "/me");
-      if (me.role === "admin") setPeople((await call<{ people: Person[] }>("GET", "/people")).people);
+      setAdmin((await call<{ role?: string }>("GET", "/me")).role === "admin");
     } catch (e) {
       setError(e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
     }
@@ -101,7 +90,7 @@ export function Devices() {
       await what();
       await read();
     } catch (e) {
-      setError(e instanceof ApiFailure && e.code === "name_taken" ? "people.taken" : e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
+      setError(e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
     }
   };
   const disconnect = async (d: Device) => {
@@ -114,22 +103,13 @@ export function Devices() {
       await run(() => call("DELETE", `/devices/${d.id}`));
     }
   };
-  const add = (e: FormEvent) => {
-    e.preventDefault();
-    void run(async () => {
-      const made = await call<Code & { name: string }>("POST", "/people", { name });
-      setShown({ made, name: made.name });
-      setName("");
-    });
-  };
-
   return (
     <Page title={t("devices.title")} back="/more" narrow>
       {error && <p className="error" role="alert">{t(error)}</p>}
-      <button className="primary big" onClick={() => void run(async () => setShown({ made: await call<Code>("POST", "/pairings") }))}>
+      <button className="primary big" onClick={() => void run(async () => setShown(await call<Code>("POST", "/pairings")))}>
         {t("devices.connect")}
       </button>
-      {shown && !shown.name && <ShownCode made={shown.made} />}
+      {shown && <ShownCode key={shown.code} made={shown} />}
       <div className="rows">
         {(devices ?? []).map((d) => (
           <div key={d.id} className="row person">
@@ -146,48 +126,7 @@ export function Devices() {
           </div>
         ))}
       </div>
-      {people && (
-        <>
-          <h2>{t("people.title")}</h2>
-          <p className="muted">{t("people.help")}</p>
-          <div className="rows">
-            {people
-              .filter((p) => p.id !== state.me?.id)
-              .map((p) => (
-                <div key={p.id}>
-                  <button className="row person" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
-                    <span className="grow">
-                      <b>{p.name}</b>
-                      <small>{p.devices === 1 ? t("people.oneDevice") : t("people.devices", { n: p.devices })}</small>
-                    </span>
-                    <Icon name="next" size={20} />
-                  </button>
-                  {open === p.id && (
-                    <div className="person-more">
-                      <button onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
-                        {t("people.code")}
-                      </button>
-                      <DeletePerson
-                        name={p.name}
-                        help={t("people.deleteHelp", { name: p.name })}
-                        action={t("people.delete", { name: p.name })}
-                        onDelete={() => run(() => call("DELETE", `/people/${p.id}`, { name: p.name }))}
-                      />
-                    </div>
-                  )}
-                </div>
-              ))}
-          </div>
-          {shown?.name && <ShownCode key={shown.made.code} made={shown.made} name={shown.name} />}
-          <form className="add" onSubmit={add}>
-            <input aria-label={t("people.name")} placeholder={t("people.name")} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-            <button disabled={name.trim() === ""}>
-              <Icon name="plus" size={20} />
-              {t("people.add")}
-            </button>
-          </form>
-        </>
-      )}
+      {admin && <People />}
     </Page>
   );
 }

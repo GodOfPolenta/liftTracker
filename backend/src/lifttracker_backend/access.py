@@ -15,6 +15,7 @@ from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import personal
+from .coaching import add_coaching_routes
 from .config import Settings
 from .db import Database, Principal
 
@@ -156,15 +157,23 @@ def add_access_routes(
             raise api_error(404, "not_found", "device not found")
         return {"id": device_id}
 
+    @app.post("/api/v1/assistants")
+    async def add_assistant(request: Request, who: Own) -> dict[str, str]:
+        """A token for an assistant, shown this once: it can do less than a device (docs/api.md, "Conventions")."""
+        return {"token": db.create_token(who.user_id, text(await body(request), "label"), "read_write", "ai")}
+
     @app.get("/api/v1/people")
     def people(_: Admin) -> dict[str, Any]:
         return {"people": db.people()}
 
     @app.post("/api/v1/people")
     async def add_person(request: Request, _: Admin) -> dict[str, str]:
-        name = text(await body(request), "name")
+        doc = await body(request)
+        name, group_id = text(doc, "name"), doc.get("group_id")
+        if group_id is not None and not db.has_group(group_id):
+            raise api_error(404, "not_found", "group not found")
         try:
-            user_id = db.create_user(name)
+            user_id = db.create_user(name, group_id)
         except sqlite3.IntegrityError as e:
             raise api_error(409, "name_taken", "there is already someone with this name") from e
         return {"id": user_id, "name": name, **pairing(user_id, PERSON_CODE_LIFE)}
@@ -174,6 +183,8 @@ def add_access_routes(
         if db.role(user_id) is None:
             raise api_error(404, "not_found", "person not found")
         return pairing(user_id, PERSON_CODE_LIFE)
+
+    add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
 
     # Leaving.
 

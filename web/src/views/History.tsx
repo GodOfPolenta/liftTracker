@@ -8,6 +8,7 @@ import { pushSummary } from "../lib/push";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
 import { nowIso } from "../lib/ids";
+import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { activeWorkout, getState, reopenWorkout, save } from "../lib/store";
 import { timedText } from "../lib/tracking";
@@ -18,7 +19,7 @@ import { BodyMap } from "./BodyMap";
 import { partLine, useCardio } from "./Cardio";
 import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
-import { WorkoutComments, WorkoutFeedbackCard } from "./Coach";
+import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { type RecordEvent, recordText, useStats } from "./Progress";
 import { WeekMap, weekTitle } from "./WeekMap";
 import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -217,7 +218,7 @@ export function WorkoutDetail(props: { id: string }) {
           </ul>
         </section>
       )}
-      <WorkoutFeedbackCard key={w.id} workout={w} />
+      {other() ? <FeedbackShown workout={w} /> : <WorkoutFeedbackCard key={w.id} workout={w} />}
       {synced && <WorkoutComments id={w.id} />}
       </div>
       <div>
@@ -291,7 +292,7 @@ export function WorkoutDetail(props: { id: string }) {
       )}
       </div>
       {/* One at a time: another workout may be in progress, or this one still waiting to be sent. */}
-      {w.ended_at && (
+      {w.ended_at && !other() && (
         <div className="tools">
           <button
             disabled={activeWorkout(state) !== undefined || !synced}

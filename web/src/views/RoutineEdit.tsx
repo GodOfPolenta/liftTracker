@@ -5,6 +5,7 @@ import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
 import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
+import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
@@ -182,7 +183,7 @@ export function RoutineEdit(props: { id: string }) {
       <button className="big" onClick={() => setPicking(true)}>
         <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>
-      {stored && !active && (
+      {stored && !active && !other() && (
         <div className="stays">
           <button
             className="primary big"

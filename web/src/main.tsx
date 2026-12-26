@@ -2,6 +2,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { other } from "./lib/other";
 import { host } from "./lib/host";
 import { followHost, getState, load, sync } from "./lib/store";
 import { startTreadmill } from "./lib/treadmill";
@@ -13,7 +14,7 @@ import "./styles.css";
 const prepared = import.meta.env.MODE === "demo" ? import("../demo/demo").then((demo) => demo.prepare()) : Promise.resolve();
 
 void prepared.then(load).then(() => {
-  if (getState().token) void followHost(host()?.token?.());
+  if (getState().token && !other()) void followHost(host()?.token?.());
   startTreadmill();
   void startWatch();
   startUpdates();

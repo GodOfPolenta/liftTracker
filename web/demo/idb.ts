@@ -12,3 +12,6 @@ export const idb = {
   // Signing out of the demo starts it again.
   clear: async () => location.reload(),
 };
+// Nobody else can be looked at in the demo.
+export const writeKv = async (_name: string, _values: Record<string, unknown>): Promise<void> => {};
+export const forgetOthers = async (): Promise<void> => {};

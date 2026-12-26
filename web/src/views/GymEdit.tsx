@@ -5,6 +5,7 @@ import { nowIso, uuidv7 } from "../lib/ids";
 import { kg } from "../lib/format";
 import { barbellTotals } from "../lib/plates";
 import { save, saveLeaving } from "../lib/store";
+import { useAround } from "./Groups";
 import { Icon, type Leave, NumberField, Page, useLeaving, useLocale, useStore, useT } from "../ui";
 
 export function GymEdit(props: { id?: string }) {
@@ -17,6 +18,7 @@ export function GymEdit(props: { id?: string }) {
   const [isDefault, setDefault] = useState(state.profile.default_gym_id === id || state.gyms.size === 0);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
+  const groups = useAround()?.groups ?? [];
   const patch = (p: Partial<GymForm>) => {
     setForm({ ...form, ...p });
     setSaved(false);
@@ -53,10 +55,27 @@ export function GymEdit(props: { id?: string }) {
       }
     >
       <input aria-label={t("gym.name")} placeholder={t("gym.name")} value={form.name} onChange={(e) => patch({ name: e.target.value })} />
-      <label className="check">
-        <input type="checkbox" checked={form.shared} disabled={!mine} onChange={(e) => patch({ shared: e.target.checked })} />
-        {t("gym.shared")}
-      </label>
+      {mine && groups.length > 1 ? (
+        groups.map((g) => (
+          <label key={g.id} className="check">
+            <input
+              type="checkbox"
+              checked={form.shared && (form.groups ?? groups.map((x) => x.id)).includes(g.id)}
+              onChange={(e) => {
+                const now = form.shared ? (form.groups ?? groups.map((x) => x.id)) : [];
+                const next = e.target.checked ? [...now, g.id] : now.filter((x) => x !== g.id);
+                patch({ shared: next.length > 0, groups: next });
+              }}
+            />
+            {t("gym.sharedWith", { name: g.name || t("groups.main") })}
+          </label>
+        ))
+      ) : (
+        <label className="check">
+          <input type="checkbox" checked={form.shared} disabled={!mine} onChange={(e) => patch({ shared: e.target.checked, groups: undefined })} />
+          {t("gym.shared")}
+        </label>
+      )}
       <label className="check">
         <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); setDirty(true); }} />
         {t("gym.default")}

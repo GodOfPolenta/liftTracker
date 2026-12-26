@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { other } from "../lib/other";
 import { plannedMuscles } from "../lib/plan";
 import { activeWorkout } from "../lib/store";
 import type { Routine } from "../lib/types";
@@ -24,7 +25,7 @@ export function RoutineRow(props: { routine: Routine; note?: string }) {
           <small>{[exerciseCount(t, r), props.note].filter(Boolean).join(" · ")}</small>
         </span>
       </button>
-      {!activeWorkout(state) && (
+      {!activeWorkout(state) && !other() && (
         <button aria-label={`${t("home.start")}: ${r.name}`} onClick={() => begin(r, r.name)}>
           {t("home.start")}
         </button>

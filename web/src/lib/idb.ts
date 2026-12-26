@@ -1,22 +1,46 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Minimal promise wrapper over IndexedDB: three key-value stores.
 
-const NAME = "lifttracker";
+import { other, databaseOf, isDatabaseOfOther } from "./other";
+
 export type StoreName = "docs" | "outbox" | "kv";
 const STORES: StoreName[] = ["docs", "outbox", "kv"];
 
 let opening: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
-  opening ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open(NAME, 1);
+  opening ??= openNamed(databaseOf(other()));
+  return opening;
+}
+
+function openNamed(name: string): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(name, 1);
     request.onupgradeneeded = () => {
       for (const s of STORES) if (!request.result.objectStoreNames.contains(s)) request.result.createObjectStore(s);
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error ?? new Error("IndexedDB is not available"));
   });
-  return opening;
+}
+
+/** Prepares the database of another person, before the page starts again on it. */
+export async function writeKv(name: string, values: Record<string, unknown>): Promise<void> {
+  const db = await openNamed(name);
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction("kv", "readwrite");
+    for (const [key, value] of Object.entries(values)) tx.objectStore("kv").put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("IndexedDB write failed"));
+  });
+  db.close();
+}
+
+/** Deletes what is left of the people looked at. */
+export async function forgetOthers(): Promise<void> {
+  // Not every browser can list them; leaving a person already empties theirs.
+  const all = (await indexedDB.databases?.().catch(() => [])) ?? [];
+  for (const { name } of all) if (isDatabaseOfOther(name)) indexedDB.deleteDatabase(name);
 }
 
 function run<T>(store: StoreName, mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {

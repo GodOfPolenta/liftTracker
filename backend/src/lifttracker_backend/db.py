@@ -19,6 +19,34 @@ CREATE TABLE IF NOT EXISTS users (
     name TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL
 );
+-- People who share something: a gym, a coach. The others of the server never show up (docs/api.md, "Groups").
+CREATE TABLE IF NOT EXISTS groups (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    coach_id TEXT REFERENCES users(id),
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS memberships (
+    group_id TEXT NOT NULL REFERENCES groups(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    -- The person shares workouts and routines with who, in this group, does the same.
+    friends INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (group_id, user_id)
+);
+CREATE INDEX IF NOT EXISTS memberships_user ON memberships(user_id);
+-- The groups that see a shared gym.
+CREATE TABLE IF NOT EXISTS gym_shares (
+    gym_id TEXT NOT NULL,
+    group_id TEXT NOT NULL REFERENCES groups(id),
+    PRIMARY KEY (gym_id, group_id)
+);
+-- Who said yes to the coach of a group of theirs (docs/api.md, "Groups").
+CREATE TABLE IF NOT EXISTS coaching (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    coach_id TEXT NOT NULL REFERENCES users(id),
+    accepted_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, coach_id)
+);
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -141,12 +169,17 @@ TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
 DEVICE_ID_LENGTH = 16
 
 
+OWN, COACH, FRIEND = "own", "coach", "friend"
+
+
 @dataclass(frozen=True)
 class Principal:
     user_id: str
     user_name: str
     scope: str  # read | read_write
-    actor: str  # user | ai
+    actor: str  # user | ai | coach | friend
+    #: Who is asking: the user (or their assistant), a coach or a friend (docs/api.md, "Seeing someone else").
+    level: str = OWN
 
     @property
     def can_write(self) -> bool:
@@ -183,6 +216,17 @@ class Database:
                 "UPDATE users SET role = 'admin' WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin') "
                 "AND id = (SELECT id FROM users ORDER BY created_at, rowid LIMIT 1)"
             )
+            # A server older than the groups: everybody goes on seeing the same gyms.
+            if c.execute("SELECT (SELECT COUNT(*) FROM groups) = 0 AND EXISTS (SELECT 1 FROM users)").fetchone()[0]:
+                group_id = _main_group(c)
+                c.execute("INSERT INTO memberships (group_id, user_id) SELECT ?, id FROM users", (group_id,))
+                for gym in c.execute("SELECT id, document FROM docs WHERE kind = 'gym' AND shared = 1").fetchall():
+                    doc = {**json.loads(gym["document"]), "group_ids": [group_id]}
+                    c.execute("INSERT INTO gym_shares (gym_id, group_id) VALUES (?, ?)", (gym["id"], group_id))
+                    c.execute(
+                        "UPDATE docs SET document = ?, seq = ? WHERE kind = 'gym' AND id = ?",
+                        (json.dumps(doc, ensure_ascii=False), next_seq(c), gym["id"]),
+                    )
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -197,7 +241,8 @@ class Database:
 
     # Users and tokens (admin command line and access.py).
 
-    def create_user(self, name: str) -> str:
+    def create_user(self, name: str, group_id: str | None = None) -> str:
+        """A new person, in the first group of the server unless another one is given."""
         user_id = str(uuid.uuid4())
         with self.connect() as c:
             c.execute(
@@ -205,6 +250,7 @@ class Database:
                 "CASE WHEN EXISTS (SELECT 1 FROM users) THEN 'member' ELSE 'admin' END)",
                 (user_id, name, now_iso()),
             )
+            _join(c, group_id or _main_group(c), user_id)
             _first_profile(c, user_id)
         return user_id
 
@@ -218,6 +264,7 @@ class Database:
                 (user_id, name, now_iso()),
             ).rowcount
             if made:
+                _join(c, _main_group(c), user_id)
                 _first_profile(c, user_id)
         return user_id if made else None
 
@@ -230,6 +277,10 @@ class Database:
             row = c.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
         return row["role"] if row else None
 
+    def has_group(self, group_id: Any) -> bool:
+        with self.connect() as c:
+            return c.execute("SELECT 1 FROM groups WHERE id = ?", (str(group_id),)).fetchone() is not None
+
     def user_name(self, user_id: str) -> str | None:
         with self.connect() as c:
             row = c.execute("SELECT name FROM users WHERE id = ?", (user_id,)).fetchone()
@@ -238,10 +289,14 @@ class Database:
     def people(self) -> list[dict[str, Any]]:
         with self.connect() as c:
             rows = c.execute(
-                "SELECT u.id, u.name, u.role, u.created_at, (SELECT COUNT(*) FROM tokens t WHERE t.user_id = u.id "
-                "AND t.revoked_at IS NULL AND t.actor = 'user') AS devices FROM users u ORDER BY u.created_at, u.rowid"
+                "SELECT u.id, u.name, u.role, u.created_at, "
+                "(SELECT COUNT(*) FROM tokens t WHERE t.user_id = u.id AND t.revoked_at IS NULL AND t.actor = 'user') "
+                "AS devices FROM users u ORDER BY u.created_at, u.rowid"
             ).fetchall()
-        return [dict(r) for r in rows]
+            groups: dict[str, list[str]] = {r["id"]: [] for r in rows}
+            for m in c.execute("SELECT group_id, user_id FROM memberships ORDER BY rowid"):
+                groups[m["user_id"]].append(m["group_id"])
+        return [{**dict(r), "group_ids": groups[r["id"]]} for r in rows]
 
     def create_pairing(self, user_id: str, code: str, life: timedelta) -> str:
         """Keeps a code, in the place of any other the person had. Returns when it expires."""
@@ -384,6 +439,20 @@ class Database:
     def user_for_token(self, token: str) -> str | None:
         principal = self.principal_for_token(token)
         return principal.user_id if principal else None
+
+
+def _main_group(c: sqlite3.Connection) -> str:
+    """The first group of the server; made, without a name, when there is none."""
+    row = c.execute("SELECT id FROM groups ORDER BY created_at, rowid LIMIT 1").fetchone()
+    if row is not None:
+        return row["id"]
+    group_id = str(uuid.uuid4())
+    c.execute("INSERT INTO groups (id, name, created_at) VALUES (?, '', ?)", (group_id, now_iso()))
+    return group_id
+
+
+def _join(c: sqlite3.Connection, group_id: str, user_id: str) -> None:
+    c.execute("INSERT OR IGNORE INTO memberships (group_id, user_id) VALUES (?, ?)", (group_id, user_id))
 
 
 def _first_profile(c: sqlite3.Connection, user_id: str) -> None:

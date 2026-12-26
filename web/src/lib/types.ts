@@ -171,6 +171,8 @@ export interface Gym {
   id: string;
   name: string;
   shared: boolean;
+  /** Groups of the owner it is shared with; only the owner gets it, and without it the server decides. */
+  group_ids?: string[];
   notes?: string | null;
   owner_user_id?: string;
   stations: { id: string; name: string; notes?: string | null }[];

@@ -29,3 +29,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0022](0022-iphone-and-apple-watch.md) | Native apps for iPhone and Apple Watch, installed without a paid account | Accepted |
 | [0023](0023-events-for-home-automations.md) | Events for home automations through one webhook | Accepted |
 | [0024](0024-first-run-and-pairing.md) | First run in the browser and pairing with a code | Accepted |
+| [0025](0025-groups-and-coach.md) | Groups, friends and coaches on one server | Accepted |

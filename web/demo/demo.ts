@@ -94,6 +94,7 @@ async function media(id: string, query: URLSearchParams): Promise<Response> {
 
 async function answer(method: string, url: URL, body: any): Promise<Response> {
   const path = url.pathname;
+  if (path === "/api/v1/me/groups") return reply({ groups: [], friends: [], coaches: [], athletes: [] });
   if (path.startsWith("/api/v1/media/")) return media(path.split("/").pop()!, url.searchParams);
   if (path.startsWith("/api/v1/import/")) return reply({ error: "demo", message: "not in the demo" }, 400);
   if (method === "PUT" && path.startsWith("/api/v1/coach/notes/")) {
