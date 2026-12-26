@@ -210,6 +210,7 @@ private extension HostCall {
         case .treadmillUndone: "treadmillUndone"
         case .ownTabs: "ownTabs"
         case .settingsOpen: "settingsOpen"
+        case .units: "units"
         }
     }
 }
