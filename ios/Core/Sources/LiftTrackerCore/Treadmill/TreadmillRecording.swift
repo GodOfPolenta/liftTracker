@@ -7,10 +7,17 @@ public struct TreadmillOutputs {
     public let belt: BeltWarningSink
     /// A session was saved by one press; true when it fills a set of the web app.
     public let onSaved: @MainActor (_ forWorkout: Bool) -> Void
+    /// An event of docs/automations.md happened.
+    public let onEvent: @MainActor (_ event: String) -> Void
 
-    public init(belt: BeltWarningSink? = nil, onSaved: @escaping @MainActor (Bool) -> Void = { _ in }) {
+    public init(
+        belt: BeltWarningSink? = nil,
+        onSaved: @escaping @MainActor (Bool) -> Void = { _ in },
+        onEvent: @escaping @MainActor (String) -> Void = { _ in }
+    ) {
         self.belt = belt ?? NoBeltWarning()
         self.onSaved = onSaved
+        self.onEvent = onEvent
     }
 }
 
@@ -73,6 +80,7 @@ public final class TreadmillRecording {
     private var running: Running?
     private var feed = TreadmillFeed()
     private let watcher = BeltWatcher()
+    private lazy var beltEvents = BeltEvents(outputs.onEvent)
     private lazy var incline = InclineRunner(scheduler: scheduler, testLog: testLog) { [weak self] in
         self?.publishControl()
     }
@@ -429,6 +437,8 @@ public final class TreadmillRecording {
         let now = scheduler.elapsedMs
         feed.add(now, data)
         if let speed = data.speedMps {
+            // First: the stopper may drop the link when the screen was left.
+            beltEvents.seen(speed, recording: running != nil)
             starter.seen(speed)
             stopper.seen(speed)
         }
@@ -577,6 +587,7 @@ public final class TreadmillRecording {
         starter.abort()
         left = false
         feed.clear()
+        beltEvents.reset()
         sources.strap.setWanted(false, treadmillId: nil)
         change {
             $0.phase = .idle
@@ -620,6 +631,10 @@ public final class TreadmillRecording {
             $0.notice = notice
         }
         publishControl()
+        // A belt already still is told now: the link may be dropped before the next reading.
+        if let speed = feed.freshSpeed(scheduler.elapsedMs), speed < BeltWatcher.movingMps {
+            beltEvents.seen(speed, recording: false)
+        }
         // The screen was left while recording.
         if left && !state.stoppingBelt { dropLink() }
     }

@@ -60,6 +60,7 @@ final class AppContainer: ObservableObject {
         }
         model.onStateChanged = { [weak self] state in self?.holdWhileEnding(state) }
         model.onSessionsChanged = { [weak self] in self?.syncCardio() }
+        model.onOpened = { [weak self] in self?.sendEvent(BeltEvents.opened) }
         return model
     }()
 
@@ -155,6 +156,16 @@ final class AppContainer: ObservableObject {
         cardio.syncPending { task.end() }
     }
 
+    /// For home automations (docs/automations.md): sent once and forgotten, lost without a server.
+    func sendEvent(_ event: String) {
+        guard let config = settings.config else { return }
+        let task = BackgroundTask("event")
+        Task { @MainActor in
+            _ = await ApiClient().postEvent(config, event: event)
+            task.end()
+        }
+    }
+
     private func askNotificationPermission() {
         #if DEBUG
         if Demo.isActive { return }
@@ -177,7 +188,8 @@ final class AppContainer: ObservableObject {
                 onSaved: { [weak self] _ in
                     self?.cardio.refresh()
                     self?.syncCardio()
-                }))
+                },
+                onEvent: { [weak self] in self?.sendEvent($0) }))
         recording.sessionName = L("treadmill_record_title")
         return recording
     }

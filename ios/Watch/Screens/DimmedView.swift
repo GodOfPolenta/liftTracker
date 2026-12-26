@@ -44,11 +44,6 @@ struct DimmedView: View {
         if let rest = set.rest {
             big(rest.text, size: metrics.digits)
         }
-        if let bpm = state.bpm {
-            Text(Strings.format("workout_bpm", bpm))
-                .font(Metrics.text(metrics.label))
-                .accessibilityLabel(Strings.format("workout_bpm_description", bpm))
-        }
     }
 
     private func big(_ text: String, size: CGFloat) -> some View {

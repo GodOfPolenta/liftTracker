@@ -113,6 +113,11 @@ public struct ApiClient: Sendable {
         return await request(config, "PUT", "/api/v1/cardio/\(sessionId)", body: Data(json.utf8))
     }
 
+    /// `POST /api/v1/events`; `event` is a name of docs/automations.md.
+    public func postEvent(_ config: ServerConfig, event: String) async -> HttpResult {
+        await request(config, "POST", "/api/v1/events", body: Data(#"{"event": "\#(event)"}"#.utf8))
+    }
+
     /// `POST /api/v1/health/records`.
     public func postHealthRecords(_ config: ServerConfig, json: String) async -> HttpResult {
         await request(config, "POST", "/api/v1/health/records", body: Data(json.utf8))

@@ -39,9 +39,11 @@ struct ApiClientTests {
     @Test func uploads() async {
         #expect(await api.putCardio(config, sessionId: "0192f3a4-1", json: "{}") == HttpResult(code: 200))
         _ = await api.postHealthRecords(config, json: "[]")
-        #expect(transport.requests.map(\.httpMethod) == ["PUT", "POST"])
-        #expect(transport.requests.map { $0.url?.path } == ["/api/v1/cardio/0192f3a4-1", "/api/v1/health/records"])
-        #expect(transport.bodies == ["{}", "[]"])
+        _ = await api.postEvent(config, event: BeltEvents.opened)
+        #expect(transport.requests.map(\.httpMethod) == ["PUT", "POST", "POST"])
+        #expect(transport.requests.map { $0.url?.path }
+            == ["/api/v1/cardio/0192f3a4-1", "/api/v1/health/records", "/api/v1/events"])
+        #expect(transport.bodies == ["{}", "[]", #"{"event": "treadmill.opened"}"#])
     }
 
     @Test func nothingIsSentToAnAddressThatIsNotAServerOrForAnIdThatChangesThePath() async {

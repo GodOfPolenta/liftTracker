@@ -18,6 +18,8 @@ final class TreadmillModel: ObservableObject {
     /// A session was saved: the app sends it.
     var onSessionsChanged: (@MainActor () -> Void)?
     var onStateChanged: (@MainActor (TreadmillState) -> Void)?
+    /// The screen was opened with no treadmill connected.
+    var onOpened: (@MainActor () -> Void)?
 
     private let recording: TreadmillRecording
     private let cardio: CardioSync
@@ -72,6 +74,8 @@ final class TreadmillModel: ObservableObject {
         cardio.refresh()
         onSessionsChanged?()
         keepScreenOn()
+        // Before connecting, also the first time: an automation may have to power the machine on.
+        if state.phase == .idle { onOpened?() }
         // Without the permission the button asks for it, as usual.
         guard state.phase == .idle, let central, central.allowed, let last = memory.treadmill else { return }
         recording.connect(BleTreadmillLink(

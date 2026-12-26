@@ -40,8 +40,8 @@ struct WorkoutScreen: View {
                 } else {
                     MessageView(state: state, metrics: metrics, actions: actions)
                 }
-                HeartLine(state: state, metrics: metrics)
             }
+            HeartLine(state: state, metrics: metrics)
         }
     }
 }

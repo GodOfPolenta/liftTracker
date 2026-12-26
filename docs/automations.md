@@ -26,9 +26,9 @@ The request has `Content-Type: application/json` and this body:
 | --- | --- | --- |
 | `workout.started` | A workout is started | Web app |
 | `workout.ended` | The workout in progress is finished or discarded. Not when an old one is corrected | Web app |
-| `treadmill.opened` | The treadmill screen is opened and no treadmill is connected: **before** the app can connect, so its power can be turned on | Android app |
-| `treadmill.started` | The belt begins to move, whoever started it, while the app is connected | Android app |
-| `treadmill.stopped` | The belt moved, the machine now reports it still, and no session is being recorded any more. A short stop within a session sends nothing | Android app |
+| `treadmill.opened` | The treadmill screen is opened and no treadmill is connected: **before** the app can connect, so its power can be turned on | Android and iPhone app |
+| `treadmill.started` | The belt begins to move, whoever started it, while the app is connected | Android and iPhone app |
+| `treadmill.stopped` | The belt moved, the machine now reports it still, and no session is being recorded any more. A short stop within a session sends nothing | Android and iPhone app |
 
 ## Rules
 
