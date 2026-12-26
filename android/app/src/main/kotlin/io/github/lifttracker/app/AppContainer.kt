@@ -171,6 +171,7 @@ class AppContainer(
                         syncCardio()
                         if (forWorkout) treadmillPage?.invoke()
                     },
+                    onEvent = ::sendEvent,
                 ),
         )
     }
@@ -183,6 +184,12 @@ class AppContainer(
     /** Retries the sessions not uploaded yet; does nothing without a server. */
     fun syncCardio() {
         cardioScope.launch { cardioSync.syncPending() }
+    }
+
+    /** For home automations (docs/automations.md): sent once and forgotten, lost without a server. */
+    fun sendEvent(event: String) {
+        val config = sync.config ?: return
+        cardioScope.launch { ServerApi().postEvent(config, event) }
     }
 
     private fun appVersionName(): String =

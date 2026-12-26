@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.5** · Status: draft
+Contract version: **0.6** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -18,6 +18,10 @@ session of `data-model.md`.
 - The web app offers the recording on the catalog's treadmill exercises and on the user's own
   exercises that have "treadmill" or "tapis" in their name or are logged by distance without a
   load. The button is on the exercise, without opening a set, and fills in its next set.
+
+- Opening the screen, the belt starting and the belt standing still at the end are also events for
+  home automations (`automations.md`), for example to switch the treadmill's power. They only go
+  out: no automation can start the belt.
 
 ## Automatic recording
 
@@ -137,3 +141,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.3 | Offered on the user's own exercises named after the treadmill, and on the exercise instead of inside its set |
 | 0.4 | One press starts the belt after a countdown, and one press, also on the watch, stops it, ends the session and saves it |
 | 0.5 | The incline is not raised on a heart rate that fell all at once or is far below the range |
+| 0.6 | Events for home automations |

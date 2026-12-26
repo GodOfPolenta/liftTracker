@@ -153,12 +153,15 @@ and margins of the web pages they are opened from.
   The screen stays on while the time runs, for 10 minutes at most.
 - For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset 1/2" or
   "Circuit 2/3". No bar beside it: the edge is for the rest.
-- The watch shows the heart rate small at the top. When it measures but has read nothing for 10 s, it shows
+- The watch shows the heart rate and the time of day small and grey at the very top, on every screen of the
+  workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
+  has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows
   "♥ --" there: the sensor cannot read the wrist.
 - Speed measured by the watch is never shown during the workout, only in small grey text beside the set of the
   finished one.
 - With the wrist down the watch keeps showing the set, the exercise, load and reps. The rest counts down there
-  too, every second, with the edge that empties as on the lit screen, in grey. Never the time of day it ends at.
+  too, every second, with the edge that empties as on the lit screen, in grey. A rest is always said as the
+  time left, never as the time of day it ends at.
 - The watch opens on the workout by itself when one starts on the phone. A switch in its "More" ("Altro")
   turns this off.
 - The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from

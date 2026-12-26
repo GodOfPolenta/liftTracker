@@ -5,6 +5,7 @@ import { clock, kg, minutes } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { host, reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
+import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
 import { type Fields, fieldsOf, hasRecording, isHeld, isTreadmill, namesTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
@@ -632,6 +633,7 @@ export function WorkoutLive() {
     reportRest(null);
     save("workout", done);
     setActiveWorkout(null);
+    if (!reopened) reportEvent(state.token, "workout.ended");
     navigate(`/history/${done.id}`, { replace: true });
   };
   const discard = async () => {
@@ -639,6 +641,7 @@ export function WorkoutLive() {
     leaving.current = true;
     reportRest(null);
     discardLocalWorkout(w.id);
+    if (!reopened) reportEvent(state.token, "workout.ended");
     navigate(reopened ? `/history/${w.id}` : "/", { replace: true });
   };
   return (

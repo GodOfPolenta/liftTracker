@@ -101,6 +101,8 @@ class TreadmillOutputs(
     val belt: BeltWarningSink = NoBeltWarning,
     /** A session was saved by one press; true when it fills a set of the web app. */
     val onSaved: (forWorkout: Boolean) -> Unit = {},
+    /** An event of docs/automations.md happened. */
+    val onEvent: (String) -> Unit = {},
 )
 
 /** Times of the recording: [elapsedMs] is monotonic and keeps running while the phone sleeps. */
@@ -155,6 +157,7 @@ class TreadmillRecording(
     private var link: TreadmillLink? = null
     private val feed = TreadmillFeed()
     private val watcher = BeltWatcher()
+    private val beltEvents = BeltEvents(outputs.onEvent)
     private val incline = InclineRunner(scope, ::publishControl, testLog)
     private val starter =
         BeltStarter(
@@ -493,6 +496,8 @@ class TreadmillRecording(
         val now = clock.elapsedMs()
         feed.add(now, data)
         data.speedMps?.let {
+            // First: the stopper may drop the link when the screen was left.
+            beltEvents.seen(it, recording = running != null)
             starter.seen(it)
             stopper.seen(it)
         }
@@ -654,6 +659,7 @@ class TreadmillRecording(
         link = null
         left = false
         feed.clear()
+        beltEvents.reset()
         sources.strap.setWanted(false, null)
         change {
             it.copy(
@@ -700,6 +706,11 @@ class TreadmillRecording(
             )
         }
         publishControl()
+        // A belt already still is told now: the link may be dropped before the next reading.
+        feed
+            .freshSpeed(clock.elapsedMs())
+            ?.takeIf { it < BeltWatcher.MOVING_MPS }
+            ?.let { beltEvents.seen(it, recording = false) }
         // The screen was left while recording.
         if (left && !flow.value.stoppingBelt) dropLink()
     }

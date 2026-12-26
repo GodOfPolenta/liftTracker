@@ -102,6 +102,19 @@ open class ServerApi {
             body = json.toByteArray(Charsets.UTF_8),
         )
 
+    /** `POST /api/v1/events`; [event] is a name of docs/automations.md. */
+    open suspend fun postEvent(
+        config: ServerConfig,
+        event: String,
+    ): HttpResult =
+        request(
+            config,
+            "POST",
+            "/api/v1/events",
+            contentType = "application/json",
+            body = """{"event": "$event"}""".toByteArray(Charsets.UTF_8),
+        )
+
     suspend fun putWorkout(
         config: ServerConfig,
         workoutId: String,

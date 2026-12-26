@@ -72,7 +72,7 @@ A new code for a person cancels the one before it.
 - Names and labels are 1 to 60 characters. Bodies must be `application/json` (`415` otherwise), so a
   page of another site cannot send them.
 - After 10 wrong codes in a minute every attempt gets `429` `too_many_attempts` until the minute is over.
-- `role` is `admin` or `member`. The first user is the administrator; on a server older than 0.31, the
+- `role` is `admin` or `member`. The first user is the administrator; on a server older than 0.32, the
   user created first. It gives no access to the data of others through the API.
 
 **QR code.** `<server address>/#/pair/<code>`. The page asks before it uses the code. On Android it also
@@ -503,6 +503,14 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 `days` is newest first. `body_mass` and the `heart_rate` of a workout or activity are `null` without data;
 `trends` entries all have the shape of `steps`.
 
+## Events for home automations
+
+`POST /api/v1/events` with `{"event": "<name>"}` passes an event of `automations.md` to the
+webhook of this server. Answers `202` with `{"forwarding": <bool>}`, `false` when no webhook is
+configured; the answer does not wait for the webhook, whose failures are only logged. Needs a
+read-write token of the user (`403` for an assistant's). `400 invalid_document` for an unknown
+name. Clients send once and ignore any failure.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
@@ -520,4 +528,5 @@ The last `n` days (1 to 90, default 14), today included, as specified in
 - 0.13 (2026-12-23): statistics count cardio apart from weights (`cardio` of a workout, `cardio_*` of a period, cardio-only workouts under `cardio` in `stats/heart`).
 - 0.14 (2026-12-24): `stats/periods` per day; `stats/progress` (consistency, strength compared).
 - 0.15 (2026-12-24): `stats/lifts`, `stats/activity`; in `stats/heart` `steady`, `after_weights` and `same_walks` take the place of `efficiency`.
+- 0.16 (2026-12-26): `events` for home automations.
 - 0.17 (2026-12-26): "Access": first run, pairing codes, devices and people; `role` in `/me`.

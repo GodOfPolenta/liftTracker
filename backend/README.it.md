@@ -179,6 +179,12 @@ browser quando sei a casa.
 - Finché non esiste il primo profilo, lo crea chi apre per primo la pagina. In casa sei tu; altrove imposta
   `LIFTTRACKER_SETUP_CODE`.
 
+## Automazioni di casa
+
+Con la variabile d'ambiente `LIFTTRACKER_WEBHOOK_URL` il server avvisa un altro sistema (per
+esempio Home Assistant) quando inizia un allenamento o si usa il tapis roulant. Eventi, regole di
+sicurezza ed esempio con una presa intelligente: [`docs/automations.md`](../docs/automations.md).
+
 ## Sviluppo e test su Windows (PowerShell)
 
 Vedi la sezione corrispondente in [README.md](README.md): i comandi sono gli stessi.
