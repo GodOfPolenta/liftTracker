@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { CardioPart } from "../lib/cardio";
 import { weightsOf } from "../lib/cardio";
-import { kg, minutes } from "../lib/format";
+import { minutes } from "../lib/format";
 import { muscleSets } from "../lib/muscles";
 import { loggedName } from "../lib/search";
-import { shownKm } from "../lib/tracking";
 import type { Workout } from "../lib/types";
 import { summarize } from "../lib/workout";
-import { ExerciseTile, useLocale, useNameLocale, useStore, useT } from "../ui";
+import { ExerciseTile, useNameLocale, useStore, useT, useUnits } from "../ui";
 import type { CardioSession } from "./Cardio";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 
@@ -20,11 +19,11 @@ export type Done = { workout: Workout; part: CardioPart | null } | { cardio: Car
 export function DoneRow(props: { item: Done; day?: string; cardio?: boolean; onOpen: (path: string) => void }) {
   const state = useStore();
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const naming = useNameLocale();
   const { item } = props;
   const time = (s: number | null | undefined) => (s ? minutes(s) : "");
-  const far = (m: number | null | undefined) => (m ? `${kg(shownKm(m)!, locale)} km` : "");
+  const far = (m: number | null | undefined) => (m ? u.far(m) : "");
   let path, picture, name, numbers;
   let under = "";
   if ("cardio" in item) {
@@ -50,7 +49,7 @@ export function DoneRow(props: { item: Done; day?: string; cardio?: boolean; onO
       picture = <WorkoutIcon sets={muscleSets([w], state.exercises)} exercises={w.exercises.map((e) => e.exercise)} />;
       numbers = [
         s.durationS === null ? t("history.inProgress") : minutes(s.durationS),
-        s.volumeKg > 0 ? `${kg(s.volumeKg, locale)} kg` : `${summarize(weightsOf(w, state.exercises)).sets} ${t("home.sets")}`,
+        s.volumeKg > 0 ? u.total(s.volumeKg) : `${summarize(weightsOf(w, state.exercises)).sets} ${t("home.sets")}`,
       ];
     }
     if (state.pending.has(`workout:${w.id}`)) under = [under, "↑"].filter(Boolean).join(" · ");

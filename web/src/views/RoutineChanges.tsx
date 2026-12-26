@@ -6,7 +6,7 @@ import type { MessageKey } from "../lib/messages";
 import { diffRoutine, setsText } from "../lib/routinediff";
 import { exerciseName } from "../lib/search";
 import type { RoutineContent } from "../lib/types";
-import { Page, Groups, useLocale, useNameLocale, useStore, useT } from "../ui";
+import { Page, Groups, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 function useNames(): (id: string) => string {
   const { exercises } = useStore();
@@ -19,13 +19,13 @@ function useNames(): (id: string) => string {
 
 /** Every exercise of a routine with its sets, one line each; those done in turns under their name. */
 export function RoutineSummary(props: { content: RoutineContent }) {
-  const locale = useLocale();
+  const u = useUnits();
   const nameOf = useNames();
   return (
     <ul className="summary">
       <Groups items={props.content.exercises} as="li" keyOf={(e) => e.key}>
         {(e, grouped) => {
-          const text = `${nameOf(e.exercise_id)}: ${setsText(e.sets.filter((s) => s.set_type !== "warmup"), locale)}`;
+          const text = `${nameOf(e.exercise_id)}: ${setsText(e.sets.filter((s) => s.set_type !== "warmup"), u)}`;
           return grouped ? <p key={e.key}>{text}</p> : <li key={e.key}>{text}</li>;
         }}
       </Groups>
@@ -36,9 +36,9 @@ export function RoutineSummary(props: { content: RoutineContent }) {
 /** What a new version of a routine changes: old and new values, and nothing about the rest. */
 export function RoutineChanges(props: { before: RoutineContent; after: RoutineContent }) {
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const nameOf = useNames();
-  const diff = diffRoutine(props.before, props.after, locale);
+  const diff = diffRoutine(props.before, props.after, u);
   return (
     <div className="changes">
       {diff.changes.map((c) => (

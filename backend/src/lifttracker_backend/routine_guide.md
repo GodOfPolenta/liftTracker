@@ -54,6 +54,8 @@ round: two hard lifts done in turns often have one, two small ones usually do no
   `per_side` = plates on one side, machine excluded.
 - History imported from elsewhere may hold dumbbells as the total of the pair. If a load looks double, ask.
 - Validation checks bars, plates and dumbbells. For cables and machines it cannot: look at `increment_kg` yourself.
+- `load_kg` is always in kg. When the profile says `unit_system: imperial` the person reads and has pounds: choose a load
+  that is round in pounds, write it as pounds x 0.45359237, and speak to them in pounds.
 - If you do not know the load, leave `load_kg` null and say so: the app starts from the last time. Do not invent one.
 - A round number is not always there. When a load cannot be made, choose one of the nearest and tell the person.
 

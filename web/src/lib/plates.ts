@@ -2,15 +2,14 @@
 // Loads a gym's inventory can make (same rules as backend/src/lifttracker_backend/loads.py).
 
 import type { Equipment, Exercise, Gym } from "./types";
-
-const EPS = 1e-6;
+import { SAME_KG } from "./units";
 
 function num(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function round(value: number): number {
-  return Math.round(value * 1000) / 1000;
+  return Math.round(value * 1e5) / 1e5;
 }
 
 function items(gym: Gym, kind: string): Equipment[] {
@@ -68,7 +67,7 @@ export function dumbbellLoads(gym: Gym): number[] {
     const high = num(d.attributes.max_kg);
     const step = num(d.attributes.increment_kg);
     if (low === null || high === null || step === null || step <= 0) continue;
-    for (let v = low; v <= high + EPS; v += step) loads.add(round(v));
+    for (let v = low; v <= high + SAME_KG; v += step) loads.add(round(v));
   }
   for (const d of items(gym, "dumbbell_handle")) {
     const handle = num(d.attributes.handle_kg);
@@ -83,14 +82,14 @@ export function dumbbellLoads(gym: Gym): number[] {
  * or null when the inventory cannot make it exactly.
  */
 export function platesPerSide(gym: Gym, total: number, barKg: number): number[] | null {
-  const target = round((total - barKg) / 2);
-  if (target < -EPS) return null;
+  const target = (total - barKg) / 2;
+  if (target < -SAME_KG) return null;
   const plates = sidePlates(gym);
   const pick = (index: number, left: number): number[] | null => {
-    if (Math.abs(left) < 0.0005) return [];
+    if (Math.abs(left) < SAME_KG) return [];
     if (left < 0 || index >= plates.length) return null;
     const mass = plates[index]!;
-    const withIt = pick(index + 1, round(left - mass));
+    const withIt = pick(index + 1, left - mass);
     if (withIt) return [mass, ...withIt];
     let next = index + 1;
     while (next < plates.length && plates[next] === mass) next++;
@@ -103,8 +102,8 @@ export function platesPerSide(gym: Gym, total: number, barKg: number): number[] 
 export function stepLoad(loads: number[], current: number | null, direction: 1 | -1, fallbackStep = 2.5): number {
   const value = current ?? 0;
   if (loads.length === 0) return Math.max(0, round(value + direction * fallbackStep));
-  if (direction === 1) return loads.find((l) => l > value + EPS) ?? value;
-  return [...loads].reverse().find((l) => l < value - EPS) ?? value;
+  if (direction === 1) return loads.find((l) => l > value + SAME_KG) ?? value;
+  return [...loads].reverse().find((l) => l < value - SAME_KG) ?? value;
 }
 
 const DUMBBELL = ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"];

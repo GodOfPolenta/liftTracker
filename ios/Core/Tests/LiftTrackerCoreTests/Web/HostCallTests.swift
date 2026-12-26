@@ -26,6 +26,7 @@ struct HostCallTests {
         #expect(parse("{\"m\":\"treadmillUndone\",\"a\":\(ids)}") == .treadmillUndone(workoutId: a, setId: b))
         #expect(parse(#"{"m":"ownTabs","a":[]}"#) == .ownTabs)
         #expect(parse(#"{"m":"settingsOpen"}"#) == .settingsOpen)
+        #expect(parse(#"{"m":"units","a":["imperial"]}"#) == .units(system: "imperial"))
     }
 
     @Test func otherPromptsAndBadArgumentsAreRefused() {
@@ -55,7 +56,7 @@ struct HostCallTests {
 
     @Test func theScriptNamesEveryMethod() {
         for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "treadmillTake",
-                       "treadmillRecording", "treadmillDone", "treadmillUndone", "ownTabs", "settingsOpen"] {
+                       "treadmillRecording", "treadmillDone", "treadmillUndone", "ownTabs", "settingsOpen", "units"] {
             #expect(hostScript.contains("\n      \(method): "))
         }
     }

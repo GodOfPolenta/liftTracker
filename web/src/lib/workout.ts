@@ -104,6 +104,8 @@ export interface StartOptions {
   defaultRestS?: number;
   /** Loads the gym can make for an exercise, to aim planned warm-ups that carry no load. */
   loadsFor?: (e: Exercise) => number[];
+  /** Step of the warm-up loads where the gym does not say which ones it can make, in kg. */
+  stepKg?: number;
   timeZone: string;
   name: string;
   now?: number;
@@ -145,7 +147,7 @@ export function startWorkout(o: StartOptions): Workout {
     const target = sets.find((s) => s.set_type !== "warmup")?.load_kg ?? null;
     const open = sets.filter((s) => s.set_type === "warmup" && s.load_kg === null);
     if (target !== null && open.length > 0) {
-      const ramp = warmupRamp(target, o.loadsFor?.(exercise) ?? [], open.length);
+      const ramp = warmupRamp(target, o.loadsFor?.(exercise) ?? [], open.length, o.stepKg);
       open.forEach((s, i) => {
         const step = ramp[i - (open.length - ramp.length)];
         if (!step) return;
@@ -476,7 +478,7 @@ export function warmupRamp(target: number, loads: number[], count = 3, step = 2.
     const wanted = target * fraction;
     const load = loads.length
       ? lower.reduce<number | null>((best, l) => (best === null || Math.abs(l - wanted) < Math.abs(best - wanted) ? l : best), null)
-      : Math.round(wanted / step) * step;
+      : Math.round(Math.round(wanted / step) * step * 1e5) / 1e5;
     if (load === null || load <= 0 || load >= target) continue;
     if (out.some((o) => o.load_kg >= load)) continue;
     out.push({ load_kg: load, reps });
@@ -485,7 +487,7 @@ export function warmupRamp(target: number, loads: number[], count = 3, step = 2.
 }
 
 /** Puts warm-up sets before the first working set of an exercise that has none. */
-export function addWarmups(w: Workout, exerciseId: string, loads: number[], now = Date.now()): Workout {
+export function addWarmups(w: Workout, exerciseId: string, loads: number[], now = Date.now(), stepKg?: number): Workout {
   return mapExercise(
     w,
     exerciseId,
@@ -494,7 +496,7 @@ export function addWarmups(w: Workout, exerciseId: string, loads: number[], now 
       if (!first || first.load_kg === null || e.sets.some((s) => s.set_type === "warmup")) return e;
       const rests = blockOf(w, exerciseId).map((x) => x.sets.find((s) => !isWarmup(s))?.rest_planned_s ?? 0);
       const full = Math.max(WARMUP_REST_S, first.rest_planned_s ?? DEFAULT_REST_S, ...rests);
-      const warm = warmupRamp(first.load_kg, loads).map((r, i, all) =>
+      const warm = warmupRamp(first.load_kg, loads, 3, stepKg).map((r, i, all) =>
         newSet(i + 1, { ...r, set_type: "warmup", load_mode: first.load_mode, rest_planned_s: i === all.length - 1 ? full : WARMUP_REST_S }, now + i),
       );
       return { ...e, sets: [...warm, ...e.sets].map((s, i) => ({ ...s, position: i + 1 })) };

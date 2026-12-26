@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which values an exercise is logged with, and how a set reads in one line. Pure functions.
 
-import { clock, kg } from "./format";
+import { clock } from "./format";
 import type { Exercise, WorkoutSet } from "./types";
+import type { Units } from "./units";
 
 export interface Fields {
   weight: boolean;
@@ -52,13 +53,9 @@ export function storedDuration(value: number | null, unit: "min" | "s"): number 
   return value === null ? null : Math.round(unit === "min" ? value * 60 : value);
 }
 
-export function shownKm(metres: number | null | undefined): number | null {
-  return metres == null ? null : Math.round(metres / 10) / 100;
-}
-
 /** "20:00 · 3.1 km", or an empty string for a set without duration and distance. */
-export function timedText(s: { duration_s?: number | null; distance_m?: number | null }, locale: string): string {
-  const parts = [s.duration_s ? clock(s.duration_s) : "", s.distance_m ? `${kg(shownKm(s.distance_m), locale)} km` : ""];
+export function timedText(s: { duration_s?: number | null; distance_m?: number | null }, u: Units): string {
+  const parts = [s.duration_s ? clock(s.duration_s) : "", s.distance_m ? u.far(s.distance_m) : ""];
   return parts.filter(Boolean).join(" · ");
 }
 

@@ -61,12 +61,10 @@ struct LiveCard: View {
             Pair {
                 BigValue(
                     label: "treadmill_speed_label",
-                    value: TreadmillFormat.value(
-                        "treadmill_kmh", live.speedMps.map { $0 * TreadmillFormat.mpsToKmh }))
+                    value: TreadmillFormat.speed(live.speedMps))
                 BigValue(
                     label: "treadmill_dist",
-                    value: TreadmillFormat.value(
-                        "treadmill_km", live.distanceM.map { $0 / TreadmillFormat.metresPerKm }, decimals: 2))
+                    value: TreadmillFormat.distance(live.distanceM))
             }
         }
     }
@@ -158,11 +156,11 @@ struct SummaryCard: View {
         Panel {
             Text(L("treadmill_summary")).font(AppFont.strong(17))
             row("treadmill_time", TreadmillFormat.duration(s.durationS))
-            row("treadmill_dist", km(s.distanceM))
-            row("treadmill_avg_speed", speed(s.avgSpeedMps))
-            row("treadmill_max_speed", speed(s.maxSpeedMps))
+            row("treadmill_dist", TreadmillFormat.distance(s.distanceM))
+            row("treadmill_avg_speed", TreadmillFormat.speed(s.avgSpeedMps))
+            row("treadmill_max_speed", TreadmillFormat.speed(s.maxSpeedMps))
             row("treadmill_avg_incline", TreadmillFormat.value("treadmill_pct", s.avgInclinePercent))
-            row("treadmill_gain", TreadmillFormat.value("treadmill_m", s.elevationGainM, decimals: 0))
+            row("treadmill_gain", TreadmillFormat.climb(s.elevationGainM))
             row("treadmill_avg_hr", TreadmillFormat.value("treadmill_bpm", s.avgHrBpm, decimals: 0))
             row("treadmill_max_hr", TreadmillFormat.value("treadmill_bpm", s.maxHrBpm, decimals: 0))
             row("treadmill_energy_label",
@@ -171,14 +169,6 @@ struct SummaryCard: View {
             TextAction(L("treadmill_discard"), danger: true, action: discard)
                 .frame(maxWidth: .infinity)
         }
-    }
-
-    private func km(_ metres: Double?) -> String {
-        TreadmillFormat.value("treadmill_km", metres.map { $0 / TreadmillFormat.metresPerKm }, decimals: 2)
-    }
-
-    private func speed(_ mps: Double?) -> String {
-        TreadmillFormat.value("treadmill_kmh", mps.map { $0 * TreadmillFormat.mpsToKmh })
     }
 
     private func row(_ label: String, _ value: String) -> some View {
@@ -228,9 +218,7 @@ struct SavedSessions: View {
 
     private func details(_ session: LocalCardio) -> String {
         let summary = session.header.summary
-        let distance = summary.distanceM.map {
-            L("treadmill_km", TreadmillFormat.number($0 / TreadmillFormat.metresPerKm, decimals: 2))
-        }
+        let distance = summary.distanceM.map { TreadmillFormat.distance($0) }
         let status = L(session.uploaded ? "treadmill_uploaded" : "treadmill_waiting")
         return [TreadmillFormat.duration(summary.durationS), distance, status]
             .compactMap { $0 }.joined(separator: " · ")

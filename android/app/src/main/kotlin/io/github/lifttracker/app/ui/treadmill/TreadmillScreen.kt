@@ -70,6 +70,7 @@ import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.SettingsRow
 import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.app.ui.theme.tabular
+import io.github.lifttracker.app.units.UnitSystem
 import io.github.lifttracker.core.cardio.BeltWatcher
 import io.github.lifttracker.core.cardio.CardioHeader
 import io.github.lifttracker.core.cardio.HeartRange
@@ -83,8 +84,6 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private const val MPS_TO_KMH = 3.6
-private const val M_PER_KM = 1000.0
 private const val TICK_MS = 500L
 private const val BPM_STEP = 5
 
@@ -98,6 +97,7 @@ fun TreadmillScreen(
     val state by vm.recording.state.collectAsStateWithLifecycle()
     val scan by vm.scan.collectAsStateWithLifecycle()
     val sessions by vm.sessions.collectAsStateWithLifecycle()
+    val units by vm.units.collectAsStateWithLifecycle()
     var toDelete by remember { mutableStateOf<String?>(null) }
     var askDiscard by remember { mutableStateOf(false) }
     val name = stringResource(R.string.treadmill_record_title)
@@ -136,9 +136,9 @@ fun TreadmillScreen(
                     )
                 }
             }
-            state.finished?.let { item { SummaryCard(it, onSave = save, onDiscard = { askDiscard = true }) } }
-            connectedCards(state, vm)
-            savedSessions(sessions, onDelete = { toDelete = it })
+            state.finished?.let { item { SummaryCard(it, units, onSave = save, onDiscard = { askDiscard = true }) } }
+            connectedCards(state, units, vm)
+            savedSessions(sessions, units, onDelete = { toDelete = it })
         }
     }
 
@@ -239,10 +239,11 @@ private fun DiscardDialog(
 /** The live values and, when the machine takes an incline, the heart rate range. */
 private fun LazyListScope.connectedCards(
     state: TreadmillState,
+    units: UnitSystem,
     vm: TreadmillViewModel,
 ) {
     if (state.phase != TreadmillPhase.CONNECTED && state.phase != TreadmillPhase.RECORDING) return
-    item { LiveCard(state) }
+    item { LiveCard(state, units) }
     if (state.control.machine == null && state.control.offReason == null) return
     item {
         RangeCard(
@@ -403,7 +404,10 @@ private fun Recording(
 }
 
 @Composable
-private fun LiveCard(state: TreadmillState) {
+private fun LiveCard(
+    state: TreadmillState,
+    units: UnitSystem,
+) {
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(state.startedElapsedMs) {
         while (state.startedElapsedMs != null) {
@@ -432,17 +436,38 @@ private fun LiveCard(state: TreadmillState) {
         Row(modifier = Modifier.fillMaxWidth()) {
             BigValue(
                 R.string.treadmill_speed_label,
-                format(R.string.treadmill_kmh, live.speedMps?.times(MPS_TO_KMH)),
+                format(units.speedText, live.speedMps?.let(units::speed)),
                 Modifier.weight(1f),
             )
             BigValue(
                 R.string.treadmill_dist,
-                format(R.string.treadmill_km, live.distanceM?.div(M_PER_KM), decimals = 2),
+                format(units.distanceText, live.distanceM?.let(units::distance), decimals = 2),
                 Modifier.weight(1f),
             )
         }
     }
 }
+
+private val UnitSystem.distanceText: Int
+    get() =
+        when (this) {
+            UnitSystem.METRIC -> R.string.treadmill_km
+            UnitSystem.IMPERIAL -> R.string.treadmill_mi
+        }
+
+private val UnitSystem.speedText: Int
+    get() =
+        when (this) {
+            UnitSystem.METRIC -> R.string.treadmill_kmh
+            UnitSystem.IMPERIAL -> R.string.treadmill_mph
+        }
+
+private val UnitSystem.climbText: Int
+    get() =
+        when (this) {
+            UnitSystem.METRIC -> R.string.treadmill_m
+            UnitSystem.IMPERIAL -> R.string.treadmill_ft
+        }
 
 @Composable
 private fun BigValue(
@@ -601,6 +626,7 @@ private fun StopBeltBar(onStop: () -> Unit) {
 @Composable
 private fun SummaryCard(
     finished: CardioHeader,
+    units: UnitSystem,
     onSave: () -> Unit,
     onDiscard: () -> Unit,
 ) {
@@ -608,11 +634,11 @@ private fun SummaryCard(
     ValueCard {
         Text(stringResource(R.string.treadmill_summary), style = MaterialTheme.typography.titleMedium)
         Value(R.string.treadmill_time, duration(s.durationS))
-        Value(R.string.treadmill_dist, R.string.treadmill_km, s.distanceM?.div(M_PER_KM), decimals = 2)
-        Value(R.string.treadmill_avg_speed, R.string.treadmill_kmh, s.avgSpeedMps?.times(MPS_TO_KMH))
-        Value(R.string.treadmill_max_speed, R.string.treadmill_kmh, s.maxSpeedMps?.times(MPS_TO_KMH))
+        Value(R.string.treadmill_dist, units.distanceText, s.distanceM?.let(units::distance), decimals = 2)
+        Value(R.string.treadmill_avg_speed, units.speedText, s.avgSpeedMps?.let(units::speed))
+        Value(R.string.treadmill_max_speed, units.speedText, s.maxSpeedMps?.let(units::speed))
         Value(R.string.treadmill_avg_incline, R.string.treadmill_pct, s.avgInclinePercent)
-        Value(R.string.treadmill_gain, R.string.treadmill_m, s.elevationGainM, decimals = 0)
+        Value(R.string.treadmill_gain, units.climbText, s.elevationGainM?.let(units::climb), decimals = 0)
         Value(R.string.treadmill_avg_hr, R.string.treadmill_bpm, s.avgHrBpm, decimals = 0)
         Value(R.string.treadmill_max_hr, R.string.treadmill_bpm, s.maxHrBpm, decimals = 0)
         Value(R.string.treadmill_energy_label, R.string.treadmill_kcal, s.energyKcal?.toDouble(), decimals = 0)
@@ -623,6 +649,7 @@ private fun SummaryCard(
 
 private fun LazyListScope.savedSessions(
     list: CardioList,
+    units: UnitSystem,
     onDelete: (String) -> Unit,
 ) {
     item {
@@ -637,12 +664,13 @@ private fun LazyListScope.savedSessions(
             }
         }
     }
-    items(list.sessions, key = { it.header.id }) { SessionRow(it, onDelete) }
+    items(list.sessions, key = { it.header.id }) { SessionRow(it, units, onDelete) }
 }
 
 @Composable
 private fun SessionRow(
     session: LocalCardio,
+    units: UnitSystem,
     onDelete: (String) -> Unit,
 ) {
     val header = session.header
@@ -652,7 +680,7 @@ private fun SessionRow(
             .format(header.startedAt.atZone(ZoneId.systemDefault()))
     val distance =
         header.summary.distanceM?.let {
-            stringResource(R.string.treadmill_km, number(it / M_PER_KM, 2))
+            stringResource(units.distanceText, number(units.distance(it), 2))
         }
     val status =
         stringResource(if (session.uploaded) R.string.treadmill_uploaded else R.string.treadmill_waiting)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
-import { capital, clock, dates, day, kg, minutes, time } from "../lib/format";
+import { capital, clock, dates, day, minutes, time } from "../lib/format";
 import { cardioPart, separateSessions, weightsOf } from "../lib/cardio";
 import { muscleSets } from "../lib/muscles";
 import { byWeek, weeksAgo } from "../lib/plan";
@@ -24,7 +24,7 @@ import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
 import { WeekMap, weekTitle } from "./WeekMap";
-import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
@@ -147,6 +147,7 @@ export function WorkoutDetail(props: { id: string }) {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const naming = useNameLocale();
   const w = state.workouts.get(props.id);
   const synced = w !== undefined && !state.pending.has(`workout:${w.id}`);
@@ -186,15 +187,15 @@ export function WorkoutDetail(props: { id: string }) {
               <span>{capital(t("home.sets"))}</span>
             </div>
             <div>
-              <b>{kg(s.volumeKg, locale)} kg</b>
+              <b>{u.total(s.volumeKg)}</b>
               <span>{t("history.volume")}</span>
-              {s.warmupKg > 0 && <small>{t("history.warmup", { volume: kg(s.warmupKg, locale) })}</small>}
+              {s.warmupKg > 0 && <small>{t("history.warmup", { volume: u.total(s.warmupKg) })}</small>}
             </div>
           </>
         )}
-        {part && partLine(part, locale) && (
+        {part && partLine(part, u) && (
           <div>
-            <b>{part.only && part.distanceM ? partLine({ durationS: 0, distanceM: part.distanceM }, locale) : partLine(part, locale)}</b>
+            <b>{part.only && part.distanceM ? partLine({ durationS: 0, distanceM: part.distanceM }, u) : partLine(part, u)}</b>
             <span>{t(part.only && part.distanceM ? "cardio.distance" : "cardio.title")}</span>
           </div>
         )}
@@ -204,7 +205,7 @@ export function WorkoutDetail(props: { id: string }) {
           {t("history.previous", {
             duration: stats.previous_same_routine.duration_s !== null ? minutes(stats.previous_same_routine.duration_s) : "–",
             sets: stats.previous_same_routine.sets,
-            volume: kg(stats.previous_same_routine.volume_kg, locale),
+            volume: u.total(stats.previous_same_routine.volume_kg),
           })}
         </p>
       )}
@@ -215,7 +216,7 @@ export function WorkoutDetail(props: { id: string }) {
           <ul>
             {mainRecords(stats.records).map((r, i) => (
               <li key={i}>
-                {recordName(r)}: {recordText(t, locale, r)}
+                {recordName(r)}: {recordText(t, u, r)}
               </li>
             ))}
           </ul>
@@ -241,15 +242,15 @@ export function WorkoutDetail(props: { id: string }) {
                     .map((x) => (
                       <span key={x.id} className={x.set_type}>
                         {x.set_type !== "normal" && `${t(`set.${x.set_type}`)} `}
-                        {x.load_kg !== null && `${kg(x.load_kg, locale)} kg ${x.load_mode && x.load_mode !== "total" ? `${t(`mode.${x.load_mode}`)} ` : ""}× `}
+                        {x.load_kg !== null && `${u.load(x.load_kg)} ${x.load_mode && x.load_mode !== "total" ? `${t(`mode.${x.load_mode}`)} ` : ""}× `}
                         {x.reps ?? ""}
                         {x.reps_left != null || x.reps_right != null ? ` ${t("set.eachSide")}` : ""}
-                        {` ${timedText(x, locale)}`}
+                        {` ${timedText(x, u)}`}
                         <PushSpeed set={x} />
                       </span>
                     ))}
                 </small>
-                {best !== null && <small>{t("history.e1rm", { kg: kg(best, locale) })}</small>}
+                {best !== null && <small>{t("history.e1rm", { load: u.weight(best) })}</small>}
               </span>
               <Icon name="next" size={20} />
             </button>
@@ -260,7 +261,7 @@ export function WorkoutDetail(props: { id: string }) {
       {w.exercises.some((e) => e.sets.some((x) => x.completed && x.pushes)) && <p className="muted">{t("history.pushHelp")}</p>}
       {recordings.map((x) => (
         <button key={x.id} className="banner" onClick={() => navigate(`/cardio/${x.cardio_session_id}`)}>
-          {t("history.recording")} · {timedText(x, locale)}
+          {t("history.recording")} · {timedText(x, u)}
           <Icon name="next" size={20} />
         </button>
       ))}

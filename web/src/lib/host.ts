@@ -16,6 +16,7 @@ export interface Host {
   treadmillUndone?: (workoutId: string, setId: string) => void;
   ownTabs?: () => void;
   settingsOpen?: () => void;
+  units?: (system: string) => void;
 }
 
 export function host(): Host | undefined {

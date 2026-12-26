@@ -5,6 +5,8 @@ from typing import Any
 
 Gym = dict[str, Any]
 EPS = 1e-6
+# Loads made in pounds are not round in kg: fewer digits would add up to another load.
+DIGITS = 5
 # More than any real gym has; beyond it the inventory is a typing error and would only cost time.
 MAX_STEPS = 2000
 MAX_PAIRS = 50
@@ -32,7 +34,7 @@ def _pair_sums(gym: Gym, sleeve: float | None, limit: float | None = None) -> li
         if mass is None or mass <= 0 or not _fits(plate, sleeve):
             continue
         for _ in range(pairs):
-            sums |= {round(s + mass, 3) for s in sums if limit is None or s + mass <= limit + EPS}
+            sums |= {round(s + mass, DIGITS) for s in sums if limit is None or s + mass <= limit + EPS}
     return sorted(sums)
 
 
@@ -47,7 +49,7 @@ def barbell_totals(gym: Gym, equipment_id: str | None = None) -> list[float]:
         if bar_kg is None:
             continue
         for side in _pair_sums(gym, _number(attrs.get("sleeve_diameter_m"))):
-            totals.add(round(bar_kg + 2 * side, 3))
+            totals.add(round(bar_kg + 2 * side, DIGITS))
     return sorted(totals)
 
 
@@ -63,15 +65,15 @@ def dumbbell_loads(gym: Gym) -> list[float]:
         attrs = item.get("attributes") or {}
         mass = _number(attrs.get("mass_kg"))
         if mass is not None and attrs.get("subkind", "dumbbell") == "dumbbell":
-            loads.add(round(mass, 3))
+            loads.add(round(mass, DIGITS))
     for item in _items(gym, "adjustable_dumbbell"):
         attrs = item.get("attributes") or {}
         low, high, step = (_number(attrs.get(k)) for k in ("min_kg", "max_kg", "increment_kg"))
         if low is None or high is None or not step or step <= 0 or (high - low) / step > MAX_STEPS:
             continue
         value = low
-        while value <= high + EPS:
-            loads.add(round(value, 3))
+        while value <= high + 0.005:
+            loads.add(round(value, DIGITS))
             value += step
     for item in _items(gym, "dumbbell_handle"):
         attrs = item.get("attributes") or {}
@@ -80,7 +82,7 @@ def dumbbell_loads(gym: Gym) -> list[float]:
             continue
         limit = _number(attrs.get("max_plates_kg"))
         for side in _pair_sums(gym, _number(attrs.get("sleeve_diameter_m")), limit / 2 if limit else None):
-            loads.add(round(handle + 2 * side, 3))
+            loads.add(round(handle + 2 * side, DIGITS))
     return sorted(loads)
 
 

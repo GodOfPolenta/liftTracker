@@ -2,6 +2,7 @@
 import { expect, test } from "vitest";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutSet } from "./types";
 import { applyWatchEvent, parseWatchEvents, restoreFinished, type WatchEvent, watchSnapshot } from "./watch";
+import { unitsOf } from "./units";
 import { finishWorkout, setsInOrder } from "./workout";
 
 const T0 = Date.parse("2026-12-22T18:00:00Z");
@@ -46,7 +47,7 @@ function workout(superset = false): Workout {
   };
 }
 
-const context = { exercises: catalog, gym, locale: "it" as const, naming: "it" as const, acks: { aa: 3 } };
+const context = { exercises: catalog, gym, locale: "it" as const, naming: "it" as const, units: unitsOf({}, "it"), acks: { aa: 3 } };
 const snap = (w: Workout | undefined): any => watchSnapshot(w, context);
 const done = (id: string, load: number | null, reps: number, m: number, seq = 1): WatchEvent => ({
   seq, workout: "w", set: id, type: "done", load, reps, at_ms: at(m),
