@@ -27,8 +27,6 @@ import io.github.lifttracker.app.treadmill.recordedSetJson
 import io.github.lifttracker.app.watch.eventsScript
 import kotlinx.coroutines.flow.StateFlow
 
-private fun savedScript(ok: Boolean) = "window.LiftTrackerFiles && window.LiftTrackerFiles.saved($ok)"
-
 private const val TREADMILL_CHANGED =
     "window.LiftTrackerTreadmill && window.LiftTrackerTreadmill.changed && window.LiftTrackerTreadmill.changed()"
 
@@ -212,7 +210,7 @@ class WebAppHost(
                         undone = { container.treadmill.setUndone(it) },
                     ),
                 frame = FrameBridge(ownTabs = chrome::ownTabs, settingsOpen = chrome::settingsOpen),
-                save = { name, json -> fileSaver.save(name, json) { ok -> saved(view, trusted, ok) } },
+                save = { name, json -> fileSaver.save(name, json) { saved(view, trusted, it) } },
             ),
             "LiftTrackerHost",
         )
@@ -242,9 +240,11 @@ class WebAppHost(
     private fun saved(
         view: WebView,
         trusted: () -> Boolean,
-        ok: Boolean,
-    ) {
-        if (trusted()) view.evaluateJavascript(savedScript(ok), null)
+        result: SaveResult,
+    ): Boolean {
+        if (!trusted()) return false
+        view.evaluateJavascript(savedScript(result), null)
+        return true
     }
 
     /** A service worker's requests do not reach the web view's client: none may leave the phone either. */

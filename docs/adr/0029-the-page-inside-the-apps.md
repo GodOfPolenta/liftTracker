@@ -29,7 +29,7 @@ all three, but show only the page of a server.
 ## Consequences
 
 - A new version of the page arrives with a new version of the app.
-- The size of the app grows by about 2 MB.
+- The size of the app grows by about 7 MB, most of it the drawings of the exercises.
 - Deleting the app, or its data, deletes the workouts: the reminder of the backup stays, and the app saves
   the file with the phone's own page for it.
 - Cardio sessions stay in the app's own files and are listed on its treadmill page. Showing them in the page's

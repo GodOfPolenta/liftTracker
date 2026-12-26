@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, expect, test } from "vitest";
-import { host, reportRest, saveWithHost } from "./host";
+import { host, reportRest, type SaveResult, saveWithHost } from "./host";
 
 const g = globalThis as { LiftTrackerHost?: unknown };
 afterEach(() => delete g.LiftTrackerHost);
@@ -35,11 +35,11 @@ test("the app saves a file and says whether it did", async () => {
   expect(saveWithHost("a.json", "{}")).toBeNull();
   const calls: unknown[] = [];
   g.LiftTrackerHost = { saveFile: (...a: unknown[]) => calls.push(a) };
-  const saved = (ok: boolean) => (globalThis as unknown as { LiftTrackerFiles: { saved: (ok: boolean) => void } }).LiftTrackerFiles.saved(ok);
+  const saved = (r: SaveResult) => (globalThis as unknown as { LiftTrackerFiles: { saved: (r: SaveResult) => void } }).LiftTrackerFiles.saved(r);
   const first = saveWithHost("a.json", "1");
   const second = saveWithHost("b.json", "2");
-  saved(true);
+  saved("saved");
   expect(calls).toEqual([["a.json", "1"], ["b.json", "2"]]);
-  expect(await first).toBe(false);
-  expect(await second).toBe(true);
+  expect(await first).toBe("closed");
+  expect(await second).toBe("saved");
 });

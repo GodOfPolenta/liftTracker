@@ -10,6 +10,7 @@ import io.github.lifttracker.app.data.deviceLocale
 import io.github.lifttracker.app.sync.DownloadResult
 import io.github.lifttracker.app.sync.ServerApi
 import io.github.lifttracker.app.sync.ServerConfig
+import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.ConnectionStatus
 import io.github.lifttracker.core.sync.Credential
@@ -62,6 +63,9 @@ class ServerSettingsViewModel(
                 .let { it.copy(cleartextWarning = ServerUrl.needsCleartextWarning(it.url)) },
         )
     val state: StateFlow<ServerSettingsState> = _state
+
+    /** Which page is shown, for what connecting and removing do to the workouts on the phone. */
+    val sync: StateFlow<SyncSnapshot> = store.snapshot
 
     init {
         viewModelScope.launch {

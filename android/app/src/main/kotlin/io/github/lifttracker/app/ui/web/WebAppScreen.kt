@@ -25,6 +25,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.ui.components.PrimaryButton
+import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.web.WebAppHost
 
 /** The Workout tab: the web app of the configured server, or the one inside the app (docs/app-host.md). */
@@ -32,6 +33,7 @@ import io.github.lifttracker.app.web.WebAppHost
 fun WebAppScreen(
     host: WebAppHost,
     onOpenServer: () -> Unit,
+    onUsePhonePage: () -> Unit,
 ) {
     val snapshot by host.server.collectAsStateWithLifecycle()
     val url = snapshot.pageUrl
@@ -45,7 +47,10 @@ fun WebAppScreen(
         }
     }
     if (url == null) {
-        Message(R.string.web_no_server, R.string.web_open_settings, onOpenServer)
+        // A first server typed wrong and removed must not leave only the app's own pages.
+        Message(R.string.web_no_server, R.string.web_open_settings, onOpenServer) {
+            if (host.hasPage) SecondaryButton(stringResource(R.string.welcome_phone), onClick = onUsePhonePage)
+        }
         return
     }
     if (host.failed) {
@@ -85,6 +90,7 @@ private fun Message(
     text: Int,
     action: Int,
     onAction: () -> Unit,
+    more: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
@@ -93,5 +99,6 @@ private fun Message(
     ) {
         Text(stringResource(text), style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         PrimaryButton(stringResource(action), onAction)
+        more()
     }
 }

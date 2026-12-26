@@ -83,7 +83,8 @@ the changes, including deletions. The app also syncs when it is opened, at most 
 
 The **Workout** tab shows the web app (contract: [`docs/app-host.md`](../docs/app-host.md)): that of your server,
 or the one inside the app. At the first start choose **Only this phone** or **Connect a server**; with a profile
-from an older version, **More → Use the new app on this phone** makes the same choice.
+from an older version, **More → Use the new app on this phone** makes the same choice. Workouts logged with the
+app's own pages are not moved: once a page is in use they are under **Workouts recorded before**, to share or send.
 
 With only this phone the data stay in the app: save a backup file from the page's settings now and then, since
 deleting the app deletes them. To move to a server later, connect it and load the backup file there.

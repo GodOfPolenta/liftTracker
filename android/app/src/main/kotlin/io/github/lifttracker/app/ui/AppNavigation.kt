@@ -37,6 +37,7 @@ import io.github.lifttracker.app.R
 import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.ui.health.HealthDataScreen
 import io.github.lifttracker.app.ui.history.HistoryScreen
+import io.github.lifttracker.app.ui.history.OldWorkoutsScreen
 import io.github.lifttracker.app.ui.home.HomeScreen
 import io.github.lifttracker.app.ui.more.MoreScreen
 import io.github.lifttracker.app.ui.profiles.ProfilesScreen
@@ -91,6 +92,7 @@ fun AppNavigation(
     var showWorkout by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showOld by rememberSaveable { mutableStateOf(false) }
     var fromWelcome by rememberSaveable { mutableStateOf(false) }
 
     OnWorkoutRequest(openWorkout) {
@@ -102,6 +104,7 @@ fun AppNavigation(
         showWorkout = false
         showHealth = false
         showSettings = false
+        showOld = false
         tab = Tab.WORKOUT.ordinal
         onWorkoutOpened()
     }
@@ -114,6 +117,7 @@ fun AppNavigation(
         showWorkout = false
         showHealth = false
         showSettings = false
+        showOld = false
         showTreadmill = true
     }
 
@@ -188,6 +192,8 @@ fun AppNavigation(
                     webApp.treadmillChanged()
                 },
             )
+        showOld ->
+            OldWorkoutsScreen(vm = viewModel(), onBack = { showOld = false }, onResume = { showWorkout = true })
         showSettings -> {
             // Opened from the web page; the screens opened from here come back to it.
             BackHandler { showSettings = false }
@@ -198,6 +204,7 @@ fun AppNavigation(
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
                 onUsePhonePage = usePhonePage,
+                onOpenOldWorkouts = { showOld = true },
                 onBack = { showSettings = false },
             )
         }
@@ -216,6 +223,7 @@ fun AppNavigation(
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
                 onUsePhonePage = usePhonePage,
+                onOpenOldWorkouts = { showOld = true },
             )
     }
 }
@@ -314,6 +322,7 @@ private fun Tabs(
     onOpenTreadmill: () -> Unit,
     onOpenHealth: () -> Unit,
     onUsePhonePage: () -> Unit,
+    onOpenOldWorkouts: () -> Unit,
 ) {
     val workoutVm: WorkoutViewModel = viewModel()
     val state by workoutVm.state.collectAsStateWithLifecycle()
@@ -334,7 +343,8 @@ private fun Tabs(
         if (selected == Tab.WORKOUT) modifier = modifier.consumeWindowInsets(padding).imePadding()
         Box(modifier) {
             when (selected) {
-                Tab.WORKOUT -> WebAppScreen(host = webApp, onOpenServer = onOpenServer)
+                Tab.WORKOUT ->
+                    WebAppScreen(host = webApp, onOpenServer = onOpenServer, onUsePhonePage = onUsePhonePage)
                 Tab.TODAY ->
                     HomeScreen(
                         user = user,
@@ -355,6 +365,7 @@ private fun Tabs(
                         onOpenTreadmill = onOpenTreadmill,
                         onOpenHealth = onOpenHealth,
                         onUsePhonePage = onUsePhonePage,
+                        onOpenOldWorkouts = onOpenOldWorkouts,
                     )
             }
         }

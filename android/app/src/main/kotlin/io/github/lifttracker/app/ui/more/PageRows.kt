@@ -11,13 +11,14 @@ import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.ui.components.SettingsRow
 
-/** The profiles are of the app's own pages: the page inside the app has one person. */
+/** The profiles are of the app's own pages: the page inside the app has one person, unless older workouts are there. */
 @Composable
 fun ProfilesRow(onOpenProfiles: () -> Unit) {
     val context = LocalContext.current
-    val store = remember { (context.applicationContext as LiftTrackerApplication).container.sync }
-    val snapshot by store.snapshot.collectAsStateWithLifecycle()
-    if (snapshot.showsPhonePage) return
+    val container = remember { (context.applicationContext as LiftTrackerApplication).container }
+    val snapshot by container.sync.snapshot.collectAsStateWithLifecycle()
+    val hasWorkouts by remember { container.workouts.hasWorkouts() }.collectAsStateWithLifecycle(false)
+    if (snapshot.showsPhonePage && !hasWorkouts) return
     SettingsRow(
         stringResource(R.string.profiles_title),
         stringResource(R.string.more_profiles_desc),
@@ -25,15 +26,26 @@ fun ProfilesRow(onOpenProfiles: () -> Unit) {
     )
 }
 
-/** The server; and, for who still uses the app's own pages, the way to the new app on this phone. */
+/** The server, and what goes with the app's own pages giving way to the web app. */
 @Composable
 fun PageRows(
     onOpenServer: () -> Unit,
     onUsePhonePage: () -> Unit,
+    onOpenOldWorkouts: () -> Unit,
 ) {
     val context = LocalContext.current
-    val store = remember { (context.applicationContext as LiftTrackerApplication).container.sync }
+    val container = remember { (context.applicationContext as LiftTrackerApplication).container }
+    val store = container.sync
     val snapshot by store.snapshot.collectAsStateWithLifecycle()
+    val hasWorkouts by remember { container.workouts.hasWorkouts() }.collectAsStateWithLifecycle(false)
+    // Without a page they are the History tab.
+    if (snapshot.pageUrl != null && hasWorkouts) {
+        SettingsRow(
+            stringResource(R.string.old_workouts_title),
+            stringResource(R.string.old_workouts_desc),
+            onClick = onOpenOldWorkouts,
+        )
+    }
     if (store.hasPage && snapshot.pageUrl == null) {
         SettingsRow(
             stringResource(R.string.more_phone_page),

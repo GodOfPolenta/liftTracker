@@ -4,12 +4,19 @@ on:
   pull_request:
     paths:
       - "android/**"
+      # The page inside the app.
+      - "web/vite.config.ts"
+      - "web/src/local/**"
+      - "web/public/**"
       - "tools/samples/**"
       - ".github/workflows/android.yml"
   push:
     branches: [main]
     paths:
       - "android/**"
+      - "web/vite.config.ts"
+      - "web/src/local/**"
+      - "web/public/**"
       - "tools/samples/**"
       - ".github/workflows/android.yml"
 

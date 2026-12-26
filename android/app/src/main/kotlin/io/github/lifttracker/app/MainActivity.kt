@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as LiftTrackerApplication).container
         return PairingActions(
             currentServer = { container.sync.config?.url },
+            onPhonePage = { container.sync.snapshot.value.showsPhonePage },
             claim = container::claimPairing,
             save = container.sync::saveConfig,
             ensureProfile = { name -> container.profiles.ensureActive(name, deviceLocale()) },

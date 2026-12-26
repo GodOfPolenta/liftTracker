@@ -45,6 +45,7 @@ private fun PairingText(state: PairingState) {
         Text(state.link.server, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.pair_text))
         state.replaces?.let { Text(stringResource(R.string.pair_replaces, it)) }
+        if (state.leavesPhonePage) Text(stringResource(R.string.server_phone_stays))
         if (state.cleartextWarning) Text(stringResource(R.string.server_cleartext_warning), color = error)
         if (state.connecting) Text(stringResource(R.string.pair_connecting))
         state.failure?.let { Text(claimFailureText(it), color = error) }

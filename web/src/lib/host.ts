@@ -38,17 +38,20 @@ export function reportRest(rest: { startMs: number; endMs: number; title: string
   }
 }
 
-let answered: ((ok: boolean) => void) | null = null;
+/** `closed`: the person chose no file. */
+export type SaveResult = "saved" | "closed" | "failed";
 
-/** The app's own page to save a file; null where there is none. False when the person closed it. */
-export function saveWithHost(name: string, json: string): Promise<boolean> | null {
+let answered: ((result: SaveResult) => void) | null = null;
+
+/** The app's own page to save a file; null where there is none. */
+export function saveWithHost(name: string, json: string): Promise<SaveResult> | null {
   const app = host();
   if (!app?.saveFile) return null;
-  answered?.(false);
-  const done = new Promise<boolean>((resolve) => (answered = resolve));
-  (globalThis as { LiftTrackerFiles?: { saved: (ok: boolean) => void } }).LiftTrackerFiles = {
-    saved: (ok) => {
-      answered?.(ok === true);
+  answered?.("closed");
+  const done = new Promise<SaveResult>((resolve) => (answered = resolve));
+  (globalThis as { LiftTrackerFiles?: { saved: (result: SaveResult) => void } }).LiftTrackerFiles = {
+    saved: (result) => {
+      answered?.(result);
       answered = null;
     },
   };
