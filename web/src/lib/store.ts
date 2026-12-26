@@ -247,6 +247,7 @@ export async function startLocal(name: string, backup?: Backup): Promise<void> {
   if (backup) {
     save("profile", backup.profile);
     await restoreBackup(backup);
+    backupMade(Date.parse(backup.created_at) || Date.now());
   }
   await sync();
 }
@@ -278,8 +279,7 @@ export async function restoreBackup(backup: Backup): Promise<number> {
   return docs.length;
 }
 
-export function backupMade(): void {
-  const at = Date.now();
+export function backupMade(at = Date.now()): void {
   set({ backupAt: at });
   idb.set("kv", "backupAt", at).catch(persistError);
 }

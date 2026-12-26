@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Backup, makeBackup, parseBackup } from "../lib/backup";
 import { dayKey } from "../lib/calendar";
 import { nowIso } from "../lib/ids";
@@ -13,6 +13,7 @@ import { share } from "./MyData";
 /** Chooses a backup file and hands over what is in it. */
 export function BackupPicker(props: { onChosen: (backup: Backup) => Promise<void> }) {
   const t = useT();
+  const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const read = async (file: File) => {
@@ -30,20 +31,20 @@ export function BackupPicker(props: { onChosen: (backup: Backup) => Promise<void
   };
   return (
     <>
-      <label className={busy ? "button disabled" : "button"}>
+      <button type="button" disabled={busy} onClick={() => input.current?.click()}>
         {t(busy ? "backup.loading" : "backup.load")}
-        <input
-          type="file"
-          accept=".json,application/json"
-          hidden
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (file) void read(file);
-          }}
-        />
-      </label>
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void read(file);
+        }}
+      />
       {error && <p className="error" role="alert">{t(error)}</p>}
     </>
   );

@@ -126,6 +126,21 @@ of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. 
    uv run uvicorn lifttracker_backend.main:app --port 8000
    ```
 
+## Without a server
+
+`npm run build:local` builds the app that keeps everything on the device, for a static site: contract in
+[`docs/local-mode.md`](../docs/local-mode.md), decision in ADR 0027. `src/local/server.ts` answers the requests of the pages, with the
+rules of the statistics in `src/lib/stats.ts`, `strength.ts` and `held.ts`. `src/lib/stats-examples.json` comes from
+the backend: after a change to a rule write it again with `uv run python tests/stats_examples.py` from `backend/`.
+To try it on your PC:
+
+```powershell
+npm run build:local
+npx vite preview --mode serverless --outDir dist-local   # http://localhost:4173
+```
+
+**Settings → Backup** saves a file. The app on a server loads the same file, and that is how to move there.
+
 ## Public demo
 
 `npm run build:demo` builds the same app with no server behind it: `demo/demo.ts` answers its requests in the page
@@ -150,6 +165,7 @@ uv run python -m http.server 8080 --directory ..\web\dist-demo   # http://localh
 | `src/views/` | One file per screen |
 | `src/lib/update.ts` | Moves an open page to the version the server has now |
 | `src/lib/pairing.ts`, `qr.ts` | Connecting a device with a code, and the QR code that shows it |
+| `src/local/` | What a server would answer, for the app without one |
 | `demo/` | The public demo: invented data and the answers of the server |
 | `src/sw.template.js` | Service worker; the build fills in the list of files |
 
