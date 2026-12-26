@@ -36,14 +36,17 @@ function beep(): void {
   navigator.vibrate?.([200, 100, 200]);
 }
 
-/** Rings at the end of a rest on every page, and on the pages other than the workout shows the way back to it. */
-export function RestBar(props: { hidden: boolean }) {
+/**
+ * Rings at the end of a rest on every page, and on the pages other than the workout shows the way back to it.
+ * The home page has its own way back, so there it is shown only with a time that runs.
+ */
+export function RestBar(props: { hidden: boolean; onlyRunning: boolean }) {
   const state = useStore();
   const w = activeWorkout(state);
-  return w ? <Running workoutId={w.id} hidden={props.hidden} /> : null;
+  return w ? <Running workoutId={w.id} {...props} /> : null;
 }
 
-function Running(props: { workoutId: string; hidden: boolean }) {
+function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boolean }) {
   const t = useT();
   const state = useStore();
   const w = state.workouts.get(props.workoutId)!;
@@ -76,7 +79,7 @@ function Running(props: { workoutId: string; hidden: boolean }) {
     addEventListener("click", readySound);
     return () => removeEventListener("click", readySound);
   }, []);
-  if (props.hidden) return null;
+  if (props.hidden || (props.onlyRunning && begins === null && !running)) return null;
   return (
     <button className="primary restbar" onClick={() => navigate("/workout")}>
       <span className="grow">{w.name}</span>

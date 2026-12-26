@@ -14,7 +14,7 @@ export function GymEdit(props: { id?: string }) {
   const u = useUnits();
   const [id] = useState(() => props.id ?? uuidv7());
   const stored = state.gyms.get(id);
-  const [form, setForm] = useState<GymForm>(() => toForm(stored));
+  const [form, setForm] = useState<GymForm>(() => ({ ...toForm(stored), ...(stored ? {} : { name: t("gym.mine") }) }));
   const [isDefault, setDefault] = useState(state.profile.default_gym_id === id || state.gyms.size === 0);
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -25,10 +25,10 @@ export function GymEdit(props: { id?: string }) {
     setDirty(true);
   };
   const names = Object.fromEntries(OTHER_KINDS.map((k) => [k, t(`kind.${k}`)])) as Record<OtherKind, string>;
-  const preview = fromForm(form, stored, id, nowIso(), names, u.load);
+  // Nothing typed is lost for want of a name.
+  const preview = fromForm(form.name.trim() ? form : { ...form, name: stored?.name ?? t("gym.mine") }, stored, id, nowIso(), names, u.load);
   const mine = !stored || stored.owner_user_id === undefined || stored.owner_user_id === state.me?.id;
   const store = () => {
-    if (form.name.trim() === "") return;
     save("gym", preview);
     if (isDefault && state.profile.default_gym_id !== id) save("profile", { ...state.profile, default_gym_id: id, updated_at: nowIso() });
     setSaved(true);
@@ -39,7 +39,7 @@ export function GymEdit(props: { id?: string }) {
   leave.current = (closing) => {
     if (!dirty) return;
     store();
-    if (closing && form.name.trim() !== "") saveLeaving("gym", preview);
+    if (closing) saveLeaving("gym", preview);
   };
   useLeaving(leave);
   const unit = { unit: u.mass };
@@ -51,7 +51,7 @@ export function GymEdit(props: { id?: string }) {
       title={t("more.gym")}
       back="/more"
       actions={
-        <button className="primary" disabled={form.name.trim() === ""} onClick={store}>
+        <button className="primary" onClick={store}>
           {saved ? t("gym.saved") : t("gym.save")}
         </button>
       }

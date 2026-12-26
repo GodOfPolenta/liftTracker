@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useEffect } from "react";
 import { figureModel } from "../lib/art";
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
@@ -19,7 +20,11 @@ const DEMO = import.meta.env.MODE === "demo";
 /** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
 const SERVER = !DEMO && !LOCAL_BUILD;
 
-export function More() {
+/** `at` "import" opens the page at that section. */
+export function More(props: { at?: string }) {
+  useEffect(() => {
+    if (props.at === "import") document.getElementById("import")?.scrollIntoView();
+  }, [props.at]);
   const state = useStore();
   const t = useT();
   const locale = useLocale();

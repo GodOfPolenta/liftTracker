@@ -105,3 +105,9 @@ test("a short word means the basic exercise first", () => {
   expect(searchExercises(squats, "squat").map((e) => e.id)).toEqual(["b", "a"]);
   expect(searchExercises(squats, "hack squat").map((e) => e.id)).toEqual(["a"]);
 });
+
+test("what people call a muscle or a machine finds its exercises", () => {
+  const bench = { ...ex("a", "Barbell Bench Press - Medium Grip", ["barbell"], "Panca piana con bilanciere"), primary_muscles: ["chest"] };
+  const curl = ex("b", "Barbell Curl", ["barbell"], "Curl con bilanciere");
+  for (const q of ["pettorali", "pettorale", "petto"]) expect(searchExercises([bench, curl], q).map((e) => e.id)).toEqual(["a"]);
+});

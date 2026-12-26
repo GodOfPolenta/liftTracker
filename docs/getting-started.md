@@ -72,7 +72,7 @@ After your profile is created the app suggests these. You can skip all of them.
 
 - **Describe your gym**: bars, plates and dumbbells. The app then proposes only loads you can put together.
 - **Write a routine**: the exercises you do, with sets and repetitions.
-- **Bring in your history** from the CSV file of another app, at the bottom of **Settings**.
+- **Bring in your history** from the CSV file of another app, in **Settings**.
 
 Then tap **Train**, choose a routine and tick each set when you finish it.
 

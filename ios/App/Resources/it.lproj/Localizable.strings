@@ -72,7 +72,7 @@
 "rest_over_title" = "Recupero finito";
 "server_cleartext_warning" = "Questo indirizzo non è nella tua rete locale e non usa HTTPS: il token e i tuoi dati viaggerebbero senza cifratura e iOS potrebbe bloccarlo. Usa un indirizzo https://.";
 "server_code" = "Codice";
-"server_code_hint" = "Nell’app web apri Impostazioni, Dispositivi, “Collega un dispositivo”. Va bene anche un token lt_.";
+"server_code_hint" = "Nell’app web apri Impostazioni, Dispositivi e persone, “Collega un dispositivo”. Va bene anche un token lt_.";
 "server_code_missing" = "Inserisci il codice (8 caratteri) o un token lt_";
 "server_intro" = "Gli allenamenti, le sessioni sul tapis roulant e i dati di Apple Salute restano sul tuo server liftTracker. Indirizzo e codice te li dà chi gestisce il server.";
 "server_local_network" = "Controlla che il server sia acceso e che l’iPhone sia sulla stessa rete. Se non hai consentito a liftTracker di trovare i dispositivi nella rete locale, consentilo in Impostazioni > Privacy e sicurezza > Rete locale.";

@@ -119,6 +119,8 @@ export function Home() {
   const active = activeWorkout(state);
   const around = useAround();
   const coach = newCoaches(around)[0];
+  // Whom one can look at: who has not said yes to their coach is not among them.
+  const people = around ? [...new Set([...around.athletes.filter((p) => p.accepted), ...around.friends].map((p) => p.name))] : [];
   const wide = useWide();
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
@@ -150,9 +152,9 @@ export function Home() {
           <Icon name="next" size={20} />
         </button>
       )}
-      {around && (coach || around.athletes.length + around.friends.length > 0) && (
+      {around && (coach || people.length > 0) && (
         <button className="banner" onClick={() => navigate("/more/groups")}>
-          {coach ? t("groups.coachAsks", { name: coach.name }) : [...new Set([...around.athletes, ...around.friends].map((p) => p.name))].join(", ")}
+          {coach ? t("groups.coachAsks", { name: coach.name }) : `${t("groups.title")}: ${people.join(", ")}`}
           <Icon name="next" size={20} />
         </button>
       )}

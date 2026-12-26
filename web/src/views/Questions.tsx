@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { answer, onQuestion, openQuestion, type Question, splitQuestion } from "../lib/question";
-import { useT } from "../ui";
+import { useFocusBack, useT } from "../ui";
 
 /** Shows the question that is open, over any page (lib/question.ts). */
 export function Questions() {
@@ -16,8 +16,12 @@ function Box(props: { question: Question }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const shownAt = useRef(0);
   const yes = useRef(false);
+  const safe = useRef<HTMLButtonElement>(null);
+  useFocusBack();
   useEffect(() => {
     dialog.current?.showModal();
+    // The browser chooses the first button: Enter pressed twice must not delete.
+    if (danger) safe.current?.focus();
     shownAt.current = Date.now();
     // A step to go back from, so that the phone's back closes the question and not the page. Every answer
     // goes through it: the page behind is again the current one when the answer is acted on.
@@ -48,11 +52,11 @@ function Box(props: { question: Question }) {
         <h2 id="question">{title}</h2>
         {meaning && <p className="muted">{meaning}</p>}
         {action && (
-          <button className={`big ${danger ? "destroy" : "primary"}`} autoFocus={!danger} onClick={() => close(true)}>
+          <button className={`big ${danger ? "destroy" : "primary"}`} onClick={() => close(true)}>
             {action}
           </button>
         )}
-        <button className={`big ${action ? "" : "primary"}`} autoFocus={!action || danger} onClick={() => close(false)}>
+        <button ref={safe} className={`big ${action ? "" : "primary"}`} onClick={() => close(false)}>
           {t(action ? "common.back" : "common.ok")}
         </button>
       </div>

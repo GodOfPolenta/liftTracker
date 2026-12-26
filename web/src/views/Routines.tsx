@@ -88,6 +88,11 @@ export function Routines() {
         <ProposalCard key={p.id} proposal={p} />
       ))}
       {routines.length === 0 && state.proposals.length === 0 && <p className="muted">{t(other() ? "other.noRoutines" : "home.noRoutines")}</p>}
+      {routines.length === 0 && other()?.level !== "friend" && (
+        <button className="primary big" onClick={() => navigate(`/routines/${uuidv7()}`)}>
+          {t(other() ? "routines.new" : "home.createFirst")}
+        </button>
+      )}
       <div className="rows many">
         {routines.map((r) => (
           <RoutineRow key={r.id} routine={r} note={when(lastOf(r, done))} />

@@ -113,7 +113,7 @@
     <string name="server_url_invalid">Inserisci un indirizzo http:// o https://</string>
     <string name="server_cleartext_warning">Questo indirizzo non è nella tua rete locale e non usa HTTPS: il token e i tuoi dati viaggerebbero senza cifratura. Usa un indirizzo https://.</string>
     <string name="server_code">Codice</string>
-    <string name="server_code_hint">Nell\'app web apri Impostazioni, Dispositivi, \"Collega un dispositivo\". Va bene anche un token lt_.</string>
+    <string name="server_code_hint">Nell\'app web apri Impostazioni, Dispositivi e persone, \"Collega un dispositivo\". Va bene anche un token lt_.</string>
     <string name="server_code_missing">Inserisci il codice (8 caratteri) o un token lt_</string>
     <string name="server_qr_hint">Inquadrando il codice QR con la fotocamera del telefono si fa tutto questo da sé.</string>
     <string name="pair_title">Collegarsi a questo server?</string>
