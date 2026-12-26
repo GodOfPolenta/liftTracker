@@ -13,14 +13,36 @@ export interface Fields {
   distance: boolean;
 }
 
-/** An exercise the user made is known as a treadmill only by its name. */
-export function namesTreadmill(...names: (string | null | undefined)[]): boolean {
-  return names.some((name) => /tapis|treadmill/i.test(name ?? ""));
+/** The kinds of cardio machine the app records (docs/cardio-machines.md). */
+export const MACHINES = ["treadmill", "bike", "elliptical", "rower", "climber"] as const;
+export type MachineKind = (typeof MACHINES)[number];
+
+const NAMES: Record<MachineKind, RegExp> = {
+  treadmill: /tapis|treadmill/i,
+  bike: /\b(cyclette|spinning|spin bike|air ?bike|fan bike|assault bike|(stationary|exercise|recumbent|indoor) (bike|cycling))\b/i,
+  elliptical: /\b(ellittic[ao]|elliptical|cross ?trainer)\b/i,
+  rower: /\b(vogatore|remoergometro|rower|rowing machine|rowerg)\b/i,
+  climber: /\b(stepper|stair ?(climber|master)|stairmaster|step ?mill)\b/i,
+};
+
+const CATALOG: Record<string, MachineKind> = {
+  Bicycling_Stationary: "bike",
+  Recumbent_Bike: "bike",
+  Fan_Bike: "bike",
+  Elliptical_Trainer: "elliptical",
+  Rowing_Stationary: "rower",
+  Stairmaster: "climber",
+  Step_Mill: "climber",
+};
+
+/** An exercise the user made is known as done on a machine only by its name. */
+export function namesMachine(...names: (string | null | undefined)[]): MachineKind | null {
+  return MACHINES.find((kind) => names.some((name) => NAMES[kind].test(name ?? ""))) ?? null;
 }
 
 export function fieldsOf(exercise: Exercise | undefined): Fields {
   const type = exercise?.tracking_type ?? "weight_reps";
-  const cardio = exercise?.category === "cardio" || (exercise?.source === "custom" && namesTreadmill(exercise.name_en, exercise.name_it));
+  const cardio = exercise?.category === "cardio" || (exercise?.source === "custom" && namesMachine(exercise.name_en, exercise.name_it) !== null);
   const timed = type.endsWith("duration") || type.endsWith("distance");
   return {
     weight: type.startsWith("weight"),
@@ -35,12 +57,19 @@ export function isHeld(exercise: Exercise | undefined): boolean {
   return fieldsOf(exercise).duration === "s";
 }
 
-/** The catalog's treadmill exercises, and the user's own ones named so or logged by distance without a load (docs/treadmill.md). */
-export function isTreadmill(exercise: Exercise | undefined): boolean {
-  if (exercise?.source === "builtin") return (exercise.source_ref ?? "").endsWith("_Treadmill");
-  if (namesTreadmill(exercise?.name_en, exercise?.name_it)) return true;
+/**
+ * The machine an exercise can be recorded from: the catalog's exercises on one, and the user's own ones named
+ * after it. One of the user's logged by distance without a load is taken for the treadmill (docs/treadmill.md).
+ */
+export function machineOf(exercise: Exercise | undefined): MachineKind | null {
+  if (exercise?.source === "builtin") {
+    const ref = exercise.source_ref ?? "";
+    return ref.endsWith("_Treadmill") ? "treadmill" : (CATALOG[ref] ?? null);
+  }
+  const named = namesMachine(exercise?.name_en, exercise?.name_it);
+  if (named === "treadmill") return named;
   const { distance, weight } = fieldsOf(exercise);
-  return distance && !weight;
+  return distance && !weight ? (named ?? "treadmill") : null;
 }
 
 /** Duration in the unit it is typed in, and back to seconds. */
@@ -59,7 +88,7 @@ export function timedText(s: { duration_s?: number | null; distance_m?: number |
   return parts.filter(Boolean).join(" · ");
 }
 
-/** True when the values of the set come from a treadmill session. */
+/** True when the values of the set come from the recording of a machine. */
 export function hasRecording(s: WorkoutSet): boolean {
   return s.cardio_session_id != null;
 }

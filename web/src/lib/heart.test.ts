@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { addHeart, change, parseWatchHeart, setMarks, type WorkoutHeart } from "./heart";
-import { fieldsOf, isTreadmill, shownDuration, storedDuration, timedText } from "./tracking";
-import { applyTreadmill, closeRecording, parseTreadmill, recordingSet, reportTick } from "./treadmill";
+import { fieldsOf, machineOf, namesMachine, shownDuration, storedDuration, timedText } from "./tracking";
+import { applyTreadmill, closeRecording, openMachine, parseTreadmill, recordingSet, reportTick } from "./treadmill";
 import type { Exercise, Workout } from "./types";
 import { finishWorkout } from "./workout";
 import { unitsOf } from "./units";
@@ -101,17 +101,18 @@ test("cardio is logged in minutes and km, a hold in seconds, weights in load and
   const exercise = (more: Partial<Exercise>) => ({ source: "builtin", ...more }) as Exercise;
   const treadmill = exercise({ tracking_type: "duration", category: "cardio", source_ref: "Walking_Treadmill" });
   expect(fieldsOf(treadmill)).toEqual({ weight: false, reps: false, duration: "min", distance: true });
-  expect(isTreadmill(treadmill)).toBe(true);
-  expect(isTreadmill(exercise({ ...treadmill, source_ref: "Rowing_Stationary" }))).toBe(false);
+  expect(machineOf(treadmill)).toBe("treadmill");
+  expect(machineOf(exercise({ ...treadmill, source_ref: "Rowing_Stationary" }))).toBe("rower");
+  expect(machineOf(exercise({ ...treadmill, source_ref: "Rope_Jumping" }))).toBeNull();
   // The user's own exercises: a walk has the button, a loaded carry or a lift does not.
-  expect(isTreadmill(exercise({ source: "custom", tracking_type: "distance" }))).toBe(true);
-  expect(isTreadmill(exercise({ source: "custom", tracking_type: "weight_distance" }))).toBe(false);
-  expect(isTreadmill(exercise({ source: "custom", tracking_type: "weight_reps" }))).toBe(false);
-  expect(isTreadmill(undefined)).toBe(false);
+  expect(machineOf(exercise({ source: "custom", tracking_type: "distance" }))).toBe("treadmill");
+  expect(machineOf(exercise({ source: "custom", tracking_type: "weight_distance" }))).toBeNull();
+  expect(machineOf(exercise({ source: "custom", tracking_type: "weight_reps" }))).toBeNull();
+  expect(machineOf(undefined)).toBeNull();
   // One named after the treadmill has it however it is logged, and a timed one is logged in minutes and km.
   const named = (more: Partial<Exercise>) => exercise({ source: "custom", name_en: "Tapis Roulant", category: "strength", ...more });
-  expect(isTreadmill(named({ tracking_type: "duration" }))).toBe(true);
-  expect(isTreadmill(named({ tracking_type: "weight_reps" }))).toBe(true);
+  expect(machineOf(named({ tracking_type: "duration" }))).toBe("treadmill");
+  expect(machineOf(named({ tracking_type: "weight_reps" }))).toBe("treadmill");
   expect(fieldsOf(named({ tracking_type: "duration" }))).toEqual({ weight: false, reps: false, duration: "min", distance: true });
   expect(fieldsOf(named({ tracking_type: "duration", name_en: "Plank" }))).toMatchObject({ duration: "s", distance: false });
   expect(fieldsOf(exercise({ tracking_type: "reps_only", category: "strength" }))).toEqual({ weight: false, reps: true, duration: null, distance: false });
@@ -121,4 +122,32 @@ test("cardio is logged in minutes and km, a hold in seconds, weights in load and
   expect(shownDuration(750, "min")).toBe(12.5);
   expect(timedText({ duration_s: 1500, distance_m: 2310 }, unitsOf({}, "it"))).toBe("25:00 · 2,31 km");
   expect(timedText({}, unitsOf({}, "it"))).toBe("");
+});
+
+test("the user's own exercises are known by the name of the machine, a lift never", () => {
+  const names = { Cyclette: "bike", "Air bike 20 min": "bike", Ellittica: "elliptical", Vogatore: "rower", "Rowing machine": "rower", Stepper: "climber", "Tapis roulant": "treadmill" };
+  for (const [name, kind] of Object.entries(names)) expect(namesMachine(name), name).toBe(kind);
+  for (const name of ["Rematore", "Barbell row", "Step up", "Bicicletta", "Bicycle crunch", "Thrower", null]) expect(namesMachine(name), String(name)).toBeNull();
+  const own = (tracking_type: string) => ({ source: "custom", name_en: "Vogatore", tracking_type }) as Exercise;
+  expect(machineOf(own("duration"))).toBe("rower");
+  expect(fieldsOf(own("duration"))).toMatchObject({ duration: "min", distance: true });
+  expect(machineOf(own("weight_reps"))).toBeNull();
+});
+
+test("an app that knows only the treadmill is asked only for that", () => {
+  const g = globalThis as { LiftTrackerHost?: object };
+  const calls: string[] = [];
+  try {
+    expect(openMachine("treadmill")).toBeNull();
+    g.LiftTrackerHost = { treadmillOpen: (w: string, s: string) => calls.push(`${w} ${s}`) };
+    expect(openMachine("bike")).toBeNull();
+    openMachine("treadmill")!("w", "s");
+    g.LiftTrackerHost = { ...g.LiftTrackerHost, machineOpen: (w: string, s: string, k: string) => calls.push(`${w} ${s} ${k}`) };
+    openMachine("bike")!("w", "s");
+    openMachine("treadmill")!("w", "s");
+    expect(openMachine(null)).toBeNull();
+    expect(calls).toEqual(["w s", "w s bike", "w s treadmill"]);
+  } finally {
+    delete g.LiftTrackerHost;
+  }
 });
