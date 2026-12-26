@@ -82,6 +82,7 @@ corpo MakeHuman, CC0; le icone sono AGPL), altrimenti un disegno al tratto di
 `public/exercise-art/`, altrimenti la figura con i suoi muscoli. `exercise-icons/drawn/` contiene
 le stesse icone per chi sceglie la figura disegnata nelle **Impostazioni**, prese dalle animazioni
 disegnate di [exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
+`exercise-icons/woman/` le contiene con la figura femminile, dalla stessa raccolta.
 I disegni al tratto sono di
 [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) di Alex Mollard,
 con licenza CC BY-SA 4.0 (non AGPL): licenza, crediti e provenienza sono in quella

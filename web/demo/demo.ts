@@ -87,7 +87,7 @@ async function media(id: string, query: URLSearchParams): Promise<Response> {
   const slug = slugs[id];
   if (!slug) return reply({ error: "not_found" }, 404);
   const view = query.get("view") ?? "front";
-  const file = await real(`animations/${query.get("style") === "drawn" ? "" : "3d/"}${slug}-${view}.webp`);
+  const file = await real(`animations/${query.get("style") === "drawn" ? "" : query.get("model") === "woman" ? "3d-woman/" : "3d/"}${slug}-${view}.webp`);
   if (!file.ok) return reply({ error: "not_found" }, 404);
   return reply(new Blob([await file.arrayBuffer()], { type: "image/webp" }), 200, { "X-Media-View": view, "X-Media-Views": "front,back" });
 }
