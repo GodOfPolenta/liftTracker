@@ -5,6 +5,7 @@ import io.github.lifttracker.core.ftms.ControlPoint
 import io.github.lifttracker.core.ftms.ControlPointResponse
 import io.github.lifttracker.core.ftms.ControlPointResult
 import io.github.lifttracker.core.ftms.InclinationRange
+import io.github.lifttracker.core.ftms.ResistanceRange
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -15,7 +16,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** What the app can tell a connected treadmill to do. There is deliberately no speed. */
+/** How a machine answered a command. */
+enum class CommandResult { ACCEPTED, NOT_SUPPORTED, REFUSED, NO_ANSWER }
+
+/** What the app can tell a connected machine to do. There is deliberately no speed. */
 interface TreadmillControl {
     /** Null when the machine does not accept a target incline. */
     val inclinationRange: InclinationRange?
@@ -28,6 +32,11 @@ interface TreadmillControl {
 
     /** The FTMS start or resume, at the speed the machine chooses; false like [stopBelt]. */
     suspend fun startBelt(): Boolean
+
+    /** Null when the resistance cannot be set; never offered on a treadmill. */
+    val resistanceRange: ResistanceRange? get() = null
+
+    suspend fun setResistance(level: Double): CommandResult = CommandResult.NOT_SUPPORTED
 }
 
 /**
@@ -37,6 +46,7 @@ interface TreadmillControl {
 class FtmsControl(
     override val inclinationRange: InclinationRange?,
     private val responses: Flow<ControlPointResponse>,
+    override val resistanceRange: ResistanceRange? = null,
     private val write: suspend (ByteArray) -> Unit,
 ) : TreadmillControl {
     private val incline = Mutex()
@@ -46,6 +56,30 @@ class FtmsControl(
         incline.withLock {
             requested() && send(ControlPoint.setTargetInclination(percent))
         }
+
+    override suspend fun setResistance(level: Double): CommandResult =
+        incline.withLock {
+            val request = ControlPoint.setTargetResistance(level)
+            var result = sendWithControl(request)
+            // Refused because control was lost in the meantime: ask again, once.
+            if (result == ControlPointResult.CONTROL_NOT_PERMITTED) result = sendWithControl(request)
+            when (result) {
+                ControlPointResult.SUCCESS -> CommandResult.ACCEPTED
+                ControlPointResult.NOT_SUPPORTED -> CommandResult.NOT_SUPPORTED
+                null -> CommandResult.NO_ANSWER
+                else -> CommandResult.REFUSED
+            }
+        }
+
+    /** A refused request for control says nothing about the command itself. */
+    private suspend fun sendWithControl(request: ByteArray): ControlPointResult? {
+        if (!granted) {
+            val answer = answer(ControlPoint.requestControl())
+            granted = answer == ControlPointResult.SUCCESS
+            if (!granted) return answer?.let { ControlPointResult.OPERATION_FAILED }
+        }
+        return answer(request)
+    }
 
     /** Does not wait behind an incline command still unanswered. */
     override suspend fun stopBelt(): Boolean = sendOrAskAgain(ControlPoint.stop())
@@ -64,8 +98,11 @@ class FtmsControl(
         return granted
     }
 
+    private suspend fun send(request: ByteArray): Boolean = answer(request) == ControlPointResult.SUCCESS
+
+    /** Null without an answer in time. */
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    private suspend fun send(request: ByteArray): Boolean {
+    private suspend fun answer(request: ByteArray): ControlPointResult? {
         val op = request[0].toInt()
         val result =
             try {
@@ -85,7 +122,7 @@ class FtmsControl(
                 null
             }
         if (result == ControlPointResult.CONTROL_NOT_PERMITTED) granted = false
-        return result == ControlPointResult.SUCCESS
+        return result
     }
 
     companion object {

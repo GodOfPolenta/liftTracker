@@ -11,9 +11,12 @@ import io.github.lifttracker.core.cardio.HeartRange
 import io.github.lifttracker.core.cardio.InclineInput
 import io.github.lifttracker.core.cardio.InclineOff
 import io.github.lifttracker.core.cardio.InclineStatus
-import io.github.lifttracker.core.cardio.TreadmillReading
+import io.github.lifttracker.core.cardio.MachineReading
 import io.github.lifttracker.core.ftms.InclinationRange
-import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.ftms.MachineData
+import io.github.lifttracker.core.ftms.MachineKind
+import io.github.lifttracker.core.ftms.ResistanceRange
+import io.github.lifttracker.core.ftms.nextLevel
 import io.github.lifttracker.core.heartrate.HeartRate
 import io.github.lifttracker.core.heartrate.HeartSource
 import io.github.lifttracker.core.heartrate.chooseHeartRate
@@ -52,13 +55,28 @@ enum class TreadmillNotice {
     START_FAILED,
 }
 
-/** Latest values of the treadmill, and the heart rate of the best source. */
+/** Latest values of the machine, and the heart rate of the best source. */
 data class LiveTreadmill(
     val speedMps: Double? = null,
     val inclinePercent: Double? = null,
     val distanceM: Double? = null,
     val heartRateBpm: Int? = null,
     val heartSource: HeartSource? = null,
+    val cadencePerMin: Double? = null,
+    val powerW: Int? = null,
+    val resistanceLevel: Double? = null,
+    /** A heart rate was there at some time on this connection. */
+    val heartSeen: Boolean = false,
+)
+
+/** The resistance of a machine other than a treadmill. */
+data class ResistanceState(
+    /** What the connected machine accepts; null hides the buttons. */
+    val range: ResistanceRange? = null,
+    /** A command waits for its answer. */
+    val busy: Boolean = false,
+    /** How the last command failed; null when it did not. */
+    val failure: CommandResult? = null,
 )
 
 /** The heart rate range and what the incline control does with it. */
@@ -73,6 +91,8 @@ data class RangeState(
 
 data class TreadmillState(
     val phase: TreadmillPhase = TreadmillPhase.IDLE,
+    /** The kind of the machine connected last; null while it is not known. */
+    val kind: MachineKind? = null,
     val deviceName: String? = null,
     /** True while recording without a link, waiting for it to come back. */
     val reconnecting: Boolean = false,
@@ -84,6 +104,7 @@ data class TreadmillState(
     val finished: CardioHeader? = null,
     val notice: TreadmillNotice? = null,
     val control: RangeState = RangeState(),
+    val resistance: ResistanceState = ResistanceState(),
     /** The connected machine can be told to stop the belt. */
     val canStopBelt: Boolean = false,
     /** Seconds left before the belt is started; null without a countdown. */
@@ -124,13 +145,14 @@ private class Running(
     val startedAt: Instant,
     val name: String,
     val machine: String?,
+    val kind: MachineKind,
 ) {
-    val recorder = CardioRecorder()
+    val recorder = CardioRecorder(kind)
     var rangeUsed: HeartRange? = null
 }
 
 /**
- * The connection to the treadmill and the session being recorded, kept alive across screens.
+ * The connection to the machine and the session being recorded, kept alive across screens.
  * Everything that happens during a session happens here, so that it goes on with the screen off.
  * All calls must come from the dispatcher of [scope].
  */
@@ -190,8 +212,15 @@ class TreadmillRecording(
     /** Set when the screen was left during a session: the link is dropped when it ends. */
     private var left = false
 
-    /** The name given to sessions that start by themselves. */
-    var sessionName = ""
+    /** The name given to sessions that start by themselves, by the kind of the machine. */
+    var sessionName: (MachineKind) -> String = { "" }
+
+    /** The kind of the machine of this link; a treadmill until it says otherwise. */
+    private val kind get() = link?.kind ?: MachineKind.TREADMILL
+    private val onTreadmill get() = kind == MachineKind.TREADMILL
+
+    /** The level accepted last on this connection, and when. */
+    private var accepted: Pair<Long, Double>? = null
 
     /** The treadmill screen is shown. */
     fun entered() {
@@ -207,6 +236,7 @@ class TreadmillRecording(
         change {
             it.copy(
                 phase = TreadmillPhase.CONNECTING,
+                kind = null,
                 deviceName = link.name,
                 live = LiveTreadmill(),
                 notice = null,
@@ -228,9 +258,9 @@ class TreadmillRecording(
         dropLink()
     }
 
-    /** Needs a connected treadmill and no session waiting to be saved. */
+    /** Needs a connected machine and no session waiting to be saved. */
     fun start(name: String) {
-        sessionName = name
+        useName(name)
         val current = flow.value
         if (current.phase != TreadmillPhase.CONNECTED || current.finished != null || current.stoppingBelt) return
         starter.abort()
@@ -242,10 +272,17 @@ class TreadmillRecording(
      * countdown. [name] is for the session that the moving belt then begins.
      */
     fun startBelt(name: String) {
-        sessionName = name
+        useName(name)
         if (startControl() == null) return
         change { it.copy(notice = null) }
         starter.begin(::startControl)
+    }
+
+    /** [name] is given to sessions of the connected kind from now on. */
+    private fun useName(name: String) {
+        val named = kind
+        val others = sessionName
+        sessionName = { if (it == named) name else others(it) }
     }
 
     /** The Cancel button, or the app going to the background. */
@@ -258,7 +295,7 @@ class TreadmillRecording(
         val connected = now.phase == TreadmillPhase.CONNECTED && !now.reconnecting
         val speed = feed.speed(clock.elapsedMs())
         val still = speed != null && speed < BeltWatcher.MOVING_MPS
-        return link?.control?.takeIf { free && connected && still }
+        return link?.control?.takeIf { onTreadmill && free && connected && still }
     }
 
     /** One press to end everything, at once: from the screen or from the notification. */
@@ -286,7 +323,8 @@ class TreadmillRecording(
     private fun endAll(pressedMs: Long) {
         val session = running ?: return
         val linked = link != null && !flow.value.reconnecting
-        val moving = stopper.check()
+        // Only a treadmill has a belt to stop.
+        val moving = session.kind == MachineKind.TREADMILL && stopper.check()
         // Already true now, so that finish() and whatever watches the state keep the link.
         finish((pressedMs - session.startedElapsedMs).coerceAtLeast(0))
         if (!linked) dropLink()
@@ -351,7 +389,7 @@ class TreadmillRecording(
             incline.turnOff()
         } else {
             val session = running ?: return
-            val machine = link?.control?.inclinationRange ?: return
+            val machine = link?.control?.inclinationRange?.takeIf { onTreadmill } ?: return
             if (flow.value.reconnecting) return
             incline.turnOn(machine, memory.range, clock.elapsedMs() - session.startedElapsedMs)
             session.rangeUsed = memory.range
@@ -366,9 +404,45 @@ class TreadmillRecording(
         publishControl()
     }
 
+    /** One press of a resistance button: one command at a time. */
+    fun changeResistance(up: Boolean) {
+        val control = link?.control ?: return
+        val state = flow.value
+        val range = state.resistance.range ?: return
+        if (state.resistance.busy) return
+        // Right after a command the machine may still report the level before it.
+        val settling = accepted?.let { (atMs, _) -> clock.elapsedMs() - atMs < SETTLE_MS } == true
+        val level = nextLevel(range, state.live.resistanceLevel.takeUnless { settling }, accepted?.second, up)
+        val id = link?.id
+        change { it.copy(resistance = it.resistance.copy(busy = true, failure = null)) }
+        scope.launch {
+            val sentMs = clock.elapsedMs()
+            val result = control.setResistance(level)
+            testLog()?.event("treadmill_command") {
+                put("command", "resistance")
+                put("value", level)
+                put("result", result == CommandResult.ACCEPTED)
+                put("answer_ms", clock.elapsedMs() - sentMs)
+            }
+            if (result == CommandResult.NOT_SUPPORTED) id?.let(memory::rememberResistanceRefused)
+            // Another connection meanwhile: the answer is not about it.
+            if (link?.control !== control) return@launch
+            if (result == CommandResult.ACCEPTED) accepted = clock.elapsedMs() to level
+            change {
+                it.copy(
+                    resistance =
+                        ResistanceState(
+                            range = range.takeIf { result != CommandResult.NOT_SUPPORTED },
+                            failure = result.takeIf { failed -> failed != CommandResult.ACCEPTED },
+                        ),
+                )
+            }
+        }
+    }
+
     /** The only command besides the incline. It also turns the range control off. */
     fun stopBelt() {
-        val control = link?.control ?: return
+        val control = link?.control?.takeIf { onTreadmill } ?: return
         starter.abort()
         incline.turnOff()
         publishControl()
@@ -401,8 +475,9 @@ class TreadmillRecording(
                 id = UuidV7.generate().toString(),
                 startedElapsedMs = startedElapsed,
                 startedAt = clock.now().minusMillis(now - startedElapsed),
-                name = sessionName,
+                name = sessionName(kind),
                 machine = flow.value.deviceName,
+                kind = kind,
             )
         running = session
         // The seconds it took to see that the belt moves belong to the session.
@@ -427,9 +502,9 @@ class TreadmillRecording(
     private fun record(
         session: Running,
         atMs: Long,
-        data: TreadmillData,
+        data: MachineData,
     ) {
-        val reading = TreadmillReading.of(atMs - session.startedElapsedMs, data)
+        val reading = MachineReading.of(atMs - session.startedElapsedMs, data)
         session.recorder.add(reading.copy(heartRateBpm = null))
     }
 
@@ -473,29 +548,51 @@ class TreadmillRecording(
         deadline?.cancel()
         deadline = null
         val phase = if (running != null) TreadmillPhase.RECORDING else TreadmillPhase.CONNECTED
-        link?.let { connected -> connected.id?.let { memory.treadmill = RememberedTreadmill(it, connected.name) } }
+        link?.let { connected -> connected.id?.let { memory.connected(kind, RememberedTreadmill(it, connected.name)) } }
+        val incline = link?.control?.inclinationRange?.takeIf { onTreadmill }
+        val refused = link?.id?.let(memory::refusesResistance) == true
+        val resistance = link?.control?.resistanceRange?.takeIf { !onTreadmill && !refused }
+        accepted = null
         change {
             it.copy(
                 phase = phase,
+                kind = kind,
                 reconnecting = false,
                 notice = null,
-                canStopBelt = link?.control != null,
-                control = it.control.copy(machine = link?.control?.inclinationRange),
+                canStopBelt = onTreadmill && link?.control != null,
+                control = it.control.copy(machine = incline),
+                resistance = ResistanceState(range = resistance),
             )
         }
-        testLog()?.event("treadmill_machine") {
-            val range = link?.control?.inclinationRange
-            put("control", link?.control != null)
-            put("min_percent", range?.minPercent)
-            put("max_percent", range?.maxPercent)
-            put("increment_percent", range?.incrementPercent)
+        logMachine(incline, resistance)
+    }
+
+    private fun logMachine(
+        incline: InclinationRange?,
+        resistance: ResistanceRange?,
+    ) {
+        val log = testLog() ?: return
+        if (onTreadmill) {
+            log.event("treadmill_machine") {
+                put("control", link?.control != null)
+                put("min_percent", incline?.minPercent)
+                put("max_percent", incline?.maxPercent)
+                put("increment_percent", incline?.incrementPercent)
+            }
+        }
+        log.event("machine") {
+            put("kind", kind.wire)
+            put("protocol", link?.protocol)
+            put("min_level", resistance?.min)
+            put("max_level", resistance?.max)
+            put("increment_level", resistance?.increment)
         }
     }
 
-    private fun onData(data: TreadmillData) {
+    private fun onData(data: MachineData) {
         val now = clock.elapsedMs()
         feed.add(now, data)
-        data.speedMps?.let {
+        data.speedMps?.takeIf { onTreadmill }?.let {
             // First: the stopper may drop the link when the screen was left.
             beltEvents.seen(it, recording = running != null)
             starter.seen(it)
@@ -516,6 +613,9 @@ class TreadmillRecording(
                         speedMps = data.speedMps ?: live.speedMps,
                         inclinePercent = data.inclinationPercent ?: live.inclinePercent,
                         distanceM = distance ?: live.distanceM,
+                        cadencePerMin = data.cadencePerMin ?: live.cadencePerMin,
+                        powerW = data.powerOutputW ?: live.powerW,
+                        resistanceLevel = data.resistanceLevel ?: live.resistanceLevel,
                     ),
             )
         }
@@ -532,10 +632,14 @@ class TreadmillRecording(
         if (session != null && heart != null) {
             session.recorder.addHeartRate(now - session.startedElapsedMs, heart.bpm, heart.source)
         }
-        change { it.copy(live = it.live.copy(heartRateBpm = heart?.bpm, heartSource = heart?.source)) }
+        change {
+            val seen = it.live.heartSeen || heart != null
+            it.copy(live = it.live.copy(heartRateBpm = heart?.bpm, heartSource = heart?.source, heartSeen = seen))
+        }
         testLog()?.let(::logTreadmill)
         if (!connected) return
-        val speed = feed.speed(now)
+        // On other machines: whether the person moves, in the place of the speed of a belt.
+        val speed = if (onTreadmill) feed.speed(now) else feed.motion(now)
         when (val event = watcher.update(now, speed, session != null, flow.value.finished != null)) {
             is BeltEvent.Start -> begin(event.sinceMs)
             is BeltEvent.End -> endAt(event.lastMovedMs)
@@ -599,7 +703,7 @@ class TreadmillRecording(
         speed: Double?,
     ) {
         val session = running ?: return
-        val control = link?.control ?: return
+        val control = link?.control?.takeIf { onTreadmill } ?: return
         incline.tick(InclineInput(now - session.startedElapsedMs, bpm, speed, feed.incline(now)), control)
         publishControl()
     }
@@ -635,6 +739,7 @@ class TreadmillRecording(
                 live = LiveTreadmill(),
                 canStopBelt = false,
                 control = it.control.copy(machine = null),
+                resistance = ResistanceState(),
             )
         }
         if (deadline != null) return
@@ -668,6 +773,7 @@ class TreadmillRecording(
                 live = LiveTreadmill(),
                 canStopBelt = false,
                 control = it.control.copy(machine = null),
+                resistance = ResistanceState(),
             )
         }
     }
@@ -709,6 +815,7 @@ class TreadmillRecording(
         // A belt already still is told now: the link may be dropped before the next reading.
         feed
             .freshSpeed(clock.elapsedMs())
+            ?.takeIf { session.kind == MachineKind.TREADMILL }
             ?.takeIf { it < BeltWatcher.MOVING_MPS }
             ?.let { beltEvents.seen(it, recording = false) }
         // The screen was left while recording.
@@ -733,6 +840,7 @@ class TreadmillRecording(
                 updatedAt = clock.now(),
                 hrSource = recorder.heartSource,
                 hrTarget = session.rangeUsed,
+                kind = session.kind,
             )
         store.writeDraft(session.id, CardioJson.encode(document))
     }
@@ -741,6 +849,7 @@ class TreadmillRecording(
         const val RECONNECT_LIMIT_MS = 120_000L
         const val RETRY_MS = 3_000L
         const val TICK_MS = 1_000L
+        const val SETTLE_MS = 5_000L
         private const val MS_PER_S = 1000L
     }
 }

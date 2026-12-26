@@ -4,7 +4,7 @@ package io.github.lifttracker.app.treadmill
 import io.github.lifttracker.core.cardio.HeartRange
 import io.github.lifttracker.core.cardio.InclineOff
 import io.github.lifttracker.core.ftms.InclinationRange
-import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.ftms.MachineData
 import io.github.lifttracker.core.heartrate.HeartSource
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,7 +59,7 @@ class TreadmillAutoTest {
                 sources = HeartSources(watch = { watch }, strap = strap),
                 handoff = handoff,
             )
-        recording.sessionName = "Treadmill"
+        recording.sessionName = { "Treadmill" }
         recording.connect(link)
         runCurrent()
         return recording
@@ -70,7 +70,7 @@ class TreadmillAutoTest {
         repeat(seconds) {
             metres += speed.toInt()
             link.send(
-                TreadmillData(
+                MachineData(
                     speedMps = speed,
                     totalDistanceM = metres,
                     inclinationPercent = control.incline,
@@ -303,10 +303,10 @@ class TreadmillAutoTest {
     ) : TreadmillLink {
         override val name = "Treadmill"
         override val id = "treadmill"
-        private var onData: ((TreadmillData) -> Unit)? = null
+        private var onData: ((MachineData) -> Unit)? = null
         private var dropped = CompletableDeferred<Unit>()
 
-        fun send(data: TreadmillData) {
+        fun send(data: MachineData) {
             onData?.invoke(data)
         }
 
@@ -317,7 +317,7 @@ class TreadmillAutoTest {
 
         override suspend fun run(
             onConnected: () -> Unit,
-            onData: (TreadmillData) -> Unit,
+            onData: (MachineData) -> Unit,
         ) {
             dropped = CompletableDeferred()
             this.onData = onData

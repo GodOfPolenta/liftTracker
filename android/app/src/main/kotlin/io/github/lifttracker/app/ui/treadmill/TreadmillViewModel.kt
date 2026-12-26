@@ -14,6 +14,7 @@ import io.github.lifttracker.app.treadmill.FoundDevices
 import io.github.lifttracker.app.treadmill.KableTreadmillLink
 import io.github.lifttracker.app.treadmill.TreadmillPhase
 import io.github.lifttracker.app.treadmill.blePermissions
+import io.github.lifttracker.core.ftms.MachineKind
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,21 +43,32 @@ class TreadmillViewModel(
     val units = container.units.system
     val sessions = container.cardioSync.list
 
-    /** The treadmill to connect to as soon as the current scan sees it. */
+    /** The kind the screen was opened for; null for the one used last. */
+    private var opened: MachineKind? = null
+
+    /** The machine to connect to as soon as the current scan sees it. */
     private var wanted: String? = null
 
-    /** [name] is given to the sessions that start by themselves. */
-    fun open(name: String) {
-        recording.sessionName = name
+    /** The kind expected before anything is connected: the one asked for, else a remembered one. */
+    fun expectedKind(kind: MachineKind?): MachineKind? {
+        val memory = container.treadmillMemory
+        return kind ?: memory.lastKind.takeIf { memory.machine(it) != null }
+    }
+
+    fun open(kind: MachineKind?) {
+        opened = kind
         recording.entered()
         container.cardioSync.refresh()
         container.syncCardio()
         // Without the permission the button asks for it, as usual.
         val idle = recording.state.value.phase == TreadmillPhase.IDLE
-        // Before connecting, also the first time: an automation may have to power the machine on.
-        if (idle) container.sendEvent(BeltEvents.OPENED)
-        if (idle && container.treadmillMemory.treadmill != null && hasPermissions()) startScan()
+        // Before connecting, also the first time: an automation may have to power the treadmill on.
+        val treadmill = (kind ?: container.treadmillMemory.lastKind) == MachineKind.TREADMILL
+        if (idle && treadmill) container.sendEvent(BeltEvents.OPENED)
+        if (idle && remembered() != null && hasPermissions()) startScan()
     }
+
+    private fun remembered() = container.treadmillMemory.run { machine(opened ?: lastKind) }
 
     private fun hasPermissions() =
         blePermissions().all {
@@ -66,7 +78,7 @@ class TreadmillViewModel(
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
     fun startScan() {
         if (scanJob?.isActive == true) return
-        wanted = container.treadmillMemory.treadmill?.id
+        wanted = remembered()?.id
         found.clear()
         _scan.value = ScanState(scanning = true)
         scanJob =

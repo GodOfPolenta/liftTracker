@@ -2,11 +2,12 @@
 package io.github.lifttracker.core.ftms
 
 /**
- * One Treadmill Data notification (FTMS 1.0, section 4.9). Fields the treadmill does not
+ * One notification of a cardio machine (docs/cardio-machines.md). [parse] reads Treadmill Data
+ * (FTMS 1.0, section 4.9); the other kinds have their own parsers. Fields the machine does not
  * send are null. Values are converted to SI units: speeds in m/s, distances in metres,
  * inclination in percent, angles in degrees, energy in kilocalories, times in seconds.
  */
-data class TreadmillData(
+data class MachineData(
     val speedMps: Double? = null,
     val averageSpeedMps: Double? = null,
     val totalDistanceM: Int? = null,
@@ -25,6 +26,10 @@ data class TreadmillData(
     val remainingTimeS: Int? = null,
     val forceOnBeltN: Int? = null,
     val powerOutputW: Int? = null,
+    /** Pedal turns, strokes or steps per minute, by the kind of the machine. */
+    val cadencePerMin: Double? = null,
+    /** Resistance level, without a unit. */
+    val resistanceLevel: Double? = null,
 ) {
     companion object {
         private const val KMH_TO_MPS = 1 / 3.6
@@ -47,10 +52,10 @@ data class TreadmillData(
         private const val FORCE_AND_POWER = 1 shl 12
 
         /** Parses a Treadmill Data value. Throws [MalformedFtmsData] if it is shorter than its flags say. */
-        fun parse(value: ByteArray): TreadmillData {
+        fun parse(value: ByteArray): MachineData {
             val r = ByteReader(value)
             val flags = r.u16()
-            return TreadmillData().readMotion(r, flags).readEffort(r, flags)
+            return MachineData().readMotion(r, flags).readEffort(r, flags)
         }
 
         private fun Int.has(bit: Int) = this and bit != 0
@@ -61,10 +66,10 @@ data class TreadmillData(
 
         private fun ByteReader.signedTenths() = s16() * TENTHS
 
-        private fun TreadmillData.readMotion(
+        private fun MachineData.readMotion(
             r: ByteReader,
             flags: Int,
-        ): TreadmillData {
+        ): MachineData {
             var d = this
             if (!flags.has(MORE_DATA)) d = d.copy(speedMps = r.speed())
             if (flags.has(AVERAGE_SPEED)) d = d.copy(averageSpeedMps = r.speed())
@@ -82,10 +87,10 @@ data class TreadmillData(
             return d
         }
 
-        private fun TreadmillData.readEffort(
+        private fun MachineData.readEffort(
             r: ByteReader,
             flags: Int,
-        ): TreadmillData {
+        ): MachineData {
             var d = this
             if (flags.has(EXPENDED_ENERGY)) {
                 d = d.copy(totalEnergyKcal = r.u16(), energyPerHourKcal = r.u16(), energyPerMinuteKcal = r.u8())
