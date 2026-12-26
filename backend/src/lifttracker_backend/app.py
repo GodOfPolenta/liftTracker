@@ -22,6 +22,7 @@ from starlette.routing import Route
 from . import __version__
 from .config import Settings, load_settings
 from .db import Database, Principal, next_seq, now_iso
+from .events import add_event_routes
 from .guard import GuardMiddleware
 from .health import add_health_routes
 from .heart import problem as heart_problem
@@ -205,6 +206,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     add_hub_routes(app, db, settings, current_principal, ApiError, save_workout)
     add_health_routes(app, db, current_principal, ApiError)
+    add_event_routes(app, settings, current_principal, ApiError)
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
