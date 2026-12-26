@@ -8,8 +8,8 @@ import { signOut } from "../lib/store";
 import { useStore, useT } from "../ui";
 
 /** On an iPhone the app on the Home Screen cannot download: the share sheet has "Save to Files". */
-function share(e: MouseEvent, data: Blob, name: string): void {
-  const files = [new File([data], name, { type: "application/zip" })];
+export function share(e: MouseEvent, data: Blob, name: string): void {
+  const files = [new File([data], name, { type: data.type || "application/zip" })];
   if (platformOf(navigator.userAgent, navigator.maxTouchPoints) !== "ios" || !navigator.canShare?.({ files })) return;
   e.preventDefault();
   navigator.share({ files }).catch(() => undefined);

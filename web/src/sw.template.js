@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Service worker: keeps the app's own files so it opens with no network. API calls are never
-// cached here; the app keeps its data in IndexedDB.
+// cached here; the app keeps its data in IndexedDB. The files are named from the folder the app is in.
 const CACHE = "lifttracker-__VERSION__";
 const FILES = "__FILES__";
 
@@ -17,15 +17,16 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("lifttracker-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  const home = new URL("./", self.registration.scope).href;
   if (event.request.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname === "/mcp" || url.pathname === "/healthz") return;
-  const key = event.request.mode === "navigate" ? "/" : event.request;
+  const key = event.request.mode === "navigate" ? home : event.request;
   event.respondWith(caches.match(key, { cacheName: CACHE }).then((hit) => hit ?? fetch(event.request)));
 });

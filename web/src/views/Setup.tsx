@@ -2,10 +2,12 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { ApiFailure } from "../lib/api";
 import { host } from "../lib/host";
+import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { appLink, isToken, platformOf } from "../lib/pairing";
-import { claimCode, createFirst, followHost, type SetupState, setupState, signIn } from "../lib/store";
+import { claimCode, createFirst, followHost, type SetupState, setupState, signIn, startLocal } from "../lib/store";
 import { Icon, navigate, useStore, useT } from "../ui";
+import { BackupPicker } from "./Backup";
 
 const WHY: Record<string, MessageKey> = {
   wrong_code: "setup.wrongCode",
@@ -46,6 +48,39 @@ function Frame(props: { title: string; help?: string; error: MessageKey | null; 
       {props.children}
       {props.error && <p className="error" role="alert">{t(props.error)}</p>}
     </main>
+  );
+}
+
+/** The first page of the app without a server (docs/local-mode.md, "First start"). */
+export function Begin() {
+  const t = useT();
+  const [name, setName] = useState("");
+  const { busy, error, run } = useConnect();
+  const installed = matchMedia("(display-mode: standalone)").matches;
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await run(() => startLocal(name.trim()))) navigate("/welcome", { replace: true });
+  };
+  return (
+    <Frame title={t("setup.first")} help={t("local.help")} error={error}>
+      {!installed && platformOf(navigator.userAgent, navigator.maxTouchPoints) === "ios" && <p className="panel">{t("local.ios")}</p>}
+      <form onSubmit={(e) => void submit(e)}>
+        <label className="field">
+          {t("local.name")}
+          <input autoComplete="given-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <button className="primary big" disabled={busy}>
+          {t("setup.begin")}
+        </button>
+      </form>
+      <BackupPicker
+        onChosen={async (backup) => {
+          await startLocal(name.trim(), backup);
+          navigate("/", { replace: true });
+        }}
+      />
+      <p className="muted">{t("local.server")}</p>
+    </Frame>
   );
 }
 
@@ -185,17 +220,18 @@ export function Pair(props: { code: string; connected: boolean }) {
 export function Welcome() {
   const t = useT();
   const me = useStore().me;
-  const steps = [
+  const all = [
     ["/more/devices", "welcome.phone", "welcome.phoneHelp"],
     ["/more/gym", "welcome.gym", "welcome.gymHelp"],
     ["/routines", "welcome.routine", "welcome.routineHelp"],
     ["/more", "welcome.import", "welcome.importHelp"],
   ] as const;
+  const steps = all.filter(([path]) => !LOCAL_BUILD || path === "/more/gym" || path === "/routines");
   return (
     <main className="setup">
       <header className="welcome">
         <h1>{t("app.name")}</h1>
-        <h2>{t("welcome.title", { name: me?.name ?? "" })}</h2>
+        <h2>{me?.name ? t("welcome.title", { name: me.name }) : t("setup.first")}</h2>
         <p className="muted">{t("welcome.help")}</p>
       </header>
       <div className="rows">

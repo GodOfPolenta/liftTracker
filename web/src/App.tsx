@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
 import { host } from "./lib/host";
+import { LOCAL_BUILD } from "./lib/local";
 import { other } from "./lib/other";
 import { getState, leaveOther, sync } from "./lib/store";
 import { ask } from "./lib/question";
@@ -22,7 +23,7 @@ import { RoutineEdit } from "./views/RoutineEdit";
 import { RoutineOnly } from "./views/RoutineChanges";
 import { Routines } from "./views/Routines";
 import { Devices } from "./views/Devices";
-import { Pair, Setup, Welcome } from "./views/Setup";
+import { Begin, Pair, Setup, Welcome } from "./views/Setup";
 import { RestBar } from "./views/Rest";
 import { WorkoutLive } from "./views/WorkoutLive";
 
@@ -52,6 +53,7 @@ export function App() {
   if (!state.ready) return null;
   const [section = "", id] = route;
   const connected = state.token !== null && state.sync.status !== "unauthorized";
+  if (LOCAL_BUILD && !connected) return <Begin />;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
   if (!connected) return <Setup />;
   if (section === "welcome") return <Welcome />;

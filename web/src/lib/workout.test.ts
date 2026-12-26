@@ -14,7 +14,6 @@ import {
   nextSet,
   warmupRamp,
   e1rm,
-  exerciseSessions,
   finishWorkout,
   followersOf,
   lastPerformance,
@@ -34,6 +33,7 @@ import {
   totalReps,
   updateSet,
 } from "./workout";
+import { exerciseSessions } from "./stats";
 
 const T0 = Date.parse("2026-12-22T18:00:00Z");
 const min = (m: number) => T0 + m * 60_000;

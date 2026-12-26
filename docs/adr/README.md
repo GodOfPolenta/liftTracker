@@ -31,3 +31,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0024](0024-first-run-and-pairing.md) | First run in the browser and pairing with a code | Accepted |
 | [0025](0025-groups-and-coach.md) | Groups, friends and coaches on one server | Accepted |
 | [0026](0026-copies-to-another-server.md) | Copies to another server, and looking at the friends there | Accepted |
+| [0027](0027-data-on-the-device.md) | Data on the device, without a server | Accepted |

@@ -46,7 +46,7 @@ export function startUpdates(): void {
     checking = true;
     try {
       // Not among the files the service worker keeps, so the answer is always the server's.
-      const response = await fetch("/index.html", { cache: "no-store" });
+      const response = await fetch(`${import.meta.env.BASE_URL}index.html`, { cache: "no-store" });
       const theirs = response.ok ? scriptOf(await response.text()) : null;
       checked = Date.now();
       newer = theirs !== null && theirs !== mine;

@@ -1,9 +1,13 @@
 # Statistics, records and session timing
 
-Version 0.10. The rules behind every aggregate the backend computes
+Version 0.11. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
-the assistant (`mcp.md`, `get_stats`) read the same numbers from there, so a record or
-a weekly total is never computed in two places.
+the assistant (`mcp.md`, `get_stats`) read the same numbers from there.
+
+Without a server (`local-mode.md`) the web app computes them itself, with the same rules written in TypeScript
+(`web/src/lib/stats.ts`, `strength.ts`, `held.ts`). The examples in `web/src/lib/stats-examples.json` are checked by the
+tests of both sides. After a change to a rule, change both and write the examples again
+(from `backend/`: `uv run python tests/stats_examples.py`).
 
 ## Which sets count
 
@@ -248,3 +252,4 @@ program, body measurements.
 | 0.8 | Totals per day; consistency; strength compared with an earlier time |
 | 0.9 | Held load; activity; the same walk over time in place of the efficiency; no `increase` after lowering the load |
 | 0.10 | Coverage of the heart rate of a workout; below 70 % no recovery and no place in the trend |
+| 0.11 | Rules also in the web app, for use without a server; no rule changed |

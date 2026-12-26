@@ -25,14 +25,14 @@ function serviceWorker(): Plugin {
         for (const entry of readdirSync(dir, { withFileTypes: true })) {
           const path = join(dir, entry.name);
           if (entry.isDirectory()) walk(path);
-          else if (entry.name !== "sw.js") files.push("/" + relative(outDir, path).split("\\").join("/"));
+          else if (entry.name !== "sw.js") files.push("./" + relative(outDir, path).split("\\").join("/"));
         }
       };
       walk(outDir);
       files.sort();
       const hash = createHash("sha256");
       for (const f of files) hash.update(f).update(readFileSync(join(outDir, f)));
-      const urls = ["/", ...files.filter((f) => f !== "/index.html")];
+      const urls = ["./", ...files.filter((f) => f !== "./index.html")];
       const template = readFileSync("src/sw.template.js", "utf8");
       writeFileSync(
         join(outDir, "sw.js"),
@@ -42,6 +42,28 @@ function serviceWorker(): Plugin {
   };
 }
 
+const CATALOG = fileURLToPath(new URL("../backend/src/lifttracker_backend/catalog.json", import.meta.url));
+
+/** The exercises of the backend as a file of the site, for the app without a server. */
+function catalog(): Plugin {
+  return {
+    name: "lifttracker-catalog",
+    configureServer(server) {
+      server.middlewares.use("/catalog.json", (_, response) => response.end(readFileSync(CATALOG)));
+    },
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "catalog.json", source: readFileSync(CATALOG) });
+    },
+  };
+}
+
+/** `--mode serverless`: the app without a server (docs/local-mode.md), served from a folder of a site. */
+const local = () => ({
+  base: "./",
+  build: { outDir: "dist-local" },
+  define: { "import.meta.env.VITE_CATALOG": JSON.stringify(createHash("sha256").update(readFileSync(CATALOG)).digest("hex").slice(0, 16)) },
+});
+
 /** `--mode demo`: the public demo (demo/), served from a folder of a site, with its storage in memory. */
 const demo = {
   base: "./",
@@ -50,8 +72,8 @@ const demo = {
 };
 
 export default defineConfig(({ mode }) => ({
-  ...(mode === "demo" ? demo : {}),
-  plugins: mode === "demo" ? [react()] : [react(), serviceWorker()],
+  ...(mode === "demo" ? demo : mode === "serverless" ? local() : {}),
+  plugins: mode === "demo" ? [react()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
   server: { proxy: { "/api": "http://127.0.0.1:8000" } },
   test: { include: ["src/**/*.test.ts"] },
 }));

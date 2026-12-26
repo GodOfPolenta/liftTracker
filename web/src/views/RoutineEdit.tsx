@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { kg } from "../lib/format";
 import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
+import { LOCAL_BUILD } from "../lib/local";
 import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText } from "../lib/routine";
 import { exerciseName } from "../lib/search";
 import { other } from "../lib/other";
@@ -198,7 +199,7 @@ export function RoutineEdit(props: { id: string }) {
           </button>
         </div>
       )}
-      {stored?.revision !== undefined && stored.revision > 1 && <RoutineVersions id={props.id} current={stored.revision} content={content} onRestore={change} />}
+      {!LOCAL_BUILD && stored?.revision !== undefined && stored.revision > 1 && <RoutineVersions id={props.id} current={stored.revision} content={content} onRestore={change} />}
       {stored && (
         <button
           className="link danger"

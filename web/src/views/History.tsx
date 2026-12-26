@@ -7,6 +7,7 @@ import { byWeek, weeksAgo } from "../lib/plan";
 import { pushSummary } from "../lib/push";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
+import type { RecordEvent } from "../lib/stats";
 import { nowIso } from "../lib/ids";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
@@ -20,7 +21,7 @@ import { partLine, useCardio } from "./Cardio";
 import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
-import { type RecordEvent, recordText, useStats } from "./Progress";
+import { recordText, useStats } from "./Progress";
 import { WeekMap, weekTitle } from "./WeekMap";
 import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 
