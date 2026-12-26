@@ -33,6 +33,8 @@ targets:
       - package: LiftTrackerCore
       - target: LiftTrackerWatch
         embed: true
+      - target: LiftTrackerWidgets
+        embed: true
     entitlements:
       path: App/LiftTracker.entitlements
       properties:
@@ -50,6 +52,7 @@ targets:
           UIColorName: Background
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UIBackgroundModes: [bluetooth-central]
+        NSSupportsLiveActivities: true
         UIAppFonts: [barlow_400.ttf, barlow_600.ttf, barlow_semi_condensed_700.ttf]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
@@ -62,6 +65,29 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(LIFTTRACKER_ID)
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # The Live Activity of the rest (docs/ios.md).
+  LiftTrackerWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared/Theme.swift
+      - Shared/RestActivityView.swift
+      - Shared/Fonts
+    info:
+      path: Widgets/Info.generated.plist
+      properties:
+        CFBundleDisplayName: liftTracker
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, it]
+        UIAppFonts: [barlow_400.ttf, barlow_600.ttf, barlow_semi_condensed_700.ttf]
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(LIFTTRACKER_ID).widgets
+        TARGETED_DEVICE_FAMILY: "1"
   LiftTrackerWatch:
     type: application
     platform: watchOS

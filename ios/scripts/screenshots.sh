@@ -40,7 +40,7 @@ xcrun simctl status_bar "$phone" override --time 9:41 --batteryLevel 100 || true
 xcrun simctl install "$phone" build/sim/Build/Products/Debug-iphonesimulator/LiftTracker.app
 app=io.github.lifttracker.ios
 for screen in server web-error settings health check treadmill-search treadmill-connected treadmill-countdown \
-  treadmill-recording treadmill-range treadmill-ending treadmill-finished treadmill-warning; do
+  treadmill-recording treadmill-range treadmill-ending treadmill-finished treadmill-warning rest; do
   shoot "$phone" $app "phone-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
 done
 if [[ -f build/demo-token ]]; then
@@ -48,7 +48,7 @@ if [[ -f build/demo-token ]]; then
   grep -q "host ownTabs" "$out/phone-web.log" || { echo "::error::the page did not reach the app"; failed=1; }
 fi
 xcrun simctl ui "$phone" appearance dark
-for screen in settings treadmill-recording treadmill-warning; do shoot "$phone" $app "phone-dark-$screen" 4 -demo "$screen"; done
+for screen in settings treadmill-recording treadmill-warning rest; do shoot "$phone" $app "phone-dark-$screen" 4 -demo "$screen"; done
 xcrun simctl ui "$phone" content_size accessibility-large
 for screen in settings treadmill-recording; do shoot "$phone" $app "phone-large-$screen" 4 -demo "$screen" -AppleLanguages "(it)"; done
 xcrun simctl shutdown "$phone"

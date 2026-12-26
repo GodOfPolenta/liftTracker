@@ -27,7 +27,7 @@ class RestControllerTest {
     @Test
     fun aRestInTheFutureIsShown() {
         controller.start(1_090_000.0, "Squat", "100 kg x 5")
-        assertEquals(Rest(1_090_000, "Squat", "100 kg x 5"), sink.shown)
+        assertEquals(Rest(1_090_000, "Squat", "100 kg x 5", 1_000_000), sink.shown)
     }
 
     @Test
@@ -61,5 +61,50 @@ class RestControllerTest {
         controller.start(Double.NaN, "Squat", "")
         controller.start(Double.POSITIVE_INFINITY, "Squat", "")
         assertEquals(null, sink.shown)
+    }
+
+    @Test
+    fun theStartToldByThePageIsUsedOnce() {
+        controller.since(970_000.0)
+        controller.start(1_090_000.0, "Squat", "")
+        assertEquals(970_000L, sink.shown?.startEpochMs)
+        controller.start(1_090_000.0, "Squat", "")
+        assertEquals(now, sink.shown?.startEpochMs)
+    }
+
+    @Test
+    fun aRefusedRestOrAStopForgetsTheStart() {
+        controller.since(970_000.0)
+        controller.start(999_000.0, "Squat", "")
+        controller.start(1_090_000.0, "Squat", "")
+        assertEquals(now, sink.shown?.startEpochMs)
+        controller.since(970_000.0)
+        controller.start(Double.NaN, "Squat", "")
+        controller.start(1_090_000.0, "Squat", "")
+        assertEquals(now, sink.shown?.startEpochMs)
+        controller.since(970_000.0)
+        controller.stop()
+        controller.start(1_090_000.0, "Squat", "")
+        assertEquals(now, sink.shown?.startEpochMs)
+    }
+
+    @Test
+    fun anImpossibleStartMeansNow() {
+        listOf(Double.NaN, Double.NEGATIVE_INFINITY, 1_090_000.0, 2_000_000.0, 1_050_000.0).forEach {
+            controller.since(it)
+            controller.start(1_090_000.0, "Squat", "")
+            assertEquals("start $it", now, sink.shown?.startEpochMs)
+        }
+    }
+
+    @Test
+    fun thePartLeftGoesFromOneToZero() {
+        val rest = Rest(200_000, "", "", 100_000)
+        assertEquals(1f, rest.left(100_000), 0f)
+        assertEquals(0.6f, rest.left(140_000), 0.0001f)
+        assertEquals(0f, rest.left(200_000), 0f)
+        assertEquals(1f, rest.left(50_000), 0f)
+        assertEquals(0f, rest.left(250_000), 0f)
+        assertEquals(0f, Rest(100_000, "", "", 100_000).left(0), 0f)
     }
 }

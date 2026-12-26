@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.6** · Status: draft
+Contract version: **0.7** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -28,7 +28,8 @@ numbers only.
 | Method | Meaning |
 | --- | --- |
 | `token()` | The token configured in the app, so the user does not type it again. The page reads it when it starts and when it is not signed in. If it belongs to someone else, because the app was connected again, the page changes person too, once everything of the one before is on the server |
-| `restStart(endEpochMs, title, text)` | A rest is running and ends at `endEpochMs` (Unix time, ms). The app shows an ongoing notification with a countdown, `title` (the next exercise) and `text` (the next set), and at the end plays the notification sound and vibrates, also with the screen off or the app in the background. A new call replaces the previous rest |
+| `restSince(startEpochMs)` | When the rest of the next `restStart` began (Unix time, ms): the page calls it right before every `restStart`, which uses it once. The app needs it to know how much of the rest is gone. Without it, or with a time that is not before the end, the rest begins at the `restStart` |
+| `restStart(endEpochMs, title, text)` | A rest is running and ends at `endEpochMs` (Unix time, ms). The app shows an ongoing notification with a countdown and a bar that empties, `title` (the next exercise) and `text` (the next set), and at the end plays the notification sound and vibrates, also with the screen off or the app in the background. A new call replaces the previous rest |
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
 | `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
 | `treadmillOpen(workoutId, setId)` | Opens the app's treadmill screen (`treadmill.md`) for a set of the workout in progress |
@@ -78,6 +79,11 @@ is not shown. With no server configured the app shows its own pages, as before.
 
 ## Notification
 
+The bar shows the part of the rest that is left, like the edge of the watch: full when the rest begins, empty at its
+end. The time and the bar go on with the page in the background and the screen off and on again. Nothing wakes the
+phone to redraw the bar: it is right again as soon as the screen is on. Swiped away by the user, the notification does
+not come back until the page reports a rest again; the end signal still comes.
+
 Tapping the notification brings the app back to the workout.
 
 ## Change log
@@ -90,3 +96,4 @@ Tapping the notification brings the app back to the workout.
 | 0.4 | One set of tabs: `ownTabs`, `settingsOpen` |
 | 0.5 | One press ends a treadmill session: `treadmillRecording`, `treadmillDone`, `treadmillUndone` |
 | 0.6 | `token` is read at every start: the page follows the person the app is connected as |
+| 0.7 | `restSince`: the rest notification has a bar that empties |

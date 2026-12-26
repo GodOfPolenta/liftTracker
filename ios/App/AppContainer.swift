@@ -24,8 +24,10 @@ final class AppContainer: ObservableObject {
     lazy var handoff: TreadmillHandoff = TreadmillHandoff(treadmillValues)
     private let cardioStore = CardioFileStore(folder: AppFolders.support.appendingPathComponent("cardio"))
 
+    /// The countdown on the Lock Screen and in the Dynamic Island.
+    private let restActivity = RestActivity()
     lazy var rest: RestController = {
-        let sink = RestNotifications { [weak self] in
+        let sink = RestNotifications(activity: restActivity) { [weak self] in
             // The page calls on the main thread.
             MainActor.assumeIsolated {
                 guard let phone = self?.phone else { return false }
@@ -98,6 +100,7 @@ final class AppContainer: ObservableObject {
         #if DEBUG
         if Demo.screenName != nil { return }
         #endif
+        restActivity.endIfOver()
         health.sync(onlyIfDue: true)
         syncCardio()
         web.becameActive()

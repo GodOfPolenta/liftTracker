@@ -5,6 +5,7 @@ import { other } from "./other";
 
 export interface Host {
   token?: () => string;
+  restSince?: (startEpochMs: number) => void;
   restStart?: (endEpochMs: number, title: string, text: string) => void;
   restStop?: () => void;
   watchPublish?: (json: string) => void;
@@ -24,11 +25,13 @@ export function host(): Host | undefined {
 }
 
 /** Tells the app which rest is running; `null` when none is. Errors of the bridge never reach the workout. */
-export function reportRest(rest: { endMs: number; title: string; text: string } | null): void {
+export function reportRest(rest: { startMs: number; endMs: number; title: string; text: string } | null): void {
   const h = host();
   try {
-    if (rest) h?.restStart?.(rest.endMs, rest.title, rest.text);
-    else h?.restStop?.();
+    if (rest) {
+      h?.restSince?.(rest.startMs);
+      h?.restStart?.(rest.endMs, rest.title, rest.text);
+    } else h?.restStop?.();
   } catch {
     // The page keeps its own countdown.
   }

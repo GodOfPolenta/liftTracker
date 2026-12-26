@@ -2,4 +2,7 @@
 <resources>
     <!-- The background of docs/design.md, for what is painted before Compose or the page. -->
     <color name="window_background">#FFFFFF</color>
+    <!-- The bar of the rest notification: text colour on line colour, like the edge of the watch. -->
+    <color name="rest_bar">#15171A</color>
+    <color name="rest_bar_track">#DFE2E6</color>
 </resources>

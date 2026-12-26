@@ -34,7 +34,7 @@ struct RestControllerTests {
 
     @Test func aRestInTheFutureIsShown() {
         controller.start(endEpochMs: 1_090_000, title: "Squat", text: "100 kg x 5")
-        #expect(sink.shown == Rest(endEpochMs: 1_090_000, title: "Squat", text: "100 kg x 5"))
+        #expect(sink.shown == Rest(endEpochMs: 1_090_000, title: "Squat", text: "100 kg x 5", startEpochMs: 1_000_000))
     }
 
     @Test func aNewRestReplacesThePreviousOne() {
@@ -58,6 +58,27 @@ struct RestControllerTests {
         controller.start(endEpochMs: 999_000, title: "Row", text: "")
         #expect(sink.shown == nil)
         #expect(sink.calls == ["cancel", "show Squat 1090000", "cancel", "cancel"])
+    }
+
+    @Test func theBarStartsWhereTheRestBegan() {
+        controller.since(startEpochMs: 970_000)
+        controller.start(endEpochMs: 1_090_000, title: "Squat", text: "")
+        #expect(sink.shown?.startEpochMs == 970_000)
+        // Used once: without it the next rest begins now.
+        controller.start(endEpochMs: 1_120_000, title: "Bench", text: "")
+        #expect(sink.shown?.startEpochMs == 1_000_000)
+    }
+
+    @Test func aStartThatCannotBeIsNow() {
+        for told in [Double.nan, .infinity, -1, 1_050_000, 1_090_000, 1e300] {
+            controller.since(startEpochMs: told)
+            controller.start(endEpochMs: 1_090_000, title: "Squat", text: "")
+            #expect(sink.shown?.startEpochMs == 1_000_000)
+        }
+        controller.since(startEpochMs: 970_000)
+        controller.stop()
+        controller.start(endEpochMs: 1_090_000, title: "Squat", text: "")
+        #expect(sink.shown?.startEpochMs == 1_000_000)
     }
 
     @Test func aNumberThatIsNotATimeIsIgnored() {
