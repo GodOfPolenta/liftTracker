@@ -112,8 +112,13 @@ test("an exercise of a group says which one of it is, one on its own does not", 
   expect(groups(three)).toEqual(["Circuito 1/3", "Circuito 2/3", "Circuito 3/3"]);
 });
 
-test("a superset is interleaved and rests only after the round", () => {
+test("a superset is interleaved and rests after the round, and inside it only if planned", () => {
   const w = workout(true);
+  const inside = (rest: number) => w.exercises[0]!.sets.slice(1).forEach((s) => (s.rest_planned_s = rest));
+  inside(75);
+  expect(snap(w).workout.sets.map((s: { rest_s: number }) => s.rest_s)).toEqual([90, 75, 90, 75, 90]);
+  expect(snap(applyWatchEvent(w, done("a1", 15, 8, 5), usual, at(6))).workout.rest_end_ms).toBe(at(5) + 75_000);
+  inside(0);
   expect(setsInOrder(w).map((s) => s.set.id)).toEqual(["w1", "a1", "b1", "a2", "b2"]);
   expect(snap(w).workout.sets.map((s: { rest_s: number }) => s.rest_s)).toEqual([90, 0, 90, 0, 90]);
 });

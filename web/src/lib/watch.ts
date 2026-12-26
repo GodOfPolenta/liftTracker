@@ -10,7 +10,7 @@ import { exerciseName } from "./search";
 import { isHeld } from "./tracking";
 import { measuresSpeed, pushesOf } from "./push";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { blockOf, DEFAULT_REST_S, goesOn, hasRange, nextSet, restState, setsInOrder, sided, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
+import { blockOf, hasRange, nextSet, restAfter, restState, setsInOrder, sided, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
 
 export type Acks = Record<string, number>;
 
@@ -40,10 +40,6 @@ export interface SnapshotContext {
   acks: Acks;
   /** Per watch, the time (Unix, s) of the last heart rate sample stored. */
   heartAcks?: Acks;
-}
-
-function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): number {
-  return goesOn(w, exercise, set) ? 0 : (set.rest_planned_s ?? DEFAULT_REST_S);
 }
 
 function targetOf(set: WorkoutSet): string | null {

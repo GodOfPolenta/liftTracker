@@ -364,6 +364,42 @@ test("a superset is done round by round and rests only after the round", () => {
   expect(nextSet(w)).toBeNull();
 });
 
+/** Two exercises in turns: a warm-up and `a` sets of the first, `b` sets of the second. */
+function pair(restA: number | null, restB: number | null, a = 2, b = 2): Workout {
+  const work = (n: number) => Array.from({ length: n }, () => ({ set_type: "normal" as const, reps_min: 8, reps_max: 8 }));
+  const exercises = [
+    { key: "e1", exercise_id: squat.id, superset_group: 1, rest_s: restA, sets: [{ set_type: "warmup" as const }, ...work(a)] },
+    { key: "e2", exercise_id: curl.id, superset_group: 1, rest_s: restB, sets: work(b) },
+  ];
+  return startWorkout({ routine: { ...routine, content: { exercises } }, exercises: catalog, history: [], timeZone: "UTC", name: "x", now: T0 });
+}
+
+/** The rest after each set, done in order. */
+function restsOf(w: Workout): [number, boolean][] {
+  const rests: [number, boolean][] = [];
+  for (let m = 1, next = nextSet(w); next; m++, next = nextSet(w)) {
+    w = toggleSet(w, next.exercise.id, next.set.id, min(m));
+    const { plannedS, changeover } = restState(w, min(m))!;
+    rests.push([plannedS, changeover]);
+  }
+  return rests;
+}
+
+test("a rest planned inside a superset is taken, and the warm-up has the full one", () => {
+  expect(restsOf(pair(75, 120))).toEqual([[120, false], [75, false], [120, false], [75, false], [120, false]]);
+  const straight = [[90, false], [0, true], [90, false], [0, true], [90, false]];
+  expect(restsOf(pair(0, 90))).toEqual(straight);
+  expect(restsOf(pair(null, 90))).toEqual(straight);
+});
+
+test("a round cut short by the exercise with fewer sets still ends with the rest of the round", () => {
+  expect(restsOf(pair(0, 90, 3, 2)).at(-1)).toEqual([90, false]);
+  // Once it runs it can be shortened like any other.
+  let w = pair(0, 90, 2, 1);
+  for (let m = 1, next = nextSet(w); next; m++, next = nextSet(w)) w = toggleSet(w, next.exercise.id, next.set.id, min(m));
+  expect(restState(adjustRest(w, -15), min(4))!.plannedS).toBe(75);
+});
+
 const loose = addExercise(startWorkout({ exercises: catalog, history: [], timeZone: "UTC", name: "x", now: T0 }), curl, [], 90, T0);
 const looseId = loose.exercises[0]!.id;
 const looseSet = loose.exercises[0]!.sets[0]!.id;

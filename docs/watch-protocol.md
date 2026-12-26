@@ -59,7 +59,7 @@ JSON, always complete: a new one replaces the previous one.
 | `sets[].reps_follow` | `true` when the planned reps are a range: a corrected number goes down to the later sets (below). Absent: `false` |
 | `sets[].goal_s` | Only for a timed exercise: the seconds to hold, or `null` without a goal |
 | `sets[].started_ms` | Only for a timed exercise: when the time of the set starts or started (Unix time, ms; it can be a few seconds ahead), or `null` when it is not running. Only the set to do can have it, and `rest_end_ms` is then `null` |
-| `rest_s` | Rest after this set, `0` when the next exercise of a superset follows at once |
+| `rest_s` | Rest after this set, also between two exercises of a superset; `0` when the next one follows at once |
 
 ## Events (watch → web app)
 
