@@ -24,6 +24,8 @@ Apple's services in ways the Xcode agreement does not provide for. Apple's table
   an unsigned `.ipa`; who installs the app builds and signs it at home, in Xcode, with their own free account. No Apple Account, certificate or profile ever enters CI or this repository.
 - **One app extension less.** Every extension needs its own identifier (10 a week) and is one more thing a signing
   tool can break, so there are no widgets and no Live Activity.
+  *Amended 2026-12-26:* one extension, for the Live Activity of the rest (`docs/ios.md`). The app is signed in Xcode, not by
+  third-party tools, and a free account has room for one more identifier. Nothing else depends on it.
 
 ## Consequences
 

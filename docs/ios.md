@@ -35,8 +35,16 @@ in the app the code is typed.
 ## Rest
 
 At `restStart` the app schedules a local notification with sound for the end of the rest, also shown with the app open.
-`restStop` or a new rest removes it. The countdown itself is on the page and on the watch; iOS has no
-notification that counts.
+`restStop` or a new rest removes it.
+
+A notification of iOS cannot count, so the countdown and the bar of `app-host.md` are a **Live Activity** (extension `Widgets/`),
+on the Lock Screen, in the notifications and in the Dynamic Island, where the bar is a ring:
+
+- The system itself moves the time and the bar, also with the app suspended. At the end it shows "Rest over" until the next
+  rest, `restStop` or the app opened again.
+- iOS lets an app start one only while it is in front, and change one at any time. A rest begun from the watch with the phone locked
+  therefore updates the one of the rest before; without one, only the end notification comes.
+- It can be turned off in the settings of the app in iOS; everything else works the same.
 
 With the watch option on and the watch app reachable at `restStart`, the watch tells the end of the rest: the
 notification is then `passive` and without sound (a passive one does not alert on the watch). With the app in

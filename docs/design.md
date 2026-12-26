@@ -155,6 +155,9 @@ and margins of the web pages they are opened from.
   asks how it went.
 - A finished workout can be corrected or deleted from its page. While it is being corrected, the home page
   and the buttons say so.
+- The rest outside the app, in the phone's notifications and on the iPhone's Lock Screen: next exercise and set, the time
+  left in large digits, and under them a bar as wide as the notification that empties from right to left. It is the edge of the watch laid
+  flat: 4 thick, round ends, text colour on line colour, the same part left.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
   counting on. Name of the exercise on one line, no pictures, no charts.
