@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.1** · Status: draft
+Contract version: **0.2** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `test-mode.md`, `design.md`.
@@ -25,6 +25,12 @@ A signing tool may change the identifiers, so no code relies on their value.
   network permission.
 - iOS suspends the page in the background. What the page has to receive (watch messages, treadmill result) is kept and
   handed over when the app is in the foreground again; the watch and the treadmill recording do not need the page.
+
+## Connecting
+
+The server screen takes the address and a pairing code (`api.md`, "Access"; ADR 0024), which the app trades for its own token,
+or an `lt_` token as before. There is no `lifttracker://pair` link: the QR code opens the web app in the browser, and
+in the app the code is typed.
 
 ## Rest
 
@@ -109,3 +115,4 @@ server reachable.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
+| 0.2 | Connecting with a pairing code |

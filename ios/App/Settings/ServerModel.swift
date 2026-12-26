@@ -2,7 +2,7 @@
 import LiftTrackerCore
 import SwiftUI
 
-/// The server screen: address, token, test, save and remove.
+/// The server screen: address, code or token, test, save and remove.
 @MainActor
 final class ServerModel: ObservableObject {
     @Published var url = "" {
@@ -13,8 +13,11 @@ final class ServerModel: ObservableObject {
     }
     @Published var showToken = false
     @Published private(set) var urlInvalid = false
-    /// Save was tapped without a token.
+    /// Save was tapped without a code or a token.
     @Published private(set) var tokenMissing = false
+    /// The code is being claimed.
+    @Published private(set) var claiming = false
+    @Published private(set) var claimFailure: ClaimResult?
     @Published private(set) var testing = false
     @Published private(set) var status: ConnectionStatus?
     /// HTTP status of an `other` result.
@@ -38,31 +41,59 @@ final class ServerModel: ObservableObject {
 
     /// The server did not answer and is on the local network, which iOS may keep the app away from.
     var mayNeedLocalNetwork: Bool {
-        status == .unreachable && ServerUrl.hostOf(url).map(ServerUrl.isPrivateHost) == true
+        (status == .unreachable || claimFailure == .unreachable) && ServerUrl.hostOf(url).map(ServerUrl.isPrivateHost) == true
     }
+
+    /// A token stays hidden; a code is typed in the open.
+    var hidesToken: Bool { Credential.isToken(token) && !showToken }
+
+    /// A code cannot be tested without spending it.
+    var canTest: Bool { !testing && !claiming && (Credential.isToken(token) || saved) }
 
     /// The token as pasted, without the spaces and line ends around or inside it.
     private var cleanToken: String { token.filter { !$0.isWhitespace } }
 
     func save() {
+        if claiming { return }
         guard let address = ServerUrl.normalize(url) else {
             urlInvalid = true
             return
         }
         // Removing the server is its own button, which asks first.
-        guard !cleanToken.isEmpty else {
-            tokenMissing = true
-            return
+        // A token saved before stays good whatever it looks like.
+        let kept = !cleanToken.isEmpty && cleanToken == store.config?.token
+        switch kept ? .token(cleanToken) : Credential.read(token) {
+        case nil: tokenMissing = true
+        case let .token(token): keep(address, token)
+        case let .code(code): claim(address, code)
         }
+    }
+
+    private func keep(_ address: String, _ newToken: String) {
         url = address
-        token = cleanToken
+        token = newToken
         do {
-            try store.save(url: address, token: cleanToken)
+            try store.save(url: address, token: newToken)
         } catch {
             return
         }
         saved = true
         onChanged()
+    }
+
+    private func claim(_ address: String, _ code: String) {
+        url = address
+        claiming = true
+        claimFailure = nil
+        Task {
+            let result = await ApiClient().claimPairing(server: address, code: code, label: "iPhone")
+            claiming = false
+            if case let .connected(token) = result {
+                keep(address, token)
+            } else {
+                claimFailure = result
+            }
+        }
     }
 
     func remove() {
@@ -93,6 +124,7 @@ final class ServerModel: ObservableObject {
 
     private func edited() {
         status = nil
+        claimFailure = nil
         saved = false
     }
 }

@@ -65,9 +65,16 @@
 "more_treadmill_desc" = "Registra una sessione sul tapis roulant via Bluetooth";
 "more_version" = "Versione %1$@";
 "open_settings" = "Apri Impostazioni";
+"pair_connecting" = "Collegamento in corso…";
+"pair_server_too_old" = "Questo server non accetta codici. Controlla l’indirizzo o aggiorna il server.";
+"pair_too_many" = "Troppi codici errati. Aspetta un minuto e riprova.";
+"pair_wrong_code" = "Codice errato, già usato o scaduto. Creane uno nuovo.";
 "rest_over_title" = "Recupero finito";
 "server_cleartext_warning" = "Questo indirizzo non è nella tua rete locale e non usa HTTPS: il token e i tuoi dati viaggerebbero senza cifratura e iOS potrebbe bloccarlo. Usa un indirizzo https://.";
-"server_intro" = "Gli allenamenti, le sessioni sul tapis roulant e i dati di Apple Salute restano sul tuo server liftTracker. Indirizzo e token te li dà chi gestisce il server.";
+"server_code" = "Codice";
+"server_code_hint" = "Nell’app web apri Impostazioni, Dispositivi, “Collega un dispositivo”. Va bene anche un token lt_.";
+"server_code_missing" = "Inserisci il codice (8 caratteri) o un token lt_";
+"server_intro" = "Gli allenamenti, le sessioni sul tapis roulant e i dati di Apple Salute restano sul tuo server liftTracker. Indirizzo e codice te li dà chi gestisce il server.";
 "server_local_network" = "Controlla che il server sia acceso e che l’iPhone sia sulla stessa rete. Se non hai consentito a liftTracker di trovare i dispositivi nella rete locale, consentilo in Impostazioni > Privacy e sicurezza > Rete locale.";
 "server_remove" = "Rimuovi";
 "server_remove_q" = "Rimuovere il server? Indirizzo e token vengono cancellati da questo iPhone, l’app web si chiude e non viene inviato più nulla. I dati già sul server restano lì.";
@@ -79,8 +86,6 @@
 "server_test_unreachable" = "Server non raggiungibile.";
 "server_testing" = "Prova in corso…";
 "server_title" = "Server";
-"server_token" = "Token di accesso";
-"server_token_missing" = "Inserisci il token di accesso";
 "server_token_toggle" = "Mostra o nascondi il token";
 "server_url" = "Indirizzo del server";
 "server_url_hint" = "Per esempio http://192.168.1.10:8000";

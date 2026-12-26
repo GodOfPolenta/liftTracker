@@ -9,14 +9,15 @@ import FoundationNetworking
 /// Answers with `code`, or fails like an unreachable server, and keeps what was asked.
 final class FakeTransport: HttpTransport, @unchecked Sendable {
     var code: Int? = 200
+    var answer = ""
     var requests: [URLRequest] = []
 
     var bodies: [String] { requests.map { String(decoding: $0.httpBody ?? Data(), as: UTF8.self) } }
 
-    func status(of request: URLRequest) async throws -> Int {
+    func answer(to request: URLRequest) async throws -> (code: Int, body: Data) {
         requests.append(request)
         guard let code else { throw URLError(.cannotConnectToHost) }
-        return code
+        return (code, Data(answer.utf8))
     }
 }
 
