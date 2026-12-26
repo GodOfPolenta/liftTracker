@@ -14,7 +14,7 @@ import { exerciseName, loggedName } from "../lib/search";
 import { isHeld, timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions } from "../lib/workout";
 import type { ExerciseRef } from "../lib/types";
-import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useNameLocale, useStore, useT } from "../ui";
 import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar";
 import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
@@ -177,6 +177,7 @@ export function ExerciseProgress(props: { id: string }) {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const exercise = state.exercises.get(props.id);
   const answer = useStats<ExerciseStats>(`/api/v1/stats/exercises/${props.id}`);
   // Without the server the sessions still come from the workouts on the device; only the records are missing.
@@ -185,7 +186,7 @@ export function ExerciseProgress(props: { id: string }) {
   const short = (iso: string) => new Date(iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   const kinds = ["max_load", "e1rm", "set_volume", "session_volume"] as const;
   return (
-    <Page title={exercise ? exerciseName(exercise, locale) : t("progress.title")} back="/progress">
+    <Page title={exercise ? exerciseName(exercise, naming) : t("progress.title")} back="/progress">
       {failed && <p className="muted">{t("progress.offline")}</p>}
       <div className="cols">
         <div>
@@ -278,6 +279,7 @@ function ExerciseList() {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const since = Date.now() - 84 * 86_400_000;
   const found = new Map<string, { ref: ExerciseRef; times: number; load: number | null }>();
   for (const w of finished(state.workouts.values())) {
@@ -305,7 +307,7 @@ function ExerciseList() {
             <button key={x.ref.id} className="row" onClick={() => navigate(`/exercise/${x.ref.id}`)}>
               <ExerciseTile exercise={x.ref} />
               <span className="grow">
-                <b>{loggedName(x.ref, state.exercises, locale)}</b>
+                <b>{loggedName(x.ref, state.exercises, naming)}</b>
                 {x.load !== null && <small>{kg(x.load, locale)} kg</small>}
               </span>
               <Icon name="next" size={20} />

@@ -39,6 +39,7 @@ PROFILE_FIELDS = (
     "external_activities",
     "preferences",
     "locale",
+    "exercise_names",
     "unit_system",
 )
 Doc = dict[str, Any]

@@ -12,7 +12,7 @@ import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { save } from "../lib/store";
 import type { Workout } from "../lib/types";
-import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { Icon, navigate, Page, useLocale, useNameLocale, useStore, useT } from "../ui";
 import { useStats } from "./Progress";
 
 const CATEGORIES = ["goal", "limitation", "preference", "principle", "decision", "other"] as const;
@@ -250,7 +250,7 @@ function Scale(props: { label: string; ends?: string; values: readonly number[];
 export function WorkoutFeedbackCard(props: { workout: Workout }) {
   const state = useStore();
   const t = useT();
-  const locale = useLocale();
+  const naming = useNameLocale();
   const w = props.workout;
   const [open, setOpen] = useState(() => shouldAsk(w));
   const [all, setAll] = useState(false);
@@ -275,7 +275,7 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
         <Scale
           key={e.id}
           more
-          label={loggedName(e.exercise, state.exercises, locale)}
+          label={loggedName(e.exercise, state.exercises, naming)}
           values={RIR}
           value={lastWorkingSet(e)!.rir}
           onChange={(v) => put(withRir(w, e.id, v))}

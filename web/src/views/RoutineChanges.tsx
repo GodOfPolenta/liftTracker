@@ -6,14 +6,14 @@ import type { MessageKey } from "../lib/messages";
 import { diffRoutine, setsText } from "../lib/routinediff";
 import { exerciseName } from "../lib/search";
 import type { RoutineContent } from "../lib/types";
-import { Page, Groups, useLocale, useStore, useT } from "../ui";
+import { Page, Groups, useLocale, useNameLocale, useStore, useT } from "../ui";
 
 function useNames(): (id: string) => string {
   const { exercises } = useStore();
-  const locale = useLocale();
+  const naming = useNameLocale();
   return (id) => {
     const e = exercises.get(id);
-    return e ? exerciseName(e, locale) : id;
+    return e ? exerciseName(e, naming) : id;
   };
 }
 

@@ -188,6 +188,11 @@ device; until it is chosen, it is that of the browser. It covers the web app, al
 rest notification, and the names and labels sent to the watch. The native Android screens and the watch app's own words
 follow the language of the device, or the one chosen for the app in the system settings.
 
+Right under it, a second choice for the names of the exercises alone: many people say "shoulder press" and want the rest
+in Italian. Until it is chosen, it follows the first. The search of the exercises never depends on it: it finds an
+exercise by its Italian name, its English one and what people call it in a gym, and when the name found is not the one
+shown, it stands under it in small.
+
 Both languages use the plain words of a gym, sentence case, no exclamation marks, no full stop on
 buttons. The same thing has the same name everywhere:
 

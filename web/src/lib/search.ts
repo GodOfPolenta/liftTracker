@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { iconSlug } from "./art";
 import { en, it, type MessageKey } from "./messages";
-import type { Exercise, ExerciseRef, Workout } from "./types";
+import type { Locale } from "./i18n";
+import type { Exercise, ExerciseRef, Profile, Workout } from "./types";
+
+/** The language of the exercise names: the person's own choice, otherwise that of the app. */
+export function nameLocale(profile: Pick<Profile, "exercise_names">, locale: Locale): Locale {
+  return profile.exercise_names ?? locale;
+}
 
 export function exerciseName(e: { name_en?: string; name?: string; name_it?: string | null }, locale: string): string {
   const english = e.name_en ?? e.name ?? "";
@@ -63,7 +69,87 @@ const SAME: Record<string, readonly string[]> = {
   trazioni: ["pull-up", "pullup", "chin-up"],
 };
 
-const names = (e: Exercise) => fold(`${e.name_en} ${e.name_it ?? ""}`);
+/** What people call an exercise when neither of its names says it, by `source_ref`. */
+const ALSO: Record<string, string> = {
+  "Barbell_Bench_Press_-_Medium_Grip": "flat bench distensioni",
+  Barbell_Curl: "biceps curl bicipiti",
+  Barbell_Deadlift: "conventional deadlift stacco classico",
+  Barbell_Shoulder_Press: "overhead press ohp military press",
+  Barbell_Squat: "back squat",
+  Butterfly: "pectoral machine chest fly machine croci pectoral",
+  Cable_Crossover: "cable chest fly",
+  Dumbbell_Bench_Press: "db bench press distensioni spinte",
+  Dumbbell_Bicep_Curl: "biceps curl bicipiti",
+  Dumbbell_Flyes: "chest fly aperture",
+  Dumbbell_Shoulder_Press: "overhead press military press db spinte",
+  "EZ-Bar_Skullcrusher": "lying triceps extension",
+  Elliptical_Trainer: "cross trainer",
+  Front_Barbell_Squat: "front squat",
+  Incline_Dumbbell_Press: "incline dumbbell bench press spinte inclinate",
+  Leg_Press: "pressa",
+  Low_Cable_Crossover: "low to high cable fly",
+  Machine_Bench_Press: "chest press machine macchina",
+  Machine_Shoulder_Military_Press: "overhead press machine macchina",
+  Pushups: "flessioni",
+  Reverse_Flyes: "rear delt fly alzate posteriori",
+  Reverse_Machine_Flyes: "rear delt machine reverse pec deck",
+  Rope_Jumping: "jump rope skipping",
+  Rowing_Stationary: "rower rowing machine remoergometro",
+  Running_Treadmill: "treadmill run",
+  Seated_Cable_Rows: "low row rematore basso",
+  "Split_Squat_with_Dumbbells": "bulgarian split squat bulgaro",
+  Standing_Military_Press: "overhead press ohp barbell shoulder press",
+  Step_Mill: "stairmaster stepmill",
+  Thigh_Abductor: "hip abduction machine abduttori macchina",
+  Thigh_Adductor: "hip adduction machine adduttori macchina",
+  "V-Bar_Pullup": "neutral grip parallel",
+  "Wide-Grip_Lat_Pulldown": "lat pulldown avanti",
+};
+
+/** The first one meant by a short word: "squat" is not the hack squat. */
+const BASIC: ReadonlySet<string> = new Set([
+  "Barbell_Bench_Press_-_Medium_Grip",
+  "Barbell_Curl",
+  "Barbell_Deadlift",
+  "Barbell_Squat",
+  "Bent_Over_Barbell_Row",
+  "Dumbbell_Lunges",
+  "Leg_Press",
+  "Pullups",
+  "Pushups",
+  "Side_Lateral_Raise",
+  "Standing_Military_Press",
+  "Wide-Grip_Lat_Pulldown",
+]);
+const basic = (e: Exercise) => Boolean(e.source_ref && BASIC.has(e.source_ref));
+
+/** "Pull-up", "pull up" and "pullup" are the same to whoever types them. */
+function spelled(name: string): string {
+  const seen = [...name.matchAll(/\b(pull|push|chin|sit|step|muscle)[- ]?(up|down)/g)];
+  return seen.map(([, a, b]) => `${a} ${b} ${a}-${b}s ${a}${b}s`).join(" ");
+}
+
+const names = (e: Exercise) => {
+  const name = fold(`${e.name_en} ${e.name_it ?? ""} ${(e.source_ref && ALSO[e.source_ref]) || ""}`);
+  return `${name} ${spelled(name)}`;
+};
+
+const wordsOf = (query: string) => fold(query).split(/\s+/).filter(Boolean);
+
+/** Whether every word begins a word of the text: "rdl" is not what "hurdle" means. */
+function startsWords(text: string, words: readonly string[]): boolean {
+  const starts = ` ${text.replace(/[^a-z0-9]+/g, " ")}`;
+  return words.every((w) => starts.includes(` ${w.replace(/[^a-z0-9]+/g, " ").trim()}`));
+}
+
+/** The name in the other language, when that is the one the query found: "shoulder press" finds "Lento avanti". */
+export function matchedName(e: Exercise, query: string, locale: string): string | null {
+  const words = wordsOf(query);
+  const shown = exerciseName(e, locale);
+  const other = shown === e.name_en ? e.name_it : e.name_en;
+  if (!words.length || !other || other === shown || startsWords(fold(shown), words)) return null;
+  return startsWords(fold(other), words) ? other : null;
+}
 
 /** Muscles of an exercise in the data's words and in both languages. */
 function muscles(e: Exercise): string {
@@ -83,7 +169,7 @@ export function timesUsed(workouts: Iterable<Workout>): Map<string, number> {
 /**
  * Exercises that match every word of the query. Those with all the words in their English or Italian
  * name come first; the others match by another word for the same thing or by a main muscle. Then
- * recently used ones, those the gym's equipment allows, the most common ones (with an animation), the
+ * recently used ones, those the gym's equipment allows, the basic ones, those with an animation, the
  * common ones (translated by hand) and shorter names.
  */
 export function searchExercises(
@@ -93,15 +179,13 @@ export function searchExercises(
   gymKinds: ReadonlySet<string> | null = null,
   limit = 60,
 ): Exercise[] {
-  const words = fold(query).split(/\s+/).filter(Boolean);
+  const words = wordsOf(query);
   const found: Exercise[] = [];
   const named = new Set<string>();
   for (const e of all) {
     if (e.archived || e.deleted_at) continue;
     const name = names(e);
-    // From the start of a word: "rdl" is not what "hurdle" means.
-    const starts = ` ${name.replace(/[^a-z0-9]+/g, " ")}`;
-    if (words.every((w) => starts.includes(` ${w}`))) named.add(e.id);
+    if (startsWords(name, words)) named.add(e.id);
     const all = `${name} ${muscles(e)}`;
     if (words.every((w) => all.includes(w) || SAME[w]?.some((other) => all.includes(other)))) found.push(e);
   }
@@ -113,6 +197,7 @@ export function searchExercises(
         Number(named.has(b.id)) - Number(named.has(a.id)) ||
         (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0) ||
         Number(available(b)) - Number(available(a)) ||
+        Number(basic(b)) - Number(basic(a)) ||
         Number(Boolean(iconSlug(b))) - Number(Boolean(iconSlug(a))) ||
         Number(Boolean(b.name_it)) - Number(Boolean(a.name_it)) ||
         a.name_en.length - b.name_en.length ||

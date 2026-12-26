@@ -11,6 +11,7 @@ import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
 import type { Exercise, Routine, SetType } from "./lib/types";
+import { nameLocale } from "./lib/search";
 import { getState, type State, subscribe } from "./lib/store";
 import { MainFigure } from "./views/BodyMap";
 
@@ -20,6 +21,11 @@ export function useStore(): State {
 
 export function useLocale(): Locale {
   return pickLocale(useStore().profile.locale, navigator.languages);
+}
+
+/** The language the exercise names are shown in: it can differ from that of the app. */
+export function useNameLocale(): Locale {
+  return nameLocale(useStore().profile, useLocale());
 }
 
 export type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
