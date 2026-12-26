@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Backup, makeBackup, parseBackup } from "../lib/backup";
 import { dayKey } from "../lib/calendar";
+import { saveWithHost } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
@@ -63,7 +64,10 @@ export function BackupCard() {
   const name = `lifttracker-${dayKey(new Date())}.json`;
   const prepare = () => {
     const s = getState();
-    const data = new Blob([JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso()))], { type: "application/json" });
+    const json = JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso()));
+    const byApp = saveWithHost(name, json);
+    if (byApp) return void byApp.then((saved) => saved && backupMade());
+    const data = new Blob([json], { type: "application/json" });
     setFile({ url: URL.createObjectURL(data), data });
   };
   return (

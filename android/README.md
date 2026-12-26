@@ -81,11 +81,18 @@ the changes, including deletions. The app also syncs when it is opened, at most 
 
 ## Workout tab and rest notification
 
+The **Workout** tab shows the web app (contract: [`docs/app-host.md`](../docs/app-host.md)): that of your server,
+or the one inside the app. At the first start choose **Only this phone** or **Connect a server**; with a profile
+from an older version, **More → Use the new app on this phone** makes the same choice.
+
+With only this phone the data stay in the app: save a backup file from the page's settings now and then, since
+deleting the app deletes them. To move to a server later, connect it and load the backup file there.
+
 With a server configured (More → Server) the app opens on the **Workout** tab, which shows
-the web app served by that server (contract: [`docs/app-host.md`](../docs/app-host.md)).
+the web app served by that server.
 The app signs the page in with the token it received when it was connected. Links to other sites open in the browser. If
-the server cannot be reached, tap **Retry**. Without a server the tab only offers the
-server settings; the other tabs work as before.
+the server cannot be reached, tap **Retry**. With neither a server nor the choice of this phone, the tab only offers
+the server settings; the other tabs work as before.
 
 While a rest is running a silent notification counts down with the next exercise and set.
 At the end a **Rest over** notification plays the notification sound and vibrates, also with
@@ -96,7 +103,7 @@ phone's notification settings.
 ## Log sets from the watch (optional)
 
 The workout of the **Workout** tab can be followed and ticked off on a Wear OS watch
-(contract: [`docs/watch-protocol.md`](../docs/watch-protocol.md)). It needs a server, the
+(contract: [`docs/watch-protocol.md`](../docs/watch-protocol.md)). It needs the web app (a server or only this phone), the
 watch app and Bluetooth on both; no pairing is needed for it.
 
 1. On the phone open **More** and turn on **Use the watch during workouts**; allow nearby
@@ -201,6 +208,25 @@ You need about 10 GB of free disk space.
 5. Connect the phone with USB debugging enabled (Settings → About phone → tap "Build
    number" seven times → Developer options → USB debugging), select it in the toolbar and
    press **Run**.
+
+### The page inside the app
+
+The app carries the web app without a server (ADR 0029). Build it **before** the APK; without it the APK builds
+all the same, but only offers to connect a server.
+
+1. Install **Node.js** 22 or later: `winget install OpenJS.NodeJS.LTS`, then reopen PowerShell.
+2. From the `liftTracker\web` folder:
+
+   ```powershell
+   cd $HOME\liftTracker\web
+   npm ci
+   $env:ANIMATIONS_URL = "https://godofpolenta.github.io/liftTracker/animations/"
+   npm run build:local
+   Remove-Item Env:ANIMATIONS_URL
+   ```
+
+The result is `web\dist-local`, which the Android build takes by itself. Build it again after the web app
+changes. Another folder can be given with `.\gradlew.bat :app:assembleDebug -PwebDist=C:\path\to\folder`.
 
 From PowerShell, inside `liftTracker\android`:
 

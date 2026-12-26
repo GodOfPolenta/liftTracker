@@ -11,8 +11,20 @@ const CACHE = "animations";
 const BASE = import.meta.env.VITE_ANIMATIONS;
 const AHEAD = "animations.ahead";
 
-/** Files whose newer version has been looked for since the app was opened. */
-const checked = new Set<string>();
+const MARK = "X-Version";
+
+let versions: Promise<Record<string, string> | null> | null = null;
+
+/** The current mark of every file, read once for each start; null without network. */
+function currentVersions(): Promise<Record<string, string> | null> {
+  versions ??= fetch(`${BASE}versions.json`, { cache: "no-cache" })
+    .then((r) => (r.ok ? (r.json() as Promise<Record<string, string>>) : null))
+    .catch(() => null);
+  void versions.then((found) => {
+    if (!found) versions = null;
+  });
+  return versions;
+}
 
 /** Null on browsers that keep no files, as in a private window. */
 const kept = (): Promise<Cache | null> => (globalThis.caches ? caches.open(CACHE).catch(() => null) : Promise.resolve(null));
@@ -20,20 +32,21 @@ const kept = (): Promise<Cache | null> => (globalThis.caches ? caches.open(CACHE
 async function download(file: string, cache: Cache | null): Promise<Response | null> {
   // "no-cache" asks the site whether the browser's own copy is still the current one.
   const response = await fetch(BASE + file, { cache: "no-cache" }).catch(() => null);
-  if (!response?.ok) return null;
-  checked.add(file);
+  // The page of a public Wi-Fi may answer for the site.
+  if (!response?.ok || response.headers.get("Content-Type")?.includes("text/html")) return null;
+  const mark = (await currentVersions())?.[file];
+  const headers = new Headers(response.headers);
+  if (mark) headers.set(MARK, mark);
+  const mine = new Response(await response.blob(), { headers });
   // With no room left it is shown all the same.
-  await cache?.put(BASE + file, response.clone()).catch(() => undefined);
-  return response;
+  await cache?.put(BASE + file, mine.clone()).catch(() => undefined);
+  return mine;
 }
 
 /** An animation that was corrected is taken again, for the next time it is shown. */
 async function renew(file: string, mine: Response, cache: Cache): Promise<void> {
-  if (checked.has(file)) return;
-  checked.add(file);
-  const now = await fetch(BASE + file, { method: "HEAD", cache: "no-cache" }).catch(() => null);
-  const mark = now?.ok ? now.headers.get("ETag") : null;
-  if (mark && mark !== mine.headers.get("ETag")) await download(file, cache);
+  const mark = (await currentVersions())?.[file];
+  if (mark && mark !== mine.headers.get(MARK)) await download(file, cache);
 }
 
 async function get(file: string): Promise<Response | null> {
@@ -47,7 +60,7 @@ async function get(file: string): Promise<Response | null> {
 let index: Promise<AnimationIndex | null> | null = null;
 
 function readIndex(): Promise<AnimationIndex | null> {
-  index ??= get("index.json").then((r) => r?.json() as Promise<AnimationIndex> | undefined ?? null);
+  index ??= get("index.json").then((r) => (r ? (r.json() as Promise<AnimationIndex>) : null)).catch(() => null);
   // Without network it is asked for again the next time.
   void index.then((found) => {
     if (!found) index = null;
@@ -141,6 +154,5 @@ export async function spaceUsed(): Promise<{ files: number; bytes: number }> {
 
 export async function freeSpace(): Promise<void> {
   index = null;
-  checked.clear();
   await globalThis.caches?.delete(CACHE);
 }

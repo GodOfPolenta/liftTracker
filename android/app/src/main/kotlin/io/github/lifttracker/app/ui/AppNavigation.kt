@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.ui.health.HealthDataScreen
 import io.github.lifttracker.app.ui.history.HistoryScreen
 import io.github.lifttracker.app.ui.home.HomeScreen
@@ -45,6 +46,7 @@ import io.github.lifttracker.app.ui.settings.ServerSettingsScreen
 import io.github.lifttracker.app.ui.treadmill.TreadmillProbeScreen
 import io.github.lifttracker.app.ui.treadmill.TreadmillScreen
 import io.github.lifttracker.app.ui.web.WebAppScreen
+import io.github.lifttracker.app.ui.welcome.WelcomeScreen
 import io.github.lifttracker.app.ui.workout.WorkoutScreen
 import io.github.lifttracker.app.ui.workout.WorkoutViewModel
 import io.github.lifttracker.app.web.WebAppHost
@@ -64,7 +66,7 @@ private enum class Tab(
 /**
  * State-based navigation: four tabs with a bottom bar, and full-screen destinations
  * (workout, sensors, server, treadmill, profiles) that replace the whole UI until back.
- * The first tab, the web app, is where the app starts when a server is configured.
+ * The first tab, the web app, is where the app starts when there is a page to show: a server's or the phone's.
  */
 @Composable
 fun AppNavigation(
@@ -76,9 +78,10 @@ fun AppNavigation(
     webApp: WebAppHost,
     openWorkout: Boolean,
     onWorkoutOpened: () -> Unit,
+    onUsePhonePage: () -> Unit,
 ) {
     val server by webApp.server.collectAsStateWithLifecycle()
-    val home = if (server.config != null) Tab.WORKOUT else Tab.TODAY
+    val home = if (server.pageUrl != null) Tab.WORKOUT else Tab.TODAY
     var tab by rememberSaveable { mutableIntStateOf(home.ordinal) }
     var showProfiles by rememberSaveable { mutableStateOf(false) }
     var showTreadmill by rememberSaveable { mutableStateOf(false) }
@@ -88,20 +91,19 @@ fun AppNavigation(
     var showWorkout by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    var fromWelcome by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(openWorkout) {
-        if (openWorkout) {
-            showProfiles = false
-            showTreadmill = false
-            showProbe = false
-            showSensors = false
-            showServer = false
-            showWorkout = false
-            showHealth = false
-            showSettings = false
-            tab = Tab.WORKOUT.ordinal
-            onWorkoutOpened()
-        }
+    OnWorkoutRequest(openWorkout) {
+        showProfiles = false
+        showTreadmill = false
+        showProbe = false
+        showSensors = false
+        showServer = false
+        showWorkout = false
+        showHealth = false
+        showSettings = false
+        tab = Tab.WORKOUT.ordinal
+        onWorkoutOpened()
     }
 
     OnTreadmillRequest(webApp) {
@@ -122,7 +124,27 @@ fun AppNavigation(
         showTreadmill = true
     }
 
-    if (active == null || showProfiles) {
+    val usePhonePage = {
+        onUsePhonePage()
+        showSettings = false
+        tab = Tab.WORKOUT.ordinal
+    }
+
+    // Nothing chosen yet and nobody on this phone: the choice comes before anything else.
+    if (isFirstStart(active, profiles, server) && !showServer) {
+        WelcomeScreen(
+            hasPage = webApp.hasPage,
+            onUsePhone = usePhonePage,
+            onConnect = {
+                fromWelcome = true
+                showServer = true
+            },
+        )
+        return
+    }
+
+    // The server screen opened from the first one has no profile yet: connecting makes it.
+    if (showsProfiles(showProfiles, active, showServer)) {
         ProfilesPage(
             state = profiles,
             hasProfile = active != null,
@@ -134,7 +156,16 @@ fun AppNavigation(
         return
     }
     when {
-        showServer -> ServerSettingsScreen(vm = viewModel(), onBack = { showServer = false })
+        showServer ->
+            ServerSettingsScreen(
+                vm = viewModel(),
+                onBack = {
+                    showServer = false
+                    // Connected from the first screen: on to the server's page.
+                    tab = tabAfterServer(tab, fromWelcome, server)
+                    fromWelcome = false
+                },
+            )
         showHealth -> HealthDataScreen(vm = viewModel(), onBack = { showHealth = false })
         showSensors -> SensorsScreen(vm = viewModel(), onBack = { showSensors = false })
         showWorkout ->
@@ -166,10 +197,12 @@ fun AppNavigation(
                 onOpenServer = { showServer = true },
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
+                onUsePhonePage = usePhonePage,
                 onBack = { showSettings = false },
             )
         }
-        else ->
+        // Null only for a moment, while the first profile is made.
+        active != null ->
             Tabs(
                 user = active,
                 selected = Tab.entries[tab],
@@ -182,9 +215,28 @@ fun AppNavigation(
                 onOpenServer = { showServer = true },
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
+                onUsePhonePage = usePhonePage,
             )
     }
 }
+
+private fun isFirstStart(
+    active: User?,
+    profiles: ProfilesState,
+    server: SyncSnapshot,
+): Boolean = active == null && profiles.profiles.isEmpty() && server.pageUrl == null
+
+private fun showsProfiles(
+    asked: Boolean,
+    active: User?,
+    showServer: Boolean,
+): Boolean = asked || (active == null && !showServer)
+
+private fun tabAfterServer(
+    tab: Int,
+    fromWelcome: Boolean,
+    server: SyncSnapshot,
+): Int = if (fromWelcome && server.pageUrl != null) Tab.WORKOUT.ordinal else tab
 
 /** The profiles; without one yet there is no way back. */
 @Composable
@@ -207,6 +259,17 @@ private fun ProfilesPage(
         onDelete = onDelete,
         onDone = if (hasProfile) onClose else null,
     )
+}
+
+/** A tap on a notification, or a pairing that succeeded, asked for the Workout tab. */
+@Composable
+private fun OnWorkoutRequest(
+    requested: Boolean,
+    open: () -> Unit,
+) {
+    LaunchedEffect(requested) {
+        if (requested) open()
+    }
 }
 
 /** The page asked for the treadmill screen (docs/app-host.md). */
@@ -250,6 +313,7 @@ private fun Tabs(
     onOpenServer: () -> Unit,
     onOpenTreadmill: () -> Unit,
     onOpenHealth: () -> Unit,
+    onUsePhonePage: () -> Unit,
 ) {
     val workoutVm: WorkoutViewModel = viewModel()
     val state by workoutVm.state.collectAsStateWithLifecycle()
@@ -260,7 +324,7 @@ private fun Tabs(
         if (state.workout == null) workoutVm.startWorkout()
         onOpenWorkout()
     }
-    // Home is the web tab exactly when a server is configured.
+    // Home is the web tab exactly when there is a page to show.
     val showBar = showsBottomBar(home == Tab.WORKOUT, selected == Tab.WORKOUT, webApp.chrome.hasTabs)
     Scaffold(
         bottomBar = { if (showBar) TabBar(selected, onSelect) },
@@ -290,6 +354,7 @@ private fun Tabs(
                         onOpenServer = onOpenServer,
                         onOpenTreadmill = onOpenTreadmill,
                         onOpenHealth = onOpenHealth,
+                        onUsePhonePage = onUsePhonePage,
                     )
             }
         }

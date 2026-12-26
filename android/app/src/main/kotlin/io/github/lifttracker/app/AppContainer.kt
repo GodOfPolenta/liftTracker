@@ -32,6 +32,7 @@ import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.treadmill.WatchSetTicks
 import io.github.lifttracker.app.watch.WatchLink
+import io.github.lifttracker.app.web.PAGE_FOLDER
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.PairingClaim
 import io.github.lifttracker.core.testlog.TestMode
@@ -92,7 +93,10 @@ class AppContainer(
 
     /** Server settings and upload state; a private file of its own, never exported. */
     val sync: SyncStore by lazy {
-        SyncStore(appContext.getSharedPreferences("lifttracker_server", Context.MODE_PRIVATE))
+        SyncStore(
+            appContext.getSharedPreferences("lifttracker_server", Context.MODE_PRIVATE),
+            hasPage = appContext.assets.list(PAGE_FOLDER)?.contains("index.html") == true,
+        )
     }
 
     /** Claims a pairing code under the phone's model name. */

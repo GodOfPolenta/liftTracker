@@ -8,8 +8,11 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.view.ViewGroup
+import android.webkit.ServiceWorkerClient
+import android.webkit.ServiceWorkerController
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
@@ -23,6 +26,8 @@ import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.treadmill.recordedSetJson
 import io.github.lifttracker.app.watch.eventsScript
 import kotlinx.coroutines.flow.StateFlow
+
+private fun savedScript(ok: Boolean) = "window.LiftTrackerFiles && window.LiftTrackerFiles.saved($ok)"
 
 private const val TREADMILL_CHANGED =
     "window.LiftTrackerTreadmill && window.LiftTrackerTreadmill.changed && window.LiftTrackerTreadmill.changed()"
@@ -42,6 +47,10 @@ class WebAppHost(
     private var loadedToken: String? = null
     private var fileResult: ValueCallback<Array<Uri>>? = null
     private var askedNotifications = false
+    private val fileSaver = PageFileSaver(activity)
+
+    /** False for an app built without the page inside. */
+    val hasPage: Boolean get() = sync.hasPage
 
     /** What this page gave the watch link, to take back only its own. */
     private var watchEvents: ((String) -> Unit)? = null
@@ -71,22 +80,22 @@ class WebAppHost(
     private val notificationPermission =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
-    /** Loads the server's page; does nothing when it is already there. */
-    fun open(serverUrl: String) {
+    /** Loads the page at [pageUrl], the server's or the phone's; does nothing when it is already there. */
+    fun open(pageUrl: String) {
         val token = sync.config?.token
         val view = webView
-        if (view != null && loaded == serverUrl) {
+        if (view != null && loaded == pageUrl) {
             // A page that is not signed in takes the new token when it loads again.
-            if (loadedToken != token) view.loadUrl("$serverUrl/")
+            if (loadedToken != token) view.loadUrl("$pageUrl/")
             loadedToken = token
             return
         }
-        // Another server: nothing of the previous one stays.
-        if (loaded != serverUrl) close()
+        // Another page: nothing of the previous one stays.
+        if (loaded != pageUrl) close()
         destroy()
-        loaded = serverUrl
+        loaded = pageUrl
         loadedToken = token
-        webView = create(serverUrl).also { it.loadUrl("$serverUrl/") }
+        webView = create(pageUrl).also { it.loadUrl("$pageUrl/") }
     }
 
     fun retry() {
@@ -115,7 +124,7 @@ class WebAppHost(
     /** A result is waiting for `treadmillTake`; without a page it asks when it starts. */
     fun treadmillChanged() {
         val view = webView ?: return
-        if (WebOrigin.same(sync.config?.url, view.url)) view.evaluateJavascript(TREADMILL_CHANGED, null)
+        if (WebOrigin.same(pageUrl(), view.url)) view.evaluateJavascript(TREADMILL_CHANGED, null)
     }
 
     /** The system switched between light and dark: what is under the page follows. */
@@ -123,7 +132,9 @@ class WebAppHost(
         webView?.setBackgroundColor(activity.getColor(R.color.window_background))
     }
 
-    /** The server was removed: no page and no rest of it remain. */
+    private fun pageUrl() = sync.snapshot.value.pageUrl
+
+    /** The page is not wanted any more: neither it nor its rest remain. */
     fun close() {
         if (loaded == null) return
         rest.stop()
@@ -160,7 +171,7 @@ class WebAppHost(
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    private fun create(serverUrl: String): WebView {
+    private fun create(pageUrl: String): WebView {
         val view = WebView(activity)
         view.layoutParams =
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -174,22 +185,9 @@ class WebAppHost(
             // The page's own end-of-rest sound starts from a timer, not from a tap.
             mediaPlaybackRequiresUserGesture = false
         }
-        view.webViewClient =
-            WebAppClient(
-                serverUrl = serverUrl,
-                onFailed = {
-                    failed = true
-                    chrome.pageGone()
-                },
-                onHistory = { canGoBack = it },
-                onRendererGone = {
-                    destroy()
-                    failed = true
-                },
-                onPageStarted = chrome::pageGone,
-            )
+        view.webViewClient = pageClient(pageUrl)
         view.webChromeClient = chromeClient()
-        val trusted = { WebOrigin.same(sync.config?.url, view.url) && webView === view }
+        val trusted = { WebOrigin.same(pageUrl(), view.url) && webView === view }
         val deliver = { message: String -> if (trusted()) view.evaluateJavascript(eventsScript(message), null) }
         watchEvents = deliver
         container.watch.page = deliver
@@ -214,10 +212,48 @@ class WebAppHost(
                         undone = { container.treadmill.setUndone(it) },
                     ),
                 frame = FrameBridge(ownTabs = chrome::ownTabs, settingsOpen = chrome::settingsOpen),
+                save = { name, json -> fileSaver.save(name, json) { ok -> saved(view, trusted, ok) } },
             ),
             "LiftTrackerHost",
         )
         return view
+    }
+
+    private fun pageClient(pageUrl: String): WebAppClient {
+        // Nothing is intercepted on a server's page.
+        val phonePage = if (sync.snapshot.value.showsPhonePage) PhonePageFiles(activity.assets) else null
+        if (phonePage != null) answerServiceWorker(phonePage)
+        return WebAppClient(
+            serverUrl = pageUrl,
+            phonePage = phonePage,
+            onFailed = {
+                failed = true
+                chrome.pageGone()
+            },
+            onHistory = { canGoBack = it },
+            onRendererGone = {
+                destroy()
+                failed = true
+            },
+            onPageStarted = chrome::pageGone,
+        )
+    }
+
+    private fun saved(
+        view: WebView,
+        trusted: () -> Boolean,
+        ok: Boolean,
+    ) {
+        if (trusted()) view.evaluateJavascript(savedScript(ok), null)
+    }
+
+    /** A service worker's requests do not reach the web view's client: none may leave the phone either. */
+    private fun answerServiceWorker(files: PhonePageFiles) {
+        ServiceWorkerController.getInstance().setServiceWorkerClient(
+            object : ServiceWorkerClient() {
+                override fun shouldInterceptRequest(request: WebResourceRequest) = files.respond(request)
+            },
+        )
     }
 
     /** The default client also shows the page's `alert` and `confirm` dialogs. */

@@ -299,7 +299,7 @@
     <string name="rest_over_channel">Rest over</string>
     <string name="rest_over_title">Rest over</string>
     <string name="watch_title">Use the watch during workouts</string>
-    <string name="watch_desc">Confirm sets from the Wear OS watch. Needs a server: the workout comes from the web app.</string>
+    <string name="watch_desc">Confirm sets from the Wear OS watch. The workout comes from the web app.</string>
     <string name="watch_channel">Workout on the watch</string>
     <string name="watch_state_off">Off until a workout is in progress</string>
     <string name="watch_state_searching">Searching for the watch</string>
@@ -316,4 +316,13 @@
     <string name="test_mode_delete_desc">Removes the test files from this phone.</string>
     <string name="test_mode_delete_confirm">The test files on this phone will be removed. This cannot be undone.</string>
     <string name="test_mode_share_failed">The test data could not be prepared.</string>
+    <string name="profiles_default_name">Me</string>
+    <string name="welcome_phone">Only this phone</string>
+    <string name="welcome_server">Connect a server</string>
+    <string name="welcome_phone_text">Only this phone: your workouts stay here and no network is needed. Save a backup file now and then.</string>
+    <string name="welcome_server_text">With your own liftTracker server the same data are on all your devices.</string>
+    <string name="more_phone_page">Use the new app on this phone</string>
+    <string name="more_phone_page_desc">Workouts recorded until now are not carried over to it.</string>
+    <string name="more_server_phone_desc">The workouts on this phone are moved to a server with the backup file.</string>
+    <string name="web_error_phone">The page stopped working. Your data are still on this phone.</string>
 </resources>

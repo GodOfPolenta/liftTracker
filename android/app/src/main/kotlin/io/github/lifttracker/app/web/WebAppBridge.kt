@@ -40,6 +40,7 @@ class WebAppBridge(
     private val watch: (String) -> Unit,
     private val treadmill: TreadmillBridge,
     private val frame: FrameBridge,
+    private val save: (name: String?, json: String) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -117,6 +118,15 @@ class WebAppBridge(
     @JavascriptInterface
     fun settingsOpen() {
         main.post { if (trusted()) frame.settingsOpen() }
+    }
+
+    @JavascriptInterface
+    fun saveFile(
+        name: String?,
+        json: String?,
+    ) {
+        val content = json ?: return
+        main.post { if (trusted()) save(name, content) }
     }
 
     @JavascriptInterface

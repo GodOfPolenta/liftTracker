@@ -5,6 +5,8 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.lifttracker.app.LiftTrackerApplication
+import io.github.lifttracker.app.R
+import io.github.lifttracker.app.data.deviceLocale
 import io.github.lifttracker.app.sync.DownloadResult
 import io.github.lifttracker.app.sync.ServerApi
 import io.github.lifttracker.app.sync.ServerConfig
@@ -137,6 +139,7 @@ class ServerSettingsViewModel(
             null -> _state.update { it.copy(tokenMissing = true) }
             is Credential.Token -> {
                 store.saveConfig(url, credential.token)
+                ensureProfile(getApplication<Application>().getString(R.string.profiles_default_name))
                 _state.update { it.copy(url = url, saved = true) }
             }
             is Credential.Code -> claim(url, credential.code)
@@ -152,11 +155,17 @@ class ServerSettingsViewModel(
             val result = container.claimPairing(url, code)
             if (result is ClaimResult.Connected) {
                 store.saveConfig(url, result.token)
+                ensureProfile(result.userName)
                 _state.update { it.copy(url = url, token = result.token, claiming = false, saved = true) }
             } else {
                 _state.update { it.copy(claiming = false, claimFailure = result) }
             }
         }
+    }
+
+    /** On a first start there is no profile yet: connecting makes it, as a pairing link does. */
+    private fun ensureProfile(name: String) {
+        viewModelScope.launch { container.profiles.ensureActive(name, deviceLocale()) }
     }
 
     fun clear() {

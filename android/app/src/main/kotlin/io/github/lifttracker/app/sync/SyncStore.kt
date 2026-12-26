@@ -16,6 +16,9 @@ data class ServerConfig(
     override fun toString(): String = "ServerConfig(url=$url, token=***)"
 }
 
+/** Where the page inside the app is shown from (ADR 0029). It never changes: the page's data are filed under it. */
+const val PHONE_PAGE_URL = "https://lifttracker.localhost"
+
 /** What is known about the uploads: the server settings and, per workout, the last result. */
 data class SyncSnapshot(
     val config: ServerConfig?,
@@ -25,7 +28,14 @@ data class SyncSnapshot(
     /** Recording id to the SHA-256 of the file the server has. */
     val recordingsUploaded: Map<String, String> = emptyMap(),
     val recordingErrors: Map<String, UploadError> = emptyMap(),
-)
+    /** "Only this phone" was chosen; it stays while a server is connected, to come back to it. */
+    val phoneOnly: Boolean = false,
+) {
+    /** The page the web view shows: the server's, else the phone's if chosen, else none. */
+    val pageUrl: String? get() = config?.url ?: PHONE_PAGE_URL.takeIf { phoneOnly }
+
+    val showsPhonePage: Boolean get() = config == null && phoneOnly
+}
 
 /**
  * Private SharedPreferences with the server settings and the per-workout upload state. Kept out of Room on
@@ -33,6 +43,8 @@ data class SyncSnapshot(
  */
 class SyncStore(
     private val prefs: SharedPreferences,
+    /** False for an app built without the page: the phone page cannot be chosen. */
+    val hasPage: Boolean = true,
 ) {
     private val flow = MutableStateFlow(read())
 
@@ -59,6 +71,12 @@ class SyncStore(
             .remove(KEY_TOKEN)
             .apply()
         flow.update { it.copy(config = null) }
+    }
+
+    fun choosePhoneOnly() {
+        if (!hasPage) return
+        prefs.edit().putBoolean(KEY_PHONE_ONLY, true).apply()
+        flow.update { it.copy(phoneOnly = true) }
     }
 
     fun markUploaded(
@@ -109,6 +127,7 @@ class SyncStore(
     private fun read(): SyncSnapshot {
         val all = prefs.all
         return SyncSnapshot(
+            phoneOnly = hasPage && prefs.getBoolean(KEY_PHONE_ONLY, false),
             config = configOf(prefs.getString(KEY_URL, null), prefs.getString(KEY_TOKEN, null)),
             uploaded =
                 all.entries
@@ -141,6 +160,7 @@ class SyncStore(
     ): ServerConfig? = if (url.isNullOrBlank() || token.isNullOrBlank()) null else ServerConfig(url, token)
 
     private companion object {
+        const val KEY_PHONE_ONLY = "phone_only"
         const val KEY_URL = "server_url"
         const val KEY_TOKEN = "server_token"
         const val UPLOADED = "uploaded."

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, expect, test } from "vitest";
-import { host, reportRest } from "./host";
+import { host, reportRest, saveWithHost } from "./host";
 
 const g = globalThis as { LiftTrackerHost?: unknown };
 afterEach(() => delete g.LiftTrackerHost);
@@ -29,4 +29,17 @@ test("an app that does not know when a rest began still gets the rest", () => {
   g.LiftTrackerHost = { restStart: (...a: unknown[]) => calls.push(a) };
   reportRest({ startMs: 2000, endMs: 5000, title: "Squat", text: "" });
   expect(calls).toEqual([[5000, "Squat", ""]]);
+});
+
+test("the app saves a file and says whether it did", async () => {
+  expect(saveWithHost("a.json", "{}")).toBeNull();
+  const calls: unknown[] = [];
+  g.LiftTrackerHost = { saveFile: (...a: unknown[]) => calls.push(a) };
+  const saved = (ok: boolean) => (globalThis as unknown as { LiftTrackerFiles: { saved: (ok: boolean) => void } }).LiftTrackerFiles.saved(ok);
+  const first = saveWithHost("a.json", "1");
+  const second = saveWithHost("b.json", "2");
+  saved(true);
+  expect(calls).toEqual([["a.json", "1"], ["b.json", "2"]]);
+  expect(await first).toBe(false);
+  expect(await second).toBe(true);
 });

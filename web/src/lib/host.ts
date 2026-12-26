@@ -16,6 +16,7 @@ export interface Host {
   treadmillUndone?: (workoutId: string, setId: string) => void;
   ownTabs?: () => void;
   settingsOpen?: () => void;
+  saveFile?: (name: string, json: string) => void;
 }
 
 export function host(): Host | undefined {
@@ -35,4 +36,22 @@ export function reportRest(rest: { startMs: number; endMs: number; title: string
   } catch {
     // The page keeps its own countdown.
   }
+}
+
+let answered: ((ok: boolean) => void) | null = null;
+
+/** The app's own page to save a file; null where there is none. False when the person closed it. */
+export function saveWithHost(name: string, json: string): Promise<boolean> | null {
+  const app = host();
+  if (!app?.saveFile) return null;
+  answered?.(false);
+  const done = new Promise<boolean>((resolve) => (answered = resolve));
+  (globalThis as { LiftTrackerFiles?: { saved: (ok: boolean) => void } }).LiftTrackerFiles = {
+    saved: (ok) => {
+      answered?.(ok === true);
+      answered = null;
+    },
+  };
+  app.saveFile(name, json);
+  return done;
 }

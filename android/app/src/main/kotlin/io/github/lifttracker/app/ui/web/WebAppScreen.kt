@@ -27,16 +27,16 @@ import io.github.lifttracker.app.R
 import io.github.lifttracker.app.ui.components.PrimaryButton
 import io.github.lifttracker.app.web.WebAppHost
 
-/** The Workout tab: the web app of the configured server (docs/app-host.md). */
+/** The Workout tab: the web app of the configured server, or the one inside the app (docs/app-host.md). */
 @Composable
 fun WebAppScreen(
     host: WebAppHost,
     onOpenServer: () -> Unit,
 ) {
     val snapshot by host.server.collectAsStateWithLifecycle()
-    val config = snapshot.config
-    val url = config?.url
-    LaunchedEffect(config) {
+    val url = snapshot.pageUrl
+    // The config too: a new token reaches a page at the same address.
+    LaunchedEffect(snapshot.config, url) {
         if (url == null) {
             host.close()
         } else {
@@ -49,7 +49,8 @@ fun WebAppScreen(
         return
     }
     if (host.failed) {
-        Message(R.string.web_error, R.string.web_retry, host::retry)
+        val error = if (snapshot.showsPhonePage) R.string.web_error_phone else R.string.web_error
+        Message(error, R.string.web_retry, host::retry)
         return
     }
     BackHandler(enabled = host.canGoBack, onBack = host::goBack)
