@@ -3,6 +3,9 @@ package io.github.lifttracker.wear
 
 import io.github.lifttracker.core.watch.WatchView
 import io.github.lifttracker.core.watch.WatchWorkout
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** How long the button offers to undo, and how long it ignores taps after a confirmation. */
 const val UNDO_WINDOW_MS = 4_000L
@@ -127,7 +130,17 @@ data class WorkoutScreenState(
     val bpm: Int? = null,
     /** Measuring, but nothing was read for too long: the strap is likely loose. */
     val heartMissing: Boolean = false,
+    /** The time of day, as the watch is set to show it. */
+    val time: String = "",
 )
+
+/** "18:05", or "6:05" on a watch set to 12 hours: without AM and PM, as its own clock. */
+fun timeOfDay(
+    nowMs: Long,
+    zone: ZoneId,
+    hours24: Boolean,
+): String =
+    DateTimeFormatter.ofPattern(if (hours24) "HH:mm" else "h:mm").format(Instant.ofEpochMilli(nowMs).atZone(zone))
 
 fun undoButton(
     confirmation: Confirmation?,
@@ -151,6 +164,7 @@ fun workoutScreenState(
     state: WorkoutState,
     nowMs: Long,
     nowElapsedMs: Long,
+    time: String = "",
 ): WorkoutScreenState =
     WorkoutScreenState(
         hasWorkout = state.view != null,
@@ -161,6 +175,7 @@ fun workoutScreenState(
         error = state.error,
         bpm = state.heart?.takeIf { state.view != null && nowElapsedMs - it.atElapsedMs < HEART_FRESH_MS }?.bpm,
         heartMissing = heartMissing(state, nowElapsedMs),
+        time = time,
     )
 
 /** Counted from the last reading, or from when measuring began if that is later. */

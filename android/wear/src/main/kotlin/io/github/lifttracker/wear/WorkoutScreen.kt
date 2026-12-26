@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -39,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,8 +65,11 @@ private const val PICKER_WIDTH = 0.42f
 private const val PICKER_HEIGHT = 0.33f
 private const val LONG_VALUE = 4
 private const val SECONDS_PER_MINUTE = 60
-private const val BPM_TOP = 0.035f
+private const val TOP_LINE = 0.035f
+private const val HEADER_TOP = 0.095f
+private const val MAX_FONT_SCALE = 1f
 private val DOT = 6.dp
+private val TOP_GAP = 6.dp
 
 /** Everything is centred and symmetrical, for either hand and either wrist. */
 @Composable
@@ -133,22 +139,32 @@ private fun BoxScope.SetHeader(
 ) {
     // Open at the bottom, where the button is.
     set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
-    Column(
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = side * 0.08f).width(side * TEXT_WIDTH),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-        GroupLine(set)
-        Text(
-            set.exercise,
-            style = MaterialTheme.typography.titleSmall,
-            fontFamily = BarlowSemiCondensed,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.basicMarquee(),
-        )
+    LimitedTextSize {
+        Column(
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = side * HEADER_TOP).width(side * TEXT_WIDTH),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            GroupLine(set)
+            Text(
+                set.exercise,
+                style = MaterialTheme.typography.titleSmall,
+                fontFamily = BarlowSemiCondensed,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.basicMarquee(),
+            )
+        }
     }
+}
+
+/** The lines above the wheels have a fixed room: with large text they would end up on each other. */
+@Composable
+private fun LimitedTextSize(content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    val limited = Density(density.density, density.fontScale.coerceAtMost(MAX_FONT_SCALE))
+    CompositionLocalProvider(LocalDensity provides limited, content = content)
 }
 
 /** A new state only when this set or its values change, so turning is not undone by other snapshots. */
@@ -511,45 +527,51 @@ private fun BoxScope.MessageContent(
 }
 
 /**
- * At the very top, above the set: the heart rate and, when the phone is gone, a dot. Both stay centred, and
- * nothing below moves.
+ * At the very top, small and grey: the heart rate and the time of day, and a dot when the phone is gone. The row
+ * stays centred, and nothing below moves.
  */
 @Composable
 private fun BoxScope.TopLine(
     state: WorkoutScreenState,
     side: Dp,
 ) {
-    val dot = state.hasWorkout && !state.connected
-    val bpm = state.bpm
-    if (bpm == null && !state.heartMissing) {
-        if (dot) NotConnectedDot(Modifier.align(Alignment.TopCenter).padding(top = 8.dp))
-        return
-    }
-    val text =
-        if (bpm != null) stringResource(R.string.workout_bpm, bpm) else stringResource(R.string.workout_bpm_missing)
-    val description =
-        if (bpm != null) {
-            stringResource(R.string.workout_bpm_description, bpm)
-        } else {
-            stringResource(R.string.workout_bpm_missing_description)
+    LimitedTextSize {
+        Row(
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = side * TOP_LINE),
+            horizontalArrangement = Arrangement.spacedBy(TOP_GAP),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (state.hasWorkout && !state.connected) NotConnectedDot()
+            val bpm = state.bpm
+            if (bpm != null) {
+                TopText(
+                    stringResource(R.string.workout_bpm, bpm),
+                    stringResource(R.string.workout_bpm_description, bpm),
+                )
+            } else if (state.heartMissing) {
+                TopText(
+                    stringResource(R.string.workout_bpm_missing),
+                    stringResource(R.string.workout_bpm_missing_description),
+                )
+            }
+            TopText(state.time, state.time)
         }
-    Row(
-        modifier = Modifier.align(Alignment.TopCenter).padding(top = side * BPM_TOP),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (dot) NotConnectedDot()
-        Text(
-            text,
-            modifier = Modifier.semantics { contentDescription = description },
-            fontSize = 11.sp,
-            lineHeight = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-        // As wide as the dot, so that the number stays in the middle.
-        if (dot) Spacer(Modifier.size(DOT))
     }
+}
+
+@Composable
+private fun TopText(
+    text: String,
+    description: String,
+) {
+    Text(
+        text,
+        modifier = Modifier.semantics { contentDescription = description },
+        fontSize = 11.sp,
+        lineHeight = 12.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+    )
 }
 
 @Composable
@@ -627,7 +649,9 @@ private fun ambientValues(set: SetToDo): String? {
 /** Wrist down: black and little light, nothing to press. The rest and a running time count here too. */
 @Composable
 fun AmbientWorkoutScreen(state: WorkoutScreenState) {
-    Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        // Drawn once a minute outside a rest: a missing heart rate may be back by then.
+        TopLine(state.copy(heartMissing = false), maxWidth)
         val set = state.set
         val rest = set?.rest
         if (rest != null && rest.leftS > 0) {
@@ -670,13 +694,6 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                     restText(it),
                     color = if (it.leftS == 0L) WearColors.accentText else Color.White,
                     style = MaterialTheme.typography.numeralSmall,
-                )
-            }
-            state.bpm?.let {
-                Text(
-                    stringResource(R.string.workout_bpm, it),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelSmall,
                 )
             }
         }
