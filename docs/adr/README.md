@@ -32,3 +32,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0025](0025-groups-and-coach.md) | Groups, friends and coaches on one server | Accepted |
 | [0026](0026-copies-to-another-server.md) | Copies to another server, and looking at the friends there | Accepted |
 | [0027](0027-data-on-the-device.md) | Data on the device, without a server | Accepted |
+| [0028](0028-cardio-machines-by-open-standards.md) | Cardio machines through open standards only | Accepted |

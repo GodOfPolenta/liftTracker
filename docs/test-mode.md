@@ -1,6 +1,6 @@
 # Test mode
 
-Contract version: **0.5**
+Contract version: **0.6**
 
 A switch, off by default, in the phone app (More) and in the watch app (More). While it is
 on, the app writes down what it senses, decides and exchanges, to find out afterwards why a
@@ -51,8 +51,9 @@ characters.
 | `message` | both | `json` of a message from the watch, as sent or received, live values included |
 | `written` | phone | `version` of the snapshot the watch has confirmed |
 | `treadmill` | phone | Once a second while connected: `phase`, `reconnecting`, `speed_mps`, `incline_percent`, `distance_m`, `bpm`, `bpm_source`, `control` (on), `status` |
-| `treadmill_command` | phone | `command` (`incline`, `start`, `stop`), `value`, `result` (null: the belt moved before the answer), `answer_ms` (5000 or more: no answer) |
+| `treadmill_command` | phone | `command` (`incline`, `start`, `stop`, `resistance`), `value`, `result` (null: the belt moved before the answer), `answer_ms` (5000 or more: no answer) |
 | `treadmill_machine` | phone | On connecting: `control` (it takes commands), `min_percent`, `max_percent`, `increment_percent` of the incline, null when it cannot be set |
+| `machine` | phone | On connecting: `kind`, `protocol` (`ftms`, `cycling_power`, `cycling_cadence`), `min_level`, `max_level`, `increment_level` of the resistance, null when it cannot be set |
 | `treadmill_state` | phone | A change of `phase`, `notice` or `off_reason` |
 
 ## Motion
@@ -78,3 +79,4 @@ Turning the switch off keeps the files; Delete in the phone app and uninstalling
 | 0.3 | Reps are no longer counted: `count` and `learned` removed, `pushes` added |
 | 0.4 | `treadmill_command` also for starting the belt |
 | 0.5 | 100 files kept instead of 20 |
+| 0.6 | `machine`, and `resistance` among the commands |
