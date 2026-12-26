@@ -288,8 +288,8 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
     private func decode(_ value: [UInt8]) -> MachineData? {
         switch source {
         case let .fitness(characteristic):
-            var data = try? characteristic.parse(value)
-            data?.resistanceLevel = data?.resistanceLevel.map { scaledLevel($0, levels) }
+            guard var data = try? characteristic.parse(value) else { return nil }
+            if let level = data.resistanceLevel { data.resistanceLevel = scaledLevel(level, levels) }
             return data
         case .cyclingPower:
             guard let measured = try? CyclingPowerMeasurement.parse(value) else { return nil }
