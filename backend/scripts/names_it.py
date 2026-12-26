@@ -94,4 +94,8 @@ NAMES_IT = {
     "Reverse_Machine_Flyes": "Croci inverse alla pec deck",
     "Hack_Squat": "Hack squat",
     "Seated_Calf_Raise": "Calf da seduto",
+    "Jogging_Treadmill": "Corsa leggera sul tapis roulant",
+    "Bicycling_Stationary": "Cyclette",
+    "Elliptical_Trainer": "Ellittica",
+    "Step_Mill": "Scala a gradini",
 }

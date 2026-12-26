@@ -504,5 +504,5 @@ def test_a_superset_on_one_station_is_a_warning(env):
 
 def test_exercises_with_italian_instructions_have_an_italian_name_too():
     translated = [e for e in builtin()[0].values() if e["instructions_it"]]
-    assert len(translated) == 89
+    assert len(translated) == 94
     assert all(e["name_it"] and e["instructions_en"] for e in translated)

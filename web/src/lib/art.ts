@@ -147,6 +147,11 @@ const ICON_BY_REF: Record<string, string> = {
   Hack_Squat: "hack-squat",
   Standing_Calf_Raises: "standing-calf-machine",
   Seated_Calf_Raise: "seated-calf-raise",
+  Running_Treadmill: "treadmill-run",
+  Jogging_Treadmill: "treadmill-run",
+  Bicycling_Stationary: "stationary-bike",
+  Elliptical_Trainer: "elliptical-trainer",
+  Step_Mill: "stair-climber",
 };
 
 /** The machine of a gym for the exercises that `ICON_BY_REF` shows on home equipment (profile `animation_gear`). */
@@ -158,6 +163,7 @@ const GYM_BY_REF: Record<string, string> = {
   Leverage_Iso_Row: "machine-row",
   Leg_Extensions: "machine-leg-extension",
   Lying_Leg_Curls: "machine-lying-leg-curl",
+  Walking_Treadmill: "treadmill-walk",
 };
 
 /** Like `BY_NAME`, for the icons. */
@@ -260,6 +266,22 @@ const ICON_BY_NAME: Record<string, string> = {
   "calf da seduto": "seated-calf-raise",
   "calf seduto": "seated-calf-raise",
   "seated calf raise": "seated-calf-raise",
+  "corsa sul tapis roulant": "treadmill-run",
+  "treadmill run": "treadmill-run",
+  "running treadmill": "treadmill-run",
+  "camminata in piano": "treadmill-walk",
+  "camminata in piano sul tapis roulant": "treadmill-walk",
+  "flat treadmill walk": "treadmill-walk",
+  cyclette: "stationary-bike",
+  "stationary bike": "stationary-bike",
+  "exercise bike": "stationary-bike",
+  ellittica: "elliptical-trainer",
+  elliptical: "elliptical-trainer",
+  "elliptical trainer": "elliptical-trainer",
+  "scala a gradini": "stair-climber",
+  "stair climber": "stair-climber",
+  stepmill: "stair-climber",
+  "step mill": "stair-climber",
 };
 
 type Named = { id?: string; source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
