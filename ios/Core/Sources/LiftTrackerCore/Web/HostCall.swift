@@ -18,6 +18,8 @@ public enum HostCall: Equatable, Sendable {
     case treadmillUndone(workoutId: String, setId: String)
     case ownTabs
     case settingsOpen
+    /// `metric` or `imperial`; any other text means metric.
+    case units(system: String)
 
     /// The message of the prompt; its default text holds the call.
     public static let promptName = "lifttracker-host"
@@ -64,6 +66,7 @@ public enum HostCall: Equatable, Sendable {
         case "treadmillUndone": return ids().map { .treadmillUndone(workoutId: $0.0, setId: $0.1) }
         case "ownTabs": return .ownTabs
         case "settingsOpen": return .settingsOpen
+        case "units": return .units(system: text(0) ?? "")
         default: return nil
         }
     }

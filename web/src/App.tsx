@@ -49,6 +49,12 @@ export function App() {
     if (signedIn) host()?.ownTabs?.();
   }, [signedIn]);
 
+  // The choice of who holds the phone: `host` gives no such method on someone else's pages.
+  const units = state.profile.unit_system ?? "metric";
+  useEffect(() => {
+    if (signedIn) host()?.units?.(units);
+  }, [signedIn, units]);
+
   if (!state.ready) return null;
   const [section = "", id] = route;
   const connected = state.token !== null && state.sync.status !== "unauthorized";

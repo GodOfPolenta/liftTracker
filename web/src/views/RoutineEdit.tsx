@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from "react";
-import { kg } from "../lib/format";
 import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
 import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText } from "../lib/routine";
@@ -11,7 +10,7 @@ import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { Fold, Groups, Icon, type Leave, navigate, NumberField, Page, SetTypeSelect, useLeaving, useLocale, useNameLocale, useStore, useT } from "../ui";
+import { Fold, Groups, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";
@@ -19,7 +18,7 @@ import { RoutineVersions } from "./RoutineChanges";
 export function RoutineEdit(props: { id: string }) {
   const state = useStore();
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const naming = useNameLocale();
   const stored = state.routines.get(props.id);
   const active = activeWorkout(state);
@@ -113,7 +112,7 @@ export function RoutineEdit(props: { id: string }) {
             key={item.key}
             exercise={exercise ?? { name: item.exercise_id }}
             name={title}
-            info={[t("workout.planned", { n: work.length }), fields.reps ? repsText(work[0]) : work[0] ? timedText(work[0], locale) : "", work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""].filter(Boolean).join(" · ")}
+            info={[t("workout.planned", { n: work.length }), fields.reps ? repsText(work[0]) : work[0] ? timedText(work[0], u) : "", work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""].filter(Boolean).join(" · ")}
             open={open === item.key}
             onToggle={() => setOpen(open === item.key ? null : item.key)}
             exerciseId={item.exercise_id}
@@ -124,7 +123,7 @@ export function RoutineEdit(props: { id: string }) {
                   <SetTypeSelect type={s.set_type} position={item.sets.slice(0, i + 1).filter((x) => (x.set_type === "warmup") === (s.set_type === "warmup")).length} onChange={(set_type) => setSet(item.key, i, { set_type })} />
                   {fields.weight && (
                     <>
-                      <NumberField value={s.load_kg ?? null} label={t("set.kg")} placeholder={t("set.kg")} onChange={(v) => setSet(item.key, i, { load_kg: v })} />
+                      <LoadField value={s.load_kg} placeholder={u.mass} onChange={(v) => setSet(item.key, i, { load_kg: v })} />
                       <span className="x">×</span>
                     </>
                   )}

@@ -26,6 +26,7 @@ class TreadmillBridge(
 class FrameBridge(
     val ownTabs: () -> Unit,
     val settingsOpen: () -> Unit,
+    val units: (String?) -> Unit,
 )
 
 /**
@@ -112,6 +113,11 @@ class WebAppBridge(
     @JavascriptInterface
     fun ownTabs() {
         main.post { if (trusted()) frame.ownTabs() }
+    }
+
+    @JavascriptInterface
+    fun units(system: String?) {
+        main.post { if (trusted()) frame.units(system) }
     }
 
     @JavascriptInterface

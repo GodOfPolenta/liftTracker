@@ -2,16 +2,15 @@
 import { useRef, useState } from "react";
 import { type GymForm, fromForm, OTHER_KINDS, type OtherKind, toForm } from "../lib/gymform";
 import { nowIso, uuidv7 } from "../lib/ids";
-import { kg } from "../lib/format";
 import { barbellTotals } from "../lib/plates";
 import { save, saveLeaving } from "../lib/store";
 import { useAround } from "./Groups";
-import { Icon, type Leave, NumberField, Page, useLeaving, useLocale, useStore, useT } from "../ui";
+import { Icon, type Leave, LoadField, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
 
 export function GymEdit(props: { id?: string }) {
   const state = useStore();
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const [id] = useState(() => props.id ?? uuidv7());
   const stored = state.gyms.get(id);
   const [form, setForm] = useState<GymForm>(() => toForm(stored));
@@ -25,7 +24,7 @@ export function GymEdit(props: { id?: string }) {
     setDirty(true);
   };
   const names = Object.fromEntries(OTHER_KINDS.map((k) => [k, t(`kind.${k}`)])) as Record<OtherKind, string>;
-  const preview = fromForm(form, stored, id, nowIso(), names);
+  const preview = fromForm(form, stored, id, nowIso(), names, u.load);
   const mine = !stored || stored.owner_user_id === undefined || stored.owner_user_id === state.me?.id;
   const store = () => {
     if (form.name.trim() === "") return;
@@ -42,6 +41,8 @@ export function GymEdit(props: { id?: string }) {
     if (closing && form.name.trim() !== "") saveLeaving("gym", preview);
   };
   useLeaving(leave);
+  const unit = { unit: u.mass };
+  const imperial = u.system === "imperial";
   const totals = barbellTotals(preview);
   return (
     <Page
@@ -85,34 +86,34 @@ export function GymEdit(props: { id?: string }) {
       {form.bars.map((b, i) => (
         <div key={b.id} className="set-line">
           <input className="grow" aria-label={t("gym.bar")} placeholder={t("gym.bar")} value={b.name} onChange={(e) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
-          <NumberField value={b.kg} label={t("gym.barKg")} placeholder="kg" onChange={(v) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
+          <LoadField value={b.kg} label={t("gym.barKg", unit)} placeholder={u.mass} onChange={(v) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
           <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ bars: form.bars.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
         </div>
       ))}
-      <button className="link" onClick={() => patch({ bars: [...form.bars, { id: uuidv7(), name: "", kg: 20 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
+      <button className="link" onClick={() => patch({ bars: [...form.bars, { id: uuidv7(), name: "", kg: imperial ? u.storedLoad(45) : 20 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
 
       <h2>{t("gym.plates")}</h2>
       {form.plates.map((p, i) => (
         <div key={p.id} className="set-line">
-          <NumberField value={p.kg} label={t("gym.plateKg")} placeholder={t("gym.plateKg")} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
+          <LoadField value={p.kg} label={t("gym.plateKg", unit)} placeholder={t("gym.plateKg", unit)} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
           <span className="x">×</span>
           <NumberField integer value={p.count} label={t("gym.count")} placeholder={t("gym.count")} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, count: v } : x)) })} />
           <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ plates: form.plates.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
         </div>
       ))}
       <button className="link" onClick={() => patch({ plates: [...form.plates, { id: uuidv7(), kg: null, count: 2 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
-      {totals.length > 1 && <p className="muted">{t("gym.totals", { list: totals.slice(0, 40).map((v) => kg(v, locale)).join(", ") + (totals.length > 40 ? "…" : "") })}</p>}
+      {totals.length > 1 && <p className="muted">{t("gym.totals", { list: totals.slice(0, 40).map((v) => u.number(u.shownLoad(v))).join(", ") + (totals.length > 40 ? "…" : "") })}</p>}
 
       <h2>{t("gym.dumbbells")}</h2>
       {form.dumbbells.map((d, i) => (
         <div key={d.id} className="set-line">
-          <NumberField value={d.from} label={t("gym.from")} placeholder={t("gym.from")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, from: v } : x)) })} />
-          <NumberField value={d.to} label={t("gym.to")} placeholder={t("gym.to")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, to: v } : x)) })} />
-          <NumberField value={d.step} label={t("gym.step")} placeholder={t("gym.step")} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, step: v } : x)) })} />
+          <LoadField value={d.from} label={t("gym.from", unit)} placeholder={t("gym.from", unit)} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, from: v } : x)) })} />
+          <LoadField value={d.to} label={t("gym.to", unit)} placeholder={t("gym.to", unit)} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, to: v } : x)) })} />
+          <LoadField value={d.step} label={t("gym.step", unit)} placeholder={t("gym.step", unit)} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, step: v } : x)) })} />
           <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ dumbbells: form.dumbbells.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
         </div>
       ))}
-      <button className="link" onClick={() => patch({ dumbbells: [...form.dumbbells, { id: uuidv7(), from: 2, to: 30, step: 2 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
+      <button className="link" onClick={() => patch({ dumbbells: [...form.dumbbells, { id: uuidv7(), ...(imperial ? { from: u.storedLoad(5), to: u.storedLoad(50), step: u.storedLoad(5) } : { from: 2, to: 30, step: 2 }) }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
 
       <h2>{t("gym.other")}</h2>
       {OTHER_KINDS.map((k) => (

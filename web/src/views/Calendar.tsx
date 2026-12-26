@@ -2,11 +2,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { calendar, dayKey } from "../lib/calendar";
 import { cardioPart, separateSessions } from "../lib/cardio";
-import { capital, dates, kg, minutes } from "../lib/format";
+import { capital, dates, minutes } from "../lib/format";
 import { activityKey, activityName } from "../lib/health";
 import { agoOf, type Period } from "../lib/period";
 import { finished } from "../lib/plan";
-import { Icon, navigate, useLocale, useStore, useT } from "../ui";
+import { Icon, navigate, useLocale, useStore, useT, useUnits } from "../ui";
 import { useCardio } from "./Cardio";
 import { DoneRow } from "./DoneRow";
 import { useStats } from "./Progress";
@@ -47,6 +47,7 @@ let left: { measure: Measure; day: string | null; scroll: number | null } = { me
 export function YearCalendar(props: { first?: number; period?: Period; onWeek?: (week: number) => void }) {
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const { data } = useStats<{ periods: Day[] }>(`/api/v1/stats/periods?group=day&time_zone=${encodeURIComponent(timeZone())}`);
   const activity = useStats<Activity>(activityPath).data;
   const others = useMemo(() => new Set(activity?.days.map((d) => d.date)), [activity]);
@@ -100,7 +101,7 @@ export function YearCalendar(props: { first?: number; period?: Period; onWeek?: 
     choose(null);
     setBack(back + years);
   };
-  const written = (value: number) => (measure === "time" ? minutes(value) : `${kg(Math.round(value), locale)} kg`);
+  const written = (value: number) => (measure === "time" ? minutes(value) : u.total(value));
   const cells = grid.weeks.flat();
   const at = (event: React.PointerEvent | React.MouseEvent) => {
     const box = event.currentTarget.getBoundingClientRect();

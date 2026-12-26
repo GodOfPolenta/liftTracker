@@ -12,6 +12,7 @@ import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
 import type { Exercise, Routine, SetType } from "./lib/types";
 import { nameLocale } from "./lib/search";
+import { type Units, unitsOf } from "./lib/units";
 import { getState, type State, subscribe } from "./lib/store";
 import { MainFigure } from "./views/BodyMap";
 
@@ -26,6 +27,11 @@ export function useLocale(): Locale {
 /** The language the exercise names are shown in: it can differ from that of the app. */
 export function useNameLocale(): Locale {
   return nameLocale(useStore().profile, useLocale());
+}
+
+/** What loads, distances and speeds are written in, for this person. */
+export function useUnits(): Units {
+  return unitsOf(useStore().profile, useLocale());
 }
 
 export type T = (key: MessageKey, vars?: Record<string, string | number>) => string;
@@ -188,6 +194,20 @@ export function NumberField(props: {
         const parsed = parseNumber(e.target.value);
         props.onChange(parsed === null ? null : props.integer ? Math.round(parsed) : parsed);
       }}
+    />
+  );
+}
+
+/** A load, typed and shown in the unit of the person and kept in kg. */
+export function LoadField(props: Omit<Parameters<typeof NumberField>[0], "label" | "integer"> & { label?: string; makes?: readonly number[] }) {
+  const { makes, ...field } = props;
+  const u = useUnits();
+  return (
+    <NumberField
+      {...field}
+      label={props.label ?? u.mass}
+      value={props.value == null ? null : u.shownLoad(props.value)}
+      onChange={(v) => props.onChange(v === null ? null : u.storedLoad(v, makes))}
     />
   );
 }

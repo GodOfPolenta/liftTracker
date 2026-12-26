@@ -73,7 +73,10 @@ public let hostScript = #"""
       treadmillDone: ids("treadmillDone"),
       treadmillUndone: ids("treadmillUndone"),
       ownTabs: plain("ownTabs"),
-      settingsOpen: plain("settingsOpen")
+      settingsOpen: plain("settingsOpen"),
+      units: function (system) {
+        call("units", [text(system)]);
+      }
     })
   });
 })();

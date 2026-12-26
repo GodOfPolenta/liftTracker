@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.10** · Status: draft
+Contract version: **0.11** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -43,19 +43,19 @@ JSON, always complete: a new one replaces the previous one.
 | `heart_acks` | Per watch id, the time (Unix time, s) of the last heart rate sample already stored. The watch drops the samples up to it. May be absent |
 | `workout` | `null` when no workout is in progress |
 | `rest_end_ms` | End of the running rest (Unix time, ms), or `null` |
-| `loads` | Lists of loads the gym can make, ascending, shared by the exercises that use the same one |
-| `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5 |
+| `loads` | Lists of loads the gym can make, in the unit of `load_label`, ascending, shared by the exercises that use the same one |
+| `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5, in the unit of `load_label` |
 | `exercises[].weighted` | `false`: no load is shown |
 | `exercises[].count` | `false` for exercises without reps: the watch then shows no reps and confirms the set as it is. Otherwise absent: the watch confirms no set without reps. (`true` made watch apps before 0.6 count them) |
 | `exercises[].speed` | `true`: the watch measures the pushes of its sets (`push-speed.md`). Absent: `false` |
 | `exercises[].timed` | `true`: its sets are held for a time. The watch starts and stops them ("Timed sets" below). Absent: `false`. Always together with `count: false` |
 | `exercises[].group` | For an exercise done in turns with others: name of the group and place in it, ready to show ("Superset 1/2", "Circuit 2/3"). Absent for one on its own |
-| `load_label`, `reps_label` | Ready to show, in the user's language |
+| `load_label`, `reps_label` | Ready to show, in the user's language. `load_label` begins with the unit, `kg` or `lb` |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
 | `sets[].ex` | Index into `exercises` |
 | `sets[].label` | Position to show, for example `2/4` or `Warm-up` |
 | `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |
-| `load`, `reps` | Numbers exactly as stored in the set (`data-model.md`), or `null` |
+| `load`, `reps` | Numbers to show, or `null`. `load` is in the unit of `load_label`: kg as stored, or pounds for who reads imperial units (`design.md`, "Units") |
 | `sets[].reps_follow` | `true` when the planned reps are a range: a corrected number goes down to the later sets (below). Absent: `false` |
 | `sets[].goal_s` | Only for a timed exercise: the seconds to hold, or `null` without a goal |
 | `sets[].started_ms` | Only for a timed exercise: when the time of the set starts or started (Unix time, ms; it can be a few seconds ahead), or `null` when it is not running. Only the set to do can have it, and `rest_end_ms` is then `null` |
@@ -100,6 +100,9 @@ Rules for the web app:
 
 - Events with `seq` up to the stored acknowledgement are skipped; the others are applied
   in order and the acknowledgement is stored, whether they could be applied or not.
+- `load` of a `done` comes back in the unit it was shown in, and the web app turns it into kg. The number the watch was
+  given leaves the stored load exactly as it is. Events still
+  waiting on the watch while the choice of units changes are read in the new unit: a limit accepted, it is made once.
 - `done` on a set still to do sets load and reps and ticks it, with `at_ms` as its end
   (never later than now). On a set already ticked it does nothing: the first
   confirmation wins.
@@ -227,3 +230,4 @@ workout" in the watch's More, on by default).
 | 0.8 | The watch waits for the phone in low power mode and opens by itself with a new workout; messages unchanged |
 | 0.9 | `group`: place of an exercise in its superset or circuit |
 | 0.10 | Timed sets: `timed`, `goal_s`, `started_ms`, the event `start`, `duration_s` in `done` |
+| 0.11 | Loads are in the unit the person reads, kg or pounds; the watch app is unchanged |

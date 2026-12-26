@@ -216,6 +216,8 @@ export interface Profile {
   locale?: "it" | "en";
   /** Language of the exercise names; absent follows `locale`. */
   exercise_names?: "it" | "en";
+  /** What loads, distances and speeds are shown in; absent means metric. Stored values are always SI. */
+  unit_system?: "metric" | "imperial";
   default_gym_id?: string | null;
   ai_can_apply?: boolean;
   default_rest_s?: number;

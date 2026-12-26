@@ -4,8 +4,29 @@ import LiftTrackerCore
 
 /// How the values of the treadmill are written.
 enum TreadmillFormat {
-    static let mpsToKmh = 3.6
-    static let metresPerKm = 1000.0
+    private static let unitsKey = "unit_system"
+    private static var imperial: Bool { UserDefaults.standard.string(forKey: unitsKey) == "imperial" }
+    private static var metresPerUnit: Double { imperial ? 1609.344 : 1000 }
+
+    /// What the page last said the person reads (docs/app-host.md, `units`).
+    static func setUnits(_ system: String) {
+        UserDefaults.standard.set(system, forKey: unitsKey)
+    }
+
+    /// Kilometres or miles, "-" without a value.
+    static func distance(_ metres: Double?) -> String {
+        value(imperial ? "treadmill_mi" : "treadmill_km", metres.map { $0 / metresPerUnit }, decimals: 2)
+    }
+
+    /// Kilometres or miles per hour, "-" without a value.
+    static func speed(_ mps: Double?) -> String {
+        value(imperial ? "treadmill_mph" : "treadmill_kmh", mps.map { $0 * 3600 / metresPerUnit })
+    }
+
+    /// Metres or feet climbed, "-" without a value.
+    static func climb(_ metres: Double?) -> String {
+        value(imperial ? "treadmill_ft" : "treadmill_m", metres.map { imperial ? $0 / 0.3048 : $0 }, decimals: 0)
+    }
 
     static func number(_ value: Double, decimals: Int) -> String {
         String(format: "%.\(decimals)f", locale: Locale.current, value)

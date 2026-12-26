@@ -42,7 +42,7 @@ export function toForm(gym: Gym | undefined): GymForm {
   };
 }
 
-export function fromForm(form: GymForm, previous: Gym | undefined, id: string, updatedAt: string, names: Record<OtherKind, string>): Gym {
+export function fromForm(form: GymForm, previous: Gym | undefined, id: string, updatedAt: string, names: Record<OtherKind, string>, load: (kg: number) => string): Gym {
   const old = previous?.equipment ?? [];
   const byId = new Map(old.map((e) => [e.id, e]));
   const keep = (e: Equipment) =>
@@ -52,12 +52,12 @@ export function fromForm(form: GymForm, previous: Gym | undefined, id: string, u
   for (const b of form.bars) {
     if (b.kg === null) continue;
     const prev = byId.get(b.id);
-    equipment.push({ id: b.id, kind: "barbell", name: b.name.trim() || `${b.kg} kg`, quantity: 1, station_id: prev?.station_id ?? null, attributes: { ...prev?.attributes, bar_kg: b.kg } });
+    equipment.push({ id: b.id, kind: "barbell", name: b.name.trim() || load(b.kg), quantity: 1, station_id: prev?.station_id ?? null, attributes: { ...prev?.attributes, bar_kg: b.kg } });
   }
   for (const p of form.plates) {
     if (p.kg === null || !p.count) continue;
     const prev = byId.get(p.id);
-    equipment.push({ id: p.id, kind: "plate", name: `${p.kg} kg`, quantity: p.count, station_id: null, attributes: { ...prev?.attributes, mass_kg: p.kg } });
+    equipment.push({ id: p.id, kind: "plate", name: prev?.attributes.mass_kg === p.kg ? prev.name : load(p.kg), quantity: p.count, station_id: null, attributes: { ...prev?.attributes, mass_kg: p.kg } });
   }
   for (const d of form.dumbbells) {
     if (d.from === null || d.to === null || !d.step) continue;
@@ -65,7 +65,7 @@ export function fromForm(form: GymForm, previous: Gym | undefined, id: string, u
     equipment.push({
       id: d.id,
       kind: "adjustable_dumbbell",
-      name: `${d.from}–${d.to} kg`,
+      name: prev && prev.attributes.min_kg === d.from && prev.attributes.max_kg === d.to ? prev.name : `${load(d.from)} – ${load(d.to)}`,
       quantity: 2,
       station_id: null,
       attributes: { ...prev?.attributes, min_kg: d.from, max_kg: d.to, increment_kg: d.step },

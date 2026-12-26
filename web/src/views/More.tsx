@@ -65,6 +65,13 @@ export function More() {
           <option value="en">English</option>
         </select>
       </label>
+      <label className="field">
+        {t("more.units")}
+        <select value={state.profile.unit_system ?? "metric"} onChange={(e) => setProfile({ unit_system: e.target.value as "metric" | "imperial" })}>
+          <option value="metric">{t("more.units.metric")}</option>
+          <option value="imperial">{t("more.units.imperial")}</option>
+        </select>
+      </label>
       {styles.length > 1 && (
         <label className="field">
           {t("more.animations")}

@@ -2,12 +2,11 @@
 // What differs between two versions of a routine, for proposals and earlier versions. Pure functions.
 
 import { blocksOf } from "./groups";
-import { clock, kg } from "./format";
+import { clock } from "./format";
 import { repsText } from "./routine";
 import { timedText } from "./tracking";
 import type { RoutineContent, RoutineExercise, RoutineSet } from "./types";
-
-type Locale = Parameters<typeof kg>[1];
+import type { Units } from "./units";
 
 export interface ExerciseChange {
   kind: "added" | "removed" | "changed";
@@ -28,16 +27,16 @@ export interface RoutineDiff {
   regrouped: boolean;
 }
 
-function setText(s: RoutineSet, locale: Locale): string {
-  const goal = repsText(s) || timedText(s, locale) || "–";
-  return `${goal}${s.load_kg != null ? ` · ${kg(s.load_kg, locale)} kg` : ""}${s.rir != null ? ` · RIR ${s.rir}` : ""}`;
+function setText(s: RoutineSet, u: Units): string {
+  const goal = repsText(s) || timedText(s, u) || "–";
+  return `${goal}${s.load_kg != null ? ` · ${u.load(s.load_kg)}` : ""}${s.rir != null ? ` · RIR ${s.rir}` : ""}`;
 }
 
 /** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". */
-export function setsText(sets: RoutineSet[], locale: Locale): string {
+export function setsText(sets: RoutineSet[], u: Units): string {
   const groups: { text: string; n: number }[] = [];
   for (const s of sets) {
-    const text = setText(s, locale);
+    const text = setText(s, u);
     const last = groups.at(-1);
     if (last?.text === text) last.n++;
     else groups.push({ text, n: 1 });
@@ -48,10 +47,10 @@ export function setsText(sets: RoutineSet[], locale: Locale): string {
 const warmups = (e: RoutineExercise) => e.sets.filter((s) => s.set_type === "warmup");
 const working = (e: RoutineExercise) => e.sets.filter((s) => s.set_type !== "warmup");
 
-function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, locale: Locale): ExerciseChange["lines"] {
+function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, u: Units): ExerciseChange["lines"] {
   const read = (e: RoutineExercise | null) => ({
-    sets: e ? setsText(working(e), locale) : "",
-    warmups: e ? setsText(warmups(e), locale) : "",
+    sets: e ? setsText(working(e), u) : "",
+    warmups: e ? setsText(warmups(e), u) : "",
     rest: e?.rest_s ? clock(e.rest_s) : "",
     notes: e?.notes ?? "",
   });
@@ -61,7 +60,7 @@ function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, 
 }
 
 /** Exercises are the same one when their key is, or else when they are the same movement. */
-export function diffRoutine(before: RoutineContent, after: RoutineContent, locale: Locale): RoutineDiff {
+export function diffRoutine(before: RoutineContent, after: RoutineContent, u: Units): RoutineDiff {
   const left = new Set(before.exercises);
   const pairs = new Map<RoutineExercise, RoutineExercise>();
   const pair = (match: (a: RoutineExercise, b: RoutineExercise) => boolean) => {
@@ -81,10 +80,10 @@ export function diffRoutine(before: RoutineContent, after: RoutineContent, local
   for (const b of after.exercises) {
     const a = pairs.get(b);
     if (!a) {
-      changes.push({ kind: "added", exercise_id: b.exercise_id, lines: linesOf(null, b, locale) });
+      changes.push({ kind: "added", exercise_id: b.exercise_id, lines: linesOf(null, b, u) });
       continue;
     }
-    const lines = linesOf(a, b, locale);
+    const lines = linesOf(a, b, u);
     const other = a.exercise_id !== b.exercise_id;
     if (lines.length === 0 && !other) same++;
     else changes.push({ kind: "changed", exercise_id: b.exercise_id, ...(other ? { instead_of: a.exercise_id } : {}), lines });

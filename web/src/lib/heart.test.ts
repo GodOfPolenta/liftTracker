@@ -5,6 +5,7 @@ import { fieldsOf, isTreadmill, shownDuration, storedDuration, timedText } from 
 import { applyTreadmill, closeRecording, parseTreadmill, recordingSet, reportTick } from "./treadmill";
 import type { Exercise, Workout } from "./types";
 import { finishWorkout } from "./workout";
+import { unitsOf } from "./units";
 
 const T0 = Date.parse("2026-12-22T18:00:00Z") / 1000;
 
@@ -118,6 +119,6 @@ test("cardio is logged in minutes and km, a hold in seconds, weights in load and
   expect(fieldsOf(undefined)).toEqual({ weight: true, reps: true, duration: null, distance: false });
   expect(storedDuration(12.5, "min")).toBe(750);
   expect(shownDuration(750, "min")).toBe(12.5);
-  expect(timedText({ duration_s: 1500, distance_m: 2310 }, "it")).toBe("25:00 · 2,31 km");
-  expect(timedText({}, "it")).toBe("");
+  expect(timedText({ duration_s: 1500, distance_m: 2310 }, unitsOf({}, "it"))).toBe("25:00 · 2,31 km");
+  expect(timedText({}, unitsOf({}, "it"))).toBe("");
 });

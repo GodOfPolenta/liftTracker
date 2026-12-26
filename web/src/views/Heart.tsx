@@ -4,7 +4,7 @@ import { change, type HeartTrend, setMarks, type WorkoutHeart } from "../lib/hea
 import { loggedName } from "../lib/search";
 import type { Workout } from "../lib/types";
 import { setNumber } from "../lib/workout";
-import { Page, useLocale, useNameLocale, useStore, useT } from "../ui";
+import { Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { Chart, useStats } from "./Progress";
 
 const bpm = (value: number | null) => (value === null ? "–" : String(Math.round(value)));
@@ -131,9 +131,10 @@ function Trend(props: { title: string; unit: string; help?: string; rows: { at: 
 function SameWalk(props: { walk: NonNullable<HeartTrend["same_walks"]>[number] }) {
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const { walk: w } = props;
   const last = w.sessions.at(-1)!;
-  const title = t("heart.sameWalk", { speed: kg(Math.round(w.speed_mps * 36) / 10, locale), incline: kg(w.incline_percent, locale) });
+  const title = t("heart.sameWalk", { speed: u.fast(w.speed_mps), incline: kg(w.incline_percent, locale) });
   const day = (iso: string) => new Date(iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   const said =
     w.change_bpm === null

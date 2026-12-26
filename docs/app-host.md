@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.7** · Status: draft
+Contract version: **0.8** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -38,6 +38,7 @@ numbers only.
 | `treadmillDone(workoutId, setId)` | The set was ticked by hand. If the running session belongs to it, the app ends everything 5 s later (`treadmill.md`, "One press to end"); otherwise nothing happens |
 | `treadmillUndone(workoutId, setId)` | The set was unticked: within those 5 s the session goes on |
 | `ownTabs()` | The page shows its own tabs and a way to the app's settings. The app then hides its bottom bar, so there is only one, until another page is loaded or loading fails |
+| `units(system)` | `metric` or `imperial`: what the person reads (`unit_system` of the profile). The page calls it when it starts and when the choice changes. The app keeps the last one, also while it is closed, and shows distances, speeds and climbs of its treadmill screens in it (km, km/h, m, or miles, mph, feet). What it stores and sends stays in SI units. Never called, or any other text: metric |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
@@ -97,3 +98,4 @@ Tapping the notification brings the app back to the workout.
 | 0.5 | One press ends a treadmill session: `treadmillRecording`, `treadmillDone`, `treadmillUndone` |
 | 0.6 | `token` is read at every start: the page follows the person the app is connected as |
 | 0.7 | `restSince`: the rest notification has a bar that empties |
+| 0.8 | `units`: the treadmill screens follow the choice between metric and imperial |

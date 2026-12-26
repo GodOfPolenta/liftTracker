@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { dates, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { loggedName } from "../lib/search";
-import { ExerciseTile, navigate, useLocale, useNameLocale, useStore, useT } from "../ui";
+import { ExerciseTile, navigate, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { BodyMap } from "./BodyMap";
 import { timeZone } from "./Calendar";
 import { Chart, useStats } from "./Progress";
@@ -51,13 +51,14 @@ const path = (weeks: Span) => `/api/v1/stats/progress?weeks=${weeks}&time_zone=$
 export function Consistency() {
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const { data } = useStats<ProgressStats>(path(12));
   if (!data) return null;
   const { recent, previous, ...c } = data.consistency;
   const facts: { label: MessageKey; value: (x: Totals) => string }[] = [
     { label: "effort.days", value: (x) => String(x.training_days) },
     { label: "effort.time", value: (x) => minutes(x.duration_s) },
-    { label: "effort.volume", value: (x) => (x.volume_kg >= 10_000 ? `${kg(Math.round(x.volume_kg / 100) / 10, locale)} t` : `${kg(Math.round(x.volume_kg), locale)} kg`) },
+    { label: "effort.volume", value: (x) => (u.system === "metric" && x.volume_kg >= 10_000 ? `${kg(Math.round(x.volume_kg / 100) / 10, locale)} t` : u.total(x.volume_kg)) },
     { label: "effort.records", value: (x) => String(x.records) },
   ];
   return (
@@ -90,6 +91,7 @@ export function Strength() {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const naming = useNameLocale();
   const [chosen, setChosen] = useState(left);
   const base = useStats<ProgressStats>(path(12)).data;
@@ -111,7 +113,7 @@ export function Strength() {
 
   const percent = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${kg(Math.abs(Math.round(value)), locale)}%`;
   const moreReps = (n: number) => t("strength.reps", { n: `${n > 0 ? "+" : "−"}${Math.abs(n)}` });
-  const set = (b: Best) => (b.load_kg ? `${kg(b.load_kg, locale)} kg × ${b.reps}` : t("strength.reps", { n: b.reps }));
+  const set = (b: Best) => (b.load_kg ? `${u.load(b.load_kg)} × ${b.reps}` : t("strength.reps", { n: b.reps }));
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   const loaded = data?.exercises.filter((e) => e.measure !== "reps" && e.change_percent !== null).length ?? 0;
   // One exercise that tripled its load must not flatten the bars of the others.
