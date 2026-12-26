@@ -28,6 +28,10 @@ test("a first push that holds the unrack is left out", () => {
   expect(s.slowdown).toBeCloseTo(0.2);
 });
 
+test("a very slow push before the last one counts, even with a short stroke", () => {
+  expect(pushSummary([push(0.4), push(0.4), push(0.4), push(0.1, 0.2), push(0.12, 0.2)])!.slowdown).toBeCloseTo(0.75);
+});
+
 test("two pushes too different to tell which is whole give nothing", () => {
   expect(pushSummary([push(0.5, 0.2), push(0.5, 0.6)])).toBeNull();
 });

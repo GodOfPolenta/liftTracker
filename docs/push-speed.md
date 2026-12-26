@@ -1,6 +1,6 @@
 # Speed of the pushes, from the wrist
 
-Contract version: **0.1**
+Contract version: **0.2**
 
 How the watch measures how fast the bar goes up in a barbell set (ADR 0020). Implemented
 twice, with the same results: Python (`tools/src/lifttracker_tools/push_speed.py`, the
@@ -63,22 +63,23 @@ Standard deviations are those of the whole population.
 | `smooth_samples` | 3 | `tempo_weight` | 0.5 |
 | `max_acceleration` | 5 m/s² | `age_weight` | 0.003 per s |
 | `baseline_samples` | 101 | `short_stroke` | 0.25 m |
-| `min_stroke` | 0.15 m | `short_weight` | 0.5 |
+| `min_stroke` | 0.08 m | `short_weight` | 0.5 |
 | `min_peak` | 0.18 m/s | `posture_weight` | 0.25 per m/s² |
-| `edge` | 0.1 | `max_cost` | 0.6 |
+| `edge` | 0.1 | `max_cost` | 0.7 |
 
 ## Slowdown
 
 Worked out when shown, never stored: `1 − last / fastest`, of the mean speeds, never below 0. When
 the bar is racked straight after the last rep the two movements join and that push may be cut
-short; the first one can hold the unrack and look faster and longer. So pushes with a stroke below 80 % or above 125 % of the
-median stroke of the set are left out.
+short; the first one can hold the unrack and look faster and longer. So the first and the last push are left out
+when their stroke is below 80 % or above 125 % of the median stroke of the set. The ones between always count: there a
+short stroke is a very slow push, of which part is taken for drift.
 
 ## What is known about it
 
 - There was no reference device: how far the speeds are from the true ones is **unknown**. The
   comparison between pushes of the same set and exercise is the part to look at.
-- On 42 public barbell sets recorded on a watch it gives a result for 24 of 27 heavy sets of
+- On 42 public barbell sets recorded on a watch it gives a result for 26 of 27 heavy sets of
   five and 7 of 15 lighter sets of ten; many of those clips begin with the first rep. Heavy sets come out
   slower than lighter ones.
 - The values were chosen on the same recordings.
@@ -101,3 +102,4 @@ the same files. Tolerance: 1e-6 on every number.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version. Takes the place of the rep counting (`rep-counting.md`, removed) |
+| 0.2 | `min_stroke` from 0.15 to 0.08 m and `max_cost` from 0.6 to 0.7: heavy bench press sets racked straight after the last rep gave nothing. Only the first and the last push can be left out of the slowdown |
