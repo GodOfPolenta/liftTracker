@@ -126,7 +126,8 @@ def test_next_routine_skips_the_ones_out_of_use():
 
 def test_implausible_sessions_are_named():
     endless = session("2026-12-20", [8]) | {"ended_at": "2026-12-21T18:00:00Z"}
-    rocket = {"started_at": "2026-12-20T07:00:00Z", "name": "Walk", "summary": {"max_speed_mps": 116}}
+    walk = {"started_at": "2026-12-20T07:00:00Z", "name": "Walk", "kind": "treadmill"}
+    rocket = walk | {"summary": {"max_speed_mps": 116}}
     assert coach._implausible([endless, session("2026-12-19", [8])], [rocket]) == [
         "2026-12-20 Upper: duration",
         "2026-12-20 Walk: speed",
