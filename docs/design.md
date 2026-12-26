@@ -177,7 +177,7 @@ and margins of the web pages they are opened from.
   too, every second, with the edge that empties as on the lit screen, in grey. A rest is always said as the
   time left, never as the time of day it ends at.
 - The watch opens on the workout by itself when one starts on the phone. A switch in its "More" ("Altro")
-  turns this off.
+  turns this off. It closes by itself when the workout ends on the phone.
 - The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from
   a small "More" ("Altro") button, shown only when there is no workout.
 

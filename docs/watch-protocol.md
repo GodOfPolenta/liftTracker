@@ -208,6 +208,9 @@ workout" in the watch's More, on by default).
   background do this only with "Display over other apps", which many watches offer only through `adb` (see
   `android/README.md`). The watch also posts a notification with vibration and a full screen intent, which
   the system may show as a card to tap; it goes away when the screen opens or the workout ends.
+- **Closing.** When the workout ends, finished or discarded on the phone, or is abandoned, the workout screen
+  closes by itself and the watch face is back. The service goes on: it still sends what is left. Opened by hand
+  without a workout, the screen stays.
 - The phone changes nothing: it looks for the watch from the start of a workout, as before.
 
 ## Change log
