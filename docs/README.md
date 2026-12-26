@@ -14,7 +14,7 @@ Contracts are written before the code that implements them.
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
 | [`algorithm.md`](algorithm.md) | Draft 0.2 |
 | [`stats.md`](stats.md) | 0.5 |
-| [`api.md`](api.md) | 0.17 |
+| [`api.md`](api.md) | 0.18 |
 | [`app-host.md`](app-host.md) | Draft 0.6 |
 | [`watch-protocol.md`](watch-protocol.md) | Draft 0.6 |
 | [`push-speed.md`](push-speed.md) | 0.1, on trial |

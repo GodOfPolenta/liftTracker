@@ -230,6 +230,11 @@ class Database:
             row = c.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
         return row["role"] if row else None
 
+    def user_name(self, user_id: str) -> str | None:
+        with self.connect() as c:
+            row = c.execute("SELECT name FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row["name"] if row else None
+
     def people(self) -> list[dict[str, Any]]:
         with self.connect() as c:
             rows = c.execute(

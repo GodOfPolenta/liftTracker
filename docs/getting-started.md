@@ -89,6 +89,9 @@ on sharing.
 - **Backup:** `docker compose cp backend:/data ./backup` copies everything into the folder `backup`. Keep a copy on
   another disk.
 - **Lost phone:** disconnect it from **Settings → Devices and people**.
+- **Your data:** **Settings → Your data** makes a ZIP file with everything the server holds about you. From there a
+  person can also delete their own profile; whoever manages the server can delete another person from **Devices and
+  people**. Your backups keep the deleted data until you delete them too.
 - **Away from home:** the page needs the server. To install it as an app that also works with no network, and to
   reach it safely from outside, see "HTTPS" in the [backend README](../backend/README.md). Never open the port on
   your router.

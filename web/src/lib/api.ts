@@ -88,6 +88,17 @@ export async function importHistory(token: string, file: Blob, timeZone: string,
   return parsed;
 }
 
+/** Everything the server holds of this person, as a ZIP file (docs/api.md, "Leaving"). */
+export async function exportData(token: string): Promise<Blob> {
+  try {
+    const response = await fetch("/api/v1/me/export", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+    if (!response.ok) throw new ApiFailure(response.status, "http_error", response.statusText);
+    return await response.blob();
+  } catch (e) {
+    throw e instanceof ApiFailure ? e : new ApiFailure(null, "offline", "the server cannot be reached");
+  }
+}
+
 export type MediaView = "front" | "back";
 
 /** A shipped animation says which side it shows and which sides exist; other media carry neither. */

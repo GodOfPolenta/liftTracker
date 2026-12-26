@@ -90,6 +90,7 @@ small { font-size: 0.88rem; }
 /* Controls */
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: var(--panel); border: 0; border-radius: 14px; padding: 10px 16px; min-height: 44px; font-weight: 600; cursor: pointer; }
+a.button { display: block; background: var(--panel); border-radius: 14px; padding: 10px 16px; min-height: 44px; font-weight: 600; text-align: center; text-decoration: none; color: inherit; }
 button:disabled { opacity: 0.45; }
 :is(button, input, select, textarea, a):focus-visible { outline: 3px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: 2px; }
 button.primary { background: var(--action); color: var(--action-text); }
@@ -285,6 +286,8 @@ input.code { font: 700 1.6rem/1 var(--display); letter-spacing: 0.08em; text-ali
 .qr { width: min(260px, 100%); background: #fff; fill: #000; border-radius: 14px; }
 p.code { font: 700 2.3rem/1 var(--display); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; }
 .row.person { display: flex; align-items: center; gap: 14px; padding: 7px var(--gutter); min-height: 60px; }
+.person-more { display: flex; flex-direction: column; gap: 10px; padding: 4px var(--gutter) 16px; }
+form.panel .actions { display: flex; gap: 10px; }
 form.add { display: flex; gap: 8px; }
 form.add button { flex: none; display: flex; align-items: center; gap: 8px; }
 
