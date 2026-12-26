@@ -41,7 +41,9 @@ export function pushSummary(pushes: Push[] | undefined): { fastest: number; slow
   const strokes = pushes.map((p) => p.rom_m).sort((a, b) => a - b);
   const half = strokes.length >> 1;
   const usual = strokes.length % 2 ? strokes[half]! : (strokes[half - 1]! + strokes[half]!) / 2;
-  const whole = pushes.filter((p) => p.rom_m >= WHOLE_STROKE[0] * usual && p.rom_m <= WHOLE_STROKE[1] * usual).map((p) => p.mean_velocity_mps);
+  const isWhole = (p: Push) => p.rom_m >= WHOLE_STROKE[0] * usual && p.rom_m <= WHOLE_STROKE[1] * usual;
+  // Between the two ends there is no rack: a short stroke there is a very slow push.
+  const whole = pushes.filter((p, i) => (i > 0 && i < pushes.length - 1) || isWhole(p)).map((p) => p.mean_velocity_mps);
   if (whole.length === 0) return null;
   const fastest = Math.max(...whole);
   return { fastest, slowdown: 1 - whole.at(-1)! / fastest };

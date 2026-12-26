@@ -17,7 +17,7 @@ Contracts are written before the code that implements them.
 | [`api.md`](api.md) | 0.20 |
 | [`app-host.md`](app-host.md) | Draft 0.6 |
 | [`watch-protocol.md`](watch-protocol.md) | Draft 0.6 |
-| [`push-speed.md`](push-speed.md) | 0.1, on trial |
+| [`push-speed.md`](push-speed.md) | 0.2, on trial |
 | [`design.md`](design.md) | 1.0, look and behaviour of web, Android and watch |
 | [`treadmill.md`](treadmill.md) | Draft 0.1 |
 | [`automations.md`](automations.md) | Draft 0.1, events for home automations, with a Home Assistant example |

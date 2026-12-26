@@ -9,7 +9,7 @@ private const val MIN_REPS = 3
 private const val SMOOTH_SAMPLES = 3
 private const val MAX_ACCELERATION = 5.0
 private const val BASELINE_SAMPLES = 101
-private const val MIN_STROKE_M = 0.15
+private const val MIN_STROKE_M = 0.08
 private const val MIN_PEAK_MPS = 0.18
 private const val EDGE = 0.1
 private const val MAX_START_GAP_S = 14
@@ -21,7 +21,7 @@ private const val AGE_WEIGHT = 0.003
 private const val SHORT_STROKE_M = 0.25
 private const val SHORT_WEIGHT = 0.5
 private const val POSTURE_WEIGHT = 0.25
-private const val MAX_COST = 0.6
+private const val MAX_COST = 0.7
 
 /** The run of [reps] rises that looks most like a set; [rows] holds one array per axis. */
 internal fun choose(

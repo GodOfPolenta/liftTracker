@@ -78,6 +78,13 @@ class PushMeterTest {
     }
 
     @Test
+    fun `a last push cut short is still one`() {
+        val found = lift(List(7) { 0.4 } + 0.16, List(7) { 2.5 } + 1.6, 8)
+        assertEquals(8, found.size)
+        assertTrue(found[7].strokeM < 0.6 * found[3].strokeM)
+    }
+
+    @Test
     fun `nothing when it is not clear`() {
         assertEquals(emptyList<Push>(), lift(strokes, cycles, 2))
         assertEquals(emptyList<Push>(), lift(strokes, cycles, 6))
