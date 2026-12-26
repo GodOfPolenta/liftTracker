@@ -80,6 +80,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/ | grep -qi '<!doctype html'
           curl -fsS -o /dev/null http://127.0.0.1:8000/manifest.webmanifest
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/me)" = 401
+          curl -fsS http://127.0.0.1:8000/api/v1/setup | grep -q '"needed": *true'
           token="$(docker exec smoke lifttracker-admin create-user smoke | grep '^lt_')"
           # The shipped animations: every exercise the index names is in the catalog, every file is there,
           # and one of them is served.

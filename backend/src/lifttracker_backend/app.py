@@ -20,6 +20,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, ValidationErro
 from starlette.routing import Route
 
 from . import __version__
+from .access import add_access_routes
 from .config import Settings, load_settings
 from .db import Database, Principal, next_seq, now_iso
 from .guard import GuardMiddleware
@@ -203,6 +204,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         return {"id": workout_id, "updated_at": updated_at}
 
+    add_access_routes(app, db, settings, current_principal, ApiError)
     add_hub_routes(app, db, settings, current_principal, ApiError, save_workout)
     add_health_routes(app, db, current_principal, ApiError)
 

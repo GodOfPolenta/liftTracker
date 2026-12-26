@@ -13,6 +13,8 @@ class Settings:
     web_dir: Path | None = None
     #: The project's own exercise animations, shipped inside the image (docs/api.md, "Exercise media").
     animations_dir: Path | None = None
+    #: Asked for when the first profile is created, on a server others can reach (docs/api.md, "Access").
+    setup_code: str | None = None
 
     @property
     def db_path(self) -> Path:
@@ -38,4 +40,5 @@ def load_settings() -> Settings:
         max_recording_bytes=int(os.environ.get("LIFTTRACKER_MAX_RECORDING_MB", "200")) * 1024 * 1024,
         web_dir=Path(os.environ.get("LIFTTRACKER_WEB_DIR", "/app/web")),
         animations_dir=Path(os.environ.get("LIFTTRACKER_ANIMATIONS_DIR", "/app/animations")),
+        setup_code=os.environ.get("LIFTTRACKER_SETUP_CODE", "").strip() or None,
     )

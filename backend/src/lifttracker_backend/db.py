@@ -26,6 +26,12 @@ CREATE TABLE IF NOT EXISTS tokens (
     created_at TEXT NOT NULL,
     revoked_at TEXT
 );
+-- Codes that connect a device, used once (docs/api.md, "Access"). Expired and used ones are deleted.
+CREATE TABLE IF NOT EXISTS pairings (
+    code_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    expires_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS workouts (
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -128,9 +134,11 @@ MIGRATIONS = (
     ("tokens", "actor", "TEXT NOT NULL DEFAULT 'user'"),
     ("workouts", "seq", "INTEGER NOT NULL DEFAULT 0"),
     ("tokens", "last_used_at", "TEXT"),
+    ("users", "role", "TEXT NOT NULL DEFAULT 'member'"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
+DEVICE_ID_LENGTH = 16
 
 
 @dataclass(frozen=True)
@@ -170,6 +178,11 @@ class Database:
             for table, column, definition in MIGRATIONS:
                 if column not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
                     c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+            # A server older than the roles: who was created first installed it.
+            c.execute(
+                "UPDATE users SET role = 'admin' WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin') "
+                "AND id = (SELECT id FROM users ORDER BY created_at, rowid LIMIT 1)"
+            )
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:
@@ -182,13 +195,99 @@ class Database:
         finally:
             conn.close()
 
-    # Users and tokens (admin command line only).
+    # Users and tokens (admin command line and access.py).
 
     def create_user(self, name: str) -> str:
         user_id = str(uuid.uuid4())
         with self.connect() as c:
-            c.execute("INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)", (user_id, name, now_iso()))
+            c.execute(
+                "INSERT INTO users (id, name, created_at, role) VALUES (?, ?, ?, "
+                "CASE WHEN EXISTS (SELECT 1 FROM users) THEN 'member' ELSE 'admin' END)",
+                (user_id, name, now_iso()),
+            )
         return user_id
+
+    def create_first_user(self, name: str) -> str | None:
+        """The administrator of a new server; None when someone is already there. One statement, so two can not win."""
+        user_id = str(uuid.uuid4())
+        with self.connect() as c:
+            made = c.execute(
+                "INSERT INTO users (id, name, created_at, role) "
+                "SELECT ?, ?, ?, 'admin' WHERE NOT EXISTS (SELECT 1 FROM users)",
+                (user_id, name, now_iso()),
+            ).rowcount
+        return user_id if made else None
+
+    def has_users(self) -> bool:
+        with self.connect() as c:
+            return c.execute("SELECT 1 FROM users LIMIT 1").fetchone() is not None
+
+    def role(self, user_id: str) -> str | None:
+        with self.connect() as c:
+            row = c.execute("SELECT role FROM users WHERE id = ?", (user_id,)).fetchone()
+        return row["role"] if row else None
+
+    def people(self) -> list[dict[str, Any]]:
+        with self.connect() as c:
+            rows = c.execute(
+                "SELECT u.id, u.name, u.role, u.created_at, (SELECT COUNT(*) FROM tokens t WHERE t.user_id = u.id "
+                "AND t.revoked_at IS NULL AND t.actor = 'user') AS devices FROM users u ORDER BY u.created_at, u.rowid"
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def create_pairing(self, user_id: str, code: str, life: timedelta) -> str:
+        """Keeps a code, in the place of any other the person had. Returns when it expires."""
+        now = datetime.now(UTC)
+        expires = _iso(now + life)
+        with self.connect() as c:
+            c.execute("DELETE FROM pairings WHERE user_id = ? OR expires_at <= ?", (user_id, _iso(now)))
+            c.execute(
+                "INSERT INTO pairings (code_hash, user_id, expires_at) VALUES (?, ?, ?)",
+                (hash_token(code), user_id, expires),
+            )
+        return expires
+
+    def claim_pairing(self, code: str, label: str) -> tuple[str, str, str] | None:
+        """Uses a code up: token, user id and name, or None. Deleting the row is what makes it work once."""
+        with self.connect() as c:
+            row = c.execute(
+                "DELETE FROM pairings WHERE code_hash = ? AND expires_at > ? RETURNING user_id",
+                (hash_token(code), now_iso()),
+            ).fetchone()
+            if row is None:
+                return None
+            name = c.execute("SELECT name FROM users WHERE id = ?", (row["user_id"],)).fetchone()["name"]
+            token = self._insert_token(c, row["user_id"], label, "read_write", "user")
+        return token, row["user_id"], name
+
+    def devices(self, user_id: str, current: str) -> list[dict[str, Any]]:
+        """Tokens in use by a person. The start of the hash names one without giving anything away."""
+        with self.connect() as c:
+            rows = c.execute(
+                "SELECT token_hash, label, scope, actor, created_at, last_used_at FROM tokens "
+                "WHERE user_id = ? AND revoked_at IS NULL ORDER BY created_at, rowid",
+                (user_id,),
+            ).fetchall()
+        mine = hash_token(current)
+        return [
+            {
+                "id": r["token_hash"][:DEVICE_ID_LENGTH],
+                **{k: r[k] for k in ("label", "scope", "actor", "created_at", "last_used_at")},
+                "current": r["token_hash"] == mine,
+            }
+            for r in rows
+        ]
+
+    def revoke_device(self, user_id: str, device_id: str) -> bool:
+        with self.connect() as c:
+            return (
+                c.execute(
+                    "UPDATE tokens SET revoked_at = ? WHERE user_id = ? AND substr(token_hash, 1, ?) = ? "
+                    "AND revoked_at IS NULL",
+                    (now_iso(), user_id, DEVICE_ID_LENGTH, device_id),
+                ).rowcount
+                > 0
+            )
 
     def find_user(self, name: str) -> str | None:
         with self.connect() as c:
@@ -204,12 +303,16 @@ class Database:
             ).fetchall()
 
     def create_token(self, user_id: str, label: str, scope: str = "read_write", actor: str = "user") -> str:
-        token = TOKEN_PREFIX + secrets.token_urlsafe(32)
         with self.connect() as c:
-            c.execute(
-                "INSERT INTO tokens (token_hash, user_id, label, created_at, scope, actor) VALUES (?, ?, ?, ?, ?, ?)",
-                (hash_token(token), user_id, label, now_iso(), scope, actor),
-            )
+            return self._insert_token(c, user_id, label, scope, actor)
+
+    @staticmethod
+    def _insert_token(c: sqlite3.Connection, user_id: str, label: str, scope: str, actor: str) -> str:
+        token = TOKEN_PREFIX + secrets.token_urlsafe(32)
+        c.execute(
+            "INSERT INTO tokens (token_hash, user_id, label, created_at, scope, actor) VALUES (?, ?, ?, ?, ?, ?)",
+            (hash_token(token), user_id, label, now_iso(), scope, actor),
+        )
         return token
 
     def list_tokens(self, user_id: str) -> list[sqlite3.Row]:

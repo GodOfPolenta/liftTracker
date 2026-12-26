@@ -36,6 +36,10 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestC
         yield client, {n: {"Authorization": f"Bearer {t}"} for n, t in tokens.items()}
 
 
+#: What a device needs before it has a token (docs/api.md, "Access").
+OPEN = {("GET", "/api/v1/setup"), ("POST", "/api/v1/setup"), ("POST", "/api/v1/pairings/claim")}
+
+
 def test_every_api_route_needs_a_token(env):
     client, _ = env
     checked = 0
@@ -44,6 +48,8 @@ def test_every_api_route_needs_a_token(env):
         if not path.startswith("/api/") and path != "/mcp":
             continue
         for method in (getattr(route, "methods", None) or {"POST"}) - {"HEAD"}:
+            if (method, path) in OPEN:
+                continue
             url = path.replace("{", "").replace("}", "")
             for headers in ({}, {"Authorization": "Bearer lt_wrong"}, {"Authorization": "Basic lt_wrong"}):
                 assert client.request(method, url, headers=headers).status_code == 401, f"{method} {path}"

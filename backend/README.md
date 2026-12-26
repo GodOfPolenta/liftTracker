@@ -5,13 +5,13 @@ equipment and sensor recordings** (ADR 0015). API: [`docs/api.md`](../docs/api.m
 It also serves an MCP server (below), so an AI assistant can read your training and
 write routines. From version 0.4 the same container also serves the
 [web app](../web/README.md) at `/`: open `http://<server address>:8000/` on a phone or
-PC and paste your token.
+PC. New to this? Start from [Getting started](../docs/getting-started.md).
 
 Italian: [README.it.md](README.it.md).
 
 - One Docker container, data in a Docker volume (SQLite database + recording files).
-- Every request needs a personal token. Tokens are created on the server and stored
-  only as hashes.
+- Every request needs a personal token. A device gets its own when it is connected with a code; the server
+  stores only hashes.
 - Image: `ghcr.io/godofpolenta/lifttracker-backend` (amd64 and arm64), built by CI.
   The `latest` tag follows `main`; releases get a version tag such as `0.1.0`.
 
@@ -29,18 +29,17 @@ Container Station, Unraid, TrueNAS or a Linux PC).
      `compose.yaml`; confirm.
 3. Check it: open `http://<NAS address>:8000/healthz` in a browser on your home
    network. It must answer `{"status":"ok"}`.
-4. Create your user and the phone's token (replace `alice` with any name you like):
+4. Open `http://<NAS address>:8000/` and write your name: the first profile is yours, and you are the
+   administrator. On a server that others can reach before you do (rented, not at home) set
+   `LIFTTRACKER_SETUP_CODE` in `.env` first: the page then asks for it.
+5. Connect the phone: **Settings → Devices and people → Connect a device**, then point its camera at the QR code.
+   Other people are added on the same page.
 
-   ```sh
-   docker compose exec backend lifttracker-admin create-user alice
-   ```
-
-   The token (`lt_…`) is printed **only once**: put it in the app settings (or a
-   password manager) right away. Other commands: `create-token alice --label pc`,
-   `revoke alice` (all tokens) or `revoke alice --label phone`, `list-users`,
-   `list-tokens alice` (labels and when each was last used).
-   On Synology without SSH, open the container → Terminal → Create → `bash`, and run
-   the same command without `docker compose exec backend`.
+The command line does the same and more, for example when every device is lost:
+`docker compose exec backend lifttracker-admin create-user alice`, `create-token alice --label pc`,
+`revoke alice` (all tokens) or `revoke alice --label phone`, `list-users`, `list-tokens alice`. A token (`lt_…`) is
+printed **only once** and can be typed where the app asks for a code. On Synology without SSH, open the container
+→ Terminal → Create → `bash`, and leave out `docker compose exec backend`.
 
 ### TrueNAS SCALE 24.10 or later
 
@@ -69,8 +68,8 @@ Container Station, Unraid, TrueNAS or a Linux PC).
    preset.
 3. Open `http://<NAS address>:8000/healthz` from a device at home: it must answer
    `{"status":"ok"}`.
-4. **Apps → lifttracker → Workloads → Shell** (the `>_` icon), then run
-   `lifttracker-admin create-user <name>` and keep the printed token.
+4. Open `http://<NAS address>:8000/` and create your profile, as in steps 4 and 5 above. The command line is in
+   **Apps → lifttracker → Workloads → Shell** (the `>_` icon).
 5. Updating: edit the app and save. With `pull_policy: always` that downloads the newest
    `latest` every time; without that line Docker keeps using the image it already has.
    Data stays in the dataset.
@@ -174,9 +173,10 @@ home.
 - To reach it from outside, use a VPN (WireGuard, Tailscale) or an HTTPS tunnel
   (Cloudflare Tunnel, Tailscale Funnel) in front of it, never plain HTTP on the
   internet. The token is required anyway, but without HTTPS it travels in clear.
-- Revoke a token immediately if a phone is lost: `lifttracker-admin revoke <name>
-  --label phone`. `lifttracker-admin list-tokens <name>` shows the labels and when each
-  token was last used: revoke the ones nobody uses any more.
+- If a phone is lost, disconnect it at once from another device: **Settings → Devices and people**. The list
+  also shows when each one was last used: disconnect the ones nobody uses any more.
+- Until the first profile exists, whoever opens the page first creates it. At home that is you; elsewhere set
+  `LIFTTRACKER_SETUP_CODE`.
 
 ## Develop and test on Windows (PowerShell)
 
@@ -202,4 +202,4 @@ home.
    Then try `curl.exe -H "Authorization: Bearer <token>" http://127.0.0.1:8000/api/v1/workouts`.
 
 Configuration is only through environment variables: `LIFTTRACKER_DATA_DIR`
-(default `/data`) and `LIFTTRACKER_MAX_RECORDING_MB` (default 200).
+(default `/data`), `LIFTTRACKER_MAX_RECORDING_MB` (default 200) and `LIFTTRACKER_SETUP_CODE` (default none).
