@@ -58,8 +58,18 @@ def check_numbers(doc: Any) -> None:
         raise StoreError("invalid_document", "numbers must be finite") from e
 
 
-def _visible(row: sqlite3.Row | None, user_id: str) -> bool:
-    return row is not None and (row["user_id"] == user_id or bool(row["shared"]))
+#: Own documents, and the gyms shared with a group of this person. Takes the user id twice.
+VISIBLE = (
+    "(user_id = ? OR (shared = 1 AND id IN (SELECT s.gym_id FROM gym_shares s "
+    "JOIN memberships m ON m.group_id = s.group_id WHERE m.user_id = ?)))"
+)
+
+
+def _for(user_id: str, doc: dict[str, Any]) -> dict[str, Any]:
+    """Only the owner of a gym knows with which groups it is shared."""
+    if "group_ids" in doc and doc.get("owner_user_id") != user_id:
+        return {k: v for k, v in doc.items() if k != "group_ids"}
+    return doc
 
 
 class Store:
@@ -71,18 +81,21 @@ class Store:
     def get(self, kind: str, doc_id: str, user_id: str) -> dict[str, Any] | None:
         with self.db.connect() as c:
             row = c.execute(
-                "SELECT user_id, shared, document FROM docs WHERE kind = ? AND id = ?", (kind, doc_id)
+                f"SELECT document FROM docs WHERE kind = ? AND id = ? AND {VISIBLE}",  # noqa: S608 (a constant)
+                (kind, doc_id, user_id, user_id),
             ).fetchone()
-        return json.loads(row["document"]) if _visible(row, user_id) else None
+        return _for(user_id, json.loads(row["document"])) if row is not None else None
 
     def all(self, kind: str, user_id: str, include_deleted: bool = False) -> list[dict[str, Any]]:
-        query = "SELECT document FROM docs WHERE kind = ? AND (user_id = ? OR shared = 1)"
+        query = f"SELECT document FROM docs WHERE kind = ? AND {VISIBLE}"  # noqa: S608 (a constant)
         if not include_deleted:
             query += " AND deleted = 0"
         with self.db.connect() as c:
-            rows = c.execute(query + " ORDER BY id", (kind, user_id)).fetchall()
+            rows = c.execute(query + " ORDER BY id", (kind, user_id, user_id)).fetchall()
             gone = _with_deleted_workouts(c, user_id) if kind == "cardio" and not include_deleted else set()
-        return [d for r in rows if str((d := json.loads(r["document"])).get("id", "")).lower() not in gone]
+        return [
+            _for(user_id, d) for r in rows if str((d := json.loads(r["document"])).get("id", "")).lower() not in gone
+        ]
 
     def put(self, kind: str, doc_id: str, principal: Principal, doc: Any) -> dict[str, Any]:
         """Stores a document (newest updated_at wins). Returns {"id", "updated_at"} plus "revision" for routines."""
@@ -98,9 +111,11 @@ class Store:
         user_id = principal.user_id
         with self.db.connect() as c:
             row = c.execute(
-                "SELECT user_id, shared, updated_at, document FROM docs WHERE kind = ? AND id = ?", (kind, doc_id)
+                f"SELECT user_id, {VISIBLE} AS visible, updated_at, document "  # noqa: S608 (a constant)
+                "FROM docs WHERE kind = ? AND id = ?",
+                (user_id, user_id, kind, doc_id),
             ).fetchone()
-            if row is not None and not _visible(row, user_id):
+            if row is not None and not row["visible"]:
                 raise StoreError("not_found", f"{kind} not found")
             if row is not None and parse_time(row["updated_at"]) > updated:
                 raise StoreError("stale_document", "the stored copy is newer", updated_at=row["updated_at"])
@@ -111,6 +126,8 @@ class Store:
                 if owner != user_id and (not shared or doc.get("deleted_at")):
                     raise StoreError("forbidden", "only the owner can unshare or delete a gym")
                 doc["owner_user_id"] = owner
+                stored = json.loads(row["document"]) if row is not None else {}
+                self._share(c, doc_id, doc, stored, user_id)
             result: dict[str, Any] = {"id": doc_id, "updated_at": doc["updated_at"]}
             if kind == "routine":
                 previous = json.loads(row["document"]) if row is not None else None
@@ -214,16 +231,35 @@ class Store:
         gyms = self.all("gym", user_id)
         return gyms[0] if len(gyms) == 1 else None
 
+    @staticmethod
+    def _share(c: sqlite3.Connection, gym_id: str, doc: dict[str, Any], stored: dict[str, Any], user_id: str) -> None:
+        """Keeps with which groups a gym is shared: the ones the owner names, all of theirs when it is new to it."""
+        before = stored.get("group_ids") or []
+        if doc["owner_user_id"] != user_id:
+            chosen = before
+        elif not doc.get("shared"):
+            chosen = []
+        else:
+            mine = [r["group_id"] for r in c.execute("SELECT group_id FROM memberships WHERE user_id = ?", (user_id,))]
+            # An app that knows nothing of groups does not send them: nothing changes, or it goes to all of them.
+            chosen = doc.get("group_ids") or before or mine
+            if not isinstance(chosen, list) or not set(map(str, chosen)) <= {*mine, *before}:
+                raise StoreError("invalid_document", "group_ids must be groups of the owner")
+            chosen = list(dict.fromkeys(chosen))
+        doc["group_ids"] = chosen
+        c.execute("DELETE FROM gym_shares WHERE gym_id = ?", (gym_id,))
+        c.executemany("INSERT INTO gym_shares (gym_id, group_id) VALUES (?, ?)", [(gym_id, g) for g in chosen])
+
     # Changes feed.
 
     def changes(self, user_id: str, since: int, limit: int) -> dict[str, Any]:
         with self.db.connect() as c:
             rows = c.execute(
-                "SELECT seq, kind, id, updated_at, deleted FROM docs WHERE (user_id = ? OR shared = 1) AND seq > ? "
+                f"SELECT seq, kind, id, updated_at, deleted FROM docs WHERE {VISIBLE} AND seq > ? "  # noqa: S608
                 "UNION ALL SELECT seq, 'workout', id, updated_at, 0 FROM workouts WHERE user_id = ? AND seq > ? "
                 "UNION ALL SELECT seq, 'proposal', id, COALESCE(decided_at, created_at), 0 FROM proposals "
                 "WHERE user_id = ? AND seq > ? ORDER BY seq LIMIT ?",
-                (user_id, since, user_id, since, user_id, since, limit + 1),
+                (user_id, user_id, since, user_id, since, user_id, since, limit + 1),
             ).fetchall()
         page = rows[:limit]
         items = [{**dict(r), "deleted": bool(r["deleted"])} for r in page]

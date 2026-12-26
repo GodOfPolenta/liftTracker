@@ -78,11 +78,23 @@ Creato il profilo, l'app ti suggerisce queste cose. Puoi saltarle tutte.
 
 Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci.
 
-## 5. Le altre persone di casa
+## 5. Le altre persone, i gruppi e il coach
 
 In **Impostazioni → Dispositivi e persone** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
 inquadra il codice QR, che vale 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
 aprila e attiva la condivisione.
+
+Un server può ospitare più **gruppi** che non sanno nulla l'uno dell'altro, per esempio la famiglia e alcuni amici. Si
+creano nella stessa pagina; una persona può stare in più gruppi, e una palestra si condivide con i gruppi che scegli.
+
+Nessuno vede gli altri finché non lo decide, in **Impostazioni → Amici e coach**:
+
+- Gli **amici** dello stesso gruppo che attivano entrambi la condivisione vedono gli uni degli altri gli allenamenti,
+  con battito e note, e le routine. Mai il peso o i dati di salute.
+- Il **coach** è la persona che scegli per un gruppo. Chi accetta gli lascia vedere allenamenti e dati di salute,
+  scrivere le routine e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
+
+Ognuno può collegare il proprio assistente AI dalla stessa pagina.
 
 ## Tenerla in ordine
 

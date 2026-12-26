@@ -12,8 +12,9 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import activity, cardio, catalog, importer, lifts, loads, progress, stats
 from .coach import CoachStore
+from .coaching import shown_profile
 from .config import Settings
-from .db import Database, Principal, now_iso
+from .db import FRIEND, Database, Principal, now_iso
 from .guard import MAX_IMPORT
 from .health import HealthStore
 from .heart import HeartReader
@@ -72,12 +73,12 @@ def add_hub_routes(
 
     def person(who: Principal, what: str) -> None:
         """Things only the user's own devices may do, so an assistant cannot widen its own rights."""
-        if who.actor != "user":
+        if who.actor == "ai":
             raise api_error(403, "forbidden", f"{what} needs a token of the user, not of an assistant")
 
     def put_logged(kind: str, doc_id: str, who: Principal, doc: Any) -> dict[str, Any]:
         """What an assistant writes here is kept in the change log like its corrections through MCP."""
-        if who.actor == "user":
+        if who.actor != "ai":
             return store.put(kind, doc_id, who, doc)
         before = store.get(kind, doc_id, who.user_id)
         saved = store.put(kind, doc_id, who, doc)
@@ -114,7 +115,7 @@ def add_hub_routes(
             "name": who.user_name,
             "role": db.role(who.user_id),
             "token": {"scope": who.scope, "actor": who.actor},
-            "profile": store.profile(who.user_id),
+            "profile": shown_profile(who, store.profile(who.user_id)),
             "animation_styles": animation_styles(),
         }
 
@@ -457,7 +458,8 @@ def add_hub_routes(
 
     @app.get("/api/v1/stats/activity")
     def activity_stats(who: Who, time_zone: Annotated[str, Query()] = "UTC") -> dict[str, Any]:
-        recorded, records = store.all("cardio", who.user_id), HealthStore(db).exercises(who.user_id)
+        recorded = store.all("cardio", who.user_id)
+        records = HealthStore(db).exercises(who.user_id) if who.level != FRIEND else []
         exercises = store.exercises(who.user_id)
         return activity.activity(history(who.user_id), recorded, records, exercises, time_zone)
 

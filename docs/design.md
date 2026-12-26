@@ -92,6 +92,13 @@ and margins of the web pages they are opened from.
 - Nothing connects by itself: the page or the app opened by a QR code asks first, and the app shows the address.
 - After the first profile is created, a short list says what is worth doing next. All of it can be skipped.
 
+## Looking at someone else
+
+- While the pages show a friend or a person one coaches, a bar in the button colour stays at the top with their name
+  and the way back. There is no **Train** tab: nobody trains for someone else.
+- What the level does not allow is not shown at all, rather than shown and refused.
+- Whoever is asked to accept a coach reads what the coach will see before the button.
+
 ## Workout in progress
 
 - Looking never starts anything: a tap on a routine opens its exercises. A workout starts only from a

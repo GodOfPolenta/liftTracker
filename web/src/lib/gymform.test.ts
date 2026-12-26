@@ -36,3 +36,14 @@ test("equipment the form does not know survives, and unticking removes only what
   gym = fromForm(edited, gym, "g", "t2", names);
   expect(gym.equipment.map((e) => e.name).sort()).toEqual(["Kettlebell", "Lat machine"]);
 });
+
+test("a shared gym remembers the groups chosen for it", () => {
+  const form = toForm(undefined);
+  form.shared = true;
+  form.groups = ["friends"];
+  const gym = fromForm(form, undefined, "g", "t1", names);
+  expect(gym.group_ids).toEqual(["friends"]);
+  const again = toForm(gym);
+  again.groups = ["friends", "family"];
+  expect(fromForm(again, gym, "g", "t2", names).group_ids).toEqual(["friends", "family"]);
+});

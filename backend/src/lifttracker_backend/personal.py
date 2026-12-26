@@ -41,6 +41,11 @@ def _data(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
         user_id,
     )
     proposals = _rows(c, "SELECT * FROM proposals WHERE user_id = ? ORDER BY created_at", user_id)
+    coaching = _rows(
+        c,
+        "SELECT u.name AS coach, k.accepted_at FROM coaching k JOIN users u ON u.id = k.coach_id WHERE k.user_id = ?",
+        user_id,
+    )
     changes = _rows(c, "SELECT * FROM change_log WHERE user_id = ? ORDER BY id", user_id)
     for row in (*revisions, *proposals):
         row["content"] = _json(row["content"])
@@ -60,6 +65,7 @@ def _data(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
             "WHERE user_id = ? ORDER BY created_at",
             user_id,
         ),
+        "coaching": coaching,
         "workouts": [json.loads(r["document"]) for r in workouts],
         "documents": documents,
         "routine_revisions": revisions,
@@ -130,15 +136,23 @@ def chunks(file: IO[bytes]) -> Iterator[bytes]:
 
 
 def delete(db: Database, settings: Settings, user_id: str) -> None:
-    """Deletes a person and all that is theirs. A gym they shared stays, and passes to the administrator."""
+    """Deletes a person and all that is theirs. A gym they shared stays with someone else of the group."""
     with db.connect() as c:
         c.execute("BEGIN IMMEDIATE")
-        heir = c.execute("SELECT id FROM users WHERE role = 'admin' AND id <> ? LIMIT 1", (user_id,)).fetchone()
         shared = c.execute(
             "SELECT id, document FROM docs WHERE user_id = ? AND kind = 'gym' AND shared = 1 AND deleted = 0",
             (user_id,),
         ).fetchall()
-        for gym in shared if heir else ():
+        for gym in shared:
+            heir = c.execute(
+                "SELECT u.id FROM gym_shares s JOIN memberships m ON m.group_id = s.group_id "
+                "JOIN users u ON u.id = m.user_id WHERE s.gym_id = ? AND u.id <> ? "
+                "ORDER BY u.created_at, u.rowid LIMIT 1",
+                (gym["id"], user_id),
+            ).fetchone()
+            if heir is None:
+                c.execute("DELETE FROM gym_shares WHERE gym_id = ?", (gym["id"],))
+                continue
             doc = {**json.loads(gym["document"]), "owner_user_id": heir["id"]}
             c.execute(
                 "UPDATE docs SET user_id = ?, document = ?, seq = ? WHERE kind = 'gym' AND id = ?",
@@ -149,6 +163,8 @@ def delete(db: Database, settings: Settings, user_id: str) -> None:
             "(SELECT id FROM docs WHERE kind = 'routine' AND user_id = ?)",
             (user_id,),
         )
+        c.execute("UPDATE groups SET coach_id = NULL WHERE coach_id = ?", (user_id,))
+        c.execute("DELETE FROM coaching WHERE coach_id = ?", (user_id,))
         # Every table that names a person, so that one added later is not forgotten.
         tables = [r["name"] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
         for table in tables:

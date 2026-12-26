@@ -8,6 +8,7 @@ import { answered, ENERGY, lastWorkingSet, PAIN, RIR, shouldAsk, withFeedback, w
 import { day } from "../lib/format";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { loggedName } from "../lib/search";
+import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { save } from "../lib/store";
 import type { Workout } from "../lib/types";
@@ -170,21 +171,59 @@ export function CoachPage() {
   );
 }
 
-/** What the assistant wrote about this workout. */
+/** What the coach or the assistant wrote about this workout; a coach can add to it. */
 export function WorkoutComments(props: { id: string }) {
   const t = useT();
-  const { data } = useStats<{ comments: Comment[] }>(`/api/v1/coach/comments?target_id=${props.id}`);
-  if (!data || data.comments.length === 0) return null;
+  const token = useStore().token;
+  const [version, setVersion] = useState(0);
+  const [text, setText] = useState("");
+  const [failed, setFailed] = useState(false);
+  const { data } = useStats<{ comments: Comment[] }>(`/api/v1/coach/comments?target_id=${props.id}&v=${version}`);
+  const writes = other()?.level === "coach";
+  const comments = data?.comments ?? [];
+  if (comments.length === 0 && !writes) return null;
+  const send = async () => {
+    const id = crypto.randomUUID?.() ?? uuidv7();
+    const doc = { id, target_type: "workout", target_id: props.id, body: text.trim(), updated_at: nowIso() };
+    setFailed(false);
+    try {
+      await request(token, "PUT", `/api/v1/coach/comments/${id}`, doc);
+      setText("");
+      setVersion(version + 1);
+    } catch {
+      setFailed(true);
+    }
+  };
   return (
     <section className="panel">
-      <b>{t("coach.said")}</b>
-      {data.comments.map((c) => (
+      <b>{t(writes ? "coach.comments" : "coach.said")}</b>
+      {comments.map((c) => (
         <p key={c.id} className="pre">
           {c.body}
         </p>
       ))}
+      {writes && (
+        <>
+          <textarea aria-label={t("coach.write")} placeholder={t("coach.write")} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
+          {failed && <p className="error">{t("setup.failed")}</p>}
+          <button disabled={text.trim() === ""} onClick={() => void send()}>
+            {t("coach.send")}
+          </button>
+        </>
+      )}
     </section>
   );
+}
+
+/** How it went, for the coach: only what the person answered. */
+export function FeedbackShown(props: { workout: Workout }) {
+  const t = useT();
+  const f = props.workout.feedback;
+  const lines = [
+    f?.energy != null && `${t("feedback.energy")}: ${f.energy}`,
+    f?.pain != null && `${t("feedback.pain")}: ${f.pain}${f.pain_where ? ` (${f.pain_where})` : ""}`,
+  ].filter(Boolean);
+  return lines.length > 0 ? <p className="muted">{lines.join(" · ")}</p> : null;
 }
 
 /** One question answered with a tap; tapping the chosen answer again takes it back. */

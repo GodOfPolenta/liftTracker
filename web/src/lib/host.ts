@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The Android app around the page, when there is one (docs/app-host.md). In a browser there is none.
 
+import { other } from "./other";
+
 export interface Host {
   token?: () => string;
   restStart?: (endEpochMs: number, title: string, text: string) => void;
@@ -16,7 +18,9 @@ export interface Host {
 }
 
 export function host(): Host | undefined {
-  return (globalThis as { LiftTrackerHost?: Host }).LiftTrackerHost;
+  const app = (globalThis as { LiftTrackerHost?: Host }).LiftTrackerHost;
+  // The watch, the rest and the treadmill belong to who holds the phone, not to the person being looked at.
+  return app && other() ? { ownTabs: () => app.ownTabs?.() } : app;
 }
 
 /** Tells the app which rest is running; `null` when none is. Errors of the bridge never reach the workout. */

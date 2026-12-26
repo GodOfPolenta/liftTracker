@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { other } from "../lib/other";
 import { request } from "../lib/api";
 import { artFor } from "../lib/art";
 import { dayKey } from "../lib/calendar";
@@ -403,7 +404,8 @@ export function Progress() {
           </section>
         </>
       )}
-      <div className="banners">
+      {/* Resting heart rate, weight and sleep are not for friends. */}
+      {other()?.level !== "friend" && <div className="banners">
         <button className="banner" onClick={() => navigate("/progress/heart")}>
           {t("heart.title")}
           <Icon name="next" size={20} />
@@ -412,7 +414,7 @@ export function Progress() {
           {t("health.title")}
           <Icon name="next" size={20} />
         </button>
-      </div>
+      </div>}
       <ExerciseList />
     </Page>
   );

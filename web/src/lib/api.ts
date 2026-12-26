@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { otherHeader } from "./other";
 import type { AnimationGear, AnimationStyle } from "./types";
 
 // The only place that talks to the backend (docs/api.md).
@@ -32,7 +33,7 @@ export async function request<T>(
     response = await fetch(path, {
       method,
       headers: {
-        ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
+        ...(token === null ? {} : { Authorization: `Bearer ${token}`, ...otherHeader() }),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,
       },
@@ -112,7 +113,7 @@ export async function fetchMedia(token: string, ref: string, view?: MediaView, s
   try {
     const query = new URLSearchParams({ ...(view && { view }), ...(style && { style }), ...(gear && { gear }) }).toString();
     const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}${query && `?${query}`}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...otherHeader() },
     });
     if (!response.ok) return null;
     const sides = (value: string | null) => (value ?? "").split(",").filter((v): v is MediaView => v === "front" || v === "back");

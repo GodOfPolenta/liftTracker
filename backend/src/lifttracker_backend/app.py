@@ -21,6 +21,7 @@ from starlette.routing import Route
 
 from . import __version__
 from .access import add_access_routes
+from .coaching import PERSON_HEADER, acting, allowed, shown_workout
 from .config import Settings, load_settings
 from .db import Database, Principal, next_seq, now_iso
 from .events import add_event_routes
@@ -133,14 +134,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def http_error(_: Request, e: HTTPException) -> JSONResponse:
         return JSONResponse({"error": "http_error", "message": str(e.detail)}, status_code=e.status_code)
 
-    def current_principal(authorization: Annotated[str | None, Header()] = None) -> Principal:
+    def current_principal(request: Request, authorization: Annotated[str | None, Header()] = None) -> Principal:
         scheme, _, token = (authorization or "").partition(" ")
         if scheme.lower() != "bearer" or not token:
             raise ApiError(401, "unauthorized", "a bearer token is required")
         principal = db.principal_for_token(token.strip())
         if principal is None:
             raise ApiError(401, "unauthorized", "unknown or revoked token")
-        return principal
+        person = request.headers.get(PERSON_HEADER)
+        if person is None:
+            return principal
+        other = acting(db, principal, person)
+        if other is None:
+            raise ApiError(403, "not_shared", "this person does not share anything with you")
+        if not allowed(request.method, request.url.path, other.level):
+            raise ApiError(403, "forbidden", "this cannot be done for someone else")
+        return other
 
     def current_user(principal: Annotated[Principal, Depends(current_principal)]) -> str:
         return principal.user_id
@@ -252,15 +261,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"workouts": items[:limit]}
 
     @app.get("/api/v1/workouts/{workout_id}")
-    def get_workout(workout_id: str, user_id: User) -> JSONResponse:
+    def get_workout(workout_id: str, who: Annotated[Principal, Depends(current_principal)]) -> JSONResponse:
         workout_id = check_id(workout_id)
         with db.connect() as c:
             row = c.execute(
-                "SELECT document FROM workouts WHERE id = ? AND user_id = ?", (workout_id, user_id)
+                "SELECT document FROM workouts WHERE id = ? AND user_id = ?", (workout_id, who.user_id)
             ).fetchone()
         if row is None:
             raise ApiError(404, "not_found", "workout not found")
-        return JSONResponse(json.loads(row["document"]))
+        return JSONResponse(shown_workout(who, json.loads(row["document"])))
 
     @app.put("/api/v1/recordings/{recording_id}")
     async def put_recording(

@@ -11,6 +11,7 @@ export type OtherKind = (typeof OTHER_KINDS)[number];
 export interface GymForm {
   name: string;
   shared: boolean;
+  groups: string[] | undefined;
   bars: { id: string; name: string; kg: number | null }[];
   plates: { id: string; kg: number | null; count: number | null }[];
   dumbbells: { id: string; from: number | null; to: number | null; step: number | null }[];
@@ -28,6 +29,7 @@ export function toForm(gym: Gym | undefined): GymForm {
   return {
     name: gym?.name ?? "",
     shared: gym?.shared ?? false,
+    groups: gym?.group_ids,
     bars: eq.filter((e) => e.kind === "barbell").map((e) => ({ id: e.id, name: e.name, kg: num(e.attributes.bar_kg) })),
     plates: eq
       .filter((e) => e.kind === "plate")
@@ -78,6 +80,7 @@ export function fromForm(form: GymForm, previous: Gym | undefined, id: string, u
     id,
     name: form.name.trim(),
     shared: form.shared,
+    group_ids: form.groups,
     stations: previous?.stations ?? [],
     equipment,
     updated_at: updatedAt,

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { uuidv7 } from "../lib/ids";
 import { decideProposal, sync } from "../lib/store";
 import { finished, lastOf } from "../lib/plan";
+import { other } from "../lib/other";
 import type { Proposal } from "../lib/types";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
@@ -76,7 +77,7 @@ export function Routines() {
   return (
     <Page
       title={t("nav.routines")}
-      actions={
+      actions={other()?.level !== "friend" &&
         <button className="ghost" aria-label={t("routines.new")} onClick={() => navigate(`/routines/${uuidv7()}`)}>
           <Icon name="plus" size={26} />
         </button>
@@ -86,7 +87,7 @@ export function Routines() {
       {state.proposals.map((p) => (
         <ProposalCard key={p.id} proposal={p} />
       ))}
-      {routines.length === 0 && state.proposals.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
+      {routines.length === 0 && state.proposals.length === 0 && <p className="muted">{t(other() ? "other.noRoutines" : "home.noRoutines")}</p>}
       <div className="rows many">
         {routines.map((r) => (
           <RoutineRow key={r.id} routine={r} note={when(lastOf(r, done))} />

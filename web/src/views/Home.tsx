@@ -13,6 +13,7 @@ import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT, useWide
 import { MainFigure } from "./BodyMap";
 import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
+import { newCoaches, useAround } from "./Groups";
 import { RoutineRow } from "./RoutineRow";
 import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
 
@@ -112,6 +113,8 @@ export function Home() {
   const locale = useLocale();
   const when = useWhen();
   const active = activeWorkout(state);
+  const around = useAround();
+  const coach = newCoaches(around)[0];
   const wide = useWide();
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
@@ -134,6 +137,12 @@ export function Home() {
       {state.proposals.length > 0 && (
         <button className="banner" onClick={() => navigate("/routines")}>
           {state.proposals.length === 1 ? t("home.proposalOne") : t("home.proposals", { n: state.proposals.length })}
+          <Icon name="next" size={20} />
+        </button>
+      )}
+      {around && (coach || around.athletes.length + around.friends.length > 0) && (
+        <button className="banner" onClick={() => navigate("/more/groups")}>
+          {coach ? t("groups.coachAsks", { name: coach.name }) : [...new Set([...around.athletes, ...around.friends].map((p) => p.name))].join(", ")}
           <Icon name="next" size={20} />
         </button>
       )}

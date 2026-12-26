@@ -1,0 +1,290 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Groups, friends and coaches: who may see whom (docs/api.md, "Groups" and "Seeing someone else"; ADR 0025)."""
+
+import json
+import re
+import sqlite3
+import uuid
+from collections.abc import Awaitable, Callable
+from typing import Annotated, Any
+
+from fastapi import Depends, FastAPI, Request
+
+from .db import COACH, FRIEND, Database, Principal, next_seq, now_iso
+
+PERSON_HEADER = "x-person"
+_ID = r"[^/]+"
+
+#: What may be asked for in the place of someone else. Whatever is not here is refused, a new route too.
+FRIEND_ROUTES = (
+    ("GET", re.compile(r"/api/v1/(changes|me|exercises|gyms|routines|folders|workouts|cardio)")),
+    ("GET", re.compile(rf"/api/v1/(media|gyms|routines|workouts|cardio)/{_ID}")),
+    ("GET", re.compile(rf"/api/v1/stats/((workouts|exercises)/{_ID}|periods|progress|lifts|activity)")),
+)
+COACH_ROUTES = (
+    *FRIEND_ROUTES,
+    ("GET", re.compile(rf"/api/v1/(gyms/{_ID}/loads|routines/{_ID}/revisions(/{_ID})?|proposals(/{_ID})?)")),
+    ("GET", re.compile(r"/api/v1/(measurements|stats/heart|coach/(notes|comments)|health/(records|status|summary))")),
+    ("PUT", re.compile(rf"/api/v1/(routines|folders|exercises|coach/comments)/{_ID}")),
+    ("POST", re.compile(rf"/api/v1/proposals/{_ID}/decision")),
+)
+
+#: The tools the assistant of a coach may use for someone else (docs/mcp.md, "For a coach").
+COACH_TOOLS = frozenset(
+    {
+        "list_workouts",
+        "get_workout",
+        "get_exercise_history",
+        "get_stats",
+        "get_health_overview",
+        "get_health_summary",
+        "list_health_records",
+        "list_cardio_sessions",
+        "get_cardio_session",
+        "search_exercises",
+        "get_equipment",
+        "list_routines",
+        "get_routine",
+        "validate_routine",
+        "propose_routine",
+        "propose_routine_patch",
+        "list_proposals",
+        "withdraw_proposal",
+        "get_coach_context",
+        "get_progression",
+        "compare_with_plan",
+        "save_coach_note",
+        "delete_coach_note",
+        "add_coach_comment",
+        "list_coach_comments",
+    }
+)
+
+#: The only part of a profile a friend gets: what the app needs to show the pages.
+FRIEND_PROFILE = frozenset(
+    {"id", "updated_at", "default_gym_id", "default_rest_s", "animation_style", "animation_gear", "figure_style"}
+)
+
+
+def allowed(method: str, path: str, level: str) -> bool:
+    rules = COACH_ROUTES if level == COACH else FRIEND_ROUTES
+    return any(method == m and pattern.fullmatch(path) for m, pattern in rules)
+
+
+def shown_workout(who: Principal, doc: dict[str, Any]) -> dict[str, Any]:
+    """How the person felt, pain included, is not for friends."""
+    return {k: v for k, v in doc.items() if k != "feedback"} if who.level == FRIEND else doc
+
+
+def shown_profile(who: Principal, profile: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in profile.items() if k in FRIEND_PROFILE} if who.level == FRIEND else profile
+
+
+#: Coach of a group and its members, consent or not.
+COACHED = (
+    "(SELECT DISTINCT m.user_id AS user_id, g.coach_id AS coach_id FROM groups g "
+    "JOIN memberships m ON m.group_id = g.id WHERE g.coach_id IS NOT NULL AND g.coach_id <> m.user_id)"
+)
+
+
+def _names(rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
+    return [{"id": r["id"], "name": r["name"], "accepted": bool(r["accepted"])} for r in rows]
+
+
+def coaches(c: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
+    """The coaches of a person's groups and what the person answered to each."""
+    query = (
+        f"SELECT u.id, u.name, k.user_id IS NOT NULL AS accepted FROM {COACHED} p JOIN users u ON u.id = p.coach_id "  # noqa: S608
+        "LEFT JOIN coaching k ON k.user_id = p.user_id AND k.coach_id = p.coach_id WHERE p.user_id = ? ORDER BY u.name"
+    )
+    return _names(c.execute(query, (user_id,)).fetchall())
+
+
+def athletes(c: sqlite3.Connection, coach_id: str) -> list[dict[str, Any]]:
+    query = (
+        f"SELECT u.id, u.name, k.user_id IS NOT NULL AS accepted FROM {COACHED} p JOIN users u ON u.id = p.user_id "  # noqa: S608
+        "LEFT JOIN coaching k ON k.user_id = p.user_id AND k.coach_id = p.coach_id WHERE p.coach_id = ? ORDER BY u.name"
+    )
+    return _names(c.execute(query, (coach_id,)).fetchall())
+
+
+def friends(c: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
+    """Who shares with a group this person shares with too: friends see each other, or neither sees the other."""
+    rows = c.execute(
+        "SELECT DISTINCT u.id, u.name FROM memberships me JOIN memberships o ON o.group_id = me.group_id "
+        "JOIN users u ON u.id = o.user_id "
+        "WHERE me.user_id = ? AND me.friends = 1 AND o.friends = 1 AND o.user_id <> me.user_id ORDER BY u.name",
+        (user_id,),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def end_old_answers(c: sqlite3.Connection) -> None:
+    """A yes ends with the last group that has both: later, even with the same coach, the person is asked again."""
+    c.execute(f"DELETE FROM coaching WHERE (user_id, coach_id) NOT IN {COACHED}")  # noqa: S608 (a constant)
+
+
+def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
+    """This user in the place of another one, as their coach or their friend; None when neither."""
+    person_id = person_id.strip().lower()
+    with db.connect() as c:
+        person = c.execute("SELECT id, name FROM users WHERE id = ?", (person_id,)).fetchone()
+        if person is None:
+            return None
+        yes = c.execute("SELECT 1 FROM coaching WHERE user_id = ? AND coach_id = ?", (person_id, who.user_id))
+        if yes.fetchone():
+            actor = "coach" if who.actor == "user" else who.actor
+            return Principal(person_id, person["name"], who.scope, actor, COACH)
+        # An assistant works for a coach, not for a curious friend.
+        if who.actor == "user" and person_id in {f["id"] for f in friends(c, who.user_id)}:
+            return Principal(person_id, person["name"], "read", "friend", FRIEND)
+    return None
+
+
+def add_coaching_routes(
+    app: FastAPI,
+    db: Database,
+    own: Any,
+    admin: Any,
+    body: Callable[[Request], Awaitable[dict[str, Any]]],
+    text: Callable[[dict[str, Any], str], str],
+    api_error: type[Exception],
+) -> None:
+    Own = Annotated[Principal, Depends(own)]
+    Admin = Annotated[Principal, Depends(admin)]
+
+    def group_row(c: sqlite3.Connection, group_id: str) -> sqlite3.Row:
+        row = c.execute("SELECT id, name, coach_id FROM groups WHERE id = ?", (group_id,)).fetchone()
+        if row is None:
+            raise api_error(404, "not_found", "group not found")
+        return row
+
+    def is_person(c: sqlite3.Connection, user_id: Any) -> bool:
+        return isinstance(user_id, str) and bool(c.execute("SELECT 1 FROM users WHERE id = ?", (user_id,)).fetchone())
+
+    def yes_or_no(doc: dict[str, Any], field: str) -> bool:
+        if not isinstance(doc.get(field), bool):
+            raise api_error(400, "invalid_document", f"{field} must be true or false")
+        return doc[field]
+
+    @app.get("/api/v1/groups")
+    def groups(_: Admin) -> dict[str, Any]:
+        with db.connect() as c:
+            rows = c.execute("SELECT id, name, coach_id FROM groups ORDER BY created_at, rowid").fetchall()
+        return {"groups": [dict(r) for r in rows]}
+
+    @app.post("/api/v1/groups")
+    async def add_group(request: Request, _: Admin) -> dict[str, Any]:
+        group = {"id": str(uuid.uuid4()), "name": text(await body(request), "name"), "coach_id": None}
+        with db.connect() as c:
+            c.execute(
+                "INSERT INTO groups (id, name, created_at) VALUES (?, ?, ?)", (group["id"], group["name"], now_iso())
+            )
+        return group
+
+    @app.patch("/api/v1/groups/{group_id}")
+    async def change_group(group_id: str, request: Request, _: Admin) -> dict[str, Any]:
+        doc = await body(request)
+        name = text(doc, "name") if "name" in doc else None
+        with db.connect() as c:
+            group_row(c, group_id)
+            if name is not None:
+                c.execute("UPDATE groups SET name = ? WHERE id = ?", (name, group_id))
+            if "coach_id" in doc:
+                if doc["coach_id"] is not None and not is_person(c, doc["coach_id"]):
+                    raise api_error(404, "not_found", "person not found")
+                c.execute("UPDATE groups SET coach_id = ? WHERE id = ?", (doc["coach_id"], group_id))
+                end_old_answers(c)
+            return dict(group_row(c, group_id))
+
+    @app.delete("/api/v1/groups/{group_id}")
+    def delete_group(group_id: str, _: Admin) -> dict[str, str]:
+        with db.connect() as c:
+            group_row(c, group_id)
+            if c.execute("SELECT 1 FROM memberships WHERE group_id = ? LIMIT 1", (group_id,)).fetchone():
+                raise api_error(409, "not_empty", "there is still someone in this group")
+            c.execute("DELETE FROM gym_shares WHERE group_id = ?", (group_id,))
+            c.execute("DELETE FROM groups WHERE id = ?", (group_id,))
+        return {"id": group_id}
+
+    def check_member(c: sqlite3.Connection, group_id: str, user_id: str) -> None:
+        group_row(c, group_id)
+        if not is_person(c, user_id):
+            raise api_error(404, "not_found", "person not found")
+
+    @app.put("/api/v1/groups/{group_id}/members/{user_id}")
+    def add_member(group_id: str, user_id: str, _: Admin) -> dict[str, str]:
+        with db.connect() as c:
+            check_member(c, group_id, user_id)
+            c.execute("INSERT OR IGNORE INTO memberships (group_id, user_id) VALUES (?, ?)", (group_id, user_id))
+            # The gyms that come into sight are older than what the devices have already read.
+            for gym in c.execute("SELECT gym_id FROM gym_shares WHERE group_id = ?", (group_id,)).fetchall():
+                c.execute("UPDATE docs SET seq = ? WHERE kind = 'gym' AND id = ?", (next_seq(c), gym["gym_id"]))
+        return {"group_id": group_id, "user_id": user_id}
+
+    @app.delete("/api/v1/groups/{group_id}/members/{user_id}")
+    def remove_member(group_id: str, user_id: str, _: Admin) -> dict[str, str]:
+        with db.connect() as c:
+            check_member(c, group_id, user_id)
+            c.execute("DELETE FROM memberships WHERE group_id = ? AND user_id = ?", (group_id, user_id))
+            # The gyms the person had shared with this group go with them.
+            gyms = c.execute(
+                "SELECT d.id, d.document FROM gym_shares s JOIN docs d ON d.kind = 'gym' AND d.id = s.gym_id "
+                "WHERE s.group_id = ? AND d.user_id = ?",
+                (group_id, user_id),
+            ).fetchall()
+            for gym in gyms:
+                doc = json.loads(gym["document"])
+                doc["group_ids"] = [g for g in doc.get("group_ids", []) if g != group_id]
+                doc["shared"] = bool(doc["group_ids"])
+                c.execute("DELETE FROM gym_shares WHERE gym_id = ? AND group_id = ?", (gym["id"], group_id))
+                c.execute(
+                    "UPDATE docs SET document = ?, shared = ?, seq = ? WHERE kind = 'gym' AND id = ?",
+                    (json.dumps(doc, ensure_ascii=False), int(doc["shared"]), next_seq(c), gym["id"]),
+                )
+            end_old_answers(c)
+        return {"group_id": group_id, "user_id": user_id}
+
+    def around(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
+        rows = c.execute(
+            "SELECT g.id, g.name, m.friends FROM groups g JOIN memberships m ON m.group_id = g.id "
+            "WHERE m.user_id = ? ORDER BY g.created_at, g.rowid",
+            (user_id,),
+        ).fetchall()
+        return {
+            "groups": [{**dict(r), "friends": bool(r["friends"])} for r in rows],
+            "friends": friends(c, user_id),
+            "coaches": coaches(c, user_id),
+            "athletes": athletes(c, user_id),
+        }
+
+    @app.get("/api/v1/me/groups")
+    def my_groups(who: Own) -> dict[str, Any]:
+        with db.connect() as c:
+            return around(c, who.user_id)
+
+    @app.put("/api/v1/me/groups/{group_id}")
+    async def share_as_friend(group_id: str, request: Request, who: Own) -> dict[str, Any]:
+        sharing = yes_or_no(await body(request), "friends")
+        with db.connect() as c:
+            changed = c.execute(
+                "UPDATE memberships SET friends = ? WHERE group_id = ? AND user_id = ?",
+                (int(sharing), group_id, who.user_id),
+            ).rowcount
+            if not changed:
+                raise api_error(404, "not_found", "this is not a group of yours")
+            return around(c, who.user_id)
+
+    @app.put("/api/v1/me/coaches/{coach_id}")
+    async def answer_coach(coach_id: str, request: Request, who: Own) -> dict[str, Any]:
+        accepted = yes_or_no(await body(request), "accepted")
+        with db.connect() as c:
+            if coach_id not in {coach["id"] for coach in coaches(c, who.user_id)}:
+                raise api_error(404, "not_found", "this is not the coach of a group of yours")
+            c.execute("DELETE FROM coaching WHERE user_id = ? AND coach_id = ?", (who.user_id, coach_id))
+            if accepted:
+                c.execute(
+                    "INSERT INTO coaching (user_id, coach_id, accepted_at) VALUES (?, ?, ?)",
+                    (who.user_id, coach_id, now_iso()),
+                )
+            return around(c, who.user_id)
