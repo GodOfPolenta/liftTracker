@@ -20,6 +20,19 @@ data class HttpResult(
     val body: String? = null,
 )
 
+private const val BUFFER = 64 * 1024
+
+private fun HttpURLConnection.send(
+    body: ByteArray?,
+    file: File?,
+) {
+    doOutput = true
+    setFixedLengthStreamingMode(file?.length() ?: body!!.size.toLong())
+    outputStream.use { out ->
+        if (file != null) file.inputStream().use { it.copyTo(out, BUFFER) } else out.write(body!!)
+    }
+}
+
 /** Minimal client of docs/api.md on HttpURLConnection. Nothing here logs or puts the token in a message. */
 open class ServerApi {
     suspend fun testConnection(config: ServerConfig): Pair<ConnectionStatus, Int?> {
@@ -153,7 +166,7 @@ open class ServerApi {
                 conn.setRequestProperty("Accept", "application/json")
                 contentType?.let { conn.setRequestProperty("Content-Type", it) }
                 headers.forEach { (k, v) -> conn.setRequestProperty(k, v) }
-                if (body != null || file != null) send(conn, body, file)
+                if (body != null || file != null) conn.send(body, file)
                 val code = conn.responseCode
                 val stream = if (code >= HTTP_ERROR_MIN) conn.errorStream else conn.inputStream
                 // Drain so the connection can be reused.
@@ -171,24 +184,11 @@ open class ServerApi {
             }
         }
 
-    private fun send(
-        conn: HttpURLConnection,
-        body: ByteArray?,
-        file: File?,
-    ) {
-        conn.doOutput = true
-        conn.setFixedLengthStreamingMode(file?.length() ?: body!!.size.toLong())
-        conn.outputStream.use { out ->
-            if (file != null) file.inputStream().use { it.copyTo(out, BUFFER) } else out.write(body!!)
-        }
-    }
-
     companion object {
         private const val CONNECT_TIMEOUT_MS = 10_000
         private const val READ_TIMEOUT_MS = 60_000
         private const val HTTP_ERROR_MIN = 400
         private const val LIST_LIMIT = 500
-        private const val BUFFER = 64 * 1024
 
         fun sha256(file: File): String {
             val digest = MessageDigest.getInstance("SHA-256")
