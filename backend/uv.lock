@@ -365,7 +365,7 @@ wheels = [
 
 [[package]]
 name = "lifttracker-backend"
-version = "0.35.0"
+version = "0.38.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },

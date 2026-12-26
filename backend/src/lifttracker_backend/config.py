@@ -4,6 +4,7 @@
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 @dataclass(frozen=True)
@@ -15,6 +16,8 @@ class Settings:
     animations_dir: Path | None = None
     #: Where events for home automations go (docs/automations.md); a secret, so kept out of repr().
     webhook_url: str | None = field(default=None, repr=False)
+    #: The other server that people may send copies to (docs/api.md, "Copy to another server").
+    copy_url: str | None = None
     #: Asked for when the first profile is created, on a server others can reach (docs/api.md, "Access").
     setup_code: str | None = None
 
@@ -43,6 +46,19 @@ def _webhook_url() -> str | None:
     return url or None
 
 
+def _copy_url() -> str | None:
+    url = os.environ.get("LIFTTRACKER_COPY_URL", "").strip().rstrip("/")
+    if not url:
+        return None
+    parts = urlsplit(url)
+    # The copies carry a key and someone's training: in clear only inside this computer.
+    if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost")):
+        raise ValueError("LIFTTRACKER_COPY_URL must start with https://")
+    if not parts.hostname or parts.username or parts.query or parts.fragment:
+        raise ValueError("LIFTTRACKER_COPY_URL must be the address of a server, such as https://lift.example.org")
+    return url
+
+
 def load_settings() -> Settings:
     return Settings(
         data_dir=Path(os.environ.get("LIFTTRACKER_DATA_DIR", "/data")),
@@ -50,5 +66,6 @@ def load_settings() -> Settings:
         web_dir=Path(os.environ.get("LIFTTRACKER_WEB_DIR", "/app/web")),
         animations_dir=Path(os.environ.get("LIFTTRACKER_ANIMATIONS_DIR", "/app/animations")),
         webhook_url=_webhook_url(),
+        copy_url=_copy_url(),
         setup_code=os.environ.get("LIFTTRACKER_SETUP_CODE", "").strip() or None,
     )

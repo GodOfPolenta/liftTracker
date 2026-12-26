@@ -6,7 +6,7 @@ import type { MessageKey } from "../lib/messages";
 import { diffRoutine, setsText } from "../lib/routinediff";
 import { exerciseName } from "../lib/search";
 import type { RoutineContent } from "../lib/types";
-import { Groups, useLocale, useStore, useT } from "../ui";
+import { Page, Groups, useLocale, useStore, useT } from "../ui";
 
 function useNames(): (id: string) => string {
   const { exercises } = useStore();
@@ -144,5 +144,15 @@ export function RoutineVersions(props: { id: string; current: number; content: R
           </div>
         ))}
     </section>
+  );
+}
+
+/** The routine of a friend: to look at, not to change. */
+export function RoutineOnly(props: { id: string }) {
+  const routine = useStore().routines.get(props.id);
+  return (
+    <Page title={routine?.name ?? ""} back="/routines">
+      {routine && <RoutineSummary content={routine.content} />}
+    </Page>
   );
 }

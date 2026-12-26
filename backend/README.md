@@ -129,6 +129,10 @@ internet), so they are not covered yet.
 
 To stop access: `lifttracker-admin revoke <name> --label claude-pc`.
 
+From version 0.36 the app prepares the command of step 3 by itself, without the shell: **Settings → Friends and coach →
+Connect an AI assistant**. It disconnects from **Devices and people**, like any device. A coach's assistant can also
+work for the people who accepted that coach, one at a time (see "For a coach" in [`docs/mcp.md`](../docs/mcp.md)).
+
 One assistant for two athletes: create an `--ai` token for each user and register the
 server once per token under different names (`lifttracker-anna`, `lifttracker-bruno`).
 The assistant then works on either person's data from the same PC, and the name of the
@@ -143,6 +147,22 @@ From version 0.18 the assistant also has what a coach needs: a summary to start 
 between conversations (goals, limitations, decisions), comments on a workout, and small
 changes to a routine. In Claude Code the ready-made requests `weekly_review` and
 `next_block` appear among the `/` commands of the server.
+
+## A second server for friends
+
+You can keep your data on a server at home and still share workouts with friends on another liftTracker server they can
+reach. Yours sends copies there and shows you their workouts. It opens every connection itself, so it stays closed.
+
+1. On your server set `LIFTTRACKER_COPY_URL` to the address of the other one, for example `https://lift.example.org`,
+   and start it again.
+2. On the other server, in your profile: **Settings → Devices and people → Connect a device**. Note the code.
+   In **Settings → Friends and coach** turn on sharing with the group.
+3. On your server: **Settings → Friends and coach → Copy to another server**, and write the code there.
+
+Copied: finished workouts with heart rate and notes, treadmill sessions, routines, your exercises and your gym. Never
+weight, measurements, sleep or other health data, nor how you felt. Each person of your server decides for themselves.
+Your friends appear in **Friends and coach** of your
+own server. To stop, use the same page; what was already copied is deleted on the other server.
 
 ## HTTPS (to install the web app and use it offline)
 
@@ -202,6 +222,7 @@ home.
    Then try `curl.exe -H "Authorization: Bearer <token>" http://127.0.0.1:8000/api/v1/workouts`.
 
 Configuration is only through environment variables: `LIFTTRACKER_DATA_DIR`
-(default `/data`), `LIFTTRACKER_MAX_RECORDING_MB` (default 200), `LIFTTRACKER_SETUP_CODE` (default none) and
+(default `/data`), `LIFTTRACKER_MAX_RECORDING_MB` (default 200), `LIFTTRACKER_SETUP_CODE` (default none),
+`LIFTTRACKER_COPY_URL` (optional: see "A second server for friends") and
 `LIFTTRACKER_WEBHOOK_URL` (optional: where to send events for home automations, see
 [`docs/automations.md`](../docs/automations.md)).

@@ -3,7 +3,8 @@
 // sync engine that talks to the backend when it can (ADR 0016).
 
 import { ApiFailure, request } from "./api";
-import { idb } from "./idb";
+import { other, type Other, databaseOf, restartAs } from "./other";
+import { forgetOthers, idb, writeKv } from "./idb";
 import { nowIso } from "./ids";
 import { deviceLabel } from "./pairing";
 import { type Change, docKey, endpoint, planPull, pushOutcome } from "./sync";
@@ -84,7 +85,7 @@ function placeDoc(kind: DocKind, doc: Doc): Partial<State> {
   return { profile: doc as Profile };
 }
 
-const LEFT = "lifttracker.left";
+const LEFT = `${databaseOf(other())}.left`;
 
 /** For a page being closed or reloaded, where the database may not finish: kept aside until the next start. */
 export function saveLeaving(kind: "routine" | "gym", doc: Routine | Gym): void {
@@ -208,6 +209,7 @@ export async function followHost(known: string | undefined): Promise<void> {
 /** Forgets the token and everything stored on this device. Data already on the server stays there. */
 export async function signOut(): Promise<void> {
   await idb.clear();
+  await forgetOthers();
   localStorage.removeItem(LEFT);
   set({
     token: null,
@@ -226,11 +228,30 @@ export async function signOut(): Promise<void> {
   });
 }
 
+/** Opens someone who shares with this person: the page starts again with that person's data. */
+export async function openOther(person: Other): Promise<void> {
+  if (!state.token) return;
+  const token = { scope: "read_write", actor: person.level };
+  await writeKv(databaseOf(person), { token: state.token, me: { id: person.id, name: person.name, token } });
+  restartAs(person, "/routines");
+}
+
+/** Back to oneself. What was read of the person is deleted from this device. */
+export async function leaveOther(): Promise<void> {
+  await idb.clear();
+  localStorage.removeItem(LEFT);
+  restartAs(null, "/more/groups");
+}
+
+/** What a coach may write for someone else (docs/api.md, "Seeing someone else"); a friend nothing. */
+const COACH_WRITES: readonly DocKind[] = ["routine", "exercise"];
+
 /**
  * Stores a document on the device and, unless `local` is set, queues it for the server.
  * The workout in progress is kept local until it is finished.
  */
 export function save(kind: DocKind, doc: Doc, options: { local?: boolean } = {}): void {
+  if (other() && !(other()!.level === "coach" && COACH_WRITES.includes(kind))) return;
   const id = kind === "profile" ? (state.me?.id ?? "me") : (doc as { id: string }).id;
   const key = docKey(kind, id);
   const patch = placeDoc(kind, doc);
@@ -391,6 +412,7 @@ async function refreshCatalog(token: string): Promise<void> {
 }
 
 async function refreshProposals(token: string): Promise<void> {
+  if (other()?.level === "friend") return;
   const result = await request<{ proposals: Proposal[] }>(token, "GET", "/api/v1/proposals?status=pending");
   set({ proposals: result.body.proposals });
   await idb.set("kv", "proposals", result.body.proposals);
@@ -408,7 +430,8 @@ async function pull(token: string): Promise<void> {
       `/api/v1/changes?since=${cursor}&limit=500`,
     );
     const plan = planPull(page.body.changes, state.pending);
-    for (const item of plan.fetch) await download(token, item.kind, item.id);
+    // A few at a time: a long history from far away would take minutes one by one.
+    for (let i = 0; i < plan.fetch.length; i += 6) await Promise.all(plan.fetch.slice(i, i + 6).map((item) => download(token, item.kind, item.id)));
     if (plan.profile && state.me) await download(token, "profile", state.me.id);
     catalog ||= plan.catalog;
     proposals ||= plan.proposals;
@@ -430,7 +453,10 @@ async function runSync(): Promise<void> {
     await pull(token);
     set({ sync: { status: "idle", message: null, at: Date.now() } });
   } catch (e) {
-    if (e instanceof ApiFailure && e.status === 401) {
+    if (other() && e instanceof ApiFailure && (e.status === 401 || e.code === "not_shared")) {
+      // The person has taken the consent back, or this device has been disconnected.
+      await leaveOther();
+    } else if (e instanceof ApiFailure && e.status === 401) {
       set({ sync: { status: "unauthorized", message: e.message, at: Date.now() } });
     } else if (e instanceof ApiFailure && (e.status === null || e.status >= 500)) {
       set({ sync: { status: "offline", message: e.message, at: state.sync.at } });

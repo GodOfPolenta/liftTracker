@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { otherHeader } from "./other";
 import type { AnimationGear, AnimationStyle, FigureModel } from "./types";
 
 // The only place that talks to the backend (docs/api.md).
@@ -32,7 +33,7 @@ export async function request<T>(
     response = await fetch(path, {
       method,
       headers: {
-        ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
+        ...(token === null ? {} : { Authorization: `Bearer ${token}`, ...otherHeader() }),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,
       },
@@ -88,6 +89,17 @@ export async function importHistory(token: string, file: Blob, timeZone: string,
   return parsed;
 }
 
+/** Everything the server holds of this person, as a ZIP file (docs/api.md, "Leaving"). */
+export async function exportData(token: string): Promise<Blob> {
+  try {
+    const response = await fetch("/api/v1/me/export", { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" });
+    if (!response.ok) throw new ApiFailure(response.status, "http_error", response.statusText);
+    return await response.blob();
+  } catch (e) {
+    throw e instanceof ApiFailure ? e : new ApiFailure(null, "offline", "the server cannot be reached");
+  }
+}
+
 export type MediaView = "front" | "back";
 
 /** A shipped animation says which side it shows and which sides exist; other media carry neither. */
@@ -101,7 +113,7 @@ export async function fetchMedia(token: string, ref: string, view?: MediaView, s
   try {
     const query = new URLSearchParams({ ...(view && { view }), ...(style && { style }), ...(gear && { gear }), ...(model && { model }) }).toString();
     const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}${query && `?${query}`}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: { Authorization: `Bearer ${token}`, ...otherHeader() },
     });
     if (!response.ok) return null;
     const sides = (value: string | null) => (value ?? "").split(",").filter((v): v is MediaView => v === "front" || v === "back");

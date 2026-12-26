@@ -69,6 +69,7 @@ criteria met.
 | 3 | Optional real-time cue / game (tempo and velocity target band), latency < 100 ms |
 | 4 | Backend, offline-first sync, web dashboard, full MCP server (read-only subset done in backend 0.2), auth |
 | 5 | Treadmill sessions (FTMS), heart rate |
+| 4b | Groups on one server, friends and coach: done in backend 0.36 and web 0.38 (ADR 0025). Copies to a second server: backend 0.37 and web 0.39 (ADR 0026) |
 | 6 | Sensor v2 (ESP32-C3/S3, better IMU, battery, OTA), ToF sensor for cable stacks, exercise recognition |
 
 ## Backlog (not yet scheduled)

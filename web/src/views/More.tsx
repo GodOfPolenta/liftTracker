@@ -7,6 +7,7 @@ import { save, signOut, sync } from "../lib/store";
 import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { ImportHistory } from "./ImportHistory";
+import { MyData } from "./MyData";
 import { useStats } from "./Progress";
 import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
 
@@ -21,7 +22,8 @@ export function More() {
   const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
   const status = state.sync.status;
   // Asked to the server each time: an update may have brought a second style.
-  const styles = useStats<{ animation_styles?: AnimationStyle[] }>("/api/v1/me").data?.animation_styles ?? [];
+  const me = useStats<{ role?: string; animation_styles?: AnimationStyle[] }>("/api/v1/me").data;
+  const styles = me?.animation_styles ?? [];
   return (
     <Page title={t("more.title")} back="/" narrow>
       <p className="muted">{t("more.user", { name: state.me?.name ?? "" })}</p>
@@ -36,6 +38,13 @@ export function More() {
       {!DEMO && (
         <button className="banner" onClick={() => navigate("/more/devices")}>
           {t("devices.title")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
+
+      {!DEMO && (
+        <button className="banner" onClick={() => navigate("/more/groups")}>
+          {t("groups.title")}
           <Icon name="next" size={20} />
         </button>
       )}
@@ -142,6 +151,7 @@ export function More() {
       <button onClick={() => void sync()}>{t("more.syncNow")}</button>
 
       {!DEMO && <ImportHistory />}
+      {!DEMO && <MyData role={me?.role} />}
 
       {!DEMO && <p className="muted">{t("more.install")}</p>}
       <p className="muted">

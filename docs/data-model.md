@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.21** (draft) · Status: under review
+Contract version: **0.23** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -52,7 +52,7 @@ device, recording (sensor dumps), change_log, api_token
 | `set_origin` | `manual`, `auto_detected`, `auto_corrected` |
 | `sensor_config` | `barbell_center`, `barbell_ends`, `dumbbells`, `single_implement`, `wrist` |
 | `side` | `left`, `right`, `both` |
-| `author` | `user`, `ai`, `import` |
+| `author` | `user`, `ai`, `import`, `coach` |
 
 ## Users and profile
 
@@ -102,7 +102,8 @@ people who train in the same place keep one inventory instead of two copies.
 | `id` | uuid | |
 | `owner_user_id` | uuid | User who created it |
 | `name` | text | e.g. "Home" |
-| `shared` | bool | When true, every user of the installation can read and edit it |
+| `shared` | bool | When true, the people of `group_ids` can read and edit it |
+| `group_ids` | uuid[] | Groups of the owner it is shared with; only the owner sees it (`api.md`, "Groups") |
 | `notes` | text? | |
 
 A user's `default_gym_id` (on `user`) names the gym used for validation and plate
@@ -203,7 +204,7 @@ Immutable snapshot of a routine.
 | `id`, `routine_id` | uuid | |
 | `number` | int | 1, 2, 3… |
 | `parent_revision_id` | uuid? | |
-| `author` | enum | `user` \| `ai` \| `import` |
+| `author` | enum | `user` \| `ai` \| `import` \| `coach` |
 | `comment` | text? | Why it changed |
 | `content` | json | See "Routine content" |
 | `created_at` | instant | |
@@ -474,7 +475,7 @@ At most 200 notes per user: a memory that is not read is not a memory.
 ### `coach_comment`
 
 `id`, `user_id`, `target_type` (`workout`; later `workout_set`, `routine`), `target_id`,
-`body` (plain text, at most 4000 characters), `author` (`user` \| `ai`), `created_at`,
+`body` (plain text, at most 4000 characters), `author` (`user` \| `ai` \| `coach`), `created_at`,
 `updated_at`, `deleted_at`. Shown in the app next to the target.
 
 ## Sync
@@ -495,6 +496,10 @@ both versions.
 | `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
 | `pairing` | Codes that connect a device: `user_id`, `code_hash`, `expires_at`; the row goes when the code is used (`api.md`, "Access") |
+| `group` | `id`, `name`, `coach_id` (a user), `created_at` (`api.md`, "Groups") |
+| `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
+| `coaching` | Consent of a user to the coach of a group of theirs: `user_id`, `coach_id`, `accepted_at` |
+| `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -541,4 +546,6 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.19 | The last warm-up set is rested like a working set |
 | 0.20 | `started_at` of a set held for a time |
 | 0.21 | `role` of a user; backend table `pairing` |
-| 0.22 | `figure_model` on the profile |
+| 0.22 | `group_ids` of a shared gym; backend tables `group`, `membership` and `coaching`; author `coach` |
+| 0.23 | Backend table `copy` |
+| 0.24 | `figure_model` on the profile |

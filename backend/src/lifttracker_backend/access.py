@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""First run, pairing codes, devices and people (docs/api.md, "Access"; ADR 0024)."""
+"""First run, pairing codes, devices, people and leaving (docs/api.md, "Access" and "Leaving"; ADR 0024)."""
 
 import hmac
 import secrets
@@ -11,8 +11,13 @@ from datetime import timedelta
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 
+from . import personal
+from .coaching import add_coaching_routes
 from .config import Settings
+from .copying import add_copy_routes
 from .db import Database, Principal
 
 #: Crockford's base 32: no letter that looks like a digit, and no U.
@@ -153,15 +158,23 @@ def add_access_routes(
             raise api_error(404, "not_found", "device not found")
         return {"id": device_id}
 
+    @app.post("/api/v1/assistants")
+    async def add_assistant(request: Request, who: Own) -> dict[str, str]:
+        """A token for an assistant, shown this once: it can do less than a device (docs/api.md, "Conventions")."""
+        return {"token": db.create_token(who.user_id, text(await body(request), "label"), "read_write", "ai")}
+
     @app.get("/api/v1/people")
     def people(_: Admin) -> dict[str, Any]:
         return {"people": db.people()}
 
     @app.post("/api/v1/people")
     async def add_person(request: Request, _: Admin) -> dict[str, str]:
-        name = text(await body(request), "name")
+        doc = await body(request)
+        name, group_id = text(doc, "name"), doc.get("group_id")
+        if group_id is not None and not db.has_group(group_id):
+            raise api_error(404, "not_found", "group not found")
         try:
-            user_id = db.create_user(name)
+            user_id = db.create_user(name, group_id)
         except sqlite3.IntegrityError as e:
             raise api_error(409, "name_taken", "there is already someone with this name") from e
         return {"id": user_id, "name": name, **pairing(user_id, PERSON_CODE_LIFE)}
@@ -171,3 +184,35 @@ def add_access_routes(
         if db.role(user_id) is None:
             raise api_error(404, "not_found", "person not found")
         return pairing(user_id, PERSON_CODE_LIFE)
+
+    add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
+
+    add_copy_routes(app, db, settings, own_device, body, api_error)
+
+    # Leaving.
+
+    async def confirmed_delete(user_id: str, request: Request) -> dict[str, str]:
+        """There is no way back: the request must name the person, and the administrator cannot leave."""
+        name = db.user_name(user_id)
+        if name is None:
+            raise api_error(404, "not_found", "person not found")
+        if (await body(request)).get("name") != name:
+            raise api_error(400, "wrong_name", "name must be the name of the person to delete")
+        if db.role(user_id) == "admin":
+            raise api_error(409, "administrator", "the administrator cannot be deleted while the server is in use")
+        await run_in_threadpool(personal.delete, db, settings, user_id)
+        return {"id": user_id}
+
+    @app.get("/api/v1/me/export")
+    def export(who: Own) -> StreamingResponse:
+        file, size = personal.export(db, settings, who.user_id)
+        headers = {"Content-Length": str(size), "Content-Disposition": 'attachment; filename="lifttracker-export.zip"'}
+        return StreamingResponse(personal.chunks(file), media_type="application/zip", headers=headers)
+
+    @app.delete("/api/v1/me")
+    async def leave(who: Own, request: Request) -> dict[str, str]:
+        return await confirmed_delete(who.user_id, request)
+
+    @app.delete("/api/v1/people/{user_id}")
+    async def delete_person(user_id: str, _: Admin, request: Request) -> dict[str, str]:
+        return await confirmed_delete(user_id, request)

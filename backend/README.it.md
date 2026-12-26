@@ -132,6 +132,10 @@ arrivano da internet), quindi per ora non sono coperti.
 
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
 
+Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Amici e coach → Collega un
+assistente AI**. Si scollega da **Dispositivi e persone**, come ogni dispositivo. L'assistente di un coach può lavorare
+anche per chi ha accettato quel coach, una persona alla volta (vedi "For a coach" in [`docs/mcp.md`](../docs/mcp.md)).
+
 Un assistente per due atleti: crea un token `--ai` per ciascun utente e registra il
 server una volta per token con nomi diversi (`lifttracker-anna`, `lifttracker-bruno`).
 L'assistente lavora così sui dati di entrambi dallo stesso PC, e il nome del server dice
@@ -148,6 +152,22 @@ note che restano tra una conversazione e l'altra (obiettivi, limiti, decisioni),
 commenti su un allenamento e piccole modifiche a una routine. In Claude Code le
 richieste già pronte `weekly_review` e `next_block` compaiono tra i comandi `/` del
 server.
+
+## Un secondo server per gli amici
+
+Puoi tenere i tuoi dati su un server in casa e condividere lo stesso gli allenamenti con gli amici, su un altro server
+liftTracker che loro raggiungono. Il tuo manda lì le copie e ti mostra i loro allenamenti. Ogni collegamento parte dal
+tuo, che quindi resta chiuso.
+
+1. Sul tuo server imposta `LIFTTRACKER_COPY_URL` con l'indirizzo dell'altro, per esempio `https://lift.example.org`, e
+   riavvialo.
+2. Sull'altro server, nel tuo profilo: **Impostazioni → Dispositivi e persone → Collega un dispositivo**. Annota il
+   codice. In **Impostazioni → Amici e coach** attiva la condivisione con il gruppo.
+3. Sul tuo server: **Impostazioni → Amici e coach → Copia su un altro server**, e scrivi lì il codice.
+
+Si copiano gli allenamenti finiti con battito e note, le sessioni sul tapis roulant, le routine, i tuoi esercizi e la
+tua palestra. Mai il peso, le misure, il sonno e gli altri dati di salute, né come ti sei sentito. Ogni persona del tuo
+server decide per sé. I tuoi amici compaiono in **Amici e coach** del tuo server. Per smettere usa la stessa pagina; quello che è già stato copiato si elimina sull'altro server.
 
 ## HTTPS (per installare la web app e usarla senza rete)
 

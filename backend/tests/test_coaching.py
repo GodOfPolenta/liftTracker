@@ -1,0 +1,384 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Groups and coach (docs/api.md, "Groups" and "Coach")."""
+
+import json
+import re
+import sqlite3
+import uuid
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from test_api import workout
+from test_mcp import PROTOCOL, ok
+
+from lifttracker_backend.app import create_app
+from lifttracker_backend.coaching import COACH_TOOLS, allowed
+from lifttracker_backend.config import Settings
+from lifttracker_backend.db import COACH, FRIEND, Database
+from lifttracker_backend.store import Store
+
+NOW = "2026-12-20T10:00:00Z"
+LATER = "2026-12-20T11:00:00Z"
+
+
+def auth(token: str, athlete: str | None = None) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"} | ({"X-Person": athlete} if athlete else {})
+
+
+class Server:
+    """Anna manages the server. Bruno and Carla train together, Dario is in another group."""
+
+    def __init__(self, client: TestClient, settings: Settings) -> None:
+        self.client = client
+        self.db = Database(settings.db_path)
+        self.ids: dict[str, str] = {}
+        self.tokens: dict[str, str] = {}
+        self.groups: dict[str, str] = {}
+        self._add("anna", None)
+        for group, names in (("friends", ("bruno", "carla")), ("others", ("dario",))):
+            made = self.ok("POST", "/groups", "anna", {"name": group})
+            self.groups[group] = made["id"]
+            for name in names:
+                self._add(name, made["id"])
+
+    def _add(self, name: str, group: str | None) -> None:
+        self.ids[name] = self.db.create_user(name, group)
+        self.tokens[name] = self.db.create_token(self.ids[name], "test")
+
+    def ask(self, method: str, path: str, who: str, json=None, athlete: str | None = None):
+        headers = auth(self.tokens[who], self.ids[athlete] if athlete else None)
+        return self.client.request(method, f"/api/v1{path}", json=json, headers=headers)
+
+    def ok(self, method: str, path: str, who: str, json=None, athlete: str | None = None):
+        r = self.ask(method, path, who, json, athlete)
+        assert r.is_success, r.text
+        return r.json()
+
+    def coached(self) -> None:
+        """Bruno is the coach of the friends and Carla has said yes."""
+        self.ok("PATCH", f"/groups/{self.groups['friends']}", "anna", {"coach_id": self.ids["bruno"]})
+        self.answer("carla", "bruno", True)
+
+    def answer(self, who: str, coach: str, accepted: bool):
+        return self.ok("PUT", f"/me/coaches/{self.ids[coach]}", who, {"accepted": accepted})
+
+    def befriend(self, group: str, *names: str) -> None:
+        for name in names:
+            self.ok("PUT", f"/me/groups/{self.groups[group]}", name, {"friends": True})
+
+
+@pytest.fixture
+def server(tmp_path: Path):
+    settings = Settings(data_dir=tmp_path, max_recording_bytes=1 << 20)
+    with TestClient(create_app(settings)) as client:
+        yield Server(client, settings)
+
+
+def shared_gym(server: Server, owner: str) -> str:
+    gym = str(uuid.uuid4())
+    doc = {"id": gym, "name": owner, "shared": True, "stations": [], "equipment": [], "updated_at": NOW}
+    server.ok("PUT", f"/gyms/{gym}", owner, doc)
+    return gym
+
+
+def heart_workout(server: Server, who: str) -> str:
+    doc = workout()
+    doc["id"] = str(uuid.uuid4())
+    doc["feedback"] = {"pain": 2}
+    doc["heart_rate"] = {"source": "watch", "started_at": doc["started_at"], "t_s": [0, 5], "bpm": [111, 113]}
+    server.ok("PUT", f"/workouts/{doc['id']}", who, doc)
+    return doc["id"]
+
+
+def test_groups_do_not_see_each_other(server: Server):
+    gym = shared_gym(server, "bruno")
+    names = {who: [g["name"] for g in server.ok("GET", "/gyms", who)["gyms"]] for who in server.ids}
+    assert names == {"anna": [], "bruno": ["bruno"], "carla": ["bruno"], "dario": []}
+    doc = server.ok("GET", f"/gyms/{gym}", "carla") | {"updated_at": LATER}
+    for outsider in ("anna", "dario"):
+        assert server.ask("GET", f"/gyms/{gym}", outsider).status_code == 404
+        assert server.ask("PUT", f"/gyms/{gym}", outsider, doc).status_code == 404
+        assert gym not in [c["id"] for c in server.ok("GET", "/changes", outsider)["changes"]]
+    server.ok("PUT", f"/gyms/{gym}", "carla", doc)
+
+
+def test_only_the_administrator_makes_groups(server: Server):
+    friends = server.groups["friends"]
+    for method, path, body in (
+        ("GET", "/groups", None),
+        ("POST", "/groups", {"name": "x"}),
+        ("PATCH", f"/groups/{friends}", {"coach_id": server.ids["bruno"]}),
+        ("PUT", f"/groups/{friends}/members/{server.ids['dario']}", None),
+        ("DELETE", f"/groups/{friends}/members/{server.ids['carla']}", None),
+    ):
+        assert server.ask(method, path, "bruno", body).status_code == 403
+    assert server.ask("DELETE", f"/groups/{friends}", "anna").json()["error"] == "not_empty"
+    assert server.ask("POST", "/people", "anna", {"name": "Eva", "group_id": "nowhere"}).status_code == 404
+    made = server.ok("POST", "/people", "anna", {"name": "Eva", "group_id": friends})
+    people = {p["name"]: p["group_ids"] for p in server.ok("GET", "/people", "anna")["people"]}
+    assert made["name"] == "Eva" and people["Eva"] == [friends]
+
+
+def test_a_person_in_two_groups(server: Server):
+    """Dario joins the friends too: he sees their gyms, and chooses which of his groups sees his own."""
+    theirs, friends, others = shared_gym(server, "bruno"), server.groups["friends"], server.groups["others"]
+    his = shared_gym(server, "dario")
+    seen = server.ok("GET", "/changes", "dario")["next"]
+    member = f"/groups/{friends}/members/{server.ids['dario']}"
+    server.ok("PUT", member, "anna")
+    assert theirs in [c["id"] for c in server.ok("GET", f"/changes?since={seen}", "dario")["changes"]]
+    assert [g["name"] for g in server.ok("GET", "/me/groups", "dario")["groups"]] == ["friends", "others"]
+    # Shared before he joined: it stays with the group it was shared with, until he says otherwise.
+    assert server.ask("GET", f"/gyms/{his}", "carla").status_code == 404
+    doc = server.ok("GET", f"/gyms/{his}", "dario")
+    assert doc["group_ids"] == [others]
+    server.ok("PUT", f"/gyms/{his}", "dario", doc | {"group_ids": [friends, others], "updated_at": LATER})
+    # Who sees it does not learn of the other group, and an app that knows nothing of groups changes nothing.
+    seen_by_carla = server.ok("GET", f"/gyms/{his}", "carla")
+    assert "group_ids" not in seen_by_carla
+    server.ok("PUT", f"/gyms/{his}", "carla", seen_by_carla | {"name": "new", "group_ids": []})
+    old_app = {k: v for k, v in server.ok("GET", f"/gyms/{his}", "dario").items() if k != "group_ids"}
+    server.ok("PUT", f"/gyms/{his}", "dario", old_app)
+    assert server.ok("GET", f"/gyms/{his}", "dario")["group_ids"] == [friends, others]
+    # He leaves: his gym goes with him, theirs is no longer in sight.
+    server.ok("DELETE", member, "anna")
+    assert server.ask("GET", f"/gyms/{his}", "carla").status_code == 404
+    assert server.ask("GET", f"/gyms/{theirs}", "dario").status_code == 404
+    assert server.ok("GET", f"/gyms/{his}", "dario")["group_ids"] == [others]
+
+
+def test_a_gym_is_shared_only_with_groups_of_the_owner(server: Server):
+    gym = shared_gym(server, "bruno")
+    doc = server.ok("GET", f"/gyms/{gym}", "bruno") | {"updated_at": LATER}
+    for wrong in ([server.groups["others"]], ["x"], "x", [{}]):
+        assert server.ask("PUT", f"/gyms/{gym}", "bruno", doc | {"group_ids": wrong}).status_code == 400, wrong
+    server.ok("PUT", f"/gyms/{gym}", "bruno", doc | {"shared": False})
+    assert server.ok("GET", f"/gyms/{gym}", "bruno")["group_ids"] == []
+
+
+def test_an_older_server_becomes_one_group(tmp_path: Path):
+    path = tmp_path / "old.sqlite3"
+    db = Database(path)
+    anna, bruno = db.create_user("Anna"), db.create_user("Bruno")
+    gym = {"id": "g", "name": "Home", "shared": True, "owner_user_id": anna, "updated_at": NOW}
+    with sqlite3.connect(path) as c:
+        c.execute(
+            "INSERT INTO docs (kind, id, user_id, shared, updated_at, document, seq) "
+            "VALUES ('gym', 'g', ?, 1, ?, ?, 1)",
+            (anna, NOW, json.dumps(gym)),
+        )
+        c.executescript("DROP TABLE memberships; DROP TABLE gym_shares; DROP TABLE coaching; DROP TABLE groups")
+    for _ in range(2):
+        store = Store(Database(path))
+    people = store.db.people()
+    assert people[0]["group_ids"] == people[1]["group_ids"] and len(people[0]["group_ids"]) == 1
+    assert store.get("gym", "g", bruno)["name"] == "Home"
+    assert store.get("gym", "g", anna)["group_ids"] == people[0]["group_ids"]
+
+
+def test_friends_see_each_other_only_when_both_share(server: Server):
+    wid = heart_workout(server, "carla")
+    server.befriend("friends", "carla")
+    # Sharing alone shows nothing to who does not share, and nobody can look without being seen.
+    assert (
+        server.ok("GET", "/me/groups", "bruno")["friends"] == server.ok("GET", "/me/groups", "carla")["friends"] == []
+    )
+    assert server.ask("GET", "/workouts", "bruno", athlete="carla").json()["error"] == "not_shared"
+    server.befriend("friends", "bruno")
+    server.befriend("others", "dario")
+    assert [f["name"] for f in server.ok("GET", "/me/groups", "bruno")["friends"]] == ["carla"]
+    seen = server.ok("GET", f"/workouts/{wid}", "bruno", athlete="carla")
+    assert seen["heart_rate"]["bpm"] == [111, 113] and "feedback" not in seen
+    assert server.ok("GET", f"/workouts/{wid}", "carla")["feedback"] == {"pain": 2}
+    for who in ("dario", "anna"):
+        assert server.ask("GET", "/workouts", who, athlete="carla").status_code == 403
+    group = f"/me/groups/{server.groups['friends']}"
+    server.ok("PUT", group, "carla", {"friends": False})
+    assert server.ask("GET", "/workouts", "bruno", athlete="carla").status_code == 403
+    assert server.ask("PUT", group, "dario", {"friends": True}).status_code == 404
+
+
+def test_what_a_friend_does_not_see(server: Server):
+    server.befriend("friends", "bruno", "carla")
+    server.ok("PUT", "/me/profile", "carla", {"sex": "female", "goals": "g", "figure_style": "3d", "updated_at": NOW})
+    profile = server.ok("GET", "/me", "bruno", athlete="carla")["profile"]
+    assert profile["figure_style"] == "3d" and not {"sex", "goals"} & set(profile)
+    closed = (
+        "measurements",
+        "stats/heart",
+        "health/summary",
+        "health/records",
+        "coach/notes",
+        "coach/comments",
+        "proposals",
+    )
+    for path in closed:
+        assert server.ask("GET", f"/{path}", "bruno", athlete="carla").json()["error"] == "forbidden", path
+    routine = str(uuid.uuid4())
+    doc = {"id": routine, "name": "A", "content": {"notes": "", "exercises": []}, "updated_at": NOW}
+    assert server.ask("PUT", f"/routines/{routine}", "bruno", doc, athlete="carla").status_code == 403
+    # Neither a friend's assistant nor a friend's own token reaches the tools.
+    token = server.ok("POST", "/assistants", "bruno", {"label": "x"})["token"]
+    assert server.client.get("/api/v1/workouts", headers=auth(token, server.ids["carla"])).status_code == 403
+    assert tool(server, server.tokens["bruno"], "list_workouts", "carla").status_code == 403
+
+
+def test_a_coach_needs_the_consent_of_each_person(server: Server):
+    group, bruno = f"/groups/{server.groups['friends']}", server.ids["bruno"]
+    assert server.ok("GET", "/me/groups", "carla")["coaches"] == []
+    server.ok("PATCH", group, "anna", {"coach_id": bruno})
+    assert server.ok("GET", "/me/groups", "carla")["coaches"] == [{"id": bruno, "name": "bruno", "accepted": False}]
+    assert server.ask("GET", "/routines", "bruno", athlete="carla").json()["error"] == "not_shared"
+    server.coached()
+    mine = server.ok("GET", "/me/groups", "bruno")
+    assert (mine["coaches"], mine["friends"]) == ([], [])
+    assert mine["athletes"] == [{"id": server.ids["carla"], "name": "carla", "accepted": True}]
+    assert server.ok("GET", "/me", "bruno", athlete="carla")["name"] == "carla"
+    # Nobody else: not the administrator, not the athlete towards the coach, not towards another group.
+    for who, athlete in (("anna", "carla"), ("carla", "bruno"), ("bruno", "dario")):
+        assert server.ask("GET", "/routines", who, athlete=athlete).status_code == 403
+    # The answer is for one coach. With another one, everybody is asked again; back to the first one too.
+    server.ok("PATCH", group, "anna", {"coach_id": server.ids["anna"]})
+    assert server.ask("GET", "/routines", "bruno", athlete="carla").status_code == 403
+    assert server.ask("PUT", f"/me/coaches/{bruno}", "carla", {"accepted": True}).status_code == 404
+    server.ok("PATCH", group, "anna", {"coach_id": bruno})
+    assert server.ask("GET", "/routines", "bruno", athlete="carla").status_code == 403
+
+
+def test_consent_can_be_taken_back(server: Server):
+    server.coached()
+    server.answer("carla", "bruno", False)
+    assert server.ask("GET", "/workouts", "bruno", athlete="carla").status_code == 403
+
+
+def test_two_coaches(server: Server):
+    """One consent for each coach; it lasts while there is a group with both."""
+    server.coached()
+    others, carla = server.groups["others"], server.ids["carla"]
+    server.ok("PUT", f"/groups/{others}/members/{carla}", "anna")
+    server.ok("PATCH", f"/groups/{others}", "anna", {"coach_id": server.ids["dario"]})
+    coaches = {c["name"]: c["accepted"] for c in server.ok("GET", "/me/groups", "carla")["coaches"]}
+    assert coaches == {"bruno": True, "dario": False}
+    assert server.ask("GET", "/routines", "dario", athlete="carla").status_code == 403
+    server.answer("carla", "dario", True)
+    server.ok("GET", "/routines", "dario", athlete="carla")
+    server.ok("DELETE", f"/groups/{others}/members/{carla}", "anna")
+    assert server.ask("GET", "/routines", "dario", athlete="carla").status_code == 403
+    server.ok("GET", "/routines", "bruno", athlete="carla")
+
+
+def test_a_coach_writes_routines(server: Server):
+    server.coached()
+    routine = str(uuid.uuid4())
+    doc = {"id": routine, "name": "A", "content": {"notes": "", "exercises": []}, "updated_at": NOW}
+    server.ok("PUT", f"/routines/{routine}", "bruno", doc, athlete="carla")
+    assert server.ok("GET", f"/routines/{routine}", "carla")["name"] == "A"
+    assert server.ok("GET", f"/routines/{routine}/revisions", "carla")["revisions"][0]["author"] == "coach"
+    assert server.ok("GET", "/routines", "bruno")["routines"] == []
+
+
+def test_a_coach_sees_health_data(server: Server):
+    server.coached()
+    wid = heart_workout(server, "carla")
+    server.ok("PUT", "/me/profile", "carla", {"sex": "female", "updated_at": NOW})
+    seen = server.ok("GET", f"/workouts/{wid}", "bruno", athlete="carla")
+    assert seen["heart_rate"]["bpm"] == [111, 113] and seen["feedback"] == {"pain": 2}
+    assert server.ok("GET", "/me", "bruno", athlete="carla")["profile"]["sex"] == "female"
+    for path in ("/measurements", "/stats/heart", "/health/summary", "/health/records", "/coach/notes"):
+        server.ok("GET", path, "bruno", athlete="carla")
+
+
+#: What a coach can never do for someone else.
+NEVER = (
+    ("PUT", "/me/profile"),
+    ("DELETE", "/me"),
+    ("GET", "/me/export"),
+    ("GET", "/me/groups"),
+    ("PUT", "/me/coaches/x"),
+    ("GET", "/devices"),
+    ("POST", "/pairings"),
+    ("POST", "/assistants"),
+    ("GET", "/people"),
+    ("GET", "/groups"),
+    ("GET", "/recordings"),
+    ("POST", "/health/records"),
+    ("POST", "/events"),
+    ("POST", "/import/workouts-csv"),
+)
+
+
+@pytest.mark.parametrize(("method", "path"), NEVER)
+def test_what_a_coach_can_never_do(server: Server, method: str, path: str):
+    server.coached()
+    r = server.ask(method, path, "bruno", {}, athlete="carla")
+    assert (r.status_code, r.json()["error"]) == (403, "forbidden")
+
+
+def test_a_coach_cannot_change_what_was_logged(server: Server):
+    server.coached()
+    wid = heart_workout(server, "carla")
+    doc = server.ok("GET", f"/workouts/{wid}", "carla")
+    assert server.ask("PUT", f"/workouts/{wid}", "bruno", doc, athlete="carla").status_code == 403
+    gym = shared_gym(server, "carla")
+    assert server.ask("PUT", f"/gyms/{gym}", "bruno", {}, athlete="carla").status_code == 403
+
+
+def test_the_list_of_what_is_allowed_names_real_routes(server: Server):
+    """A route renamed without its rule would be closed to coaches without a word."""
+    routes = [
+        (m, re.sub(r"\{[^}]+\}", "x", r.path))
+        for r in server.client.app.routes
+        if r.path.startswith("/api/")
+        for m in r.methods
+    ]
+    assert sum(allowed(m, p, COACH) for m, p in routes) == 36
+    assert sum(allowed(m, p, FRIEND) for m, p in routes) == 19
+
+
+def post(server: Server, headers: dict[str, str], method: str, **params):
+    body = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}
+    return server.client.post("/mcp", json=body, headers=headers | PROTOCOL)
+
+
+def tool(server: Server, token: str, name: str, athlete: str, **arguments):
+    return post(server, auth(token, server.ids[athlete]), "tools/call", name=name, arguments=arguments)
+
+
+def test_the_assistant_of_a_coach(server: Server):
+    token = server.ok("POST", "/assistants", "bruno", {"label": "my assistant"})["token"]
+    assert tool(server, token, "list_routines", "carla").status_code == 403
+    server.coached()
+    wid = heart_workout(server, "carla")
+    carla = auth(token, server.ids["carla"])
+    assert ok(server.client, carla, "get_workout", workout_id=wid)["workout"]["feedback"] == {"pain": 2}
+    assert ok(server.client, carla, "get_coach_context")["recent_workouts"]
+    for name in ("list_recordings", "import_workouts", "list_changes", "save_gym", "save_workout_correction"):
+        assert "forbidden" in tool(server, token, name, "carla").text, name
+    content = {"notes": "", "exercises": []}
+    proposed = ok(server.client, carla, "propose_routine", name="A", content=content, rationale="r")
+    assert proposed["status"] == "pending", proposed
+    # It waits for the athlete, or for the coach.
+    waiting = server.ok("GET", "/proposals?status=pending", "carla")["proposals"][0]["id"]
+    server.ok("POST", f"/proposals/{waiting}/decision", "bruno", {"decision": "approve"}, athlete="carla")
+    assert [r["name"] for r in server.ok("GET", "/routines", "carla")["routines"]] == ["A"]
+    # For its own person the assistant keeps every tool.
+    ok(server.client, auth(token), "list_changes")
+
+
+def test_the_tools_of_a_coach_exist(server: Server):
+    names = post(server, auth(server.tokens["anna"]), "tools/list").json()["result"]["tools"]
+    assert {t["name"] for t in names} >= COACH_TOOLS
+
+
+def test_deleting_a_coach_and_the_owner_of_a_shared_gym(server: Server):
+    server.coached()
+    gym = shared_gym(server, "bruno")
+    alone = shared_gym(server, "dario")
+    for name in ("bruno", "dario"):
+        server.ok("DELETE", f"/people/{server.ids[name]}", "anna", {"name": name})
+    assert server.ok("GET", "/me/groups", "carla")["coaches"] == []
+    # The gym stays in the group, not with the administrator; without anybody left there it goes.
+    assert server.ok("GET", f"/gyms/{gym}", "carla")["owner_user_id"] == server.ids["carla"]
+    with sqlite3.connect(server.db.path) as c:
+        assert c.execute("SELECT COUNT(*) FROM docs WHERE id = ?", (alone,)).fetchone()[0] == 0

@@ -76,11 +76,23 @@ After your profile is created the app suggests these. You can skip all of them.
 
 Then tap **Train**, choose a routine and tick each set when you finish it.
 
-## 5. Other people at home
+## 5. Other people, groups and a coach
 
 In **Settings → Devices and people**, write the name of the person and tap **Add**. Their phone scans the QR code,
 which works for 24 hours. Everyone has their own workouts and sees only those. To use the same gym, open it and turn
 on sharing.
+
+One server can hold several **groups** that know nothing of each other, for example the family and some friends. Make
+them on the same page; a person can be in more than one, and a gym can be shared with the groups you choose.
+
+Nobody sees anyone else until they say so, in **Settings → Friends and coach**:
+
+- **Friends** in the same group who both turn on sharing see each other's workouts, with heart rate and notes, and
+  routines. Never weight or health data.
+- **A coach** is the person you choose for a group. Whoever accepts lets the coach see workouts and health data, write
+  routines and leave comments, also with the help of an AI assistant. They can stop at any time.
+
+Everyone can connect their own AI assistant from the same page.
 
 ## Keeping it well
 
@@ -89,6 +101,9 @@ on sharing.
 - **Backup:** `docker compose cp backend:/data ./backup` copies everything into the folder `backup`. Keep a copy on
   another disk.
 - **Lost phone:** disconnect it from **Settings → Devices and people**.
+- **Your data:** **Settings → Your data** makes a ZIP file with everything the server holds about you. From there a
+  person can also delete their own profile; whoever manages the server can delete another person from **Devices and
+  people**. Your backups keep the deleted data until you delete them too.
 - **Away from home:** the page needs the server. To install it as an app that also works with no network, and to
   reach it safely from outside, see "HTTPS" in the [backend README](../backend/README.md). Never open the port on
   your router.
