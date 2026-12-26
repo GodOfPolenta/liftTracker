@@ -90,6 +90,11 @@ class WebAppBridge(
     }
 
     @JavascriptInterface
+    fun restSince(startEpochMs: Double) {
+        main.post { if (trusted()) rest.since(startEpochMs) }
+    }
+
+    @JavascriptInterface
     fun restStart(
         endEpochMs: Double,
         title: String?,

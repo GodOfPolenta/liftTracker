@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- The edge of the watch laid flat: 4 dp, round ends. Scaled, not clipped, so the end that moves stays round. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@android:id/background">
+        <shape android:shape="rectangle">
+            <corners android:radius="2dp" />
+            <size android:height="4dp" />
+            <solid android:color="@color/rest_bar_track" />
+        </shape>
+    </item>
+    <item android:id="@android:id/progress">
+        <scale
+            android:scaleGravity="left"
+            android:scaleWidth="100%">
+            <shape android:shape="rectangle">
+                <corners android:radius="2dp" />
+                <size android:height="4dp" />
+                <solid android:color="@color/rest_bar" />
+            </shape>
+        </scale>
+    </item>
+</layer-list>

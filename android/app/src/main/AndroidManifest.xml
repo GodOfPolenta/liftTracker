@@ -97,6 +97,10 @@
         <receiver
             android:name=".web.RestOverReceiver"
             android:exported="false" />
+        <!-- Redraws the bar of the rest countdown while the process is frozen. -->
+        <receiver
+            android:name=".web.RestTickReceiver"
+            android:exported="false" />
 
         <!-- Not recreated on rotation and the like, so the web view of a workout in progress stays.
              singleTask: a link opened from the browser reaches this same activity (onNewIntent). -->
