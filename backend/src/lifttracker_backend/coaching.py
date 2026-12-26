@@ -45,6 +45,7 @@ COACH_TOOLS = frozenset(
         "get_equipment",
         "list_routines",
         "get_routine",
+        "get_routine_guide",
         "validate_routine",
         "propose_routine",
         "propose_routine_patch",

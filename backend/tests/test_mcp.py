@@ -102,6 +102,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "get_equipment",
         "list_routines",
         "get_routine",
+        "get_routine_guide",
         "validate_routine",
         "propose_routine",
         "list_proposals",

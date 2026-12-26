@@ -6,6 +6,7 @@ import uuid
 import zipfile
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Annotated, Any
 
 from mcp.server.mcpserver import Context, MCPServer
@@ -33,27 +34,26 @@ ADDS = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint
 #: Largest unpacked size of one text file inside a recording that is read into memory.
 MAX_ENTRY_BYTES = 64 * 1024 * 1024
 
+#: Kept under 2 KB: some clients cut longer instructions. What is about routines is in the guide.
 INSTRUCTIONS = """\
-liftTracker: the user's own training hub. You can read the workouts and raw sensor recordings
-(.lt-rec.zip), the exercise catalog, the gym's equipment and the routines, and you can write routines.
+liftTracker: the user's own training hub: workouts, sensor recordings, exercise catalog, gym equipment, routines.
 Start with get_coach_context: it holds the notes kept from earlier conversations, the last weeks, the routines
-with what is ready for more load, and the gaps to ask about. When the person tells you something that will
-matter next time (a goal, an injury, a preference, a decision and its reason), save it with save_coach_note;
-update the note that already covers it instead of adding a second one.
+with what is ready for more load, and the gaps to ask about.
+Before you write, change or judge a routine, call get_routine_guide and follow it: rests, supersets, circuits,
+warm-ups and loads have rules that are easy to get wrong. Then get_equipment, search_exercises for the ids, and
+propose_routine_patch for a change or propose_routine for a new routine. A proposal waits for the user's approval
+in the app, unless they allowed direct changes: then it is applied at once.
+When the person tells you something that will matter next time (a goal, an injury, a preference, a decision and its
+reason), save it with save_coach_note; update the note that already covers it instead of adding a second one.
 Activities with loads_legs (snowboarding, skiing, hiking) tire the legs: by default no heavy leg workout the
 day before or after, and a weaker leg workout right after one is not a stall. Sleep data is optional: use it
 when it is there, never ask for it.
 Units are SI (load_kg, seconds); times are ISO 8601 UTC unless a field says otherwise.
-Sets carry started_at/ended_at when known; recording events carry a wall-clock 'at'.
-Writing a routine: call get_equipment first, pick exercises with search_exercises (use their ids), then
-propose_routine with the whole content; for a small change to an existing routine use
-propose_routine_patch. Every load needs load_mode: total (bar plus plates), per_hand
-(each dumbbell) or per_side (plates on each side of a plate-loaded machine, machine excluded). Only loads
-the gym can make are accepted; the error lists the nearest ones. A proposal waits for the user's approval in
-the app unless they allowed direct changes.
 A workout done elsewhere is added with import_workouts (CSV text, dry run first); a mistake in a logged one is
 fixed with save_workout_correction. Both are kept in the change log (list_changes).
 """
+#: Rules for whoever writes routines, served by get_routine_guide (docs/mcp.md, "Implemented in backend 0.39").
+ROUTINE_GUIDE = Path(__file__).with_name("routine_guide.md").read_text(encoding="utf-8")
 
 DateArg = Annotated[
     str | None,
@@ -613,6 +613,14 @@ def create_mcp(
         }
 
     @mcp.tool(annotations=READ_ONLY)
+    def get_routine_guide() -> dict[str, str]:
+        """How to write a routine: rests, supersets and circuits, warm-ups, loads, safe changes, with an example.
+
+        Read it once per conversation, before writing, changing or judging a routine.
+        """
+        return {"guide": ROUTINE_GUIDE}
+
+    @mcp.tool(annotations=READ_ONLY)
     def validate_routine(ctx: Context, content: dict[str, Any], gym_id: str | None = None) -> dict[str, Any]:
         """Dry run: checks a routine content against the catalog and the gym; nothing is saved."""
         return guarded(lambda: store.validate(user_of(ctx), content, gym_id))
@@ -629,6 +637,7 @@ def create_mcp(
     ) -> dict[str, Any]:
         """Propose a new routine or a new version of one. With validation errors nothing is saved.
 
+        Read get_routine_guide first. The whole content is replaced: for a change use propose_routine_patch.
         In a superset (same `superset_group`) `rest_s` of the last exercise is the rest after the round;
         on the others it is the rest before the next exercise, 0 for none.
         """
@@ -935,6 +944,7 @@ def create_mcp(
     ) -> dict[str, Any]:
         """Propose a small change to an existing routine: only what changes, by the exercise `key` of get_routine.
 
+        Read get_routine_guide first.
         It starts from the current revision, and replaces a proposal still pending for the same routine.
         In a superset `rest_s` is the rest before the next exercise (0 for none), on the last one after the round.
         """
@@ -957,7 +967,8 @@ def create_mcp(
             "language and briefly: what I did against the plan, what improved, what is stuck, signs of fatigue or "
             "pain, and at most three changes. Ask again about any pain or injury in the notes: it may have "
             "changed. Say which conclusions rest on missing data. Write the changes as routine proposals only "
-            "after I agree, changing the existing routines, and save what should be remembered."
+            "after I agree, following get_routine_guide and changing the existing routines, "
+            "and save what should be remembered."
         )
 
     @mcp.prompt()
@@ -968,7 +979,8 @@ def create_mcp(
             "Ask me about every gap it lists and about anything that changed in my goals, time or health before "
             "designing. Compare the block that ends with its goal, then propose the next one: weekly schedule, "
             "exercises, sets, rep ranges, progression and deload, only with equipment I have. Do not write routines "
-            "until I agree; then use propose_routine for each and save the reasons as decision notes."
+            "until I agree; then follow get_routine_guide, use propose_routine for each "
+            "and save the reasons as decision notes."
         )
 
     return mcp

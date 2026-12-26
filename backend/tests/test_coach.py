@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import json
+import re
 import uuid
 from datetime import UTC, datetime, timedelta
 
@@ -7,6 +9,7 @@ from test_mcp import call, env, ok  # noqa: F401 (env is a fixture)
 
 from lifttracker_backend import coach, lifts
 from lifttracker_backend.admin import main as admin_main
+from lifttracker_backend.mcp_server import INSTRUCTIONS, ROUTINE_GUIDE
 from lifttracker_backend.store import StoreError
 
 EX = "11111111-0000-4000-8000-000000000001"
@@ -384,3 +387,29 @@ def test_prompts_are_offered(env):  # noqa: F811
     body = {"jsonrpc": "2.0", "id": 1, "method": "prompts/list"}
     r = client.post("/mcp", json=body, headers=headers["alice"] | PROTOCOL)
     assert {p["name"] for p in r.json()["result"]["prompts"]} == {"weekly_review", "next_block"}
+
+
+def test_the_guide_for_routines_is_offered_and_its_example_is_valid(env):  # noqa: F811
+    client, headers = env
+    me = headers["alice"]
+    guide = ok(client, me, "get_routine_guide")["guide"]
+    example = json.loads(guide.split("```json")[1].split("```")[0])
+    bench, pull_up = example["exercises"]
+    for item, query in ((bench, "bench press"), (pull_up, "pull up")):
+        found = ok(client, me, "search_exercises", query=query, only_available=False)["exercises"]
+        item["exercise_id"] = found[0]["id"]
+    assert ok(client, me, "validate_routine", content=example) == {"ok": True, "errors": [], "warnings": []}
+
+
+def test_the_guide_names_only_what_exists(env):  # noqa: F811
+    client, headers = env
+    from test_mcp import PROTOCOL
+
+    body = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    tools = client.post("/mcp", json=body, headers=headers["alice"] | PROTOCOL).json()["result"]["tools"]
+    names = {t["name"] for t in tools}
+    verbs = r"\b(?:get|list|search|propose|save|validate|compare|import)_[a-z_]+"
+    for text in (ROUTINE_GUIDE, INSTRUCTIONS):
+        assert set(re.findall(verbs, text)) <= names
+    assert "get_routine_guide" in INSTRUCTIONS
+    assert len(INSTRUCTIONS.encode()) < 2048

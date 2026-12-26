@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.18** (draft) · Status: under review · Implementation: the
+Contract version: **0.19** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -241,6 +241,21 @@ Prompts offered: `weekly_review` and `next_block`.
 | `get_coach_context` | `held` per exercise in place of `sessions_since_best`; `aerobic_min` per week |
 | `get_progression` | No `increase` when the load was lowered during the session more than the routine does |
 
+## Implemented in backend 0.39
+
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `get_routine_guide` | | `guide`: the rules for whoever writes routines, as Markdown with an example |
+
+The guide is one file, [`routine_guide.md`](../backend/src/lifttracker_backend/routine_guide.md), so every
+assistant of every instance reads the same rules, at the version of the app it is talking to. The server's instructions
+and the writing tools send there. They stay under 2 KB, because some clients cut longer ones.
+
+- In the guide: what holds for everybody (what the fields do in the app, and mistakes already made). In the coach
+  notes: what holds for one person.
+- A change to how the app reads a routine updates the guide in the same PR. A misunderstanding that
+  can happen to others is added to it.
+
 ## For a coach
 
 Since backend 0.36. A person who coaches others (`api.md`, "Groups") connects their assistant once more for each
@@ -367,3 +382,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.16 | Backend 0.28: held loads, activity, the same walk over time; in `get_coach_context`, `held` takes the place of the e1RM's `sessions_since_best` |
 | 0.17 | Backend 0.36: "For a coach", the header `X-Person` |
 | 0.18 | `rest_s` between the exercises of a superset |
+| 0.19 | Backend 0.39: `get_routine_guide` |
