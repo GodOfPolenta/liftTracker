@@ -1,19 +1,42 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { StrictMode } from "react";
+import { type ReactNode, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { answerInPage } from "./lib/api";
 import { other } from "./lib/other";
 import { host } from "./lib/host";
 import { followHost, getState, load, sync } from "./lib/store";
 import { startTreadmill } from "./lib/treadmill";
 import { startUpdates } from "./lib/update";
 import { startWatch } from "./lib/watch-link";
+import { OpenElsewhere } from "./views/Setup";
 import "./styles.css";
 
 /** The public demo (web/demo/): the same app over invented data, with no server. */
-const prepared = import.meta.env.MODE === "demo" ? import("../demo/demo").then((demo) => demo.prepare()) : Promise.resolve();
+const prepared =
+  import.meta.env.MODE === "demo"
+    ? import("../demo/demo").then((demo) => demo.prepare())
+    : import.meta.env.MODE === "serverless"
+      ? Promise.all([import("./local/server"), import("./local/media")]).then(([local, media]) => {
+          answerInPage((method, path) => local.answer(getState(), method, path), media.fetchAnimation);
+          media.startAhead();
+        })
+      : Promise.resolve();
 
-void prepared.then(load).then(() => {
+const root = createRoot(document.getElementById("root")!);
+const show = (page: ReactNode) => root.render(<StrictMode>{page}</StrictMode>);
+
+const begin = prepared.then(async () => {
+  if (import.meta.env.MODE === "serverless") {
+    const { hold } = await import("./local/window");
+    if (!(await hold())) {
+      await new Promise<void>((resolve) => show(<OpenElsewhere onHere={() => void hold(true).then(() => setTimeout(resolve, 300))} />));
+    }
+  }
+  show(<App />);
+});
+
+void begin.then(load).then(() => {
   if (getState().token && !other()) void followHost(host()?.token?.());
   startTreadmill();
   void startWatch();
@@ -28,12 +51,6 @@ setInterval(() => {
   if (document.visibilityState === "visible") void sync();
 }, 60_000);
 
-if ("serviceWorker" in navigator && import.meta.env.MODE === "production") {
-  void navigator.serviceWorker.register("/sw.js");
+if ("serviceWorker" in navigator && ["production", "serverless"].includes(import.meta.env.MODE)) {
+  void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
 }
-
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);

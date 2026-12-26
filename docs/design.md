@@ -90,6 +90,9 @@ and margins of the web pages they are opened from.
 - Nobody is asked for a token. A code is shown as a QR code, black on white in both themes, with the address and the
   eight characters below it for who types it, and how long it lasts.
 - Nothing connects by itself: the page or the app opened by a QR code asks first, and the app shows the address.
+- Without a server (`local-mode.md`) the first page says in two sentences where the data are and that a backup is
+  needed, then has one button to begin and one to load a backup. On an iPhone it first says to add the app to the Home
+  Screen. What needs a server is not shown at all, rather than shown and refused.
 - After the first profile is created, a short list says what is worth doing next. All of it can be skipped.
 
 ## Looking at someone else

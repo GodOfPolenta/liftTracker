@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { LOCAL_BUILD } from "../lib/local";
 import { other } from "../lib/other";
 import { request } from "../lib/api";
 import { artFor } from "../lib/art";
@@ -12,7 +13,7 @@ import { agoOf, earlier, type Period, setsPerWeek, SPANS, totals, type WeekTotal
 import { finished, monday } from "../lib/plan";
 import { exerciseName, loggedName } from "../lib/search";
 import { isHeld, timedText } from "../lib/tracking";
-import { type ExerciseSession, exerciseSessions } from "../lib/workout";
+import { type ExerciseSession, exerciseSessions, type RecordEvent } from "../lib/stats";
 import type { ExerciseRef } from "../lib/types";
 import type { Units } from "../lib/units";
 import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
@@ -20,18 +21,6 @@ import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar"
 import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
 import { FULL, WeekMap } from "./WeekMap";
-
-export interface RecordEvent {
-  exercise_id: string;
-  exercise: string | null;
-  kind: "max_load" | "e1rm" | "set_volume" | "session_volume" | "reps_at_load";
-  value: number;
-  previous: number | null;
-  workout_id: string;
-  at: string;
-  reps?: number;
-  load_kg?: number;
-}
 
 interface RecordValue {
   value: number;
@@ -408,8 +397,8 @@ export function Progress() {
           </section>
         </>
       )}
-      {/* Resting heart rate, weight and sleep are not for friends. */}
-      {other()?.level !== "friend" && <div className="banners">
+      {/* Resting heart rate, weight and sleep are not for friends, and come from a server. */}
+      {!LOCAL_BUILD && other()?.level !== "friend" && <div className="banners">
         <button className="banner" onClick={() => navigate("/progress/heart")}>
           {t("heart.title")}
           <Icon name="next" size={20} />

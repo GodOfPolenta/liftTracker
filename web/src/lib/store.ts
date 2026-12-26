@@ -4,8 +4,10 @@
 
 import { ApiFailure, request } from "./api";
 import { other, type Other, databaseOf, restartAs } from "./other";
+import { type Backup, type Restored, toRestore } from "./backup";
 import { forgetOthers, idb, writeKv } from "./idb";
-import { nowIso } from "./ids";
+import { nowIso, uuidv7 } from "./ids";
+import { LOCAL_BUILD, LOCAL_TOKEN } from "./local";
 import { deviceLabel } from "./pairing";
 import { type Change, docKey, endpoint, planPull, pushOutcome } from "./sync";
 import type { DocKind, Exercise, Gym, Profile, Proposal, Routine, Workout } from "./types";
@@ -20,6 +22,8 @@ export type SyncStatus = "idle" | "syncing" | "offline" | "error" | "unauthorize
 
 export interface State {
   ready: boolean;
+  /** The storage of the device could not be read at the start: what it holds is not known. */
+  unreadable: boolean;
   token: string | null;
   me: Me | null;
   profile: Profile;
@@ -36,12 +40,15 @@ export interface State {
   failed: Map<string, string>;
   activeWorkoutId: string | null;
   sync: { status: SyncStatus; message: string | null; at: number | null };
+  /** When the last backup file was made on this device. */
+  backupAt: number | null;
 }
 
 type Doc = Workout | Routine | Gym | Profile | Exercise;
 
 let state: State = {
   ready: false,
+  unreadable: false,
   token: null,
   me: null,
   profile: {},
@@ -55,6 +62,7 @@ let state: State = {
   failed: new Map(),
   activeWorkoutId: null,
   sync: { status: "idle", message: null, at: null },
+  backupAt: null,
 };
 const listeners = new Set<() => void>();
 
@@ -85,7 +93,8 @@ function placeDoc(kind: DocKind, doc: Doc): Partial<State> {
   return { profile: doc as Profile };
 }
 
-const LEFT = `${databaseOf(other())}.left`;
+// The demo may be on the same site as the app without a server, and its data are invented.
+const LEFT = `${databaseOf(other())}${import.meta.env.MODE === "demo" ? ".demo" : ""}.left`;
 
 /** For a page being closed or reloaded, where the database may not finish: kept aside until the next start. */
 export function saveLeaving(kind: "routine" | "gym", doc: Routine | Gym): void {
@@ -138,12 +147,13 @@ export async function load(): Promise<void> {
       proposals: (values.get("proposals") as Proposal[] | undefined) ?? [],
       activeWorkoutId: (values.get("activeWorkoutId") as string | undefined) ?? null,
       reopened: (values.get("reopened") as Workout | undefined) ?? null,
+      backupAt: (values.get("backupAt") as number | undefined) ?? null,
       pending: new Set(outbox.filter(([, v]) => !v.error).map(([k]) => k)),
       failed: new Map(outbox.filter(([, v]) => v.error).map(([k, v]) => [k, v.error!])),
     });
     restoreLeft();
   } catch (e) {
-    set({ ready: true });
+    set({ ready: true, unreadable: true });
     persistError(e);
   }
 }
@@ -225,7 +235,59 @@ export async function signOut(): Promise<void> {
     activeWorkoutId: null,
     reopened: null,
     sync: { status: "idle", message: null, at: null },
+    backupAt: null,
   });
+}
+
+/** Begins without a server: this device becomes the only place of the data (docs/local-mode.md). */
+export async function startLocal(name: string, backup?: Backup): Promise<void> {
+  // What is there but could not be read would be taken for missing.
+  if (state.unreadable || state.token) throw new Error("already begun");
+  const me: Me = { id: uuidv7(), name: name || backup?.name || "", token: { scope: "read_write", actor: "user" } };
+  // The browser may still say no; then it can empty the storage when the disk is full.
+  void navigator.storage?.persist?.().catch(() => false);
+  const kv = { me, token: LOCAL_TOKEN, ...(backup && { backupAt: Date.parse(backup.created_at) || Date.now() }) };
+  await take(backup ? toRestore(backup, state, nowIso()) : [], false, [
+    ...Object.entries(kv).map(([key, value]): Write => ["kv", key, value]),
+    ...(backup ? [["docs", docKey("profile", me.id), backup.profile] as Write] : []),
+  ]);
+  set({ ...kv, ...(backup && { profile: backup.profile }) });
+  await sync();
+}
+
+type Write = Parameters<typeof idb.setAll>[0][number];
+
+/** Stores documents in one go, so that a full disk leaves everything as it was, and only then shows them. */
+async function take(docs: Restored[], send: boolean, more: Write[] = []): Promise<void> {
+  const queued = send ? docs.map(([kind, doc]): Write => ["outbox", docKey(kind, doc.id), { queued_at: nowIso() }]) : [];
+  await idb.setAll([...docs.map(([kind, doc]): Write => ["docs", docKey(kind, doc.id), doc]), ...queued, ...more]);
+  const next = { workouts: new Map(state.workouts), routines: new Map(state.routines), gyms: new Map(state.gyms), exercises: new Map(state.exercises) };
+  const pending = new Set(state.pending);
+  const failed = new Map(state.failed);
+  for (const [kind, doc] of docs) {
+    if (kind === "workout") next.workouts.set(doc.id, doc as Workout);
+    else if (kind === "routine") next.routines.set(doc.id, doc as Routine);
+    else if (kind === "gym") next.gyms.set(doc.id, doc as Gym);
+    else next.exercises.set(doc.id, { ...(doc as Exercise), source: "custom" });
+    if (send) pending.add(docKey(kind, doc.id));
+    if (send) failed.delete(docKey(kind, doc.id));
+  }
+  set({ ...next, pending, failed });
+}
+
+/** Adds the documents of a backup to those here, and to the server if there is one. Says how many were taken. */
+export async function restoreBackup(backup: Backup): Promise<number> {
+  const docs = toRestore(backup, state, nowIso(), state.activeWorkoutId);
+  const send = state.token !== LOCAL_TOKEN;
+  await take(docs, send);
+  if (send) scheduleSync(0);
+  return docs.length;
+}
+
+export function backupMade(): void {
+  const at = Date.now();
+  set({ backupAt: at });
+  idb.set("kv", "backupAt", at).catch(persistError);
 }
 
 /** Opens someone who shares with this person: the page starts again with that person's data. */
@@ -251,6 +313,8 @@ const COACH_WRITES: readonly DocKind[] = ["routine", "exercise"];
  * The workout in progress is kept local until it is finished.
  */
 export function save(kind: DocKind, doc: Doc, options: { local?: boolean } = {}): void {
+  // Without a server there is nobody to send it to.
+  if (state.token === LOCAL_TOKEN) options = { local: true };
   if (other() && !(other()!.level === "coach" && COACH_WRITES.includes(kind))) return;
   const id = kind === "profile" ? (state.me?.id ?? "me") : (doc as { id: string }).id;
   const key = docKey(kind, id);
@@ -444,9 +508,25 @@ async function pull(token: string): Promise<void> {
   if (proposals) await refreshProposals(token);
 }
 
+/** Without a server the catalog is a file of the app, read again when an update brings another one. */
+async function readCatalog(): Promise<void> {
+  if (state.exercises.size > 0 && (await idb.get("kv", "catalogEtag")) === import.meta.env.VITE_CATALOG) return;
+  const response = await fetch(`${import.meta.env.BASE_URL}catalog.json`);
+  if (!response.ok) throw new ApiFailure(null, "offline", "the catalog cannot be read");
+  const { exercises } = (await response.json()) as { exercises: Exercise[] };
+  const own = [...state.exercises.values()].filter((e) => e.source === "custom");
+  set({ exercises: new Map([...exercises, ...own].map((e) => [e.id, e])) });
+  await idb.set("kv", "catalog", exercises);
+  await idb.set("kv", "catalogEtag", import.meta.env.VITE_CATALOG);
+}
+
 async function runSync(): Promise<void> {
   const token = state.token;
   if (!token) return;
+  if (LOCAL_BUILD && token === LOCAL_TOKEN) {
+    await readCatalog().catch((e: unknown) => set({ sync: { status: "offline", message: String(e), at: null } }));
+    return;
+  }
   set({ sync: { ...state.sync, status: "syncing" } });
   try {
     await push(token);

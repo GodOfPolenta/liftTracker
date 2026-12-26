@@ -7,12 +7,15 @@ import { platformOf } from "../lib/pairing";
 import { signOut } from "../lib/store";
 import { useStore, useT } from "../ui";
 
-/** On an iPhone the app on the Home Screen cannot download: the share sheet has "Save to Files". */
-function share(e: MouseEvent, data: Blob, name: string): void {
-  const files = [new File([data], name, { type: "application/zip" })];
-  if (platformOf(navigator.userAgent, navigator.maxTouchPoints) !== "ios" || !navigator.canShare?.({ files })) return;
+/** On an iPhone the app on the Home Screen cannot download: the share sheet has "Save to Files". False when it was closed without choosing. */
+export async function share(e: MouseEvent, data: Blob, name: string): Promise<boolean> {
+  const files = [new File([data], name, { type: data.type || "application/zip" })];
+  if (platformOf(navigator.userAgent, navigator.maxTouchPoints) !== "ios" || !navigator.canShare?.({ files })) return true;
   e.preventDefault();
-  navigator.share({ files }).catch(() => undefined);
+  return navigator.share({ files }).then(
+    () => true,
+    () => false,
+  );
 }
 
 const failure = (e: unknown): MessageKey => (e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
@@ -95,7 +98,7 @@ export function MyData(props: { role?: string }) {
         // The page inside the app cannot save files.
         <p className="muted">{t("data.browser")}</p>
       ) : file ? (
-        <a className="button" href={file.url} download={file.name} onClick={(e) => share(e, file.data, file.name)}>
+        <a className="button" href={file.url} download={file.name} onClick={(e) => void share(e, file.data, file.name)}>
           {t("data.save", { mb: Math.max(0.1, file.data.size / 1e6).toFixed(1) })}
         </a>
       ) : (

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { cardioPart } from "../lib/cardio";
+import { backupDue } from "../lib/backup";
 import { reportEvent } from "../lib/events";
+import { LOCAL_BUILD } from "../lib/local";
 import { capital, dates, minutes, pastDay, time } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
 import { muscleSets } from "../lib/muscles";
@@ -133,6 +135,12 @@ export function Home() {
       }
     >
       {DEMO && <p className="muted">{t("demo.note")}</p>}
+      {LOCAL_BUILD && backupDue(state.workouts.values(), state.backupAt, Date.now()) && (
+        <button className="banner" onClick={() => navigate("/more")}>
+          {t("backup.due")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
       <div className="cols">
       <div>
       <Week done={done} />

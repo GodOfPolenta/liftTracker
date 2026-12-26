@@ -60,6 +60,22 @@ iniziale o nell'elenco degli allenamenti, mai durante un allenamento.
 Su iPhone e iPad: apri l'indirizzo in Safari, poi Condividi → Aggiungi a Home. Lì la
 vibrazione non è disponibile e il timer di recupero suona solo con l'app in primo piano.
 
+## Senza server
+
+`npm run build:local` costruisce l'app che tiene tutto sul dispositivo, da mettere su un sito statico: il contratto
+è in [`docs/local-mode.md`](../docs/local-mode.md) (in inglese). Per provarla sul tuo PC:
+
+```powershell
+npm run build:local
+npx vite preview --mode serverless --outDir dist-local   # http://localhost:4173
+```
+
+Qui gli esercizi mostrano le icone: le animazioni arrivano da `../animations/`, o dall'indirizzo messo in
+`$env:ANIMATIONS_URL` quando la costruisci. `.github/workflows/demo.yml` la pubblica accanto alla demo, in `app/`.
+
+**Impostazioni → Copia di sicurezza** salva un file. L'app su un server carica lo stesso file: è così che ci si
+passa.
+
 ## Demo pubblica
 
 `npm run build:demo` costruisce la stessa app senza server, con dati inventati in italiano e inglese: ogni visita

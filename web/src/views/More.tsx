@@ -2,18 +2,22 @@
 import { figureModel } from "../lib/art";
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
+import { LOCAL_BUILD } from "../lib/local";
 import { ask } from "../lib/question";
 import { nameLocale } from "../lib/search";
 import { save, signOut, sync } from "../lib/store";
 import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
+import { AnimationsCard } from "./Animations";
+import { BackupCard } from "./Backup";
 import { ImportHistory } from "./ImportHistory";
 import { MyData } from "./MyData";
 import { useStats } from "./Progress";
 import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
 
-/** The public demo has no server: no devices to connect, nothing to import or install. */
 const DEMO = import.meta.env.MODE === "demo";
+/** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
+const SERVER = !DEMO && !LOCAL_BUILD;
 
 export function More() {
   const state = useStore();
@@ -27,7 +31,7 @@ export function More() {
   const styles = me?.animation_styles ?? [];
   return (
     <Page title={t("more.title")} back="/" narrow>
-      <p className="muted">{t("more.user", { name: state.me?.name ?? "" })}</p>
+      <p className="muted">{LOCAL_BUILD ? t("local.note") : t("more.user", { name: state.me?.name ?? "" })}</p>
 
       {host()?.settingsOpen && (
         <button className="banner" onClick={() => host()?.settingsOpen?.()}>
@@ -36,14 +40,14 @@ export function More() {
         </button>
       )}
 
-      {!DEMO && (
+      {SERVER && (
         <button className="banner" onClick={() => navigate("/more/devices")}>
           {t("devices.title")}
           <Icon name="next" size={20} />
         </button>
       )}
 
-      {!DEMO && (
+      {SERVER && (
         <button className="banner" onClick={() => navigate("/more/groups")}>
           {t("groups.title")}
           <Icon name="next" size={20} />
@@ -137,36 +141,42 @@ export function More() {
         />
       </label>
 
-      <h2>{t("coach.title")}</h2>
-      <div className="rows">
-        <button className="row" onClick={() => navigate("/more/coach")}>
-          <span className="grow">
-            <b>{t("coach.notes")}</b>
-            <small>{t("coach.notesHelp")}</small>
-          </span>
-          <Icon name="next" size={20} />
-        </button>
-      </div>
-      <label className="check">
-        <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
-        {t("more.aiApply")}
-      </label>
+      {!LOCAL_BUILD && (
+        <>
+          <h2>{t("coach.title")}</h2>
+          <div className="rows">
+            <button className="row" onClick={() => navigate("/more/coach")}>
+              <span className="grow">
+                <b>{t("coach.notes")}</b>
+                <small>{t("coach.notesHelp")}</small>
+              </span>
+              <Icon name="next" size={20} />
+            </button>
+          </div>
+          <label className="check">
+            <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
+            {t("more.aiApply")}
+          </label>
 
-      <h2>{t("more.sync")}</h2>
-      <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
-        {t(`sync.${status}`, { message: state.sync.message ?? "" })}
-        {state.pending.size > 0 && ` · ${t("sync.pending", { n: state.pending.size })}`}
-        {state.failed.size > 0 && ` · ${t("sync.failed", { n: state.failed.size })}`}
-      </p>
-      {[...state.failed].map(([key, message]) => (
-        <p key={key} className="error">
-          {key}: {message}
-        </p>
-      ))}
-      <button onClick={() => void sync()}>{t("more.syncNow")}</button>
+          <h2>{t("more.sync")}</h2>
+          <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
+            {t(`sync.${status}`, { message: state.sync.message ?? "" })}
+            {state.pending.size > 0 && ` · ${t("sync.pending", { n: state.pending.size })}`}
+            {state.failed.size > 0 && ` · ${t("sync.failed", { n: state.failed.size })}`}
+          </p>
+          {[...state.failed].map(([key, message]) => (
+            <p key={key} className="error">
+              {key}: {message}
+            </p>
+          ))}
+          <button onClick={() => void sync()}>{t("more.syncNow")}</button>
+        </>
+      )}
 
-      {!DEMO && <ImportHistory />}
-      {!DEMO && <MyData role={me?.role} />}
+      {SERVER && <ImportHistory />}
+      {SERVER && <MyData role={me?.role} />}
+      {!DEMO && <BackupCard />}
+      {LOCAL_BUILD && <AnimationsCard />}
 
       {!DEMO && <p className="muted">{t("more.install")}</p>}
       <p className="muted">
@@ -180,14 +190,16 @@ export function More() {
           {t("more.fontCredit")}
         </a>
       </p>
-      <button
-        className="link danger"
-        onClick={async () => {
-          if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
-        }}
-      >
-        {t("more.signOut")}
-      </button>
+      {!LOCAL_BUILD && (
+        <button
+          className="link danger"
+          onClick={async () => {
+            if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
+          }}
+        >
+          {t("more.signOut")}
+        </button>
+      )}
     </Page>
   );
 }
