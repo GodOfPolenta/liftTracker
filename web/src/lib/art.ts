@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which picture shows an exercise: an icon taken from its animation (public/exercise-icons, and
-// in it drawn/ for the drawn style and woman/ for the female figure) or, where there is none, a line drawing (public/exercise-art,
+// drawn/ in it for the drawn style) or, where there is none, a line drawing (public/exercise-art,
 // their own licence is beside them). To use another set, replace the files
 // and its table.
-import type { FigureModel, Profile } from "./types";
 
 /** Drawing (file name without .svg) by catalog `source_ref`. */
 const BY_REF: Record<string, string> = {
@@ -284,15 +283,10 @@ export function iconSlug(exercise: Named, gym = false): string | undefined {
   return (gym && exercise.source_ref && GYM_BY_REF[exercise.source_ref]) || find(exercise, ICON_BY_REF, ICON_BY_NAME);
 }
 
-/** Who shows the exercises: chosen in the profile, else by its sex. */
-export function figureModel(profile: Pick<Profile, "figure_model" | "sex">): FigureModel {
-  return profile.figure_model ?? (profile.sex === "female" ? "woman" : "man");
-}
-
 /** Address of the icon for an exercise in the style of the figure, or null when there is none for it. */
-export function iconFor(exercise: Named, drawn = false, gym = false, woman = false): string | null {
+export function iconFor(exercise: Named, drawn = false, gym = false): string | null {
   const slug = iconSlug(exercise, gym);
-  return slug ? `${import.meta.env.BASE_URL}exercise-icons/${drawn ? "drawn/" : woman ? "woman/" : ""}${slug}.webp` : null;
+  return slug ? `${import.meta.env.BASE_URL}exercise-icons/${drawn ? "drawn/" : ""}${slug}.webp` : null;
 }
 
 export const ART_FILES: string[] = [...new Set([...Object.values(BY_REF), ...Object.values(BY_NAME)])].sort();

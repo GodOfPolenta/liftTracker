@@ -23,8 +23,6 @@ UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 MEDIA_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 # Folder of each style inside the animations folder.
 ANIMATION_STYLES = {"drawn": "", "3d": "3d"}
-# The same for the woman, who exists in one style only.
-WOMAN_STYLES = {"3d": "3d-woman"}
 MEDIA_TYPES = {
     "image/jpeg": ".jpg",
     "image/png": ".png",
@@ -178,17 +176,12 @@ def add_hub_routes(
         return [style for style, sub in ANIMATION_STYLES.items() if next((folder / sub).glob("*.webp"), None)]
 
     def animation(
-        user_id: str,
-        exercise_id: str,
-        view: str | None,
-        style: str | None,
-        gear: str | None,
-        model: str | None,
+        user_id: str, exercise_id: str, view: str | None, style: str | None, gear: str | None
     ) -> FileResponse | None:
         """The shipped animation of an exercise: by catalog id, or by the name of a custom exercise.
 
         An exercise that lacks the style asked for is shown in the one it has, and one that exists on a
-        single kind of equipment is shown on that. The woman is sent where she exists, the man elsewhere."""
+        single kind of equipment is shown on that."""
         folder = settings.animations_dir
         if folder is None:
             return None
@@ -198,9 +191,7 @@ def add_hub_routes(
         if builtin is None:
             doc = store.exercises(user_id).get(exercise_id) or store.exercise_in_workouts(user_id, exercise_id) or {}
             names = {str(doc[k]).strip().lower() for k in ("name_en", "name", "name_it") if doc.get(k)}
-        profile = store.profile(user_id)
-        wanted = gear or profile.get("animation_gear") or "home"
-        model = model or profile.get("figure_model") or ("woman" if profile.get("sex") == "female" else "man")
+        wanted = gear or store.profile(user_id).get("animation_gear") or "home"
         # A stable sort: with the same exercise at home and in a gym, the one for this profile comes first.
         for key, entry in sorted(animations().items(), key=lambda e: e[1].get("gear", "home") != wanted):
             if not (
@@ -219,10 +210,6 @@ def add_hub_routes(
             if not styles:
                 return None
             used = style if style in styles else styles[0]
-            sub, who_shown = ANIMATION_STYLES[used], "man"
-            woman = WOMAN_STYLES.get(used) if model == "woman" else None
-            if woman and all((folder / woman / f"{key}-{v}.webp").is_file() for v in found[used]):
-                sub, who_shown = woman, "woman"
             views = found[used]
             shown = view if view in views else entry.get("main") if entry.get("main") in views else views[0]
             headers = {
@@ -230,19 +217,13 @@ def add_hub_routes(
                 "X-Media-View": shown,
                 "X-Media-Views": ",".join(views),
                 "X-Media-Style": used,
-                "X-Media-Model": who_shown,
             }
-            return FileResponse(folder / sub / f"{key}-{shown}.webp", headers=headers)
+            return FileResponse(folder / ANIMATION_STYLES[used] / f"{key}-{shown}.webp", headers=headers)
         return None
 
     @app.get("/api/v1/media/{media_ref}")
     def get_media(
-        media_ref: str,
-        who: Who,
-        view: str | None = None,
-        style: str | None = None,
-        gear: str | None = None,
-        model: str | None = None,
+        media_ref: str, who: Who, view: str | None = None, style: str | None = None, gear: str | None = None
     ) -> FileResponse:
         """The user's own clip for an exercise id, else the installed file, else the shipped animation."""
         if not MEDIA_RE.match(media_ref):
@@ -253,9 +234,7 @@ def add_hub_routes(
         name = media_index().get(media_ref.lower(), media_ref)
         path = settings.media_dir / name
         if not MEDIA_RE.match(name) or name == "media.json" or not path.is_file():
-            shipped = None
-            if UUID_RE.match(media_ref):
-                shipped = animation(who.user_id, media_ref.lower(), view, style, gear, model)
+            shipped = animation(who.user_id, media_ref.lower(), view, style, gear) if UUID_RE.match(media_ref) else None
             if shipped is None:
                 raise api_error(404, "not_found", "media not found")
             return shipped

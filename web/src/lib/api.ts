@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import type { AnimationGear, AnimationStyle, FigureModel } from "./types";
+import type { AnimationGear, AnimationStyle } from "./types";
 
 // The only place that talks to the backend (docs/api.md).
 
@@ -97,9 +97,9 @@ export interface FetchedMedia {
   views: MediaView[];
 }
 
-export async function fetchMedia(token: string, ref: string, view?: MediaView, style?: AnimationStyle, gear?: AnimationGear, model?: FigureModel): Promise<FetchedMedia | null> {
+export async function fetchMedia(token: string, ref: string, view?: MediaView, style?: AnimationStyle, gear?: AnimationGear): Promise<FetchedMedia | null> {
   try {
-    const query = new URLSearchParams({ ...(view && { view }), ...(style && { style }), ...(gear && { gear }), ...(model && { model }) }).toString();
+    const query = new URLSearchParams({ ...(view && { view }), ...(style && { style }), ...(gear && { gear }) }).toString();
     const response = await fetch(`/api/v1/media/${encodeURIComponent(ref)}${query && `?${query}`}`, {
       headers: { Authorization: `Bearer ${token}` },
     });

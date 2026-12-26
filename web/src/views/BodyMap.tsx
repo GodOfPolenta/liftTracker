@@ -4,24 +4,15 @@ import backMap from "../assets/figure-back-map.png";
 import back from "../assets/figure-back.webp";
 import frontMap from "../assets/figure-front-map.png";
 import front from "../assets/figure-front.webp";
-import womanBackMap from "../assets/woman-back-map.png";
-import womanBack from "../assets/woman-back.webp";
-import womanFrontMap from "../assets/woman-front-map.png";
-import womanFront from "../assets/woman-front.webp";
-import { figureModel } from "../lib/art";
 import { mainSide, RENDERED, type Side } from "../lib/focus";
 import { figureLevels } from "../lib/muscles";
 import { paint } from "../lib/paint";
-import type { FigureModel } from "../lib/types";
 import { useStore, useT } from "../ui";
 
-// The figures, chosen in the settings: the rendered man, the rendered woman and the drawing.
+// Two figures, chosen in the settings: the rendered man and the drawing.
 
-const PICTURES = {
-  man: { front: [front, frontMap], back: [back, backMap] },
-  woman: { front: [womanFront, womanFrontMap], back: [womanBack, womanBackMap] },
-} as const;
-const loaded: Partial<Record<`${FigureModel}-${Side}`, Promise<{ body: CanvasRenderingContext2D; map: CanvasRenderingContext2D }>>> = {};
+const PICTURES = { front: [front, frontMap], back: [back, backMap] } as const;
+const loaded: Partial<Record<Side, Promise<{ body: CanvasRenderingContext2D; map: CanvasRenderingContext2D }>>> = {};
 
 async function pixelsOf(src: string): Promise<CanvasRenderingContext2D> {
   const image = new Image();
@@ -36,11 +27,10 @@ async function pixelsOf(src: string): Promise<CanvasRenderingContext2D> {
 }
 
 /** Each side is read once, when a figure of it is first shown. */
-function loadSide(model: FigureModel, side: Side) {
-  const key = `${model}-${side}` as const;
-  loaded[key] ??= Promise.all(PICTURES[model][side].map(pixelsOf)).then(([body, map]) => ({ body: body!, map: map! }));
-  loaded[key].catch(() => delete loaded[key]);
-  return loaded[key];
+function loadSide(side: Side) {
+  loaded[side] ??= Promise.all(PICTURES[side].map(pixelsOf)).then(([body, map]) => ({ body: body!, map: map! }));
+  loaded[side].catch(() => delete loaded[side]);
+  return loaded[side];
 }
 
 const DARK = "(prefers-color-scheme: dark)";
@@ -63,7 +53,6 @@ function Rendered(props: { side: Side; width: number; levels: Record<string, num
   const canvas = useRef<HTMLCanvasElement>(null);
   // What the canvas shows now: new muscle colours on the same picture fade in.
   const shown = useRef("");
-  const model = figureModel(useStore().profile);
   const theme = useDark() ? "dark" : "light";
   const { width: w, height: h } = RENDERED;
   const scale = (props.width * Math.min(3, devicePixelRatio)) / w;
@@ -71,8 +60,8 @@ function Rendered(props: { side: Side; width: number; levels: Record<string, num
   useEffect(() => {
     let alive = true;
     let frame = 0;
-    const picture = [model, props.side, scale, theme].join();
-    loadSide(model, props.side).then(
+    const picture = [props.side, scale, theme].join();
+    loadSide(props.side).then(
       ({ body, map }) => {
         const target = canvas.current?.getContext("2d");
         if (!alive || !target) return;
@@ -114,7 +103,7 @@ function Rendered(props: { side: Side; width: number; levels: Record<string, num
       alive = false;
       cancelAnimationFrame(frame);
     };
-  }, [model, props.side, w, h, scale, levels, theme]);
+  }, [props.side, w, h, scale, levels, theme]);
   return <canvas ref={canvas} className="figure" width={Math.round(w * scale)} height={Math.round(h * scale)} aria-hidden="true" />;
 }
 

@@ -287,22 +287,6 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     )
     assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
     assert client.get(f"/api/v1/media/{own}?style=3d", headers=h["alice"]).headers["x-media-style"] == "drawn"
-    # The woman of the 3D style: by the sex in the profile, by its choice, or by a query parameter.
-    (folder / "3d-woman").mkdir()
-    (folder / "3d-woman" / "bench-press-front.webp").write_bytes(b"woman")
-
-    def figure(query: str, **profile: str) -> tuple[bytes, str]:
-        client.put("/api/v1/me/profile", json={"locale": "it", "updated_at": T1, **profile}, headers=h["bob"])
-        sent = client.get(f"/api/v1/media/{BENCH}?{query}", headers=h["bob"])
-        return sent.content, sent.headers["x-media-model"]
-
-    assert figure("style=3d") == (b"3d-front", "man")
-    assert figure("style=3d", sex="female") == (b"woman", "woman")
-    assert figure("style=3d", sex="female", figure_model="man") == (b"3d-front", "man")
-    assert figure("style=3d&model=woman") == (b"woman", "woman")
-    assert figure("style=drawn", figure_model="woman")[1] == "man"  # drawn only as a man
-    (folder / "3d-woman" / "bench-press-front.webp").unlink()
-    assert figure("style=3d", figure_model="woman") == (b"3d-front", "man")
     # The same exercise at home and on a gym machine: the profile decides, a query parameter wins.
     index["bench-machine"] = {**index["bench-press"], "main": "front", "gear": "gym"}
     (folder / "index.json").write_text(json.dumps(index))

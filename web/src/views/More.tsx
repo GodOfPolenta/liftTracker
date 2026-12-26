@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { figureModel } from "../lib/art";
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { ask } from "../lib/question";
 import { save, signOut, sync } from "../lib/store";
-import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
+import type { AnimationGear, AnimationStyle, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { ImportHistory } from "./ImportHistory";
 import { useStats } from "./Progress";
@@ -74,13 +73,6 @@ export function More() {
         <select value={state.profile.figure_style ?? "3d"} onChange={(e) => setProfile({ figure_style: e.target.value as AnimationStyle })}>
           <option value="3d">{t("more.figure.3d")}</option>
           <option value="drawn">{t("more.figure.drawn")}</option>
-        </select>
-      </label>
-      <label className="field">
-        {t("more.model")}
-        <select value={figureModel(state.profile)} onChange={(e) => setProfile({ figure_model: e.target.value as FigureModel })}>
-          <option value="man">{t("more.model.man")}</option>
-          <option value="woman">{t("more.model.woman")}</option>
         </select>
       </label>
 
