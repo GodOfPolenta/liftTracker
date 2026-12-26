@@ -27,6 +27,8 @@ EQUIPMENT = {
 #: by hand from the catalog, without its mentions of missing pages and its outdated "knees never past the toes".
 #: The others show in English.
 INSTRUCTIONS_IT = json.loads(Path(__file__).with_name("instructions_it.json").read_text(encoding="utf-8"))
+#: English instructions corrected after a review of technique and language: used instead of the upstream text.
+INSTRUCTIONS_EN = json.loads(Path(__file__).with_name("instructions_en.json").read_text(encoding="utf-8"))
 OUT = Path(__file__).resolve().parent.parent / "src" / "lifttracker_backend" / "catalog.json"
 
 
@@ -73,7 +75,7 @@ def convert(e: dict) -> dict:
         "unilateral": False,
         "default_load_mode": "per_hand" if equipment == "dumbbell" else "total",
         "vbt_capable": equipment in ("barbell", "e-z curl bar", "dumbbell", "kettlebells"),
-        "instructions_en": "\n".join(e.get("instructions", [])) or None,
+        "instructions_en": "\n".join(INSTRUCTIONS_EN.get(e["id"], e.get("instructions", []))) or None,
         "instructions_it": "\n".join(INSTRUCTIONS_IT.get(e["id"], [])) or None,
         "media_ref": None,
         "archived": False,
