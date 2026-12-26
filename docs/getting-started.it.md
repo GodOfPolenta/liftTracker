@@ -1,0 +1,108 @@
+# Per iniziare
+
+*[Read in English](getting-started.md)*
+
+Per chi non ha mai installato niente del genere. Serve circa un quarto d'ora e nessun account.
+
+**Sei solo curioso?** La [demo](https://godofpolenta.github.io/liftTracker/) è l'app vera con dati inventati. Gira nel
+tuo browser, non invia niente e riparte da capo ogni volta che la apri.
+
+## Che cosa serve
+
+- **Un computer acceso mentre ti alleni**: un NAS con Docker, un piccolo server di casa o il tuo PC Windows. I tuoi
+  dati stanno lì: non c'è nessuna azienda e nessun cloud di liftTracker.
+- **Un telefono** sulla stessa rete Wi-Fi. Vanno bene sia Android sia iPhone.
+
+Della palestra non serve niente in particolare: orologio, tapis roulant e sensori sono facoltativi.
+
+## 1. Installa il server
+
+Scegli uno dei due modi.
+
+### Su un PC Windows
+
+1. Apri **PowerShell** (menu Start, scrivi `powershell`) e installa Docker Desktop:
+
+   ```powershell
+   winget install Docker.DockerDesktop
+   ```
+
+2. Se lo chiede, riavvia il PC. Apri **Docker Desktop** una volta e aspetta che dica che il motore è in funzione.
+3. Di nuovo in PowerShell:
+
+   ```powershell
+   mkdir $HOME\lifttracker; cd $HOME\lifttracker
+   curl.exe -LO https://raw.githubusercontent.com/GodOfPolenta/liftTracker/main/backend/compose.yaml
+   docker compose up -d
+   ```
+
+   Se Windows chiede se Docker può usare la rete, consentilo sulle reti **private**.
+4. Trova l'indirizzo del PC: `ipconfig` lo mostra accanto a **Indirizzo IPv4**, per esempio `192.168.1.20`.
+
+In Docker Desktop → Settings → General attiva l'avvio di Docker all'accesso. Il telefono trova il server solo quando
+il PC è acceso.
+
+### Su un NAS
+
+Segui i passi di installazione del
+[README del backend](../backend/README.it.md#installazione-su-nas-o-su-qualsiasi-host-docker): spiega Synology,
+TrueNAS e qualsiasi computer con Docker. Poi torna qui.
+
+## 2. Crea il tuo profilo
+
+Sul PC apri `http://<indirizzo>:8000/`, con l'indirizzo del PC o del NAS (per esempio `http://192.168.1.20:8000/`).
+Usa quell'indirizzo e non `localhost`, così i codici QR funzionano anche sul telefono.
+
+Scrivi il tuo nome e tocca **Comincia**. È tutto: sei dentro, e sei l'amministratore, cioè chi può aggiungere persone.
+
+## 3. Collega il telefono
+
+1. Sul PC: **Impostazioni → Dispositivi e persone → Collega un dispositivo**. Compare un codice QR.
+2. Inquadralo con la fotocamera del telefono e apri il link.
+3. **Android**: tocca **Apri nell'app** e conferma. Se non hai l'app, il pulsante apre la
+   [pagina per scaricarla](https://github.com/GodOfPolenta/liftTracker/releases): prendi il file `.apk` che non ha
+   `wear` nel nome, installalo e inquadra di nuovo il codice. Puoi anche toccare **Usala nel browser** e non
+   installarla mai.
+4. **iPhone**: tocca prima **Condividi → Aggiungi alla schermata Home**, apri l'app da lì e scrivi il codice che sta
+   sotto il QR.
+
+Un codice vale una volta sola, per dieci minuti. Se è scaduto, chiedine un altro.
+
+## 4. Prima del primo allenamento
+
+Creato il profilo, l'app ti suggerisce queste cose. Puoi saltarle tutte.
+
+- **Descrivi la tua palestra**: bilancieri, dischi e manubri. L'app propone poi solo carichi che puoi comporre.
+- **Scrivi una routine**: gli esercizi che fai, con serie e ripetizioni.
+- **Porta qui il tuo storico** dal file CSV di un'altra app, in fondo alle **Impostazioni**.
+
+Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci.
+
+## 5. Le altre persone di casa
+
+In **Impostazioni → Dispositivi e persone** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
+inquadra il codice QR, che vale 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
+aprila e attiva la condivisione.
+
+## Tenerla in ordine
+
+- **Aggiornamento:** su Windows, `cd $HOME\lifttracker; docker compose pull; docker compose up -d`. Per un NAS vedi il
+  README del backend.
+- **Backup:** `docker compose cp backend:/data ./backup` copia tutto nella cartella `backup`. Tienine una copia su un
+  altro disco.
+- **Telefono perso:** scollegalo da **Impostazioni → Dispositivi e persone**.
+- **Fuori casa:** la pagina ha bisogno del server. Per installarla come app che funziona anche senza rete, e per
+  raggiungerla da fuori in sicurezza, vedi "HTTPS" nel [README del backend](../backend/README.it.md). Non aprire mai la
+  porta sul router.
+
+## Se qualcosa non va
+
+| Che cosa vedi | Che cosa fare |
+| --- | --- |
+| La pagina non si apre sul PC | Docker Desktop deve essere in funzione; `docker compose ps` deve mostrare `running` |
+| Si apre sul PC ma non sul telefono | Stessa rete Wi-Fi, non quella ospiti; usa l'indirizzo del PC, non `localhost`; consenti Docker nel firewall di Windows sulle reti private |
+| "Il codice è sbagliato, già usato o scaduto" | Chiedine uno nuovo: ogni codice vale una volta |
+| L'app non si apre dal codice QR | Installa l'ultima versione, oppure scrivi l'indirizzo e il codice nelle sue impostazioni del server |
+| Non è rimasto nessun dispositivo collegato | Crea un token da riga di comando: vedi il [README del backend](../backend/README.it.md) |
+
+Altro? [Apri una segnalazione](https://github.com/GodOfPolenta/liftTracker/issues/new/choose).

@@ -7,6 +7,9 @@ You log workouts by hand, like any other gym logger. Optionally, small ESP32 + I
 sensors clipped to the barbell or dumbbells measure the speed and quality of every
 rep, count reps and detect the start and end of each set on their own.
 
+**[Try the demo](https://godofpolenta.github.io/liftTracker/)** (invented data, nothing to install) ·
+**[Getting started](docs/getting-started.md)** (from zero to the first workout)
+
 > **Status: early development.** The web logger, the backend and the Android app can be
 > installed and are being tried in one home gym; the ESP32 sensors do not exist yet.
 > Follow the progress in [`docs/backlog.md`](docs/backlog.md).
@@ -67,6 +70,8 @@ Sensors are **optional**: the app is fully usable with manual logging only.
 | [`docs/`](docs/) | Contracts between components, architecture decision records, user guides |
 
 ## Self-hosting
+
+New to this? [Getting started](docs/getting-started.md) goes step by step, on a Windows PC or a NAS.
 
 Every release will ship a signed Android APK (installable and updatable with
 [Obtainium](https://github.com/ImranR98/Obtainium)), the sensor firmware binary,

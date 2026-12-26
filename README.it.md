@@ -8,6 +8,9 @@ logger da palestra. In più, se vuoi, dei piccoli sensori ESP32 + IMU fissati al
 o ai manubri misurano velocità e qualità di ogni ripetizione, contano le ripetizioni e
 riconoscono da soli inizio e fine di ogni serie.
 
+**[Prova la demo](https://godofpolenta.github.io/liftTracker/)** (dati inventati, niente da installare) ·
+**[Per iniziare](docs/getting-started.it.md)** (da zero al primo allenamento)
+
 > **Stato: sviluppo iniziale.** Il diario web, il backend e l'app Android si possono
 > installare e sono in prova in una home gym; i sensori ESP32 non esistono ancora.
 > L'avanzamento è in [`docs/backlog.md`](docs/backlog.md).
@@ -69,6 +72,8 @@ I sensori sono **opzionali**: l'app si usa completamente anche solo con la regis
 | [`docs/`](docs/) | Contratti tra componenti, decisioni architetturali (ADR), guide utente |
 
 ## Self-hosting
+
+Parti da zero? [Per iniziare](docs/getting-started.it.md) spiega ogni passo, su un PC Windows o su un NAS.
 
 Ogni release conterrà un APK Android firmato (installabile e aggiornabile con
 [Obtainium](https://github.com/ImranR98/Obtainium)), il firmware del sensore, i file
