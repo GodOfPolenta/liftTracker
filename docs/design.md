@@ -204,8 +204,8 @@ phone's back means no. Leaving a page keeps what was changed on it.
   use its silhouette in one colour. It is made by `tools/app-icon/`, never edited by hand.
 - A workout is shown by the whole muscle figure, on a tile taller than wide, from the side (front or
   back) where most of its sets went, with the muscles it worked coloured; cardio by the
-  icon of its machine, and a workout of one exercise by the icon of that exercise. The figure is never cut. The figure is the man of the `3d` animations, or the drawing for who prefers
-  it in the settings. In dark theme its body is dimmed, the worked muscles are not.
+  icon of its machine, and a workout of one exercise by the icon of that exercise. The figure is never cut. The figure is the man or the woman of the `3d`
+  animations, by the sex in the profile or by a choice in the settings, or the drawing for who prefers it. In dark theme its body is dimmed, the worked muscles are not.
 - History and Progress keep weights and cardio apart. A workout with both is under both: its cardio is
   listed with the picture and the name of that exercise, its time and distance.
 - What was done is listed the same way everywhere: picture, name and day on the left, time and below it
@@ -235,5 +235,7 @@ phone's back means no. Leaving a page keeps what was changed on it.
   the settings ("Equipment in the animations"), never a button on the exercise.
 - The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
   it is the same on every device.
+- The 3D figure is a man or a woman, the same one everywhere: animations, icons, muscle map. The movement, the
+  equipment and the colours are the same for both.
 - Motion stops at the state it reached, without bouncing; none is needed to understand a page, and
   transitions are off when the system asks for reduced motion.
