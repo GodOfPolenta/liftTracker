@@ -245,6 +245,7 @@ percentages and VO2max are the same in both.
   by `web/src/lib/units.ts` only, and never written back because it was shown: changing the choice changes no workout.
 - Pounds have quarters when the load is one of them (47.5), else one decimal: 60 kg reads 132.3 lb. A number typed in
   pounds comes back as typed. If the gym has a load that reads the same, that load is meant.
+- The volume of several weeks is shortened from 10,000 on: tonnes (86.4 t) or thousands of pounds (86.4k lb, 190k lb).
 - Steps where the gym's loads are not known: 2.5 kg or 5 lb.
 - New gym equipment starts from the usual sizes of the unit: a bar of 20 kg or 45 lb.
 - The technical treadmill test and the Android pages used without a server stay in metric units.

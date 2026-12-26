@@ -58,7 +58,7 @@ export function Consistency() {
   const facts: { label: MessageKey; value: (x: Totals) => string }[] = [
     { label: "effort.days", value: (x) => String(x.training_days) },
     { label: "effort.time", value: (x) => minutes(x.duration_s) },
-    { label: "effort.volume", value: (x) => (u.system === "metric" && x.volume_kg >= 10_000 ? `${kg(Math.round(x.volume_kg / 100) / 10, locale)} t` : u.total(x.volume_kg)) },
+    { label: "effort.volume", value: (x) => u.sum(x.volume_kg) },
     { label: "effort.records", value: (x) => String(x.records) },
   ];
   return (

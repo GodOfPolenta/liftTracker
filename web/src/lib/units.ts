@@ -49,6 +49,8 @@ export interface Units {
   load(kg: number): string;
   shownTotal(kg: number): number;
   total(kg: number): string;
+  /** The volume of several weeks, short enough for a small space: "86.4 t", "190k lb". */
+  sum(kg: number): string;
   far(metres: number): string;
   fast(mps: number): string;
   /** A climb: "120 m", "394 ft". */
@@ -86,6 +88,11 @@ export function unitsOf(profile: Pick<Profile, "unit_system">, locale: string): 
     load: (kg) => `${number(shownLoad(kg))} ${mass}`,
     shownTotal,
     total: (kg) => `${number(shownTotal(kg))} ${mass}`,
+    sum: (kg) => {
+      const total = shownTotal(kg);
+      if (total < 10_000) return `${number(total)} ${mass}`;
+      return imperial ? `${number(to(total / 1000, total < 100_000 ? 1 : 0))}k lb` : `${number(to(total / 1000, 1))} t`;
+    },
     far: (metres) => `${number(shownDistance(metres))} ${distance}`,
     fast: (mps) => `${number(shownSpeed(mps))} ${speed}`,
     high: (metres) => (imperial ? `${number(Math.round(metres / 0.3048))} ft` : `${number(Math.round(metres))} m`),
