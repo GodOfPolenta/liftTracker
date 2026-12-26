@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.23** (draft) · Status: under review
+Contract version: **0.24** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
