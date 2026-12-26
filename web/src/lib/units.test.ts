@@ -20,8 +20,10 @@ const gym = {
 } as Gym;
 
 test("metric shows and keeps the stored numbers as they are", () => {
-  expect([0, 1.25, 72.5, 61.23497].map(metric.shownLoad)).toEqual([0, 1.25, 72.5, 61.23497]);
+  expect([0, 1.125, 72.5, 61.23497].map(metric.shownLoad)).toEqual([0, 1.125, 72.5, 61.23]);
   expect(metric.storedLoad(72.5)).toBe(72.5);
+  // A gym with plates in pounds, used by someone who reads kg.
+  expect(metric.storedLoad(61.23, [kgOf(135)])).toBe(kgOf(135));
   expect([metric.load(72.5), metric.total(1234.4), metric.far(3104), metric.fast(1.3889), metric.high(120)]).toEqual(["72,5 kg", "1.234 kg", "3,1 km", "5 km/h", "120 m"]);
 });
 
@@ -34,6 +36,7 @@ test("every load typed in pounds comes back as typed, and every distance in mile
 test("loads logged in kg read in pounds without being changed", () => {
   expect([lb.load(60), lb.load(20), lb.load(kgOf(47.5))]).toEqual(["132.3 lb", "44.1 lb", "47.5 lb"]);
   expect([lb.total(13_000), lb.far(5000), lb.fast(1.3889), lb.high(120)]).toEqual(["28,660 lb", "3.11 mi", "3.1 mph", "394 ft"]);
+  expect([lb.weight(77), lb.weight(57.5)]).toEqual(["169.8 lb", "126.8 lb"]);
   // The gym's own load is meant when the number typed reads like it.
   expect(lb.storedLoad(132.3, [50, 60, 70])).toBe(60);
 });

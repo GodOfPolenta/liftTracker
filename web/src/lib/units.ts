@@ -21,6 +21,11 @@ function pounds(kg: number): number {
   return Math.abs(lb - quarter) < 0.02 ? quarter : to(lb, 1);
 }
 
+/** Kilograms as stored; a load made in pounds has more decimals than anyone reads. */
+function kilograms(kg: number): number {
+  return Math.abs(kg - to(kg, 3)) < 1e-9 ? kg : to(kg, 2);
+}
+
 export interface Units {
   system: System;
   locale: string;
@@ -37,6 +42,9 @@ export interface Units {
   shownDistance(metres: number): number;
   storedDistance(value: number): number;
   shownSpeed(mps: number): number;
+  /** A mass nobody put on a bar: body weight, an estimated 1RM. */
+  shownWeight(kg: number): number;
+  weight(kg: number): string;
   /** "60 kg", "135 lb"; `total` for volumes, where decimals say nothing. */
   load(kg: number): string;
   shownTotal(kg: number): number;
@@ -55,7 +63,8 @@ export function unitsOf(profile: Pick<Profile, "unit_system">, locale: string): 
   const distance = imperial ? "mi" : "km";
   const speed = imperial ? "mph" : "km/h";
   const number = (value: number) => written(value, locale);
-  const shownLoad = (kg: number) => (imperial ? pounds(kg) : kg);
+  const shownLoad = (kg: number) => (imperial ? pounds(kg) : kilograms(kg));
+  const shownWeight = (kg: number) => (imperial ? to(kg / KG_PER_LB, 1) : kg);
   const shownTotal = (kg: number) => Math.round(imperial ? kg / KG_PER_LB : kg);
   const shownDistance = (m: number) => to(m / (imperial ? M_PER_MILE : 1000), 2);
   const shownSpeed = (mps: number) => to((mps * 3600) / (imperial ? M_PER_MILE : 1000), 1);
@@ -68,10 +77,12 @@ export function unitsOf(profile: Pick<Profile, "unit_system">, locale: string): 
     number,
     shownLoad,
     storedLoad: (value, makes = []) =>
-      imperial ? (makes.find((kg) => Math.abs(pounds(kg) - value) < 0.001) ?? to(value * KG_PER_LB, 5)) : value,
+      makes.find((kg) => Math.abs(shownLoad(kg) - value) < 0.001) ?? (imperial ? to(value * KG_PER_LB, 5) : value),
     shownDistance,
     storedDistance: (value) => Math.round(value * (imperial ? M_PER_MILE : 1000)),
     shownSpeed,
+    shownWeight,
+    weight: (kg) => `${number(shownWeight(kg))} ${mass}`,
     load: (kg) => `${number(shownLoad(kg))} ${mass}`,
     shownTotal,
     total: (kg) => `${number(shownTotal(kg))} ${mass}`,

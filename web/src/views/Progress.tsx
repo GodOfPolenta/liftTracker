@@ -170,7 +170,7 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
 }
 
 export function recordText(t: ReturnType<typeof useT>, u: Units, r: RecordEvent): string {
-  const written = (value: number) => (r.kind === "reps_at_load" ? String(value) : r.kind.endsWith("_volume") ? u.total(value) : u.load(value));
+  const written = (value: number) => (r.kind === "reps_at_load" ? String(value) : r.kind.endsWith("_volume") ? u.total(value) : r.kind === "e1rm" ? u.weight(value) : u.load(value));
   return t(`record.${r.kind}` as MessageKey, { value: written(r.value), load: u.load(r.load_kg ?? 0), reps: r.reps ?? "", previous: written(r.previous ?? 0) });
 }
 
@@ -205,7 +205,7 @@ export function ExerciseProgress(props: { id: string }) {
                       <tr key={k}>
                         <td>{t(`progress.${k}`)}</td>
                         <td className="right">
-                          <b>{u.load(Math.round(r.value * 10) / 10)}</b>
+                          <b>{(k === "e1rm" ? u.weight : u.load)(Math.round(r.value * 10) / 10)}</b>
                           {r.reps ? ` × ${r.reps}` : ""}
                         </td>
                         <td className="right muted">{short(r.at)}</td>
@@ -244,7 +244,7 @@ export function ExerciseProgress(props: { id: string }) {
                   kind="line"
                   title={t("progress.e1rm")}
                   unit={u.mass}
-                  points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: u.shownLoad(x.e1rm_kg!) }))}
+                  points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: u.shownWeight(x.e1rm_kg!) }))}
                 />
               </HeldLoad>
               <Chart kind="bars" title={t("progress.volume")} unit={u.mass} points={data.sessions.filter((x, _, all) => (isCardioExercise(exercise) ? x.volume_kg > 0 : all.some((y) => y.volume_kg > 0))).map((x) => ({ label: short(x.started_at), value: u.shownTotal(x.volume_kg) }))} />
@@ -263,7 +263,7 @@ export function ExerciseProgress(props: { id: string }) {
                       <td className="right">
                         {isCardioExercise(exercise) ? timedText(x, u) : <>{x.sets} × {x.max_load_kg !== null ? u.load(x.max_load_kg) : x.reps}</>}
                       </td>
-                      <td className="right muted">{x.e1rm_kg !== null ? u.number(u.shownLoad(x.e1rm_kg)) : ""}</td>
+                      <td className="right muted">{x.e1rm_kg !== null ? u.number(u.shownWeight(x.e1rm_kg)) : ""}</td>
                     </tr>
                   ))}
                 </tbody>

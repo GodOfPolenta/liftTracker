@@ -248,7 +248,7 @@ export function WorkoutDetail(props: { id: string }) {
                       </span>
                     ))}
                 </small>
-                {best !== null && <small>{t("history.e1rm", { load: u.load(best) })}</small>}
+                {best !== null && <small>{t("history.e1rm", { load: u.weight(best) })}</small>}
               </span>
               <Icon name="next" size={20} />
             </button>

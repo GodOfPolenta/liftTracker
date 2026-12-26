@@ -41,7 +41,7 @@ export function Health() {
         [t("health.sleepAverage"), data.trends.asleep_min.last_7 !== null ? minutes(data.trends.asleep_min.last_7 * 60) : null],
         [t("health.restingAverage"), data.trends.resting_hr_bpm.last_7 !== null ? `${Math.round(data.trends.resting_hr_bpm.last_7)}` : null],
 // With two readings or more the chart says it.
-        [t("health.massOn", { date: data.body_mass ? short(data.body_mass.latest_date) : "" }), data.body_mass && mass.length < 2 ? u.load(data.body_mass.latest_kg) : null],
+        [t("health.massOn", { date: data.body_mass ? short(data.body_mass.latest_date) : "" }), data.body_mass && mass.length < 2 ? u.weight(data.body_mass.latest_kg) : null],
       ]
     : [];
   const known = facts.filter(([, value]) => value !== null);
@@ -80,8 +80,8 @@ export function Health() {
             )}
             {mass.length > 1 && (
               <section>
-                <Chart kind="line" title={t("health.mass")} unit={u.mass} points={drawn(mass.map((p) => ({ ...p, value: u.shownLoad(p.value) })))} />
-                {change !== null && <p className="muted">{t("health.massChange", { change: `${change > 0 ? "+" : ""}${u.load(change)}` })}</p>}
+                <Chart kind="line" title={t("health.mass")} unit={u.mass} points={drawn(mass.map((p) => ({ ...p, value: u.shownWeight(p.value) })))} />
+                {change !== null && <p className="muted">{t("health.massChange", { change: `${change > 0 ? "+" : ""}${u.weight(change)}` })}</p>}
               </section>
             )}
             {data.activities.length > 0 && (
