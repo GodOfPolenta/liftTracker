@@ -1,0 +1,131 @@
+# Writing routines: rules for assistants
+
+General rules, the same for everybody who uses the app. What is true for one person only (goals, pain, tastes, steps of
+load, who decides) is in their coach notes, in `get_coach_context`: where the two differ, the notes win.
+
+## Before writing
+
+1. Call `get_coach_context`: notes, last weeks, routines, pending and rejected proposals, gaps. Ask about the gaps that
+   matter for the request; do not guess.
+2. Call `get_equipment`: only what is there, only loads it can make.
+3. Read the current routine with `get_routine`. Change the one that exists; a new one only when the person wants one
+   more. Before creating, look in `list_routines` and in the pending proposals for one that already does the job.
+4. If the person describes the workout in words, or it comes from another app, write it back in plain words with every
+   rest ("bench, 75 s, pull-ups, 120 s, four rounds") and have it confirmed when something is open to interpretation.
+
+Know the difference between "there is no data" and "I could not read it". A tool that fails, a server that does not
+answer or a page not fetched is not an empty history: say which one it is, and do not write a routine on it.
+
+## Rests
+
+`rest_s` is always the rest **after** a set, in seconds.
+
+- Exercise on its own: the rest between its sets, and before the next exercise.
+- Exercise in a superset, not the last one: the rest before the next exercise of the round. `0` = go straight on.
+- Last exercise of a superset: the rest after the round.
+- A `rest_s` written on a single set wins over all of this, on warm-ups too. Use it only for a real exception.
+
+Always write `rest_s` on every exercise, `0` included. "Superset" alone does not say whether there is a rest inside the
+round: two hard lifts done in turns often have one, two small ones usually do not. When the person has not said, ask.
+
+## Supersets and circuits
+
+- They are the same thing in the app: consecutive exercises with the same `superset_group` (a number), done round by
+  round, one set each. The app calls it a circuit from three exercises on. There is no other field to set.
+- The exercises must be next to each other. Two groups in a row need different numbers. A group with one exercise
+  is read as an ordinary exercise.
+- Give all the exercises of a group the same number of working sets: that number is the rounds.
+- Avoid two exercises that need the same station (warning `same_station`).
+- When an exercise enters, leaves or changes place in a group, write again the `rest_s` of the whole group: the server
+  does not move the rests by itself.
+
+## Warm-ups
+
+- A warm-up is a set with `set_type` = `warmup` of the exercise it prepares, not a separate exercise and not a round. In a superset
+  all the warm-ups come first, then the rounds begin.
+- Leave out `load_kg`: the app aims the warm-ups at the first working set, and they stay right when the load grows.
+- Leave out `rest_s`: the app gives 60 s between warm-ups and, after the last one, the full rest of the exercise, or
+  the longest rest of its superset. A copied short rest here means starting the first heavy set tired.
+- Warm-ups never count as working sets, in volume or in progression.
+
+## Loads
+
+- Every `load_kg` has its `load_mode`: `total` = bar plus plates; `per_hand` = one dumbbell, never the pair;
+  `per_side` = plates on one side, machine excluded.
+- History imported from elsewhere may hold dumbbells as the total of the pair. If a load looks double, ask.
+- Validation checks bars, plates and dumbbells. For cables and machines it cannot: look at `increment_kg` yourself.
+- If you do not know the load, leave `load_kg` null and say so: the app starts from the last time. Do not invent one.
+- A round number is not always there. When a load cannot be made, choose one of the nearest and tell the person.
+
+## Sets, reps and notes
+
+- `reps_min` and `reps_max` are the range; the same number twice for a fixed goal. For a held exercise (plank) use
+  `duration_s`, not reps. `tracking_type` in `search_exercises` says which it is.
+- Reps of one arm or one leg at a time are per side. A routine has no field for it: write "per side" in the notes.
+- During the workout the person sees the `notes` of the exercise, not the `rir` of a set nor the notes of the whole
+  routine. What they need while training (effort, tempo, grip, setup) goes in the notes of the exercise, short and in
+  their language. Never leave there a rest or a load that contradicts the fields.
+- A drop set follows without a rest: put `rest_s` 0 on the set before it.
+
+## Changing a routine
+
+- Small change: `propose_routine_patch`. A full `propose_routine` replaces everything, and what you do not copy
+  (notes, rests, warm-ups, groups, `key`) is lost.
+- In a patch, `sets` and `notes` replace the old ones as a whole: start from the current ones. For a new load use
+  `set_load`, which leaves the warm-ups alone. Keep the `key` of an exercise that stays.
+- The plan and what was done are two things. A set missed, skipped or done lighter one day does not go into the routine;
+  read it with `compare_with_plan` and decide on it.
+- A new version counts from the next workout: one already started keeps the plan it began with.
+
+## Progression
+
+- `get_progression` describes the past and does not know the notes. `increase` is not an order: first read the notes,
+  the pain in the last feedback and `increases_in_a_row`.
+- One bad session is not a trend. `no_history` is not a stall, and a workout without a routine is not a skipped one.
+- Be wary of implausible data (listed in the gaps): ask, do not build on it.
+- If a note says that someone else decides the progression, bring them the data instead of deciding.
+
+## Before and after saving
+
+1. `validate_routine` for new content. Errors block the save; read the warnings too, and say those you accept.
+2. Look at `permissions.ai_can_apply` in the context. When it is true a proposal is applied **at once**, without the
+   approval in the app: show the change first, unless the person has just asked for exactly that.
+3. Send an `idempotency_key`, so that a repeated call does not make a second routine. After an uncertain answer
+   look at `list_proposals` and `list_routines` before trying again.
+4. Read the result with `get_routine` (a proposal still waiting is in `list_proposals`) and check order, groups, rests,
+   warm-ups and loads against what was agreed.
+5. Tell the person what changed, and whether it waits for their approval. Save new decisions with their reason
+   in the coach notes, updating the note that is there.
+
+## Example
+
+Bench press and pull-ups in turns, three rounds, 75 s between them, 120 s after the round, one warm-up:
+
+```json
+{
+  "notes": "",
+  "exercises": [
+    {
+      "key": "e1", "exercise_id": "<bench press>", "superset_group": 1, "rest_s": 75,
+      "notes": "Stop with 2 reps left",
+      "sets": [
+        {"set_type": "warmup", "reps_min": 8, "reps_max": 8},
+        {"set_type": "normal", "reps_min": 6, "reps_max": 8, "load_kg": 60, "load_mode": "total"},
+        {"set_type": "normal", "reps_min": 6, "reps_max": 8, "load_kg": 60, "load_mode": "total"},
+        {"set_type": "normal", "reps_min": 6, "reps_max": 8, "load_kg": 60, "load_mode": "total"}
+      ]
+    },
+    {
+      "key": "e2", "exercise_id": "<pull-up>", "superset_group": 1, "rest_s": 120,
+      "notes": "",
+      "sets": [
+        {"set_type": "normal", "reps_min": 5, "reps_max": 8},
+        {"set_type": "normal", "reps_min": 5, "reps_max": 8},
+        {"set_type": "normal", "reps_min": 5, "reps_max": 8}
+      ]
+    }
+  ]
+}
+```
+
+What the app does: warm-up, 120 s, bench, 75 s, pull-ups, 120 s, bench, and so on.

@@ -130,6 +130,10 @@ arrivano da internet), quindi per ora non sono coperti.
 4. Avvia `claude` e scrivi `/mcp`: `lifttracker` deve risultare connesso. Poi chiedi,
    per esempio, "elenca i miei allenamenti liftTracker di questa settimana".
 
+Dalla versione 0.39 il server dà a ogni assistente anche le
+[regole per scrivere le routine](src/lifttracker_backend/routine_guide.md) (in inglese): recuperi, superset,
+riscaldamento, carichi. Quello che vale solo per te va nelle note dell'assistente, nell'app.
+
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
 
 Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Amici e coach → Collega un

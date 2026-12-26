@@ -127,6 +127,10 @@ internet), so they are not covered yet.
 4. Start `claude` and type `/mcp`: `lifttracker` must show as connected. Then ask, for
    example, "list my liftTracker workouts of this week".
 
+From version 0.39 the server also gives every assistant the
+[rules for writing routines](src/lifttracker_backend/routine_guide.md): rests, supersets, warm-ups, loads. What holds only
+for you goes in the notes of the assistant, in the app.
+
 To stop access: `lifttracker-admin revoke <name> --label claude-pc`.
 
 From version 0.36 the app prepares the command of step 3 by itself, without the shell: **Settings → Friends and coach →

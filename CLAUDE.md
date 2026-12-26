@@ -128,6 +128,7 @@ Rules:
 | `docs/backlog.md` | Roadmap by phase and backlog |
 | `docs/data-model.md` | Data model contract (app DB, backend, MCP) |
 | `docs/mcp.md` | MCP server contract |
+| `backend/src/lifttracker_backend/routine_guide.md` | Rules for assistants that write routines, served by the MCP server. Update it when the app reads routines differently |
 | `docs/ble-protocol.md` | Sensor BLE GATT protocol |
 | `docs/recording-format.md` | Raw sensor dump format |
 | `docs/algorithm.md` | Rep / set detection and VBT algorithm spec |
