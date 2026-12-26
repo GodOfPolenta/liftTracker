@@ -65,9 +65,16 @@
 "more_treadmill_desc" = "Record a treadmill session over Bluetooth";
 "more_version" = "Version %1$@";
 "open_settings" = "Open Settings";
+"pair_connecting" = "Connecting…";
+"pair_server_too_old" = "This server does not accept codes. Check the address, or update the server.";
+"pair_too_many" = "Too many wrong codes. Wait a minute and try again.";
+"pair_wrong_code" = "This code is wrong, already used or expired. Get a new one.";
 "rest_over_title" = "Rest over";
 "server_cleartext_warning" = "This address is not on your local network and does not use HTTPS: the token and your data would travel unencrypted, and iOS may block it. Use an https:// address.";
-"server_intro" = "Workouts, treadmill sessions and Apple Health data stay on your own liftTracker server. Whoever runs the server gives you the address and the token.";
+"server_code" = "Code";
+"server_code_hint" = "In the web app open Settings, Devices, “Connect a device”. An lt_ token works too.";
+"server_code_missing" = "Enter the code (8 characters) or an lt_ token";
+"server_intro" = "Workouts, treadmill sessions and Apple Health data stay on your own liftTracker server. Whoever runs the server gives you the address and a code.";
 "server_local_network" = "Check that the server is on and the iPhone is on the same network. If you did not allow liftTracker to find devices on the local network, allow it in Settings > Privacy & Security > Local Network.";
 "server_remove" = "Remove";
 "server_remove_q" = "Remove the server? The address and the token are deleted from this iPhone, the web app closes and nothing more is sent. Data already on the server stays there.";
@@ -79,8 +86,6 @@
 "server_test_unreachable" = "Server unreachable.";
 "server_testing" = "Testing…";
 "server_title" = "Server";
-"server_token" = "Access token";
-"server_token_missing" = "Enter the access token";
 "server_token_toggle" = "Show or hide the token";
 "server_url" = "Server address";
 "server_url_hint" = "For example http://192.168.1.10:8000";

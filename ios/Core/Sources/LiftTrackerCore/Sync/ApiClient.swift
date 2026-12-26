@@ -13,9 +13,9 @@ public struct HttpResult: Equatable, Sendable {
     }
 }
 
-/// Sends one request and gives the status of the answer. It must not follow redirects.
+/// Sends one request and gives the answer. It must not follow redirects.
 public protocol HttpTransport: Sendable {
-    func status(of request: URLRequest) async throws -> Int
+    func answer(to request: URLRequest) async throws -> (code: Int, body: Data)
 }
 
 /// The transport over URLSession. Nothing is cached and no cookie is kept.
@@ -30,13 +30,13 @@ public final class UrlSessionTransport: HttpTransport {
 
     deinit { session.finishTasksAndInvalidate() }
 
-    public func status(of request: URLRequest) async throws -> Int {
+    public func answer(to request: URLRequest) async throws -> (code: Int, body: Data) {
         let running = RunningTask()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                let task = session.dataTask(with: request) { _, response, error in
+                let task = session.dataTask(with: request) { data, response, error in
                     if let http = response as? HTTPURLResponse {
-                        continuation.resume(returning: http.statusCode)
+                        continuation.resume(returning: (http.statusCode, data ?? Data()))
                     } else {
                         continuation.resume(throwing: error ?? URLError(.badServerResponse))
                     }
@@ -103,6 +103,17 @@ public struct ApiClient: Sendable {
         return (UploadRules.connectionStatus(code), code)
     }
 
+    /// Trades a pairing code for a token; the only call without one. Neither is logged.
+    public func claimPairing(server: String, code: String, label: String) async -> ClaimResult {
+        guard var request = Self.request(server, "POST", PairingClaim.path, timeout: Self.checkTimeout) else {
+            return .unreachable
+        }
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = PairingClaim.requestBody(code: code, label: label)
+        let answer = try? await transport.answer(to: request)
+        return PairingClaim.read(httpCode: answer?.code, body: answer?.body)
+    }
+
     /// `PUT /api/v1/cardio/{session_id}`.
     public func putCardio(_ config: ServerConfig, sessionId: String, json: String) async -> HttpResult {
         // The id is one part of the path, whatever it holds.
@@ -130,17 +141,27 @@ public struct ApiClient: Sendable {
         body: Data? = nil,
         timeout: TimeInterval = ApiClient.uploadTimeout
     ) async -> HttpResult {
-        var base = config.url
-        while base.hasSuffix("/") { base.removeLast() }
-        guard WebOrigin.of(base) != nil, let url = URL(string: base + path) else { return HttpResult(code: nil) }
-        var request = URLRequest(url: url, timeoutInterval: timeout)
-        request.httpMethod = method
+        guard var request = Self.request(config.url, method, path, timeout: timeout) else {
+            return HttpResult(code: nil)
+        }
         request.setValue("Bearer \(config.token)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
-        return HttpResult(code: try? await transport.status(of: request))
+        return HttpResult(code: try? await transport.answer(to: request).code)
+    }
+
+    /// Without a token; nil when the address is not one of a server.
+    private static func request(
+        _ server: String, _ method: String, _ path: String, timeout: TimeInterval
+    ) -> URLRequest? {
+        var base = server
+        while base.hasSuffix("/") { base.removeLast() }
+        guard WebOrigin.of(base) != nil, let url = URL(string: base + path) else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: timeout)
+        request.httpMethod = method
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        return request
     }
 }

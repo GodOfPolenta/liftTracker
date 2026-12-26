@@ -25,10 +25,12 @@ struct ServerScreen: View {
                 if model.cleartextWarning {
                     Paragraph(L("server_cleartext_warning"), color: Palette.danger, small: true)
                 }
-                tokenField
+                codeField
                 PrimaryButton(L("action_save"), action: { model.save() })
+                    .disabled(model.claiming)
+                claimResults
                 SecondaryButton(L("server_test"), action: { model.test() })
-                    .disabled(model.testing || model.token.isEmpty)
+                    .disabled(!model.canTest)
                 results
                 if model.saved && !firstRun {
                     TextAction(L("server_remove"), danger: true) { askRemove = true }
@@ -39,6 +41,8 @@ struct ServerScreen: View {
                 }
             }
             .padding(.horizontal, pageMargin)
+            // Neither may change while the code is on its way.
+            .disabled(model.claiming)
         }
         .confirmationDialog(L("server_remove_q"), isPresented: $askRemove, titleVisibility: .visible) {
             Button(L("server_remove"), role: .destructive) { model.remove() }
@@ -59,32 +63,39 @@ struct ServerScreen: View {
         }
     }
 
-    private var tokenField: some View {
+    private var codeField: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(L("server_token")).font(AppFont.strong(14, relativeTo: .subheadline))
+            Text(L("server_code")).font(AppFont.strong(14, relativeTo: .subheadline))
             HStack(spacing: 4) {
                 Group {
-                    if model.showToken {
-                        TextField(L("server_token"), text: $model.token)
+                    if model.hidesToken {
+                        SecureField(L("server_code"), text: $model.token)
                     } else {
-                        SecureField(L("server_token"), text: $model.token)
+                        TextField(L("server_code"), text: $model.token, prompt: Text(verbatim: "ABCD-EFGH"))
                     }
                 }
                 .modifier(FieldLook())
-                Button {
-                    model.showToken.toggle()
-                } label: {
-                    Image(systemName: model.showToken ? "eye.slash" : "eye")
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                if Credential.isToken(model.token) {
+                    Button {
+                        model.showToken.toggle()
+                    } label: {
+                        Image(systemName: model.showToken ? "eye.slash" : "eye")
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(PlainPressStyle())
+                    .accessibilityLabel(L("server_token_toggle"))
                 }
-                .buttonStyle(PlainPressStyle())
-                .accessibilityLabel(L("server_token_toggle"))
             }
-            if model.tokenMissing {
-                Paragraph(L("server_token_missing"), color: Palette.danger, small: true)
-            }
+            Paragraph(
+                L(model.tokenMissing ? "server_code_missing" : "server_code_hint"),
+                color: model.tokenMissing ? Palette.danger : Palette.muted, small: true)
         }
+    }
+
+    @ViewBuilder private var claimResults: some View {
+        if model.claiming { Paragraph(L("pair_connecting")) }
+        if let failure = model.claimFailure { Paragraph(Self.text(failure), color: Palette.danger) }
     }
 
     @ViewBuilder private var results: some View {
@@ -98,6 +109,17 @@ struct ServerScreen: View {
         if model.mayNeedLocalNetwork {
             Paragraph(L("server_local_network"), color: Palette.muted, small: true)
             SecondaryButton(L("open_settings")) { openAppSettings() }
+        }
+    }
+
+    private static func text(_ failure: ClaimResult) -> String {
+        switch failure {
+        case .wrongCode: L("pair_wrong_code")
+        case .tooManyAttempts: L("pair_too_many")
+        case .serverTooOld: L("pair_server_too_old")
+        case .unreachable: L("server_test_unreachable")
+        case let .unexpected(code): L("server_test_other", String(code))
+        case .connected: L("server_test_ok")
         }
     }
 
