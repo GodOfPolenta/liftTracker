@@ -280,8 +280,6 @@ const ICON_BY_NAME: Record<string, string> = {
   "elliptical trainer": "elliptical-trainer",
   "scala a gradini": "stair-climber",
   "stair climber": "stair-climber",
-  stepmill: "stair-climber",
-  "step mill": "stair-climber",
 };
 
 type Named = { id?: string; source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
