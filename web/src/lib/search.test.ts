@@ -65,3 +65,8 @@ test("a deleted workout does not make its exercises recent", () => {
   const counts = timesUsed([workout("a", "1", null), workout("b", "1", "2026-01-01T10:00:00Z"), workout("c", "2", "2026-01-01T10:00:00Z")]);
   expect([...counts]).toEqual([["1", 1]]);
 });
+
+test("an exercise with an animation comes before one that only has an Italian name", () => {
+  const squats = [ex("a", "Box Squat", ["barbell"], "Box squat"), { ...ex("b", "Barbell Squat", ["barbell"], "Squat"), source_ref: "Barbell_Squat" }];
+  expect(searchExercises(squats, "squat").map((e) => e.id)).toEqual(["b", "a"]);
+});
