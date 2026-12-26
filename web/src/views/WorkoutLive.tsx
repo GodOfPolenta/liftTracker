@@ -124,13 +124,14 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const nextId = next?.set.id;
   const { turn } = props;
   const scrolledIn = useRef<string | undefined>(undefined);
-  const restEnd = rest && !rest.changeover && next ? rest.since + rest.plannedS * 1000 : null;
+  const restStart = rest && !rest.changeover && next ? rest.since : null;
+  const restEnd = rest && restStart !== null ? restStart + rest.plannedS * 1000 : null;
   const exercises = useStore().exercises;
   const nextTitle = next ? loggedName(next.exercise.exercise, exercises, locale) : "";
   const nextText = next ? setText(next.set, locale, t) : "";
   useEffect(() => {
-    reportRest(restEnd !== null && restEnd > Date.now() ? { endMs: restEnd, title: nextTitle, text: nextText } : null);
-  }, [restEnd, nextTitle, nextText]);
+    reportRest(restStart !== null && restEnd !== null && restEnd > Date.now() ? { startMs: restStart, endMs: restEnd, title: nextTitle, text: nextText } : null);
+  }, [restStart, restEnd, nextTitle, nextText]);
   useEffect(() => {
     // A new exercise is brought into view by the page; inside it, or its superset, only keep the next set visible.
     const moved = scrolledIn.current !== turn;

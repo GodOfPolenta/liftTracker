@@ -7,18 +7,26 @@ afterEach(() => delete g.LiftTrackerHost);
 
 test("without the app around it, reporting a rest does nothing", () => {
   expect(host()).toBeUndefined();
-  expect(() => reportRest({ endMs: 1, title: "a", text: "b" })).not.toThrow();
+  expect(() => reportRest({ startMs: 0, endMs: 1, title: "a", text: "b" })).not.toThrow();
 });
 
 test("the app is told when a rest starts and stops, and its errors stay there", () => {
   const calls: unknown[] = [];
   g.LiftTrackerHost = {
+    restSince: (...a: unknown[]) => calls.push(a),
     restStart: (...a: unknown[]) => calls.push(a),
     restStop: () => {
       throw new Error("bridge gone");
     },
   };
-  reportRest({ endMs: 5000, title: "Squat", text: "100 kg × 5" });
-  expect(calls).toEqual([[5000, "Squat", "100 kg × 5"]]);
+  reportRest({ startMs: 2000, endMs: 5000, title: "Squat", text: "100 kg × 5" });
+  expect(calls).toEqual([[2000], [5000, "Squat", "100 kg × 5"]]);
   expect(() => reportRest(null)).not.toThrow();
+});
+
+test("an app that does not know when a rest began still gets the rest", () => {
+  const calls: unknown[] = [];
+  g.LiftTrackerHost = { restStart: (...a: unknown[]) => calls.push(a) };
+  reportRest({ startMs: 2000, endMs: 5000, title: "Squat", text: "" });
+  expect(calls).toEqual([[5000, "Squat", ""]]);
 });
