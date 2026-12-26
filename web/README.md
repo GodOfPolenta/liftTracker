@@ -38,7 +38,9 @@ keeps about you, which you can correct or delete.
 
 1. Install or update the backend (version 0.4 or later): see
    [`backend/README.md`](../backend/README.md).
-2. Open `http://<server address>:8000/` and paste your personal token (`lt_…`).
+2. Open `http://<server address>:8000/`. On a new server it asks your name and creates the first profile;
+   on any other it asks for the code shown by a device already connected (**Settings → Devices and people →
+   Connect a device**).
 3. In **Settings** (the icon at the top right of **Train**), under **Gym and equipment**, enter your bars, plates and dumbbells once. People
    on the same server can share one gym.
 4. Create a routine, or let your assistant write it through the MCP server: its
@@ -120,9 +122,23 @@ of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. 
    ```powershell
    $env:LIFTTRACKER_DATA_DIR = "$PWD\data"
    $env:LIFTTRACKER_WEB_DIR = "$PWD\..\web\dist"
-   uv run lifttracker-admin create-user me
    uv run uvicorn lifttracker_backend.main:app --port 8000
    ```
+
+## Public demo
+
+`npm run build:demo` builds the same app with no server behind it: `demo/demo.ts` answers its requests in the page
+and `demo/idb.ts` keeps its data in memory, so every visit starts again. The data are invented by `demo/seed.py`,
+in Italian and English, and moved so that they always end today. `.github/workflows/demo.yml` builds it and
+publishes it on GitHub Pages from `main`. To see it on your PC, from `backend/`, with the
+[exercise-animations](https://github.com/GodOfPolenta/exercise-animations) repository cloned beside this one:
+
+```powershell
+cd ..\web; npm run build:demo; cd ..\backend
+uv run python ..\web\demo\seed.py it ..\..\exercise-animations\animations ..\web\dist-demo
+uv run python ..\web\demo\seed.py en ..\..\exercise-animations\animations ..\web\dist-demo
+uv run python -m http.server 8080 --directory ..\web\dist-demo   # http://localhost:8080
+```
 
 ## Layout
 
@@ -132,6 +148,8 @@ of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. 
 | `src/lib/store.ts`, `idb.ts`, `api.ts` | State, IndexedDB and the only code that talks to the backend |
 | `src/views/` | One file per screen |
 | `src/lib/update.ts` | Moves an open page to the version the server has now |
+| `src/lib/pairing.ts`, `qr.ts` | Connecting a device with a code, and the QR code that shows it |
+| `demo/` | The public demo: invented data and the answers of the server |
 | `src/sw.template.js` | Service worker; the build fills in the list of files |
 
 Rules: no UI string outside `src/lib/messages.ts` (Italian and English), nothing that

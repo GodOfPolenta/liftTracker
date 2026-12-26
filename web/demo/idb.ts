@@ -1,0 +1,14 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Demo: the device's storage kept in memory, so every visit starts from the same data.
+export type StoreName = "docs" | "outbox" | "kv";
+const stores: Record<StoreName, Map<string, unknown>> = { docs: new Map(), outbox: new Map(), kv: new Map() };
+export const put = (store: StoreName, key: string, value: unknown) => void stores[store].set(key, value);
+export const kv = (key: string, value: unknown) => put("kv", key, value);
+export const idb = {
+  get: async <T>(store: StoreName, key: string) => stores[store].get(key) as T | undefined,
+  set: async (store: StoreName, key: string, value: unknown) => put(store, key, value),
+  delete: async (store: StoreName, key: string) => void stores[store].delete(key),
+  entries: async <T>(store: StoreName) => [...stores[store]] as [string, T][],
+  // Signing out of the demo starts it again.
+  clear: async () => location.reload(),
+};

@@ -9,6 +9,9 @@ import { ImportHistory } from "./ImportHistory";
 import { useStats } from "./Progress";
 import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
 
+/** The public demo has no server: no devices to connect, nothing to import or install. */
+const DEMO = import.meta.env.MODE === "demo";
+
 export function More() {
   const state = useStore();
   const t = useT();
@@ -25,6 +28,13 @@ export function More() {
       {host()?.settingsOpen && (
         <button className="banner" onClick={() => host()?.settingsOpen?.()}>
           {t("more.app")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
+
+      {!DEMO && (
+        <button className="banner" onClick={() => navigate("/more/devices")}>
+          {t("devices.title")}
           <Icon name="next" size={20} />
         </button>
       )}
@@ -114,17 +124,17 @@ export function More() {
       ))}
       <button onClick={() => void sync()}>{t("more.syncNow")}</button>
 
-      <ImportHistory />
+      {!DEMO && <ImportHistory />}
 
-      <p className="muted">{t("more.install")}</p>
+      {!DEMO && <p className="muted">{t("more.install")}</p>}
       <p className="muted">
         {t("more.artCredit")}{" "}
-        <a href="/exercise-art/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+        <a href={`${import.meta.env.BASE_URL}exercise-art/ATTRIBUTION.md`} target="_blank" rel="noreferrer">
           Open Exercise Art / Alex Mollard, CC BY-SA 4.0
         </a>
       </p>
       <p className="muted">
-        <a href="/licenses/barlow-OFL.txt" target="_blank" rel="noreferrer">
+        <a href={`${import.meta.env.BASE_URL}licenses/barlow-OFL.txt`} target="_blank" rel="noreferrer">
           {t("more.fontCredit")}
         </a>
       </p>

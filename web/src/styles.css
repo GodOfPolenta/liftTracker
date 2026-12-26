@@ -274,7 +274,19 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .tools label { display: flex; align-items: center; gap: 8px; color: var(--muted); }
 .tools label .num { flex: none; }
 .tools label.line { flex-basis: 100%; }
-.setup form { display: flex; flex-direction: column; gap: 10px; }
+.setup form { display: flex; flex-direction: column; gap: 14px; }
+.setup .field { flex-direction: column; align-items: stretch; gap: 6px; }
+main.setup h1 { font-size: 1.5rem; }
+main.setup h2 { font: 700 1.9rem/1.1 var(--display); margin: 0; }
+input.code { font: 700 1.6rem/1 var(--display); letter-spacing: 0.08em; text-align: center; min-height: 60px; text-transform: uppercase; }
+.welcome { padding-bottom: 8px; display: flex; flex-direction: column; gap: 8px; }
+/* The code that connects a device: black on white in both themes, or a camera does not read it. */
+.pairing { background: var(--panel); border-radius: 20px; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.qr { width: min(260px, 100%); background: #fff; fill: #000; border-radius: 14px; }
+p.code { font: 700 2.3rem/1 var(--display); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; }
+.row.person { display: flex; align-items: center; gap: 14px; padding: 7px var(--gutter); min-height: 60px; }
+form.add { display: flex; gap: 8px; }
+form.add button { flex: none; display: flex; align-items: center; gap: 8px; }
 
 /* Exercises that open and close: live workout, routine editor, exercise picker */
 .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
@@ -460,6 +472,7 @@ button.destroy { background: var(--danger); color: var(--bg); }
   .stagewide, .cols .stage, .fold-head + .fold-body .stage { margin-inline: 0; border-radius: 20px; }
   .rows { margin-inline: -12px; }
   .rows button.row { padding-inline: 12px; border-radius: 14px; }
+  .row.person { padding-inline: 12px; }
   .row-with { padding-right: 12px; }
   main:not(.workout) > .fold { margin-inline: 0; }
   main.workout { max-width: 640px; }

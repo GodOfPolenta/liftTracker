@@ -1,61 +1,217 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { ApiFailure } from "../lib/api";
 import { host } from "../lib/host";
-import { signIn } from "../lib/store";
-import { Icon, useT } from "../ui";
+import type { MessageKey } from "../lib/messages";
+import { appLink, isToken, platformOf } from "../lib/pairing";
+import { claimCode, createFirst, followHost, type SetupState, setupState, signIn } from "../lib/store";
+import { Icon, navigate, useStore, useT } from "../ui";
 
-export function Setup() {
-  const t = useT();
-  const [token, setToken] = useState("");
-  const [error, setError] = useState<string | null>(null);
+const WHY: Record<string, MessageKey> = {
+  wrong_code: "setup.wrongCode",
+  wrong_setup_code: "setup.wrongSetupCode",
+  too_many_attempts: "setup.tooMany",
+  already_set_up: "setup.already",
+  unauthorized: "setup.wrong",
+  offline: "setup.offline",
+};
+
+/** Runs what connects this device, one press at a time, and keeps what went wrong. */
+function useConnect() {
   const [busy, setBusy] = useState(false);
-  const connect = async () => {
+  const [error, setError] = useState<MessageKey | null>(null);
+  const run = async (connect: () => Promise<void>): Promise<boolean> => {
     setBusy(true);
     setError(null);
     try {
-      await signIn(token.trim());
+      await connect();
+      return true;
     } catch (e) {
-      setError(e instanceof ApiFailure && e.status === 401 ? t("setup.wrong") : t("setup.offline"));
+      setError((e instanceof ApiFailure && WHY[e.code]) || "setup.failed");
+      return false;
     } finally {
       setBusy(false);
     }
   };
-  useEffect(() => {
-    // Inside the Android app the token is already configured there.
-    const known = host()?.token?.();
-    if (known) signIn(known).catch(() => undefined);
-  }, []);
+  return { busy, error, run };
+}
+
+function Frame(props: { title: string; help?: string; error: MessageKey | null; children: ReactNode }) {
+  const t = useT();
   return (
     <main className="setup">
       <h1>{t("app.name")}</h1>
-      <h2>{t("setup.title")}</h2>
-      <p className="muted">{t("setup.help")}</p>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void connect();
-        }}
-      >
+      <h2>{props.title}</h2>
+      {props.help && <p className="muted">{props.help}</p>}
+      {props.children}
+      {props.error && <p className="error" role="alert">{t(props.error)}</p>}
+    </main>
+  );
+}
+
+/** The first page of a device that is not connected: a new server gets its first person, any other asks for a code. */
+export function Setup() {
+  const t = useT();
+  const [server, setServer] = useState<SetupState | "offline" | null>(null);
+  const ask = () => {
+    setServer(null);
+    // The Android app may be connected already: the page is then the same person.
+    followHost(host()?.token?.())
+      .then(setupState)
+      .then(setServer, () => setServer("offline"));
+  };
+  useEffect(ask, []);
+  if (server === null) return null;
+  if (server === "offline") {
+    return (
+      <Frame title={t("setup.title")} error="setup.offline">
+        <button onClick={ask}>{t("setup.retry")}</button>
+        <AppSettings />
+      </Frame>
+    );
+  }
+  return server.needed ? <First codeRequired={server.code_required} /> : <Connect />;
+}
+
+function AppSettings() {
+  const t = useT();
+  if (!host()?.settingsOpen) return null;
+  return (
+    <button className="banner" onClick={() => host()?.settingsOpen?.()}>
+      {t("more.app")}
+      <Icon name="next" size={20} />
+    </button>
+  );
+}
+
+function First(props: { codeRequired: boolean }) {
+  const t = useT();
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const { busy, error, run } = useConnect();
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await run(() => createFirst(name, props.codeRequired ? code : undefined))) navigate("/welcome", { replace: true });
+  };
+  return (
+    <Frame title={t("setup.first")} help={t("setup.firstHelp")} error={error}>
+      <form onSubmit={(e) => void submit(e)}>
+        <label className="field">
+          {t("setup.name")}
+          <input autoComplete="given-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        {props.codeRequired && (
+          <label className="field">
+            {t("setup.setupCode")}
+            <input type="password" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value)} />
+            <small className="muted">{t("setup.setupCodeHelp")}</small>
+          </label>
+        )}
+        <button className="primary big" disabled={busy || name.trim() === "" || (props.codeRequired && code.trim() === "")}>
+          {t("setup.begin")}
+        </button>
+      </form>
+    </Frame>
+  );
+}
+
+function Connect() {
+  const t = useT();
+  const [code, setCode] = useState("");
+  const { busy, error, run } = useConnect();
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void run(() => (isToken(code) ? signIn(code.trim()) : claimCode(code)));
+  };
+  return (
+    <Frame title={t("setup.title")} help={t("setup.help")} error={error}>
+      <form onSubmit={submit}>
         <input
-          type="password"
+          className="code"
           autoComplete="off"
-          aria-label={t("setup.token")}
-          placeholder="lt_…"
-          value={token}
-          onChange={(e) => setToken(e.target.value)}
+          autoCapitalize="characters"
+          spellCheck={false}
+          aria-label={t("setup.code")}
+          placeholder="ABCD-EFGH"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
         />
-        <button className="primary" disabled={busy || token.trim() === ""}>
+        <button className="primary big" disabled={busy || code.trim() === ""}>
           {t("setup.connect")}
         </button>
       </form>
-      {host()?.settingsOpen && (
-        <button className="banner" onClick={() => host()?.settingsOpen?.()}>
-          {t("more.app")}
-          <Icon name="next" size={20} />
+      <AppSettings />
+    </Frame>
+  );
+}
+
+/** Opened by the QR code. It asks before it uses the code, which works only once and may be meant for the app. */
+export function Pair(props: { code: string; connected: boolean }) {
+  const t = useT();
+  const me = useStore().me;
+  const { busy, error, run } = useConnect();
+  const platform = platformOf(navigator.userAgent, navigator.maxTouchPoints);
+  const inApp = host() !== undefined;
+  const installed = matchMedia("(display-mode: standalone)").matches;
+  const android = platform === "android" && !inApp;
+  const here = async () => {
+    if (await run(() => claimCode(props.code))) navigate("/", { replace: true });
+  };
+  return (
+    <Frame
+      title={t(props.connected ? "pair.already" : "pair.title", { name: me?.name ?? "" })}
+      help={android ? t("pair.androidHelp") : platform === "ios" && !installed && !props.connected ? t("pair.iosHelp", { code: props.code }) : undefined}
+      error={error}
+    >
+      {android && (
+        <button className="primary big" onClick={() => location.assign(appLink(location.origin, props.code))}>
+          {t("pair.openApp")}
         </button>
       )}
-      {error && <p className="error">{error}</p>}
+      {props.connected ? (
+        <button className={android ? "big" : "primary big"} onClick={() => navigate("/", { replace: true })}>
+          {t("pair.goOn")}
+        </button>
+      ) : (
+        <button className={android ? "big" : "primary big"} disabled={busy} onClick={() => void here()}>
+          {t(android ? "pair.useBrowser" : "pair.connect")}
+        </button>
+      )}
+    </Frame>
+  );
+}
+
+/** After the first person is created: what is worth doing next, none of it needed to start. */
+export function Welcome() {
+  const t = useT();
+  const me = useStore().me;
+  const steps = [
+    ["/more/devices", "welcome.phone", "welcome.phoneHelp"],
+    ["/more/gym", "welcome.gym", "welcome.gymHelp"],
+    ["/routines", "welcome.routine", "welcome.routineHelp"],
+    ["/more", "welcome.import", "welcome.importHelp"],
+  ] as const;
+  return (
+    <main className="setup">
+      <header className="welcome">
+        <h1>{t("app.name")}</h1>
+        <h2>{t("welcome.title", { name: me?.name ?? "" })}</h2>
+        <p className="muted">{t("welcome.help")}</p>
+      </header>
+      <div className="rows">
+        {steps.map(([path, title, help]) => (
+          <button key={path} className="row" onClick={() => navigate(path)}>
+            <span className="grow">
+              <b>{t(title)}</b>
+              <small>{t(help)}</small>
+            </span>
+            <Icon name="next" size={20} />
+          </button>
+        ))}
+      </div>
+      <button className="primary big" onClick={() => navigate("/", { replace: true })}>
+        {t("welcome.go")}
+      </button>
     </main>
   );
 }

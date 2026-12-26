@@ -1,12 +1,13 @@
 {
   "name": "lifttracker-web",
-  "version": "0.32.2",
+  "version": "0.33.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:demo": "tsc --noEmit && vite build --mode demo",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

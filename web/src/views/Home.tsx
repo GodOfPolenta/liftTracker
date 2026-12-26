@@ -102,6 +102,8 @@ function Hero(props: { label: string; name: string; sets: Record<string, number>
   );
 }
 
+const DEMO = import.meta.env.MODE === "demo";
+
 export function Home() {
   const state = useStore();
   const t = useT();
@@ -123,6 +125,7 @@ export function Home() {
         </button>
       }
     >
+      {DEMO && <p className="muted">{t("demo.note")}</p>}
       <div className="cols">
       <div>
       <Week done={done} />

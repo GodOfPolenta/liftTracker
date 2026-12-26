@@ -2,13 +2,18 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
-import { load, sync } from "./lib/store";
+import { host } from "./lib/host";
+import { followHost, getState, load, sync } from "./lib/store";
 import { startTreadmill } from "./lib/treadmill";
 import { startUpdates } from "./lib/update";
 import { startWatch } from "./lib/watch-link";
 import "./styles.css";
 
-void load().then(() => {
+/** The public demo (web/demo/): the same app over invented data, with no server. */
+const prepared = import.meta.env.MODE === "demo" ? import("../demo/demo").then((demo) => demo.prepare()) : Promise.resolve();
+
+void prepared.then(load).then(() => {
+  if (getState().token) void followHost(host()?.token?.());
   startTreadmill();
   void startWatch();
   startUpdates();
@@ -22,7 +27,7 @@ setInterval(() => {
   if (document.visibilityState === "visible") void sync();
 }, 60_000);
 
-if ("serviceWorker" in navigator && import.meta.env.PROD) {
+if ("serviceWorker" in navigator && import.meta.env.MODE === "production") {
   void navigator.serviceWorker.register("/sw.js");
 }
 
