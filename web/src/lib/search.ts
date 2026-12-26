@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { iconSlug } from "./art";
 import { en, it, type MessageKey } from "./messages";
 import type { Exercise, ExerciseRef, Workout } from "./types";
 
@@ -82,8 +83,8 @@ export function timesUsed(workouts: Iterable<Workout>): Map<string, number> {
 /**
  * Exercises that match every word of the query. Those with all the words in their English or Italian
  * name come first; the others match by another word for the same thing or by a main muscle. Then
- * recently used ones, those the gym's equipment allows, the common ones (translated by hand) and
- * shorter names.
+ * recently used ones, those the gym's equipment allows, the most common ones (with an animation), the
+ * common ones (translated by hand) and shorter names.
  */
 export function searchExercises(
   all: Iterable<Exercise>,
@@ -112,6 +113,7 @@ export function searchExercises(
         Number(named.has(b.id)) - Number(named.has(a.id)) ||
         (recent.get(b.id) ?? 0) - (recent.get(a.id) ?? 0) ||
         Number(available(b)) - Number(available(a)) ||
+        Number(Boolean(iconSlug(b))) - Number(Boolean(iconSlug(a))) ||
         Number(Boolean(b.name_it)) - Number(Boolean(a.name_it)) ||
         a.name_en.length - b.name_en.length ||
         a.name_en.localeCompare(b.name_en),
