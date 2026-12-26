@@ -28,21 +28,27 @@ private final class Running {
     let startedAtMs: Int64
     let name: String
     let machine: String?
-    let recorder = CardioRecorder()
+    let kind: MachineKind
+    let recorder: CardioRecorder
     var rangeUsed: HeartRange?
     var draftedMs: Int64
 
-    init(id: String, startedElapsedMs: Int64, startedAtMs: Int64, name: String, machine: String?, nowMs: Int64) {
+    init(
+        id: String, startedElapsedMs: Int64, startedAtMs: Int64, name: String, machine: String?, kind: MachineKind,
+        nowMs: Int64
+    ) {
         self.id = id
         self.startedElapsedMs = startedElapsedMs
         self.startedAtMs = startedAtMs
         self.name = name
         self.machine = machine
+        self.kind = kind
+        recorder = CardioRecorder(kind)
         draftedMs = nowMs
     }
 }
 
-/// The connection to the treadmill and the session being recorded, kept alive across screens.
+/// The connection to the machine and the session being recorded, kept alive across screens.
 /// Everything that happens during a session happens here, so that it goes on with the screen off.
 /// Make one for the whole app: making it takes up what a closed app left behind.
 @MainActor
@@ -51,14 +57,15 @@ public final class TreadmillRecording {
     public static let retryMs: Int64 = 3_000
     public static let tickMs: Int64 = 1_000
     public static let crashDraftMs: Int64 = 30_000
+    public static let settleMs: Int64 = 5_000
 
     public private(set) var state: TreadmillState
     /// Called inside the change: do not call back into the recording from it.
     public var onChange: (@MainActor (TreadmillState) -> Void)?
     /// A session saved by one press filled a set: the screen goes back to the page.
     public var onFilledSet: (@MainActor () -> Void)?
-    /// The name given to sessions that start by themselves.
-    public var sessionName = ""
+    /// The name given to sessions that start by themselves, by the kind of the machine.
+    public var sessionName: @MainActor (MachineKind) -> String = { _ in "" }
 
     private let scheduler: Scheduler
     private let store: CardioStoring
@@ -113,6 +120,13 @@ public final class TreadmillRecording {
     )
     private var loggedState: (TreadmillPhase, TreadmillNotice?, InclineOff?)?
 
+    /// The level accepted last on this connection, and when.
+    private var accepted: (atMs: Int64, level: Double)?
+
+    /// The kind of the machine of this link; a treadmill until it says otherwise.
+    private var kind: MachineKind { link?.kind ?? .treadmill }
+    private var onTreadmill: Bool { kind == .treadmill }
+
     /// Set when the screen was left during a session: the link is dropped when it ends.
     private var left = false
 
@@ -153,6 +167,7 @@ public final class TreadmillRecording {
         watcher.newConnection()
         change {
             $0.phase = .connecting
+            $0.kind = nil
             $0.deviceName = link.name
             $0.live = LiveTreadmill()
             $0.notice = nil
@@ -172,9 +187,9 @@ public final class TreadmillRecording {
         dropLink()
     }
 
-    /// Needs a connected treadmill and no session waiting to be saved.
+    /// Needs a connected machine and no session waiting to be saved.
     public func start(_ name: String) {
-        sessionName = name
+        use(name)
         if state.phase != .connected || state.finished != nil || state.stoppingBelt { return }
         starter.abort()
         begin(sinceMs: nil)
@@ -183,10 +198,17 @@ public final class TreadmillRecording {
     /// The explicit press on the treadmill screen, and nothing else: starts the belt after a
     /// countdown. `name` is for the session that the moving belt then begins.
     public func startBelt(_ name: String) {
-        sessionName = name
+        use(name)
         if startControl() == nil { return }
         change { $0.notice = nil }
         starter.begin { [weak self] in self?.startControl() }
+    }
+
+    /// `name` is given to sessions of the connected kind from now on.
+    private func use(_ name: String) {
+        let named = kind
+        let others = sessionName
+        sessionName = { $0 == named ? name : others($0) }
     }
 
     /// The Cancel button, or the app going to the background.
@@ -197,7 +219,7 @@ public final class TreadmillRecording {
         let free = running == nil && state.finished == nil && !state.stoppingBelt
         let connected = state.phase == .connected && !state.reconnecting
         let still = feed.speed(scheduler.elapsedMs).map { $0 < BeltWatcher.movingMps } ?? false
-        return free && connected && still ? link?.control : nil
+        return onTreadmill && free && connected && still ? link?.control : nil
     }
 
     /// One press to end everything, at once: from the screen or from the notification.
@@ -219,7 +241,8 @@ public final class TreadmillRecording {
     private func endAll(_ pressedMs: Int64) {
         guard let session = running else { return }
         let linked = link != nil && !state.reconnecting
-        let moving = stopper.check()
+        // Only a treadmill has a belt to stop.
+        let moving = session.kind == .treadmill && stopper.check()
         // Already true now, so that finish() and whatever watches the state keep the link.
         finish(max(pressedMs - session.startedElapsedMs, 0))
         if !linked { dropLink() }
@@ -297,7 +320,7 @@ public final class TreadmillRecording {
         if !on {
             incline.turnOff()
         } else {
-            guard let session = running, let machine = link?.control?.inclinationRange, !state.reconnecting
+            guard let session = running, onTreadmill, let machine = link?.control?.inclinationRange, !state.reconnecting
             else { return }
             incline.turnOn(machine, memory.range, atMs: scheduler.elapsedMs - session.startedElapsedMs)
             session.rangeUsed = memory.range
@@ -312,9 +335,43 @@ public final class TreadmillRecording {
         publishControl()
     }
 
+    /// One press of a resistance button: one command at a time.
+    public func changeResistance(up: Bool) {
+        guard let link, let control = link.control, let range = state.resistance.range, !state.resistance.busy
+        else { return }
+        let sentMs = scheduler.elapsedMs
+        // Right after a command the machine may still report the level before it.
+        let settling = accepted.map { sentMs - $0.atMs < Self.settleMs } ?? false
+        let level = nextLevel(
+            range, reported: settling ? nil : state.live.resistanceLevel, lastAccepted: accepted?.level, up: up)
+        let id = link.id
+        let sentOn = attempt
+        change {
+            $0.resistance.busy = true
+            $0.resistance.failure = nil
+        }
+        control.setResistance(level) { [weak self] result in
+            guard let self else { return }
+            self.testLog()?.event("treadmill_command", [
+                ("command", .string("resistance")),
+                ("value", .double(level)),
+                ("result", .bool(result == .accepted)),
+                ("answer_ms", .int(self.scheduler.elapsedMs - sentMs)),
+            ])
+            if result == .notSupported, let id { self.memory.rememberResistanceRefused(id) }
+            // Another connection meanwhile: the answer is not about it.
+            if sentOn != self.attempt { return }
+            if result == .accepted { self.accepted = (self.scheduler.elapsedMs, level) }
+            self.change {
+                $0.resistance = ResistanceState(
+                    range: result == .notSupported ? nil : range, failure: result == .accepted ? nil : result)
+            }
+        }
+    }
+
     /// The only command besides the incline. It also turns the range control off.
     public func stopBelt() {
-        guard let control = link?.control else { return }
+        guard onTreadmill, let control = link?.control else { return }
         starter.abort()
         incline.turnOff()
         publishControl()
@@ -345,8 +402,9 @@ public final class TreadmillRecording {
             id: UuidV7.generate(nowMs: scheduler.nowMs),
             startedElapsedMs: startedElapsed,
             startedAtMs: scheduler.nowMs - (now - startedElapsed),
-            name: sessionName,
+            name: sessionName(kind),
             machine: state.deviceName,
+            kind: kind,
             nowMs: now
         )
         running = session
@@ -369,8 +427,8 @@ public final class TreadmillRecording {
     }
 
     /// The heart rate of the machine is not recorded from here: `tick` records the best source.
-    private func record(_ session: Running, _ atMs: Int64, _ data: TreadmillData) {
-        var reading = TreadmillReading.of(atMs - session.startedElapsedMs, data)
+    private func record(_ session: Running, _ atMs: Int64, _ data: MachineData) {
+        var reading = MachineReading.of(atMs - session.startedElapsedMs, data)
         reading.heartRateBpm = nil
         session.recorder.add(reading)
     }
@@ -416,27 +474,42 @@ public final class TreadmillRecording {
         deadline?.cancel()
         deadline = nil
         guard let link else { return }
-        if let id = link.id { memory.treadmill = RememberedTreadmill(id: id, name: link.name) }
+        if let id = link.id { memory.connected(kind, RememberedTreadmill(id: id, name: link.name)) }
+        let incline = onTreadmill ? link.control?.inclinationRange : nil
+        let refused = link.id.map(memory.refusesResistance) ?? false
+        let resistance = onTreadmill || refused ? nil : link.control?.resistanceRange
+        accepted = nil
         change {
             $0.phase = running != nil ? .recording : .connected
+            $0.kind = kind
             $0.reconnecting = false
             $0.notice = nil
-            $0.canStopBelt = link.control != nil
-            $0.control.machine = link.control?.inclinationRange
+            $0.canStopBelt = onTreadmill && link.control != nil
+            $0.control.machine = incline
+            $0.resistance = ResistanceState(range: resistance)
         }
-        let range = link.control?.inclinationRange
-        testLog()?.event("treadmill_machine", [
-            ("control", .bool(link.control != nil)),
-            ("min_percent", .of(range?.minPercent)),
-            ("max_percent", .of(range?.maxPercent)),
-            ("increment_percent", .of(range?.incrementPercent)),
+        guard let log = testLog() else { return }
+        if onTreadmill {
+            log.event("treadmill_machine", [
+                ("control", .bool(link.control != nil)),
+                ("min_percent", .of(incline?.minPercent)),
+                ("max_percent", .of(incline?.maxPercent)),
+                ("increment_percent", .of(incline?.incrementPercent)),
+            ])
+        }
+        log.event("machine", [
+            ("kind", .string(kind.rawValue)),
+            ("protocol", .string(link.protocolName)),
+            ("min_level", .of(resistance?.min)),
+            ("max_level", .of(resistance?.max)),
+            ("increment_level", .of(resistance?.increment)),
         ])
     }
 
-    private func onData(_ data: TreadmillData) {
+    private func onData(_ data: MachineData) {
         let now = scheduler.elapsedMs
         feed.add(now, data)
-        if let speed = data.speedMps {
+        if onTreadmill, let speed = data.speedMps {
             // First: the stopper may drop the link when the screen was left.
             beltEvents.seen(speed, recording: running != nil)
             starter.seen(speed)
@@ -452,6 +525,9 @@ public final class TreadmillRecording {
             $0.live.speedMps = data.speedMps ?? $0.live.speedMps
             $0.live.inclinePercent = data.inclinationPercent ?? $0.live.inclinePercent
             $0.live.distanceM = distance ?? $0.live.distanceM
+            $0.live.cadencePerMin = data.cadencePerMin ?? $0.live.cadencePerMin
+            $0.live.powerW = data.powerOutputW ?? $0.live.powerW
+            $0.live.resistanceLevel = data.resistanceLevel ?? $0.live.resistanceLevel
         }
     }
 
@@ -467,11 +543,13 @@ public final class TreadmillRecording {
         change {
             $0.live.heartRateBpm = heart?.bpm
             $0.live.heartSource = heart?.source
+            $0.live.heartSeen = $0.live.heartSeen || heart != nil
         }
         if let log = testLog() { logTreadmill(log) }
         if let session, now - session.draftedMs >= Self.crashDraftMs { writeCrashDraft(session, now) }
         if !connected { return }
-        let speed = feed.speed(now)
+        // On other machines: whether the person moves, in the place of the speed of a belt.
+        let speed = onTreadmill ? feed.speed(now) : feed.motion(now)
         let event = watcher.update(
             atMs: now, speedMps: speed, recording: session != nil, blocked: state.finished != nil
         )
@@ -530,7 +608,7 @@ public final class TreadmillRecording {
     }
 
     private func hold(_ now: Int64, bpm: Int?, speed: Double?) {
-        guard let session = running, let control = link?.control else { return }
+        guard onTreadmill, let session = running, let control = link?.control else { return }
         let input = InclineInput(
             atMs: now - session.startedElapsedMs, bpm: bpm, speedMps: speed, inclinePercent: feed.incline(now)
         )
@@ -563,6 +641,7 @@ public final class TreadmillRecording {
             $0.live = LiveTreadmill()
             $0.canStopBelt = false
             $0.control.machine = nil
+            $0.resistance = ResistanceState()
         }
         if deadline != nil { return }
         deadline = scheduler.after(Self.reconnectLimitMs) { [weak self] in
@@ -595,6 +674,7 @@ public final class TreadmillRecording {
             $0.live = LiveTreadmill()
             $0.canStopBelt = false
             $0.control.machine = nil
+            $0.resistance = ResistanceState()
         }
     }
 
@@ -632,7 +712,7 @@ public final class TreadmillRecording {
         }
         publishControl()
         // A belt already still is told now: the link may be dropped before the next reading.
-        if let speed = feed.freshSpeed(scheduler.elapsedMs), speed < BeltWatcher.movingMps {
+        if session.kind == .treadmill, let speed = feed.freshSpeed(scheduler.elapsedMs), speed < BeltWatcher.movingMps {
             beltEvents.seen(speed, recording: false)
         }
         // The screen was left while recording.
@@ -658,7 +738,8 @@ public final class TreadmillRecording {
             samples: recorder.samples(),
             updatedAtMs: scheduler.nowMs,
             hrSource: recorder.heartSource,
-            hrTarget: session.rangeUsed
+            hrTarget: session.rangeUsed,
+            kind: session.kind
         ))
     }
 }

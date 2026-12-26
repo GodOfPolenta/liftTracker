@@ -8,13 +8,18 @@ public struct CardioHeader: Equatable, Sendable {
     public var startedAtMs: Int64
     public var summary: CardioSummary
     public var endedAtMs: Int64
+    public var kind: MachineKind
 
-    public init(id: String, name: String, startedAtMs: Int64, summary: CardioSummary, endedAtMs: Int64) {
+    public init(
+        id: String, name: String, startedAtMs: Int64, summary: CardioSummary, endedAtMs: Int64,
+        kind: MachineKind = .treadmill
+    ) {
         self.id = id
         self.name = name
         self.startedAtMs = startedAtMs
         self.summary = summary
         self.endedAtMs = endedAtMs
+        self.kind = kind
     }
 }
 
@@ -28,7 +33,7 @@ public enum CardioJson {
         var fields: [(String, Node)] = [
             ("schema", .text(schema)),
             ("id", .text(session.id)),
-            ("kind", .text("treadmill")),
+            ("kind", .text(session.kind.rawValue)),
             ("name", .text(session.name)),
             ("started_at", .text(CardioInstant.string(session.startedAtMs))),
             ("ended_at", .text(CardioInstant.string(session.endedAtMs))),
@@ -43,9 +48,11 @@ public enum CardioJson {
                 ("max_incline_percent", .double(target.maxInclinePercent)),
             ])))
         }
+        // Older servers refuse what they do not know: a treadmill document has none of the new fields.
+        let others = session.kind != .treadmill
         fields += [
-            ("summary", .object(summary(session.summary))),
-            ("samples", .object(samples(session.samples))),
+            ("summary", .object(summary(session.summary) + (others ? effortSummary(session.summary) : []))),
+            ("samples", .object(samples(session.samples) + (others ? effortSamples(session.samples) : []))),
             ("notes", .null),
             ("updated_at", .text(CardioInstant.string(session.updatedAtMs))),
         ]
@@ -75,9 +82,13 @@ public enum CardioJson {
                 elevationGainM: number("elevation_gain_m"),
                 avgHrBpm: number("avg_hr_bpm"),
                 maxHrBpm: number("max_hr_bpm"),
-                energyKcal: number("energy_kcal").flatMap { Int(exactly: $0.rounded(.towardZero)) }
+                energyKcal: number("energy_kcal").flatMap { Int(exactly: $0.rounded(.towardZero)) },
+                avgCadencePerMin: number("avg_cadence_per_min"),
+                avgPowerW: number("avg_power_w"),
+                maxPowerW: number("max_power_w")
             ),
-            endedAtMs: endedAt
+            endedAtMs: endedAt,
+            kind: (doc["kind"] as? String).flatMap(MachineKind.init) ?? .treadmill
         )
     }
 
@@ -103,6 +114,22 @@ public enum CardioJson {
             ("distance_m", .array(rows.map { .double($0.distanceM) })),
             ("hr_bpm", .array(rows.map { .double($0.hrBpm) })),
         ]
+    }
+
+    private static func effortSummary(_ s: CardioSummary) -> [(String, Node)] {
+        [
+            ("avg_cadence_per_min", s.avgCadencePerMin), ("avg_power_w", s.avgPowerW), ("max_power_w", s.maxPowerW),
+        ].compactMap { name, value in value.map { (name, .double($0)) } }
+    }
+
+    /// The columns that have at least one value.
+    private static func effortSamples(_ rows: [CardioSample]) -> [(String, Node)] {
+        [
+            ("cadence_per_min", rows.map(\.cadencePerMin)), ("power_w", rows.map(\.powerW)),
+            ("resistance", rows.map(\.resistance)),
+        ].compactMap { name, values in
+            values.contains { $0 != nil } ? (name, .array(values.map { .double($0) })) : nil
+        }
     }
 }
 

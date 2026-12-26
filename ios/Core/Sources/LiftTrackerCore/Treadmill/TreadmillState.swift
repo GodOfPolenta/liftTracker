@@ -15,13 +15,28 @@ public enum TreadmillNotice: String, Sendable {
     case startFailed = "start_failed"
 }
 
-/// Latest values of the treadmill, and the heart rate of the best source.
+/// Latest values of the machine, and the heart rate of the best source.
 public struct LiveTreadmill: Equatable, Sendable {
     public var speedMps: Double?
     public var inclinePercent: Double?
     public var distanceM: Double?
     public var heartRateBpm: Int?
     public var heartSource: HeartSource?
+    public var cadencePerMin: Double?
+    public var powerW: Int?
+    public var resistanceLevel: Double?
+    /// A heart rate was there at some time on this connection.
+    public var heartSeen = false
+}
+
+/// The resistance of a machine other than a treadmill.
+public struct ResistanceState: Equatable, Sendable {
+    /// What the connected machine accepts; nil hides the buttons.
+    public var range: ResistanceRange?
+    /// A command waits for its answer.
+    public var busy = false
+    /// How the last command failed; nil when it did not.
+    public var failure: CommandResult?
 }
 
 /// The heart rate range and what the incline control does with it.
@@ -36,6 +51,8 @@ public struct RangeState: Equatable, Sendable {
 
 public struct TreadmillState: Equatable, Sendable {
     public var phase = TreadmillPhase.idle
+    /// The kind of the machine connected last; nil while it is not known.
+    public var kind: MachineKind?
     public var deviceName: String?
     /// True while recording without a link, waiting for it to come back.
     public var reconnecting = false
@@ -47,6 +64,7 @@ public struct TreadmillState: Equatable, Sendable {
     public var finished: CardioHeader?
     public var notice: TreadmillNotice?
     public var control = RangeState()
+    public var resistance = ResistanceState()
     /// The connected machine can be told to stop the belt.
     public var canStopBelt = false
     /// Seconds left before the belt is started; nil without a countdown.

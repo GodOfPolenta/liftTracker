@@ -193,7 +193,7 @@ final class AppContainer: ObservableObject {
                     self?.syncCardio()
                 },
                 onEvent: { [weak self] in self?.sendEvent($0) }))
-        recording.sessionName = L("treadmill_record_title")
+        recording.sessionName = { TreadmillFormat.machine($0) }
         return recording
     }
 

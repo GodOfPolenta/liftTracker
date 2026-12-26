@@ -8,19 +8,19 @@ private let tolerance = 1e-9
 struct FtmsParserTests {
     @Test func speedOnlyFlagsZero() throws {
         // flags 0x0000, speed 1000 = 10.00 km/h
-        let data = try TreadmillData.parse([0x00, 0x00, 0xE8, 0x03])
+        let data = try MachineData.parse([0x00, 0x00, 0xE8, 0x03])
         #expect(abs(try #require(data.speedMps) - 10.0 / 3.6) < tolerance)
         #expect(data.totalDistanceM == nil)
     }
 
     @Test func moreDataBitMeansNoSpeed() throws {
-        #expect(try TreadmillData.parse([0x01, 0x00]).speedMps == nil)
+        #expect(try MachineData.parse([0x01, 0x00]).speedMps == nil)
     }
 
     @Test func speedDistanceInclinationEnergyAndElapsedTime() throws {
         // flags: total distance (bit 2), inclination (3), expended energy (7), elapsed time (10)
         let flags = (1 << 2) | (1 << 3) | (1 << 7) | (1 << 10)
-        let data = try TreadmillData.parse([
+        let data = try MachineData.parse([
             UInt8(flags & 0xFF), UInt8(flags >> 8),
             0x2C, 0x01, // speed 300 = 3.00 km/h
             0x10, 0x27, 0x00, // distance 10000 m
@@ -40,7 +40,7 @@ struct FtmsParserTests {
     }
 
     @Test func truncatedValueIsRejected() {
-        #expect(throws: MalformedFtmsData.self) { try TreadmillData.parse([0x04, 0x00, 0x2C, 0x01, 0x10]) }
+        #expect(throws: MalformedFtmsData.self) { try MachineData.parse([0x04, 0x00, 0x2C, 0x01, 0x10]) }
     }
 
     @Test func machineFeatures() throws {
