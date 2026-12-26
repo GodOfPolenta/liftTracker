@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.5** · Status: draft
+Contract version: **0.6** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -25,7 +25,7 @@ numbers only.
 
 | Method | Meaning |
 | --- | --- |
-| `token()` | The token configured in the app, so the user does not type it again. The page uses it once, when it is not signed in |
+| `token()` | The token configured in the app, so the user does not type it again. The page reads it when it starts and when it is not signed in. If it belongs to someone else, because the app was connected again, the page changes person too, once everything of the one before is on the server |
 | `restStart(endEpochMs, title, text)` | A rest is running and ends at `endEpochMs` (Unix time, ms). The app shows an ongoing notification with a countdown, `title` (the next exercise) and `text` (the next set), and at the end plays the notification sound and vibrates, also with the screen off or the app in the background. A new call replaces the previous rest |
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
 | `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
@@ -87,3 +87,4 @@ Tapping the notification brings the app back to the workout.
 | 0.3 | Treadmill for a set: `treadmillOpen`, `treadmillTake`, `LiftTrackerTreadmill.changed` |
 | 0.4 | One set of tabs: `ownTabs`, `settingsOpen` |
 | 0.5 | One press ends a treadmill session: `treadmillRecording`, `treadmillDone`, `treadmillUndone` |
+| 0.6 | `token` is read at every start: the page follows the person the app is connected as |

@@ -112,6 +112,7 @@ def add_hub_routes(
         return {
             "id": who.user_id,
             "name": who.user_name,
+            "role": db.role(who.user_id),
             "token": {"scope": who.scope, "actor": who.actor},
             "profile": store.profile(who.user_id),
             "animation_styles": animation_styles(),

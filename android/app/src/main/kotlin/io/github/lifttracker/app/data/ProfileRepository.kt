@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Profiles (users) on this device, and which one is active. */
@@ -32,6 +33,17 @@ class ProfileRepository(
         userDao.insert(user.toEntity(createdAt = now, updatedAt = now))
         if (activeId.value == null) select(user.id)
         return user
+    }
+
+    /** Makes sure a profile is active, creating one called [displayName] when there is none at all. */
+    suspend fun ensureActive(
+        displayName: String,
+        locale: String,
+    ) {
+        val existing = profiles.first()
+        if (existing.any { it.id == activeId.value }) return
+        val first = existing.firstOrNull()
+        if (first != null) select(first.id) else select(create(displayName, locale).id)
     }
 
     fun select(id: String) {

@@ -30,6 +30,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | T5 | Treadmill: connects, starts and ends the recording by itself; fills in the set of the workout; holds a heart rate range with the incline (`treadmill.md`) | Done (Android); never tried on the treadmill |
 | T6 | Treadmill: one press starts the belt, one press (also the tick on the watch) stops it and saves everything (ADR 0021) | Done (Android, web); never tried on the treadmill |
 | A1 | Events for home automations through one webhook, with the treadmill plug as example (ADR 0023, `automations.md`) | Done (backend 0.31, web 0.33, Android); never tried with a real plug |
+| H8 | Easy first run: first profile in the browser, devices connected with a QR code or a short code, people added from the app (ADR 0024); public demo on GitHub Pages; guide for who starts from zero | Done (backend 0.32, web 0.34, next Android release); scanning tried only in tests, not with a real phone |
 
 The logger steps below (L2–L7) move to the web app (H1–H6).
 

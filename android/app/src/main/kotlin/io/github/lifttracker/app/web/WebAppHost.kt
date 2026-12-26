@@ -39,6 +39,7 @@ class WebAppHost(
     private val sync get() = container.sync
     private val rest by lazy { RestController(RestNotifications(activity), System::currentTimeMillis) }
     private var loaded: String? = null
+    private var loadedToken: String? = null
     private var fileResult: ValueCallback<Array<Uri>>? = null
     private var askedNotifications = false
 
@@ -72,9 +73,19 @@ class WebAppHost(
 
     /** Loads the server's page; does nothing when it is already there. */
     fun open(serverUrl: String) {
-        if (webView != null && loaded == serverUrl) return
+        val token = sync.config?.token
+        val view = webView
+        if (view != null && loaded == serverUrl) {
+            // A page that is not signed in takes the new token when it loads again.
+            if (loadedToken != token) view.loadUrl("$serverUrl/")
+            loadedToken = token
+            return
+        }
+        // Another server: nothing of the previous one stays.
+        if (loaded != serverUrl) close()
         destroy()
         loaded = serverUrl
+        loadedToken = token
         webView = create(serverUrl).also { it.loadUrl("$serverUrl/") }
     }
 

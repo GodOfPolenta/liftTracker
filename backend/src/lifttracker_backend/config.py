@@ -15,6 +15,8 @@ class Settings:
     animations_dir: Path | None = None
     #: Where events for home automations go (docs/automations.md); a secret, so kept out of repr().
     webhook_url: str | None = field(default=None, repr=False)
+    #: Asked for when the first profile is created, on a server others can reach (docs/api.md, "Access").
+    setup_code: str | None = None
 
     @property
     def db_path(self) -> Path:
@@ -48,4 +50,5 @@ def load_settings() -> Settings:
         web_dir=Path(os.environ.get("LIFTTRACKER_WEB_DIR", "/app/web")),
         animations_dir=Path(os.environ.get("LIFTTRACKER_ANIMATIONS_DIR", "/app/animations")),
         webhook_url=_webhook_url(),
+        setup_code=os.environ.get("LIFTTRACKER_SETUP_CODE", "").strip() or None,
     )

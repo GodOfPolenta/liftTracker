@@ -20,7 +20,8 @@ export interface ApiResult<T> {
 }
 
 export async function request<T>(
-  token: string,
+  /** Null only for what a device asks before it is connected (docs/api.md, "Access"). */
+  token: string | null,
   method: string,
   path: string,
   body?: unknown,
@@ -31,7 +32,7 @@ export async function request<T>(
     response = await fetch(path, {
       method,
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,
       },

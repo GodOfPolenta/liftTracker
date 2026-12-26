@@ -220,7 +220,7 @@ function find(exercise: Named, byRef: Record<string, string>, byName: Record<str
 /** Address of the drawing for an exercise, or null when the set has none for it. */
 export function artFor(exercise: Named): string | null {
   const slug = find(exercise, BY_REF, BY_NAME);
-  return slug ? `/exercise-art/${slug}.svg` : null;
+  return slug ? `${import.meta.env.BASE_URL}exercise-art/${slug}.svg` : null;
 }
 
 /** Name of the icon and animation of an exercise, for what is written about it (howto.ts). */
@@ -231,7 +231,7 @@ export function iconSlug(exercise: Named): string | undefined {
 /** Address of the icon for an exercise in the style of the figure, or null when there is none for it. */
 export function iconFor(exercise: Named, drawn = false): string | null {
   const slug = iconSlug(exercise);
-  return slug ? `/exercise-icons/${drawn ? "drawn/" : ""}${slug}.webp` : null;
+  return slug ? `${import.meta.env.BASE_URL}exercise-icons/${drawn ? "drawn/" : ""}${slug}.webp` : null;
 }
 
 export const ART_FILES: string[] = [...new Set([...Object.values(BY_REF), ...Object.values(BY_NAME)])].sort();

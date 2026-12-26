@@ -2,6 +2,7 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -41,8 +42,16 @@ function serviceWorker(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), serviceWorker()],
+/** `--mode demo`: the public demo (demo/), served from a folder of a site, with its storage in memory. */
+const demo = {
+  base: "./",
+  build: { outDir: "dist-demo" },
+  resolve: { alias: [{ find: /^\.\/idb$/, replacement: fileURLToPath(new URL("demo/idb.ts", import.meta.url)) }] },
+};
+
+export default defineConfig(({ mode }) => ({
+  ...(mode === "demo" ? demo : {}),
+  plugins: mode === "demo" ? [react()] : [react(), serviceWorker()],
   server: { proxy: { "/api": "http://127.0.0.1:8000" } },
   test: { include: ["src/**/*.test.ts"] },
-});
+}));

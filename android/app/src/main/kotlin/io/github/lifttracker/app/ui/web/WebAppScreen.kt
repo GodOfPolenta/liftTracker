@@ -34,8 +34,9 @@ fun WebAppScreen(
     onOpenServer: () -> Unit,
 ) {
     val snapshot by host.server.collectAsStateWithLifecycle()
-    val url = snapshot.config?.url
-    LaunchedEffect(url) {
+    val config = snapshot.config
+    val url = config?.url
+    LaunchedEffect(config) {
         if (url == null) {
             host.close()
         } else {

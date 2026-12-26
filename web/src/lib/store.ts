@@ -5,6 +5,7 @@
 import { ApiFailure, request } from "./api";
 import { idb } from "./idb";
 import { nowIso } from "./ids";
+import { deviceLabel } from "./pairing";
 import { type Change, docKey, endpoint, planPull, pushOutcome } from "./sync";
 import type { DocKind, Exercise, Gym, Profile, Proposal, Routine, Workout } from "./types";
 
@@ -154,6 +155,54 @@ export async function signIn(token: string): Promise<void> {
   await idb.set("kv", "me", me);
   set({ token, me, profile: state.pending.has(docKey("profile", me.id)) ? state.profile : profile });
   void sync();
+}
+
+export interface SetupState {
+  /** The server has no user yet. */
+  needed: boolean;
+  code_required: boolean;
+}
+
+export async function setupState(): Promise<SetupState> {
+  return (await request<SetupState>(null, "GET", "/api/v1/setup")).body;
+}
+
+/** Keeps the token this device was given. What it holds of another person goes away first: it is not theirs. */
+async function connected(given: { token: string; user: { id: string } }): Promise<void> {
+  if (state.me && state.me.id !== given.user.id) await signOut();
+  await signIn(given.token);
+}
+
+const label = () => deviceLabel(navigator.userAgent, navigator.maxTouchPoints);
+
+/** Creates the first person of a new server and connects this device. */
+export async function createFirst(name: string, setupCode?: string): Promise<void> {
+  const body = { name, label: label(), ...(setupCode === undefined ? {} : { setup_code: setupCode }) };
+  await connected((await request<{ token: string; user: { id: string } }>(null, "POST", "/api/v1/setup", body)).body);
+}
+
+/** Connects this device with a code shown by another one. */
+export async function claimCode(code: string): Promise<void> {
+  await connected((await request<{ token: string; user: { id: string } }>(null, "POST", "/api/v1/pairings/claim", { code, label: label() })).body);
+}
+
+/**
+ * Inside the Android app the page is the same person as the app, which may have been connected again since.
+ * Changing person waits until everything of the one before is on the server.
+ */
+export async function followHost(known: string | undefined): Promise<void> {
+  if (!known || (known === state.token && state.sync.status !== "unauthorized")) return;
+  try {
+    const { id } = (await request<Me>(known, "GET", "/api/v1/me")).body;
+    if (state.me && state.me.id !== id) {
+      await sync();
+      if (state.pending.size > 0 || state.failed.size > 0 || state.activeWorkoutId) return;
+      await signOut();
+    }
+    await signIn(known);
+  } catch {
+    // No network, or the app's token is not valid either: the page stays as it is.
+  }
 }
 
 /** Forgets the token and everything stored on this device. Data already on the server stays there. */

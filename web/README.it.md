@@ -38,7 +38,9 @@ Coach** ci sono le note che tiene su di te, da correggere o eliminare.
 
 1. Installa o aggiorna il backend (versione 0.4 o successiva): vedi
    [`backend/README.it.md`](../backend/README.it.md).
-2. Apri `http://<indirizzo del server>:8000/` e incolla il tuo token personale (`lt_…`).
+2. Apri `http://<indirizzo del server>:8000/`. Su un server nuovo chiede il tuo nome e crea il primo profilo; su
+   ogni altro chiede il codice mostrato da un dispositivo già collegato (**Impostazioni → Dispositivi e persone →
+   Collega un dispositivo**).
 3. In **Impostazioni** (l'icona in alto a destra in **Allenati**), alla voce **Palestra e
    attrezzatura**, inserisci una volta bilancieri, dischi e
    manubri. Chi usa lo stesso server può condividere una sola palestra.
@@ -57,6 +59,12 @@ iniziale o nell'elenco degli allenamenti, mai durante un allenamento.
 
 Su iPhone e iPad: apri l'indirizzo in Safari, poi Condividi → Aggiungi a Home. Lì la
 vibrazione non è disponibile e il timer di recupero suona solo con l'app in primo piano.
+
+## Demo pubblica
+
+`npm run build:demo` costruisce la stessa app senza server, con dati inventati in italiano e inglese: ogni visita
+riparte da capo. `.github/workflows/demo.yml` la pubblica su GitHub Pages da `main`. Per vederla sul tuo PC segui i
+comandi in [README.md](README.md#public-demo).
 
 ## Portare lo storico da un'altra app
 

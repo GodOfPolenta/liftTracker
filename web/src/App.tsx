@@ -14,7 +14,8 @@ import { ExerciseProgress, Progress } from "./views/Progress";
 import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
 import { Routines } from "./views/Routines";
-import { Setup } from "./views/Setup";
+import { Devices } from "./views/Devices";
+import { Pair, Setup, Welcome } from "./views/Setup";
 import { RestBar } from "./views/Rest";
 import { WorkoutLive } from "./views/WorkoutLive";
 
@@ -42,9 +43,12 @@ export function App() {
   }, [signedIn]);
 
   if (!state.ready) return null;
-  if (!state.token || state.sync.status === "unauthorized") return <Setup />;
-
   const [section = "", id] = route;
+  const connected = state.token !== null && state.sync.status !== "unauthorized";
+  if (section === "pair" && id) return <Pair code={id} connected={connected} />;
+  if (!connected) return <Setup />;
+  if (section === "welcome") return <Welcome />;
+
   const tab = section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
   let view;
   if (section === "workout") view = <WorkoutLive />;
@@ -59,6 +63,7 @@ export function App() {
   else if (section === "history") view = <History />;
   else if (section === "more" && id === "gym") view = <GymEdit id={route[2]} />;
   else if (section === "more" && id === "coach") view = <CoachPage />;
+  else if (section === "more" && id === "devices") view = <Devices />;
   else if (section === "more") view = <More />;
   else view = <Home />;
 

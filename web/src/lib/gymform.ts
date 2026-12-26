@@ -27,7 +27,7 @@ export function toForm(gym: Gym | undefined): GymForm {
   const eq = gym?.equipment ?? [];
   return {
     name: gym?.name ?? "",
-    shared: gym?.shared ?? true,
+    shared: gym?.shared ?? false,
     bars: eq.filter((e) => e.kind === "barbell").map((e) => ({ id: e.id, name: e.name, kg: num(e.attributes.bar_kg) })),
     plates: eq
       .filter((e) => e.kind === "plate")

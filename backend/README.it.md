@@ -5,12 +5,13 @@ routine, attrezzatura della palestra e registrazioni dei sensori** (ADR 0015). A
 [`docs/api.md`](../docs/api.md) (in inglese). Espone anche un server MCP (sotto), così
 un assistente AI può leggere i tuoi allenamenti e scrivere le routine. Dalla versione
 0.4 lo stesso container serve anche la [web app](../web/README.it.md) su `/`: apri
-`http://<indirizzo del server>:8000/` dal telefono o dal PC e incolla il tuo token.
+`http://<indirizzo del server>:8000/` dal telefono o dal PC. Parti da zero?
+Comincia da [Per iniziare](../docs/getting-started.it.md).
 
 - Un solo container Docker; i dati stanno in un volume Docker (database SQLite e file
   delle registrazioni).
-- Ogni richiesta richiede un token personale, creato sul server e salvato solo come
-  hash.
+- Ogni richiesta richiede un token personale. Un dispositivo riceve il suo quando lo colleghi con un codice; il
+  server ne salva solo l'hash.
 - Immagine: `ghcr.io/godofpolenta/lifttracker-backend` (amd64 e arm64), costruita dalla
   CI. Il tag `latest` segue `main`; le release hanno un tag di versione come `0.1.0`.
 
@@ -29,20 +30,17 @@ Container Station, Unraid, TrueNAS o un PC Linux).
      solo `compose.yaml`) e conferma.
 3. Verifica: dal browser di un dispositivo in casa apri `http://<indirizzo del NAS>:8000/healthz`.
    Deve rispondere `{"status":"ok"}`.
-4. Crea il tuo utente e il token per il telefono (al posto di `alice` metti il nome
-   che vuoi):
+4. Apri `http://<indirizzo del NAS>:8000/` e scrivi il tuo nome: il primo profilo è il tuo e sei
+   l'amministratore. Se altri possono raggiungere il server prima di te (a noleggio, non in casa), imposta prima
+   `LIFTTRACKER_SETUP_CODE` in `.env`: la pagina lo chiederà.
+5. Collega il telefono: **Impostazioni → Dispositivi e persone → Collega un dispositivo**, poi inquadra il codice QR
+   con la sua fotocamera. Nella stessa pagina si aggiungono le altre persone.
 
-   ```sh
-   docker compose exec backend lifttracker-admin create-user alice
-   ```
-
-   Il token (`lt_…`) viene mostrato **una sola volta**: inseriscilo subito nelle
-   impostazioni dell'app o salvalo in un password manager. Altri comandi:
-   `create-token alice --label pc`, `revoke alice` (tutti i token) o
-   `revoke alice --label phone`, `list-users`, `list-tokens alice` (etichette e ultimo uso
-   di ciascuno). Su Synology senza SSH: apri il
-   container → Terminale → Crea → `bash` ed esegui lo stesso comando senza
-   `docker compose exec backend`.
+La riga di comando fa lo stesso e altro, per esempio se hai perso tutti i dispositivi:
+`docker compose exec backend lifttracker-admin create-user alice`, `create-token alice --label pc`,
+`revoke alice` (tutti i token) o `revoke alice --label phone`, `list-users`, `list-tokens alice`. Un token (`lt_…`)
+viene mostrato **una sola volta** e si può scrivere dove l'app chiede un codice. Su Synology senza SSH: apri il
+container → Terminale → Crea → `bash` e togli `docker compose exec backend`.
 
 ### TrueNAS SCALE 24.10 o successivo
 
@@ -71,8 +69,8 @@ Container Station, Unraid, TrueNAS o un PC Linux).
    preset *Apps*.
 3. Da un dispositivo in casa apri `http://<indirizzo del NAS>:8000/healthz`: deve
    rispondere `{"status":"ok"}`.
-4. **Apps → lifttracker → Workloads → Shell** (icona `>_`) ed esegui
-   `lifttracker-admin create-user <nome>`; conserva il token stampato.
+4. Apri `http://<indirizzo del NAS>:8000/` e crea il tuo profilo, come nei passi 4 e 5 qui sopra. La riga di comando
+   è in **Apps → lifttracker → Workloads → Shell** (icona `>_`).
 5. Aggiornamento: modifica l'app e salva. Con `pull_policy: always` ogni salvataggio
    scarica l'ultima `latest`; senza quella riga Docker continua a usare l'immagine che ha
    già. I dati restano nel dataset.
@@ -176,9 +174,10 @@ browser quando sei a casa.
 - Per raggiungerlo da fuori usa una VPN (WireGuard, Tailscale) o un tunnel HTTPS
   (Cloudflare Tunnel, Tailscale Funnel), mai HTTP in chiaro su internet. Il token è
   comunque obbligatorio, ma senza HTTPS viaggia in chiaro.
-- Se perdi il telefono, revoca subito il suo token:
-  `lifttracker-admin revoke <nome> --label phone`. `lifttracker-admin list-tokens <nome>`
-  mostra le etichette e l'ultimo uso di ogni token: revoca quelli che non usa più nessuno.
+- Se perdi il telefono, scollegalo subito da un altro dispositivo: **Impostazioni → Dispositivi e persone**.
+  L'elenco mostra anche l'ultimo uso di ciascuno: scollega quelli che non usa più nessuno.
+- Finché non esiste il primo profilo, lo crea chi apre per primo la pagina. In casa sei tu; altrove imposta
+  `LIFTTRACKER_SETUP_CODE`.
 
 ## Automazioni di casa
 

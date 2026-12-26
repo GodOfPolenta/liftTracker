@@ -7,6 +7,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -15,9 +17,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.lifttracker.app.ui.AppNavigation
+import io.github.lifttracker.app.ui.pairing.PairingActions
+import io.github.lifttracker.app.ui.pairing.PairingDialog
+import io.github.lifttracker.app.ui.pairing.PairingViewModel
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 import io.github.lifttracker.app.web.WebAppHost
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val webApp = WebAppHost(this)
@@ -25,8 +31,33 @@ class MainActivity : ComponentActivity() {
     /** Set by a tap on the rest notification until the Workout tab is shown. */
     private var openWorkout by mutableStateOf(false)
 
+    private val pairing: PairingViewModel by viewModels {
+        viewModelFactory { initializer { PairingViewModel(pairingActions()) } }
+    }
+
+    private fun pairingActions(): PairingActions {
+        val container = (application as LiftTrackerApplication).container
+        return PairingActions(
+            currentServer = { container.sync.config?.url },
+            claim = container::claimPairing,
+            save = container.sync::saveConfig,
+            ensureProfile = { name ->
+                container.profiles.ensureActive(name, if (Locale.getDefault().language == "it") "it" else "en")
+            },
+        )
+    }
+
+    /** A pairing link only opens a question: any web page can send one. */
+    private fun openPairingLink(intent: Intent) {
+        if (intent.action != Intent.ACTION_VIEW) return
+        // Reopening from the recent apps repeats the link, whose code is spent.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+        intent.dataString?.let(pairing::open)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        openPairingLink(intent)
         if (intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
     }
@@ -65,11 +96,21 @@ class MainActivity : ComponentActivity() {
         val container = (application as LiftTrackerApplication).container
         if (savedInstanceState == null && intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (savedInstanceState == null && intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
+        if (savedInstanceState == null) openPairingLink(intent)
         setContent {
             LiftTrackerTheme {
                 val vm: ProfilesViewModel =
                     viewModel(factory = viewModelFactory { initializer { ProfilesViewModel(container.profiles) } })
                 val state by vm.state.collectAsStateWithLifecycle()
+                val question by pairing.state.collectAsStateWithLifecycle()
+                val connected by pairing.connected.collectAsStateWithLifecycle()
+                LaunchedEffect(connected) {
+                    // The same way the rest notification gets to the web app.
+                    if (connected) {
+                        openWorkout = true
+                        pairing.connectedShown()
+                    }
+                }
                 if (state.loading) return@LiftTrackerTheme
                 AppNavigation(
                     active = state.active,
@@ -81,6 +122,7 @@ class MainActivity : ComponentActivity() {
                     openWorkout = openWorkout,
                     onWorkoutOpened = { openWorkout = false },
                 )
+                question?.let { PairingDialog(it, onConnect = pairing::connect, onCancel = pairing::cancel) }
             }
         }
     }

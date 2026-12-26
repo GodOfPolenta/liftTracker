@@ -14,7 +14,8 @@ test("the form builds a gym the plate maths understands, and reads it back", () 
   form.others.push("rack", "bench");
   const gym = fromForm(form, undefined, "g", "2026-12-22T10:00:00Z", names);
   expect(gym.name).toBe("Home");
-  expect(gym.shared).toBe(true);
+  // Others on the server see and change a shared gym: only if asked.
+  expect(gym.shared).toBe(false);
   expect(barbellTotals(gym)).toEqual([20, 30, 60, 70, 100, 110]);
   expect(dumbbellLoads(gym)).toHaveLength(15);
   const back = toForm(gym);

@@ -8,11 +8,17 @@ import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.sync.DownloadResult
 import io.github.lifttracker.app.sync.ServerApi
 import io.github.lifttracker.app.sync.ServerConfig
+import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.ConnectionStatus
+import io.github.lifttracker.core.sync.Credential
 import io.github.lifttracker.core.sync.ServerUrl
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -21,8 +27,11 @@ data class ServerSettingsState(
     val token: String = "",
     val showToken: Boolean = false,
     val urlInvalid: Boolean = false,
-    /** Save was tapped without a token. */
+    /** Save was tapped without a code or a token. */
     val tokenMissing: Boolean = false,
+    /** The code is being claimed. */
+    val claiming: Boolean = false,
+    val claimFailure: ClaimResult? = null,
     val cleartextWarning: Boolean = false,
     val testing: Boolean = false,
     val status: ConnectionStatus? = null,
@@ -58,6 +67,26 @@ class ServerSettingsViewModel(
                 list.firstOrNull { it.id == id }?.displayName
             }.collect { name -> _state.update { it.copy(profileName = name) } }
         }
+        // A pairing link can change the server while this model lives.
+        viewModelScope.launch {
+            store.snapshot
+                .map { it.config }
+                .distinctUntilChanged()
+                .drop(1)
+                .filterNotNull()
+                .collect { config ->
+                    _state.update {
+                        it.copy(
+                            url = config.url,
+                            token = config.token,
+                            saved = true,
+                            tokenMissing = false,
+                            claimFailure = null,
+                            cleartextWarning = ServerUrl.needsCleartextWarning(config.url),
+                        )
+                    }
+                }
+        }
     }
 
     /** Downloads the server history into the active profile. */
@@ -81,12 +110,15 @@ class ServerSettingsViewModel(
                 urlInvalid = false,
                 cleartextWarning = ServerUrl.needsCleartextWarning(value),
                 status = null,
+                claimFailure = null,
                 saved = false,
             )
         }
 
     fun onTokenChange(value: String) =
-        _state.update { it.copy(token = value.trim(), tokenMissing = false, status = null, saved = false) }
+        _state.update {
+            it.copy(token = value.trim(), tokenMissing = false, claimFailure = null, status = null, saved = false)
+        }
 
     fun toggleToken() = _state.update { it.copy(showToken = !it.showToken) }
 
@@ -97,13 +129,34 @@ class ServerSettingsViewModel(
             _state.update { it.copy(urlInvalid = true) }
             return
         }
+        if (s.claiming) return
+        // A token saved before stays good whatever it looks like.
+        val kept = s.token.isNotEmpty() && s.token == store.config?.token
         // Removing the server is its own button, which asks first.
-        if (s.token.isEmpty()) {
-            _state.update { it.copy(tokenMissing = true) }
-            return
+        when (val credential = if (kept) Credential.Token(s.token) else Credential.read(s.token)) {
+            null -> _state.update { it.copy(tokenMissing = true) }
+            is Credential.Token -> {
+                store.saveConfig(url, credential.token)
+                _state.update { it.copy(url = url, saved = true) }
+            }
+            is Credential.Code -> claim(url, credential.code)
         }
-        store.saveConfig(url, s.token)
-        _state.update { it.copy(url = url, saved = true) }
+    }
+
+    private fun claim(
+        url: String,
+        code: String,
+    ) {
+        _state.update { it.copy(url = url, claiming = true, claimFailure = null, status = null) }
+        viewModelScope.launch {
+            val result = container.claimPairing(url, code)
+            if (result is ClaimResult.Connected) {
+                store.saveConfig(url, result.token)
+                _state.update { it.copy(url = url, token = result.token, claiming = false, saved = true) }
+            } else {
+                _state.update { it.copy(claiming = false, claimFailure = result) }
+            }
+        }
     }
 
     fun clear() {

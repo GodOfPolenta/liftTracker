@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.20** (draft) · Status: under review
+Contract version: **0.21** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -73,6 +73,7 @@ device, recording (sensor dumps), change_log, api_token
 | `external_activities` | text? | e.g. team sports and their days |
 | `preferences` | json? | `{"liked_exercise_ids": [], "disliked_exercise_ids": [], "max_session_s": 4500}` |
 | `default_gym_id` | uuid? | See "Equipment" |
+| `role` | enum | Backend only: `admin` \| `member`. The first user is the administrator (`api.md`, "Access") |
 | `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
 | `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
 | `figure_style` | enum? | `drawn` \| `3d`: the body of the muscle map, of the workout icons and of the exercise icons; absent means `3d` |
@@ -491,6 +492,7 @@ both versions.
 | --- | --- |
 | `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
+| `pairing` | Codes that connect a device: `user_id`, `code_hash`, `expires_at`; the row goes when the code is used (`api.md`, "Access") |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -536,3 +538,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.18 | `category` of the user's own exercises |
 | 0.19 | The last warm-up set is rested like a working set |
 | 0.20 | `started_at` of a set held for a time |
+| 0.21 | `role` of a user; backend table `pairing` |
