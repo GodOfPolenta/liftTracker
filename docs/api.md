@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.19. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.20. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -123,6 +123,37 @@ whose id and name `GET /me` returns, within these limits; the rest is `403` `for
   The assistant of a friend is refused.
 - The administrator has no other way in: they choose the coach, and only the person can accept.
 
+### Copy to another server
+
+A person can have a profile on two servers, for example one at home and one shared with friends. The first can
+send copies to the second and show the friends the person has there (ADR 0026). The first one opens every
+connection; the second never can, and nothing it holds changes the data of the first. It is off unless the environment variable
+`LIFTTRACKER_COPY_URL` of the sending server names the other one, with `https://`. The receiving server needs no
+setting and never learns the address of the first one from it.
+
+| Endpoint (the user, never an assistant) | Meaning |
+| --- | --- |
+| `GET /me/copy` | `{"server": url or null, "connected": null or {"name", "copied_at", "problem"}}`; `name` is the profile over there |
+| `PUT /me/copy` | `{"code", "label"}`: uses a pairing code of the other server and starts from the whole history. Errors: `409` `copy_off`, `404` `wrong_code`, `429` `too_many_attempts`, `502` `unreachable` |
+| `GET /me/copy/friends` | `{"friends": [{"id", "name"}]}` who shares with that profile over there; empty without a connection. `502` `unreachable` |
+| `DELETE /me/copy` | Stops and forgets the key. What was copied stays over there |
+
+- Within about a minute of a change the server sends, with the ordinary `PUT` of each document: finished workouts
+  as a friend sees them (no `feedback`) and without sensor recordings, cardio sessions, routines, folders, the
+  person's own exercises (without their clips) and gyms. Never the profile, measurements, health records or notes.
+- A deletion is sent as an empty deleted document.
+- A gym arrives without `shared`: with whom it is shared is decided over there.
+- A document the other server refuses is skipped. So a copy changed over there stays as it is until the original
+  changes again.
+- `problem`: `unreachable` (tried again every minute), `disconnected` (the key was revoked there) or
+  `sends_copies`; the last two wait for a new code.
+- The `id` of a friend over there is `away:` and a UUID. Sent as `X-Person` by a device of the user it works as in
+  "Seeing someone else", always at the friend level: the request is passed on, if it is one a friend may make, and
+  the answer comes back as JSON whatever it is. `403` `not_shared` when the copies are off, `502` `unreachable` when
+  the other server is silent. Clips of their own exercises are not passed on.
+- Every copy carries `X-Copy: 1`. A profile that sends copies itself refuses them with `409` `sends_copies`, so two
+  servers cannot copy to each other for ever.
+
 ### Leaving
 
 Everyone can take their data away and leave. The same tokens as above: never an assistant.
@@ -135,7 +166,7 @@ Everyone can take their data away and leave. The same tokens as above: never an 
 
 The ZIP file holds:
 
-- `data.json` (`schema` `lifttracker.export/1`): `user`, `devices`, `coaching`, `workouts`, `documents` (by kind: `routine`, `gym`,
+- `data.json` (`schema` `lifttracker.export/1`): `user`, `devices`, `coaching`, `copies`, `workouts`, `documents` (by kind: `routine`, `gym`,
   `exercise`, `measurement`, `profile`, `cardio`, `coach_note`, …), `routine_revisions`, `proposals`, `changes`,
   `health_records` and the list of `recordings`, written as the rest of this API writes them, deleted ones included.
   No token and no hash. A gym shared by someone else is not in it;
@@ -344,7 +375,7 @@ Without the folder the fallback is simply absent.
 ```
 
 Only the owner can change `shared` or delete the gym; anyone it is shared with can edit a shared gym.
-`group_ids` says with which groups of the owner it is shared. Only the owner sends and receives it. When it is
+A `PUT` without `shared` leaves it as it is. `group_ids` says with which groups of the owner it is shared. Only the owner sends and receives it. When it is
 missing, a gym already shared stays as it is, and one shared for the first time goes to all the groups of the owner.
 `GET /api/v1/gyms/{gym_id}/loads?kind=barbell|dumbbell&equipment_id=<id>` returns the
 achievable loads computed from the inventory (`{"loads_kg": [...], "load_mode": …}`),
@@ -612,3 +643,4 @@ name. Clients send once and ignore any failure.
 - 0.17 (2026-12-26): "Access": first run, pairing codes, devices and people; `role` in `/me`.
 - 0.18 (2026-12-26): "Leaving": export and deletion of a person.
 - 0.19 (2026-12-26): groups, friends and coaches, `X-Person`; tokens for assistants from the app.
+- 0.20 (2026-12-26): "Copy to another server"; a gym stored without `shared` keeps it.

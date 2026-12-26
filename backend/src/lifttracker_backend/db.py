@@ -47,6 +47,17 @@ CREATE TABLE IF NOT EXISTS coaching (
     accepted_at TEXT NOT NULL,
     PRIMARY KEY (user_id, coach_id)
 );
+-- Whose data also goes to another server (docs/api.md, "Copy to another server"). The token is a key to the
+-- profile there; changes up to done_seq have been sent, and since_seq is where things were at the start.
+CREATE TABLE IF NOT EXISTS copies (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    token TEXT NOT NULL,
+    name TEXT NOT NULL,
+    since_seq INTEGER NOT NULL,
+    done_seq INTEGER NOT NULL,
+    copied_at TEXT,
+    problem TEXT
+);
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),

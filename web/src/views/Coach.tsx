@@ -178,7 +178,7 @@ export function WorkoutComments(props: { id: string }) {
   const [version, setVersion] = useState(0);
   const [text, setText] = useState("");
   const [failed, setFailed] = useState(false);
-  const { data } = useStats<{ comments: Comment[] }>(`/api/v1/coach/comments?target_id=${props.id}&v=${version}`);
+  const { data } = useStats<{ comments: Comment[] }>(other()?.level === "friend" ? null : `/api/v1/coach/comments?target_id=${props.id}&v=${version}`);
   const writes = other()?.level === "coach";
   const comments = data?.comments ?? [];
   if (comments.length === 0 && !writes) return null;

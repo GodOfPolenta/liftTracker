@@ -17,6 +17,7 @@ from starlette.concurrency import run_in_threadpool
 from . import personal
 from .coaching import add_coaching_routes
 from .config import Settings
+from .copying import add_copy_routes
 from .db import Database, Principal
 
 #: Crockford's base 32: no letter that looks like a digit, and no U.
@@ -185,6 +186,8 @@ def add_access_routes(
         return pairing(user_id, PERSON_CODE_LIFE)
 
     add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
+
+    add_copy_routes(app, db, settings, own_device, body, api_error)
 
     # Leaving.
 
