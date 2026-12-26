@@ -59,6 +59,8 @@ class WorkoutActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Already in front, so it does not start again.
+        WorkoutOpening.cancel(this)
         turnScreenOnIfAsked(intent)
     }
 
@@ -80,6 +82,8 @@ class WorkoutActivity : ComponentActivity() {
     private fun turnScreenOnIfAsked(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_TURN_SCREEN_ON, false)) return
         intent.removeExtra(EXTRA_TURN_SCREEN_ON)
+        // Off first: still on from an earlier opening, it would not turn the display on again.
+        showOverLock(false)
         showOverLock(true)
     }
 
