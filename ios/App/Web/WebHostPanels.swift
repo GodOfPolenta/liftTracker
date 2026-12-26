@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import LiftTrackerCore
+import UIKit
+import WebKit
+
+extension WebHost: WKUIDelegate {
+    /// The host object of the page: only the main frame of the configured server is answered.
+    func webView(
+        _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
+        initiatedByFrame frame: WKFrameInfo
+    ) async -> String? {
+        let origin = frame.securityOrigin
+        guard webView === self.webView, frame.isMainFrame, let server = WebOrigin.of(loaded?.url),
+              WebOrigin.ofFrame(scheme: origin.protocol, host: origin.host, port: origin.port) == server,
+              let call = HostCall.parse(prompt: prompt, defaultText: defaultText)
+        else { return nil }
+        return answer(call)
+    }
+
+    func webView(
+        _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo
+    ) async {
+        _ = await panel(message, cancel: false)
+    }
+
+    func webView(
+        _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+        initiatedByFrame frame: WKFrameInfo
+    ) async -> Bool {
+        await panel(message, cancel: true)
+    }
+
+    /// `window.open` and links to a new window: the server's page stays here, others open in the browser,
+    /// which the navigation policy has done already.
+    func webView(
+        _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+        for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures
+    ) -> WKWebView? {
+        if navigationAction.targetFrame == nil,
+           WebOrigin.same(loaded?.url, navigationAction.request.url?.absoluteString) {
+            webView.load(navigationAction.request)
+        }
+        return nil
+    }
+
+    private func panel(_ message: String, cancel: Bool) async -> Bool {
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        var top = scene?.keyWindow?.rootViewController
+        while let next = top?.presentedViewController { top = next }
+        guard let top else { return false }
+        return await withCheckedContinuation { continuation in
+            let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            if cancel {
+                alert.addAction(UIAlertAction(title: L("action_cancel"), style: .cancel) { _ in
+                    continuation.resume(returning: false)
+                })
+            }
+            alert.addAction(UIAlertAction(title: L("action_ok"), style: .default) { _ in
+                continuation.resume(returning: true)
+            })
+            top.present(alert, animated: true)
+        }
+    }
+}

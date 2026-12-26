@@ -1,0 +1,5 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+"NSBluetoothAlwaysUsageDescription" = "Finds the treadmill and records it.";
+"NSHealthShareUsageDescription" = "Copies body measures, heart rate, sleep and activities to your own server.";
+"NSHealthUpdateUsageDescription" = "Saves the workouts done with the watch.";
+"NSLocalNetworkUsageDescription" = "Talks to your own server at home.";

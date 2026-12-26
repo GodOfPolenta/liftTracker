@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Identifier and signing of both apps. Your own values go in Local.xcconfig, which stays out of the repository:
+// scripts/setup.sh writes it.
+LIFTTRACKER_ID = io.github.lifttracker.ios
+CODE_SIGN_STYLE = Manual
+DEVELOPMENT_TEAM =
+#include? "Local.xcconfig"

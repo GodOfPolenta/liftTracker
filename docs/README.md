@@ -22,4 +22,5 @@ Contracts are written before the code that implements them.
 | [`treadmill.md`](treadmill.md) | Draft 0.1 |
 | [`automations.md`](automations.md) | Draft 0.1, events for home automations, with a Home Assistant example |
 | [`test-mode.md`](test-mode.md) | Draft 0.3 |
+| [`ios.md`](ios.md) | Draft 0.1, iPhone and Apple Watch apps |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |

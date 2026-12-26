@@ -10,6 +10,8 @@ app behaves the same with it on.
 The files hold training and health data. They stay on the device until the user shares or
 copies them, are never uploaded by the app and never belong in this repository.
 
+The iPhone and Apple Watch apps have it too, with the differences in `ios.md`.
+
 ## Files
 
 Folder `test-log` in the app's external files directory, so that `adb pull` reads it from a

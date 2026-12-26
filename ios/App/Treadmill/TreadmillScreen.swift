@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import CoreBluetooth
+import LiftTrackerCore
+import SwiftUI
+
+/// The treadmill screen (docs/treadmill.md): the same words and order as on Android.
+struct TreadmillScreen: View {
+    @ObservedObject var model: TreadmillModel
+    /// Nil for the demo screens.
+    var central: BluetoothCentral?
+    /// Demo screens only: the card to bring into view.
+    var scrollTo: String?
+
+    @State private var toDelete: String?
+    @State private var askDiscard = false
+
+    init(model: TreadmillModel, central: BluetoothCentral? = nil, scrollTo: String? = nil) {
+        self.model = model
+        self.central = central
+        self.scrollTo = scrollTo
+    }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            PageScaffold(L("treadmill_record_title")) {
+                header
+                if model.state.phase == .idle { foundDevices }
+                if let finished = model.state.finished {
+                    SummaryCard(finished: finished, save: { model.save() }, discard: { askDiscard = true })
+                        .padding(.horizontal, pageMargin)
+                }
+                connectedCards
+                SavedSessions(list: model.sessions, delete: { toDelete = $0 })
+            } bottom: {
+                if model.state.canStopBelt { StopBeltBar(stop: { model.stopBelt() }) }
+            }
+            .onAppear {
+                model.open()
+                if let scrollTo {
+                    DispatchQueue.main.async { proxy.scrollTo(scrollTo, anchor: .top) }
+                }
+            }
+        }
+        .onDisappear { model.leave() }
+        .confirmationDialog(L("treadmill_discard_q"), isPresented: $askDiscard, titleVisibility: .visible) {
+            Button(L("treadmill_discard"), role: .destructive) { model.discard() }
+            Button(L("treadmill_cancel"), role: .cancel) {}
+        }
+        .confirmationDialog(
+            L("treadmill_delete_q"),
+            isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),
+            titleVisibility: .visible,
+            presenting: toDelete
+        ) { id in
+            Button(L("treadmill_delete"), role: .destructive) { model.delete(id) }
+            Button(L("treadmill_cancel"), role: .cancel) {}
+        }
+    }
+
+    /// What the screen is for, what went wrong and the buttons of the current phase.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if model.state.notice == .stopFailed {
+                WarningBanner(text: TreadmillFormat.notice(.stopFailed))
+            }
+            Paragraph(L("treadmill_record_intro"), color: Palette.muted, small: true)
+            if let notice = model.state.notice, notice != .stopFailed {
+                Paragraph(TreadmillFormat.notice(notice), color: Palette.danger)
+            }
+            if let central {
+                BluetoothProblem(central: central, scanFailed: model.scanFailed)
+            }
+            TreadmillConnection(model: model)
+        }
+        .padding(.horizontal, pageMargin)
+    }
+
+    private var foundDevices: some View {
+        ForEach(model.devices) { device in
+            SettingsRow(
+                device.name ?? device.id, description: L("treadmill_rssi", String(device.rssi)),
+                action: { model.connect(device) }
+            ) {
+                if device.advertisesFtms {
+                    Text(L("treadmill_ftms_badge")).font(AppFont.strong(14))
+                }
+            }
+        }
+    }
+
+    /// The live values and, when the machine takes an incline, the heart rate range.
+    @ViewBuilder private var connectedCards: some View {
+        let state = model.state
+        if state.phase == .connected || state.phase == .recording {
+            LiveCard(model: model)
+                .padding(.horizontal, pageMargin)
+            if state.control.machine != nil || state.control.offReason != nil {
+                RangeCard(
+                    control: state.control, recording: state.phase == .recording,
+                    setRange: { model.setRange($0) }, setHolding: { model.setHolding($0) })
+                    .padding(.horizontal, pageMargin)
+                    .id("range")
+            }
+        }
+    }
+}
+
+private struct BluetoothProblem: View {
+    @ObservedObject var central: BluetoothCentral
+    let scanFailed: Bool
+
+    var body: some View {
+        if central.denied {
+            Paragraph(L("bluetooth_denied"), color: Palette.danger)
+            SecondaryButton(L("open_settings")) { openAppSettings() }
+        } else if central.state == .poweredOff {
+            Paragraph(L("bluetooth_off"), color: Palette.danger)
+        } else if scanFailed {
+            Paragraph(L("bluetooth_unavailable"), color: Palette.danger)
+        }
+    }
+}
+
+/// Full width, so that it cannot be missed.
+struct WarningBanner: View {
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.title2)
+                .accessibilityHidden(true)
+            Text(text)
+                .font(AppFont.strong(17))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .foregroundStyle(Palette.danger)
+        .padding(16)
+        .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(Palette.danger, lineWidth: 2))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct StopBeltBar: View {
+    let stop: () -> Void
+
+    var body: some View {
+        Button(action: stop) {
+            Text(L("treadmill_record_stop_belt"))
+                .font(AppFont.title(21))
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity, minHeight: 64)
+                .foregroundStyle(Palette.onAction)
+                .background(Palette.danger, in: RoundedRectangle(cornerRadius: 16))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PlainPressStyle())
+        .frame(maxWidth: 640)
+        .padding(.horizontal, pageMargin)
+        .padding(.vertical, 12)
+    }
+}

@@ -1,0 +1,3 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+"NSHealthShareUsageDescription" = "Reads the heart rate during a workout.";
+"NSHealthUpdateUsageDescription" = "Saves the workout in Apple Health.";

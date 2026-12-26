@@ -3,7 +3,7 @@
 One look and one way of doing things on every screen: web app on a phone, web app on a PC,
 Android app, watch. This document is the reference; when a screen and this document differ, one of
 the two is changed in the same PR. Values are implemented in `web/src/styles.css` (`:root`),
-`android/app/.../ui/theme/` and `android/wear/.../WearTheme.kt`.
+`android/app/.../ui/theme/`, `android/wear/.../WearTheme.kt` and `ios/Shared/Theme.swift`.
 
 ## Principles
 
@@ -75,6 +75,7 @@ the text size chosen in the system.
 | 680 to 899 | The same, 640 wide, panels with rounded corners |
 | From 900 | Tabs in a column on the left, two columns, the animation of an exercise beside its sets, the button under them |
 | Watch | One set per screen, everything centred and symmetrical for either wrist |
+| Square watch (Apple Watch) | The same order from top to bottom. The rest empties along the rounded edge of the screen, the button is a full-width capsule at the bottom, the two wheels fill the width |
 
 Progress has three parts, Effort, Muscles and Strength: chosen with buttons on a phone, one below the other from 900. The
 calendar belongs to Effort and Muscles, so on a phone it is in both. The

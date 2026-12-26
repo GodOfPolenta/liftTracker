@@ -1,0 +1,111 @@
+# iPhone and Apple Watch apps
+
+Contract version: **0.1** · Status: draft
+
+What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
+apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `test-mode.md`, `design.md`.
+
+## Parts
+
+| Part | Content |
+| --- | --- |
+| `ios/Core` | Swift package `LiftTrackerCore`: rules and state machines, Foundation only, tested on Linux and macOS |
+| `ios/App` | iPhone app, iOS 17 or later, `io.github.lifttracker.ios` |
+| `ios/Watch` | Watch app inside it, watchOS 10 or later, `io.github.lifttracker.ios.watchkitapp` |
+
+A signing tool may change the identifiers, so no code relies on their value.
+
+## Web app in the iPhone app
+
+- The page finds the same `window.LiftTrackerHost`. Its methods return at once, which WebKit's message handlers
+  cannot do, so an injected script turns each call into `window.prompt("lifttracker-host", <JSON {"m": method, "a": [arguments]}>)`; the
+  app answers that prompt itself, shows nothing, and returns a string.
+- Only the main frame of the configured server is answered. Any other prompt, and every one from another origin, gets `null`.
+- `http` works for addresses of the local network. Calls of the app itself (uploads) make iOS ask for the local
+  network permission.
+- iOS suspends the page in the background. What the page has to receive (watch messages, treadmill result) is kept and
+  handed over when the app is in the foreground again; the watch and the treadmill recording do not need the page.
+
+## Rest
+
+At `restStart` the app schedules a local notification with sound for the end of the rest, also shown with the app open.
+`restStop` or a new rest removes it. The countdown itself is on the page and on the watch; iOS has no
+notification that counts.
+
+With the watch option on and the watch app reachable at `restStart`, the watch tells the end of the rest: the
+notification is then `passive` and without sound (a passive one does not alert on the watch). With the app in
+front the phone still rings, with a sound the app plays itself.
+
+## Workout on the watch
+
+Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConnectivity instead of Bluetooth.
+
+| Direction | Keys | How |
+| --- | --- | --- |
+| Phone → watch | `snapshot`: zlib-compressed JSON (Data), `v`: number that only grows (Unix ms) | Application context at every change, and an interactive message as well when the watch app is reachable. The watch ignores a `v` not above the last one |
+| Watch → phone | `events` and `heart`: the two messages, zlib-compressed | Interactive message when the phone is reachable, which also wakes the phone app; otherwise the latest of both in the application context |
+| Watch → phone | `live`: the live value, not compressed | Interactive message only, dropped when not reachable |
+
+- "Connected" means reachable. The rules for storing, repeating and acknowledging do not change; the watch sends its queue
+  when the phone becomes reachable, not on a subscription.
+- The option "Use the watch during workouts" is **on** by default: WatchConnectivity costs nothing without a workout.
+- **Opening.** With a new workout the phone asks HealthKit to start the watch app (`startWatchApp`). It opens the
+  workout screen, and the switch "Open with the workout" of the watch app is not needed. A workout counts as
+  opened only once that succeeded; after a failure it is tried again when the watch app becomes installed or the
+  connection is set up.
+- **Ending from the phone.** Turning the option off, removing the server or configuring one of another origin
+  during a workout sends the last snapshot with `workout: null` (new `v`, same acknowledgements), so the watch
+  stops showing and measuring it.
+- **Workout session.** While a snapshot holds a workout the watch app runs an `HKWorkoutSession` (traditional
+  strength training, indoor). It keeps the app running with the wrist down and gives the heart rate. The 5 s windows are as
+  in `watch-protocol.md`, each reading at the time it was measured.
+- When the workout ends the session is saved in Apple Health if it lasted 5 minutes or more, otherwise thrown away.
+  Abandoned (3 h without phone and taps): thrown away.
+- Without HealthKit or its permission the sets work the same. There is no session then, so the watch schedules a
+  local notification for the end of a rest or of the goal of a timed set. It asks for the notification
+  permission only once Health is unavailable, refused or failed, never while Health is still undecided.
+- `pushes` and `speed` are not used: the Apple Watch app never measures the speed.
+
+## Treadmill
+
+`treadmill.md` holds as it is. Differences:
+
+- The search shows every Bluetooth device, those with the treadmill service first, since some machines do not advertise it.
+- CoreBluetooth in the background keeps a recording going with the display off. The app does not restart by itself if the system or the user closes it: the
+  session up to then is lost, as for any app closed by the user. A draft written every 30 s covers it: at the next start it is offered to
+  save like any finished session, with the times it has.
+- "Heart rate source" `watch` is the live value of the Apple Watch.
+- The warning about a belt not seen still is a notification with sound, repeated 3 times at 10 s, and a full-width warning on the screen.
+  With the app in front the treadmill screen is shown, and without the notification permission the app plays
+  the sound and vibrates itself.
+- iOS suspends the app's timers in the background: while the session is ending or the belt is being stopped the
+  app holds a background task, and with the stop it already schedules that notification for 25 s later, taken
+  back when the belt is seen still.
+- The start countdown is also cancelled when the app becomes inactive.
+
+## Apple Health
+
+Read with the user's permission and uploaded like Health Connect data (`api.md`, `POST /api/v1/health/records`): same types,
+units and batches. Workouts and samples written by this app itself are left out. HealthKit never says that reading
+was refused: the screen shows what arrived, not what is allowed.
+
+- HealthKit has one sample per sleep stage: samples of the same source less than 1 h apart become one `sleep` record with
+  its stages. Time in bed is left out.
+- Heart rate variability is not sent: Apple measures SDNN, the server knows RMSSD, and the two cannot be compared.
+
+## Test mode
+
+As in `test-mode.md`, without `motion` files. Files are in the app's Documents folder `test-log`. The watch hands its files to the phone
+(`transferFile`) when a workout ends, so that "Share" on the phone holds both. A file that has grown since is
+sent again and takes the place of the earlier copy. An `error` line (`where`, `message`) is written on both devices for what
+failed in HealthKit, WatchConnectivity, CoreBluetooth and the web view.
+
+"Check the installation" in the phone's settings shows in one place whether the signed app has what it needs: signature valid until (read
+from the embedded profile), Apple Health in the signature of phone and watch, watch app installed, last heart rate received,
+server reachable.
+
+## Change log
+
+| Version | Change |
+| --- | --- |
+| 0.1 | First version |

@@ -26,6 +26,15 @@ captures/
 *.apk
 *.aab
 
+# iOS: the Xcode project is generated from project.yml
+.build/
+*.xcodeproj/
+*.ipa
+DerivedData/
+ios/**/Info.generated.plist
+ios/**/*.entitlements
+ios/build/
+
 # PlatformIO
 .pio/
 
@@ -47,3 +56,6 @@ hardware/case/out/
 recordings/
 *.lt-rec.zip
 !tools/samples/**
+
+firmware/treadmill/out/
+ios/Local.xcconfig
