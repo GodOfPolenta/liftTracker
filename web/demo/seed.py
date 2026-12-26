@@ -631,13 +631,13 @@ for e in catalog:
     encoding="utf-8",
 )
 
-# Every exercise done here moves: its animation in both styles, from both sides.
+# Every exercise done here moves: its animation in both styles, man and woman, from both sides.
 index = json.loads((ANIMATIONS / "index.json").read_text(encoding="utf-8"))
 slugs = {}
 for e in catalog:
     if e["id"] in used:
         slug = slugs[e["id"]] = next(s for s, v in index.items() if e["source_ref"] in v["free_exercise_db"])
-        for style in ("", "3d"):
+        for style in ("", "3d", "3d-woman"):
             folder = OUT / "animations" / style
             folder.mkdir(parents=True, exist_ok=True)
             for side in ("front", "back"):

@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.23** (draft) · Status: under review
+Contract version: **0.24** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -65,7 +65,7 @@ device, recording (sensor dumps), change_log, api_token
 | `locale` | text | `it` or `en` |
 | `unit_system` | enum | `metric` \| `imperial` (display only) |
 | `birth_year` | int? | |
-| `sex` | enum? | `female` \| `male` \| `other`; optional, used for norms only |
+| `sex` | enum? | `female` \| `male` \| `other`; optional, used for norms and for the figure shown when `figure_model` is absent |
 | `height_m` | real? | |
 | `goals` | text? | Free text written by the user |
 | `limitations` | text? | Injuries, physical notes |
@@ -78,6 +78,7 @@ device, recording (sensor dumps), change_log, api_token
 | `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
 | `animation_gear` | enum? | `home` \| `gym`: for the exercises animated both on home equipment and on a gym machine, which one to show, with its icon and its points; absent means `home`. A new person starts with `gym` |
 | `figure_style` | enum? | `drawn` \| `3d`: the body of the muscle map, of the workout icons and of the exercise icons; absent means `3d` |
+| `figure_model` | enum? | `man` \| `woman`: who shows the exercises, on the muscle map and on the icons, in the `3d` style (the drawing has only the man); absent follows `sex`: `female` means `woman`, anything else `man` |
 
 ### `body_measurement`
 
@@ -547,3 +548,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.21 | `role` of a user; backend table `pairing` |
 | 0.22 | `group_ids` of a shared gym; backend tables `group`, `membership` and `coaching`; author `coach` |
 | 0.23 | Backend table `copy` |
+| 0.24 | `figure_model` on the profile |

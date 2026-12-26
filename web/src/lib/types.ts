@@ -208,6 +208,9 @@ export type AnimationStyle = "drawn" | "3d";
 /** Equipment shown where an exercise is animated both at home and on a gym machine. */
 export type AnimationGear = "home" | "gym";
 
+/** Who shows the exercises. */
+export type FigureModel = "man" | "woman";
+
 export interface Profile {
   id?: string;
   locale?: "it" | "en";
@@ -218,6 +221,9 @@ export interface Profile {
   animation_gear?: AnimationGear;
   /** Body of the muscle map; the rendered one unless told otherwise. */
   figure_style?: AnimationStyle;
+  /** Absent: the woman when `sex` is female, else the man. */
+  figure_model?: FigureModel;
+  sex?: "female" | "male" | "other";
   updated_at?: string;
 }
 

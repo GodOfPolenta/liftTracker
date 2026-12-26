@@ -76,6 +76,7 @@ MakeHuman body, CC0; the icons are AGPL), else a line drawing from `public/exerc
 else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
 the drawn figure in **Settings**, taken from the drawn animations of
 [exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
+`exercise-icons/woman/` holds them with the woman, from the same place.
 The line drawings are from
 [Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) by Alex Mollard,
 licensed CC BY-SA 4.0 (not AGPL): the licence, the credit and the provenance are in
