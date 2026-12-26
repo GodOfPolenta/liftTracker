@@ -186,7 +186,7 @@ Whether the same work costs fewer beats (`heart.py`). A number that mixes speed,
 heart rate was tried first (oxygen per heartbeat) and dropped: part of the pulse is there at rest, so at the same
 fitness it is higher the harder the walk.
 
-- **Steady** part of a treadmill session: from minute 10, with the belt moving (0.5 m/s or more), over at least 10 minutes.
+- **Steady** part of a treadmill session (never of another machine): from minute 10, with the belt moving (0.5 m/s or more), over at least 10 minutes.
   Speed and incline are their medians there. It counts when at least 80 % of the rows stay within 0.2 km/h and
   0.5 % of them, and at least 80 % of those rows have a heart rate; `avg_bpm` is the mean of the minutes.
 - **Not trusted:** when the mean of a minute is more than 15 bpm below the one before and speed and incline did not change, the

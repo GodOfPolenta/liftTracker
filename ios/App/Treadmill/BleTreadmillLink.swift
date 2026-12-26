@@ -2,33 +2,54 @@
 import CoreBluetooth
 import LiftTrackerCore
 
-/// One FTMS treadmill over CoreBluetooth. It reads what the machine accepts, subscribes, and only then says
-/// that it is connected.
+/// One cardio machine over CoreBluetooth (docs/cardio-machines.md). It takes the first service the machine
+/// has, reads what it accepts, subscribes, and only then says that it is connected.
 @MainActor
 final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPointPort {
     private static let connectTimeoutMs: Int64 = 20_000
     private static let setupTimeoutMs: Int64 = 5_000
 
     private enum Step {
-        case idle, connecting, discovering, features, range, controlPoint, data, ready
+        case idle, connecting, discovering, resistance, features, range, controlPoint, data, ready
+    }
+
+    private enum Source {
+        case fitness(FtmsDataCharacteristic), cyclingPower, cyclingCadence
+
+        var uuid: CBUUID {
+            switch self {
+            case let .fitness(data): BleUuid.of(data)
+            case .cyclingPower: BleUuid.cyclingPowerMeasurement
+            case .cyclingCadence: BleUuid.cscMeasurement
+            }
+        }
     }
 
     private struct Callbacks {
         let connected: @MainActor () -> Void
-        let data: @MainActor (TreadmillData) -> Void
+        let data: @MainActor (MachineData) -> Void
         let closed: @MainActor (Bool) -> Void
     }
 
     let id: String?
     let name: String?
     private(set) var control: TreadmillControl?
+    private(set) var kind = MachineKind.treadmill
+    private(set) var protocolName = "ftms"
 
+    /// The kinds the machine advertises, or the one it was remembered as.
+    private let expected: [MachineKind]
     private let central: BluetoothCentral
     private let scheduler: LiftTrackerCore.Scheduler
     private var peripheral: CBPeripheral?
     private var client: FtmsControlClient?
     private var characteristics: [CBUUID: CBCharacteristic] = [:]
+    private var source: Source?
     private var inclination: InclinationRange?
+    /// Kept also without a command for it: it tells a level reported ten times too high.
+    private var levels: ResistanceRange?
+    private var acceptsResistance = false
+    private var crank = CrankCadence()
     private var callbacks: Callbacks?
     private var step = Step.idle
     private var deadline: LiftTrackerCore.Cancellable?
@@ -37,11 +58,12 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
     private var writes: [@MainActor () -> Void] = []
 
     init(
-        id: String, name: String?, peripheral: CBPeripheral? = nil,
+        id: String, name: String?, expected: [MachineKind], peripheral: CBPeripheral? = nil,
         central: BluetoothCentral, scheduler: LiftTrackerCore.Scheduler
     ) {
         self.id = id
         self.name = name
+        self.expected = expected
         self.peripheral = peripheral
         self.central = central
         self.scheduler = scheduler
@@ -49,7 +71,7 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
 
     func open(
         onConnected: @escaping @MainActor () -> Void,
-        onData: @escaping @MainActor (TreadmillData) -> Void,
+        onData: @escaping @MainActor (MachineData) -> Void,
         onClosed: @escaping @MainActor (_ failedToConnect: Bool) -> Void
     ) {
         release()
@@ -89,7 +111,11 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
         control = nil
         writes = []
         characteristics = [:]
+        source = nil
         inclination = nil
+        levels = nil
+        acceptsResistance = false
+        crank = CrankCadence()
         if let peripheral { central.cancel(peripheral) }
     }
 
@@ -106,7 +132,7 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
     func peerConnected() {
         guard step == .connecting else { return }
         step = .discovering
-        peripheral?.discoverServices([BleUuid.ftms])
+        peripheral?.discoverServices([BleUuid.ftms, BleUuid.cyclingPower, BleUuid.cyclingCadence])
     }
 
     func peerClosed() { fail() }
@@ -123,48 +149,86 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
     }
 
     private func servicesDiscovered() {
-        guard step == .discovering, let peripheral else { return }
-        guard let service = peripheral.services?.first(where: { $0.uuid == BleUuid.ftms }) else {
-            fail()
-            return
-        }
-        peripheral.discoverCharacteristics(
-            [BleUuid.feature, BleUuid.treadmillData, BleUuid.inclinationRange, BleUuid.controlPoint], for: service)
+        guard step == .discovering else { return }
+        lookInto([BleUuid.ftms, BleUuid.cyclingPower, BleUuid.cyclingCadence])
     }
 
-    private func characteristicsDiscovered(_ found: [CBCharacteristic]) {
-        guard step == .discovering else { return }
-        for characteristic in found { characteristics[characteristic.uuid] = characteristic }
-        guard characteristics[BleUuid.treadmillData] != nil else {
+    /// Asks for the characteristics of the first of `services` that the machine has.
+    private func lookInto(_ services: [CBUUID]) {
+        let offered = peripheral?.services ?? []
+        guard let service = services.compactMap({ uuid in offered.first { $0.uuid == uuid } }).first else {
             fail()
             return
         }
-        guard characteristics[BleUuid.controlPoint] != nil else {
-            subscribeData()
-            return
+        peripheral?.discoverCharacteristics(nil, for: service)
+    }
+
+    private func characteristicsDiscovered(_ service: CBUUID, _ found: [CBCharacteristic]) {
+        guard step == .discovering else { return }
+        for characteristic in found { characteristics[characteristic.uuid] = characteristic }
+        switch service {
+        case BleUuid.ftms:
+            let present = FtmsDataCharacteristic.allCases.filter { characteristics[BleUuid.of($0)] != nil }
+            let chosen = FtmsDataCharacteristic.choose(advertised: expected, present: Set(present.map(\.uuid)))
+            if let chosen { openFitness(chosen) } else { lookInto([BleUuid.cyclingPower, BleUuid.cyclingCadence]) }
+        case BleUuid.cyclingPower:
+            if characteristics[BleUuid.cyclingPowerMeasurement] != nil {
+                openSensor(.cyclingPower, "cycling_power")
+            } else {
+                lookInto([BleUuid.cyclingCadence])
+            }
+        case BleUuid.cyclingCadence where characteristics[BleUuid.cscMeasurement] != nil:
+            openSensor(.cyclingCadence, "cycling_cadence")
+        default:
+            fail()
         }
+    }
+
+    private func openSensor(_ sensor: Source, _ name: String) {
+        source = sensor
+        kind = .bike
+        protocolName = name
+        subscribeData()
+    }
+
+    private func openFitness(_ data: FtmsDataCharacteristic) {
+        source = .fitness(data)
+        kind = data.kind
+        protocolName = "ftms"
         // A machine that does not finish this is recorded without commands.
         setupLimit = scheduler.after(Self.setupTimeoutMs) { [weak self] in
-            guard let self, [.features, .range, .controlPoint].contains(self.step) else { return }
+            guard let self, [.resistance, .features, .range, .controlPoint].contains(self.step) else { return }
             self.subscribeData()
         }
-        if let feature = characteristics[BleUuid.feature] {
-            step = .features
-            peripheral?.readValue(for: feature)
-        } else {
+        if kind != .treadmill {
+            if !read(BleUuid.resistanceRange, .resistance) { subscribeData() }
+        } else if characteristics[BleUuid.controlPoint] == nil {
+            subscribeData()
+        } else if !read(BleUuid.feature, .features) {
             subscribeControlPoint()
         }
     }
 
+    /// False when the machine does not have it.
+    private func read(_ uuid: CBUUID, _ next: Step) -> Bool {
+        guard let peripheral, let characteristic = characteristics[uuid] else { return false }
+        step = next
+        peripheral.readValue(for: characteristic)
+        return true
+    }
+
     private func subscribeControlPoint() {
-        guard let characteristic = characteristics[BleUuid.controlPoint] else { return }
+        guard let characteristic = characteristics[BleUuid.controlPoint] else {
+            subscribeData()
+            return
+        }
         step = .controlPoint
         peripheral?.setNotifyValue(true, for: characteristic)
     }
 
     private func subscribeData() {
         setupLimit?.cancel()
-        guard let characteristic = characteristics[BleUuid.treadmillData] else { return }
+        guard let source, let characteristic = characteristics[source.uuid] else { return }
         step = .data
         peripheral?.setNotifyValue(true, for: characteristic)
     }
@@ -172,12 +236,14 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
     private func notifying(_ uuid: CBUUID, _ on: Bool) {
         if uuid == BleUuid.controlPoint && step == .controlPoint {
             if on {
-                let made = FtmsControlClient(inclinationRange: inclination, port: self, scheduler: scheduler)
+                let made = FtmsControlClient(
+                    inclinationRange: inclination, resistanceRange: acceptsResistance ? levels : nil,
+                    port: self, scheduler: scheduler)
                 client = made
                 control = made
             }
             subscribeData()
-        } else if uuid == BleUuid.treadmillData && step == .data {
+        } else if uuid == source?.uuid && step == .data {
             guard on, let callbacks else {
                 fail()
                 return
@@ -190,26 +256,55 @@ final class BleTreadmillLink: NSObject, TreadmillLink, CentralPeer, ControlPoint
 
     private func updated(_ uuid: CBUUID, _ value: [UInt8], ok: Bool) {
         switch uuid {
+        case BleUuid.resistanceRange where step == .resistance:
+            levels = ok ? (try? ResistanceRange.parse(value))?.usable : nil
+            if levels == nil || !read(BleUuid.feature, .features) { subscribeData() }
         case BleUuid.feature where step == .features:
-            let features = ok ? try? MachineFeatures.parse(value) : nil
-            if features?.targetSettings.contains(.inclination) == true,
-               let range = characteristics[BleUuid.inclinationRange] {
-                step = .range
-                peripheral?.readValue(for: range)
-            } else {
-                subscribeControlPoint()
-            }
+            featuresRead(ok ? try? MachineFeatures.parse(value) : nil)
         case BleUuid.inclinationRange where step == .range:
             inclination = ok ? (try? InclinationRange.parse(value))?.usable : nil
             subscribeControlPoint()
         case BleUuid.controlPoint where ok:
             client?.received(value)
-        case BleUuid.treadmillData where ok && step == .ready:
-            // A notification shorter than its flags say is dropped.
-            if let data = try? TreadmillData.parse(value) { callbacks?.data(data) }
+        case source?.uuid where ok && step == .ready:
+            if let data = decode(value) { callbacks?.data(data) }
         default:
             break
         }
+    }
+
+    private func featuresRead(_ features: MachineFeatures?) {
+        let settings = features?.targetSettings ?? []
+        if kind != .treadmill {
+            // The resistance is the only command of the other machines.
+            acceptsResistance = settings.contains(.resistance)
+            if acceptsResistance { subscribeControlPoint() } else { subscribeData() }
+        } else if !settings.contains(.inclination) || !read(BleUuid.inclinationRange, .range) {
+            subscribeControlPoint()
+        }
+    }
+
+    /// Nil for a notification shorter than its flags say, and for one without a value of use.
+    private func decode(_ value: [UInt8]) -> MachineData? {
+        switch source {
+        case let .fitness(characteristic):
+            guard var data = try? characteristic.parse(value) else { return nil }
+            if let level = data.resistanceLevel { data.resistanceLevel = scaledLevel(level, levels) }
+            return data
+        case .cyclingPower:
+            guard let measured = try? CyclingPowerMeasurement.parse(value) else { return nil }
+            return MachineData(powerOutputW: measured.powerW, cadencePerMin: measured.crank.flatMap { cadence($0) })
+        case .cyclingCadence:
+            // A sensor that counts only the wheel gives nothing.
+            let counted = (try? CscMeasurement.parse(value))?.crank
+            return counted.flatMap { cadence($0) }.map { MachineData(cadencePerMin: $0) }
+        case nil:
+            return nil
+        }
+    }
+
+    private func cadence(_ counted: CrankRevolutions) -> Double? {
+        crank.update(counted, atMs: scheduler.elapsedMs)
     }
 
     private func written(ok: Bool) {
@@ -228,8 +323,9 @@ extension BleTreadmillLink: CBPeripheralDelegate {
     nonisolated func peripheral(
         _ peripheral: CBPeripheral, didDiscoverCharacteristicsFor service: CBService, error: Error?
     ) {
+        let uuid = service.uuid
         let found = service.characteristics ?? []
-        MainActor.assumeIsolated { characteristicsDiscovered(found) }
+        MainActor.assumeIsolated { characteristicsDiscovered(uuid, found) }
     }
 
     nonisolated func peripheral(

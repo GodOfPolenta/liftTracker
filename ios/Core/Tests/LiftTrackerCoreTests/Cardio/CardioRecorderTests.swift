@@ -17,7 +17,7 @@ struct CardioRecorderTests {
         heartRate: Int? = nil,
         energy: Int? = nil
     ) {
-        recorder.add(TreadmillReading(
+        recorder.add(MachineReading(
             atMs: second * 1000, speedMps: speed, inclinePercent: incline, totalDistanceM: distance,
             heartRateBpm: heartRate, totalEnergyKcal: energy
         ))
@@ -102,8 +102,8 @@ struct CardioRecorderTests {
     }
 
     @Test func notAvailableValuesOfTheMachineAreIgnored() {
-        let data = TreadmillData(inclinationPercent: 3276.7, totalEnergyKcal: 0xFFFF, heartRateBpm: 0)
-        #expect(TreadmillReading.of(0, data) == TreadmillReading(atMs: 0))
+        let data = MachineData(inclinationPercent: 3276.7, totalEnergyKcal: 0xFFFF, heartRateBpm: 0)
+        #expect(MachineReading.of(0, data) == MachineReading(atMs: 0))
     }
 
     @Test func theDocumentFollowsTheContractWithoutHeartRate() throws {

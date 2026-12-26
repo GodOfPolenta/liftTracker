@@ -8,13 +8,22 @@ public struct CardioSample: Equatable, Sendable {
     /// Metres since the start of the session, as counted by the machine; nil when it sends no distance.
     public var distanceM: Double?
     public var hrBpm: Double?
+    public var cadencePerMin: Double?
+    public var powerW: Double?
+    public var resistance: Double?
 
-    public init(tS: Int, speedMps: Double?, inclinePercent: Double?, distanceM: Double?, hrBpm: Double?) {
+    public init(
+        tS: Int, speedMps: Double?, inclinePercent: Double?, distanceM: Double?, hrBpm: Double?,
+        cadencePerMin: Double? = nil, powerW: Double? = nil, resistance: Double? = nil
+    ) {
         self.tS = tS
         self.speedMps = speedMps
         self.inclinePercent = inclinePercent
         self.distanceM = distanceM
         self.hrBpm = hrBpm
+        self.cadencePerMin = cadencePerMin
+        self.powerW = powerW
+        self.resistance = resistance
     }
 }
 
@@ -28,6 +37,9 @@ public struct CardioSummary: Equatable, Sendable {
     public var avgHrBpm: Double?
     public var maxHrBpm: Double?
     public var energyKcal: Int?
+    public var avgCadencePerMin: Double?
+    public var avgPowerW: Double?
+    public var maxPowerW: Double?
 
     public init(
         durationS: Int64,
@@ -38,7 +50,10 @@ public struct CardioSummary: Equatable, Sendable {
         elevationGainM: Double? = nil,
         avgHrBpm: Double? = nil,
         maxHrBpm: Double? = nil,
-        energyKcal: Int? = nil
+        energyKcal: Int? = nil,
+        avgCadencePerMin: Double? = nil,
+        avgPowerW: Double? = nil,
+        maxPowerW: Double? = nil
     ) {
         self.durationS = durationS
         self.distanceM = distanceM
@@ -49,10 +64,13 @@ public struct CardioSummary: Equatable, Sendable {
         self.avgHrBpm = avgHrBpm
         self.maxHrBpm = maxHrBpm
         self.energyKcal = energyKcal
+        self.avgCadencePerMin = avgCadencePerMin
+        self.avgPowerW = avgPowerW
+        self.maxPowerW = maxPowerW
     }
 }
 
-/// A finished treadmill session. Instants are Unix time in milliseconds.
+/// A finished session on a cardio machine. Instants are Unix time in milliseconds.
 public struct CardioSession: Sendable {
     public var id: String
     public var name: String
@@ -66,6 +84,7 @@ public struct CardioSession: Sendable {
     public var hrSource: HeartSource?
     /// The range held with the incline, the last one used; nil when it never was.
     public var hrTarget: HeartRange?
+    public var kind: MachineKind
 
     public init(
         id: String,
@@ -78,7 +97,8 @@ public struct CardioSession: Sendable {
         samples: [CardioSample],
         updatedAtMs: Int64,
         hrSource: HeartSource? = nil,
-        hrTarget: HeartRange? = nil
+        hrTarget: HeartRange? = nil,
+        kind: MachineKind = .treadmill
     ) {
         self.id = id
         self.name = name
@@ -91,5 +111,6 @@ public struct CardioSession: Sendable {
         self.updatedAtMs = updatedAtMs
         self.hrSource = hrSource
         self.hrTarget = hrTarget
+        self.kind = kind
     }
 }

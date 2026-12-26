@@ -141,6 +141,7 @@ Rules:
 | `docs/app-host.md` | What the Android app gives the web app it shows |
 | `docs/test-mode.md` | Test mode: what the apps write down during a test, and where |
 | `docs/treadmill.md` | Treadmill in the Android app: automatic recording, heart rate held with the incline |
+| `docs/cardio-machines.md` | Bikes, ellipticals, rowers, stair climbers: protocols, what the app reads and changes |
 | `docs/ios.md` | iPhone and Apple Watch apps: what differs from Android |
 | `docs/automations.md` | Events for home automations: one webhook, example with a smart plug |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |

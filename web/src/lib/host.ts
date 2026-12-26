@@ -10,6 +10,7 @@ export interface Host {
   restStop?: () => void;
   watchPublish?: (json: string) => void;
   treadmillOpen?: (workoutId: string, setId: string) => void;
+  machineOpen?: (workoutId: string, setId: string, kind: string) => void;
   treadmillTake?: () => string;
   treadmillRecording?: () => string;
   treadmillDone?: (workoutId: string, setId: string) => void;

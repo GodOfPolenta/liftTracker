@@ -433,7 +433,8 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def list_cardio_sessions(ctx: Context, from_date: DateArg = None, to_date: DateArg = None) -> dict[str, Any]:
-        """Cardio sessions recorded on a machine (treadmill), newest first, with their summary and without samples."""
+        """Cardio sessions recorded on a machine, newest first, without samples. `kind`: treadmill, bike,
+        elliptical, rower or climber."""
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
         sessions = [
             cardio.without_samples(d)

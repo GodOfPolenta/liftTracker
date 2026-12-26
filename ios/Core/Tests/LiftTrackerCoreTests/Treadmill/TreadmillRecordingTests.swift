@@ -24,7 +24,7 @@ struct TreadmillRecordingTests {
         return recording
     }
 
-    private func send(_ distance: Int) { link.send(TreadmillData(speedMps: 2.0, totalDistanceM: distance)) }
+    private func send(_ distance: Int) { link.send(MachineData(speedMps: 2.0, totalDistanceM: distance)) }
 
     @Test func stopKeepsTheSessionUntilTheUserSavesIt() throws {
         let recording = started()
@@ -128,7 +128,7 @@ struct TreadmillRecordingTests {
         recording.connect(next)
         recording.start("Treadmill")
 
-        old.data(TreadmillData(speedMps: 9.0, totalDistanceM: 500))
+        old.data(MachineData(speedMps: 9.0, totalDistanceM: 500))
         old.closed(false)
         old.connected()
 
@@ -142,7 +142,7 @@ struct TreadmillRecordingTests {
         send(0)
         let old = try #require(link.past.first)
         link.drop()
-        old.data(TreadmillData(speedMps: 9.0))
+        old.data(MachineData(speedMps: 9.0))
         old.connected()
         #expect(recording.state.reconnecting)
         #expect(recording.state.live.speedMps == nil)
@@ -246,6 +246,6 @@ struct TreadmillRecordingTests {
         time.advance(1_000)
 
         let states = Array(repeating: "treadmill_state", count: 3)
-        #expect(log.types == states + ["treadmill_machine", "treadmill"])
+        #expect(log.types == states + ["treadmill_machine", "machine", "treadmill"])
     }
 }

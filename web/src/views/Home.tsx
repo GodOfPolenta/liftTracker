@@ -18,7 +18,7 @@ import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
 import { newCoaches, useAround } from "./Groups";
 import { RoutineRow } from "./RoutineRow";
-import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
+import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
 
 export function begin(routine: Routine | undefined, name: string): void {
   const s = getState();
@@ -70,7 +70,7 @@ function Week(props: { done: Workout[] }) {
         return (
           <button key={name} className={cls} aria-label={`${name}: ${w ? w.name : c!.name}`} onClick={() => navigate(w ? `/history/${w.id}` : `/cardio/${c!.id}`)}>
             {name}
-            {w ? <WorkoutIcon small sets={muscleSets([w], state.exercises)} exercises={w.exercises.map((e) => e.exercise)} /> : <WorkoutIcon small sets={{}} exercises={[{ name: c!.name, ...TREADMILL }]} />}
+            {w ? <WorkoutIcon small sets={muscleSets([w], state.exercises)} exercises={w.exercises.map((e) => e.exercise)} /> : <WorkoutIcon small sets={{}} exercises={[{ name: c!.name, ...machinePicture(c!.kind) }]} />}
           </button>
         );
       })}

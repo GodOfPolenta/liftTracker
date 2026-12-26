@@ -20,6 +20,9 @@ struct HostCallTests {
         #expect(parse(#"{"m":"restStop","a":[]}"#) == .restStop)
         #expect(parse(#"{"m":"watchPublish","a":["{}"]}"#) == .watchPublish(json: "{}"))
         #expect(parse("{\"m\":\"treadmillOpen\",\"a\":\(ids)}") == .treadmillOpen(workoutId: a, setId: b))
+        #expect(parse("{\"m\":\"machineOpen\",\"a\":[\"\(a)\",\"\(b)\",\"rower\"]}")
+            == .machineOpen(workoutId: a, setId: b, kind: .rower))
+        #expect(parse("{\"m\":\"machineOpen\",\"a\":[\"\(a)\",\"\(b)\",\"sled\"]}") == nil)
         #expect(parse(#"{"m":"treadmillTake","a":[]}"#) == .treadmillTake)
         #expect(parse(#"{"m":"treadmillRecording","a":[]}"#) == .treadmillRecording)
         #expect(parse("{\"m\":\"treadmillDone\",\"a\":\(ids)}") == .treadmillDone(workoutId: a, setId: b))
@@ -55,8 +58,9 @@ struct HostCallTests {
     }
 
     @Test func theScriptNamesEveryMethod() {
-        for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "treadmillTake",
-                       "treadmillRecording", "treadmillDone", "treadmillUndone", "ownTabs", "settingsOpen", "units"] {
+        for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
+                       "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
+                       "ownTabs", "settingsOpen", "units"] {
             #expect(hostScript.contains("\n      \(method): "))
         }
     }

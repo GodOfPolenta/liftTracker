@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.cardio
 
+import io.github.lifttracker.core.ftms.MachineKind
 import io.github.lifttracker.core.heartrate.HeartSource
 import java.time.Instant
 
@@ -12,6 +13,9 @@ data class CardioSample(
     /** Metres since the start of the session, as counted by the machine; null when it sends no distance. */
     val distanceM: Double?,
     val hrBpm: Double?,
+    val cadencePerMin: Double? = null,
+    val powerW: Double? = null,
+    val resistance: Double? = null,
 )
 
 data class CardioSummary(
@@ -24,9 +28,12 @@ data class CardioSummary(
     val avgHrBpm: Double? = null,
     val maxHrBpm: Double? = null,
     val energyKcal: Int? = null,
+    val avgCadencePerMin: Double? = null,
+    val avgPowerW: Double? = null,
+    val maxPowerW: Double? = null,
 )
 
-/** A finished treadmill session. */
+/** A finished session on a cardio machine. */
 data class CardioSession(
     val id: String,
     val name: String,
@@ -40,4 +47,5 @@ data class CardioSession(
     val hrSource: HeartSource? = null,
     /** The range held with the incline, the last one used; null when it never was. */
     val hrTarget: HeartRange? = null,
+    val kind: MachineKind = MachineKind.TREADMILL,
 )

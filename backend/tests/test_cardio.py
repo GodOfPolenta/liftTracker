@@ -53,6 +53,20 @@ def test_cardio_sessions_are_stored_listed_without_samples_and_private(env):  # 
     assert missing["isError"] and "not_found" in missing["content"][0]["text"]
 
 
+def test_a_bike_keeps_cadence_power_and_resistance_and_is_never_a_walk(env):  # noqa: F811
+    client, h, _ = env
+    times = list(range(0, 1800, 5))
+    steady = {"t_s": times, "speed_mps": [8.0] * 360, "hr_bpm": [130] * 360}
+    effort = {"cadence_per_min": [80.0] * 360, "power_w": [150.0] * 360, "resistance": [8.0] * 360}
+    summary = {"duration_s": 1800, "avg_speed_mps": 8.0, "avg_hr_bpm": 130, "avg_power_w": 150.0}
+    bike = session(kind="bike", name="Bike", summary=summary, samples=steady | effort)
+    assert client.put(URL, json=bike, headers=h["alice"]).is_success
+    minutes = ok(client, h["coach"], "get_cardio_session", session_id=SID, with_samples=True)["samples"]
+    assert minutes["power_w"][0] == 150.0 and minutes["cadence_per_min"][0] == 80.0 and minutes["resistance"][0] == 8.0
+    heart = client.get("/api/v1/stats/heart", headers=h["alice"]).json()
+    assert [(c["kind"], c["steady"]) for c in heart["cardio"]] == [("bike", None)] and heart["same_walks"] == []
+
+
 def test_a_malformed_cardio_session_is_refused(env):  # noqa: F811
     client, h, _ = env
     good = session()
@@ -62,7 +76,7 @@ def test_a_malformed_cardio_session_is_refused(env):  # noqa: F811
         good | {"started_at": "yesterday"},
         good | {"samples": good["samples"] | {"speed_mps": [1.0]}},
         good | {"samples": good["samples"] | {"t_s": list(reversed(good["samples"]["t_s"]))}},
-        good | {"samples": good["samples"] | {"power_w": [1] * 60}},
+        good | {"samples": good["samples"] | {"watts": [1] * 60}},
         good | {"samples": good["samples"] | {"hr_bpm": ["high"] * 60}},
     ]
     for doc in bad:

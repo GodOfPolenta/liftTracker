@@ -218,6 +218,12 @@ buttons. The same thing has the same name everywhere:
 | Rest over by | Recupero superato di |
 | Heart rate | Battiti |
 | Treadmill | Tapis roulant |
+| Exercise bike | Cyclette |
+| Elliptical | Ellittica |
+| Rowing machine | Vogatore |
+| Stair climber | Stepper |
+| Cardio machines (all of them) | Attrezzi cardio |
+| The machine (one of them, not a treadmill) | L'attrezzo |
 | Incline | Pendenza |
 | Finish | Termina |
 

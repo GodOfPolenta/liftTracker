@@ -168,9 +168,9 @@ final class WebHost: NSObject, ObservableObject {
             // The page is surely running now.
             container.phone.link.flush()
         case let .treadmillOpen(workoutId, setId):
-            guard let ref = setRef(workoutId, setId) else { break }
-            container.treadmill.openForSet(ref)
-            container.router.showTreadmill()
+            openMachine(workoutId, setId, .treadmill)
+        case let .machineOpen(workoutId, setId, kind):
+            openMachine(workoutId, setId, kind)
         case .treadmillTake:
             return container.handoff.take()
         case .treadmillRecording:
@@ -191,6 +191,13 @@ final class WebHost: NSObject, ObservableObject {
         }
         return ""
     }
+
+    private func openMachine(_ workoutId: String, _ setId: String, _ kind: MachineKind) {
+        guard let ref = setRef(workoutId, setId) else { return }
+        container.treadmill.openForSet(ref)
+        container.treadmillModel.request(kind)
+        container.router.showTreadmill()
+    }
 }
 
 #if DEBUG
@@ -204,6 +211,7 @@ private extension HostCall {
         case .restStop: "restStop"
         case .watchPublish: "watchPublish"
         case .treadmillOpen: "treadmillOpen"
+        case .machineOpen: "machineOpen"
         case .treadmillTake: "treadmillTake"
         case .treadmillRecording: "treadmillRecording"
         case .treadmillDone: "treadmillDone"

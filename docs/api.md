@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.20. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.21. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -519,7 +519,7 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   [{"exercise", "sets", "avg_bpm", "peak_bpm", "recovery_bpm"}], "series": {"t_s", "bpm"}}`
   or `null`; `series.t_s` counts from the start of the workout.
 - `GET /api/v1/stats/heart`: `{"workouts": [{"workout_id", "name", "started_at", "avg_bpm",
-  "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "workout_id", "name", "started_at", "duration_s",
+  "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "kind", "workout_id", "name", "started_at", "duration_s",
   "distance_m", "avg_bpm", "max_bpm", "steady": {"speed_mps",
   "incline_percent", "avg_bpm"} | null, "after_weights"}], "same_walks": [{"speed_mps", "incline_percent",
   "sessions": [{"started_at", "avg_bpm"}], "sessions_needed", "change_bpm", "changed"}], "resting": [{"date", "bpm"}], "vo2_max":
@@ -536,7 +536,7 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
 ## Cardio sessions
 
 A session on a cardio machine recorded by the Android app (`data-model.md`, "Cardio
-session"), for now the treadmill over its Bluetooth fitness machine service.
+session"): treadmill, bike, elliptical, rower or climber (`cardio-machines.md`).
 
 - `PUT /api/v1/cardio/{session_id}` stores the document; the newest `updated_at`
   wins (`409 stale_document` otherwise) and a `deleted_at` removes it, as for the other
@@ -650,3 +650,4 @@ name. Clients send once and ignore any failure.
 - 0.18 (2026-12-26): "Leaving": export and deletion of a person.
 - 0.19 (2026-12-26): groups, friends and coaches, `X-Person`; tokens for assistants from the app.
 - 0.20 (2026-12-26): "Copy to another server"; a gym stored without `shared` keeps it.
+- 0.21 (2026-12-27): cardio sessions of other machines; `kind` in `cardio` of `stats/heart`.

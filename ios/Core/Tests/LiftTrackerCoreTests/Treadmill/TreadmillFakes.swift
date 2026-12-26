@@ -32,6 +32,9 @@ final class FakeControl: TreadmillControl {
     var stops = 0
     var starts = 0
     var commands: [Double] = []
+    let resistanceRange: ResistanceRange? = ResistanceRange(min: 1, max: 16, increment: 1)
+    var resistanceAnswer: CommandResult? = .accepted
+    var levels: [Double] = []
 
     init(_ time: Scheduler) { self.time = time }
 
@@ -51,6 +54,14 @@ final class FakeControl: TreadmillControl {
         return answer(completion)
     }
 
+    /// Waits with a nil `resistanceAnswer`: play the answer with `lateAnswer`.
+    private(set) var lateAnswer: (@MainActor (CommandResult) -> Void)?
+
+    func setResistance(_ level: Double, completion: @escaping @MainActor (CommandResult) -> Void) {
+        levels.append(level)
+        if let resistanceAnswer { completion(resistanceAnswer) } else { lateAnswer = completion }
+    }
+
     private func answer(_ completion: @escaping @MainActor (Bool) -> Void) -> Cancellable {
         if !answers { return time.after(FtmsControlClient.timeoutMs) { completion(false) } }
         completion(accepts)
@@ -60,8 +71,9 @@ final class FakeControl: TreadmillControl {
 
 @MainActor
 final class FakeLink: TreadmillLink {
-    let id: String? = "treadmill"
-    let name: String? = "Treadmill"
+    let kind: MachineKind
+    var id: String? { kind.rawValue }
+    var name: String? { kind == .treadmill ? "Treadmill" : kind.rawValue }
     var control: TreadmillControl?
     private let time: Scheduler
     var reachable = true
@@ -70,20 +82,21 @@ final class FakeLink: TreadmillLink {
     var closes = 0
 
     private var connected: (@MainActor () -> Void)?
-    private var data: (@MainActor (TreadmillData) -> Void)?
+    private var data: (@MainActor (MachineData) -> Void)?
     private var closed: (@MainActor (Bool) -> Void)?
     /// The callbacks of every attempt, to play one that comes too late.
-    var past: [(connected: @MainActor () -> Void, data: @MainActor (TreadmillData) -> Void,
+    var past: [(connected: @MainActor () -> Void, data: @MainActor (MachineData) -> Void,
                 closed: @MainActor (Bool) -> Void)] = []
 
-    init(_ time: Scheduler, control: TreadmillControl? = nil) {
+    init(_ time: Scheduler, control: TreadmillControl? = nil, kind: MachineKind = .treadmill) {
         self.time = time
+        self.kind = kind
         self.control = control
     }
 
     func open(
         onConnected: @escaping @MainActor () -> Void,
-        onData: @escaping @MainActor (TreadmillData) -> Void,
+        onData: @escaping @MainActor (MachineData) -> Void,
         onClosed: @escaping @MainActor (Bool) -> Void
     ) {
         opens += 1
@@ -108,7 +121,7 @@ final class FakeLink: TreadmillLink {
         closed = nil
     }
 
-    func send(_ value: TreadmillData) { data?(value) }
+    func send(_ value: MachineData) { data?(value) }
 
     func drop() {
         let call = closed

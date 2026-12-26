@@ -4,8 +4,10 @@ import type { ExerciseRef } from "../lib/types";
 import { ExerciseTile } from "../ui";
 import { MainFigure } from "./BodyMap";
 
-/** Picture of a recorded cardio session: all of them come from the treadmill. */
-export const TREADMILL = { source_ref: "Walking_Treadmill" };
+const PICTURES: Record<string, string> = { bike: "Bicycling_Stationary", elliptical: "Elliptical_Trainer", rower: "Rowing_Stationary", climber: "Step_Mill" };
+
+/** Picture of a recorded cardio session, by its machine. */
+export const machinePicture = (kind: string | undefined) => ({ source_ref: PICTURES[kind ?? ""] ?? "Walking_Treadmill" });
 
 /**
  * What a workout looks like in a list: the whole body with the muscles it worked, or the picture

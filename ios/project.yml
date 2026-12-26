@@ -56,7 +56,7 @@ targets:
         UIAppFonts: [barlow_400.ttf, barlow_600.ttf, barlow_semi_condensed_700.ttf]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
-        NSBluetoothAlwaysUsageDescription: Finds the treadmill and records it.
+        NSBluetoothAlwaysUsageDescription: Finds your cardio machine and records it.
         NSHealthShareUsageDescription: Copies body measures, heart rate, sleep and activities to your own server.
         NSHealthUpdateUsageDescription: Saves the workouts done with the watch.
         NSLocalNetworkUsageDescription: Talks to your own server at home.

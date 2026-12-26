@@ -148,6 +148,7 @@ fun AppNavigation(
         showTreadmill ->
             TreadmillScreen(
                 vm = viewModel(),
+                kind = webApp.machineKind,
                 onBack = { showTreadmill = false },
                 onOpenProbe = { showProbe = true },
                 onSavedForWorkout = {

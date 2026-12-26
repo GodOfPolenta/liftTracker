@@ -12,6 +12,7 @@ public enum HostCall: Equatable, Sendable {
     case restStop
     case watchPublish(json: String)
     case treadmillOpen(workoutId: String, setId: String)
+    case machineOpen(workoutId: String, setId: String, kind: MachineKind)
     case treadmillTake
     case treadmillRecording
     case treadmillDone(workoutId: String, setId: String)
@@ -60,6 +61,9 @@ public enum HostCall: Equatable, Sendable {
             guard let json = text(0), !json.isEmpty, json.utf8.count <= maxSnapshotBytes else { return nil }
             return .watchPublish(json: json)
         case "treadmillOpen": return ids().map { .treadmillOpen(workoutId: $0.0, setId: $0.1) }
+        case "machineOpen":
+            guard let (workout, set) = ids(), let kind = text(2).flatMap(MachineKind.init) else { return nil }
+            return .machineOpen(workoutId: workout, setId: set, kind: kind)
         case "treadmillTake": return .treadmillTake
         case "treadmillRecording": return .treadmillRecording
         case "treadmillDone": return ids().map { .treadmillDone(workoutId: $0.0, setId: $0.1) }

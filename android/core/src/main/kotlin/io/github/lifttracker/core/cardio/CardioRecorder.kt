@@ -1,19 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.cardio
 
-import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.ftms.MachineData
+import io.github.lifttracker.core.ftms.MachineKind
 import io.github.lifttracker.core.heartrate.HeartSource
 import kotlin.math.abs
 import kotlin.math.roundToLong
 
-/** What the treadmill reported at [atMs] milliseconds after the start of the session. */
-data class TreadmillReading(
+/** What the machine reported at [atMs] milliseconds after the start of the session. */
+data class MachineReading(
     val atMs: Long,
     val speedMps: Double? = null,
     val inclinePercent: Double? = null,
     val totalDistanceM: Int? = null,
     val heartRateBpm: Int? = null,
     val totalEnergyKcal: Int? = null,
+    val cadencePerMin: Double? = null,
+    val powerW: Int? = null,
+    val resistance: Double? = null,
 ) {
     val isEmpty: Boolean
         get() =
@@ -21,7 +25,10 @@ data class TreadmillReading(
                 inclinePercent == null &&
                 totalDistanceM == null &&
                 heartRateBpm == null &&
-                totalEnergyKcal == null
+                totalEnergyKcal == null &&
+                cadencePerMin == null &&
+                powerW == null &&
+                resistance == null
 
     companion object {
         // Values FTMS uses for "not available", and a heart rate of 0 for "no contact".
@@ -32,14 +39,17 @@ data class TreadmillReading(
 
         fun of(
             atMs: Long,
-            data: TreadmillData,
-        ) = TreadmillReading(
+            data: MachineData,
+        ) = MachineReading(
             atMs = atMs,
             speedMps = data.speedMps,
             inclinePercent = data.inclinationPercent?.takeIf { abs(it) <= MAX_INCLINE_PERCENT },
             totalDistanceM = data.totalDistanceM?.takeIf { it != NO_DISTANCE },
             heartRateBpm = data.heartRateBpm?.takeIf { it > 0 && it != NO_HEART_RATE },
             totalEnergyKcal = data.totalEnergyKcal?.takeIf { it != NO_ENERGY },
+            cadencePerMin = data.cadencePerMin,
+            powerW = data.powerOutputW,
+            resistance = data.resistanceLevel,
         )
     }
 }
@@ -86,6 +96,9 @@ private class Window(
     val speed = Mean()
     val incline = Mean()
     val heartRate = Mean()
+    val cadence = Mean()
+    val power = Mean()
+    val resistance = Mean()
     var machineDistanceM: Int? = null
 
     /** Integrated from the speed up to the last reading of the window. */
@@ -97,7 +110,7 @@ private sealed interface Entry {
     val atMs: Long
 
     data class Machine(
-        val reading: TreadmillReading,
+        val reading: MachineReading,
     ) : Entry {
         override val atMs get() = reading.atMs
     }
@@ -113,7 +126,9 @@ private sealed interface Entry {
  * Turns readings into the sample rows and the summary of a cardio session. Readings must come
  * in time order. Not thread safe.
  */
-class CardioRecorder {
+class CardioRecorder(
+    private val kind: MachineKind = MachineKind.TREADMILL,
+) {
     private val entries = mutableListOf<Entry>()
     private val heartReadings = mutableMapOf<HeartSource, Int>()
     private val windows = mutableListOf<Window>()
@@ -135,7 +150,14 @@ class CardioRecorder {
         get() = distance.total?.toDouble() ?: integratedM.takeIf { lastSpeed != null }
 
     /** A heart rate inside [reading] counts as the machine's own. */
-    fun add(reading: TreadmillReading) {
+    fun add(given: MachineReading) {
+        // A treadmill session has no cadence, power or resistance (docs/data-model.md).
+        val reading =
+            if (kind == MachineKind.TREADMILL) {
+                given.copy(cadencePerMin = null, powerW = null, resistance = null)
+            } else {
+                given
+            }
         if (reading.isEmpty) return
         keep(Entry.Machine(reading))
         reading.heartRateBpm?.let { countHeart(HeartSource.MACHINE) }
@@ -147,6 +169,9 @@ class CardioRecorder {
         window.speed.add(reading.speedMps)
         window.incline.add(reading.inclinePercent)
         window.heartRate.add(reading.heartRateBpm)
+        window.cadence.add(reading.cadencePerMin)
+        window.power.add(reading.powerW)
+        window.resistance.add(reading.resistance)
         if (reading.totalDistanceM != null) window.machineDistanceM = distance.total
         window.integratedM = integratedM
     }
@@ -165,7 +190,7 @@ class CardioRecorder {
 
     /** The same session ending at [endMs]: what came later is left out of rows and totals. */
     fun upTo(endMs: Long): CardioRecorder {
-        val cut = CardioRecorder()
+        val cut = CardioRecorder(kind)
         entries.filter { it.atMs <= endMs }.forEach {
             when (it) {
                 is Entry.Machine -> cut.add(it.reading)
@@ -191,6 +216,9 @@ class CardioRecorder {
                 inclinePercent = it.incline.value?.round(ONE_DECIMAL),
                 distanceM = it.machineDistanceM?.toDouble(),
                 hrBpm = it.heartRate.value?.round(ONE_DECIMAL),
+                cadencePerMin = it.cadence.value?.round(ONE_DECIMAL),
+                powerW = it.power.value?.round(ONE_DECIMAL),
+                resistance = it.resistance.value?.round(ONE_DECIMAL),
             )
         }
 
@@ -200,6 +228,7 @@ class CardioRecorder {
         val speeds = rows.mapNotNull { it.speedMps }
         val inclines = rows.mapNotNull { it.inclinePercent }
         val heartRates = rows.mapNotNull { it.hrBpm }
+        val powers = rows.mapNotNull { it.powerW }
         return CardioSummary(
             durationS = durationS,
             distanceM = distanceM?.round(ONE_DECIMAL),
@@ -211,6 +240,14 @@ class CardioRecorder {
             avgHrBpm = heartRates.meanOrNull()?.round(ONE_DECIMAL),
             maxHrBpm = heartRates.maxOrNull(),
             energyKcal = energy.total,
+            avgCadencePerMin =
+                rows
+                    .mapNotNull { it.cadencePerMin }
+                    .filter { it > 0 }
+                    .meanOrNull()
+                    ?.round(ONE_DECIMAL),
+            avgPowerW = powers.meanOrNull()?.round(ONE_DECIMAL),
+            maxPowerW = powers.maxOrNull(),
         )
     }
 
@@ -228,7 +265,7 @@ class CardioRecorder {
         return gain
     }
 
-    private fun integrate(reading: TreadmillReading) {
+    private fun integrate(reading: MachineReading) {
         val speed = reading.speedMps ?: return
         lastSpeed?.let { (atMs, previous) ->
             // Nothing is assumed about a gap longer than this (a dropped link).

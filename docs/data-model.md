@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.25** (draft) · Status: under review
+Contract version: **0.26** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -168,7 +168,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain) and have
 | `name_en`, `name_it` | text | |
 | `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of) |
 | `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
-| `category`, `mechanic`, `force` | text? | From the catalog. On the user's own `category` is `cardio` when logged by distance or timed and named after the treadmill, else `strength` |
+| `category`, `mechanic`, `force` | text? | From the catalog. On the user's own `category` is `cardio` when logged by distance or timed and named after a cardio machine, else `strength` |
 | `tracking_type` | enum | |
 | `unilateral` | bool | Reps are logged per side |
 | `default_load_mode` | enum | |
@@ -408,14 +408,14 @@ One session on a cardio machine, recorded by the app from the machine's own data
 | --- | --- | --- |
 | `id` | uuid | |
 | `schema` | text | `lifttracker.cardio/1` |
-| `kind` | enum | `treadmill` (others later) |
+| `kind` | enum | `treadmill`, `bike`, `elliptical`, `rower`, `climber` (`cardio-machines.md`) |
 | `name` | text | |
 | `started_at`, `ended_at` | instant | |
 | `time_zone` | text | IANA name |
 | `machine` | text? | Name the machine advertises |
 | `hr_source` | enum? | `machine` (the value the machine reports, from its own sensors or a strap paired with it), `strap`, `watch`; null without heart rate |
-| `summary` | json | `duration_s`, `distance_m`, `avg_speed_mps`, `max_speed_mps`, `avg_incline_percent`, `elevation_gain_m`, `avg_hr_bpm`, `max_hr_bpm`, `energy_kcal`; any may be null |
-| `samples` | json | Columns of equal length: `t_s` (seconds from `started_at` at which each window begins, increasing) and any of `speed_mps`, `incline_percent`, `distance_m` (covered since the start of the session), `hr_bpm`; a value may be null. At most 20000 rows |
+| `summary` | json | `duration_s`, `distance_m`, `avg_speed_mps`, `max_speed_mps`, `avg_incline_percent`, `elevation_gain_m`, `avg_hr_bpm`, `max_hr_bpm`, `energy_kcal`; not on a treadmill also `avg_cadence_per_min` (of the rows above 0), `avg_power_w`, `max_power_w`; any may be null |
+| `samples` | json | Columns of equal length: `t_s` (seconds from `started_at` at which each window begins, increasing) and any of `speed_mps`, `incline_percent`, `distance_m` (covered since the start of the session), `hr_bpm`, and not on a treadmill `cadence_per_min`, `power_w`, `resistance` (level, no unit); a value may be null, and a column without values may be left out. At most 20000 rows |
 | `hr_target` | json? | `{"low_bpm", "high_bpm", "max_incline_percent"}` when the app held a heart rate range with the incline (`treadmill.md`); the last one used |
 | `notes` | text? | |
 | `updated_at`, `deleted_at` | instant | |
@@ -555,3 +555,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.23 | Backend table `copy` |
 | 0.24 | `figure_model` on the profile |
 | 0.25 | Rest between the exercises of a superset; the last warm-up of a superset has its longest rest |
+| 0.26 | Cardio sessions of bikes, ellipticals, rowers and climbers: cadence, power, resistance |

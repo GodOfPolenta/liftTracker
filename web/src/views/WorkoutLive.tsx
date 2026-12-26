@@ -3,11 +3,11 @@ import { canLink, groupKind } from "../lib/groups";
 import { useEffect, useRef, useState } from "react";
 import { clock, minutes } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
-import { host, reportRest } from "../lib/host";
+import { reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
 import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
-import { type Fields, fieldsOf, hasRecording, isHeld, isTreadmill, namesTreadmill, shownDuration, storedDuration, timedText } from "../lib/tracking";
+import { type Fields, fieldsOf, hasRecording, isHeld, machineOf, namesMachine, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
 import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
@@ -46,7 +46,7 @@ import {
   linkNext,
   updateSet,
 } from "../lib/workout";
-import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
+import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
 import type { Units } from "../lib/units";
 import { Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
@@ -403,7 +403,7 @@ function SetRow(props: {
       </div>
       <div className="set-hint">
         <SetTypeSelect type={s.set_type} position={props.number} onChange={(set_type) => onChange({ set_type })} />
-        {hasRecording(s) && <span>{t("workout.fromTreadmill")}</span>}
+        {hasRecording(s) && <span>{t("workout.fromMachine")}</span>}
         {fields.weight && s.load_kg !== null && <LoadHint set={s} mode={s.load_mode ?? props.mode} fixed={props.plates} onMode={props.onMode} />}
         {sided(s) && s.reps !== null && (
           <span>
@@ -476,8 +476,9 @@ function ExerciseCard(props: {
   const canWarm = work.some((s) => s.load_kg !== null) && !item.sets.some((s) => s.set_type === "warmup");
   const fields = fieldsOf(exercise);
   // An exercise this device does not have is known by the name in the workout.
-  const onTreadmill = exercise ? isTreadmill(exercise) : namesTreadmill(item.exercise.name, item.exercise.name_it);
-  const treadmillSet = onTreadmill && host()?.treadmillOpen ? item.sets.find((s) => !s.completed) : undefined;
+  const machine = exercise ? machineOf(exercise) : namesMachine(item.exercise.name, item.exercise.name_it);
+  const openRecorder = openMachine(machine);
+  const machineSet = openRecorder ? item.sets.find((s) => !s.completed) : undefined;
   // Which later sets take the same correction is decided when it begins, see followersOf.
   const following = useRef<{ set: string; sets: Followers } | null>(null);
   const correct = (setId: string, change: Partial<WorkoutSet>) => {
@@ -539,9 +540,9 @@ function ExerciseCard(props: {
       known={exercise}
     >
       {item.notes && <p className="muted">{item.notes}</p>}
-      {treadmillSet && (
-        <button className="big" onClick={() => host()?.treadmillOpen?.(w.id, treadmillSet.id)}>
-          {t("workout.treadmill")}
+      {machineSet && (
+        <button className="big" onClick={() => openRecorder?.(w.id, machineSet.id)}>
+          {t(machine === "treadmill" ? "workout.treadmill" : "workout.machine")}
         </button>
       )}
       {item.sets.map((s) => (

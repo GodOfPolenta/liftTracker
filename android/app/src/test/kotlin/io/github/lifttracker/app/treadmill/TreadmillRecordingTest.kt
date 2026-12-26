@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.app.treadmill
 
-import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.ftms.MachineData
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -50,7 +50,7 @@ class TreadmillRecordingTest {
         return recording
     }
 
-    private fun send(distance: Int) = link.onData(TreadmillData(speedMps = 2.0, totalDistanceM = distance))
+    private fun send(distance: Int) = link.onData(MachineData(speedMps = 2.0, totalDistanceM = distance))
 
     @Test
     fun `stop keeps the session until the user saves it`() =
@@ -166,7 +166,7 @@ class TreadmillRecordingTest {
         override val name = "Treadmill"
         var reachable = true
         var timeouts = 0
-        lateinit var onData: (TreadmillData) -> Unit
+        lateinit var onData: (MachineData) -> Unit
         private var dropped = CompletableDeferred<Unit>()
 
         fun drop() {
@@ -175,7 +175,7 @@ class TreadmillRecordingTest {
 
         override suspend fun run(
             onConnected: () -> Unit,
-            onData: (TreadmillData) -> Unit,
+            onData: (MachineData) -> Unit,
         ) {
             if (timeouts > 0) {
                 timeouts--

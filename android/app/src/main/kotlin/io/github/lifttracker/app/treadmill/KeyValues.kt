@@ -4,6 +4,7 @@ package io.github.lifttracker.app.treadmill
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import io.github.lifttracker.core.cardio.HeartRange
+import io.github.lifttracker.core.ftms.MachineKind
 
 /** The few texts the treadmill keeps between runs of the app. */
 interface KeyValues {
@@ -45,16 +46,46 @@ data class RememberedTreadmill(
     val name: String?,
 )
 
-/** The last treadmill connected to and the last heart rate range set. */
+/** The last machine of each kind connected to, what it refused and the last heart rate range set. */
 class TreadmillMemory(
     private val values: KeyValues,
 ) {
     var treadmill: RememberedTreadmill?
-        get() = values.get(KEY_ID)?.let { RememberedTreadmill(it, values.get(KEY_NAME)) }
-        set(value) {
-            values.set(KEY_ID, value?.id)
-            values.set(KEY_NAME, value?.name)
-        }
+        get() = machine(MachineKind.TREADMILL)
+        set(value) = keep(MachineKind.TREADMILL, value)
+
+    /** The kind connected to last. */
+    val lastKind: MachineKind
+        get() = values.get(KEY_LAST_KIND)?.let(MachineKind::of) ?: MachineKind.TREADMILL
+
+    fun machine(kind: MachineKind): RememberedTreadmill? =
+        values.get(idKey(kind))?.let { RememberedTreadmill(it, values.get(nameKey(kind))) }
+
+    fun connected(
+        kind: MachineKind,
+        machine: RememberedTreadmill,
+    ) {
+        keep(kind, machine)
+        values.set(KEY_LAST_KIND, kind.wire)
+    }
+
+    /** The machine once answered that it does not support setting the resistance. */
+    fun refusesResistance(id: String): Boolean = values.get(KEY_NO_RESISTANCE + id) != null
+
+    fun rememberResistanceRefused(id: String) = values.set(KEY_NO_RESISTANCE + id, "1")
+
+    private fun keep(
+        kind: MachineKind,
+        machine: RememberedTreadmill?,
+    ) {
+        values.set(idKey(kind), machine?.id)
+        values.set(nameKey(kind), machine?.name)
+    }
+
+    // The treadmill keys are the ones it has always had.
+    private fun idKey(kind: MachineKind) = "${kind.wire}_id"
+
+    private fun nameKey(kind: MachineKind) = "${kind.wire}_name"
 
     var range: HeartRange
         get() {
@@ -74,8 +105,8 @@ class TreadmillMemory(
         }
 
     private companion object {
-        const val KEY_ID = "treadmill_id"
-        const val KEY_NAME = "treadmill_name"
+        const val KEY_LAST_KIND = "last_kind"
+        const val KEY_NO_RESISTANCE = "no_resistance_"
         const val KEY_LOW = "low_bpm"
         const val KEY_HIGH = "high_bpm"
         const val KEY_INCLINE = "max_incline_percent"

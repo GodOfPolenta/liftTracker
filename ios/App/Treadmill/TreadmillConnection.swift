@@ -73,10 +73,11 @@ struct TreadmillConnection: View {
     }
 
     @ViewBuilder private var recording: some View {
+        let treadmill = state.kind == .treadmill
         title(state.reconnecting ? "treadmill_reconnecting" : "treadmill_recording")
         if state.ending { title("treadmill_ending") }
-        PrimaryButton(L("treadmill_end_save")) { model.endNow() }
-        TextAction(L("treadmill_record_only_stop")) { model.stopRecording() }
+        PrimaryButton(L(treadmill ? "treadmill_end_save" : "machine_end_save")) { model.endNow() }
+        TextAction(L(treadmill ? "treadmill_record_only_stop" : "machine_end_review")) { model.stopRecording() }
             .frame(maxWidth: .infinity)
     }
 
