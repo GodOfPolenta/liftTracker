@@ -54,7 +54,7 @@
 "source": "builtin",
 "source_ref": "Ab_Crunch_Machine",
 "name_en": "Ab Crunch Machine",
-"name_it": null,
+"name_it": "Crunch alla macchina",
 "equipment_kinds": [
 "machine"
 ],
@@ -70,7 +70,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Select a light resistance and sit down on the ab machine placing your feet under the pads provided and grabbing the top handles. Your arms should be bent at a 90 degree angle as you rest the triceps on the pads provided. This will be your starting position.\nAt the same time, begin to lift the legs up as you crunch your upper torso. Breathe out as you perform this movement. Tip: Be sure to use a slow and controlled motion. Concentrate on using your abs to move the weight while relaxing your legs and feet.\nAfter a second pause, slowly return to the starting position as you breathe in.\nRepeat the movement for the prescribed amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Scegli un peso leggero e siediti sulla macchina, con i piedi sotto i cuscini e le mani sulle maniglie in alto. Le braccia sono piegate a 90 gradi, con i tricipiti appoggiati ai cuscini: questa è la posizione di partenza.\nSolleva le gambe e insieme piega in avanti la parte alta del busto, espirando. Muoviti in modo lento e controllato: il peso lo muovono gli addominali, gambe e piedi restano rilassati.\nDopo un secondo di pausa torna lentamente alla posizione di partenza mentre inspiri.\nRipeti per il numero di ripetizioni previsto.",
 "media_ref": null,
 "archived": false
 },
@@ -12146,7 +12146,7 @@
 "source": "builtin",
 "source_ref": "Low_Cable_Crossover",
 "name_en": "Low Cable Crossover",
-"name_it": null,
+"name_it": "Croci ai cavi dal basso",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -12164,7 +12164,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To move into the starting position, place the pulleys at the low position, select the resistance to be used and grasp a handle in each hand.\nStep forward, gaining tension in the pulleys. Your palms should be facing forward, hands below the waist, and your arms straight. This will be your starting position.\nWith a slight bend in your arms, draw your hands upward and toward the midline of your body. Your hands should come together in front of your chest, palms facing up.\nReturn your arms back to the starting position after a brief pause.",
-"instructions_it": null,
+"instructions_it": "Metti le carrucole in basso, scegli il peso e prendi una maniglia per mano.\nFai un passo avanti per mettere in tensione i cavi. I palmi guardano in avanti, le mani stanno sotto la vita e le braccia sono distese: questa è la posizione di partenza.\nCon i gomiti appena piegati, porta le mani in alto e verso il centro del corpo, fino a unirle davanti al petto con i palmi in su.\nDopo una breve pausa riporta le braccia alla posizione di partenza.",
 "media_ref": null,
 "archived": false
 },
@@ -13744,7 +13744,7 @@
 "source": "builtin",
 "source_ref": "One_Arm_Lat_Pulldown",
 "name_en": "One Arm Lat Pulldown",
-"name_it": null,
+"name_it": "Lat machine a un braccio",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -13763,7 +13763,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Select an appropriate weight and adjust the knee pad to help keep you down. Grasp the handle with a pronated grip. This will be your starting position.\nPull the handle down, squeezing your elbow to your side as you flex the elbow.\nPause at the bottom of the motion, and then slowly return the handle to the starting position.\nFor multiple repetitions, avoid completely returning the weight to keep tension on the muscles being worked.",
-"instructions_it": null,
+"instructions_it": "Scegli il peso e regola il cuscino per le ginocchia, così resti seduto. Impugna la maniglia con il palmo in avanti: questa è la posizione di partenza.\nTira la maniglia verso il basso piegando il gomito e stringendolo contro il fianco.\nFai una pausa in basso, poi riporta lentamente la maniglia alla posizione di partenza.\nTra una ripetizione e l'altra non appoggiare del tutto il peso, così i muscoli restano in tensione.",
 "media_ref": null,
 "archived": false
 },
@@ -14563,7 +14563,7 @@
 "source": "builtin",
 "source_ref": "One-Legged_Cable_Kickback",
 "name_en": "One-Legged Cable Kickback",
-"name_it": null,
+"name_it": "Slanci indietro per i glutei al cavo",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -14581,7 +14581,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Hook a leather ankle cuff to a low cable pulley and then attach the cuff to your ankle.\nFace the weight stack from a distance of about two feet, grasping the steel frame for support.\nWhile keeping your knees and hips bent slightly and your abs tight, contract your glutes to slowly \"kick\" the working leg back in a semicircular arc as high as it will comfortably go as you breathe out. Tip: At full extension, squeeze your glutes for a second in order to achieve a peak contraction.\nNow slowly bring your working leg forward, resisting the pull of the cable until you reach the starting position.\nRepeat for the recommended amount of repetitions.\nSwitch legs and repeat the movement for the other side.",
-"instructions_it": null,
+"instructions_it": "Aggancia una cavigliera al cavo basso e fissala alla caviglia.\nMettiti di fronte ai pesi, a circa 60 cm, e reggiti alla struttura.\nCon ginocchia e anche un po' piegate e gli addominali contratti, contrai i glutei e porta lentamente la gamba indietro ad arco, fin dove riesci comodamente, mentre espiri. In fondo stringi il gluteo per un secondo.\nRiporta lentamente la gamba in avanti, frenando il cavo, fino alla posizione di partenza.\nRipeti per il numero di ripetizioni previsto.\nCambia gamba e ripeti dall'altra parte.",
 "media_ref": null,
 "archived": false
 },
@@ -14832,7 +14832,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Connect a standard handle to a tower, and—if possible—position the cable to shoulder height. If not, a low pulley will suffice.\nWith your side to the cable, grab the handle with both hands and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable.\nWith your feet positioned hip-width apart and knees slightly bent, hold the cable to the middle of your chest. This will be your starting position.\nPress the cable away from your chest, fully extending both arms. You core should be tight and engaged.\nHold the repetition for several seconds before returning to the starting position.\nAt the conclusion of the set, repeat facing the other direction.",
-"instructions_it": null,
+"instructions_it": "Aggancia una maniglia al cavo e, se possibile, metti la carrucola all'altezza delle spalle. Altrimenti va bene anche il cavo basso.\nDi fianco al cavo, prendi la maniglia con entrambe le mani e allontanati di circa un braccio, con il cavo in tensione.\nPiedi alla larghezza del bacino e ginocchia un po' piegate, tieni la maniglia al centro del petto: questa è la posizione di partenza.\nSpingi la maniglia lontano dal petto distendendo le braccia, con gli addominali ben contratti.\nTieni la posizione per qualche secondo, poi torna alla partenza.\nFinita la serie, ripeti girandoti dall'altra parte.",
 "media_ref": null,
 "archived": false
 },
@@ -15727,7 +15727,7 @@
 "source": "builtin",
 "source_ref": "Pull_Through",
 "name_en": "Pull Through",
-"name_it": null,
+"name_it": "Pull-through al cavo",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -15746,7 +15746,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Begin standing a few feet in front of a low pulley with a rope or handle attached. Face away from the machine, straddling the cable, with your feet set wide apart.\nBegin the movement by reaching through your legs as far as possible, bending at the hips. Keep your knees slightly bent. Keeping your arms straight, extend through the hip to stand straight up. Avoid pulling upward through the shoulders; all of the motion should originate through the hips.",
-"instructions_it": null,
+"instructions_it": "Mettiti in piedi a circa un metro da un cavo basso con una corda o una maniglia. Dai le spalle alla macchina, con il cavo tra le gambe e i piedi larghi.\nPorta le mani il più indietro possibile tra le gambe piegandoti dalle anche, con le ginocchia un po' piegate. Tieni le braccia distese e torna in piedi estendendo le anche. Non tirare con le spalle: tutto il movimento parte dalle anche.",
 "media_ref": null,
 "archived": false
 },
@@ -19721,7 +19721,7 @@
 "source": "builtin",
 "source_ref": "Smith_Machine_Bench_Press",
 "name_en": "Smith Machine Bench Press",
-"name_it": null,
+"name_it": "Panca piana al multipower",
 "equipment_kinds": [
 "machine"
 ],
@@ -19740,7 +19740,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Place a flat bench underneath the smith machine. Now place the barbell at a height that you can reach when lying down and your arms are almost fully extended. Once the weight you need is selected, lie down on the flat bench. Using a pronated grip that is wider than shoulder width, unlock the bar from the rack and hold it straight over you with your arms locked. This will be your starting position.\nAs you breathe in, come down slowly until you feel the bar on your middle chest.\nAfter a second pause, bring the bar back to the starting position as you breathe out and push the bar using your chest muscles. Lock your arms in the contracted position, hold for a second and then start coming down slowly again. Tip: It should take at least twice as long to go down than to come up.\nRepeat the movement for the prescribed amount of repetitions.\nWhen you are done, lock the bar back in the rack.",
-"instructions_it": null,
+"instructions_it": "Metti una panca piana sotto il multipower e regola la sbarra a un'altezza che raggiungi da sdraiato con le braccia quasi distese. Scegli il peso, sdraiati e impugna la sbarra con i palmi in avanti, un po' più larga delle spalle. Sganciala e tienila sopra di te: questa è la posizione di partenza.\nInspira e scendi lentamente finché senti la sbarra sul centro del petto.\nDopo un attimo di pausa riporta su la sbarra espirando e spingendo con il petto. Fermati un secondo in alto, poi ricomincia a scendere piano: la discesa dovrebbe durare almeno il doppio della salita.\nRipeti per il numero di ripetizioni previsto.\nAlla fine riaggancia la sbarra ai fermi.",
 "media_ref": null,
 "archived": false
 },
@@ -19915,7 +19915,7 @@
 "source": "builtin",
 "source_ref": "Smith_Machine_Incline_Bench_Press",
 "name_en": "Smith Machine Incline Bench Press",
-"name_it": null,
+"name_it": "Panca inclinata al multipower",
 "equipment_kinds": [
 "machine"
 ],
@@ -19934,7 +19934,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Place an incline bench underneath the smith machine. Place the barbell at a height that you can reach when lying down and your arms are almost fully extended. Once the weight you need is selected, lie down on the incline bench and make sure your upper chest is aligned with the barbell. Using a pronated grip (palms facing forward) that is wider than shoulder width, unlock the bar from the rack and hold it straight over you with your arms locked. This will be your starting position.\nAs you breathe in, come down slowly until you feel the bar on your upper chest.\nAfter a second pause, bring the bar back to the starting position as you breathe out and push the bar using your chest muscles. Lock your arms in the contracted position, hold for a second and then start coming down slowly again. Tip: It should take at least twice as long to go down than to come up.\nRepeat the movement for the prescribed amount of repetitions.\nWhen you are done, place the bar back in the rack.",
-"instructions_it": null,
+"instructions_it": "Metti una panca inclinata sotto il multipower e regola la sbarra a un'altezza che raggiungi da sdraiato con le braccia quasi distese. Controlla che la parte alta del petto sia in linea con la sbarra. Impugnala con i palmi in avanti, un po' più larga delle spalle, sganciala e tienila sopra di te: questa è la posizione di partenza.\nInspira e scendi lentamente finché senti la sbarra sulla parte alta del petto.\nDopo un attimo di pausa riporta su la sbarra espirando e spingendo con il petto. Fermati un secondo in alto, poi ricomincia a scendere piano: la discesa dovrebbe durare almeno il doppio della salita.\nRipeti per il numero di ripetizioni previsto.\nAlla fine riaggancia la sbarra ai fermi.",
 "media_ref": null,
 "archived": false
 },
@@ -20081,7 +20081,7 @@
 "source": "builtin",
 "source_ref": "Smith_Machine_Squat",
 "name_en": "Smith Machine Squat",
-"name_it": null,
+"name_it": "Squat al multipower",
 "equipment_kinds": [
 "machine"
 ],
@@ -20102,7 +20102,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, first set the bar on the height that best matches your height. Once the correct height is chosen and the bar is loaded, step under the bar and place the back of your shoulders (slightly below the neck) across it.\nHold on to the bar using both arms at each side (palms facing forward), unlock it and lift it off the rack by first pushing with your legs and at the same time straightening your torso.\nPosition your legs using a shoulder width medium stance with the toes slightly pointed out. Keep your head up at all times and also maintain a straight back. This will be your starting position. (Note: For the purposes of this discussion we will use the medium stance which targets overall development; however you can choose any of the three stances discussed in the foot stances section).\nBegin to slowly lower the bar by bending the knees as you maintain a straight posture with the head up. Continue down until the angle between the upper leg and the calves becomes slightly less than 90-degrees (which is the point in which the upper legs are below parallel to the floor). Inhale as you perform this portion of the movement. Tip: If you performed the exercise correctly, the front of the knees should make an imaginary straight line with the toes that is perpendicular to the front. If your knees are past that imaginary line (if they are past your toes) then you are placing undue stress on the knee and the exercise has been performed incorrectly.\nBegin to raise the bar as you exhale by pushing the floor with the heel of your foot as you straighten the legs again and go back to the starting position.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Regola la sbarra all'altezza giusta per te. Dopo averla caricata, passaci sotto e appoggiala sulla parte alta della schiena, appena sotto il collo.\nImpugna la sbarra ai due lati con i palmi in avanti, sgancia i fermi e sollevala spingendo con le gambe e raddrizzando il busto.\nMetti i piedi alla larghezza delle spalle, con le punte un po' in fuori. Tieni la testa alta e la schiena dritta: questa è la posizione di partenza.\nScendi lentamente piegando le ginocchia, con la schiena dritta e la testa alta, finché l'angolo tra coscia e polpaccio è poco meno di 90 gradi. Inspira durante la discesa. Le ginocchia restano in linea con le punte dei piedi.\nRisali espirando, spingendo il pavimento con i talloni, fino alla posizione di partenza.\nRipeti per il numero di ripetizioni previsto.",
 "media_ref": null,
 "archived": false
 },
@@ -21082,7 +21082,7 @@
 "source": "builtin",
 "source_ref": "Standing_Biceps_Cable_Curl",
 "name_en": "Standing Biceps Cable Curl",
-"name_it": null,
+"name_it": "Curl al cavo",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -21098,7 +21098,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Stand up with your torso upright while holding a cable curl bar that is attached to a low pulley. Grab the cable bar at shoulder width and keep the elbows close to the torso. The palm of your hands should be facing up (supinated grip). This will be your starting position.\nWhile holding the upper arms stationary, curl the weights while contracting the biceps as you breathe out. Only the forearms should move. Continue the movement until your biceps are fully contracted and the bar is at shoulder level. Hold the contracted position for a second as you squeeze the muscle.\nSlowly begin to bring the curl bar back to starting position as your breathe in.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "In piedi, busto dritto, impugna una barra attaccata al cavo basso, alla larghezza delle spalle. I gomiti stanno vicini al busto e i palmi guardano in su: questa è la posizione di partenza.\nTieni ferme le braccia e piega i gomiti contraendo i bicipiti mentre espiri: si muovono solo gli avambracci. Continua finché la barra è all'altezza delle spalle e tieni la contrazione per un secondo.\nRiporta lentamente la barra alla posizione di partenza mentre inspiri.\nRipeti per il numero di ripetizioni previsto.",
 "media_ref": null,
 "archived": false
 },
@@ -21217,7 +21217,7 @@
 "source": "builtin",
 "source_ref": "Standing_Cable_Wood_Chop",
 "name_en": "Standing Cable Wood Chop",
-"name_it": null,
+"name_it": "Rotazioni al cavo dall'alto in basso",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -21235,7 +21235,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Connect a standard handle to a tower, and move the cable to the highest pulley position.\nWith your side to the cable, grab the handle with one hand and step away from the tower. You should be approximately arm's length away from the pulley, with the tension of the weight on the cable. Your outstretched arm should be aligned with the cable.\nWith your feet positioned shoulder width apart, reach upward with your other hand and grab the handle with both hands. Your arms should still be fully extended.\nIn one motion, pull the handle down and across your body to your front knee while rotating your torso.\nKeep your back and arms straight and core tight while you pivot your back foot and bend your knees to get a full range of motion.\nMaintain your stance and straight arms. Return to the neutral position in a slow and controlled manner.\nRepeat to failure.\nThen, reposition and repeat the same series of movements on the opposite side.",
-"instructions_it": null,
+"instructions_it": "Aggancia una maniglia al cavo e metti la carrucola nella posizione più alta.\nDi fianco al cavo, prendi la maniglia con una mano e allontanati di circa un braccio, con il cavo in tensione. Il braccio disteso è in linea con il cavo.\nPiedi alla larghezza delle spalle, prendi la maniglia anche con l'altra mano, tenendo le braccia distese.\nCon un solo movimento tira la maniglia in basso e di traverso, verso il ginocchio davanti, girando il busto.\nTieni schiena e braccia dritte e gli addominali contratti, mentre il piede dietro ruota e le ginocchia si piegano per completare il movimento.\nMantieni la posizione dei piedi e le braccia dritte, e torna alla partenza in modo lento e controllato.\nRipeti fino alla fine della serie.\nPoi cambia lato e ripeti gli stessi movimenti.",
 "media_ref": null,
 "archived": false
 },
