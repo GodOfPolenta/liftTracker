@@ -137,6 +137,7 @@ Rules:
 | `docs/app-host.md` | What the Android app gives the web app it shows |
 | `docs/test-mode.md` | Test mode: what the apps write down during a test, and where |
 | `docs/treadmill.md` | Treadmill in the Android app: automatic recording, heart rate held with the incline |
+| `docs/automations.md` | Events for home automations: one webhook, example with a smart plug |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
 
 Files listed here may not exist yet; they are created by the PR that introduces them.

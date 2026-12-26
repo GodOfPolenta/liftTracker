@@ -26,3 +26,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0019](0019-count-reps-on-the-watch.md) | Counting reps on the watch | Superseded by 0020 |
 | [0020](0020-speed-instead-of-counting-reps.md) | Speed of the pushes instead of counting reps | Accepted |
 | [0021](0021-one-press-for-belt-and-recording.md) | One press for the belt and the recording | Accepted |
+| [0023](0023-events-for-home-automations.md) | Events for home automations through one webhook | Accepted |
