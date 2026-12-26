@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -28,6 +29,7 @@ import androidx.wear.ambient.AmbientLifecycleObserver
 import io.github.lifttracker.core.watch.WatchWorkout
 import kotlinx.coroutines.delay
 import kotlinx.serialization.json.put
+import java.time.ZoneId
 
 private const val TICK_MS = 200L
 private const val AWAKE_AFTER_REST_MS = 2_000L
@@ -146,18 +148,18 @@ private fun Content(
     // In ambient mode a new heart rate alone is not drawn: the screen changes once a minute, and once a second
     // while a rest or a timed set runs.
     val drawn = if (ambient) status.copy(heart = null) else status
-    val screen by produceState(current(status), drawn, ambient, ambientUpdates) {
-        value = current(status)
+    val screen by produceState(current(context, status), drawn, ambient, ambientUpdates) {
+        value = current(context, status)
         if (ambient) {
             countInAmbient(context, status.view?.restEndMs, WatchWorkout.running(status.view)?.startedMs) {
-                value = current(latest)
+                value = current(context, latest)
                 // Lets a dozing display draw at once.
                 view.invalidate()
             }
         }
         while (!ambient) {
             delay(TICK_MS)
-            value = current(status)
+            value = current(context, status)
         }
     }
     SideEffect { view.keepScreenOn = screen.set?.timer?.keepScreenOn == true }
@@ -232,5 +234,11 @@ private fun logTurn(
     }
 }
 
-private fun current(status: WorkoutState) =
-    workoutScreenState(status, System.currentTimeMillis(), SystemClock.elapsedRealtime())
+private fun current(
+    context: Context,
+    status: WorkoutState,
+): WorkoutScreenState {
+    val now = System.currentTimeMillis()
+    val time = timeOfDay(now, ZoneId.systemDefault(), DateFormat.is24HourFormat(context))
+    return workoutScreenState(status, now, SystemClock.elapsedRealtime(), time)
+}

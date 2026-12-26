@@ -29,6 +29,7 @@ app is the native collector for health data, the treadmill, the watch and the se
 | W4 | Speed of the pushes in barbell squat, bench press and overhead press, measured by the watch in silence and shown after the workout (ADR 0020) | On trial (watch app, web): to be compared with the reps in reserve after three or four weeks, removed if they do not agree. Takes the place of the rep counting (ADR 0019) |
 | T5 | Treadmill: connects, starts and ends the recording by itself; fills in the set of the workout; holds a heart rate range with the incline (`treadmill.md`) | Done (Android); never tried on the treadmill |
 | T6 | Treadmill: one press starts the belt, one press (also the tick on the watch) stops it and saves everything (ADR 0021) | Done (Android, web); never tried on the treadmill |
+| A1 | Events for home automations through one webhook, with the treadmill plug as example (ADR 0023, `automations.md`) | Done (backend 0.31, web 0.33, Android); never tried with a real plug |
 
 The logger steps below (L2–L7) move to the web app (H1–H6).
 

@@ -202,4 +202,6 @@ home.
    Then try `curl.exe -H "Authorization: Bearer <token>" http://127.0.0.1:8000/api/v1/workouts`.
 
 Configuration is only through environment variables: `LIFTTRACKER_DATA_DIR`
-(default `/data`) and `LIFTTRACKER_MAX_RECORDING_MB` (default 200).
+(default `/data`), `LIFTTRACKER_MAX_RECORDING_MB` (default 200) and
+`LIFTTRACKER_WEBHOOK_URL` (optional: where to send events for home automations, see
+[`docs/automations.md`](../docs/automations.md)).

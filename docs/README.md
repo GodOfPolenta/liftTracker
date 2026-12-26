@@ -13,12 +13,13 @@ Contracts are written before the code that implements them.
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
 | [`algorithm.md`](algorithm.md) | Draft 0.2 |
 | [`stats.md`](stats.md) | 0.5 |
-| [`api.md`](api.md) | 0.13 |
+| [`api.md`](api.md) | 0.16 |
 | [`app-host.md`](app-host.md) | Draft 0.4 |
 | [`watch-protocol.md`](watch-protocol.md) | Draft 0.6 |
 | [`push-speed.md`](push-speed.md) | 0.1, on trial |
 | [`design.md`](design.md) | 1.0, look and behaviour of web, Android and watch |
 | [`treadmill.md`](treadmill.md) | Draft 0.1 |
+| [`automations.md`](automations.md) | Draft 0.1, events for home automations, with a Home Assistant example |
 | [`test-mode.md`](test-mode.md) | Draft 0.3 |
 | [`ios.md`](ios.md) | Draft 0.1, iPhone and Apple Watch apps |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |

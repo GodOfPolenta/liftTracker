@@ -19,7 +19,7 @@ RUN mkdir /animations \
     && test -s /animations/index.json
 
 # The web app (ADR 0016) is built here and served by the backend as static files.
-FROM node:22-slim AS web
+FROM node:26-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund

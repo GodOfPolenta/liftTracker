@@ -8,6 +8,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.juul.kable.Scanner
 import io.github.lifttracker.app.LiftTrackerApplication
+import io.github.lifttracker.app.treadmill.BeltEvents
 import io.github.lifttracker.app.treadmill.FoundDevice
 import io.github.lifttracker.app.treadmill.FoundDevices
 import io.github.lifttracker.app.treadmill.KableTreadmillLink
@@ -51,6 +52,8 @@ class TreadmillViewModel(
         container.syncCardio()
         // Without the permission the button asks for it, as usual.
         val idle = recording.state.value.phase == TreadmillPhase.IDLE
+        // Before connecting, also the first time: an automation may have to power the machine on.
+        if (idle) container.sendEvent(BeltEvents.OPENED)
         if (idle && container.treadmillMemory.treadmill != null && hasPermissions()) startScan()
     }
 
