@@ -1,15 +1,24 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import csv
+import hashlib
+import io
+import json
 import sqlite3
+import uuid
+import zipfile
 from datetime import timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from test_api import workout
 
 from lifttracker_backend import access
 from lifttracker_backend.app import create_app
 from lifttracker_backend.config import Settings
 from lifttracker_backend.db import Database
+
+NOW = "2026-12-20T10:00:00Z"
 
 
 def server(folder: Path, **extra) -> TestClient:
@@ -155,7 +164,14 @@ def test_assistants_and_readers_cannot_connect_devices(home, tmp_path: Path, sco
     client, _ = home
     db = Database(tmp_path / "lifttracker.sqlite3")
     other = auth(db.create_token(db.find_user("Anna"), "x", scope, actor))
-    for method, path in (("POST", "/pairings"), ("GET", "/devices"), ("GET", "/people"), ("POST", "/people")):
+    for method, path in (
+        ("POST", "/pairings"),
+        ("GET", "/devices"),
+        ("GET", "/people"),
+        ("POST", "/people"),
+        ("GET", "/me/export"),
+        ("DELETE", "/me"),
+    ):
         assert client.request(method, f"/api/v1{path}", headers=other, json={"name": "Eve"}).status_code == 403
 
 
@@ -170,3 +186,70 @@ def test_an_older_server_gets_its_first_user_as_administrator(tmp_path: Path):
     db = Database(path)
     assert (db.role("a"), db.role("b")) == ("admin", "member")
     assert db.has_users()
+
+
+def test_export_and_deletion_of_a_person(home, tmp_path: Path):
+    client, anna = home
+    made = client.post("/api/v1/people", json={"name": "Bruno"}, headers=anna).json()
+    bruno = auth(claim(client, made["code"]).json()["token"])
+    gyms = {"open": str(uuid.uuid4()), "own": str(uuid.uuid4())}
+    for name, gym in gyms.items():
+        doc = {"id": gym, "name": name, "shared": name == "open", "stations": [], "equipment": [], "updated_at": NOW}
+        assert client.put(f"/api/v1/gyms/{gym}", json=doc, headers=bruno).status_code == 200
+    done = workout()
+    done["exercises"][0]["exercise"]["name"] = "=Bench"
+    for who, wid in ((bruno, done["id"]), (anna, str(uuid.uuid4()))):
+        assert client.put(f"/api/v1/workouts/{wid}", json={**done, "id": wid}, headers=who).status_code == 200
+    record = {
+        "id": "m1",
+        "type": "body_mass",
+        "start_at": NOW,
+        "end_at": None,
+        "source": "x",
+        "data": {"kg": 80.4},
+    }
+    assert client.post("/api/v1/health/records", json={"records": [record]}, headers=bruno).json()["stored"] == 1
+    rid, content = str(uuid.uuid4()), b"recording"
+    sha = {"X-Sha256": hashlib.sha256(content).hexdigest()}
+    assert client.put(f"/api/v1/recordings/{rid}", content=content, headers=bruno | sha).status_code == 200
+
+    answer = client.get("/api/v1/me/export", headers=bruno)
+    assert answer.headers["content-type"] == "application/zip" and answer.headers["cache-control"] == "no-store"
+    with zipfile.ZipFile(io.BytesIO(answer.content)) as z:
+        assert z.testzip() is None
+        assert z.read(f"recordings/{rid}.lt-rec.zip") == content
+        data = json.loads(z.read("data.json"))
+        table = list(csv.DictReader(io.StringIO(z.read("sets.csv").decode("utf-8-sig"))))
+    assert data["user"]["name"] == "Bruno" and [w["id"] for w in data["workouts"]] == [done["id"]]
+    assert {g["name"] for g in data["documents"]["gym"]} == {"open", "own"}
+    assert data["health_records"][0]["data"] == {"kg": 80.4} and "token_hash" not in json.dumps(data)
+    assert (table[0]["exercise"], table[0]["reps"]) == ("'=Bench", "8")
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith("tmp")]
+
+    # Only with the exact name; a member cannot delete others, nobody the administrator.
+    url = f"/api/v1/people/{made['id']}"
+    assert client.request("DELETE", url, json={"name": "bruno"}, headers=anna).json()["error"] == "wrong_name"
+    assert client.request("DELETE", url, json={"name": "Bruno"}, headers=bruno).status_code == 403
+    refused = client.request("DELETE", "/api/v1/me", json={"name": "Anna"}, headers=anna)
+    assert (refused.status_code, refused.json()["error"]) == (409, "administrator")
+    assert client.request("DELETE", url, json={"name": "Bruno"}, headers=anna).status_code == 200
+    assert client.request("DELETE", url, json={"name": "Bruno"}, headers=anna).status_code == 404
+
+    assert client.get("/api/v1/me", headers=bruno).status_code == 401
+    assert len(client.get("/api/v1/workouts", headers=anna).json()["workouts"]) == 1
+    left = client.get("/api/v1/gyms", headers=anna).json()["gyms"]
+    hers = client.get("/api/v1/me", headers=anna).json()["id"]
+    assert [(g["name"], g["owner_user_id"]) for g in left] == [("open", hers)]
+    # Nothing of the person is left, in the database file or beside it.
+    assert not list(tmp_path.rglob(f"*{made['id']}*")) and not list(tmp_path.rglob(f"*{rid}*"))
+    stored = (tmp_path / "lifttracker.sqlite3").read_bytes()
+    assert made["id"].encode() not in stored and b"80.4" not in stored and b"Bruno" not in stored
+
+
+def test_a_member_can_leave(home):
+    client, anna = home
+    code = client.post("/api/v1/people", json={"name": "Bruno"}, headers=anna).json()["code"]
+    bruno = auth(claim(client, code).json()["token"])
+    assert client.request("DELETE", "/api/v1/me", json={"name": "Bruno"}, headers=bruno).status_code == 200
+    assert [p["name"] for p in client.get("/api/v1/people", headers=anna).json()["people"]] == ["Anna"]
+    assert client.post("/api/v1/people", json={"name": "Bruno"}, headers=anna).status_code == 200

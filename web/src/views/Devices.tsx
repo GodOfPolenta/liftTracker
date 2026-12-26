@@ -8,6 +8,7 @@ import { appLink, onlyHere, pairAddress, platformOf } from "../lib/pairing";
 import { qrCode, qrPath } from "../lib/qr";
 import { ask } from "../lib/question";
 import { getState, signOut } from "../lib/store";
+import { DeletePerson } from "./MyData";
 import { Icon, Page, useLocale, useNow, useStore, useT } from "../ui";
 
 interface Device {
@@ -73,6 +74,8 @@ export function Devices() {
   /** The code on show, and for whom: a person's name, or nobody for this person's own devices. */
   const [shown, setShown] = useState<{ made: Code; name?: string } | null>(null);
   const [name, setName] = useState("");
+  /** The person whose actions are on show. */
+  const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
 
   const read = useCallback(async () => {
@@ -151,14 +154,27 @@ export function Devices() {
             {people
               .filter((p) => p.id !== state.me?.id)
               .map((p) => (
-                <div key={p.id} className="row person">
-                  <span className="grow">
-                    <b>{p.name}</b>
-                    <small>{p.devices === 1 ? t("people.oneDevice") : t("people.devices", { n: p.devices })}</small>
-                  </span>
-                  <button className="text" onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
-                    {t("people.code")}
+                <div key={p.id}>
+                  <button className="row person" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
+                    <span className="grow">
+                      <b>{p.name}</b>
+                      <small>{p.devices === 1 ? t("people.oneDevice") : t("people.devices", { n: p.devices })}</small>
+                    </span>
+                    <Icon name="next" size={20} />
                   </button>
+                  {open === p.id && (
+                    <div className="person-more">
+                      <button onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
+                        {t("people.code")}
+                      </button>
+                      <DeletePerson
+                        name={p.name}
+                        help={t("people.deleteHelp", { name: p.name })}
+                        action={t("people.delete", { name: p.name })}
+                        onDelete={() => run(() => call("DELETE", `/people/${p.id}`, { name: p.name }))}
+                      />
+                    </div>
+                  )}
                 </div>
               ))}
           </div>

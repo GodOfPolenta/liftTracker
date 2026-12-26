@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""First run, pairing codes, devices and people (docs/api.md, "Access"; ADR 0024)."""
+"""First run, pairing codes, devices, people and leaving (docs/api.md, "Access" and "Leaving"; ADR 0024)."""
 
 import hmac
 import secrets
@@ -11,7 +11,10 @@ from datetime import timedelta
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
 
+from . import personal
 from .config import Settings
 from .db import Database, Principal
 
@@ -171,3 +174,31 @@ def add_access_routes(
         if db.role(user_id) is None:
             raise api_error(404, "not_found", "person not found")
         return pairing(user_id, PERSON_CODE_LIFE)
+
+    # Leaving.
+
+    async def confirmed_delete(user_id: str, request: Request) -> dict[str, str]:
+        """There is no way back: the request must name the person, and the administrator cannot leave."""
+        name = db.user_name(user_id)
+        if name is None:
+            raise api_error(404, "not_found", "person not found")
+        if (await body(request)).get("name") != name:
+            raise api_error(400, "wrong_name", "name must be the name of the person to delete")
+        if db.role(user_id) == "admin":
+            raise api_error(409, "administrator", "the administrator cannot be deleted while the server is in use")
+        await run_in_threadpool(personal.delete, db, settings, user_id)
+        return {"id": user_id}
+
+    @app.get("/api/v1/me/export")
+    def export(who: Own) -> StreamingResponse:
+        file, size = personal.export(db, settings, who.user_id)
+        headers = {"Content-Length": str(size), "Content-Disposition": 'attachment; filename="lifttracker-export.zip"'}
+        return StreamingResponse(personal.chunks(file), media_type="application/zip", headers=headers)
+
+    @app.delete("/api/v1/me")
+    async def leave(who: Own, request: Request) -> dict[str, str]:
+        return await confirmed_delete(who.user_id, request)
+
+    @app.delete("/api/v1/people/{user_id}")
+    async def delete_person(user_id: str, _: Admin, request: Request) -> dict[str, str]:
+        return await confirmed_delete(user_id, request)

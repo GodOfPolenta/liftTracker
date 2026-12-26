@@ -91,6 +91,9 @@ aprila e attiva la condivisione.
 - **Backup:** `docker compose cp backend:/data ./backup` copia tutto nella cartella `backup`. Tienine una copia su un
   altro disco.
 - **Telefono perso:** scollegalo da **Impostazioni → Dispositivi e persone**.
+- **I tuoi dati:** **Impostazioni → I tuoi dati** crea un file ZIP con tutto quello che il server conserva di te. Da lì
+  una persona può anche eliminare il proprio profilo; chi gestisce il server può eliminare un'altra persona da
+  **Dispositivi e persone**. I tuoi backup conservano i dati eliminati finché non cancelli anche quelli.
 - **Fuori casa:** la pagina ha bisogno del server. Per installarla come app che funziona anche senza rete, e per
   raggiungerla da fuori in sicurezza, vedi "HTTPS" nel [README del backend](../backend/README.it.md). Non aprire mai la
   porta sul router.

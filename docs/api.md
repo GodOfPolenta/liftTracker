@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.17. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.18. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -77,6 +77,34 @@ A new code for a person cancels the one before it.
 
 **QR code.** `<server address>/#/pair/<code>`. The page asks before it uses the code. On Android it also
 offers the app, through `lifttracker://pair?server=<server address, percent-encoded>&code=<code>`.
+
+### Leaving
+
+Everyone can take their data away and leave. The same tokens as above: never an assistant.
+
+| Endpoint | Who | Meaning |
+| --- | --- | --- |
+| `GET /me/export` | the user | `application/zip` with everything the server holds of this user |
+| `DELETE /me` | the user | `{"name"}` deletes this user and all their data |
+| `DELETE /people/{id}` | administrator | `{"name"}` does the same for another person |
+
+The ZIP file holds:
+
+- `data.json` (`schema` `lifttracker.export/1`): `user`, `devices`, `workouts`, `documents` (by kind: `routine`, `gym`,
+  `exercise`, `measurement`, `profile`, `cardio`, `coach_note`, …), `routine_revisions`, `proposals`, `changes`,
+  `health_records` and the list of `recordings`, written as the rest of this API writes them, deleted ones included.
+  No token and no hash. A gym shared by someone else is not in it;
+- `sets.csv`: one row per completed set, to open in a spreadsheet;
+- `recordings/` and `media/`: the sensor recordings and the clips the user added.
+
+Deleting:
+
+- There is no way back, so `name` must be the exact name of the person (`400` `wrong_name`).
+- It removes the user, tokens, codes, documents, health records and files at once, and rewrites the database
+  file so that nothing deleted stays in it. Backups and snapshots of the server are not touched: they go when the administrator deletes them.
+- A gym the person had **shared** stays for the others and passes to the administrator.
+- The administrator cannot be deleted (`409` `administrator`): to end a server, delete its data folder.
+- Other devices of the person get `401` and keep their local copy until they are disconnected.
 
 ## Workouts
 
@@ -534,3 +562,4 @@ name. Clients send once and ignore any failure.
 - 0.15 (2026-12-24): `stats/lifts`, `stats/activity`; in `stats/heart` `steady`, `after_weights` and `same_walks` take the place of `efficiency`.
 - 0.16 (2026-12-26): `events` for home automations.
 - 0.17 (2026-12-26): "Access": first run, pairing codes, devices and people; `role` in `/me`.
+- 0.18 (2026-12-26): "Leaving": export and deletion of a person.
