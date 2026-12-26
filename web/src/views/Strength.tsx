@@ -50,7 +50,6 @@ const path = (weeks: Span) => `/api/v1/stats/progress?weeks=${weeks}&time_zone=$
 /** The last four weeks next to the four before them. */
 export function Consistency() {
   const t = useT();
-  const locale = useLocale();
   const u = useUnits();
   const { data } = useStats<ProgressStats>(path(12));
   if (!data) return null;
