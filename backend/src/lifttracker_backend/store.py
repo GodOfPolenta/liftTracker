@@ -122,11 +122,13 @@ class Store:
             owner = row["user_id"] if row is not None else user_id
             shared = 0
             if kind == "gym":
-                shared = int(bool(doc.get("shared")))
+                stored = json.loads(row["document"]) if row is not None else {}
+                # Who does not know with whom a gym is shared leaves that as it is.
+                doc["shared"] = bool(doc.get("shared", stored.get("shared")))
+                shared = int(doc["shared"])
                 if owner != user_id and (not shared or doc.get("deleted_at")):
                     raise StoreError("forbidden", "only the owner can unshare or delete a gym")
                 doc["owner_user_id"] = owner
-                stored = json.loads(row["document"]) if row is not None else {}
                 self._share(c, doc_id, doc, stored, user_id)
             result: dict[str, Any] = {"id": doc_id, "updated_at": doc["updated_at"]}
             if kind == "routine":

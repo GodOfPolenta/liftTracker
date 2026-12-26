@@ -430,7 +430,8 @@ async function pull(token: string): Promise<void> {
       `/api/v1/changes?since=${cursor}&limit=500`,
     );
     const plan = planPull(page.body.changes, state.pending);
-    for (const item of plan.fetch) await download(token, item.kind, item.id);
+    // A few at a time: a long history from far away would take minutes one by one.
+    for (let i = 0; i < plan.fetch.length; i += 6) await Promise.all(plan.fetch.slice(i, i + 6).map((item) => download(token, item.kind, item.id)));
     if (plan.profile && state.me) await download(token, "profile", state.me.id);
     catalog ||= plan.catalog;
     proposals ||= plan.proposals;

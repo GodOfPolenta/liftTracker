@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.22** (draft) · Status: under review
+Contract version: **0.23** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -498,6 +498,7 @@ both versions.
 | `group` | `id`, `name`, `coach_id` (a user), `created_at` (`api.md`, "Groups") |
 | `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
 | `coaching` | Consent of a user to the coach of a group of theirs: `user_id`, `coach_id`, `accepted_at` |
+| `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -545,3 +546,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.20 | `started_at` of a set held for a time |
 | 0.21 | `role` of a user; backend table `pairing` |
 | 0.22 | `group_ids` of a shared gym; backend tables `group`, `membership` and `coaching`; author `coach` |
+| 0.23 | Backend table `copy` |

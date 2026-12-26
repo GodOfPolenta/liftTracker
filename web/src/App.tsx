@@ -7,6 +7,7 @@ import { ask } from "./lib/question";
 import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { Assistant } from "./views/Assistant";
+import { Copy } from "./views/Copy";
 import { CoachPage } from "./views/Coach";
 import { Groups } from "./views/Groups";
 import { GymEdit } from "./views/GymEdit";
@@ -75,6 +76,7 @@ export function App() {
   else if (section === "more" && id === "coach") view = <CoachPage />;
   else if (section === "more" && id === "groups") view = <Groups />;
   else if (section === "more" && id === "assistant") view = <Assistant />;
+  else if (section === "more" && id === "copy") view = <Copy />;
   else if (section === "more" && id === "devices") view = <Devices />;
   else if (section === "more") view = <More />;
   else view = <Home />;

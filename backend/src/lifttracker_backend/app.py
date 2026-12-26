@@ -7,6 +7,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -23,6 +24,7 @@ from . import __version__
 from .access import add_access_routes
 from .coaching import PERSON_HEADER, acting, allowed, shown_workout
 from .config import Settings, load_settings
+from .copying import COPY_HEADER, AwayMiddleware, sends_copies
 from .db import Database, Principal, next_seq, now_iso
 from .events import add_event_routes
 from .guard import GuardMiddleware
@@ -111,8 +113,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        copier = app.state.copier
+        if copier is not None:
+            threading.Thread(target=copier.run, name="copies", daemon=True).start()
         async with mcp.session_manager.run():
             yield
+        if copier is not None:
+            copier.stop()
 
     app = FastAPI(
         title="liftTracker backend",
@@ -123,7 +130,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.db = db
-    app.add_middleware(GuardMiddleware)
     app.router.routes.append(Route("/mcp", AuthMiddleware(mcp_app, db)))
 
     @app.exception_handler(ApiError)
@@ -141,6 +147,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         principal = db.principal_for_token(token.strip())
         if principal is None:
             raise ApiError(401, "unauthorized", "unknown or revoked token")
+        if COPY_HEADER in request.headers and sends_copies(db, principal.user_id):
+            raise ApiError(409, "sends_copies", "a profile that sends copies does not take any")
         person = request.headers.get(PERSON_HEADER)
         if person is None:
             return principal
@@ -358,6 +366,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             filename=f"{recording_id}.lt-rec.zip",
         )
 
+    app.add_middleware(AwayMiddleware, db=db, copier=app.state.copier)
+    app.add_middleware(GuardMiddleware)
     if settings.web_dir is not None and (settings.web_dir / "index.html").is_file():
         add_web_routes(app, settings.web_dir)
     return app

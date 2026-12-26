@@ -5,6 +5,7 @@ import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
 import { getState, openOther } from "../lib/store";
 import { Icon, navigate, Page, useT } from "../ui";
+import { type CopyState, hostOf } from "./Copy";
 import { useStats } from "./Progress";
 
 interface Named {
@@ -35,6 +36,8 @@ export function newCoaches(around: Around | null): Named[] {
 export function Groups() {
   const t = useT();
   const first = useAround();
+  const copy = useStats<CopyState>("/api/v1/me/copy").data;
+  const there = useStats<{ friends: Named[] }>(copy?.connected ? "/api/v1/me/copy/friends" : null);
   const [changed, setChanged] = useState<Around | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const around = changed ?? first;
@@ -119,6 +122,28 @@ export function Groups() {
         ))}
       </div>
       {around && around.friends.length === 0 && around.groups.some((g) => g.friends) && <p>{t("groups.alone")}</p>}
+      {copy?.server && (
+        <>
+          <h2>{t("copy.friends", { server: hostOf(copy.server) })}</h2>
+          {there.failed && <p className="muted">{t("copy.unreachable")}</p>}
+          <div className="rows">
+            {there.data?.friends.map((f) => (
+              <button key={f.id} className="row" onClick={() => open(f, "friend")}>
+                <span className="grow">
+                  <b>{f.name}</b>
+                </span>
+                <Icon name="next" size={20} />
+              </button>
+            ))}
+          </div>
+          {copy.connected && there.data?.friends.length === 0 && <p>{t("copy.alone")}</p>}
+          {!copy.connected && <p className="muted">{t("copy.off")}</p>}
+          <button className="link" onClick={() => navigate("/more/copy")}>
+            {t("copy.title")}
+            <Icon name="next" size={20} />
+          </button>
+        </>
+      )}
       <button className="link" onClick={() => navigate("/more/assistant")}>
         {t("assistant.connect")}
         <Icon name="next" size={20} />

@@ -66,6 +66,7 @@ def _data(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
             user_id,
         ),
         "coaching": coaching,
+        "copies": _rows(c, "SELECT name, copied_at FROM copies WHERE user_id = ?", user_id),
         "workouts": [json.loads(r["document"]) for r in workouts],
         "documents": documents,
         "routine_revisions": revisions,
