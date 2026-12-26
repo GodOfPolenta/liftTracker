@@ -694,43 +694,8 @@ export function e1rm(sets: WorkoutSet[]): number | null {
   for (const s of sets) {
     if (!s.completed || s.set_type === "warmup" || s.load_kg === null || s.reps === null) continue;
     if (s.reps < 1 || s.reps > 12 || s.load_kg <= 0) continue;
-    const value = s.load_kg * (1 + s.reps / 30);
+    const value = s.reps === 1 ? s.load_kg : s.load_kg * (1 + s.reps / 30);
     best = best === null ? value : Math.max(best, value);
   }
   return best === null ? null : Math.round(best * 10) / 10;
-}
-
-export interface ExerciseSession {
-  workout_id: string;
-  started_at: string;
-  sets: number;
-  reps: number;
-  max_load_kg: number | null;
-  e1rm_kg: number | null;
-  volume_kg: number;
-  duration_s?: number | null;
-  distance_m?: number | null;
-}
-
-/** What the server says about the sessions of an exercise (docs/stats.md), from the workouts on the device. */
-export function exerciseSessions(workouts: Iterable<Workout>, exerciseId: string): ExerciseSession[] {
-  const found: ExerciseSession[] = [];
-  for (const w of workouts) {
-    if (!w.ended_at || w.deleted_at) continue;
-    const sets = w.exercises.filter((e) => e.exercise.id === exerciseId).flatMap((e) => e.sets.filter((s) => s.completed && s.set_type !== "warmup"));
-    if (sets.length === 0) continue;
-    const loads = sets.map((s) => s.load_kg).filter((v) => v !== null);
-    found.push({
-      workout_id: w.id,
-      started_at: w.started_at,
-      sets: sets.length,
-      reps: sets.reduce((sum, s) => sum + (totalReps(s) ?? 0), 0),
-      max_load_kg: loads.length ? Math.max(...loads) : null,
-      e1rm_kg: e1rm(sets),
-      volume_kg: Math.round(sets.reduce((sum, s) => sum + setVolumeKg(s), 0)),
-      duration_s: sets.reduce((sum, s) => sum + (s.duration_s ?? 0), 0) || null,
-      distance_m: sets.reduce((sum, s) => sum + (s.distance_m ?? 0), 0) || null,
-    });
-  }
-  return found.sort((a, b) => a.started_at.localeCompare(b.started_at));
 }

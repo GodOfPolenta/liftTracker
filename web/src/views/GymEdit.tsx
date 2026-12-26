@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { type GymForm, fromForm, OTHER_KINDS, type OtherKind, toForm } from "../lib/gymform";
 import { nowIso, uuidv7 } from "../lib/ids";
+import { LOCAL_BUILD } from "../lib/local";
 import { kg } from "../lib/format";
 import { barbellTotals } from "../lib/plates";
 import { save, saveLeaving } from "../lib/store";
@@ -70,7 +71,7 @@ export function GymEdit(props: { id?: string }) {
             {t("gym.sharedWith", { name: g.name || t("groups.main") })}
           </label>
         ))
-      ) : (
+      ) : LOCAL_BUILD ? null : (
         <label className="check">
           <input type="checkbox" checked={form.shared} disabled={!mine} onChange={(e) => patch({ shared: e.target.checked, groups: undefined })} />
           {t("gym.shared")}

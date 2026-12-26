@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useEffect, useRef, useState } from "react";
+import { type Backup, makeBackup, parseBackup } from "../lib/backup";
+import { dayKey } from "../lib/calendar";
+import { nowIso } from "../lib/ids";
+import { LOCAL_BUILD } from "../lib/local";
+import type { MessageKey } from "../lib/messages";
+import { ask } from "../lib/question";
+import { backupMade, getState, restoreBackup, signOut } from "../lib/store";
+import { useStore, useT } from "../ui";
+import { share } from "./MyData";
+
+/** Chooses a backup file and hands over what is in it. */
+export function BackupPicker(props: { onChosen: (backup: Backup) => Promise<void> }) {
+  const t = useT();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<MessageKey | null>(null);
+  const read = async (file: File) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const backup = parseBackup(await file.text());
+      if (backup) await props.onChosen(backup);
+      else setError("backup.wrong");
+    } catch {
+      setError("setup.failed");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={() => input.current?.click()}>
+        {t(busy ? "backup.loading" : "backup.load")}
+      </button>
+      <input
+        ref={input}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void read(file);
+        }}
+      />
+      {error && <p className="error" role="alert">{t(error)}</p>}
+    </>
+  );
+}
+
+/** Saving everything to a file, and loading it back. With a server only the second: its own export has more. */
+export function BackupCard() {
+  const state = useStore();
+  const t = useT();
+  const [file, setFile] = useState<{ url: string; data: Blob } | null>(null);
+  const [taken, setTaken] = useState<number | null>(null);
+  useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file]);
+  const { workouts, routines, gyms, exercises, profile, reopened } = state;
+  // Any change makes the file prepared before an old one.
+  useEffect(() => setFile(null), [workouts, routines, gyms, exercises, profile, reopened]);
+  const name = `lifttracker-${dayKey(new Date())}.json`;
+  const prepare = () => {
+    const s = getState();
+    const data = new Blob([JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso()))], { type: "application/json" });
+    setFile({ url: URL.createObjectURL(data), data });
+  };
+  return (
+    <>
+      <h2>{t("backup.title")}</h2>
+      <p className="muted">{t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")}</p>
+      <div className="tools">
+        {LOCAL_BUILD &&
+          (file ? (
+            <a
+              className="button primary"
+              href={file.url}
+              download={name}
+              onClick={(e) => {
+                void share(e, file.data, name).then((saved) => saved && backupMade());
+              }}
+            >
+              {t("data.save", { mb: Math.max(0.1, file.data.size / 1e6).toFixed(1) })}
+            </a>
+          ) : (
+            <button onClick={prepare}>{t("backup.make")}</button>
+          ))}
+        <BackupPicker onChosen={async (backup) => setTaken(await restoreBackup(backup))} />
+      </div>
+      {taken !== null && <p role="status">{t(taken === 0 ? "backup.nothingNew" : taken === 1 ? "backup.takenOne" : "backup.taken", { n: taken })}</p>}
+      {LOCAL_BUILD && (
+        <button
+          className="link danger"
+          onClick={async () => {
+            if (await ask({ text: t("backup.eraseConfirm"), action: t("backup.erase"), danger: true })) void signOut();
+          }}
+        >
+          {t("backup.erase")}
+        </button>
+      )}
+    </>
+  );
+}

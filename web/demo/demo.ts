@@ -5,7 +5,8 @@ import { pickLocale } from "../src/lib/i18n";
 import { muscleSets } from "../src/lib/muscles";
 import { monday } from "../src/lib/plan";
 import { getState } from "../src/lib/store";
-import { exerciseSessions, summarize } from "../src/lib/workout";
+import { exerciseSessions } from "../src/lib/stats";
+import { summarize } from "../src/lib/workout";
 import { kv, put } from "./idb";
 import type { Exercise, Proposal, Routine } from "../src/lib/types";
 

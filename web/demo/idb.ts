@@ -7,6 +7,7 @@ export const kv = (key: string, value: unknown) => put("kv", key, value);
 export const idb = {
   get: async <T>(store: StoreName, key: string) => stores[store].get(key) as T | undefined,
   set: async (store: StoreName, key: string, value: unknown) => put(store, key, value),
+  setAll: async (entries: [store: StoreName, key: string, value: unknown][]) => entries.forEach((e) => put(...e)),
   delete: async (store: StoreName, key: string) => void stores[store].delete(key),
   entries: async <T>(store: StoreName) => [...stores[store]] as [string, T][],
   // Signing out of the demo starts it again.

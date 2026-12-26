@@ -7,7 +7,9 @@ import { byWeek, weeksAgo } from "../lib/plan";
 import { pushSummary } from "../lib/push";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
+import type { RecordEvent } from "../lib/stats";
 import { nowIso } from "../lib/ids";
+import { LOCAL_BUILD } from "../lib/local";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { activeWorkout, getState, reopenWorkout, save } from "../lib/store";
@@ -20,7 +22,7 @@ import { partLine, useCardio } from "./Cardio";
 import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
-import { type RecordEvent, recordText, useStats } from "./Progress";
+import { recordText, useStats } from "./Progress";
 import { WeekMap, weekTitle } from "./WeekMap";
 import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT } from "../ui";
 
@@ -85,7 +87,7 @@ export function History() {
           </button>
         ))}
       </div>
-      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t("cardio.empty") : t("history.empty")}</p>}
+      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t(LOCAL_BUILD ? "local.noCardio" : "cardio.empty") : t("history.empty")}</p>}
       {cardio.failed && filter !== "weights" && <p className="muted">{t("history.cardioOffline")}</p>}
       {entries.length > 0 && (
         <div className="with-map">
