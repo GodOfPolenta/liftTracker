@@ -25,9 +25,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
 import io.github.lifttracker.core.watch.WatchWorkout
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.put
 import java.time.ZoneId
 
@@ -49,6 +53,7 @@ class WorkoutActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) turnScreenOnIfAsked(intent)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
+        lifecycleScope.launch { closeAfterWorkout() }
         setContent {
             LiftTrackerWearTheme {
                 AskPermissionsOnce(::startService)
@@ -59,6 +64,8 @@ class WorkoutActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Already in front, so it does not start again.
+        WorkoutOpening.cancel(this)
         turnScreenOnIfAsked(intent)
     }
 
@@ -76,10 +83,25 @@ class WorkoutActivity : ComponentActivity() {
         super.onStop()
     }
 
+    /**
+     * Finished or discarded on the phone: nothing is left to do here. Also while the screen is not in front, so that
+     * opening the app later does not close it. Opened without a workout, it stays.
+     */
+    private suspend fun closeAfterWorkout() {
+        WorkoutStatus.state.map { it.view != null }.first { it }
+        WorkoutStatus.state.map { it.view != null }.first { !it }
+        // Before onStop comes: another workout may start at once, and has to open the screen again.
+        WorkoutStatus.screenOpen = false
+        // With its task: "More" may lie on top.
+        finishAndRemoveTask()
+    }
+
     /** Only when the watch opened the screen by itself, not at every launch. */
     private fun turnScreenOnIfAsked(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_TURN_SCREEN_ON, false)) return
         intent.removeExtra(EXTRA_TURN_SCREEN_ON)
+        // Off first: still on from an earlier opening, it would not turn the display on again.
+        showOverLock(false)
         showOverLock(true)
     }
 

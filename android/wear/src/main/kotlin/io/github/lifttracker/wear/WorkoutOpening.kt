@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import io.github.lifttracker.core.watch.SnapshotWorkout
@@ -21,6 +22,7 @@ class WorkoutOpening(
     private val store: WorkoutStore,
 ) {
     private val notifications = context.getSystemService(NotificationManager::class.java)
+    private val power = context.getSystemService(PowerManager::class.java)
 
     /** For each snapshot of the phone, with the workout now shown, or null. True when it opened the screen. */
     fun onSnapshot(workout: SnapshotWorkout?): Boolean {
@@ -33,7 +35,8 @@ class WorkoutOpening(
                 enabled = store.openWithWorkout,
                 workout = workout.id,
                 lastShown = store.shownWorkout,
-                screenOpen = WorkoutStatus.screenOpen,
+                // Left in front with the display off or dimmed, nobody sees it: it still has to call.
+                screenOpen = WorkoutStatus.screenOpen && power.isInteractive,
             )
         store.shownWorkout = workout.id
         return open && open(workout.name)
