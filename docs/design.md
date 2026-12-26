@@ -210,6 +210,32 @@ The question is the app's own, never a box of the browser: from the bottom on a 
 a wide page; first the button that names what it does, red when something is lost, then "Back". The
 phone's back means no. Leaving a page keeps what was changed on it.
 
+### Texts of the exercises
+
+The three points (`web/src/lib/howto.ts`), in both languages, saying the same thing:
+
+- How to start, how to move, what to avoid. At most 95 characters each, no full stop at the end. They match what the
+  animation shows, equipment and grip included.
+- They speak to the reader ("Keep your elbows by your sides", "Tieni i gomiti ai fianchi"), in words understood without
+  a dictionary. A muscle or a term of anatomy only when there is no plainer word.
+- They are true for a beginner and for an expert: knees follow the toes and may pass them, the back keeps its shape, a
+  joint is straight but not locked under a machine, breathe in on the way down and out on the way up.
+
+The full text has one step per line. The database it comes from has mistakes and outdated advice: corrections go in
+`backend/scripts/instructions_en.json` and `instructions_it.json`, never by hand in `catalog.json` alone. On a machine
+the safety catches are released only once the legs hold the load, and put back before getting out.
+
+| English | Italian |
+| --- | --- |
+| Handle, rope, bar of a cable | Maniglia, corda, barra |
+| Safety catches | Fermi di sicurezza |
+| Upper arm | Parte alta del braccio |
+| Lifting straps | Lacci da presa (straps) |
+| Face away from, side-on to the pulley | Di spalle alla carrucola, di fianco alla carrucola |
+| Until you feel the chest stretch | Finché senti il petto allungarsi |
+
+A new or changed text is read by reviewers who did not write it, one for the technique and one for each language.
+
 ## Pictures
 
 - The app icon is the 3D man from behind, arms flexed, with the muscles of the back in red-orange on a

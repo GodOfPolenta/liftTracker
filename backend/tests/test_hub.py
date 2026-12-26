@@ -522,3 +522,11 @@ def test_exercises_with_italian_instructions_have_an_italian_name_too():
     translated = [e for e in builtin()[0].values() if e["instructions_it"]]
     assert len(translated) == 105
     assert all(e["name_it"] and e["instructions_en"] for e in translated)
+
+
+@pytest.mark.parametrize("lang", ["en", "it"])
+def test_the_catalog_holds_the_reviewed_instructions(lang):
+    source = Path(__file__).parent.parent / "scripts" / f"instructions_{lang}.json"
+    reviewed = json.loads(source.read_text(encoding="utf-8"))
+    catalog = {e["source_ref"]: e[f"instructions_{lang}"] for e in builtin()[0].values()}
+    assert {ref: catalog[ref] for ref in reviewed} == {ref: "\n".join(steps) for ref, steps in reviewed.items()}
