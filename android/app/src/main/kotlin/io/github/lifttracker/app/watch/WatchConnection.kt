@@ -74,7 +74,9 @@ class WatchConnection(
     private suspend fun search(): Advertisement? {
         val elapsed = SystemClock.elapsedRealtime() - searchingSince
         val eager = elapsed < EAGER_SCAN_MS
-        val mode = if (eager) ScanSettings.SCAN_MODE_BALANCED else ScanSettings.SCAN_MODE_LOW_POWER
+        // A waiting watch advertises only about once a second. Listening all the time catches the first one;
+        // listening a quarter of the time can miss many in a row.
+        val mode = if (eager) ScanSettings.SCAN_MODE_LOW_LATENCY else ScanSettings.SCAN_MODE_LOW_POWER
         val scanner =
             Scanner {
                 filters { match { services = listOf(service) } }

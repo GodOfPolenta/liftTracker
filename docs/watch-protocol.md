@@ -176,6 +176,8 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
   while a phone is subscribed, and a new subscriber replaces the previous one: the phone's
   system keeps its own connection to a paired watch, so the watch cannot tell when only
   the app has died.
+- The phone listens without pauses for the first minute of a search, since a waiting watch advertises only about
+  once a second; after that it saves battery.
 - A message is the gzip of its UTF-8 JSON, cut into frames no longer than ATT MTU − 3.
   The first byte of a frame holds flags: bit 0 first frame, bit 1 last frame. The rest is
   data. A first frame discards an unfinished message, so a sender finishes one message before it starts the next. A message is at most 64 KiB
