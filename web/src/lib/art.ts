@@ -137,6 +137,27 @@ const ICON_BY_REF: Record<string, string> = {
   Standing_Dumbbell_Triceps_Extension: "overhead-dumbbell-extension",
   Dumbbell_Floor_Press: "dumbbell-floor-press",
   Butt_Lift_Bridge: "glute-bridge",
+  Machine_Bench_Press: "machine-chest-press",
+  Machine_Shoulder_Military_Press: "machine-shoulder-press",
+  Seated_Leg_Curl: "seated-leg-curl",
+  Thigh_Abductor: "hip-abduction-machine",
+  Thigh_Adductor: "hip-adduction-machine",
+  Butterfly: "pec-deck-fly",
+  Reverse_Machine_Flyes: "reverse-pec-deck",
+  Hack_Squat: "hack-squat",
+  Standing_Calf_Raises: "standing-calf-machine",
+  Seated_Calf_Raise: "seated-calf-raise",
+};
+
+/** The machine of a gym for the exercises that `ICON_BY_REF` shows on home equipment (profile `animation_gear`). */
+const GYM_BY_REF: Record<string, string> = {
+  Leg_Press: "leg-press-45",
+  Leverage_Chest_Press: "machine-chest-press",
+  Leverage_Shoulder_Press: "machine-shoulder-press",
+  Seated_Cable_Rows: "cable-row-bench",
+  Leverage_Iso_Row: "machine-row",
+  Leg_Extensions: "machine-leg-extension",
+  Lying_Leg_Curls: "machine-lying-leg-curl",
 };
 
 /** Like `BY_NAME`, for the icons. */
@@ -205,6 +226,40 @@ const ICON_BY_NAME: Record<string, string> = {
   "trazioni con elastico": "assisted-pull-up",
   "distensioni con manubri a terra": "dumbbell-floor-press",
   "ponte glutei": "glute-bridge",
+  "leg press 45": "leg-press-45",
+  "leg press a 45 gradi": "leg-press-45",
+  "45 degree leg press": "leg-press-45",
+  "chest press alla macchina": "machine-chest-press",
+  "machine chest press": "machine-chest-press",
+  "shoulder press alla macchina": "machine-shoulder-press",
+  "machine shoulder press": "machine-shoulder-press",
+  "pulley basso": "cable-row-bench",
+  "rematore alla macchina": "machine-row",
+  "machine row": "machine-row",
+  "leg extension alla macchina": "machine-leg-extension",
+  "leg curl da seduto": "seated-leg-curl",
+  "leg curl seduto": "seated-leg-curl",
+  "seated leg curl": "seated-leg-curl",
+  "leg curl sdraiato alla macchina": "machine-lying-leg-curl",
+  abductor: "hip-abduction-machine",
+  "abductor machine": "hip-abduction-machine",
+  "hip abduction machine": "hip-abduction-machine",
+  adductor: "hip-adduction-machine",
+  "adductor machine": "hip-adduction-machine",
+  "hip adduction machine": "hip-adduction-machine",
+  "pec deck": "pec-deck-fly",
+  "pectoral machine": "pec-deck-fly",
+  "croci alla macchina": "pec-deck-fly",
+  "reverse pec deck": "reverse-pec-deck",
+  "croci inverse alla pec deck": "reverse-pec-deck",
+  "croci inverse alla macchina": "reverse-pec-deck",
+  "hack squat": "hack-squat",
+  "hack squat alla macchina": "hack-squat",
+  "calf in piedi alla macchina": "standing-calf-machine",
+  "standing calf machine": "standing-calf-machine",
+  "calf da seduto": "seated-calf-raise",
+  "calf seduto": "seated-calf-raise",
+  "seated calf raise": "seated-calf-raise",
 };
 
 type Named = { id?: string; source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
@@ -224,15 +279,15 @@ export function artFor(exercise: Named): string | null {
 }
 
 /** Name of the icon and animation of an exercise, for what is written about it (howto.ts). */
-export function iconSlug(exercise: Named): string | undefined {
-  return find(exercise, ICON_BY_REF, ICON_BY_NAME);
+export function iconSlug(exercise: Named, gym = false): string | undefined {
+  return (gym && exercise.source_ref && GYM_BY_REF[exercise.source_ref]) || find(exercise, ICON_BY_REF, ICON_BY_NAME);
 }
 
 /** Address of the icon for an exercise in the style of the figure, or null when there is none for it. */
-export function iconFor(exercise: Named, drawn = false): string | null {
-  const slug = iconSlug(exercise);
+export function iconFor(exercise: Named, drawn = false, gym = false): string | null {
+  const slug = iconSlug(exercise, gym);
   return slug ? `${import.meta.env.BASE_URL}exercise-icons/${drawn ? "drawn/" : ""}${slug}.webp` : null;
 }
 
 export const ART_FILES: string[] = [...new Set([...Object.values(BY_REF), ...Object.values(BY_NAME)])].sort();
-export const ICON_FILES: string[] = [...new Set([...Object.values(ICON_BY_REF), ...Object.values(ICON_BY_NAME)])].sort();
+export const ICON_FILES: string[] = [...new Set([...Object.values(ICON_BY_REF), ...Object.values(GYM_BY_REF), ...Object.values(ICON_BY_NAME)])].sort();

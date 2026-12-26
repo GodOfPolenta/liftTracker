@@ -26,3 +26,10 @@ test("an exercise finds its icon in both styles, and table and files match", () 
     expect(ICON_FILES).toEqual(shipped);
   }
 });
+
+test("an exercise animated at home and on a gym machine has the icon of the equipment chosen", () => {
+  expect(iconFor({ source_ref: "Leg_Press" })).toBe("/exercise-icons/jammer-leg-press.webp");
+  expect(iconFor({ source_ref: "Leg_Press" }, false, true)).toBe("/exercise-icons/leg-press-45.webp");
+  expect(iconFor({ source_ref: "Barbell_Squat" }, false, true)).toBe("/exercise-icons/back-squat.webp");
+  expect(iconFor({ source_ref: "Hack_Squat" })).toBe("/exercise-icons/hack-squat.webp");
+});

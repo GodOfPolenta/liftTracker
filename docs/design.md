@@ -231,6 +231,8 @@ phone's back means no. Leaving a page keeps what was changed on it.
   by the figure with its muscles, never by a letter when its muscles are known. Its
   animation, on the light stage, shows the main side first, the other on request. On a page less than 900 wide it
   opens from the picture, so the sets have the room; on a wider one it is always beside them.
+- Some exercises are shown both on home equipment and on a gym machine; which one is a choice of the profile, in
+  the settings ("Equipment in the animations"), never a button on the exercise.
 - The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
   it is the same on every device.
 - Motion stops at the state it reached, without bouncing; none is needed to understand a page, and

@@ -203,6 +203,8 @@ export interface Proposal {
 
 /** Exercise animations: drawn by code, or rendered from a 3D model. */
 export type AnimationStyle = "drawn" | "3d";
+/** Equipment shown where an exercise is animated both at home and on a gym machine. */
+export type AnimationGear = "home" | "gym";
 
 export interface Profile {
   id?: string;
@@ -211,6 +213,7 @@ export interface Profile {
   ai_can_apply?: boolean;
   default_rest_s?: number;
   animation_style?: AnimationStyle;
+  animation_gear?: AnimationGear;
   /** Body of the muscle map; the rendered one unless told otherwise. */
   figure_style?: AnimationStyle;
   updated_at?: string;

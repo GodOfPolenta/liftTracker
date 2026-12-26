@@ -175,10 +175,13 @@ def add_hub_routes(
             return []
         return [style for style, sub in ANIMATION_STYLES.items() if next((folder / sub).glob("*.webp"), None)]
 
-    def animation(user_id: str, exercise_id: str, view: str | None, style: str | None) -> FileResponse | None:
+    def animation(
+        user_id: str, exercise_id: str, view: str | None, style: str | None, gear: str | None
+    ) -> FileResponse | None:
         """The shipped animation of an exercise: by catalog id, or by the name of a custom exercise.
 
-        An exercise that lacks the style asked for is shown in the one it has."""
+        An exercise that lacks the style asked for is shown in the one it has, and one that exists on a
+        single kind of equipment is shown on that."""
         folder = settings.animations_dir
         if folder is None:
             return None
@@ -188,7 +191,9 @@ def add_hub_routes(
         if builtin is None:
             doc = store.exercises(user_id).get(exercise_id) or store.exercise_in_workouts(user_id, exercise_id) or {}
             names = {str(doc[k]).strip().lower() for k in ("name_en", "name", "name_it") if doc.get(k)}
-        for key, entry in animations().items():
+        wanted = gear or store.profile(user_id).get("animation_gear") or "home"
+        # A stable sort: with the same exercise at home and in a gym, the one for this profile comes first.
+        for key, entry in sorted(animations().items(), key=lambda e: e[1].get("gear", "home") != wanted):
             if not (
                 exercise_id in entry.get("exercise_ids", [])
                 or source_ref in entry.get("free_exercise_db", [])
@@ -217,7 +222,9 @@ def add_hub_routes(
         return None
 
     @app.get("/api/v1/media/{media_ref}")
-    def get_media(media_ref: str, who: Who, view: str | None = None, style: str | None = None) -> FileResponse:
+    def get_media(
+        media_ref: str, who: Who, view: str | None = None, style: str | None = None, gear: str | None = None
+    ) -> FileResponse:
         """The user's own clip for an exercise id, else the installed file, else the shipped animation."""
         if not MEDIA_RE.match(media_ref):
             raise api_error(404, "not_found", "media not found")
@@ -227,7 +234,7 @@ def add_hub_routes(
         name = media_index().get(media_ref.lower(), media_ref)
         path = settings.media_dir / name
         if not MEDIA_RE.match(name) or name == "media.json" or not path.is_file():
-            shipped = animation(who.user_id, media_ref.lower(), view, style) if UUID_RE.match(media_ref) else None
+            shipped = animation(who.user_id, media_ref.lower(), view, style, gear) if UUID_RE.match(media_ref) else None
             if shipped is None:
                 raise api_error(404, "not_found", "media not found")
             return shipped

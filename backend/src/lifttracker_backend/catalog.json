@@ -3178,7 +3178,7 @@
 "source": "builtin",
 "source_ref": "Butterfly",
 "name_en": "Butterfly",
-"name_it": null,
+"name_it": "Pec deck",
 "equipment_kinds": [
 "machine"
 ],
@@ -3194,7 +3194,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Sit on the machine with your back flat on the pad.\nTake hold of the handles. Tip: Your upper arms should be positioned parallel to the floor; adjust the machine accordingly. This will be your starting position.\nPush the handles together slowly as you squeeze your chest in the middle. Breathe out during this part of the motion and hold the contraction for a second.\nReturn back to the starting position slowly as you inhale until your chest muscles are fully stretched.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Siediti con la schiena ben appoggiata allo schienale.\nAfferra le impugnature. Regola la seduta in modo che le braccia siano circa parallele al pavimento, con i gomiti un po' piegati. È la posizione di partenza.\nEspirando avvicina piano le impugnature davanti a te, stringendo il petto al centro. Fermati un secondo.\nInspirando torna indietro piano, finché senti allungare il petto e le braccia sono in linea con le spalle.\nRipeti per le ripetizioni previste.",
 "media_ref": null,
 "archived": false
 },
@@ -8610,7 +8610,7 @@
 "source": "builtin",
 "source_ref": "Hack_Squat",
 "name_en": "Hack Squat",
-"name_it": null,
+"name_it": "Hack squat",
 "equipment_kinds": [
 "machine"
 ],
@@ -8630,7 +8630,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Place the back of your torso against the back pad of the machine and hook your shoulders under the shoulder pads provided.\nPosition your legs in the platform using a shoulder width medium stance with the toes slightly pointed out. Tip: Keep your head up at all times and also maintain the back on the pad at all times.\nPlace your arms on the side handles of the machine and disengage the safety bars (which on most designs is done by moving the side handles from a facing front position to a diagonal position).\nNow straighten your legs without locking the knees. This will be your starting position. (Note: For the purposes of this discussion we will use the medium stance described above which targets overall development; however you can choose any of the three stances described in the foot positioning section).\nBegin to slowly lower the unit by bending the knees as you maintain a straight posture with the head up (back on the pad at all times). Continue down until the angle between the upper leg and the calves becomes slightly less than 90-degrees (which is the point in which the upper legs are below parallel to the floor). Inhale as you perform this portion of the movement. Tip: If you performed the exercise correctly, the front of the knees should make an imaginary straight line with the toes that is perpendicular to the front. If your knees are past that imaginary line (if they are past your toes) then you are placing undue stress on the knee and the exercise has been performed incorrectly.\nBegin to raise the unit as you exhale by pushing the floor with mainly with the heel of your foot as you straighten the legs again and go back to the starting position.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Appoggia schiena e bacino allo schienale e metti le spalle sotto i cuscini.\nMetti i piedi sulla pedana, larghi circa come le spalle, con le punte un po' in fuori. Tieni sempre la testa alta e la schiena appoggiata.\nAfferra le impugnature e togli i fermi di sicurezza. Distendi le gambe senza bloccare le ginocchia. È la posizione di partenza.\nInspirando scendi piano piegando le ginocchia, con la schiena sempre appoggiata, finché le cosce sono circa parallele alla pedana. Le ginocchia seguono la direzione delle punte e i talloni restano giù.\nEspirando risali spingendo con tutto il piede, soprattutto con il tallone, fino alla posizione di partenza.\nRipeti per le ripetizioni previste e rimetti i fermi prima di uscire.",
 "media_ref": null,
 "archived": false
 },
@@ -12878,7 +12878,7 @@
 "source": "builtin",
 "source_ref": "Machine_Bench_Press",
 "name_en": "Machine Bench Press",
-"name_it": null,
+"name_it": "Chest press alla macchina",
 "equipment_kinds": [
 "machine"
 ],
@@ -12897,7 +12897,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Sit down on the Chest Press Machine and select the weight.\nStep on the lever provided by the machine since it will help you to bring the handles forward so that you can grab the handles and fully extend the arms.\nGrab the handles with a palms-down grip and lift your elbows so that your upper arms are parallel to the floor to the sides of your torso. Tip: Your forearms will be pointing forward since you are grabbing the handles. Once you bring the handles forward and extend the arms you will be at the starting position.\nNow bring the handles back towards you as you breathe in.\nPush the handles away from you as you flex your pecs and you breathe out. Hold the contraction for a second before going back to the starting position.\nRepeat for the recommended amount of reps.\nWhen finished step on the lever again and slowly get the handles back to their original place.",
-"instructions_it": null,
+"instructions_it": "Scegli il peso e regola la seduta: le impugnature devono stare all'altezza di metà petto.\nSe la macchina ha una leva per i piedi, usala per portare avanti le impugnature e partire comodi.\nAfferra le impugnature con i palmi verso il basso, scapole vicine e contro lo schienale, gomiti un po' più bassi delle spalle. È la posizione di partenza.\nEspirando spingi in avanti finché le braccia sono quasi distese, e fermati un istante.\nInspirando torna indietro piano, fino a sentire allungare il petto.\nRipeti per le ripetizioni previste. Alla fine usa di nuovo la leva, se c'è, e accompagna il peso.",
 "media_ref": null,
 "archived": false
 },
@@ -12956,7 +12956,7 @@
 "source": "builtin",
 "source_ref": "Machine_Shoulder_Military_Press",
 "name_en": "Machine Shoulder (Military) Press",
-"name_it": null,
+"name_it": "Shoulder press alla macchina",
 "equipment_kinds": [
 "machine"
 ],
@@ -12974,7 +12974,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Sit down on the Shoulder Press Machine and select the weight.\nGrab the handles to your sides as you keep the elbows bent and in line with your torso. This will be your starting position.\nNow lift the handles as you exhale and you extend the arms fully. At the top of the position make sure that you hold the contraction for a second.\nLower the handles slowly back to the starting position as you inhale.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Siediti e scegli il peso. Regola la seduta: le impugnature devono stare circa all'altezza del mento.\nAfferra le impugnature con i gomiti piegati, appena davanti al busto, e la schiena contro lo schienale. È la posizione di partenza.\nEspirando spingi in alto finché le braccia sono quasi distese, senza alzare le spalle verso le orecchie. Fermati un istante.\nInspirando torna piano alla posizione di partenza.\nRipeti per le ripetizioni previste.",
 "media_ref": null,
 "archived": false
 },
@@ -16728,7 +16728,7 @@
 "source": "builtin",
 "source_ref": "Reverse_Machine_Flyes",
 "name_en": "Reverse Machine Flyes",
-"name_it": null,
+"name_it": "Croci inverse alla pec deck",
 "equipment_kinds": [
 "machine"
 ],
@@ -16744,7 +16744,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Adjust the handles so that they are fully to the rear. Make an appropriate weight selection and adjust the seat height so the handles are at shoulder level. Grasp the handles with your hands facing inwards. This will be your starting position.\nIn a semicircular motion, pull your hands out to your side and back, contracting your rear delts.\nKeep your arms slightly bent throughout the movement, with all of the motion occurring at the shoulder joint.\nPause at the rear of the movement, and slowly return the weight to the starting position.",
-"instructions_it": null,
+"instructions_it": "Regola le impugnature tutte indietro, scegli il peso e regola la seduta in modo che le impugnature siano all'altezza delle spalle. Siediti con il petto contro il cuscino e afferrale con i palmi uno verso l'altro. È la posizione di partenza.\nCon un movimento ad arco porta le mani in fuori e indietro, usando la parte posteriore delle spalle.\nTieni i gomiti un po' piegati e sempre uguali: si muove solo la spalla.\nFermati un attimo in fondo, poi torna piano alla posizione di partenza.",
 "media_ref": null,
 "archived": false
 },
@@ -17750,7 +17750,7 @@
 "source": "builtin",
 "source_ref": "Seated_Calf_Raise",
 "name_en": "Seated Calf Raise",
-"name_it": null,
+"name_it": "Calf da seduto",
 "equipment_kinds": [
 "machine"
 ],
@@ -17766,7 +17766,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Sit on the machine and place your toes on the lower portion of the platform provided with the heels extending off. Choose the toe positioning of your choice (forward, in, or out) as per the beginning of this chapter.\nPlace your lower thighs under the lever pad, which will need to be adjusted according to the height of your thighs. Now place your hands on top of the lever pad in order to prevent it from slipping forward.\nLift the lever slightly by pushing your heels up and release the safety bar. This will be your starting position.\nSlowly lower your heels by bending at the ankles until the calves are fully stretched. Inhale as you perform this movement.\nRaise the heels by extending the ankles as high as possible as you contract the calves and breathe out. Hold the top contraction for a second.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Siediti e metti gli avampiedi sul gradino, con i talloni fuori.\nRegola il cuscino in modo che appoggi sulla parte bassa delle cosce, appena sopra le ginocchia, e tieni le mani sull'impugnatura.\nAlza un po' i talloni e togli il fermo di sicurezza. È la posizione di partenza.\nInspirando scendi piano con i talloni finché i polpacci sono ben allungati.\nEspirando sali più in alto che puoi e fermati un secondo.\nRipeti per le ripetizioni previste e rimetti il fermo alla fine.",
 "media_ref": null,
 "archived": false
 },
@@ -18165,7 +18165,7 @@
 "source": "builtin",
 "source_ref": "Seated_Leg_Curl",
 "name_en": "Seated Leg Curl",
-"name_it": null,
+"name_it": "Leg curl da seduto",
 "equipment_kinds": [
 "machine"
 ],
@@ -18181,7 +18181,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "Adjust the machine lever to fit your height and sit on the machine with your back against the back support pad.\nPlace the back of lower leg on top of padded lever (just a few inches under the calves) and secure the lap pad against your thighs, just above the knees. Then grasp the side handles on the machine as you point your toes straight (or you can also use any of the other two stances) and ensure that the legs are fully straight right in front of you. This will be your starting position.\nAs you exhale, pull the machine lever as far as possible to the back of your thighs by flexing at the knees. Keep your torso stationary at all times. Hold the contracted position for a second.\nSlowly return to the starting position as you breathe in.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Regola la macchina: la schiena sta contro lo schienale e le ginocchia sono in linea con il perno.\nAppoggia la parte bassa delle gambe sul rullo, qualche centimetro sotto i polpacci, e blocca il cuscino sulle cosce, appena sopra le ginocchia. Afferra le impugnature, gambe quasi distese davanti a te. È la posizione di partenza.\nEspirando porta il rullo in basso e indietro piegando le ginocchia, più che puoi. Il busto resta fermo. Fermati un secondo.\nInspirando torna piano alla posizione di partenza.\nRipeti per le ripetizioni previste.",
 "media_ref": null,
 "archived": false
 },
@@ -23084,7 +23084,7 @@
 "source": "builtin",
 "source_ref": "Thigh_Abductor",
 "name_en": "Thigh Abductor",
-"name_it": null,
+"name_it": "Abductor",
 "equipment_kinds": [
 "machine"
 ],
@@ -23102,7 +23102,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, sit down on the abductor machine and select a weight you are comfortable with. When your legs are positioned properly, grip the handles on each side. Your entire upper body (from the waist up) should be stationary. This is the starting position.\nSlowly press against the machine with your legs to move them away from each other while exhaling.\nFeel the contraction for a second and begin to move your legs back to the starting position while breathing in. Note: Remember to keep your upper body stationary to prevent any injuries from occurring.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Siediti alla macchina e scegli un peso comodo. Appoggia l'esterno delle ginocchia ai cuscini e afferra le impugnature ai lati. Il busto resta fermo contro lo schienale. È la posizione di partenza.\nEspirando spingi piano le ginocchia in fuori.\nFermati un secondo, poi inspirando torna alla posizione di partenza. Tieni fermo il busto e non alzare il bacino.\nRipeti per le ripetizioni previste.",
 "media_ref": null,
 "archived": false
 },
@@ -23111,7 +23111,7 @@
 "source": "builtin",
 "source_ref": "Thigh_Adductor",
 "name_en": "Thigh Adductor",
-"name_it": null,
+"name_it": "Adductor",
 "equipment_kinds": [
 "machine"
 ],
@@ -23130,7 +23130,7 @@
 "default_load_mode": "total",
 "vbt_capable": false,
 "instructions_en": "To begin, sit down on the adductor machine and select a weight you are comfortable with. When your legs are positioned properly on the leg pads of the machine, grip the handles on each side. Your entire upper body (from the waist up) should be stationary. This is the starting position.\nSlowly press against the machine with your legs to move them towards each other while exhaling.\nFeel the contraction for a second and begin to move your legs back to the starting position while breathing in. Note: Remember to keep your upper body stationary and avoid fast jerking motions in order to prevent any injuries from occurring.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_it": "Siediti alla macchina e scegli un peso comodo. Appoggia l'interno delle ginocchia ai cuscini, con un'apertura che non dà fastidio, e afferra le impugnature ai lati. Il busto resta fermo contro lo schienale. È la posizione di partenza.\nEspirando avvicina piano le ginocchia.\nFermati un secondo, poi inspirando riapri piano. Tieni fermo il busto ed evita gli strappi.\nRipeti per le ripetizioni previste.",
 "media_ref": null,
 "archived": false
 },

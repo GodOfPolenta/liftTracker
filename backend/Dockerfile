@@ -12,7 +12,7 @@ RUN uv sync --frozen --no-dev
 # The exercise animations have their own repository, exercise-animations.
 # The commit is named exactly: change it to ship added or replaced animations (backend/animations/README.md).
 FROM python:3.12-slim AS animations
-ARG ANIMATIONS_COMMIT=65fa94fd681e2d910a9c414c43f25d50a102fb32
+ARG ANIMATIONS_COMMIT=96848fa53bd673d9ad6ef04bfe621039ab377dbe
 ADD https://codeload.github.com/GodOfPolenta/exercise-animations/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
 RUN mkdir /animations \
     && tar -xzf /tmp/media.tar.gz -C /animations --strip-components=2 --wildcards '*/animations/*' \

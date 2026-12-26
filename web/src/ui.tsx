@@ -190,7 +190,7 @@ export function NumberField(props: {
 export function ExerciseTile(props: { exercise: Parameters<typeof artFor>[0]; small?: boolean; tall?: boolean }) {
   const state = useStore();
   const { exercise } = props;
-  const icon = iconFor(exercise, state.profile.figure_style === "drawn");
+  const icon = iconFor(exercise, state.profile.figure_style === "drawn", state.profile.animation_gear === "gym");
   const art = icon ? null : artFor(exercise);
   const size = `${props.small ? "small" : ""} ${props.tall ? "tall" : ""}`;
   if (!icon && !art) {
@@ -249,7 +249,8 @@ export function Icon(props: { name: keyof typeof ICONS; size?: number; className
 export function Instructions(props: { exercise: Parameters<typeof howTo>[0]; known: Exercise | undefined }) {
   const t = useT();
   const locale = useLocale();
-  const points = howTo(props.exercise, locale);
+  const { profile } = useStore();
+  const points = howTo(props.exercise, locale, profile.animation_gear === "gym");
   const own = locale === "it" ? props.known?.instructions_it : null;
   const text = own || props.known?.instructions_en;
   const full = text && (
@@ -449,6 +450,7 @@ export function SetTypeSelect(props: { type: SetType; position: number; onChange
 export function Media(props: { exerciseId: string; mediaRef?: string | null; art?: string | null }) {
   const { token, profile } = useStore();
   const style = profile.animation_style;
+  const gear = profile.animation_gear;
   const t = useT();
   const [media, setMedia] = useState<{ url: string; video: boolean; view: MediaView | null; views: MediaView[] } | null>(null);
   // The other side of an animation is fetched only when it is asked for.
@@ -463,7 +465,7 @@ export function Media(props: { exerciseId: string; mediaRef?: string | null; art
     if (!token) return;
     void (async () => {
       const found =
-        (await fetchMedia(token, props.exerciseId, wanted, style)) ?? (props.mediaRef ? await fetchMedia(token, props.mediaRef) : null);
+        (await fetchMedia(token, props.exerciseId, wanted, style, gear)) ?? (props.mediaRef ? await fetchMedia(token, props.mediaRef) : null);
       if (!found || cancelled) return;
       url = URL.createObjectURL(found.blob);
       setMedia({ url, video: found.blob.type.startsWith("video/"), view: found.view, views: found.views });
@@ -472,7 +474,7 @@ export function Media(props: { exerciseId: string; mediaRef?: string | null; art
       cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [token, props.exerciseId, props.mediaRef, wanted, style]);
+  }, [token, props.exerciseId, props.mediaRef, wanted, style, gear]);
   if (!media) return props.art ? <div className="stage"><ExerciseArt src={props.art} /></div> : null;
   if (media.video) return <div className="stage"><video className="media" src={media.url} autoPlay loop muted playsInline /></div>;
   const other = media.views.find((v) => v !== media.view);
