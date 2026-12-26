@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.24** (draft) · Status: under review
+Contract version: **0.25** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -237,12 +237,16 @@ Immutable snapshot of a routine.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
 - `superset_group`: consecutive exercises with the same value are done round by round
-  (one set of each, then the rest); the rest of a set applies after the round.
+  (one set of each, then the rest). `rest_s` is always the rest after a set of that exercise:
+  on the last exercise of the group it is the rest after the round, on the others the rest
+  before the next exercise, where 0 or null means going on at once. A set that ends the
+  round because the exercises after it have fewer sets gets at least the rest of the round.
   Two groups in a row have different values. An exercise whose neighbours do not have
   its value is read as an ordinary one.
 - A set's `rest_s` overrides the exercise's. The exercise's `rest_s` is for the working
   sets and for the last warm-up before them: the other warm-up sets without their own
-  `rest_s` get 60 seconds. In a superset the last warm-up is that of the whole block.
+  `rest_s` get 60 seconds. In a superset the last warm-up is that
+  of the whole block, and it gets the longest rest of the block.
 - A `warmup` set may carry no `load_kg`: the app then aims it at the first working set
   when the workout starts (two warm-ups: about 50% and 75% of that load, three: 40%,
   60%, 80%; rounded to what the gym can load), so a routine keeps working as the
@@ -549,3 +553,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.22 | `group_ids` of a shared gym; backend tables `group`, `membership` and `coaching`; author `coach` |
 | 0.23 | Backend table `copy` |
 | 0.24 | `figure_model` on the profile |
+| 0.25 | Rest between the exercises of a superset; the last warm-up of a superset has its longest rest |

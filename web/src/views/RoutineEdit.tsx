@@ -103,7 +103,9 @@ export function RoutineEdit(props: { id: string }) {
         const exercise = state.exercises.get(item.exercise_id);
         const work = item.sets.filter((x) => x.set_type !== "warmup");
         const fields = fieldsOf(exercise);
-        const together = blocksOf(content.exercises).find((b) => b.includes(item))!.length;
+        const block = blocksOf(content.exercises).find((b) => b.includes(item))!;
+        const together = block.length;
+        const restLabel = t(together < 2 ? "routine.rest" : item === block.at(-1) ? "routine.restRound" : "routine.restNext");
         const title = exercise ? exerciseName(exercise, locale) : item.exercise_id;
         return (
           <Fold
@@ -158,10 +160,10 @@ export function RoutineEdit(props: { id: string }) {
             </button>
             <div className="tools">
               <label className="line">
-                {t("routine.rest")}{" "}
+                {restLabel}{" "}
                 <NumberField
                   integer
-                  label={t("routine.rest")}
+                  label={restLabel}
                   value={item.rest_s ?? null}
                   onChange={(v) => change(changeRoutineExercise(content, item.key, (e) => ({ ...e, rest_s: v })))}
                 />

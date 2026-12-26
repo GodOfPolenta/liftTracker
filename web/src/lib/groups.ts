@@ -86,6 +86,32 @@ export function unlink<T extends Grouped>(list: T[], item: T): T[] {
   return fromBlocks(blocks);
 }
 
+/**
+ * Rests after a change of groups. A rest belongs to the place in the group: before the next exercise,
+ * or after the round. The one that now ends a group (or stands alone) takes the rest after the round;
+ * one that no longer ends it goes on at once, or takes the place, and the rest, it was swapped with.
+ */
+export function settleRests<T extends Grouped, R>(
+  before: T[],
+  after: T[],
+  o: { id: (item: T) => unknown; rest: (item: T) => R; none: R; set: (item: T, rest: R) => T },
+): T[] {
+  const groups = blocksOf(before);
+  const formerly = (item: T) => {
+    const group = groups.find((b) => b.some((e) => o.id(e) === o.id(item)));
+    return group && { last: o.id(group.at(-1)!) === o.id(item), rest: o.rest(group.find((e) => o.id(e) === o.id(item))!), round: o.rest(group.at(-1)!) };
+  };
+  return blocksOf(after).flatMap((block) => {
+    const end = formerly(block.at(-1)!);
+    return block.map((item, i) => {
+      const old = formerly(item);
+      const last = i === block.length - 1;
+      if (!old || old.last === last) return item;
+      return o.set(item, last ? old.round : end && !end.last ? end.rest : o.none);
+    });
+  });
+}
+
 /** How many rounds a group has, and the one being done once it has begun. */
 export function roundsOf(block: { sets: { set_type: string; completed?: boolean }[] }[]): { n: number; now: number | null } {
   const work = block.map((e) => e.sets.filter((s) => s.set_type !== "warmup"));

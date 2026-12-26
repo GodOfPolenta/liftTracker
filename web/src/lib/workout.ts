@@ -2,7 +2,7 @@
 // The workout in progress and what is read back from finished ones. Pure functions:
 // every change returns a new document, with `updated_at` set by the caller's clock.
 
-import { blocksOf, keep, link, move, unlink } from "./groups";
+import { blocksOf, keep, link, move, settleRests, unlink } from "./groups";
 import { fieldsOf, isHeld } from "./tracking";
 import { nowIso, uuidv7 } from "./ids";
 import type {
@@ -110,7 +110,7 @@ export interface StartOptions {
 }
 
 /**
- * Position of the warm-up set that the working sets follow, which is rested like one of them; -1 for none.
+ * Position of the warm-up set that the working sets follow, which has the full rest; -1 for none.
  * In a superset the warm-ups of all its exercises come first: only the last of them all has it.
  */
 function warmupBeforeWork(plans: RoutineExercise[], index: number): number {
@@ -131,12 +131,15 @@ export function startWorkout(o: StartOptions): Workout {
     if (!exercise) continue;
     const last = lastPerformance(o.history, exercise.id);
     const work = last.filter((s) => s.set_type !== "warmup");
-    const exerciseRest = planned.rest_s ?? o.defaultRestS ?? DEFAULT_REST_S;
+    const block = blocksOf(plans).find((b) => b.includes(planned))!;
+    const restOf = (e: RoutineExercise) => e.rest_s ?? (e === block.at(-1) ? (o.defaultRestS ?? DEFAULT_REST_S) : 0);
+    const exerciseRest = restOf(planned);
+    const fullRest = Math.max(...block.map(restOf));
     const lastWarmup = warmupBeforeWork(plans, index);
     let workIndex = 0;
     const sets = planned.sets.map((plan, i) => {
       const previous = plan.set_type === "warmup" ? undefined : (work[workIndex++] ?? work.at(-1));
-      const rest = plan.rest_s ?? (plan.set_type === "warmup" && i !== lastWarmup ? WARMUP_REST_S : exerciseRest);
+      const rest = plan.rest_s ?? (plan.set_type !== "warmup" ? exerciseRest : i === lastWarmup ? fullRest : WARMUP_REST_S);
       return newSet(i + 1, { ...fromPlan(plan, previous, exercise, work), rest_planned_s: rest }, now + i);
     });
     const target = sets.find((s) => s.set_type !== "warmup")?.load_kg ?? null;
@@ -191,6 +194,17 @@ function oneTimer(w: Workout): Workout {
   return { ...w, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => (lost(s) ? { ...s, started_at: null } : s)) })) };
 }
 
+/** The exercises in another order or other groups: the working sets still to do get the rest of their new place. */
+function rearrange(w: Workout, exercises: WorkoutExercise[], now: number): Workout {
+  const settled = settleRests(w.exercises, exercises, {
+    id: (e) => e.id,
+    rest: (e) => e.sets.findLast((s) => !isWarmup(s))?.rest_planned_s ?? null,
+    none: 0,
+    set: (e, rest) => ({ ...e, sets: e.sets.map((s) => (s.completed || isWarmup(s) ? s : { ...s, rest_planned_s: rest })) }),
+  });
+  return touch(w, settled, now);
+}
+
 function mapExercise(w: Workout, id: string, f: (e: WorkoutExercise) => WorkoutExercise, now: number): Workout {
   return touch(w, w.exercises.map((e) => (e.id === id ? f(e) : e)), now);
 }
@@ -224,7 +238,7 @@ export function addExercise(w: Workout, e: Exercise, history: Workout[], restS: 
 }
 
 export function removeExercise(w: Workout, exerciseId: string, now = Date.now()): Workout {
-  return touch(w, keep(w.exercises, (e) => e.id !== exerciseId), now);
+  return rearrange(w, keep(w.exercises, (e) => e.id !== exerciseId), now);
 }
 
 /**
@@ -269,7 +283,7 @@ export function doNow(w: Workout, exerciseId: string, now = Date.now()): Workout
 
 export function moveExercise(w: Workout, exerciseId: string, by: 1 | -1, now = Date.now()): Workout {
   const item = w.exercises.find((e) => e.id === exerciseId);
-  return item ? touch(w, move(w.exercises, item, by), now) : w;
+  return item ? rearrange(w, move(w.exercises, item, by), now) : w;
 }
 
 export function addSet(w: Workout, exerciseId: string, now = Date.now()): Workout {
@@ -344,6 +358,8 @@ export function updateSet(
         ...e,
         sets: e.sets.map((s) => {
           const next = s.id === setId ? { ...s, ...change } : { ...s };
+          // The rest that follows is known now: it depends on what is left of the round.
+          if (s.id === setId && change.completed && !s.completed) next.rest_planned_s = restAfter(w, e, s);
           // The same load is not typed again on the sets still to do.
           if ("load_kg" in change && followers.load_kg.includes(s.id)) next.load_kg = change.load_kg ?? null;
           if ("reps" in change && followers.reps.includes(s.id)) next.reps = change.reps ?? null;
@@ -433,16 +449,16 @@ export function nextSet(w: Workout): NextSet | null {
 /** Puts an exercise (or its superset) in one superset with what comes after it. */
 export function linkNext(w: Workout, exerciseId: string, now = Date.now()): Workout {
   const item = w.exercises.find((e) => e.id === exerciseId);
-  return item ? touch(w, link(w.exercises, item), now) : w;
+  return item ? rearrange(w, link(w.exercises, item), now) : w;
 }
 
 /** Takes an exercise out of its superset. */
 export function leaveSuperset(w: Workout, exerciseId: string, now = Date.now()): Workout {
   const item = w.exercises.find((e) => e.id === exerciseId);
-  return item ? touch(w, unlink(w.exercises, item), now) : w;
+  return item ? rearrange(w, unlink(w.exercises, item), now) : w;
 }
 
-/** Rest between warm-up sets. After the last one the rest is that of the exercise. */
+/** Rest between warm-up sets. After the last one the rest is the full one: of the exercise, or of its group. */
 export const WARMUP_REST_S = 60;
 const RAMPS: Record<number, [number, number][]> = {
   1: [[0.6, 5]],
@@ -476,7 +492,8 @@ export function addWarmups(w: Workout, exerciseId: string, loads: number[], now 
     (e) => {
       const first = e.sets.find((s) => s.set_type !== "warmup");
       if (!first || first.load_kg === null || e.sets.some((s) => s.set_type === "warmup")) return e;
-      const full = Math.max(WARMUP_REST_S, first.rest_planned_s ?? DEFAULT_REST_S);
+      const rests = blockOf(w, exerciseId).map((x) => x.sets.find((s) => !isWarmup(s))?.rest_planned_s ?? 0);
+      const full = Math.max(WARMUP_REST_S, first.rest_planned_s ?? DEFAULT_REST_S, ...rests);
       const warm = warmupRamp(first.load_kg, loads).map((r, i, all) =>
         newSet(i + 1, { ...r, set_type: "warmup", load_mode: first.load_mode, rest_planned_s: i === all.length - 1 ? full : WARMUP_REST_S }, now + i),
       );
@@ -560,16 +577,28 @@ export interface RestState {
   since: number;
   plannedS: number;
   remainingS: number;
-  /** True inside a superset round: go to the next exercise, the rest comes after the round. */
+  /** True inside a superset round without a rest: go to the next exercise at once. */
   changeover: boolean;
 }
 
-/** True when the next exercise of the superset follows this set at once, without a rest. */
-export function goesOn(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): boolean {
+/** True when the round goes on after this set, with the next exercise of the superset. */
+function goesOn(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): boolean {
   const work = (e: WorkoutExercise) => e.sets.filter((s) => !isWarmup(s));
   const round = work(exercise).indexOf(set);
   const block = blockOf(w, exercise.id);
   return round >= 0 && block.slice(block.indexOf(exercise) + 1).some((e) => work(e)[round] && !work(e)[round]!.completed);
+}
+
+/**
+ * Planned rest after a set. Inside a round it is that of the exercise, 0 for none; a set that ends
+ * the round because the exercises after it have fewer sets has at least the rest of the round.
+ */
+export function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet): number {
+  if (goesOn(w, exercise, set)) return set.rest_planned_s ?? 0;
+  const own = set.rest_planned_s ?? DEFAULT_REST_S;
+  const last = blockOf(w, exercise.id).at(-1);
+  if (set.completed || isWarmup(set) || !last || last.id === exercise.id) return own;
+  return Math.max(own, last.sets.findLast((s) => !isWarmup(s))?.rest_planned_s ?? 0);
 }
 
 /** The rest running after the most recently completed set, or null when nothing was completed yet. */
@@ -577,8 +606,8 @@ export function restState(w: Workout, now = Date.now()): RestState | null {
   const last = lastCompleted(w);
   if (!last?.set.ended_at || runningSet(w)) return null;
   const since = Date.parse(last.set.ended_at);
-  const changeover = goesOn(w, last.exercise, last.set);
-  const plannedS = changeover ? 0 : (last.set.rest_planned_s ?? DEFAULT_REST_S);
+  const plannedS = restAfter(w, last.exercise, last.set);
+  const changeover = plannedS === 0 && goesOn(w, last.exercise, last.set);
   return { since, plannedS, remainingS: Math.round(plannedS - (now - since) / 1000), changeover };
 }
 

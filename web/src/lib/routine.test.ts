@@ -46,6 +46,23 @@ test("moving and normalising", () => {
   expect(sets[1]).toMatchObject({ load_kg: null, load_mode: null, reps_min: 10, reps_max: 10 });
 });
 
+test("rests follow the place in a superset", () => {
+  let c: RoutineContent = { exercises: [] };
+  c = addRoutineExercise(addRoutineExercise(addRoutineExercise(c, curl, 180), plank, 90), curl, 60);
+  const rests = () => c.exercises.map((e) => [e.key, e.rest_s]);
+  c = arrangeRoutine(c, "e1", "link");
+  expect(rests()).toEqual([["e1", 0], ["e2", 90], ["e3", 60]]);
+  c = changeRoutineExercise(c, "e1", (e) => ({ ...e, rest_s: 75 }));
+  c = arrangeRoutine(c, "e1", "down");
+  expect(rests()).toEqual([["e2", 75], ["e1", 90], ["e3", 60]]);
+  // The whole group moves: its rests stay as they are.
+  c = arrangeRoutine(c, "e1", "down");
+  expect(rests()).toEqual([["e3", 60], ["e2", 75], ["e1", 90]]);
+  expect(removeRoutineExercise(c, "e1").exercises.map((e) => e.rest_s)).toEqual([60, 90]);
+  c = arrangeRoutine(c, "e2", "unlink");
+  expect(rests()).toEqual([["e3", 60], ["e2", 90], ["e1", 90]]);
+});
+
 test("planned reps read as a range or a single number", () => {
   expect(repsText({ reps_min: 8, reps_max: 10 })).toBe("8–10");
   expect(repsText({ reps_min: 5, reps_max: 5 })).toBe("5");

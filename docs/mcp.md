@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.17** (draft) · Status: under review · Implementation: the
+Contract version: **0.18** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -91,7 +91,8 @@ when the gym gives one.
 
 Warm-up sets can be written without a load and supersets with `superset_group`
 (`data-model.md`, "Routine content"); the app aims the warm-ups and alternates the
-superset.
+superset. `rest_s` on the last exercise of a superset is the rest after the round, on the
+others the rest before the next exercise (0 for none).
 
 Since backend 0.10 the validation also names what the format does not have, instead of
 accepting it silently: a `set_type` outside `warmup`, `normal`, `drop`, `failure` and
@@ -365,3 +366,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.15 | Backend 0.27: `get_stats` per day and kind `progress` |
 | 0.16 | Backend 0.28: held loads, activity, the same walk over time; in `get_coach_context`, `held` takes the place of the e1RM's `sessions_since_best` |
 | 0.17 | Backend 0.36: "For a coach", the header `X-Person` |
+| 0.18 | `rest_s` between the exercises of a superset |

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Editing routine content (docs/data-model.md, "Routine content"). Pure functions.
 
-import { keep, link, move, unlink } from "./groups";
+import { keep, link, move, settleRests, unlink } from "./groups";
 import { fieldsOf } from "./tracking";
 import type { Exercise, RoutineContent, RoutineExercise, RoutineSet } from "./types";
 
@@ -25,8 +25,11 @@ export function changeRoutineExercise(content: RoutineContent, key: string, f: (
   return { ...content, exercises: content.exercises.map((e) => (e.key === key ? f(e) : e)) };
 }
 
+const settled = (before: RoutineExercise[], after: RoutineExercise[]) =>
+  settleRests(before, after, { id: (e) => e.key, rest: (e) => e.rest_s ?? null, none: 0, set: (e, rest_s) => ({ ...e, rest_s }) });
+
 export function removeRoutineExercise(content: RoutineContent, key: string): RoutineContent {
-  return { ...content, exercises: keep(content.exercises, (e) => e.key !== key) };
+  return { ...content, exercises: settled(content.exercises, keep(content.exercises, (e) => e.key !== key)) };
 }
 
 /** Moves an exercise, puts it in a superset with the next one or takes it out. */
@@ -35,7 +38,7 @@ export function arrangeRoutine(content: RoutineContent, key: string, how: "up" |
   if (!item) return content;
   const list = content.exercises;
   const next = how === "link" ? link(list, item) : how === "unlink" ? unlink(list, item) : move(list, item, how === "up" ? -1 : 1);
-  return next === list ? content : { ...content, exercises: next };
+  return next === list ? content : { ...content, exercises: settled(list, next) };
 }
 
 /** A set's load needs a mode, and a set without load has none: what the backend validation expects. */

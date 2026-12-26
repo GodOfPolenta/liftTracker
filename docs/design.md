@@ -118,8 +118,11 @@ and margins of the web pages they are opened from.
   title above them, one bar 4 wide in the text colour beside them all, 24 of space from what comes before and
   after. The title is "Superset" for two exercises and "Circuit" ("Circuito") from three on, which work the
   same, with the rounds: "3 rounds", then "round 2 of 3" once begun. During the workout it stays in sight. No colour or letter per group.
-- Going from one exercise of a group to the next, the bar at the bottom says "No rest, go to" with the
-  exercise as large as during a rest.
+- Going from one exercise of a group to the next without a rest, the bar at the bottom says "No rest, go to"
+  with the exercise as large as during a rest. With a rest planned there, it counts down like any other.
+- In the routine the rest of an exercise in a group is called by its place: "Rest before the next exercise"
+  ("Recupero prima del prossimo esercizio"), or "Rest after the round" ("Recupero a fine giro") on the last one.
+  Rests stay with the place when exercises swap; an exercise put before another goes on without a rest.
 - "Superset with the next exercise" makes a group or adds to it, "Take out of the superset" leaves the others
   together. Moving never breaks a group: inside it the exercises swap, from its edge the whole group moves.
 - A superset stays still: going from one of its exercises to the other scrolls only if the set to do is out

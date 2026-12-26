@@ -627,7 +627,11 @@ def create_mcp(
         gym_id: str | None = None,
         idempotency_key: str | None = None,
     ) -> dict[str, Any]:
-        """Propose a new routine or a new version of one. With validation errors nothing is saved."""
+        """Propose a new routine or a new version of one. With validation errors nothing is saved.
+
+        In a superset (same `superset_group`) `rest_s` of the last exercise is the rest after the round;
+        on the others it is the rest before the next exercise, 0 for none.
+        """
         principal = principal_in(ctx)
         return guarded(lambda: store.propose(principal, name, content, routine_id, rationale, gym_id, idempotency_key))
 
@@ -932,6 +936,7 @@ def create_mcp(
         """Propose a small change to an existing routine: only what changes, by the exercise `key` of get_routine.
 
         It starts from the current revision, and replaces a proposal still pending for the same routine.
+        In a superset `rest_s` is the rest before the next exercise (0 for none), on the last one after the round.
         """
         principal = principal_in(ctx)
 
