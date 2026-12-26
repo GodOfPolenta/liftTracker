@@ -103,7 +103,7 @@ of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. 
 
 ## Develop on Windows (PowerShell)
 
-1. Install Node.js 22 LTS: `winget install OpenJS.NodeJS.LTS`, then open a new
+1. Install Node.js 26 LTS: `winget install OpenJS.NodeJS.LTS`, then open a new
    PowerShell.
 2. From this folder:
 
