@@ -6,7 +6,7 @@ import { type Locale, translate } from "./i18n";
 import { nowIso } from "./ids";
 import type { MessageKey } from "./messages";
 import { loadsFor } from "./plates";
-import { exerciseName } from "./search";
+import { loggedName } from "./search";
 import { isHeld } from "./tracking";
 import { measuresSpeed, pushesOf } from "./push";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
@@ -37,6 +37,8 @@ export interface SnapshotContext {
   exercises: Map<string, Exercise>;
   gym: Gym | undefined;
   locale: Locale;
+  /** Language of the exercise names. */
+  naming: Locale;
   acks: Acks;
   /** Per watch, the time (Unix, s) of the last heart rate sample stored. */
   heartAcks?: Acks;
@@ -74,7 +76,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
     const mode = e.sets.find((s) => s.load_mode)?.load_mode ?? normal;
     const block = blockOf(w, e.id);
     return {
-      name: exerciseName(e.exercise, c.locale),
+      name: loggedName(e.exercise, c.exercises, c.naming),
       weighted: !exercise || exercise.tracking_type.startsWith("weight"),
       load_label: mode === "total" && normal === "total" ? t("set.kg") : `${t("set.kg")} ${t(`mode.${mode}`)}`,
       reps_label: e.sets.some(sided) ? `${t("set.reps")} ${t("set.eachSide")}` : t("set.reps"),

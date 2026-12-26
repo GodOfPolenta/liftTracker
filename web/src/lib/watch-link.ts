@@ -5,6 +5,7 @@ import { addHeart, parseWatchHeart, type WatchHeart } from "./heart";
 import { host } from "./host";
 import { pickLocale } from "./i18n";
 import { idb } from "./idb";
+import { nameLocale } from "./search";
 import { getState, save, type State, subscribe } from "./store";
 import type { Workout } from "./types";
 import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, watchSnapshot } from "./watch";
@@ -35,12 +36,14 @@ function update(): void {
     seen.state.profile === state.profile;
   seen = { state, active: workout, acks, heartAcks };
   if (same) return;
+  const locale = pickLocale(state.profile.locale, navigator.languages);
   const gymId = state.profile.default_gym_id;
   const json = JSON.stringify(
     watchSnapshot(workout, {
       exercises: state.exercises,
       gym: gymId ? state.gyms.get(gymId) : [...state.gyms.values()][0],
-      locale: pickLocale(state.profile.locale, navigator.languages),
+      locale,
+      naming: nameLocale(state.profile, locale),
       acks,
       heartAcks,
     }),

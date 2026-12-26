@@ -214,6 +214,8 @@ export type FigureModel = "man" | "woman";
 export interface Profile {
   id?: string;
   locale?: "it" | "en";
+  /** Language of the exercise names; absent follows `locale`. */
+  exercise_names?: "it" | "en";
   default_gym_id?: string | null;
   ai_can_apply?: boolean;
   default_rest_s?: number;

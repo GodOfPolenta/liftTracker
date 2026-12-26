@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { dates, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { loggedName } from "../lib/search";
-import { ExerciseTile, navigate, useLocale, useStore, useT } from "../ui";
+import { ExerciseTile, navigate, useLocale, useNameLocale, useStore, useT } from "../ui";
 import { BodyMap } from "./BodyMap";
 import { timeZone } from "./Calendar";
 import { Chart, useStats } from "./Progress";
@@ -90,6 +90,7 @@ export function Strength() {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
+  const naming = useNameLocale();
   const [chosen, setChosen] = useState(left);
   const base = useStats<ProgressStats>(path(12)).data;
   const first = base?.consistency.first_day;
@@ -174,7 +175,7 @@ export function Strength() {
                   <button key={e.exercise_id} className="row" onClick={() => navigate(`/exercise/${e.exercise_id}`)}>
                     <ExerciseTile exercise={known ?? ref} />
                     <span className="grow">
-                      <b>{loggedName(ref, state.exercises, locale)}</b>
+                      <b>{loggedName(ref, state.exercises, naming)}</b>
                       <small>
                         {set(e.before)} → {set(e.now)}
                       </small>

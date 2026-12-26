@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { exerciseName, searchExercises, timesUsed } from "./search";
+import { exerciseName, matchedName, nameLocale, searchExercises, timesUsed } from "./search";
 import type { Exercise, Workout } from "./types";
 
 function ex(id: string, name_en: string, kinds: string[], name_it: string | null = null): Exercise {
@@ -69,4 +69,39 @@ test("a deleted workout does not make its exercises recent", () => {
 test("an exercise with an animation comes before one that only has an Italian name", () => {
   const squats = [ex("a", "Box Squat", ["barbell"], "Box squat"), { ...ex("b", "Barbell Squat", ["barbell"], "Squat"), source_ref: "Barbell_Squat" }];
   expect(searchExercises(squats, "squat").map((e) => e.id)).toEqual(["b", "a"]);
+});
+
+test("the names of the exercises have their own language, or that of the app", () => {
+  expect(nameLocale({}, "it")).toBe("it");
+  expect(nameLocale({ exercise_names: "en" }, "it")).toBe("en");
+});
+
+test("an exercise is found by either name and by what people call it, however it is spelled", () => {
+  const press = { ...ex("a", "Dumbbell Shoulder Press", [], "Lento avanti con manubri"), source_ref: "Dumbbell_Shoulder_Press" };
+  const standing = { ...ex("b", "Standing Military Press", [], "Lento avanti con bilanciere"), source_ref: "Standing_Military_Press" };
+  const pull = { ...ex("c", "Pullups", [], "Trazioni"), source_ref: "Pullups" };
+  const push = { ...ex("d", "Pushups", [], "Piegamenti"), source_ref: "Pushups" };
+  const ids = (q: string) => searchExercises([press, standing, pull, push], q).map((e) => e.id);
+  expect(ids("shoulder press")).toEqual(["b", "a"]);
+  expect(ids("lento avanti")).toEqual(["b", "a"]);
+  expect(ids("ohp")).toEqual(["b"]);
+  for (const q of ["pullup", "pull up", "pull-up", "pull-ups", "trazioni"]) expect(ids(q)).toEqual(["c"]);
+  expect(ids("flessioni")).toEqual(["d"]);
+});
+
+test("the other name is told only when it is the one that was found", () => {
+  const press = ex("a", "Dumbbell Shoulder Press", [], "Lento avanti con manubri");
+  expect(matchedName(press, "shoulder press", "it")).toBe("Dumbbell Shoulder Press");
+  expect(matchedName(press, "lento", "it")).toBeNull();
+  expect(matchedName(press, "lento", "en")).toBe("Lento avanti con manubri");
+  expect(matchedName(press, "", "it")).toBeNull();
+});
+
+test("a short word means the basic exercise first", () => {
+  const squats = [
+    { ...ex("a", "Hack Squat", ["barbell"], "Hack squat"), source_ref: "Hack_Squat" },
+    { ...ex("b", "Barbell Squat", ["barbell"], "Squat con bilanciere"), source_ref: "Barbell_Squat" },
+  ];
+  expect(searchExercises(squats, "squat").map((e) => e.id)).toEqual(["b", "a"]);
+  expect(searchExercises(squats, "hack squat").map((e) => e.id)).toEqual(["a"]);
 });
