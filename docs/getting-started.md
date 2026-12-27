@@ -82,7 +82,7 @@ After your profile is created the app suggests these. You can skip all of them.
 
 - **Describe your gym**: bars, plates and dumbbells. The app then proposes only loads you can put together.
 - **Write a routine**: the exercises you do, with sets and repetitions.
-- **Bring in your history** from the CSV file of another app, in **Settings**.
+- **Bring in your history** from the CSV file of another app, in **Settings → Data and copies**.
 
 Then tap **Train**, choose a routine and tick each set when you finish it.
 
@@ -111,7 +111,7 @@ Everyone can connect their own AI assistant from the same page.
 - **Backup:** `docker compose cp backend:/data ./backup` copies everything into the folder `backup`. Keep a copy on
   another disk.
 - **Lost phone:** disconnect it from **Settings → Devices and people**.
-- **Your data:** **Settings → Your data** makes a ZIP file with everything the server holds about you. From there a
+- **Your data:** **Settings → Data and copies** makes a ZIP file with everything the server holds about you. From there a
   person can also delete their own profile; whoever manages the server can delete another person from **Devices and
   people**. Your backups keep the deleted data until you delete them too.
 - **Away from home:** the page needs the server. To install it as an app that also works with no network, and to

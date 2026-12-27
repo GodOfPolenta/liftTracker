@@ -144,10 +144,6 @@ export function Groups() {
           </button>
         </>
       )}
-      <button className="link" onClick={() => navigate("/more/assistant")}>
-        {t("assistant.connect")}
-        <Icon name="next" size={20} />
-      </button>
     </Page>
   );
 }

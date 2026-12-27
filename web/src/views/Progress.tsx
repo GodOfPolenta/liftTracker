@@ -296,8 +296,8 @@ export function ExerciseProgress(props: { id: string }) {
 const heaviest = (sets: WorkoutSet[]): WorkoutSet | null =>
   sets.filter((s) => s.completed && s.load_kg).sort((a, b) => b.load_kg! - a.load_kg!)[0] ?? null;
 
-/** The exercises done most in the last twelve weeks, each with the heaviest load of its last session; cardio after the weights. */
-function ExerciseList() {
+/** The exercises done most in the last twelve weeks, each with the heaviest load of its last session: the weights, or cardio. */
+function ExerciseList(props: { cardio?: boolean }) {
   const state = useStore();
   const t = useT();
   const u = useUnits();
@@ -312,18 +312,14 @@ function ExerciseList() {
       else found.set(e.exercise.id, { ref: e.exercise, times: 1, best: heaviest(e.sets) });
     }
   }
-  if (found.size === 0) return null;
   const all = [...found.values()].sort((a, b) => b.times - a.times);
-  const cardio = all.filter((x) => isCardioExercise(state.exercises.get(x.ref.id)));
-  const groups = [
-    { title: t("progress.exercises"), items: all.filter((x) => !cardio.includes(x)) },
-    { title: t("cardio.title"), items: cardio },
-  ];
-  return groups.filter((g) => g.items.length > 0).map((g) => (
-    <section key={g.title}>
-      <h2>{g.title}</h2>
+  const items = all.filter((x) => isCardioExercise(state.exercises.get(x.ref.id)) === Boolean(props.cardio));
+  if (items.length === 0) return null;
+  return (
+    <>
+      <h3>{t(props.cardio ? "cardio.title" : "progress.exercises")}</h3>
       <div className="rows many">
-        {g.items
+        {items
           .slice(0, 20)
           .map((x) => (
             <button key={x.ref.id} className="row" onClick={() => navigate(`/exercise/${x.ref.id}`)}>
@@ -336,8 +332,8 @@ function ExerciseList() {
             </button>
           ))}
       </div>
-    </section>
-  ));
+    </>
+  );
 }
 
 /** Minutes of cardio per week beside what is recommended: the app's own, and what the phone knows of the rest. */
@@ -383,10 +379,30 @@ export function Progress() {
   const label = (w: Week, i: number) => (running && i === weeks.length - 1 ? t("progress.soFar") : short(w.start));
   // On a wide screen the three parts are one below the other, on a phone one at a time.
   const shown = (...parts: (typeof PARTS)[number][]) => (parts.includes(chosenPart) ? "part" : "part other");
+  // Resting heart rate, weight and sleep are not for friends, and come from a server.
+  const body = !LOCAL_BUILD && other()?.level !== "friend" && (
+    <div className="banners">
+        <button className="banner" onClick={() => navigate("/progress/heart")}>
+          {t("heart.title")}
+          <Icon name="next" size={20} />
+        </button>
+        <button className="banner" onClick={() => navigate("/progress/health")}>
+          {t("health.title")}
+          <Icon name="next" size={20} />
+        </button>
+      </div>
+  );
   return (
     <Page title={t("nav.progress")}>
       {failed && <p className="muted">{t(data ? "progress.stale" : "progress.offline")}</p>}
       {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
+      {weeks.length === 0 && (
+        <>
+          {body}
+          <ExerciseList />
+          <ExerciseList cardio />
+        </>
+      )}
       {weeks.length > 0 && (
         <>
           <div className="chips narrow-only">
@@ -406,6 +422,7 @@ export function Progress() {
           <section className={`${shown("effort")} joined`}>
             <h2 className="wide-only">{t("progress.effort")}</h2>
             <Consistency />
+            {body}
           </section>
           {/* The calendar chooses the week of the muscles, so on a phone it stands above them as well. */}
           <section className={shown("effort", "muscles")}>
@@ -421,25 +438,15 @@ export function Progress() {
               <Chart kind="bars" open={running} title={t("progress.setsPerWeek")} unit={t("home.sets")} points={weeks.map((w, i) => ({ label: label(w, i), value: w.sets }))} />
               <CardioWeeks label={(start, soFar) => (soFar ? t("progress.soFar") : short(start))} />
             </div>
+            <ExerciseList cardio />
           </section>
           <section className={shown("strength")}>
             <h2 className="wide-only">{t("progress.strength")}</h2>
             <Strength />
+            <ExerciseList />
           </section>
         </>
       )}
-      {/* Resting heart rate, weight and sleep are not for friends, and come from a server. */}
-      {!LOCAL_BUILD && other()?.level !== "friend" && <div className="banners">
-        <button className="banner" onClick={() => navigate("/progress/heart")}>
-          {t("heart.title")}
-          <Icon name="next" size={20} />
-        </button>
-        <button className="banner" onClick={() => navigate("/progress/health")}>
-          {t("health.title")}
-          <Icon name="next" size={20} />
-        </button>
-      </div>}
-      <ExerciseList />
     </Page>
   );
 }

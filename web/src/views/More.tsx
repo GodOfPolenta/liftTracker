@@ -4,6 +4,7 @@ import { figureModel } from "../lib/art";
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
+import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
 import { nameLocale } from "../lib/search";
 import { save, signOut, sync } from "../lib/store";
@@ -19,47 +20,122 @@ import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "..
 const DEMO = import.meta.env.MODE === "demo";
 /** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
 const SERVER = !DEMO && !LOCAL_BUILD;
+/** Opened from its own icon, or inside the phone app: nothing left to install. */
+const INSTALLED = matchMedia("(display-mode: standalone)").matches;
 
-/** `at` "import" opens the page at that section. */
-export function More(props: { at?: string }) {
-  useEffect(() => {
-    if (props.at === "import") document.getElementById("import")?.scrollIntoView();
-  }, [props.at]);
+/** Changes some choices of the profile. */
+export function useProfile(): [Profile, (patch: Partial<Profile>) => void] {
+  const { profile } = useStore();
+  return [profile, (patch) => save("profile", { ...profile, ...patch, updated_at: nowIso() })];
+}
+
+function useSyncText(): string {
+  const { sync: now, pending, failed } = useStore();
+  const t = useT();
+  return [
+    t(`sync.${now.status}`, { message: now.message ?? "" }),
+    ...(pending.size > 0 ? [t("sync.pending", { n: pending.size })] : []),
+    ...(failed.size > 0 ? [t("sync.failed", { n: failed.size })] : []),
+  ].join(" · ");
+}
+
+/** The settings, one line per subject: each opens its own page. */
+export function More() {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
-  const setProfile = (patch: Partial<Profile>) => save("profile", { ...state.profile, ...patch, updated_at: nowIso() });
-  const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
-  const status = state.sync.status;
-  // Asked to the server each time: an update may have brought a second style.
-  const me = useStats<{ role?: string; animation_styles?: AnimationStyle[] }>("/api/v1/me").data;
-  const styles = me?.animation_styles ?? [];
+  const { profile } = state;
+  const syncText = useSyncText();
+  const trouble = state.sync.status === "error" || state.sync.status === "unauthorized" || state.failed.size > 0;
+  const gym = profile.default_gym_id ? state.gyms.get(profile.default_gym_id) : undefined;
+  const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
+  const openHost = host()?.settingsOpen ? () => host()?.settingsOpen?.() : null;
+  const row = (title: MessageKey, about: string, open: () => void, wrong = false) => (
+    <button key={title} className="row" onClick={open}>
+      <span className="grow">
+        <b>{t(title)}</b>
+        <small className={wrong ? "error" : undefined}>{about}</small>
+      </span>
+      <Icon name="next" size={20} />
+    </button>
+  );
   return (
     <Page title={t("more.title")} back="/" narrow>
       <p className="muted">{LOCAL_BUILD ? t("local.note") : t("more.user", { name: state.me?.name ?? "" })}</p>
-
-      {host()?.settingsOpen && (
-        <button className="banner" onClick={() => host()?.settingsOpen?.()}>
-          {t("more.app")}
-          <Icon name="next" size={20} />
+      <div className="rows">
+        {row("more.training", gym && !gym.deleted_at ? `${gym.name} · ${rest}` : rest, () => navigate("/more/training"))}
+        {row("more.look", `${locale === "it" ? "Italiano" : "English"} · ${t(`more.units.${profile.unit_system ?? "metric"}`)}`, () => navigate("/more/look"))}
+        {openHost && row("more.app", t("more.appHelp"), openHost)}
+        {SERVER && row("devices.title", t("devices.help"), () => navigate("/more/devices"))}
+        {SERVER && row("groups.title", t("groups.help"), () => navigate("/more/groups"))}
+        {!LOCAL_BUILD && row("assistant.title", t("assistant.about"), () => navigate("/more/assistant"))}
+        {row("more.data", trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"), () => navigate("/more/data"), trouble)}
+      </div>
+      {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}
+      {!LOCAL_BUILD && (
+        <button
+          className="link danger"
+          onClick={async () => {
+            if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
+          }}
+        >
+          {t("more.signOut")}
         </button>
       )}
+    </Page>
+  );
+}
 
-      {SERVER && (
-        <button className="banner" onClick={() => navigate("/more/devices")}>
-          {t("devices.title")}
+/** Where one trains, and how long one rests. */
+export function Training() {
+  const state = useStore();
+  const t = useT();
+  const [, setProfile] = useProfile();
+  const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
+  return (
+    <Page title={t("more.training")} back="/more" narrow>
+      <h2>{t("more.gym")}</h2>
+      <div className="rows">
+      {gyms.map((g) => (
+        <button key={g.id} className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
+          <span className="grow">
+            <b>{g.name}</b>
+            {g.shared && <small>{t("gym.shared")}</small>}
+          </span>
+          {state.profile.default_gym_id === g.id && <Icon name="check" size={20} />}
           <Icon name="next" size={20} />
         </button>
-      )}
+      ))}
+      </div>
+      <button className="link" onClick={() => navigate("/more/gym")}>
+        <Icon name="plus" size={20} />
+        {t("gym.new")}
+      </button>
 
-      {SERVER && (
-        <button className="banner" onClick={() => navigate("/more/groups")}>
-          {t("groups.title")}
-          <Icon name="next" size={20} />
-        </button>
-      )}
+      <h2>{t("more.workout")}</h2>
+      <label className="field">
+        {t("more.defaultRest")}
+        <NumberField
+          integer
+          label={t("more.defaultRest")}
+          value={state.profile.default_rest_s ?? DEFAULT_REST_S}
+          onChange={(v) => v !== null && setProfile({ default_rest_s: v })}
+        />
+      </label>
+    </Page>
+  );
+}
 
-      <h2>{t("more.look")}</h2>
+/** Words, units and pictures. */
+export function Look() {
+  const state = useStore();
+  const t = useT();
+  const locale = useLocale();
+  const [, setProfile] = useProfile();
+  // Asked to the server each time: an update may have brought a second style.
+  const styles = useStats<{ animation_styles?: AnimationStyle[] }>("/api/v1/me").data?.animation_styles ?? [];
+  return (
+    <Page title={t("more.look")} back="/more" narrow>
       <label className="field">
         {t("more.language")}
         <select value={locale} onChange={(e) => setProfile({ locale: e.target.value as "it" | "en" })}>
@@ -116,74 +192,6 @@ export function More(props: { at?: string }) {
           <option value="woman">{t("more.model.woman")}</option>
         </select>
       </label>
-
-      <h2>{t("more.gym")}</h2>
-      <div className="rows">
-      {gyms.map((g) => (
-        <button key={g.id} className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
-          <span className="grow">
-            <b>{g.name}</b>
-            {g.shared && <small>{t("gym.shared")}</small>}
-          </span>
-          {state.profile.default_gym_id === g.id && <Icon name="check" size={20} />}
-          <Icon name="next" size={20} />
-        </button>
-      ))}
-      </div>
-      <button className="link" onClick={() => navigate("/more/gym")}>
-        <Icon name="plus" size={20} />
-        {t("gym.new")}
-      </button>
-
-      <h2>{t("more.workout")}</h2>
-      <label className="field">
-        {t("more.defaultRest")}
-        <NumberField
-          integer
-          label={t("more.defaultRest")}
-          value={state.profile.default_rest_s ?? DEFAULT_REST_S}
-          onChange={(v) => v !== null && setProfile({ default_rest_s: v })}
-        />
-      </label>
-
-      {!LOCAL_BUILD && (
-        <>
-          <h2>{t("coach.title")}</h2>
-          <div className="rows">
-            <button className="row" onClick={() => navigate("/more/coach")}>
-              <span className="grow">
-                <b>{t("coach.notes")}</b>
-                <small>{t("coach.notesHelp")}</small>
-              </span>
-              <Icon name="next" size={20} />
-            </button>
-          </div>
-          <label className="check">
-            <input type="checkbox" checked={state.profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
-            {t("more.aiApply")}
-          </label>
-
-          <h2>{t("more.sync")}</h2>
-          <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
-            {t(`sync.${status}`, { message: state.sync.message ?? "" })}
-            {state.pending.size > 0 && ` · ${t("sync.pending", { n: state.pending.size })}`}
-            {state.failed.size > 0 && ` · ${t("sync.failed", { n: state.failed.size })}`}
-          </p>
-          {[...state.failed].map(([key, message]) => (
-            <p key={key} className="error">
-              {key}: {message}
-            </p>
-          ))}
-          <button onClick={() => void sync()}>{t("more.syncNow")}</button>
-        </>
-      )}
-
-      {SERVER && <ImportHistory />}
-      {SERVER && <MyData role={me?.role} />}
-      {!DEMO && <BackupCard />}
-      {LOCAL_BUILD && <AnimationsCard />}
-
-      {!DEMO && <p className="muted">{t("more.install")}</p>}
       <p className="muted">
         {t("more.artCredit")}{" "}
         <a href={`${import.meta.env.BASE_URL}exercise-art/ATTRIBUTION.md`} target="_blank" rel="noreferrer">
@@ -195,16 +203,40 @@ export function More(props: { at?: string }) {
           {t("more.fontCredit")}
         </a>
       </p>
+    </Page>
+  );
+}
+
+/** What is kept and where: sending, importing, taking away, copies. `at` "import" opens the page at that section. */
+export function Data(props: { at?: string }) {
+  const state = useStore();
+  const t = useT();
+  const { status } = state.sync;
+  const syncText = useSyncText();
+  const role = useStats<{ role?: string }>("/api/v1/me").data?.role;
+  useEffect(() => {
+    if (props.at === "import") document.getElementById("import")?.scrollIntoView();
+  }, [props.at]);
+  return (
+    <Page title={t("more.data")} back="/more" narrow>
       {!LOCAL_BUILD && (
-        <button
-          className="link danger"
-          onClick={async () => {
-            if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
-          }}
-        >
-          {t("more.signOut")}
-        </button>
+        <>
+          <h2>{t("more.sync")}</h2>
+          <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
+            {syncText}
+          </p>
+          {[...state.failed].map(([key, message]) => (
+            <p key={key} className="error">
+              {key}: {message}
+            </p>
+          ))}
+          <button onClick={() => void sync()}>{t("more.syncNow")}</button>
+        </>
       )}
+      {SERVER && <ImportHistory />}
+      {SERVER && <MyData role={role} />}
+      {!DEMO && <BackupCard />}
+      {LOCAL_BUILD && <AnimationsCard />}
     </Page>
   );
 }

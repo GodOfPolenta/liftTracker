@@ -16,7 +16,7 @@ andamenti, ogni esercizio con il carico tenuto per tre serie e i dati di salute 
 
 Telefono e PC usano la stessa app: su uno schermo largo le schede passano a sinistra, le
 pagine usano due colonne e la figura di un esercizio sta accanto alle sue serie. Se il
-server contiene due stili di animazioni, in **Impostazioni** scegli quale vedere. Lì trovi anche la lingua, italiano o inglese.
+server contiene due stili di animazioni, in **Impostazioni → Lingua e aspetto** scegli quale vedere. Lì trovi anche la lingua, italiano o inglese.
 
 Un allenamento è una pagina sola con tutti gli esercizi richiusi: quello in corso è
 aperto, il successivo si apre da solo, e con un tocco apri o chiudi quello che vuoi.
@@ -32,7 +32,7 @@ che registra anche i battiti: lo **Storico** li mostra per esercizio, nei recupe
 Finito l'allenamento, la sua pagina chiede com'è andata: ripetizioni rimaste dopo l'ultima
 serie di ogni esercizio, energia, dolore, altro. Ogni risposta è facoltativa. Nella stessa
 pagina compaiono i commenti di un assistente collegato con MCP, e in **Impostazioni →
-Coach** ci sono le note che tiene su di te, da correggere o eliminare.
+Assistente AI** ci sono le note che tiene su di te, da correggere o eliminare.
 
 ## Come si usa
 
@@ -42,7 +42,7 @@ Coach** ci sono le note che tiene su di te, da correggere o eliminare.
    ogni altro chiede il codice mostrato da un dispositivo già collegato (**Impostazioni → Dispositivi e persone →
    Collega un dispositivo**).
 3. In **Impostazioni** (l'icona in alto a destra in **Allenati**), alla voce **Palestra e
-   attrezzatura**, inserisci una volta bilancieri, dischi e
+   recupero**, inserisci una volta bilancieri, dischi e
    manubri. Chi usa lo stesso server può condividere una sola palestra.
 4. Crea una routine, oppure falla scrivere al tuo assistente attraverso il server MCP:
    le sue proposte compaiono in **Routine**, dove le approvi o le rifiuti.
@@ -73,7 +73,7 @@ npx vite preview --mode serverless --outDir dist-local   # http://localhost:4173
 Qui gli esercizi mostrano le icone: le animazioni arrivano da `../animations/`, o dall'indirizzo messo in
 `$env:ANIMATIONS_URL` quando la costruisci. `.github/workflows/demo.yml` la pubblica accanto alla demo, in `app/`.
 
-**Impostazioni → Copia di sicurezza** salva un file. L'app su un server carica lo stesso file: è così che ci si
+**Impostazioni → Dati e copie → Copia di sicurezza** salva un file. L'app su un server carica lo stesso file: è così che ci si
 passa.
 
 ## Demo pubblica
@@ -85,7 +85,7 @@ comandi in [README.md](README.md#public-demo).
 ## Portare lo storico da un'altra app
 
 Esporta gli allenamenti dall'altra app come file CSV (una riga per serie), poi nella
-web app apri **Impostazioni** (l'icona in alto a destra in **Allenati**), vai a **Importa lo storico** e scegli il file. Prima vedi che cosa
+web app apri **Impostazioni** (l'icona in alto a destra in **Allenati**), vai a **Dati e copie**, **Importa lo storico** e scegli il file. Prima vedi che cosa
 verrebbe importato (allenamenti, periodo, esercizi non trovati nel catalogo) e non
 viene salvato niente finché non confermi. Gli allenamenti che hai già vengono saltati,
 quindi lo stesso file si può inviare due volte senza doppioni. Serve il backend 0.5 o

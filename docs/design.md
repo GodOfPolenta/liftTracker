@@ -87,6 +87,14 @@ something to do about it, has the button that does it; it shows no filters and n
 A chart never makes a cliff out of nothing: its axis covers at least a few units of what it measures. A chart of one
 session has no "last value" beside its title.
 
+Settings are one screen with a line per subject, its name and what it holds or how it is set, each opening its own page:
+gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, data and
+copies. A new setting goes into one of them. A problem with sending the data shows on its line. "Coach" always means a
+person, "assistant" the AI.
+
+The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
+exercises stands under Strength, what is done as cardio under Effort.
+
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
 
@@ -119,6 +127,8 @@ and margins of the web pages they are opened from.
   only where it differs.
 - The picture of an exercise has a small play mark: a tap shows how it is done, animation and instructions,
   over the page. The rest keeps running, and the phone's back closes it. Nothing opens by itself.
+- Under the animation, "How it is going" ("Come sta andando") opens the records and charts of that exercise, if it was ever
+  done. Going back finds the routine or the workout as it was.
 - The instructions of an exercise are three points: how to start, how to move, what to avoid. The full text is
   one tap below, under "Step by step" ("Passo per passo"). On a wide page they stand under the animation.
 - While resting, the time is large enough to be read from the bench, with the next set under it and the
@@ -165,7 +175,7 @@ and margins of the web pages they are opened from.
 - "Per hand" can be chosen only for what has two loads, such as dumbbells: not for a bar, a machine, a cable or a band.
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
   asks how it went.
-- A finished workout can be corrected or deleted from its page. While it is being corrected, the home page
+- A finished workout is corrected with the button at the top of its page, and deleted at the bottom. While it is being corrected, the home page
   and the buttons say so.
 - The rest outside the app, in the phone's notifications and on the iPhone's Lock Screen: next exercise and set, the time
   left in digits larger than the rest, and under them a bar as wide as the notification that empties from right to left. It is the edge of the watch laid
@@ -195,7 +205,7 @@ and margins of the web pages they are opened from.
 
 ## Words
 
-The language, Italian or English, is the first choice in Settings and belongs to the profile, so it is the same on every
+The language, Italian or English, is the first choice of "Language and look" in Settings and belongs to the profile, so it is the same on every
 device; until it is chosen, it is that of the browser. It covers the web app, also inside the Android app, the
 rest notification, and the names and labels sent to the watch. The native Android screens and the watch app's own words
 follow the language of the device, or the one chosen for the app in the system settings.

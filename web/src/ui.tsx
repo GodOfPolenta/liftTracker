@@ -323,8 +323,23 @@ export function useFocusBack(): void {
   }, []);
 }
 
+/** The way to the records and charts of an exercise, once it has been done. */
+function Trend(props: { exerciseId: string; onOpen?: (open: () => void) => void }) {
+  const t = useT();
+  const { workouts } = useStore();
+  const done = [...workouts.values()].some((w) => w.ended_at && !w.deleted_at && w.exercises.some((e) => e.exercise.id === props.exerciseId));
+  if (!done) return null;
+  const open = () => navigate(`/exercise/${props.exerciseId}`);
+  return (
+    <button className="banner trend" onClick={() => (props.onOpen ? props.onOpen(open) : open())}>
+      {t("media.trend")}
+      <Icon name="next" size={20} />
+    </button>
+  );
+}
+
 /** How an exercise is done, over the page: its animation and its instructions. The phone's back closes it. */
-function HowTo(props: { name: string; children: ReactNode; onClosed: () => void }) {
+function HowTo(props: { name: string; exerciseId: string; media: ReactNode; children: ReactNode; onClosed: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const { onClosed } = props;
@@ -355,6 +370,15 @@ function HowTo(props: { name: string; children: ReactNode; onClosed: () => void 
         </div>
       </header>
       <div className="list">
+        {props.media}
+        <Trend
+          exerciseId={props.exerciseId}
+          onOpen={(open) => {
+            // Closed first, so that the way back from there finds the page and not this box.
+            addEventListener("popstate", open, { once: true });
+            close();
+          }}
+        />
         {props.children}
       </div>
     </dialog>
@@ -423,6 +447,7 @@ export function Fold(props: {
           {wide && (
             <div>
               {media}
+              <Trend exerciseId={props.exerciseId} />
               {words}
             </div>
           )}
@@ -430,8 +455,7 @@ export function Fold(props: {
         </div>
       )}
       {howTo && (
-        <HowTo name={props.name} onClosed={closed}>
-          {media}
+        <HowTo name={props.name} exerciseId={props.exerciseId} media={media} onClosed={closed}>
           {words}
         </HowTo>
       )}

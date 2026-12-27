@@ -155,6 +155,7 @@ export function WorkoutDetail(props: { id: string }) {
   const synced = w !== undefined && !state.pending.has(`workout:${w.id}`);
   const { data: stats } = useStats<WorkoutStats>(synced ? `/api/v1/stats/workouts/${w.id}?v=${encodeURIComponent(w.updated_at)}` : null);
   if (!w || w.deleted_at) return <Page title={t("nav.history")} back="/history">{null}</Page>;
+  const correctable = w.ended_at && !other();
   const s = summarize(w);
   const part = cardioPart(w, state.exercises);
   const rows = timeline(w);
@@ -166,10 +167,28 @@ export function WorkoutDetail(props: { id: string }) {
     return ref ? loggedName(ref, state.exercises, naming) : r.exercise;
   };
   return (
-    <Page title={w.name} back="/history">
+    <Page
+      title={w.name}
+      back="/history"
+      actions={
+        // One at a time: another workout may be in progress, or this one still waiting to be sent.
+        correctable && (
+          <button
+            disabled={activeWorkout(state) !== undefined || !synced}
+            onClick={() => {
+              reopenWorkout(w);
+              navigate("/workout");
+            }}
+          >
+            {t("history.reopen")}
+          </button>
+        )
+      }
+    >
       <p className="muted">
         {capital(day(w.started_at, locale, w.time_zone))} · {time(w.started_at, locale, w.time_zone)}
       </p>
+      {correctable && activeWorkout(state) !== undefined && <p className="muted">{t("history.reopenLater")}</p>}
       <div className="cols">
       <div>
       {Object.keys(worked).length > 0 && (
@@ -297,19 +316,8 @@ export function WorkoutDetail(props: { id: string }) {
         </section>
       )}
       </div>
-      {/* One at a time: another workout may be in progress, or this one still waiting to be sent. */}
-      {w.ended_at && !other() && activeWorkout(state) !== undefined && <p className="muted">{t("history.reopenLater")}</p>}
-      {w.ended_at && !other() && (
+      {correctable && (
         <div className="tools">
-          <button
-            disabled={activeWorkout(state) !== undefined || !synced}
-            onClick={() => {
-              reopenWorkout(w);
-              navigate("/workout");
-            }}
-          >
-            {t("history.reopen")}
-          </button>
           <button
             className="danger"
             onClick={async () => {

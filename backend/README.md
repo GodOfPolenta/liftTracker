@@ -133,8 +133,7 @@ for you goes in the notes of the assistant, in the app.
 
 To stop access: `lifttracker-admin revoke <name> --label claude-pc`.
 
-From version 0.36 the app prepares the command of step 3 by itself, without the shell: **Settings → Friends and coach →
-Connect an AI assistant**. It disconnects from **Devices and people**, like any device. A coach's assistant can also
+From version 0.36 the app prepares the command of step 3 by itself, without the shell: **Settings → AI assistant**. It disconnects from **Devices and people**, like any device. A coach's assistant can also
 work for the people who accepted that coach, one at a time (see "For a coach" in [`docs/mcp.md`](../docs/mcp.md)).
 
 One assistant for two athletes: create an `--ai` token for each user and register the

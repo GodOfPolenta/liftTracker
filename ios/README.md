@@ -31,7 +31,7 @@ The way Apple provides is Xcode on a Mac, signed in with your Apple Account; the
 4. **Run** the scheme `LiftTracker` on the iPhone, then `LiftTrackerWatch` on the watch. If the iPhone asks, trust your account in *Settings → General → VPN &
    Device Management*.
 5. **Server.** Open liftTracker, enter the address of your server, for example `http://192.168.1.10:8000`, and the code that the web app shows in
-   *Settings → Devices → Connect a device*. Allow the local network, notifications and Health when asked.
+   *Settings → Devices and people → Connect a device*. Allow the local network, notifications and Health when asked.
 6. **Check.** In the settings of the app open *Check the installation*: it shows until when the signature is valid and what is missing.
 
 GitHub Actions also builds an unsigned package (`.ipa`), which checks that the app builds. There are programs, also for Windows, that sign such a package without
