@@ -9,7 +9,7 @@ import { LOCAL_BUILD } from "./lib/local";
 import { followHost, getState, load, sync } from "./lib/store";
 import { startTreadmill } from "./lib/treadmill";
 import { startUpdates } from "./lib/update";
-import { startWatch } from "./lib/watch-link";
+import { recordingChanged, startWatch } from "./lib/watch-link";
 import { OpenElsewhere } from "./views/Setup";
 import "./styles.css";
 
@@ -41,7 +41,7 @@ const begin = prepared.then(async () => {
 void begin.then(load).then(async () => {
   if (import.meta.env.MODE === "serverless") await (await import("./local/copy")).followPage();
   if (getState().token && !other()) void followHost(host()?.token?.());
-  startTreadmill();
+  startTreadmill(recordingChanged);
   void startWatch();
   if (!(LOCAL_BUILD && host())) startUpdates();
   return sync();

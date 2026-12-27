@@ -68,6 +68,8 @@ data class SnapshotSet(
     val goalS: Int? = null,
     /** When the time of a timed set starts or started (Unix time, ms); null when it is not running. */
     val startedMs: Long? = null,
+    /** A machine session is being recorded for this set (`recording`): confirming it would end it. */
+    val recording: Boolean = false,
 )
 
 private fun read(root: JsonObject): WatchSnapshot {
@@ -138,4 +140,5 @@ private fun set(o: JsonObject) =
         repsFollow = o.flag("reps_follow") ?: false,
         goalS = o.number("goal_s")?.toInt(),
         startedMs = o.number("started_ms")?.toLong(),
+        recording = o.flag("recording") ?: false,
     )

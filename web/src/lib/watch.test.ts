@@ -64,6 +64,15 @@ test("the snapshot is ready to show: labels, loads of the gym, order", () => {
   expect(s.workout.rest_end_ms).toBeNull();
 });
 
+test("only the set being recorded on a machine is marked, and no more once it is done", () => {
+  const marked = (w: Workout, recording: string | null) => (watchSnapshot(w, { ...context, recording }) as any).workout.sets.filter((s: any) => s.recording).map((s: any) => s.id);
+  expect(marked(workout(), "a1")).toEqual(["a1"]);
+  expect(marked(workout(), null)).toEqual([]);
+  const w = workout();
+  w.exercises[0]!.sets[1]!.completed = true;
+  expect(marked(w, "a1")).toEqual([]);
+});
+
 test("the watch knows which exercises have no reps and which have their speed measured", () => {
   const w = workout();
   w.exercises[0]!.exercise.source_ref = "Barbell_Squat";

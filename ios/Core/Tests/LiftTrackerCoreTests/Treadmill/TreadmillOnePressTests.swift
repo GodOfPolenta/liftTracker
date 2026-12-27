@@ -25,6 +25,8 @@ private final class OnePressRig {
     let handoff = TreadmillHandoff(MemoryKeyValues())
     let belt = Warnings()
     var saved: [Bool] = []
+    /// How often another recorded set was told.
+    var told = 0
     var speed: Double? = 0.0
     var metres = 0
 
@@ -36,7 +38,10 @@ private final class OnePressRig {
     func connected() -> TreadmillRecording {
         let recording = TreadmillRecording(
             scheduler: time, store: store, handoff: handoff,
-            outputs: TreadmillOutputs(belt: belt, onSaved: { [weak self] in self?.saved.append($0) })
+            outputs: TreadmillOutputs(
+                belt: belt,
+                onSaved: { [weak self] in self?.saved.append($0) },
+                onRecordedSet: { [weak self] in self?.told += 1 })
         )
         recording.connect(link)
         return recording
@@ -99,6 +104,16 @@ struct TreadmillOnePressTests {
         #expect(!recording.state.stoppingBelt)
         rig.run(30)
         #expect(rig.belt.warnings == 0)
+    }
+
+    @Test func theRecordedSetIsToldAtTheStartAndOnceWhenOnePressSavesIt() {
+        let recording = rig.recording()
+        #expect(rig.told == 1)
+        recording.openForSet(set)
+        #expect(rig.told == 1)
+        recording.endNow()
+        #expect(recording.recordedSet() == nil)
+        #expect(rig.told == 2)
     }
 
     @Test func anyOtherSetNeverTouchesTheBelt() {

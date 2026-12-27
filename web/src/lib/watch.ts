@@ -45,6 +45,8 @@ export interface SnapshotContext {
   acks: Acks;
   /** Per watch, the time (Unix, s) of the last heart rate sample stored. */
   heartAcks?: Acks;
+  /** The set being recorded on a machine: the watch asks before confirming it. */
+  recording?: string | null;
 }
 
 function targetOf(set: WorkoutSet): string | null {
@@ -107,6 +109,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       reps_follow: hasRange(set.planned),
       rest_s: restAfter(w, exercise, set),
       done: set.completed,
+      ...(set.id === c.recording && !set.completed ? { recording: true } : {}),
       ...(isHeld(c.exercises.get(exercise.exercise.id)) ? timeOf(set) : {}),
     };
   });

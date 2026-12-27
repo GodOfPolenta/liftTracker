@@ -88,6 +88,19 @@ struct WorkoutScreenStateTests {
         #expect(try !set(without).missingReps(nil))
     }
 
+    @Test func onlyASetBeingRecordedOnAMachineIsAskedAbout() throws {
+        #expect(try #require(screen(WorkoutState(view: view)).set).checkTap(8) == .confirm)
+        var recorded = view
+        recorded.workout.sets = recorded.workout.sets.map {
+            var set = $0
+            set.recording = true
+            return set
+        }
+        let set = try #require(screen(WorkoutState(view: recorded)).set)
+        #expect(set.checkTap(8) == .askStop)
+        #expect(set.checkTap(nil) == .pickReps)
+    }
+
     @Test func noSetToDoWhenAllAreDone() {
         var done = view
         done.current = nil

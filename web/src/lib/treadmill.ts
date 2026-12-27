@@ -100,9 +100,14 @@ function take(): void {
   if (next !== workout) save("workout", next, { local: workout.id === state.activeWorkoutId });
 }
 
-/** Call once, after the store is loaded. Does nothing in a browser. */
-export function startTreadmill(): void {
+/** Call once, after the store is loaded. `changed` hears that the set being recorded may be another. Does nothing in a browser. */
+export function startTreadmill(changed: () => void): void {
   if (!host()?.treadmillTake) return;
-  (globalThis as { LiftTrackerTreadmill?: object }).LiftTrackerTreadmill = { changed: take };
+  (globalThis as { LiftTrackerTreadmill?: object }).LiftTrackerTreadmill = {
+    changed: () => {
+      take();
+      changed();
+    },
+  };
   take();
 }

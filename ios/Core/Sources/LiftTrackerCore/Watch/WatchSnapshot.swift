@@ -143,9 +143,12 @@ public struct SnapshotSet: Equatable, Sendable {
     public var goalS: Int?
     /// When the time of a timed set starts or started (Unix time, ms); nil when it is not running.
     public var startedMs: Int64?
+    /// A machine session is being recorded for this set: confirming it would end it.
+    public var recording: Bool
 
     public init(id: String, ex: Int, label: String, type: String, target: String?, load: Double?, reps: Int?,
-                restS: Int, done: Bool, repsFollow: Bool = false, goalS: Int? = nil, startedMs: Int64? = nil) {
+                restS: Int, done: Bool, repsFollow: Bool = false, goalS: Int? = nil, startedMs: Int64? = nil,
+                recording: Bool = false) {
         self.id = id
         self.ex = ex
         self.label = label
@@ -158,6 +161,7 @@ public struct SnapshotSet: Equatable, Sendable {
         self.repsFollow = repsFollow
         self.goalS = goalS
         self.startedMs = startedMs
+        self.recording = recording
     }
 
     static func read(_ o: [String: WatchJSON]) throws -> SnapshotSet {
@@ -174,7 +178,8 @@ public struct SnapshotSet: Equatable, Sendable {
             done: try o.flag("done") ?? false,
             repsFollow: try o.flag("reps_follow") ?? false,
             goalS: try o.int("goal_s"),
-            startedMs: try o.whole("started_ms")
+            startedMs: try o.whole("started_ms"),
+            recording: try o.flag("recording") ?? false
         )
     }
 }

@@ -105,7 +105,7 @@ As in `treadmill.md`, "Automatic recording", with "the belt moves" read as **the
 - still: the values known say none of these; a machine last seen still stays still;
 - anything else is unknown, and neither starts nor ends a session.
 
-"Stop and save" and the ticked set end and save the session as on the treadmill, without any command and without the warning about the belt. Home
+"Stop and save" and the ticked set end and save the session as on the treadmill, without any command and without the warning about the belt. The watch asks first there too. Home
 automations get no event: those of `automations.md` are of the treadmill only.
 
 The last machine of each kind is remembered. Opened for an exercise (`app-host.md`, `machineOpen`), the screen connects by itself to the last machine of

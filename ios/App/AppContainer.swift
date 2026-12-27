@@ -208,7 +208,8 @@ final class AppContainer: ObservableObject {
                     self?.cardio.refresh()
                     self?.syncCardio()
                 },
-                onEvent: { [weak self] in self?.sendEvent($0) }))
+                onEvent: { [weak self] in self?.sendEvent($0) },
+                onRecordedSet: { [weak self] in self?.web.treadmillChanged() }))
         recording.sessionName = { TreadmillFormat.machine($0) }
         return recording
     }

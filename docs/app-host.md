@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.11** · Status: draft
+Contract version: **0.12** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -71,7 +71,9 @@ service, so the page goes on working with the screen off.
 
 When the user saves a session recorded after `treadmillOpen`, the app keeps the result for
 `treadmillTake`, goes back to the page and calls `window.LiftTrackerTreadmill.changed()` if
-it exists. The page calls `treadmillTake` then, and once when it starts. It fills in
+it exists. It also calls it whenever the answer of `treadmillRecording` changes: a session for a set starts, ends or is
+discarded. The page calls `treadmillTake` then, and once when it starts, and publishes the snapshot for the watch again if
+the set being recorded is another (`watch-protocol.md`, `recording`). It fills in
 the set with duration, distance and `cardio_session_id` and ticks it. A session
 discarded, or recorded without `treadmillOpen`, gives no result.
 
@@ -112,3 +114,4 @@ Tapping the notification brings the app back to the workout.
 | 0.9 | `machineOpen`: other cardio machines |
 | 0.10 | The page inside the app, for use without a server; `saveFile` |
 | 0.11 | The iPhone app carries the page too; `copyKeep`, `copyRead` |
+| 0.12 | `LiftTrackerTreadmill.changed` is also called when the set being recorded changes |

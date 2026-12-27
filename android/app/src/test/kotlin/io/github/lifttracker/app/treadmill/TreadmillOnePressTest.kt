@@ -48,6 +48,10 @@ class TreadmillOnePressTest {
     private var cleared = 0
     private val saved = mutableListOf<Boolean>()
 
+    /** What the recording answered at each call of `onRecordedSet`. */
+    private val told = mutableListOf<SetRef?>()
+    private lateinit var current: TreadmillRecording
+
     private fun TestScope.connected(): TreadmillRecording {
         val recording =
             TreadmillRecording(
@@ -74,8 +78,10 @@ class TreadmillOnePressTest {
                                 }
                             },
                         onSaved = { saved += it },
+                        onRecordedSet = { told += current.recordedSet() },
                     ),
             )
+        current = recording
         recording.connect(link)
         runCurrent()
         return recording
@@ -126,6 +132,46 @@ class TreadmillOnePressTest {
             assertFalse(recording.state.value.stoppingBelt)
             run(30)
             assertEquals(0, warnings)
+        }
+
+    @Test
+    fun `the recorded set is told when a session of a set starts and once when one press saves it`() =
+        runTest {
+            val recording = recording()
+            assertEquals(listOf<SetRef?>(set), told)
+            recording.openForSet(set)
+            assertEquals(1, told.size)
+            recording.endNow()
+            runCurrent()
+
+            assertEquals(listOf(set, null), told)
+        }
+
+    @Test
+    fun `a running session bound to a set, moved to another and stopped is told each time`() =
+        runTest {
+            val recording = connected()
+            speed = 2.0
+            run(10)
+            assertTrue(told.isEmpty())
+            recording.openForSet(set)
+            recording.openForSet(other)
+            recording.stop()
+            recording.discard()
+
+            assertEquals(listOf(set, other, null), told)
+        }
+
+    @Test
+    fun `a session that leaves nothing is told`() =
+        runTest {
+            val recording = connected()
+            recording.openForSet(set)
+            recording.start("Treadmill")
+            recording.stop()
+
+            assertEquals(TreadmillNotice.NOTHING_RECORDED, recording.state.value.notice)
+            assertEquals(listOf(set, null), told)
         }
 
     @Test

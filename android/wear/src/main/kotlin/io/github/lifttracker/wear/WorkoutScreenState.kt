@@ -11,6 +11,9 @@ import java.time.format.DateTimeFormatter
 const val UNDO_WINDOW_MS = 4_000L
 const val TAP_GUARD_MS = 800L
 
+/** How long "Stop the recording?" waits for an answer. */
+const val STOP_QUESTION_MS = 6_000L
+
 /** How old a heart rate may be and still be shown or sent as the current one. */
 const val HEART_FRESH_MS = 10_000L
 
@@ -113,9 +116,31 @@ data class SetToDo(
     val goalS: Int? = null,
     /** Null while not running. */
     val timer: HeldTimer? = null,
+    /** A machine session is being recorded for it. */
+    val recording: Boolean = false,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
+
+    /** What a tap on the check mark does, with [picked] reps on the wheel. */
+    fun checkTap(picked: Int?): CheckTap =
+        when {
+            missingReps(picked) -> CheckTap.PICK_REPS
+            recording -> CheckTap.ASK_STOP
+            else -> CheckTap.CONFIRM
+        }
 }
+
+enum class CheckTap {
+    /** Without reps the set would be empty. */
+    PICK_REPS,
+
+    /** Confirming would end the recording: asked first. */
+    ASK_STOP,
+    CONFIRM,
+}
+
+/** "Stop" sits close to where the finger just was: a second touch at once does nothing. */
+fun stopTakesTap(sinceAskedMs: Long): Boolean = sinceAskedMs >= TAP_GUARD_MS
 
 /** Everything the workout screen draws. */
 data class WorkoutScreenState(
@@ -226,5 +251,6 @@ private fun setToDo(
         timed = exercise.timed,
         goalS = set.goalS,
         timer = set.startedMs?.takeIf { exercise.timed }?.let { heldTimer(it, nowMs) },
+        recording = set.recording,
     )
 }

@@ -10,8 +10,24 @@ struct SetView: View {
     let actions: WorkoutActions
 
     @FocusState private var focus: WheelField?
+    /// The set for which "Stop the recording?" is open.
+    @State private var asking: String?
 
     var body: some View {
+        if set.recording && asking == set.setId {
+            StopQuestion(
+                metrics: metrics,
+                onStop: {
+                    asking = nil
+                    actions.confirm(load, reps, set.setId)
+                },
+                onGoOn: { asking = nil })
+        } else {
+            wheels
+        }
+    }
+
+    private var wheels: some View {
         VStack(spacing: 3) {
             VStack(spacing: 0) {
                 Color.clear.frame(height: metrics.topBand)
@@ -49,14 +65,15 @@ struct SetView: View {
         }
     }
 
+    private var load: Double? { self.set.weighted ? set.shownLoad : set.load }
+    private var reps: Int? { self.set.noReps ? set.reps : set.shownReps }
+
     private func confirm() {
-        let load = set.weighted ? set.shownLoad : set.load
-        let reps = set.noReps ? set.reps : set.shownReps
-        // Without reps the set would be empty: the reps wheel is chosen instead.
-        if set.missingReps(reps) {
-            focus = .reps
-        } else {
-            actions.confirm(load, reps, set.setId)
+        switch set.checkTap(reps) {
+        // The reps wheel is chosen instead.
+        case .pickReps: focus = .reps
+        case .askStop: asking = set.setId
+        case .confirm: actions.confirm(load, reps, set.setId)
         }
     }
 }

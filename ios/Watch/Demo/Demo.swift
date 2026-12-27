@@ -17,6 +17,11 @@ struct DemoView: View {
     var body: some View {
         if name == "more" {
             MoreList(testMode: .constant(false), permission: .asked, allow: {})
+        } else if name == "stop" {
+            GeometryReader { full in
+                StopQuestion(metrics: Metrics(size: full.size, safeTop: 28), onStop: {}, onGoOn: {})
+            }
+            .ignoresSafeArea()
         } else {
             let now = Int64(Date().timeIntervalSince1970 * 1000)
             WorkoutScreen(

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.wear
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Arrangement
@@ -59,7 +60,7 @@ import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.flow.drop
 import java.text.NumberFormat
 
-private const val TEXT_WIDTH = 0.66f
+internal const val TEXT_WIDTH = 0.66f
 private const val MESSAGE_WIDTH = 0.76f
 private const val PICKER_WIDTH = 0.42f
 private const val PICKER_HEIGHT = 0.33f
@@ -105,16 +106,33 @@ private fun BoxScope.SetContent(
     onRepsTurned: (TurnedReps) -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
 ) {
-    SetHeader(set, side)
-
     val loadState = rememberLoadState(set)
     val repsState =
         remember(set.setId, set.reps, set.repsOptions) {
             PickerState(set.repsOptions.size, set.repsOptions.indexOf(set.shownReps), false)
         }
     var repsSelected by remember { mutableStateOf(false) }
+    // Gone with another set, or when the recording ends.
+    var question by remember(set.setId, set.recording) { mutableStateOf<StopQuestion?>(null) }
+    val pickedLoad = { if (set.weighted) set.loadOptions.getOrNull(loadState.selectedOptionIndex) else set.load }
+    val pickedReps = { if (set.noReps) set.reps else set.repsOptions.getOrNull(repsState.selectedOptionIndex) }
     if (!set.noReps) FollowReps(set, repsState, onRepsTurned)
     if (set.weighted) FollowLoad(set, loadState, onLoadTurned)
+
+    question?.let {
+        StopQuestionContent(
+            question = it,
+            side = side,
+            onStop = {
+                question = null
+                onConfirm(pickedLoad(), pickedReps())
+            },
+            onGoOn = { question = null },
+        )
+        return
+    }
+
+    SetHeader(set, side)
     if (set.weighted || !set.noReps) {
         ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
     }
@@ -122,10 +140,13 @@ private fun BoxScope.SetContent(
     ConfirmButton(
         undo = state.undo,
         onConfirm = {
-            val load = if (set.weighted) set.loadOptions.getOrNull(loadState.selectedOptionIndex) else set.load
-            val reps = if (set.noReps) set.reps else set.repsOptions.getOrNull(repsState.selectedOptionIndex)
-            // Without reps the set would be empty: the reps column is selected instead.
-            if (set.missingReps(reps)) repsSelected = true else onConfirm(load, reps)
+            val reps = pickedReps()
+            when (set.checkTap(reps)) {
+                // The reps column is selected instead.
+                CheckTap.PICK_REPS -> repsSelected = true
+                CheckTap.ASK_STOP -> question = StopQuestion(SystemClock.elapsedRealtime())
+                CheckTap.CONFIRM -> onConfirm(pickedLoad(), reps)
+            }
         },
         onUndo = onUndo,
     )
@@ -161,7 +182,7 @@ private fun BoxScope.SetHeader(
 
 /** The lines above the wheels have a fixed room: with large text they would end up on each other. */
 @Composable
-private fun LimitedTextSize(content: @Composable () -> Unit) {
+internal fun LimitedTextSize(content: @Composable () -> Unit) {
     val density = LocalDensity.current
     val limited = Density(density.density, density.fontScale.coerceAtMost(MAX_FONT_SCALE))
     CompositionLocalProvider(LocalDensity provides limited, content = content)

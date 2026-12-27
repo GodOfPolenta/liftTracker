@@ -12,6 +12,8 @@ struct BottomButton: View {
     let face: Face
     /// Grey, for taking something back.
     var quiet = false
+    /// Grey with plain text, for leaving things as they are.
+    var plain = false
     let metrics: Metrics
     let action: @MainActor () -> Void
 
@@ -20,8 +22,8 @@ struct BottomButton: View {
             label
                 .frame(maxWidth: .infinity)
                 .frame(height: metrics.buttonHeight)
-                .background(quiet ? Palette.panel : Palette.action, in: Capsule())
-                .foregroundStyle(quiet ? Palette.danger : Palette.onAction)
+                .background(quiet || plain ? Palette.panel : Palette.action, in: Capsule())
+                .foregroundStyle(plain ? Palette.text : quiet ? Palette.danger : Palette.onAction)
                 .contentShape(Capsule())
         }
         .buttonStyle(PressedStyle())
@@ -44,7 +46,7 @@ struct BottomButton: View {
     }
 }
 
-private struct PressedStyle: ButtonStyle {
+struct PressedStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
     }

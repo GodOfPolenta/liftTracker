@@ -10,6 +10,8 @@
 "workout_start" = "Start";
 "workout_cancel" = "Cancel";
 "workout_stop" = "Stop";
+"workout_stop_recording" = "Stop the recording?";
+"workout_go_on" = "Go on";
 "workout_rest_over" = "Go";
 "workout_no_value" = "–";
 "workout_bpm" = "♥ %d";

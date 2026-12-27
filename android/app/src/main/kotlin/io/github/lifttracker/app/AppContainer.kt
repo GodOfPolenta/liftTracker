@@ -86,7 +86,7 @@ class AppContainer(
 
     private val watchSetTicks: WatchSetTicks by lazy { WatchSetTicks(treadmill) }
 
-    /** Tells the page that a treadmill result waits for it; null without a page. */
+    /** Tells the page that a treadmill result waits for it or the recorded set changed; null without a page. */
     var treadmillPage: (() -> Unit)? = null
 
     val workouts: WorkoutRepository by lazy {
@@ -180,12 +180,13 @@ class AppContainer(
             outputs =
                 TreadmillOutputs(
                     belt = BeltStopNotification(appContext),
-                    onSaved = { forWorkout ->
+                    onSaved = {
                         cardioSync.refresh()
                         syncCardio()
-                        if (forWorkout) treadmillPage?.invoke()
                     },
                     onEvent = ::sendEvent,
+                    // Also after a press that saved a result for a set: that set is recorded no more.
+                    onRecordedSet = { treadmillPage?.invoke() },
                 ),
         )
     }

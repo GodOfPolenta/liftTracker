@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.11** · Status: draft
+Contract version: **0.12** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -59,6 +59,7 @@ JSON, always complete: a new one replaces the previous one.
 | `sets[].reps_follow` | `true` when the planned reps are a range: a corrected number goes down to the later sets (below). Absent: `false` |
 | `sets[].goal_s` | Only for a timed exercise: the seconds to hold, or `null` without a goal |
 | `sets[].started_ms` | Only for a timed exercise: when the time of the set starts or started (Unix time, ms; it can be a few seconds ahead), or `null` when it is not running. Only the set to do can have it, and `rest_end_ms` is then `null` |
+| `sets[].recording` | `true` while a session of a treadmill or another machine is being recorded for this set (`treadmill.md`, `cardio-machines.md`): confirming it would end that session, so the watch asks first (below). Absent: `false` |
 | `rest_s` | Rest after this set, also between two exercises of a superset; `0` when the next one follows at once |
 
 ## Events (watch → web app)
@@ -111,6 +112,17 @@ Rules for the web app:
 - A `done` for a workout that was finished in the meantime puts the set back into it:
   finishing drops the sets not ticked, so the page keeps the last workout as it was
   before finishing.
+
+## A set being recorded on a machine
+
+Confirming a set also ends the session recorded for it, and stops the belt of a treadmill. So with `recording` the watch does not
+confirm at the first tap: it asks "Stop the recording?".
+
+- "Go on" is where the confirm button was, so a second touch in the same place changes nothing; "Stop" is above it, and takes no tap
+  in the first 0.8 s.
+- Without an answer the question goes away after 6 s, and also when the wrist goes down, the set changes or the recording ends.
+- "Stop" sends the usual `done`. Every other set is still confirmed with one tap.
+- The machine's own stop button, its safety key and the buttons on the phone act at once, as before.
 
 ## Timed sets
 
@@ -231,3 +243,4 @@ workout" in the watch's More, on by default).
 | 0.9 | `group`: place of an exercise in its superset or circuit |
 | 0.10 | Timed sets: `timed`, `goal_s`, `started_ms`, the event `start`, `duration_s` in `done` |
 | 0.11 | Loads are in the unit the person reads, kg or pounds; the watch app is unchanged |
+| 0.12 | `sets[].recording`: the watch asks before confirming a set being recorded on a machine |
