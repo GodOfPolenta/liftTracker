@@ -84,7 +84,7 @@ Creato il profilo, l'app ti suggerisce queste cose. Puoi saltarle tutte.
 
 - **Descrivi la tua palestra**: bilancieri, dischi e manubri. L'app propone poi solo carichi che puoi comporre.
 - **Scrivi una routine**: gli esercizi che fai, con serie e ripetizioni.
-- **Porta qui il tuo storico** dal file CSV di un'altra app, nelle **Impostazioni**.
+- **Porta qui il tuo storico** dal file CSV di un'altra app, in **Impostazioni → Dati e copie**.
 
 Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci.
 
@@ -113,7 +113,7 @@ Ognuno può collegare il proprio assistente AI dalla stessa pagina.
 - **Backup:** `docker compose cp backend:/data ./backup` copia tutto nella cartella `backup`. Tienine una copia su un
   altro disco.
 - **Telefono perso:** scollegalo da **Impostazioni → Dispositivi e persone**.
-- **I tuoi dati:** **Impostazioni → I tuoi dati** crea un file ZIP con tutto quello che il server conserva di te. Da lì
+- **I tuoi dati:** **Impostazioni → Dati e copie** crea un file ZIP con tutto quello che il server conserva di te. Da lì
   una persona può anche eliminare il proprio profilo; chi gestisce il server può eliminare un'altra persona da
   **Dispositivi e persone**. I tuoi backup conservano i dati eliminati finché non cancelli anche quelli.
 - **Fuori casa:** la pagina ha bisogno del server. Per installarla come app che funziona anche senza rete, e per

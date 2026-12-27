@@ -49,7 +49,7 @@ export function GymEdit(props: { id?: string }) {
     <Page
       narrow
       title={t("more.gym")}
-      back="/more"
+      back="/more/training"
       actions={
         <button className="primary" onClick={store}>
           {saved ? t("gym.saved") : t("gym.save")}

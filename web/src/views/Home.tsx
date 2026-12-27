@@ -138,7 +138,7 @@ export function Home() {
     >
       {DEMO && <p className="muted">{t("demo.note")}</p>}
       {LOCAL_BUILD && backupDue(state.workouts.values(), state.backupAt, Date.now()) && (
-        <button className="banner" onClick={() => navigate("/more")}>
+        <button className="banner" onClick={() => navigate("/more/data")}>
           {t("backup.due")}
           <Icon name="next" size={20} />
         </button>

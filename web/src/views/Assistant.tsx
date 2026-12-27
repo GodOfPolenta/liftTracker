@@ -4,13 +4,17 @@ import { ApiFailure, request } from "../lib/api";
 import { connectCommand } from "../lib/assistant";
 import type { MessageKey } from "../lib/messages";
 import { getState } from "../lib/store";
-import { Page, useStore, useT } from "../ui";
+import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { useAround } from "./Groups";
+import { useProfile } from "./More";
 
-/** Connects an assistant to this person's data, or to someone they coach (docs/mcp.md, "For a coach"). */
+const DEMO = import.meta.env.MODE === "demo";
+
+/** Everything about the AI assistant: what it remembers, what it may change, and how to connect it. It connects to this person's data, or to someone they coach (docs/mcp.md, "For a coach"). */
 export function Assistant() {
   const t = useT();
   const me = useStore().me;
+  const [profile, setProfile] = useProfile();
   const people = (useAround()?.athletes ?? []).filter((a) => a.accepted);
   const [chosen, setChosen] = useState("");
   const [command, setCommand] = useState<string | null>(null);
@@ -30,7 +34,23 @@ export function Assistant() {
     }
   };
   return (
-    <Page title={t("assistant.title")} back="/more/groups" narrow>
+    <Page title={t("assistant.title")} back="/more" narrow>
+      <div className="rows">
+        <button className="row" onClick={() => navigate("/more/coach")}>
+          <span className="grow">
+            <b>{t("coach.notes")}</b>
+            <small>{t("coach.notesHelp")}</small>
+          </span>
+          <Icon name="next" size={20} />
+        </button>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
+        {t("more.aiApply")}
+      </label>
+      {!DEMO && (
+      <>
+      <h2>{t("assistant.connect")}</h2>
       <p>{t("assistant.help")}</p>
       {people.length > 0 && (
         <label className="field">
@@ -66,6 +86,8 @@ export function Assistant() {
         </section>
       )}
       <p className="muted">{t("assistant.limits")}</p>
+      </>
+      )}
     </Page>
   );
 }

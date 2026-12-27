@@ -136,8 +136,7 @@ riscaldamento, carichi. Quello che vale solo per te va nelle note dell'assistent
 
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
 
-Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Amici e coach → Collega un
-assistente AI**. Si scollega da **Dispositivi e persone**, come ogni dispositivo. L'assistente di un coach può lavorare
+Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Assistente AI**. Si scollega da **Dispositivi e persone**, come ogni dispositivo. L'assistente di un coach può lavorare
 anche per chi ha accettato quel coach, una persona alla volta (vedi "For a coach" in [`docs/mcp.md`](../docs/mcp.md)).
 
 Un assistente per due atleti: crea un token `--ai` per ciascun utente e registra il

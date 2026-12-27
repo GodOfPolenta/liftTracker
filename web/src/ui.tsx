@@ -3,14 +3,14 @@
 
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { fetchMedia, type MediaView } from "./lib/api";
-import { artFor, figureModel, iconFor } from "./lib/art";
+import { figureModel, iconFor, type Named } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
 import { blocksOf, type Grouped, groupKind, roundsOf } from "./lib/groups";
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
-import type { Exercise, Routine, SetType } from "./lib/types";
+import type { Exercise, Routine, SetType, Profile } from "./lib/types";
 import { nameLocale } from "./lib/search";
 import { type Units, unitsOf } from "./lib/units";
 import { getState, type State, subscribe } from "./lib/store";
@@ -218,14 +218,16 @@ export function LoadField(props: Omit<Parameters<typeof NumberField>[0], "label"
   );
 }
 
+const profileIcon = (exercise: Named, profile: Profile) =>
+  iconFor(exercise, profile.figure_style === "drawn", profile.animation_gear === "gym", figureModel(profile) === "woman");
+
 /** Picture of an exercise on its tile, in the style of the muscle figure; without one, the figure with its muscles. */
-export function ExerciseTile(props: { exercise: Parameters<typeof artFor>[0]; small?: boolean; tall?: boolean }) {
+export function ExerciseTile(props: { exercise: Named; small?: boolean; tall?: boolean }) {
   const state = useStore();
   const { exercise } = props;
-  const icon = iconFor(exercise, state.profile.figure_style === "drawn", state.profile.animation_gear === "gym", figureModel(state.profile) === "woman");
-  const art = icon ? null : artFor(exercise);
+  const icon = profileIcon(exercise, state.profile);
   const size = `${props.small ? "small" : ""} ${props.tall ? "tall" : ""}`;
-  if (!icon && !art) {
+  if (!icon) {
     const known = exercise.id ? state.exercises.get(exercise.id) : [...state.exercises.values()].find((e) => exercise.source_ref && e.source_ref === exercise.source_ref);
     const sets = known ? Object.fromEntries([...known.secondary_muscles.map((m) => [m, 1]), ...known.primary_muscles.map((m) => [m, 2])]) : {};
     if (mainSide(sets)) {
@@ -239,14 +241,9 @@ export function ExerciseTile(props: { exercise: Parameters<typeof artFor>[0]; sm
   const name = exercise.name_it ?? exercise.name_en ?? exercise.name ?? "";
   return (
     <span className={`tile light ${size}`} aria-hidden="true">
-      {icon ? <img src={icon} alt="" loading="lazy" /> : art ? <ExerciseArt src={art} /> : name.slice(0, 1).toUpperCase()}
+      {icon ? <img src={icon} alt="" loading="lazy" /> : name.slice(0, 1).toUpperCase()}
     </span>
   );
-}
-
-function ExerciseArt(props: { src: string }) {
-  const image = `url("${props.src}")`;
-  return <span className="art" style={{ maskImage: image, WebkitMaskImage: image }} aria-hidden="true" />;
 }
 
 const ICONS = {
@@ -323,8 +320,23 @@ export function useFocusBack(): void {
   }, []);
 }
 
+/** The way to the records and charts of an exercise, once it has been done. */
+function Trend(props: { exerciseId: string; onOpen?: (open: () => void) => void }) {
+  const t = useT();
+  const { workouts } = useStore();
+  const done = [...workouts.values()].some((w) => w.ended_at && !w.deleted_at && w.exercises.some((e) => e.exercise.id === props.exerciseId));
+  if (!done) return null;
+  const open = () => navigate(`/exercise/${props.exerciseId}`);
+  return (
+    <button className="banner trend" onClick={() => (props.onOpen ? props.onOpen(open) : open())}>
+      {t("media.trend")}
+      <Icon name="next" size={20} />
+    </button>
+  );
+}
+
 /** How an exercise is done, over the page: its animation and its instructions. The phone's back closes it. */
-function HowTo(props: { name: string; children: ReactNode; onClosed: () => void }) {
+function HowTo(props: { name: string; exerciseId: string; media: ReactNode; children: ReactNode; onClosed: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const { onClosed } = props;
@@ -355,6 +367,15 @@ function HowTo(props: { name: string; children: ReactNode; onClosed: () => void 
         </div>
       </header>
       <div className="list">
+        {props.media}
+        <Trend
+          exerciseId={props.exerciseId}
+          onOpen={(open) => {
+            // Closed first, so that the way back from there finds the page and not this box.
+            addEventListener("popstate", open, { once: true });
+            close();
+          }}
+        />
         {props.children}
       </div>
     </dialog>
@@ -367,7 +388,7 @@ function HowTo(props: { name: string; children: ReactNode; onClosed: () => void 
  */
 export function Fold(props: {
   id?: string;
-  exercise: Parameters<typeof artFor>[0];
+  exercise: Named;
   name: string;
   info: ReactNode;
   open: boolean;
@@ -384,11 +405,10 @@ export function Fold(props: {
   const [howTo, setHowTo] = useState(false);
   const closed = useRef(() => setHowTo(false)).current;
   const { known } = props;
-  const art = artFor(props.exercise);
   const text = known?.instructions_it || known?.instructions_en;
-  const media = <Media exerciseId={props.exerciseId} mediaRef={known?.media_ref} art={art} />;
+  const media = <Media exerciseId={props.exerciseId} mediaRef={known?.media_ref} exercise={props.exercise} />;
   const words = <Instructions exercise={props.exercise} known={known} />;
-  const picture = !wide && Boolean(art || iconFor(props.exercise, false) || known?.media_ref || text);
+  const picture = !wide && Boolean(iconFor(props.exercise, false) || known?.media_ref || text);
   return (
     <section id={props.id} className={`fold ${props.className ?? ""}`}>
       <div className="fold-head">
@@ -423,6 +443,7 @@ export function Fold(props: {
           {wide && (
             <div>
               {media}
+              <Trend exerciseId={props.exerciseId} />
               {words}
             </div>
           )}
@@ -430,8 +451,7 @@ export function Fold(props: {
         </div>
       )}
       {howTo && (
-        <HowTo name={props.name} onClosed={closed}>
-          {media}
+        <HowTo name={props.name} exerciseId={props.exerciseId} media={media} onClosed={closed}>
           {words}
         </HowTo>
       )}
@@ -493,7 +513,7 @@ export function SetTypeSelect(props: { type: SetType; position: number; onChange
 }
 
 /** Image or clip of an exercise from the instance's media, if there is one; otherwise its drawing. */
-export function Media(props: { exerciseId: string; mediaRef?: string | null; art?: string | null }) {
+export function Media(props: { exerciseId: string; mediaRef?: string | null; exercise?: Named }) {
   const { token, profile } = useStore();
   const style = profile.animation_style;
   const gear = profile.animation_gear;
@@ -522,7 +542,9 @@ export function Media(props: { exerciseId: string; mediaRef?: string | null; art
       if (url) URL.revokeObjectURL(url);
     };
   }, [token, props.exerciseId, props.mediaRef, wanted, style, gear, model]);
-  if (!media) return props.art ? <div className="stage"><ExerciseArt src={props.art} /></div> : null;
+  // Until the animation is here, or without a network, the icon of the exercise stands in its place.
+  const still = props.exercise ? profileIcon(props.exercise, profile) : null;
+  if (!media) return still ? <div className="stage"><img className="still" src={still} alt="" /></div> : null;
   if (media.video) return <div className="stage"><video className="media" src={media.url} autoPlay loop muted playsInline /></div>;
   const other = media.views.find((v) => v !== media.view);
   if (!media.view) return <div className="stage"><img className="media" src={media.url} alt="" /></div>;

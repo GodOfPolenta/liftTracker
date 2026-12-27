@@ -16,7 +16,7 @@ import { Health } from "./views/Health";
 import { HeartPage } from "./views/Heart";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
-import { More } from "./views/More";
+import { Data, Look, More, Training } from "./views/More";
 import { ExerciseProgress, Progress } from "./views/Progress";
 import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
@@ -84,10 +84,13 @@ export function App() {
   else if (section === "more" && id === "gym") view = <GymEdit id={route[2]} />;
   else if (section === "more" && id === "coach") view = <CoachPage />;
   else if (section === "more" && id === "groups") view = <Groups />;
+  else if (section === "more" && id === "training") view = <Training />;
+  else if (section === "more" && id === "look") view = <Look />;
+  else if (section === "more" && (id === "data" || id === "import")) view = <Data at={id} />;
   else if (section === "more" && id === "assistant") view = <Assistant />;
   else if (section === "more" && id === "copy") view = <Copy />;
   else if (section === "more" && id === "devices") view = <Devices />;
-  else if (section === "more") view = <More at={id} />;
+  else if (section === "more") view = <More />;
   else view = <Home />;
 
   return (

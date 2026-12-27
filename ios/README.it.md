@@ -25,7 +25,7 @@ gratuito ([tabella di Apple](https://developer.apple.com/support/compare-members
 5. **Avvia** lo schema `LiftTracker` sull'iPhone, poi `LiftTrackerWatch` sull'orologio. Se l'iPhone lo chiede, autorizza il tuo account in *Impostazioni → Generali → VPN e
    gestione dispositivi*.
 6. **Inizia.** Apri liftTracker e scegli *Solo questo telefono*, oppure *Collega un server*: scrivi l'indirizzo del tuo server, per esempio `http://192.168.1.10:8000`, e il codice che l'app web mostra in
-   *Impostazioni → Dispositivi → Collega un dispositivo*. Consenti rete locale, notifiche e Salute quando lo chiede.
+   *Impostazioni → Dispositivi e persone → Collega un dispositivo*. Consenti rete locale, notifiche e Salute quando lo chiede.
 7. **Controlla.** Nelle impostazioni dell'app apri *Controlla l'installazione*: dice fino a quando vale la firma e che cosa manca.
 
 GitHub Actions prepara anche un pacchetto non firmato (`.ipa`), che serve a verificare che l'app si compili. Esistono programmi, anche per Windows, che lo firmano

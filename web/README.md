@@ -17,7 +17,7 @@ light or dark theme of the device.
 
 Phone and PC run the same app: on a wide screen the tabs move to the left, pages use two
 columns and the picture of an exercise stands beside its sets. If the server ships two
-styles of exercise animations, **Settings** lets you choose one. The language, Italian or English, is there too.
+styles of exercise animations, **Settings → Language and look** lets you choose one. The language, Italian or English, is there too.
 
 A workout is one page with all its exercises folded: the one in progress is open, the
 next one opens by itself, and a tap opens or closes any of them.
@@ -31,7 +31,7 @@ which records the heart rate too: **History** shows it per exercise, per rest an
 
 After a workout its page asks how it went: reps left after the last set of each exercise,
 energy, pain, anything else. Every answer is optional. The comments of an assistant
-connected through MCP appear on the same page, and **Settings → Coach** holds the notes it
+connected through MCP appear on the same page, and **Settings → AI assistant** holds the notes it
 keeps about you, which you can correct or delete.
 
 ## Use it
@@ -41,7 +41,7 @@ keeps about you, which you can correct or delete.
 2. Open `http://<server address>:8000/`. On a new server it asks your name and creates the first profile;
    on any other it asks for the code shown by a device already connected (**Settings → Devices and people →
    Connect a device**).
-3. In **Settings** (the icon at the top right of **Train**), under **Gym and equipment**, enter your bars, plates and dumbbells once. People
+3. In **Settings** (the icon at the top right of **Train**), under **Gym and rest**, enter your bars, plates and dumbbells once. People
    on the same server can share one gym.
 4. Create a routine, or let your assistant write it through the MCP server: its
    proposals appear under **Routines**, where you approve or reject them.
@@ -63,7 +63,7 @@ screen.
 ## Bring in your history from another app
 
 Export your workouts from the other app as a CSV file (one row per set), then in the
-web app open **Settings** (the icon at the top right of **Train**), go to **Import a history** and choose the file. You first see what
+web app open **Settings** (the icon at the top right of **Train**), go to **Data and copies**, **Import a history** and choose the file. You first see what
 would be imported (workouts, period, exercises not found in the catalog) and nothing
 is stored until you confirm. Workouts you already have are skipped, so the same file
 can be sent twice without duplicates. The backend must be version 0.5 or later; the
@@ -72,17 +72,13 @@ format is in [`docs/api.md`](../docs/api.md) ("Import").
 ## Exercise pictures
 
 Each exercise shows an icon from `public/exercise-icons/` (this project's own renders of a
-MakeHuman body, CC0; the icons are AGPL), else a line drawing from `public/exercise-art/`,
-else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
+MakeHuman body, CC0; the icons are AGPL), else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
 the drawn figure in **Settings**, taken from the drawn animations of
 [exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
 `exercise-icons/woman/` holds them with the woman, from the same place.
-The line drawings are from
-[Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) by Alex Mollard,
-licensed CC BY-SA 4.0 (not AGPL): the licence, the credit and the provenance are in
-that folder and are served with the app. `src/lib/art.ts` says which picture belongs
+`src/lib/art.ts` says which picture belongs
 to which exercise; to add pictures or use another set, change the files and its table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
-take precedence over the drawing.
+take precedence over the icon, which stands in their place until they are loaded.
 
 ## Muscle map
 
@@ -142,7 +138,7 @@ npx vite preview --mode serverless --outDir dist-local   # http://localhost:4173
 There the exercises show their icons: the animations come from `../animations/`, or from the address in
 `$env:ANIMATIONS_URL` when it is built. `.github/workflows/demo.yml` publishes the app beside the demo, in `app/`.
 
-**Settings → Backup** saves a file. The app on a server loads the same file, and that is how to move there.
+**Settings → Data and copies → Backup** saves a file. The app on a server loads the same file, and that is how to move there.
 
 ## Public demo
 

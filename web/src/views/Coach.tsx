@@ -109,7 +109,7 @@ export function CoachPage() {
     return w && !w.deleted_at;
   }).slice(0, 10);
   return (
-    <Page title={t("coach.title")} back="/more">
+    <Page title={t("coach.title")} back="/more/assistant">
       <p className="muted">{t("coach.help")}</p>
       {failed && <p className="error">{t("coach.offline")}</p>}
       {data?.notes.length === 0 && <p>{t("coach.empty")}</p>}
