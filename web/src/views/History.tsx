@@ -80,13 +80,15 @@ export function History() {
   const weekday = (iso: string) => capital(new Date(iso).toLocaleDateString(dates(locale), { weekday: "short", day: "numeric" }));
   return (
     <Page title={t("nav.history")}>
-      <div className="chips">
-        {FILTERS.map((f) => (
-          <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {t(f === "cardio" ? "cardio.title" : `history.${f}`)}
-          </button>
-        ))}
-      </div>
+      {(entries.length > 0 || filter !== "all") && (
+        <div className="chips">
+          {FILTERS.map((f) => (
+            <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+              {t(f === "cardio" ? "cardio.title" : `history.${f}`)}
+            </button>
+          ))}
+        </div>
+      )}
       {entries.length === 0 && <p className="muted">{filter === "cardio" ? t(LOCAL_BUILD ? "local.noCardio" : "cardio.empty") : t("history.empty")}</p>}
       {cardio.failed && filter !== "weights" && <p className="muted">{t("history.cardioOffline")}</p>}
       {entries.length > 0 && (
@@ -296,6 +298,7 @@ export function WorkoutDetail(props: { id: string }) {
       )}
       </div>
       {/* One at a time: another workout may be in progress, or this one still waiting to be sent. */}
+      {w.ended_at && !other() && activeWorkout(state) !== undefined && <p className="muted">{t("history.reopenLater")}</p>}
       {w.ended_at && !other() && (
         <div className="tools">
           <button

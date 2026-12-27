@@ -60,7 +60,7 @@ struct TestModeRows: View {
         }
         .confirmationDialog(L("test_mode_delete_confirm"), isPresented: $confirmDelete, titleVisibility: .visible) {
             Button(L("action_delete"), role: .destructive) { model.delete() }
-            Button(L("action_cancel"), role: .cancel) {}
+            Button(L("action_back"), role: .cancel) {}
         }
         if model.hasFiles {
             SettingsRow(L("test_mode_share"), description: L("test_mode_share_desc"), action: { model.share() })

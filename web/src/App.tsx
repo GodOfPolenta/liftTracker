@@ -5,7 +5,7 @@ import { LOCAL_BUILD } from "./lib/local";
 import { other } from "./lib/other";
 import { getState, leaveOther, sync } from "./lib/store";
 import { ask } from "./lib/question";
-import { Icon, navigate, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
+import { Icon, navigate, openTab, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { Assistant } from "./views/Assistant";
 import { Copy } from "./views/Copy";
@@ -87,7 +87,7 @@ export function App() {
   else if (section === "more" && id === "assistant") view = <Assistant />;
   else if (section === "more" && id === "copy") view = <Copy />;
   else if (section === "more" && id === "devices") view = <Devices />;
-  else if (section === "more") view = <More />;
+  else if (section === "more") view = <More at={id} />;
   else view = <Home />;
 
   return (
@@ -100,10 +100,10 @@ export function App() {
       )}
       {view}
       <Questions />
-      <RestBar hidden={section === "workout" || section === ""} />
+      <RestBar hidden={section === "workout"} onlyRunning={section === ""} />
       <nav className={section === "workout" && !seen ? "tabs live" : seen ? "tabs three" : "tabs"}>
           {TABS.filter(([path]) => path !== "" || !seen).map(([path, label, icon]) => (
-            <button key={path} className={tab === path ? "on" : ""} aria-current={tab === path ? "page" : undefined} onClick={() => navigate(`/${path}`)}>
+            <button key={path} className={tab === path ? "on" : ""} aria-current={tab === path ? "page" : undefined} onClick={() => openTab(`/${path}`)}>
               <Icon name={icon} />
               {t(label)}
             </button>

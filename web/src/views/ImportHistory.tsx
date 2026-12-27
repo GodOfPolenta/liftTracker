@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useState } from "react";
-import { type ImportReport, importHistory } from "../lib/api";
+import { ApiFailure, type ImportReport, importHistory } from "../lib/api";
 import { day } from "../lib/format";
 import { sync } from "../lib/store";
 import { useLocale, useStore, useT } from "../ui";
@@ -27,12 +27,13 @@ export function ImportHistory() {
       } else {
         setPreview(null);
         setFile(null);
-        setMessage({ text: t("import.done", { n: report.new }), error: false });
+        setMessage({ text: report.new === 1 ? t("import.doneOne") : t("import.done", { n: report.new }), error: false });
         void sync();
       }
     } catch (e) {
       setPreview(null);
-      setMessage({ text: t("import.error", { message: e instanceof Error ? e.message : String(e) }), error: true });
+      const offline = e instanceof ApiFailure && e.status === null;
+      setMessage({ text: t(offline ? "setup.offline" : "import.error"), error: true });
     } finally {
       setBusy(false);
     }
@@ -41,7 +42,7 @@ export function ImportHistory() {
   const unmatched = preview?.exercises.filter((e) => !e.matched) ?? [];
   return (
     <>
-      <h2>{t("import.title")}</h2>
+      <h2 id="import">{t("import.title")}</h2>
       <p className="muted">{t("import.help")}</p>
       <input
         type="file"
@@ -62,7 +63,7 @@ export function ImportHistory() {
           {preview.first_started_at && preview.last_started_at && (
             <p>
               {t("import.summary", {
-                workouts: preview.workouts,
+                workouts: preview.workouts === 1 ? t("history.countOne") : t("history.count", { n: preview.workouts }),
                 sets: preview.sets,
                 first: day(preview.first_started_at, locale),
                 last: day(preview.last_started_at, locale),
@@ -72,13 +73,13 @@ export function ImportHistory() {
           <p>{preview.new > 0 ? t("import.new", { n: preview.new, present: preview.already_present }) : t("import.nothing")}</p>
           {unmatched.length > 0 && (
             <>
-              <p className="muted">{t("import.unmatched", { n: unmatched.length })}</p>
+              <p className="muted">{unmatched.length === 1 ? t("import.unmatchedOne") : t("import.unmatched", { n: unmatched.length })}</p>
               <small className="muted">{unmatched.map((e) => e.title).join(", ")}</small>
             </>
           )}
           {preview.new > 0 && file && (
             <button disabled={busy} onClick={() => void run(file, false)}>
-              {t("import.confirm", { n: preview.new })}
+              {preview.new === 1 ? t("import.confirmOne") : t("import.confirm", { n: preview.new })}
             </button>
           )}
         </div>

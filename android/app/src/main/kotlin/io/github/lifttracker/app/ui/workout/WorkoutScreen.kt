@@ -139,7 +139,7 @@ fun WorkoutScreen(
                 )
             },
             dismissButton = {
-                TextAction(stringResource(R.string.action_cancel), onClick = { confirmFinish = false })
+                TextAction(stringResource(R.string.action_back), onClick = { confirmFinish = false })
             },
         )
     }

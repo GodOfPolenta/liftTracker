@@ -55,6 +55,12 @@ interface Place {
 
 const place = (): Place => (history.state as Place | null) ?? {};
 
+/** Opens the page of a tab, or goes back to its top when it is already open. */
+export function openTab(path: string): void {
+  if (location.hash.replace(/^#/, "") === path || (path === "/" && location.hash === "")) scrollTo(0, 0);
+  else navigate(path);
+}
+
 /** Opens a page. `replace` leaves no way back to the current one (it ended, or was deleted). */
 export function navigate(path: string, options: { replace?: boolean } = {}): void {
   if (location.hash === `#${path}`) return;
@@ -304,11 +310,25 @@ export function Instructions(props: { exercise: Parameters<typeof howTo>[0]; kno
   );
 }
 
+/** Puts the keyboard back where it was when a box over the page closes. */
+export function useFocusBack(): void {
+  useEffect(() => {
+    const before = document.activeElement;
+    return () => {
+      // After the box has gone; not when what was chosen in it has moved the focus already.
+      setTimeout(() => {
+        if (before instanceof HTMLElement && before.isConnected && document.activeElement === document.body) before.focus({ preventScroll: true });
+      });
+    };
+  }, []);
+}
+
 /** How an exercise is done, over the page: its animation and its instructions. The phone's back closes it. */
 function HowTo(props: { name: string; children: ReactNode; onClosed: () => void }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
   const { onClosed } = props;
+  useFocusBack();
   useEffect(() => {
     dialog.current?.showModal();
     addEventListener("popstate", onClosed);

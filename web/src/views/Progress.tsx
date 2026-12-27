@@ -14,9 +14,9 @@ import { finished, monday } from "../lib/plan";
 import { exerciseName, loggedName } from "../lib/search";
 import { isHeld, timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions, type RecordEvent } from "../lib/stats";
-import type { ExerciseRef } from "../lib/types";
+import type { ExerciseRef, LoadMode, Workout, WorkoutSet } from "../lib/types";
 import type { Units } from "../lib/units";
-import { ExerciseTile, Icon, Media, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, Icon, Instructions, Media, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar";
 import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
@@ -66,8 +66,10 @@ const LEFT = 38;
 const BOTTOM = 20;
 
 /** One series over time, as a line or as bars. Touch or hover a point to read its value. `marks` are points to notice;
- *  `goal` is a level to compare with; `open` says that the last point is still growing, as the week in progress is. */
-export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[]; open?: boolean; goal?: number }) {
+ *  `goal` is a level to compare with; `open` says that the last point is still growing, as the week in progress is.
+ *  `span` is the least the axis covers. `whole` is one session from start to end: its last value is not its result,
+ *  so a value is shown only for the point touched. */
+export function Chart(props: { kind: "line" | "bars"; points: { label: string; value: number }[]; unit: string; title: string; marks?: number[]; open?: boolean; goal?: number; span?: number; whole?: boolean }) {
   const locale = useLocale();
   const figure = useRef<HTMLElement>(null);
   // Drawn at its own size, so that text and lines are the same in a narrow and in a wide column.
@@ -88,7 +90,7 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
   const slot = (W - LEFT) / points.length;
   // The goal takes part in the height of the chart, not in the places along it.
   const s = {
-    ...scale([...points.map((p) => p.value), ...(props.goal ? [props.goal] : [])], W - LEFT, H - BOTTOM, props.kind === "bars"),
+    ...scale([...points.map((p) => p.value), ...(props.goal ? [props.goal] : [])], W - LEFT, H - BOTTOM, props.kind === "bars", props.span),
     x: (index: number) => slot * (index + 0.5),
   };
   const bar = Math.min(28, Math.max(2, slot * 0.76));
@@ -104,13 +106,17 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
     <figure className="chart" ref={figure}>
       <figcaption>
         <span>{props.title}</span>
-        <span>
-          <b>
-            {kg(chosen.value, locale)}
-            {props.unit === "%" ? "%" : ` ${props.unit}`}
-          </b>{" "}
-          <small className="muted">{chosen.label}</small>
-        </span>
+        {props.whole && picked === null ? (
+          <small className="muted">{props.unit}</small>
+        ) : (
+          <span>
+            <b>
+              {kg(chosen.value, locale)}
+              {props.unit === "%" ? "%" : ` ${props.unit}`}
+            </b>{" "}
+            <small className="muted">{chosen.label}</small>
+          </span>
+        )}
       </figcaption>
       <svg viewBox={`0 -8 ${W} ${H + 8}`} role="img" aria-label={props.title} onPointerDown={pick} onPointerMove={pick} onPointerLeave={() => setPicked(null)}>
         {s.ticks.map((v) => (
@@ -142,7 +148,7 @@ export function Chart(props: { kind: "line" | "bars"; points: { label: string; v
             {props.marks?.map((i) => <line key={i} className="set-end" x1={LEFT + s.x(i)} x2={LEFT + s.x(i)} y1={0} y2={H - BOTTOM} />)}
             <path className="series" d={path} />
             {points.length <= 40 && points.map((p, i) => <circle key={i} className="dot" cx={LEFT + s.x(i)} cy={s.y(p.value)} r={i === shown ? 5 : 3} />)}
-            {points.length > 40 && <circle className="dot" cx={LEFT + s.x(shown)} cy={s.y(chosen.value)} r={5} />}
+            {points.length > 40 && !(props.whole && picked === null) && <circle className="dot" cx={LEFT + s.x(shown)} cy={s.y(chosen.value)} r={5} />}
           </>
         )}
         <text className="axis" x={LEFT} y={H - 4}>
@@ -163,6 +169,16 @@ export function recordText(t: ReturnType<typeof useT>, u: Units, r: RecordEvent)
   return t(`record.${r.kind}` as MessageKey, { value: written(r.value), load: u.load(r.load_kg ?? 0), reps: r.reps ?? "", previous: written(r.previous ?? 0) });
 }
 
+/** How the loads of an exercise were logged, when every set says the same. */
+function loadMode(workouts: Iterable<Workout>, id: string): LoadMode | null {
+  const modes = new Set<LoadMode>();
+  for (const w of workouts) {
+    if (w.deleted_at) continue;
+    for (const e of w.exercises) if (e.exercise.id === id) for (const s of e.sets) if (s.completed && s.load_kg !== null) modes.add(s.load_mode ?? "total");
+  }
+  return modes.size === 1 ? [...modes][0]! : null;
+}
+
 export function ExerciseProgress(props: { id: string }) {
   const state = useStore();
   const t = useT();
@@ -175,6 +191,7 @@ export function ExerciseProgress(props: { id: string }) {
   const data = answer.data ?? (answer.failed ? { sessions: exerciseSessions(state.workouts.values(), props.id), records: {}, record_history: [] } : null);
   const { failed } = answer;
   const short = (iso: string) => new Date(iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
+  const mode = loadMode(state.workouts.values(), props.id);
   const kinds = ["max_load", "e1rm", "set_volume", "session_volume"] as const;
   return (
     <Page title={exercise ? exerciseName(exercise, naming) : t("progress.title")} back="/progress">
@@ -182,8 +199,10 @@ export function ExerciseProgress(props: { id: string }) {
       <div className="cols">
         <div>
           <Media exerciseId={props.id} mediaRef={exercise?.media_ref} art={exercise ? artFor(exercise) : null} />
+          {exercise && <Instructions exercise={exercise} known={exercise} />}
+          {mode && mode !== "total" && <p className="muted">{t("progress.loadsAre", { mode: t(`mode.${mode}`) })}</p>}
           {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
-          {data && !isCardioExercise(exercise) && Object.keys(data.records).length > 0 && data.sessions.length > 0 && (
+          {data && !isCardioExercise(exercise) && data.sessions.length > 0 && (kinds.some((k) => data.records[k]) || Object.keys(data.records.reps_at_load ?? {}).length > 0) && (
             <section>
               <h2>{t("progress.records")}</h2>
               <table className="timeline">
@@ -241,6 +260,15 @@ export function ExerciseProgress(props: { id: string }) {
             <section>
               <h2>{t("progress.sessions")}</h2>
               <table className="timeline">
+                {data.sessions.some((x) => x.e1rm_kg !== null) && (
+                  <thead>
+                    <tr>
+                      <th />
+                      <th />
+                      <th>{t("progress.e1rm")}</th>
+                    </tr>
+                  </thead>
+                )}
                 <tbody>
                   {[...data.sessions].reverse().map((x) => (
                     <tr key={x.workout_id}>
@@ -250,7 +278,7 @@ export function ExerciseProgress(props: { id: string }) {
                         </a>
                       </td>
                       <td className="right">
-                        {isCardioExercise(exercise) ? timedText(x, u) : <>{x.sets} × {x.max_load_kg !== null ? u.load(x.max_load_kg) : x.reps}</>}
+                        {isCardioExercise(exercise) ? timedText(x, u) : `${x.sets === 1 ? t("progress.setOne") : t("workout.planned", { n: x.sets })}${x.max_load_kg !== null ? ` · ${u.load(x.max_load_kg)}` : x.reps ? ` · ${x.reps} ${t("set.reps")}` : ""}`}
                       </td>
                       <td className="right muted">{x.e1rm_kg !== null ? u.number(u.shownWeight(x.e1rm_kg)) : ""}</td>
                     </tr>
@@ -265,6 +293,9 @@ export function ExerciseProgress(props: { id: string }) {
   );
 }
 
+const heaviest = (sets: WorkoutSet[]): WorkoutSet | null =>
+  sets.filter((s) => s.completed && s.load_kg).sort((a, b) => b.load_kg! - a.load_kg!)[0] ?? null;
+
 /** The exercises done most in the last twelve weeks, each with the heaviest load of its last session; cardio after the weights. */
 function ExerciseList() {
   const state = useStore();
@@ -272,13 +303,13 @@ function ExerciseList() {
   const u = useUnits();
   const naming = useNameLocale();
   const since = Date.now() - 84 * 86_400_000;
-  const found = new Map<string, { ref: ExerciseRef; times: number; load: number | null }>();
+  const found = new Map<string, { ref: ExerciseRef; times: number; best: WorkoutSet | null }>();
   for (const w of finished(state.workouts.values())) {
     if (Date.parse(w.started_at) < since) break;
     for (const e of w.exercises) {
       const seen = found.get(e.exercise.id);
       if (seen) seen.times++;
-      else found.set(e.exercise.id, { ref: e.exercise, times: 1, load: Math.max(0, ...e.sets.filter((s) => s.completed).map((s) => s.load_kg ?? 0)) || null });
+      else found.set(e.exercise.id, { ref: e.exercise, times: 1, best: heaviest(e.sets) });
     }
   }
   if (found.size === 0) return null;
@@ -299,7 +330,7 @@ function ExerciseList() {
               <ExerciseTile exercise={x.ref} />
               <span className="grow">
                 <b>{loggedName(x.ref, state.exercises, naming)}</b>
-                {x.load !== null && <small>{u.load(x.load)}</small>}
+                {x.best?.load_kg ? <small>{`${u.load(x.best.load_kg)}${x.best.load_mode && x.best.load_mode !== "total" ? ` ${t(`mode.${x.best.load_mode}`)}` : ""}`}</small> : null}
               </span>
               <Icon name="next" size={20} />
             </button>

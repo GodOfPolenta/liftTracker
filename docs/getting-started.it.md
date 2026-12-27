@@ -84,7 +84,7 @@ Creato il profilo, l'app ti suggerisce queste cose. Puoi saltarle tutte.
 
 - **Descrivi la tua palestra**: bilancieri, dischi e manubri. L'app propone poi solo carichi che puoi comporre.
 - **Scrivi una routine**: gli esercizi che fai, con serie e ripetizioni.
-- **Porta qui il tuo storico** dal file CSV di un'altra app, in fondo alle **Impostazioni**.
+- **Porta qui il tuo storico** dal file CSV di un'altra app, nelle **Impostazioni**.
 
 Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci.
 

@@ -16,3 +16,12 @@ test("scale places values inside the plot", () => {
   expect(s.x(0)).toBe(50);
   expect(s.x(2)).toBe(250);
 });
+
+test("a small difference is not drawn as a cliff", () => {
+  const s = scale([121, 122], 300, 100, false, 10);
+  expect(s.ticks[0]).toBeLessThanOrEqual(117);
+  expect(s.ticks[s.ticks.length - 1]).toBeGreaterThanOrEqual(126);
+  // Nothing goes below zero, and data wider than the span keep their own axis.
+  expect(scale([0, 1], 300, 100, false, 10).ticks[0]).toBe(0);
+  expect(scale([80, 160], 300, 100, false, 10).ticks).toEqual(scale([80, 160], 300, 100).ticks);
+});

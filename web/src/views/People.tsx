@@ -181,6 +181,7 @@ export function People() {
                     key={g.name}
                     maxLength={60}
                     defaultValue={nameOf(g)}
+                    onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
                     onBlur={(e) => {
                       const next = e.target.value.trim();
                       if (next && next !== nameOf(g)) void run(() => call("PATCH", `/groups/${g.id}`, { name: next }));

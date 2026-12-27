@@ -270,9 +270,10 @@ export function Welcome() {
     ["/more/devices", "welcome.phone", "welcome.phoneHelp"],
     ["/more/gym", "welcome.gym", "welcome.gymHelp"],
     ["/routines", "welcome.routine", "welcome.routineHelp"],
-    ["/more", "welcome.import", "welcome.importHelp"],
+    ["/more/import", "welcome.import", "welcome.importHelp"],
   ] as const;
-  const steps = all.filter(([path]) => !LOCAL_BUILD || path === "/more/gym" || path === "/routines");
+  const onPhone = platformOf(navigator.userAgent, navigator.maxTouchPoints) !== "other";
+  const steps = all.filter(([path]) => (path === "/more/devices" ? !onPhone && !LOCAL_BUILD : path !== "/more/import" || !LOCAL_BUILD));
   return (
     <main className="setup">
       <header className="welcome">

@@ -48,9 +48,15 @@ import {
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
 import type { Units } from "../lib/units";
-import { Fold, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { ExercisePicker } from "./ExercisePicker";
+
+/** Nothing of it is held one in each hand, so "per hand" would mean nothing. */
+function wholeLoad(exercise: Exercise): boolean {
+  const kinds = exercise.equipment_kinds;
+  return kinds.length > 0 && kinds.every((k) => ["barbell", "machine", "cable_stack", "band"].includes(k));
+}
 
 function modeFor(exercise: Exercise | undefined): LoadMode {
   return exercise?.default_load_mode ?? "total";
@@ -61,7 +67,8 @@ function setText(s: WorkoutSet, u: Units, t: ReturnType<typeof useT>): string {
   const load = s.load_kg !== null ? `${u.load(s.load_kg)}${mode} × ` : "";
   const timed = timedText(s, u);
   if (timed && s.reps === null) return `${load}${timed}`;
-  return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : ""}`;
+  // Without a load the number alone would not say what it counts.
+  return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : load ? "" : ` ${t("set.reps")}`}`;
 }
 
 /** Keeps the screen on while the workout is open, where the browser allows it. */
@@ -269,7 +276,7 @@ function SetRow(props: {
   editing: boolean;
   /** It has a timer, not running now: it can also be ticked without. */
   timer: boolean;
-  /** The bar is loaded with plates, so the load can only be the whole one. */
+  /** A bar, a machine or a cable: the load can only be the whole one. */
   plates: boolean;
   onEdit: () => void;
   onChange: (change: Partial<WorkoutSet>) => void;
@@ -350,7 +357,28 @@ function SetRow(props: {
             </button>
           </div>
         )}
-        {unit && (
+        {unit === "s" && (
+          <div className="stepper time">
+            <button aria-label={t("a11y.fewerSeconds")} onClick={() => onChange({ duration_s: Math.max(0, (s.duration_s ?? 0) - 5) || null })}>
+              <Icon name="minus" size={22} />
+            </button>
+            <label>
+              <NumberField
+                integer
+                value={shownDuration(s.duration_s, unit)}
+                label={t(`set.${unit}`)}
+                placeholder="–"
+                onChange={(v) => onChange({ duration_s: storedDuration(v, unit) })}
+                onStep={(by) => onChange({ duration_s: Math.max(0, (s.duration_s ?? 0) + 5 * by) || null })}
+              />
+              {t(`set.${unit}`)}
+            </label>
+            <button aria-label={t("a11y.moreSeconds")} onClick={() => onChange({ duration_s: (s.duration_s ?? 0) + 5 })}>
+              <Icon name="plus" size={22} />
+            </button>
+          </div>
+        )}
+        {unit === "min" && (
           <label className="big-field time">
             <NumberField
               value={shownDuration(s.duration_s, unit)}
@@ -462,6 +490,7 @@ function ExerciseCard(props: {
   useEffect(() => setEditing(null), [props.currentSetId]);
   const previous = lastPerformance([...state.workouts.values()], item.exercise.id, w.started_at).filter((s) => s.set_type !== "warmup");
   const bar = props.gym && exercise?.equipment_kinds.includes("barbell") ? barbells(props.gym)[0] : undefined;
+  const whole = exercise !== undefined && wholeLoad(exercise);
   const onBar = (s: WorkoutSet) => bar !== undefined && (s.load_mode ?? mode) === "total";
   const plateText = (s: WorkoutSet | undefined): string | null => {
     if (!s || !bar || !props.gym || s.load_kg === null || !onBar(s)) return null;
@@ -529,7 +558,7 @@ function ExerciseCard(props: {
           mode={mode}
           fields={fields}
           timer={isHeld(exercise) && state.reopened?.id !== w.id && !s.started_at}
-          plates={onBar(s)}
+          plates={whole && (s.load_mode ?? mode) === "total"}
           onChange={(change) => correct(s.id, change)}
           onToggle={() => {
             if (missingLoad(s, exercise)) {
@@ -576,7 +605,7 @@ function ExerciseCard(props: {
           )}
           <button
             className="danger"
-            onClick={() => void lose(doneCount > 0, t("workout.removeExercise"), (now) => removeExercise(now, item.id))}
+            onClick={() => void lose(item.sets.some((s) => s.completed), t("workout.removeExercise"), (now) => removeExercise(now, item.id))}
           >
             {t("workout.removeExercise")}
           </button>
@@ -652,7 +681,7 @@ export function WorkoutLive() {
   return (
     <>
       <header className="bar back">
-        <button className="ghost" onClick={() => navigate("/")} aria-label={t("common.back")}>
+        <button className="ghost" onClick={() => goBack("/")} aria-label={t("common.back")}>
           <Icon name="back" />
         </button>
         <input className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />

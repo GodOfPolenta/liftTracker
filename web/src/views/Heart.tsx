@@ -52,7 +52,7 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
         <small className="muted">{t("heart.lost", { percent: Math.round(h.coverage * 100) })}</small>
       )}
       {h.source === "health" && <small className="muted">{t("heart.fromHealth")}</small>}
-      <Chart kind="line" title={t("heart.chart")} unit="bpm" points={points} marks={setMarks(h, w.started_at)} />
+      <Chart whole span={10} kind="line" title={t("heart.chart")} unit="bpm" points={points} marks={setMarks(h, w.started_at)} />
       {h.sets.length > 0 && (
         <>
           <small className="muted">
@@ -120,7 +120,7 @@ function Trend(props: { title: string; unit: string; help?: string; rows: { at: 
   const moved = change(rows.map((r) => r.value));
   return (
     <div>
-      <Chart kind="line" title={props.title} unit={props.unit} points={rows.map((r) => ({ label: label(r.at), value: Math.round(r.value * 10) / 10 }))} />
+      <Chart kind="line" span={props.unit === "bpm" ? 10 : undefined} title={props.title} unit={props.unit} points={rows.map((r) => ({ label: label(r.at), value: Math.round(r.value * 10) / 10 }))} />
       {moved !== null && <p>{t("heart.change", { change: `${moved > 0 ? "+" : ""}${kg(moved, locale)}` })}</p>}
       {props.help && <p className="muted">{props.help}</p>}
     </div>
@@ -145,7 +145,7 @@ function SameWalk(props: { walk: NonNullable<HeartTrend["same_walks"]>[number] }
   return (
     <div>
       {w.sessions.length > 1 ? (
-        <Chart kind="line" title={title} unit="bpm" points={w.sessions.map((s) => ({ label: day(s.started_at), value: Math.round(s.avg_bpm) }))} />
+        <Chart kind="line" span={10} title={title} unit="bpm" points={w.sessions.map((s) => ({ label: day(s.started_at), value: Math.round(s.avg_bpm) }))} />
       ) : (
         <h3>{title}</h3>
       )}

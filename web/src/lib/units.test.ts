@@ -67,3 +67,12 @@ test("a load confirmed on the watch as it was shown is not rewritten", () => {
   expect(stored(132.3, set, "x")).toBe(60);
   expect(lb.shownLoad(stored(135, set, "x"))).toBe(135);
 });
+
+test("the volume of several weeks is shortened from ten thousand on", () => {
+  const metric = unitsOf({ unit_system: "metric" }, "en");
+  const imperial = unitsOf({ unit_system: "imperial" }, "en");
+  expect(metric.sum(9999)).toBe(metric.total(9999));
+  expect(metric.sum(86_400)).toBe("86.4 t");
+  expect(imperial.sum(20_000)).toBe("44.1k lb");
+  expect(imperial.sum(86_400)).toBe("190k lb");
+});

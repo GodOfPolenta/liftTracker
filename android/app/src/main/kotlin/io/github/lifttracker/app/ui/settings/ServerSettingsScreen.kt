@@ -169,7 +169,7 @@ private fun RemoveDialog(
                 onDismiss()
             })
         },
-        dismissButton = { TextAction(stringResource(R.string.action_cancel), onClick = onDismiss) },
+        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = onDismiss) },
     )
 }
 

@@ -8,7 +8,7 @@ import { customExercise, type CustomKind, KINDS } from "../lib/custom";
 import { MUSCLES } from "../lib/muscles";
 import { save } from "../lib/store";
 import { artFor } from "../lib/art";
-import { ExerciseTile, Icon, Instructions, Media, useNameLocale, useStore, useT } from "../ui";
+import { ExerciseTile, Icon, Instructions, Media, useFocusBack, useNameLocale, useStore, useT } from "../ui";
 
 export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: () => void }) {
   const state = useStore();
@@ -16,6 +16,23 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
   const naming = useNameLocale();
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const picked = useRef<Exercise | null>(null);
+  const done = useRef(() => {});
+  done.current = () => (picked.current ? props.onPick(picked.current) : props.onClose());
+  useFocusBack();
+  useEffect(() => {
+    // A step to go back from, so that the phone's back closes the list and not the page.
+    history.pushState(history.state, "");
+    const back = () => done.current();
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
+  const close = () => history.back();
+  const pick = (e: Exercise) => {
+    if (picked.current) return;
+    picked.current = e;
+    close();
+  };
   useEffect(() => {
     dialog.current?.showModal();
     // With a keyboard one types at once; on a phone the recent exercises stay in view instead.
@@ -25,7 +42,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
   const [preview, setPreview] = useState<string | null>(null);
   const recent = useMemo(() => timesUsed(state.workouts.values()), [state.workouts]);
   const gym = state.profile.default_gym_id ? state.gyms.get(state.profile.default_gym_id) : [...state.gyms.values()][0];
-  const kinds = useMemo(() => (gym ? new Set(gym.equipment.map((e) => e.kind)) : null), [gym]);
+  const kinds = useMemo(() => (gym?.equipment.length ? new Set(gym.equipment.map((e) => e.kind)) : null), [gym]);
   const found = useMemo(
     () => searchExercises(state.exercises.values(), query, recent, kinds),
     [state.exercises, query, recent, kinds],
@@ -36,13 +53,16 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
       ref={dialog}
       className="sheet"
       aria-label={t("picker.title")}
-      onCancel={props.onClose}
-      onClick={(e) => e.target === dialog.current && props.onClose()}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => e.target === dialog.current && close()}
     >
       <header className="bar">
         <h1>{t(creating ? "custom.title" : "picker.title")}</h1>
         <div className="actions">
-          <button className="ghost" aria-label={t("common.close")} onClick={props.onClose}>
+          <button className="ghost" aria-label={t("common.close")} onClick={close}>
             <Icon name="close" />
           </button>
         </div>
@@ -53,7 +73,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
           onBack={() => setCreating(false)}
           onCreate={(e) => {
             save("exercise", e);
-            props.onPick(e);
+            pick(e);
           }}
         />
       )}
@@ -69,7 +89,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
           e.preventDefault();
-          if (matchMedia("(hover: hover)").matches && query.trim() && found[0]) props.onPick(found[0]);
+          if (matchMedia("(hover: hover)").matches && query.trim() && found[0]) pick(found[0]);
           else e.currentTarget.blur();
         }}
       />
@@ -79,7 +99,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
         {found.map((e) => (
           <section key={e.id} className="fold">
             <div className="fold-head">
-              <button className="row" onClick={() => props.onPick(e)}>
+              <button className="row" onClick={() => pick(e)}>
                 <ExerciseTile exercise={e} />
                 <span className="grow">
                   <b>{exerciseName(e, naming)}</b>
