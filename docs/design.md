@@ -175,6 +175,9 @@ and margins of the web pages they are opened from.
 - "Per hand" can be chosen only for what has two loads, such as dumbbells: not for a bar, a machine, a cable or a band.
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
   asks how it went.
+- In it each exercise with a load has a small table, one row per working set: number, load, reps, in the same columns under
+  every exercise. The unit stands once above the column ("kg per hand"). Warm-ups are one line above it, in the warm-up
+  colour, and drop sets and sets to failure are named in full. Sets without a load are one line under the name.
 - A finished workout is corrected with the button at the top of its page, and deleted at the bottom. While it is being corrected, the home page
   and the buttons say so.
 - The rest outside the app, in the phone's notifications and on the iPhone's Lock Screen: next exercise and set, the time
@@ -195,7 +198,7 @@ and margins of the web pages they are opened from.
   workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
   has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows
   "♥ --" there: the sensor cannot read the wrist. With the wrist down a missing reading is left out, except during a rest.
-- Speed measured by the watch is never shown during the workout, only in small grey text beside the set of the
+- Speed measured by the watch is never shown during the workout, only in small grey text beside a working set of the
   finished one.
 - With the wrist down the watch keeps showing the set, the exercise, load and reps. The rest counts down there
   too, every second, with the edge that empties as on the lit screen, in grey. A rest is always said as the
