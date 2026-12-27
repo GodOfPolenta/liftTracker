@@ -221,6 +221,7 @@ class WebAppHost(
                     ),
                 frame = FrameBridge(chrome::ownTabs, chrome::settingsOpen, container.units::choose),
                 save = { name, json -> fileSaver.save(name, json) { saved(view, trusted, it) } },
+                copy = CopyBridge(inApp = { sync.snapshot.value.showsPhonePage }, store = container.pageCopy),
             ),
             "LiftTrackerHost",
         )

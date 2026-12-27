@@ -7,6 +7,7 @@ import { other, type Other, databaseOf, restartAs } from "./other";
 import { type Backup, type Restored, toRestore } from "./backup";
 import { forgetOthers, idb, writeKv } from "./idb";
 import { nowIso, uuidv7 } from "./ids";
+import { host } from "./host";
 import { LOCAL_BUILD, LOCAL_TOKEN } from "./local";
 import { deviceLabel } from "./pairing";
 import { type Change, docKey, endpoint, planPull, pushOutcome } from "./sync";
@@ -221,6 +222,8 @@ export async function signOut(): Promise<void> {
   await idb.clear();
   await forgetOthers();
   localStorage.removeItem(LEFT);
+  // The copy of the phone app goes before the first page looks for it.
+  if (LOCAL_BUILD) host()?.copyKeep?.("");
   set({
     token: null,
     me: null,
@@ -239,14 +242,15 @@ export async function signOut(): Promise<void> {
   });
 }
 
-/** Begins without a server: this device becomes the only place of the data (docs/local-mode.md). */
-export async function startLocal(name: string, backup?: Backup): Promise<void> {
+/** Begins without a server: this device becomes the only place of the data (docs/local-mode.md).
+ *  `kept`: the backup is the copy of the phone app, which is not a file somewhere else. */
+export async function startLocal(name: string, backup?: Backup, kept = false): Promise<void> {
   // What is there but could not be read would be taken for missing.
   if (state.unreadable || state.token) throw new Error("already begun");
   const me: Me = { id: uuidv7(), name: name || backup?.name || "", token: { scope: "read_write", actor: "user" } };
   // The browser may still say no; then it can empty the storage when the disk is full.
   void navigator.storage?.persist?.().catch(() => false);
-  const kv = { me, token: LOCAL_TOKEN, ...(backup && { backupAt: Date.parse(backup.created_at) || Date.now() }) };
+  const kv = { me, token: LOCAL_TOKEN, ...(backup && !kept && { backupAt: Date.parse(backup.created_at) || Date.now() }) };
   await take(backup ? toRestore(backup, state, nowIso()) : [], false, [
     ...Object.entries(kv).map(([key, value]): Write => ["kv", key, value]),
     ...(backup ? [["docs", docKey("profile", me.id), backup.profile] as Write] : []),
@@ -284,8 +288,19 @@ export async function restoreBackup(backup: Backup): Promise<number> {
   return docs.length;
 }
 
-export function backupMade(): void {
-  const at = Date.now();
+/** Adds what the copy of the phone app has and this page lost: a save that failed left the page behind it. */
+export async function addKept(copy: Backup): Promise<void> {
+  const here = { workout: state.workouts, routine: state.routines, gym: state.gyms, exercise: state.exercises };
+  const docs = toRestore(copy, state, nowIso(), state.reopened?.id).filter(([kind, doc]) => !here[kind as keyof typeof here].get(doc.id)?.deleted_at);
+  if (docs.length === 0) return;
+  // It was finished: only here it still looks in progress.
+  const finished = docs.some(([kind, doc]) => kind === "workout" && doc.id === state.activeWorkoutId);
+  await take(docs, false, finished ? [["kv", "activeWorkoutId", null]] : []);
+  if (finished) set({ activeWorkoutId: null });
+}
+
+/** `at`: when the file was put together; what was finished later is not in it. */
+export function backupMade(at: number): void {
   set({ backupAt: at });
   idb.set("kv", "backupAt", at).catch(persistError);
 }

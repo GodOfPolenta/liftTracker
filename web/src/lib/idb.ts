@@ -19,7 +19,11 @@ function openNamed(name: string): Promise<IDBDatabase> {
     request.onupgradeneeded = () => {
       for (const s of STORES) if (!request.result.objectStoreNames.contains(s)) request.result.createObjectStore(s);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      // A connection the browser closed is opened again at the next write.
+      request.result.onclose = () => (opening = null);
+      resolve(request.result);
+    };
     request.onerror = () => reject(request.error ?? new Error("IndexedDB is not available"));
   });
 }

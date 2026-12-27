@@ -9,8 +9,9 @@ struct DemoRoot: View {
 
     var body: some View {
         switch name {
+        case "welcome": WelcomeScreen(usePhone: {}, connect: {}, settings: {})
         case "server": DemoServer()
-        case "web-error": WebErrorView(retry: {}, settings: {}).background(Palette.background)
+        case "web-error": WebErrorView(text: L("web_error"), retry: {}, settings: {}).background(Palette.background)
         case "settings": DemoSettings()
         case "health": health
         case "rest": DemoRest()
@@ -77,7 +78,7 @@ private struct DemoServer: View {
     @StateObject private var container = AppContainer.demo()
 
     var body: some View {
-        ServerScreen(container: container, firstRun: true)
+        ServerScreen(container: container, place: .root)
     }
 }
 
@@ -89,7 +90,8 @@ private struct DemoSettings: View {
 
     var body: some View {
         SettingsContent(
-            watchOn: .constant(true), watchState: L("watch_state_connected"), testMode: testMode, open: { _ in })
+            watchOn: .constant(true), watchState: L("watch_state_connected"), testMode: testMode,
+            phonePage: false, open: { _ in })
     }
 }
 

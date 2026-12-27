@@ -79,7 +79,14 @@ public let hostScript = #"""
       settingsOpen: plain("settingsOpen"),
       units: function (system) {
         call("units", [text(system)]);
-      }
+      },
+      saveFile: function (name, json) {
+        call("saveFile", [text(name), text(json)]);
+      },
+      copyKeep: function (json) {
+        call("copyKeep", [text(json)]);
+      },
+      copyRead: read("copyRead")
     })
   });
 })();

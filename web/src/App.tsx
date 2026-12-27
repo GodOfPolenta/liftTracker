@@ -60,7 +60,7 @@ export function App() {
   const [section = "", id] = route;
   const connected = state.token !== null && state.sync.status !== "unauthorized";
   if (LOCAL_BUILD && state.unreadable) return <Unreadable />;
-  if (LOCAL_BUILD && !connected) return <Begin />;
+  if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
   if (!connected) return <Setup />;
   if (section === "welcome") return <Welcome />;

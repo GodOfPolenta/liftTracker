@@ -18,9 +18,9 @@ public struct ServerConfig: Codable, Equatable, Sendable, CustomStringConvertibl
     public var customMirror: Mirror { Mirror(self, children: ["url": url]) }
 }
 
-/// Private files of the app: written whole, readable after the first unlock, not in backups.
+/// Private files of the app: written whole, readable after the first unlock, not in backups unless asked.
 enum PrivateFile {
-    static func write(_ data: Data, to url: URL) throws {
+    static func write(_ data: Data, to url: URL, inBackups: Bool = false) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         var options: Data.WritingOptions = [.atomic]
         #if os(iOS) || os(watchOS)
@@ -30,7 +30,7 @@ enum PrivateFile {
         #if canImport(Darwin)
         var file = url
         var values = URLResourceValues()
-        values.isExcludedFromBackup = true
+        values.isExcludedFromBackup = !inBackups
         try? file.setResourceValues(values)
         #else
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
@@ -38,13 +38,36 @@ enum PrivateFile {
     }
 }
 
-/// The server settings, in a JSON file of a folder of the app.
+/// The server settings, in a JSON file of a folder of the app, and the choice "only this phone" (ADR 0029).
 public final class ServerSettingsStore: @unchecked Sendable {
+    /// False for an app built without the page: the phone page cannot be chosen.
+    public let hasPage: Bool
+
     private let file: URL
+    /// Its presence is the choice.
+    private let phoneFile: URL
     private let lock = NSLock()
 
-    public init(folder: URL) {
+    public init(folder: URL, hasPage: Bool = false) {
+        self.hasPage = hasPage
         file = folder.appendingPathComponent("server.json")
+        phoneFile = folder.appendingPathComponent("phone-only.json")
+    }
+
+    /// "Only this phone" was chosen; it stays while a server is connected, to come back to it.
+    public var phoneOnly: Bool {
+        hasPage && FileManager.default.fileExists(atPath: phoneFile.path)
+    }
+
+    public func choosePhoneOnly() throws {
+        guard hasPage else { return }
+        try PrivateFile.write(Data("{}".utf8), to: phoneFile, inBackups: true)
+    }
+
+    /// The page the web view shows: the server's, else the phone's if chosen, else none. The phone's has no token.
+    /// Uploads look at `config`, never at this.
+    public var page: ServerConfig? {
+        config ?? (phoneOnly ? ServerConfig(url: PhonePage.url, token: "") : nil)
     }
 
     /// Nil while no server is configured.

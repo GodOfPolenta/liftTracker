@@ -10,6 +10,8 @@ struct InstallationFacts {
     var lastHeart: Date?
     var notificationsAllowed = false
     var serverConfigured = false
+    /// The page inside the app is used: no server is needed.
+    var phoneOnly = false
     /// Nil while the server is being asked.
     var server: ConnectionStatus?
     var serverCode: Int?
@@ -110,6 +112,9 @@ struct CheckLine: Identifiable, Equatable {
     }
 
     private static func server(_ facts: InstallationFacts) -> CheckLine {
+        if !facts.serverConfigured && facts.phoneOnly {
+            return line("server", .ok, "check_server", L("check_server_phone"))
+        }
         if !facts.serverConfigured {
             return line("server", .problem, "check_server", L("check_server_none"), advice: L("health_no_server"))
         }

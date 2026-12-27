@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 import WebKit
 
-/// The web view with the web app (docs/app-host.md). It belongs to the app and not to a screen, so that a
-/// workout in progress is not loaded again. Another server or token gets a new one, with a new history.
+/// The web view with the web app, a server's or the one inside the app (docs/app-host.md). It belongs to the app and
+/// not to a screen, so that a workout in progress is not loaded again. Another server or token gets a new one, with a new history.
 @MainActor
 final class WebHost: NSObject, ObservableObject {
     private static let treadmillChangedScript =
@@ -17,30 +17,39 @@ final class WebHost: NSObject, ObservableObject {
     @Published private(set) var chrome = PageChrome()
 
     unowned let container: AppContainer
+    /// The page's address and token; the page inside the app has no token.
     private(set) var loaded: ServerConfig?
+    private let phonePage = PhonePageFiles()
+    private let fileSaver = PageFileSaver()
+
+    /// The page inside the app is the one loaded.
+    var showsPhonePage: Bool { loaded?.url == PhonePage.url }
 
     init(container: AppContainer) {
         self.container = container
         super.init()
     }
 
-    /// Loads the configured server's page; does nothing when it is already there.
+    /// Loads the page to show; does nothing when it is already there.
     func open() {
-        guard let config = container.settings.config else {
+        guard let page = container.settings.page else {
             close()
             return
         }
-        if webView != nil && loaded == config { return }
-        // Another server: the workout of the page before has no page any more.
-        if let loaded, !WebOrigin.same(loaded.url, config.url) { container.phone.link.forgetSnapshot() }
+        if webView != nil && loaded == page { return }
+        // Another page: the workout and the rest of the one before have no page any more.
+        if let loaded, !WebOrigin.same(loaded.url, page.url) {
+            container.phone.link.forgetSnapshot()
+            container.rest.stop()
+        }
         discard()
-        loaded = config
+        loaded = page
         let view = makeWebView()
         webView = view
         load(view)
     }
 
-    /// The server was removed: no page and no rest of it remain.
+    /// The server was removed and the phone not chosen: no page and no rest of it remain.
     func close() {
         // Also without a page: the watch may hold a workout of an earlier run.
         container.phone.link.forgetSnapshot()
@@ -66,7 +75,7 @@ final class WebHost: NSObject, ObservableObject {
 
     /// A result may wait for `treadmillTake`; without a page it asks when it starts.
     func treadmillChanged() {
-        guard let webView, isServerPage(webView) else { return }
+        guard let webView, isOwnPage(webView) else { return }
         let task = BackgroundTask("treadmill result")
         webView.evaluateJavaScript(Self.treadmillChangedScript) { _, _ in task.end() }
     }
@@ -79,7 +88,8 @@ final class WebHost: NSObject, ObservableObject {
         view.load(URLRequest(url: url))
     }
 
-    func isServerPage(_ view: WKWebView) -> Bool {
+    /// The page wanted is the one in the web view.
+    func isOwnPage(_ view: WKWebView) -> Bool {
         view === webView && WebOrigin.same(loaded?.url, view.url?.absoluteString)
     }
 
@@ -98,9 +108,9 @@ final class WebHost: NSObject, ObservableObject {
     /// Hands what waits to the page.
     func pageReady(_ view: WKWebView) {
         failed = false
-        guard isServerPage(view) else { return }
+        guard isOwnPage(view) else { return }
         container.phone.link.deliver = { [weak self, weak view] message, done in
-            guard let self, let view, self.isServerPage(view) else {
+            guard let self, let view, self.isOwnPage(view) else {
                 done(false)
                 return
             }
@@ -130,6 +140,15 @@ final class WebHost: NSObject, ObservableObject {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.addUserScript(
             WKUserScript(source: hostScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        if showsPhonePage {
+            configuration.setURLSchemeHandler(phonePage, forURLScheme: PhonePage.scheme)
+            #if DEBUG
+            if Demo.checksPhonePage {
+                configuration.userContentController.addUserScript(
+                    WKUserScript(source: DemoPhonePage.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+            }
+            #endif
+        }
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
         view.uiDelegate = self
@@ -188,8 +207,28 @@ final class WebHost: NSObject, ObservableObject {
             chrome.settingsShown()
         case let .units(system):
             TreadmillFormat.setUnits(system)
+        case let .saveFile(name, json):
+            guard let json else {
+                saved(.failed)
+                break
+            }
+            fileSaver.save(name: name, content: json) { [weak self] in self?.saved($0) }
+        case let .copyKeep(json):
+            guard showsPhonePage else { break }
+            do {
+                try container.pageCopy.keep(json)
+            } catch {
+                container.log.error(where: "copy", message: error.localizedDescription)
+            }
+        case .copyRead:
+            return showsPhonePage ? container.pageCopy.read() : ""
         }
         return ""
+    }
+
+    private func saved(_ result: SaveResult) {
+        guard let webView, isOwnPage(webView) else { return }
+        webView.evaluateJavaScript(result.script, completionHandler: nil)
     }
 
     private func openMachine(_ workoutId: String, _ setId: String, _ kind: MachineKind) {
@@ -219,6 +258,9 @@ private extension HostCall {
         case .ownTabs: "ownTabs"
         case .settingsOpen: "settingsOpen"
         case .units: "units"
+        case .saveFile: "saveFile"
+        case .copyKeep: "copyKeep"
+        case .copyRead: "copyRead"
         }
     }
 }

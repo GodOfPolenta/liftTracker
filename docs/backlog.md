@@ -71,7 +71,7 @@ criteria met.
 | 4 | Backend, offline-first sync, web dashboard, full MCP server (read-only subset done in backend 0.2), auth |
 | 5 | Treadmill sessions (FTMS), heart rate |
 | 4b | Groups on one server, friends and coach: done in backend 0.36 and web 0.38 (ADR 0025). Copies to a second server: backend 0.37 and web 0.39 (ADR 0026) |
-| 7 | Use without a server (ADR 0027): workouts, routines, progress and backup in web 0.45. Inside the Android app since web 0.48 (ADR 0029). Next: inside the iPhone app, recorded cardio in the progress, routines written with one's own assistant |
+| 7 | Use without a server (ADR 0027): workouts, routines, progress and backup in web 0.45. Inside the Android and iPhone apps since web 0.51 (ADR 0029). Next: recorded cardio in the progress, routines written with one's own assistant |
 | 6 | Sensor v2 (ESP32-C3/S3, better IMU, battery, OTA), ToF sensor for cable stacks, exercise recognition |
 
 ## Backlog (not yet scheduled)

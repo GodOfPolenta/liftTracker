@@ -8,9 +8,11 @@ struct SettingsScreen: View {
     @StateObject private var testMode: TestModeModel
     private let router: AppRouter
     private let handoff: TreadmillHandoff
+    @ObservedObject private var container: AppContainer
     private let requestMachine: @MainActor (MachineKind?) -> Void
 
     init(container: AppContainer) {
+        self.container = container
         phone = container.phone
         _testMode = StateObject(wrappedValue: TestModeModel(mode: container.testMode))
         router = container.router
@@ -23,6 +25,7 @@ struct SettingsScreen: View {
             watchOn: Binding(get: { phone.enabled }, set: { phone.setEnabled($0) }),
             watchState: Self.watchState(phone.status, enabled: phone.enabled),
             testMode: testMode,
+            phonePage: container.pageURL == PhonePage.url,
             open: { route in
                 // Opened by hand: no set of the workout is waiting, and any machine will do.
                 if route == .treadmill {
@@ -46,6 +49,8 @@ struct SettingsContent: View {
     @Binding var watchOn: Bool
     let watchState: String
     @ObservedObject var testMode: TestModeModel
+    /// The page inside the app is the one shown.
+    let phonePage: Bool
     let open: (Route) -> Void
 
     var body: some View {
@@ -55,7 +60,8 @@ struct SettingsContent: View {
                             action: { watchOn.toggle() }) {
                     AppSwitch(L("watch_title"), isOn: $watchOn)
                 }
-                SettingsRow(L("server_title"), description: L("more_server_desc"), action: { open(.server) })
+                SettingsRow(L("server_title"), description: L(phonePage ? "more_server_phone_desc" : "more_server_desc"),
+                            action: { open(.server) })
                 SettingsRow(L("health_title"), description: L("more_health_desc"), action: { open(.health) })
                 SettingsRow(L("machine_any"), description: L("more_treadmill_desc"), action: { open(.treadmill) })
                 TestModeRows(model: testMode)

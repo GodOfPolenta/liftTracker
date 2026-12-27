@@ -6,8 +6,8 @@ import type { FetchedMedia, MediaView } from "../lib/api";
 import { figureModel } from "../lib/art";
 import { getState, subscribe } from "../lib/store";
 import type { AnimationGear, Exercise, FigureModel } from "../lib/types";
+import { deleteFiles, type Files, openFiles } from "./files";
 
-const CACHE = "animations";
 const BASE = import.meta.env.VITE_ANIMATIONS;
 const AHEAD = "animations.ahead";
 
@@ -26,10 +26,9 @@ function currentVersions(): Promise<Record<string, string> | null> {
   return versions;
 }
 
-/** Null on browsers that keep no files, as in a private window. */
-const kept = (): Promise<Cache | null> => (globalThis.caches ? caches.open(CACHE).catch(() => null) : Promise.resolve(null));
+const kept = openFiles;
 
-async function download(file: string, cache: Cache | null): Promise<Response | null> {
+async function download(file: string, cache: Files | null): Promise<Response | null> {
   // "no-cache" asks the site whether the browser's own copy is still the current one.
   const response = await fetch(BASE + file, { cache: "no-cache" }).catch(() => null);
   // The page of a public Wi-Fi may answer for the site.
@@ -44,7 +43,7 @@ async function download(file: string, cache: Cache | null): Promise<Response | n
 }
 
 /** An animation that was corrected is taken again, for the next time it is shown. */
-async function renew(file: string, mine: Response, cache: Cache): Promise<void> {
+async function renew(file: string, mine: Response, cache: Files): Promise<void> {
   const mark = (await currentVersions())?.[file];
   if (mark && mark !== mine.headers.get(MARK)) await download(file, cache);
 }
@@ -143,9 +142,9 @@ export async function spaceUsed(): Promise<{ files: number; bytes: number }> {
   const cache = await kept();
   let files = 0;
   let bytes = 0;
-  for (const request of (await cache?.keys()) ?? []) {
-    if (!request.url.endsWith(".webp")) continue;
-    const found = await cache!.match(request);
+  for (const url of (await cache?.urls()) ?? []) {
+    if (!url.endsWith(".webp")) continue;
+    const found = await cache!.match(url);
     files++;
     bytes += Number(found?.headers.get("Content-Length")) || (await found?.blob())?.size || 0;
   }
@@ -154,5 +153,5 @@ export async function spaceUsed(): Promise<{ files: number; bytes: number }> {
 
 export async function freeSpace(): Promise<void> {
   index = null;
-  await globalThis.caches?.delete(CACHE);
+  await deleteFiles();
 }

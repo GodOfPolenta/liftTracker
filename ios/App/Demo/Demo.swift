@@ -13,15 +13,23 @@ enum Demo {
 
     static var isActive: Bool { argument("demo") != nil }
 
-    /// The fake screen to show; nil for `web`, which is the real app.
+    /// The fake screen to show; nil for `web` and `phone-local`, which are the real app.
     static var screenName: String? {
         let name = argument("demo")
-        return name == "web" ? nil : name
+        return name == "web" || name == "phone-local" ? nil : name
     }
 
-    /// `-demo web -server URL -token T` configures the real web view.
+    /// The page inside the app, used and checked by `DemoPhonePage`.
+    static var checksPhonePage: Bool { argument("demo") == "phone-local" }
+
+    /// `-demo web -server URL -token T` configures the real web view, `-demo phone-local` the page inside the app.
     @MainActor
     static func configureWeb(_ container: AppContainer) {
+        if checksPhonePage {
+            container.settings.clear()
+            container.choosePhoneOnly()
+            return
+        }
         guard argument("demo") == "web", let server = argument("server"),
               let url = ServerUrl.normalize(server), let token = argument("token")
         else { return }

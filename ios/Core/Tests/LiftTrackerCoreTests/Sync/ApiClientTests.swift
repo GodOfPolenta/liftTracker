@@ -72,6 +72,29 @@ struct ApiClientTests {
         #expect(store.config == nil)
     }
 
+    @Test func theServerWinsAndRemovingItGoesBackToThePhone() throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ServerSettingsStore(folder: folder, hasPage: true)
+        #expect(store.page == nil && !store.phoneOnly)
+        try store.choosePhoneOnly()
+        #expect(store.page == ServerConfig(url: "lifttracker-app://local", token: ""))
+        // Nothing is uploaded to it.
+        #expect(store.config == nil)
+        try store.save(url: "http://server", token: "lt_x")
+        #expect(store.page == store.config && store.phoneOnly)
+        store.clear()
+        #expect(ServerSettingsStore(folder: folder, hasPage: true).page?.url == PhonePage.url)
+    }
+
+    @Test func withoutThePageOnlyAServerCanBeChosen() throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try ServerSettingsStore(folder: folder, hasPage: true).choosePhoneOnly()
+        let store = ServerSettingsStore(folder: folder)
+        #expect(!store.phoneOnly && store.page == nil)
+    }
+
     @Test func sha256() {
         #expect(Sha256.hex("abc") == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
         #expect(Sha256.hex(String(repeating: "a", count: 64))
