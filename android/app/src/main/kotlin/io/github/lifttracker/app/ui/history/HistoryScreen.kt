@@ -62,7 +62,9 @@ import java.util.Locale
 @Composable
 fun HistoryScreen(
     vm: WorkoutViewModel,
-    onStartWorkout: () -> Unit,
+    /** Null where no workout can be started: the old workouts, opened from the settings. */
+    onStartWorkout: (() -> Unit)?,
+    showTitle: Boolean = true,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -83,8 +85,10 @@ fun HistoryScreen(
         contentPadding = PaddingValues(start = PageMargin, end = PageMargin, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item(key = "title") {
-            TabTitle(stringResource(R.string.workout_history))
+        if (showTitle) {
+            item(key = "title") {
+                TabTitle(stringResource(R.string.workout_history))
+            }
         }
         if (anyPending) {
             item(key = "send-all") {
@@ -171,7 +175,7 @@ private fun WorkoutCard(
 }
 
 @Composable
-private fun EmptyHistory(onStart: () -> Unit) {
+private fun EmptyHistory(onStart: (() -> Unit)?) {
     Column(
         modifier = Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -187,13 +191,15 @@ private fun EmptyHistory(onStart: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center,
         )
-        Text(
-            stringResource(R.string.history_empty_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        PrimaryButton(stringResource(R.string.workout_start), onStart)
+        if (onStart != null) {
+            Text(
+                stringResource(R.string.history_empty_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            PrimaryButton(stringResource(R.string.workout_start), onStart)
+        }
     }
 }
 

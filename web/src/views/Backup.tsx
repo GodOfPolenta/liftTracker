@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type Backup, makeBackup, parseBackup } from "../lib/backup";
 import { dayKey } from "../lib/calendar";
+import { type SaveResult, saveWithHost } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
@@ -55,6 +56,7 @@ export function BackupCard() {
   const state = useStore();
   const t = useT();
   const [file, setFile] = useState<{ url: string; data: Blob } | null>(null);
+  const [result, setResult] = useState<SaveResult | null>(null);
   const [taken, setTaken] = useState<number | null>(null);
   useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file]);
   const { workouts, routines, gyms, exercises, profile, reopened } = state;
@@ -63,7 +65,16 @@ export function BackupCard() {
   const name = `lifttracker-${dayKey(new Date())}.json`;
   const prepare = () => {
     const s = getState();
-    const data = new Blob([JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso()))], { type: "application/json" });
+    const json = JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso()));
+    const byApp = saveWithHost(name, json);
+    if (byApp) {
+      setResult(null);
+      return void byApp.then((r) => {
+        if (r === "saved") backupMade();
+        setResult(r);
+      });
+    }
+    const data = new Blob([json], { type: "application/json" });
     setFile({ url: URL.createObjectURL(data), data });
   };
   return (
@@ -88,6 +99,8 @@ export function BackupCard() {
           ))}
         <BackupPicker onChosen={async (backup) => setTaken(await restoreBackup(backup))} />
       </div>
+      {result === "saved" && <p role="status">{t("backup.saved")}</p>}
+      {result === "failed" && <p className="error" role="alert">{t("backup.failed")}</p>}
       {taken !== null && <p role="status">{t(taken === 0 ? "backup.nothingNew" : taken === 1 ? "backup.takenOne" : "backup.taken", { n: taken })}</p>}
       {LOCAL_BUILD && (
         <button

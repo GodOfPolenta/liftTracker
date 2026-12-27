@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Profiles (users) on this device, and which one is active. */
 class ProfileRepository(
@@ -18,6 +20,8 @@ class ProfileRepository(
     private val prefs: SharedPreferences,
     private val clock: () -> Long = System::currentTimeMillis,
 ) {
+    private val ensuring = Mutex()
+
     private val activeId = MutableStateFlow(prefs.getString(KEY_ACTIVE, null))
 
     val profiles: Flow<List<User>> = userDao.observeAll().map { list -> list.map { it.toDomain() } }
@@ -39,9 +43,9 @@ class ProfileRepository(
     suspend fun ensureActive(
         displayName: String,
         locale: String,
-    ) {
+    ) = ensuring.withLock {
         val existing = profiles.first()
-        if (existing.any { it.id == activeId.value }) return
+        if (existing.any { it.id == activeId.value }) return@withLock
         val first = existing.firstOrNull()
         if (first != null) select(first.id) else select(create(displayName, locale).id)
     }

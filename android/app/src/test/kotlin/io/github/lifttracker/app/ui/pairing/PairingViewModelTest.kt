@@ -19,12 +19,14 @@ class PairingViewModelTest {
     private val link = "lifttracker://pair?server=http%3A%2F%2Fnew.local&code=ABCD2345"
     private val calls = mutableListOf<String>()
     private var server: String? = null
+    private var onPhonePage = false
     private var answer: ClaimResult = ClaimResult.Connected("lt_x", "Sam")
 
     private val model =
         PairingViewModel(
             PairingActions(
                 currentServer = { server },
+                onPhonePage = { onPhonePage },
                 claim = { url, code ->
                     calls += "claim $url $code"
                     answer
@@ -49,6 +51,13 @@ class PairingViewModelTest {
         model.cancel()
         assertNull(model.state.value)
         assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun aLinkOnThePhonePageSaysSo() {
+        onPhonePage = true
+        model.open(link)
+        assertEquals(true, model.state.value?.leavesPhonePage)
     }
 
     @Test

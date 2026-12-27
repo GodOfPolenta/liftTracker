@@ -17,6 +17,7 @@ import io.github.lifttracker.core.workout.WorkoutDocRecording
 import io.github.lifttracker.core.workout.WorkoutDocSet
 import io.github.lifttracker.core.workout.WorkoutDocument
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.ZoneId
 
 /** A workout ready to be shared: the document and the recording files it refers to. */
@@ -40,6 +41,9 @@ class WorkoutRepository(
     fun activeWorkout(userId: String): Flow<WorkoutEntity?> = workoutDao.observeActive(userId)
 
     fun history(userId: String): Flow<List<WorkoutSummary>> = workoutDao.observeHistory(userId)
+
+    /** Whether the app's own database holds any workout. */
+    fun hasWorkouts(): Flow<Boolean> = workoutDao.observeCount().map { it > 0 }
 
     fun exercises(workoutId: String): Flow<List<WorkoutExerciseEntity>> = workoutDao.observeExercises(workoutId)
 
