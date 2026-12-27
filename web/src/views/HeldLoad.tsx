@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from "react";
-import { dates, kg } from "../lib/format";
-import { useLocale, useT } from "../ui";
+import { dates } from "../lib/format";
+import { useLocale, useT, useUnits } from "../ui";
 import { timeZone } from "./Calendar";
 import { Chart, useStats } from "./Progress";
 
@@ -33,6 +33,7 @@ interface Lift {
 export function HeldLoad(props: { id: string; children: ReactNode }) {
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const { data } = useStats<{ sets: number; exercises: Lift[] }>(`/api/v1/stats/lifts?time_zone=${encodeURIComponent(timeZone())}`);
   const lift = data?.exercises.find((e) => e.exercise_id === props.id.toLowerCase());
   const rows = [
@@ -44,7 +45,7 @@ export function HeldLoad(props: { id: string; children: ReactNode }) {
   if (!data || !drawn) return props.children;
   const mode = lift?.load_mode && lift.load_mode !== "total" ? `, ${t(`mode.${lift.load_mode}`)}` : "";
   const range = (reps: number | null) => (reps === null ? t("held.body") : t("held.range", { n: reps }));
-  const value = (h: Held) => (h.load_kg === null ? t("strength.reps", { n: h.reps }) : `${kg(h.load_kg, locale)} kg`);
+  const value = (h: Held) => (h.load_kg === null ? t("strength.reps", { n: h.reps }) : u.load(h.load_kg));
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   return (
     <>
@@ -76,8 +77,8 @@ export function HeldLoad(props: { id: string; children: ReactNode }) {
       <Chart
         kind="line"
         title={range(drawn.reps)}
-        unit={drawn.reps === null ? t("held.reps") : "kg"}
-        points={drawn.line.history.map((h) => ({ label: short(h.date), value: h.load_kg ?? h.reps }))}
+        unit={drawn.reps === null ? t("held.reps") : u.mass}
+        points={drawn.line.history.map((h) => ({ label: short(h.date), value: h.load_kg === null ? h.reps : u.shownLoad(h.load_kg) }))}
       />
     </>
   );

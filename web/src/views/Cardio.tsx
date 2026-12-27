@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { clock, day, kg, minutes, time } from "../lib/format";
-import { ExerciseTile, Page, useLocale, useT } from "../ui";
+import type { Units } from "../lib/units";
+import { ExerciseTile, Page, useLocale, useT, useUnits } from "../ui";
 import { Chart, useStats } from "./Progress";
 import { TREADMILL } from "./WorkoutIcon";
 
@@ -28,9 +29,6 @@ export interface CardioSession {
   samples?: { t_s: number[]; speed_mps?: (number | null)[]; incline_percent?: (number | null)[]; hr_bpm?: (number | null)[] };
 }
 
-const km = (m: number | null | undefined) => (m == null ? null : Math.round(m / 10) / 100);
-const kmh = (mps: number | null | undefined) => (mps == null ? null : Math.round(mps * 36) / 10);
-
 /** At most `limit` points, each the average of its neighbours, so a long session still reads as a line. */
 function series(times: number[], values: (number | null)[] | undefined, limit: number, convert: (v: number) => number) {
   if (!values) return [];
@@ -55,22 +53,23 @@ export function useCardio(): { sessions: CardioSession[]; failed: boolean } {
 }
 
 /** "30 min · 2,8 km" of the cardio done inside a workout. */
-export function partLine(part: { durationS: number; distanceM: number }, locale: string): string {
-  return [part.durationS ? minutes(part.durationS) : "", part.distanceM ? `${kg(km(part.distanceM)!, locale)} km` : ""].filter(Boolean).join(" · ");
+export function partLine(part: { durationS: number; distanceM: number }, u: Units): string {
+  return [part.durationS ? minutes(part.durationS) : "", part.distanceM ? u.far(part.distanceM) : ""].filter(Boolean).join(" · ");
 }
 
 export function CardioDetail(props: { id: string }) {
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const { data: s, failed } = useStats<CardioSession>(`/api/v1/cardio/${props.id}`);
   const sum = s?.summary ?? {};
   const times = s?.samples?.t_s ?? [];
   const facts: [string, string | null][] = [
     [t("history.duration"), sum.duration_s != null ? minutes(sum.duration_s) : null],
-    [t("cardio.distance"), sum.distance_m != null ? `${kg(km(sum.distance_m)!, locale)} km` : null],
-    [t("cardio.speed"), sum.avg_speed_mps != null ? `${kg(kmh(sum.avg_speed_mps)!, locale)} km/h` : null],
+    [t("cardio.distance"), sum.distance_m != null ? u.far(sum.distance_m) : null],
+    [t("cardio.speed"), sum.avg_speed_mps != null ? u.fast(sum.avg_speed_mps) : null],
     [t("cardio.incline"), sum.avg_incline_percent != null ? `${kg(Math.round(sum.avg_incline_percent * 10) / 10, locale)} %` : null],
-    [t("cardio.climb"), sum.elevation_gain_m != null ? `${Math.round(sum.elevation_gain_m)} m` : null],
+    [t("cardio.climb"), sum.elevation_gain_m != null ? u.high(sum.elevation_gain_m) : null],
     [t("cardio.avgHeartRate"), sum.avg_hr_bpm != null ? `${Math.round(sum.avg_hr_bpm)} bpm` : null],
     [t("cardio.maxHeartRate"), sum.max_hr_bpm != null ? `${Math.round(sum.max_hr_bpm)} bpm` : null],
     [t("cardio.target"), s?.hr_target ? `${s.hr_target.low_bpm}–${s.hr_target.high_bpm} bpm` : null],
@@ -100,7 +99,7 @@ export function CardioDetail(props: { id: string }) {
           </div>
           {times.length > 1 && (
             <section className="line charts">
-              <Chart kind="line" title={t("cardio.speed")} unit="km/h" points={series(times, s.samples?.speed_mps, 120, (v) => v * 3.6)} />
+              <Chart kind="line" title={t("cardio.speed")} unit={u.speed} points={series(times, s.samples?.speed_mps, 120, u.shownSpeed)} />
               <Chart kind="line" title={t("cardio.incline")} unit="%" points={series(times, s.samples?.incline_percent, 120, (v) => v)} />
               <Chart kind="line" title={t("cardio.heartRate")} unit="bpm" points={series(times, s.samples?.hr_bpm, 120, (v) => v)} />
             </section>

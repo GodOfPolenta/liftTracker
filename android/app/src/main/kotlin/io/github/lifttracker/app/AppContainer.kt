@@ -31,6 +31,7 @@ import io.github.lifttracker.app.treadmill.TreadmillOutputs
 import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.treadmill.WatchSetTicks
+import io.github.lifttracker.app.units.UnitSettings
 import io.github.lifttracker.app.watch.WatchLink
 import io.github.lifttracker.app.web.PAGE_FOLDER
 import io.github.lifttracker.core.sync.ClaimResult
@@ -57,6 +58,11 @@ class AppContainer(
             userDao = database.userDao(),
             prefs = appContext.getSharedPreferences("lifttracker", Context.MODE_PRIVATE),
         )
+    }
+
+    /** The units the person reads, as the page last said. */
+    val units: UnitSettings by lazy {
+        UnitSettings(PrefsKeyValues(appContext.getSharedPreferences("lifttracker", Context.MODE_PRIVATE)))
     }
 
     /** Sensor connection and recording, kept alive across screens. */

@@ -10,6 +10,7 @@ import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } f
 import { loadsFor } from "../lib/plates";
 import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
+import { unitsOf } from "../lib/units";
 import { startWorkout, summarize } from "../lib/workout";
 import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT, useWide } from "../ui";
 import { MainFigure } from "./BodyMap";
@@ -27,6 +28,7 @@ export function begin(routine: Routine | undefined, name: string): void {
     history: [...s.workouts.values()],
     defaultRestS: s.profile.default_rest_s,
     loadsFor: (e) => loadsFor(s.profile.default_gym_id ? s.gyms.get(s.profile.default_gym_id) : [...s.gyms.values()][0], e),
+    stepKg: unitsOf(s.profile, "en").stepKg,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     name,
   });

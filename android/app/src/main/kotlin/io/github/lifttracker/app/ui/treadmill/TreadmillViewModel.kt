@@ -39,6 +39,7 @@ class TreadmillViewModel(
 
     val scan: StateFlow<ScanState> = _scan.asStateFlow()
     val recording = container.treadmill
+    val units = container.units.system
     val sessions = container.cardioSync.list
 
     /** The treadmill to connect to as soon as the current scan sees it. */

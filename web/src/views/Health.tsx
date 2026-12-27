@@ -2,7 +2,7 @@
 import { dates, day, kg, minutes } from "../lib/format";
 import { type Activity, activityKey, activityName, type HealthSummary, type Point, points, silent, type Trend } from "../lib/health";
 import type { MessageKey } from "../lib/messages";
-import { Page, useLocale, useT } from "../ui";
+import { Page, useLocale, useT, useUnits } from "../ui";
 import { Chart, useStats } from "./Progress";
 
 const DAYS = 28;
@@ -11,6 +11,7 @@ const ACTIVITIES = 10;
 export function Health() {
   const t = useT();
   const locale = useLocale();
+  const u = useUnits();
   const { data, failed } = useStats<HealthSummary>(`/api/v1/health/summary?days=${DAYS}`);
   const short = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short" });
   // The steps of the day in progress are not a full day: their label says so.
@@ -26,7 +27,7 @@ export function Health() {
   const details = (a: Activity) => {
     const beats = a.heart_rate;
     return [
-      a.max_speed_mps ? t("health.topSpeed", { speed: Math.round(a.max_speed_mps * 3.6) }) : null,
+      a.max_speed_mps ? t("health.topSpeed", { speed: u.fast(a.max_speed_mps) }) : null,
       beats && beats.avg_bpm !== null && beats.max_bpm !== null ? t("health.beats", { avg: beats.avg_bpm, max: beats.max_bpm }) : null,
     ].filter((line) => line !== null);
   };
@@ -40,7 +41,7 @@ export function Health() {
         [t("health.sleepAverage"), data.trends.asleep_min.last_7 !== null ? minutes(data.trends.asleep_min.last_7 * 60) : null],
         [t("health.restingAverage"), data.trends.resting_hr_bpm.last_7 !== null ? `${Math.round(data.trends.resting_hr_bpm.last_7)}` : null],
 // With two readings or more the chart says it.
-        [t("health.massOn", { date: data.body_mass ? short(data.body_mass.latest_date) : "" }), data.body_mass && mass.length < 2 ? `${kg(data.body_mass.latest_kg, locale)} kg` : null],
+        [t("health.massOn", { date: data.body_mass ? short(data.body_mass.latest_date) : "" }), data.body_mass && mass.length < 2 ? u.weight(data.body_mass.latest_kg) : null],
       ]
     : [];
   const known = facts.filter(([, value]) => value !== null);
@@ -79,8 +80,8 @@ export function Health() {
             )}
             {mass.length > 1 && (
               <section>
-                <Chart kind="line" title={t("health.mass")} unit="kg" points={drawn(mass)} />
-                {change !== null && <p className="muted">{t("health.massChange", { kg: `${change > 0 ? "+" : ""}${kg(change, locale)}` })}</p>}
+                <Chart kind="line" title={t("health.mass")} unit={u.mass} points={drawn(mass.map((p) => ({ ...p, value: u.shownWeight(p.value) })))} />
+                {change !== null && <p className="muted">{t("health.massChange", { change: `${change > 0 ? "+" : ""}${u.weight(change)}` })}</p>}
               </section>
             )}
             {data.activities.length > 0 && (
@@ -97,7 +98,7 @@ export function Health() {
                         </td>
                         <td className="right">
                           {minutes(a.duration_min * 60)}
-                          {a.distance_m !== null && ` · ${kg(Math.round(a.distance_m / 10) / 100, locale)} km`}
+                          {a.distance_m !== null && ` · ${u.far(a.distance_m)}`}
                           {details(a).map((line) => (
                             <small className="muted" key={line}>
                               <br />

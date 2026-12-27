@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { canLink, groupKind } from "../lib/groups";
 import { useEffect, useRef, useState } from "react";
-import { clock, kg, minutes } from "../lib/format";
+import { clock, minutes } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { host, reportRest } from "../lib/host";
 import { repsText } from "../lib/routine";
 import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
-import { type Fields, fieldsOf, hasRecording, isHeld, isTreadmill, namesTreadmill, shownDuration, shownKm, storedDuration, timedText } from "../lib/tracking";
+import { type Fields, fieldsOf, hasRecording, isHeld, isTreadmill, namesTreadmill, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
 import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
@@ -47,7 +47,8 @@ import {
   updateSet,
 } from "../lib/workout";
 import { closeRecording, recordingSet, reportTick } from "../lib/treadmill";
-import { Fold, Groups, Icon, navigate, NumberField, SetTypeSelect, useLocale, useNameLocale, useNow, useStore, useT } from "../ui";
+import type { Units } from "../lib/units";
+import { Fold, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { ExercisePicker } from "./ExercisePicker";
 
@@ -55,10 +56,10 @@ function modeFor(exercise: Exercise | undefined): LoadMode {
   return exercise?.default_load_mode ?? "total";
 }
 
-function setText(s: WorkoutSet, locale: Parameters<typeof kg>[1], t: ReturnType<typeof useT>): string {
+function setText(s: WorkoutSet, u: Units, t: ReturnType<typeof useT>): string {
   const mode = s.load_mode && s.load_mode !== "total" ? ` ${t(`mode.${s.load_mode}`)}` : "";
-  const load = s.load_kg !== null ? `${kg(s.load_kg, locale)} kg${mode} × ` : "";
-  const timed = timedText(s, locale);
+  const load = s.load_kg !== null ? `${u.load(s.load_kg)}${mode} × ` : "";
+  const timed = timedText(s, u);
   if (timed && s.reps === null) return `${load}${timed}`;
   return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : ""}`;
 }
@@ -86,7 +87,7 @@ function useWakeLock(): void {
 
 /** A set done by reps needs them: opens its field instead of ticking it empty. */
 function missingReps(set: WorkoutSet, exercise: Exercise | undefined): boolean {
-  return !set.completed && fieldsOf(exercise).reps && set.reps === null && !timedText(set, "en");
+  return !set.completed && fieldsOf(exercise).reps && set.reps === null && !set.duration_s && !set.distance_m;
 }
 
 function focusField(setId: string, field: "load" | "reps" | "time"): void {
@@ -113,7 +114,7 @@ function missingLoad(set: WorkoutSet, exercise: Exercise | undefined): boolean {
 /** The one place to look during a workout: the rest that is running, the set to do next, one button to tick it. */
 function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const naming = useNameLocale();
   const { workout: w } = props;
   const reopened = useStore().reopened?.id === w.id;
@@ -129,7 +130,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const restEnd = rest && restStart !== null ? restStart + rest.plannedS * 1000 : null;
   const exercises = useStore().exercises;
   const nextTitle = next ? loggedName(next.exercise.exercise, exercises, naming) : "";
-  const nextText = next ? setText(next.set, locale, t) : "";
+  const nextText = next ? setText(next.set, u, t) : "";
   useEffect(() => {
     reportRest(restStart !== null && restEnd !== null && restEnd > Date.now() ? { startMs: restStart, endMs: restEnd, title: nextTitle, text: nextText } : null);
   }, [restStart, restEnd, nextTitle, nextText]);
@@ -279,10 +280,10 @@ function SetRow(props: {
 }) {
   const { set: s, fields } = props;
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const { onChange } = props;
-  const previous = props.previous && `${t("workout.previous")} ${props.previous.load_kg !== null ? `${kg(props.previous.load_kg, locale)} × ` : ""}${props.previous.reps ?? timedText(props.previous, locale)}`;
-  const same = props.previous && setText(props.previous, locale, t) === setText(s, locale, t);
+  const previous = props.previous && `${t("workout.previous")} ${props.previous.load_kg !== null ? `${u.number(u.shownLoad(props.previous.load_kg))} × ` : ""}${props.previous.reps ?? timedText(props.previous, u)}`;
+  const same = props.previous && setText(props.previous, u, t) === setText(s, u, t);
   const unit = fields.duration;
   const label = setLabel(s, props.number, t);
   if (!props.current && !props.editing) {
@@ -290,7 +291,7 @@ function SetRow(props: {
       <div id={`set-${s.id}`} className="set-row">
         <span className="n">{label}</span>
         <button className="value" aria-label={t("workout.editSet", { n: props.number })} onClick={props.onEdit}>
-          <b>{setText(s, locale, t)}</b>
+          <b>{setText(s, u, t)}</b>
           {!s.completed && previous && !same && <small>{previous}</small>}
         </button>
         <button className={`tick ${s.completed ? "on" : ""}`} aria-label={t("workout.done")} aria-pressed={s.completed} onClick={props.onToggle}>
@@ -304,21 +305,21 @@ function SetRow(props: {
       <div className="steppers">
         {fields.weight && (
           <div className="stepper load">
-            <button aria-label={t("a11y.less")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, -1) })}>
+            <button aria-label={t("a11y.less")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, -1, u.stepKg) })}>
               <Icon name="minus" size={22} />
             </button>
             <label>
-              <NumberField
+              <LoadField
                 value={s.load_kg}
-                label={t("set.kg")}
+                makes={props.loads}
                 placeholder="–"
                 onChange={(v) => onChange({ load_kg: v })}
                 onEnter={() => focusReps(s.id)}
-                onStep={(by) => onChange({ load_kg: stepLoad(props.loads, s.load_kg, by) })}
+                onStep={(by) => onChange({ load_kg: stepLoad(props.loads, s.load_kg, by, u.stepKg) })}
               />
-              {t("set.kg")}
+              {u.mass}
             </label>
-            <button aria-label={t("a11y.more")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, 1) })}>
+            <button aria-label={t("a11y.more")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, 1, u.stepKg) })}>
               <Icon name="plus" size={22} />
             </button>
           </div>
@@ -363,12 +364,12 @@ function SetRow(props: {
         {fields.distance && (
           <label className="big-field">
             <NumberField
-              value={shownKm(s.distance_m)}
-              label={t("set.km")}
+              value={s.distance_m == null ? null : u.shownDistance(s.distance_m)}
+              label={u.distance}
               placeholder="–"
-              onChange={(v) => onChange({ distance_m: v === null ? null : Math.round(v * 1000) })}
+              onChange={(v) => onChange({ distance_m: v === null ? null : u.storedDistance(v) })}
             />
-            {t("set.km")}
+            {u.distance}
           </label>
         )}
       </div>
@@ -401,7 +402,7 @@ function SetRow(props: {
 /** What the number typed as load means, and the whole load it gives. A tap switches between the two readings. */
 function LoadHint(props: { set: WorkoutSet; mode: LoadMode; fixed: boolean; onMode: (mode: LoadMode) => void }) {
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const { set: s, mode } = props;
   const whole = totalLoadKg({ ...s, load_mode: mode });
   if (mode === "total" && props.fixed) return null;
@@ -414,7 +415,7 @@ function LoadHint(props: { set: WorkoutSet; mode: LoadMode; fixed: boolean; onMo
           {t(`mode.${mode}`)} ⇄
         </button>
       )}
-      {mode !== "total" && whole !== null && ` = ${kg(whole, locale)} kg ${t("set.inAll")}`}
+      {mode !== "total" && whole !== null && ` = ${u.load(whole)} ${t("set.inAll")}`}
     </span>
   );
 }
@@ -433,7 +434,7 @@ function ExerciseCard(props: {
 }) {
   const state = useStore();
   const t = useT();
-  const locale = useLocale();
+  const u = useUnits();
   const naming = useNameLocale();
   const [options, setOptions] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -465,7 +466,7 @@ function ExerciseCard(props: {
     if (!s || !bar || !props.gym || s.load_kg === null || !onBar(s)) return null;
     const plates = platesPerSide(props.gym, s.load_kg, bar.bar_kg);
     if (plates === null) return t("workout.platesImpossible");
-    return plates.length ? t("workout.perSide", { plates: plates.map((p) => kg(p, locale)).join(" + ") }) : t("workout.platesBarOnly");
+    return plates.length ? t("workout.perSide", { plates: plates.map((p) => u.number(u.shownLoad(p))).join(" + ") }) : t("workout.platesBarOnly");
   };
   /** Done sets are lost only after a yes; the watch may have changed the workout while the question was open. */
   const lose = async (done: boolean, action: string, change: (now: Workout) => Workout) => {
@@ -484,10 +485,10 @@ function ExerciseCard(props: {
   const together = blockOf(w, item.id).length;
   const shown = item.sets.find((s) => !s.completed) ?? item.sets.at(-1);
   const plan = (shown?.set_type === "warmup" ? work[0] : shown)?.planned;
-  const goal = repsText(plan) || timedText(plan ?? {}, locale);
+  const goal = repsText(plan) || timedText(plan ?? {}, u);
   const closedText = finished
-    ? work.map((s) => setText(s, locale, t).replaceAll(" ", "\u00a0")).join(" · ")
-    : [doneCount > 0 ? t("workout.progress", { done: doneCount, n: work.length }) : t("workout.planned", { n: work.length }), goal, work[0]?.load_kg != null ? `${kg(work[0].load_kg, locale)} kg` : ""]
+    ? work.map((s) => setText(s, u, t).replaceAll(" ", "\u00a0")).join(" · ")
+    : [doneCount > 0 ? t("workout.progress", { done: doneCount, n: work.length }) : t("workout.planned", { n: work.length }), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
         .filter(Boolean)
         .join(" · ");
   const openText = [goal && t("workout.goal", { reps: goal }), plateText(shown)].filter(Boolean).join(" · ");
@@ -559,7 +560,7 @@ function ExerciseCard(props: {
       {options && (
         <div className="tools">
           {!finished && <button onClick={props.onReplace}>{t("workout.replace")}</button>}
-          {canWarm && <button onClick={() => choose(addWarmups(w, item.id, loads))}>{t("workout.addWarmups")}</button>}
+          {canWarm && <button onClick={() => choose(addWarmups(w, item.id, loads, Date.now(), u.stepKg))}>{t("workout.addWarmups")}</button>}
           {place > 0 && <button onClick={() => props.apply(moveExercise(w, item.id, -1))}>{t("workout.moveUp")}</button>}
           {place < w.exercises.length - 1 && <button onClick={() => props.apply(moveExercise(w, item.id, 1))}>{t("workout.moveDown")}</button>}
           {canLink(w.exercises, item) && <button onClick={() => choose(linkNext(w, item.id))}>{t("workout.linkNext")}</button>}

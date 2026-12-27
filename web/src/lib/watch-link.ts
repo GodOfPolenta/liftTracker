@@ -5,10 +5,12 @@ import { addHeart, parseWatchHeart, type WatchHeart } from "./heart";
 import { host } from "./host";
 import { pickLocale } from "./i18n";
 import { idb } from "./idb";
+import { loadsFor } from "./plates";
 import { nameLocale } from "./search";
 import { getState, save, type State, subscribe } from "./store";
 import type { Workout } from "./types";
-import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, watchSnapshot } from "./watch";
+import { unitsOf } from "./units";
+import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, storedLoads, watchSnapshot } from "./watch";
 
 let acks: Acks = {};
 let heartAcks: Acks = {};
@@ -19,6 +21,11 @@ let published = "";
 
 function active(state: State): Workout | undefined {
   return state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
+}
+
+function gymOf(state: State) {
+  const id = state.profile.default_gym_id;
+  return id ? state.gyms.get(id) : [...state.gyms.values()][0];
 }
 
 function update(): void {
@@ -37,13 +44,13 @@ function update(): void {
   seen = { state, active: workout, acks, heartAcks };
   if (same) return;
   const locale = pickLocale(state.profile.locale, navigator.languages);
-  const gymId = state.profile.default_gym_id;
   const json = JSON.stringify(
     watchSnapshot(workout, {
       exercises: state.exercises,
-      gym: gymId ? state.gyms.get(gymId) : [...state.gyms.values()][0],
+      gym: gymOf(state),
       locale,
       naming: nameLocale(state.profile, locale),
+      units: unitsOf(state.profile, locale),
       acks,
       heartAcks,
     }),
@@ -89,6 +96,7 @@ function receive(json: string): void {
   const events = message.events.filter((e) => e.seq > done).sort((a, b) => a.seq - b.seq);
   if (events.length === 0) return repeat();
   const usual = (exerciseId: string) => getState().exercises.get(exerciseId)?.default_load_mode ?? "total";
+  const stored = storedLoads(unitsOf(getState().profile, "en"), (exerciseId) => loadsFor(gymOf(getState()), getState().exercises.get(exerciseId)));
   // The workout first, then the acknowledgement: stopped in between, the events come again and change nothing.
   for (const id of new Set(events.map((e) => e.workout))) {
     const mine = events.filter((e) => e.workout === id);
@@ -96,10 +104,10 @@ function receive(json: string): void {
     const workout = state.workouts.get(id);
     if (!workout || workout.deleted_at) continue;
     if (id === state.activeWorkoutId) {
-      const next = mine.reduce((w, e) => applyWatchEvent(w, e, usual), workout);
+      const next = mine.reduce((w, e) => applyWatchEvent(w, e, usual, Date.now(), stored), workout);
       if (next !== workout) save("workout", next, { local: true });
     } else if (workout.ended_at && unfinished?.id === id) {
-      const next = restoreFinished(workout, unfinished, mine, usual);
+      const next = restoreFinished(workout, unfinished, mine, usual, Date.now(), stored);
       if (next !== workout) save("workout", next);
     }
   }

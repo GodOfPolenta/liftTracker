@@ -17,6 +17,7 @@ export interface Host {
   ownTabs?: () => void;
   settingsOpen?: () => void;
   saveFile?: (name: string, json: string) => void;
+  units?: (system: string) => void;
 }
 
 export function host(): Host | undefined {

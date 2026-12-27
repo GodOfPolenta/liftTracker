@@ -186,6 +186,8 @@ final class WebHost: NSObject, ObservableObject {
             chrome.settingsOpen()
             container.router.show(.settings)
             chrome.settingsShown()
+        case let .units(system):
+            TreadmillFormat.setUnits(system)
         }
         return ""
     }
@@ -208,6 +210,7 @@ private extension HostCall {
         case .treadmillUndone: "treadmillUndone"
         case .ownTabs: "ownTabs"
         case .settingsOpen: "settingsOpen"
+        case .units: "units"
         }
     }
 }

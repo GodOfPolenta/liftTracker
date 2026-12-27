@@ -9,6 +9,7 @@ import { loadsFor } from "./plates";
 import { loggedName } from "./search";
 import { isHeld } from "./tracking";
 import { measuresSpeed, pushesOf } from "./push";
+import type { Units } from "./units";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
 import { blockOf, hasRange, nextSet, restAfter, restState, setsInOrder, sided, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
 
@@ -39,6 +40,8 @@ export interface SnapshotContext {
   locale: Locale;
   /** Language of the exercise names. */
   naming: Locale;
+  /** The loads go to the watch in the unit the person reads. */
+  units: Units;
   acks: Acks;
   /** Per watch, the time (Unix, s) of the last heart rate sample stored. */
   heartAcks?: Acks;
@@ -61,11 +64,13 @@ function timeOf(set: WorkoutSet): object {
 export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): object {
   const base = { schema: "lifttracker.watch/1", acks: c.acks, heart_acks: c.heartAcks ?? {} };
   if (!w || w.ended_at) return { ...base, workout: null };
+  const u = c.units;
   const t = (key: MessageKey) => translate(c.locale, key);
   const loads: number[][] = [];
   const known = new Map<string, number>();
   const loadsIndex = (list: number[]): number | null => {
     if (list.length === 0) return null;
+    list = [...new Set(list.map(u.shownLoad))];
     const key = list.join();
     if (!known.has(key)) known.set(key, loads.push(list) - 1);
     return known.get(key)!;
@@ -78,7 +83,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
     return {
       name: loggedName(e.exercise, c.exercises, c.naming),
       weighted: !exercise || exercise.tracking_type.startsWith("weight"),
-      load_label: mode === "total" && normal === "total" ? t("set.kg") : `${t("set.kg")} ${t(`mode.${mode}`)}`,
+      load_label: mode === "total" && normal === "total" ? u.mass : `${u.mass} ${t(`mode.${mode}`)}`,
       reps_label: e.sets.some(sided) ? `${t("set.reps")} ${t("set.eachSide")}` : t("set.reps"),
       // The gym's loads are in the exercise's usual mode: they say nothing about another one.
       loads: mode === normal ? loadsIndex(loadsFor(c.gym, exercise)) : null,
@@ -97,7 +102,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       type: set.set_type,
       // A warm-up has its reps in the picker: on a small screen the line is for its rest.
       target: set.set_type === "warmup" ? null : targetOf(set),
-      load: set.load_kg,
+      load: set.load_kg === null ? null : u.shownLoad(set.load_kg),
       reps: set.reps,
       reps_follow: hasRange(set.planned),
       rest_s: restAfter(w, exercise, set),
@@ -147,8 +152,16 @@ export function parseWatchEvents(json: string): WatchEvents | null {
 /** The load mode an exercise has when a set does not say it. */
 export type UsualMode = (exerciseId: string) => LoadMode;
 
+/** What a load confirmed on the watch, in the unit it was shown in, is in kg. */
+export type StoredLoad = (value: number, set: WorkoutSet, exerciseId: string) => number;
+
+/** The number the watch was shown gives back the load exactly as it is stored; another one is read as if typed. */
+export function storedLoads(u: Units, loadsOf: (exerciseId: string) => readonly number[]): StoredLoad {
+  return (value, set, exerciseId) => (set.load_kg !== null && u.shownLoad(set.load_kg) === value ? set.load_kg : u.storedLoad(value, loadsOf(exerciseId)));
+}
+
 /** Applies one event to the workout in progress; the same object when there is nothing to change. */
-export function applyWatchEvent(w: Workout, event: WatchEvent, usual: UsualMode, now = Date.now()): Workout {
+export function applyWatchEvent(w: Workout, event: WatchEvent, usual: UsualMode, now = Date.now(), stored: StoredLoad = (value) => value): Workout {
   const exercise = w.exercises.find((e) => e.sets.some((s) => s.id === event.set));
   const set = exercise?.sets.find((s) => s.id === event.set);
   // A set already ticked keeps its values: the first confirmation wins.
@@ -157,13 +170,13 @@ export function applyWatchEvent(w: Workout, event: WatchEvent, usual: UsualMode,
   if (event.type === "undo" && !set.completed && !set.started_at) return w;
   const change: Partial<WorkoutSet> =
     event.type === "done"
-      ? { ...values(event), ...held(event, now), ...pushesOf(event), completed: true, ended_at: endOf(event, now) }
+      ? { ...values(event, set, exercise.exercise.id, stored), ...held(event, now), ...pushesOf(event), completed: true, ended_at: endOf(event, now) }
       : { pushes: undefined, completed: false, started_at: null, ended_at: null, ...(set.completed && set.started_at && set.planned?.duration_s ? { duration_s: set.planned.duration_s } : {}) };
   return updateSet(w, exercise.id, set.id, change, usual(exercise.exercise.id), now);
 }
 
-function values(event: WatchEvent): Partial<WorkoutSet> {
-  return { load_kg: event.load ?? null, reps: event.reps ?? null };
+function values(event: WatchEvent, set: WorkoutSet, exerciseId: string, stored: StoredLoad): Partial<WorkoutSet> {
+  return { load_kg: event.load == null ? null : stored(event.load, set, exerciseId), reps: event.reps ?? null };
 }
 
 /** The time held, when the watch measured it. */
@@ -180,9 +193,9 @@ function endOf(event: WatchEvent, now: number): string {
  * Puts sets confirmed on the watch back into a workout that was finished before they arrived. `before` is the
  * workout as it was when it was finished, with the sets that finishing dropped.
  */
-export function restoreFinished(finished: Workout, before: Workout, events: WatchEvent[], usual: UsualMode, now = Date.now()): Workout {
+export function restoreFinished(finished: Workout, before: Workout, events: WatchEvent[], usual: UsualMode, now = Date.now(), stored?: StoredLoad): Workout {
   const has = (id: string) => finished.exercises.some((e) => e.sets.some((s) => s.id === id));
-  const applied = events.filter((e) => !has(e.set)).reduce((w, e) => applyWatchEvent(w, e, usual, now), before);
+  const applied = events.filter((e) => !has(e.set)).reduce((w, e) => applyWatchEvent(w, e, usual, now, stored), before);
   const added = applied.exercises.flatMap((e) => e.sets.filter((s) => s.completed && !has(s.id)).map((s) => s.id));
   if (added.length === 0) return finished;
   const exercises: WorkoutExercise[] = [];

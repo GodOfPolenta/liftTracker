@@ -44,6 +44,7 @@ numbers only.
 | `treadmillDone(workoutId, setId)` | The set was ticked by hand. If the running session belongs to it, the app ends everything 5 s later (`treadmill.md`, "One press to end"); otherwise nothing happens |
 | `treadmillUndone(workoutId, setId)` | The set was unticked: within those 5 s the session goes on |
 | `ownTabs()` | The page shows its own tabs and a way to the app's settings. The app then hides its bottom bar, so there is only one, until another page is loaded or loading fails |
+| `units(system)` | `metric` or `imperial`: what the person reads (`unit_system` of the profile). The page calls it when it starts and when the choice changes. The app keeps the last one, also while it is closed, and shows distances, speeds and climbs of its treadmill screens in it (km, km/h, m, or miles, mph, feet). What it stores and sends stays in SI units. Never called, or any other text: metric |
 | `saveFile(name, json)` | Opens the system's page to save a file, with that name proposed. The app then calls `window.LiftTrackerFiles.saved(result)` with `"saved"`, `"closed"` (the person chose no file) or `"failed"` (the file is missing or incomplete). It answers also when Android closed and reopened the app meanwhile. One file at a time: a new call replaces the one before, which is answered `"closed"` |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
@@ -104,4 +105,5 @@ Tapping the notification brings the app back to the workout.
 | 0.5 | One press ends a treadmill session: `treadmillRecording`, `treadmillDone`, `treadmillUndone` |
 | 0.6 | `token` is read at every start: the page follows the person the app is connected as |
 | 0.7 | `restSince`: the rest notification has a bar that empties |
+| 0.8 | `units`: the treadmill screens follow the choice between metric and imperial |
 | 0.10 | The page inside the app, for use without a server; `saveFile` |

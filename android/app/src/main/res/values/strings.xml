@@ -224,9 +224,12 @@
     <string name="treadmill_dist">Distance</string>
     <string name="treadmill_hr">Heart rate</string>
     <string name="treadmill_kmh">%1$s km/h</string>
+    <string name="treadmill_mph">%1$s mph</string>
     <string name="treadmill_pct">%1$s %%</string>
     <string name="treadmill_km">%1$s km</string>
+    <string name="treadmill_mi">%1$s mi</string>
     <string name="treadmill_m">%1$s m</string>
+    <string name="treadmill_ft">%1$s ft</string>
     <string name="treadmill_bpm">%1$s bpm</string>
     <string name="treadmill_kcal">%1$s kcal</string>
     <string name="treadmill_summary">Session finished</string>

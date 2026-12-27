@@ -209,7 +209,7 @@ class WebAppHost(
                         done = { container.treadmill.setDone(it) },
                         undone = { container.treadmill.setUndone(it) },
                     ),
-                frame = FrameBridge(ownTabs = chrome::ownTabs, settingsOpen = chrome::settingsOpen),
+                frame = FrameBridge(chrome::ownTabs, chrome::settingsOpen, container.units::choose),
                 save = { name, json -> fileSaver.save(name, json) { saved(view, trusted, it) } },
             ),
             "LiftTrackerHost",
