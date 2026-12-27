@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.2** · Status: draft
+Contract version: **0.3** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `test-mode.md`, `design.md`.
@@ -21,6 +21,9 @@ A signing tool may change the identifiers, so no code relies on their value.
   cannot do, so an injected script turns each call into `window.prompt("lifttracker-host", <JSON {"m": method, "a": [arguments]}>)`; the
   app answers that prompt itself, shows nothing, and returns a string.
 - Only the main frame of the configured server is answered. Any other prompt, and every one from another origin, gets `null`.
+- The page inside the app (ADR 0029) is at `lifttracker-app://local/`, answered from the app's files. That exact origin counts as
+  the configured server while "only this phone" is chosen. `saveFile` opens the system's page to export a file; the
+  copy of `copyKeep` is in Application Support, so it is part of the phone's own backup. The address and token of a server are not.
 - `http` works for addresses of the local network. Calls of the app itself (uploads) make iOS ask for the local
   network permission.
 - iOS suspends the page in the background. What the page has to receive (watch messages, treadmill result) is kept and
@@ -124,3 +127,4 @@ server reachable.
 | --- | --- |
 | 0.1 | First version |
 | 0.2 | Connecting with a pairing code |
+| 0.3 | The page inside the app, without a server |

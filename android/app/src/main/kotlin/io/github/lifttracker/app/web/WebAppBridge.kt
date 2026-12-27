@@ -29,6 +29,13 @@ class FrameBridge(
     val units: (String?) -> Unit,
 )
 
+/** The second copy of the data, only for the page inside the app. */
+class CopyBridge(
+    /** Whether the app carries the page shown; called on the main thread. */
+    val inApp: () -> Boolean,
+    val store: PageCopy,
+)
+
 /**
  * `window.LiftTrackerHost` (docs/app-host.md). Calls arrive on a WebView thread; every method first checks on
  * the main thread that the page shown is one of the configured server, and does nothing otherwise.
@@ -42,6 +49,7 @@ class WebAppBridge(
     private val treadmill: TreadmillBridge,
     private val frame: FrameBridge,
     private val save: (name: String?, json: String) -> Unit,
+    private val copy: CopyBridge,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -133,6 +141,19 @@ class WebAppBridge(
     ) {
         val content = json ?: return
         main.post { if (trusted()) save(name, content) }
+    }
+
+    @JavascriptInterface
+    fun copyKeep(json: String?) {
+        val text = json ?: return
+        main.post { if (trusted() && copy.inApp()) copy.store.keep(text) }
+    }
+
+    /** Only the check is on the main thread: a large copy is read while this bridge thread waits. */
+    @JavascriptInterface
+    fun copyRead(): String {
+        val allowed = ask { if (copy.inApp()) "yes" else "" }.isNotEmpty()
+        return if (allowed) copy.store.read() else ""
     }
 
     @JavascriptInterface

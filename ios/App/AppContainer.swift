@@ -9,8 +9,10 @@ import UIKit
 final class AppContainer: ObservableObject {
     let router = AppRouter()
     let settings: ServerSettingsStore
-    /// The address of the configured server; nil shows the server screen first.
-    @Published private(set) var serverURL: String?
+    /// The address of the page shown, the server's or the one inside the app; nil shows the first screen.
+    @Published private(set) var pageURL: String?
+    /// The second copy of the data of the page inside the app.
+    let pageCopy: PageCopy
 
     /// The switch and the files of docs/test-mode.md.
     let testMode: TestMode
@@ -67,7 +69,8 @@ final class AppContainer: ObservableObject {
     }()
 
     init(folder: URL = AppFolders.support) {
-        settings = ServerSettingsStore(folder: folder)
+        settings = ServerSettingsStore(folder: folder, hasPage: PhonePageFiles.isInside)
+        pageCopy = PageCopy(folder: folder)
         let testMode = TestMode(
             folder: AppFolders.testLog,
             initiallyOn: UserDefaults.standard.bool(forKey: "test_mode"),
@@ -75,7 +78,7 @@ final class AppContainer: ObservableObject {
             open: AppContainer.openLog)
         self.testMode = testMode
         log = TestLogProxy(mode: testMode)
-        serverURL = settings.config?.url
+        pageURL = settings.page?.url
     }
 
     #if DEBUG
@@ -93,7 +96,7 @@ final class AppContainer: ObservableObject {
         beltWarning.onFailed = { [weak self] in self?.router.showTreadmill() }
         phone.link.onMessage = { [weak self] message in self?.watchSetTicks.receive(message) }
         phone.activate()
-        if serverURL != nil { askNotificationPermission() }
+        if pageURL != nil { askNotificationPermission() }
     }
 
     func becameActive() {
@@ -120,17 +123,30 @@ final class AppContainer: ObservableObject {
         treadmillModel.enteredBackground()
     }
 
-    /// After the server was saved or removed.
+    /// "Only this phone".
+    func choosePhoneOnly() {
+        do {
+            try settings.choosePhoneOnly()
+        } catch {
+            log.error(where: "settings", message: error.localizedDescription)
+        }
+        serverChanged()
+    }
+
+    /// After the server was saved or removed, or the phone chosen.
     func serverChanged() {
-        let config = settings.config
-        if config == nil {
+        let page = settings.page
+        if page == nil {
             web.close()
         }
-        serverURL = config?.url
+        pageURL = page?.url
         cardio.refresh()
-        if config != nil {
+        if page != nil {
             web.open()
             askNotificationPermission()
+        }
+        // The page inside the app has nowhere to send them.
+        if settings.config != nil {
             syncCardio()
             health.sync(onlyIfDue: true)
         }

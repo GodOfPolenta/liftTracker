@@ -28,6 +28,7 @@ struct CheckScreen: View {
         facts.notificationsAllowed = notifications.authorizationStatus == .authorized
         let config = settings.config
         facts.serverConfigured = config != nil
+        facts.phoneOnly = settings.phoneOnly
         facts.server = nil
         guard let config else { return }
         let result = await ApiClient().testConnection(config)

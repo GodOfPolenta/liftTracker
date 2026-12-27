@@ -4,11 +4,17 @@ on:
   pull_request:
     paths:
       - "ios/**"
+      - "web/vite.config.ts"
+      - "web/src/local/**"
+      - "web/public/**"
       - ".github/workflows/ios.yml"
   push:
     branches: [main]
     paths:
       - "ios/**"
+      - "web/vite.config.ts"
+      - "web/src/local/**"
+      - "web/public/**"
       - ".github/workflows/ios.yml"
 
 permissions:
@@ -40,8 +46,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The page inside the app (docs/adr/0029).
+      - name: Build the page
+        env:
+          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+        run: npm ci --no-audit --no-fund && npm run build:local
+        working-directory: web
       - name: Build
         run: scripts/build-ipa.sh "0.1.0" "${{ github.run_number }}"
+      - name: The page is inside the app
+        run: unzip -l build/*.ipa | grep "Payload/LiftTracker.app/web/catalog.json"
       - uses: actions/upload-artifact@v5
         with:
           name: liftTracker-ipa
@@ -60,7 +79,15 @@ jobs:
       - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The page inside the app (docs/adr/0029).
+      - name: Build the page
+        env:
+          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+        run: npm ci --no-audit --no-fund && npm run build:local
+        working-directory: web
       - name: Server for the web page
         run: scripts/demo-server.sh
       - name: Screenshots

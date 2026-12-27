@@ -3,7 +3,7 @@ import LiftTrackerCore
 import SwiftUI
 import WebKit
 
-/// The web app of the configured server, over the whole screen.
+/// The web app of the configured server, or the one inside the app, over the whole screen.
 struct WebScreen: View {
     @ObservedObject var host: WebHost
     let router: AppRouter
@@ -11,7 +11,9 @@ struct WebScreen: View {
     var body: some View {
         Group {
             if host.failed {
-                WebErrorView(retry: { host.retry() }, settings: { router.show(.settings) })
+                WebErrorView(
+                    text: L(host.showsPhonePage ? "web_error_phone" : "web_error"),
+                    retry: { host.retry() }, settings: { router.show(.settings) })
             } else {
                 page
             }
@@ -37,13 +39,14 @@ struct WebScreen: View {
 }
 
 struct WebErrorView: View {
+    let text: String
     let retry: () -> Void
     let settings: () -> Void
 
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Text(L("web_error"))
+                Text(text)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                 PrimaryButton(L("web_retry"), action: retry)

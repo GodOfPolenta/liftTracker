@@ -39,13 +39,28 @@ xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryLevel 100 || true
 xcrun simctl install "$phone" build/sim/Build/Products/Debug-iphonesimulator/LiftTracker.app
 app=io.github.lifttracker.ios
-for screen in server web-error settings health check treadmill-search treadmill-connected treadmill-countdown \
+for screen in welcome server web-error settings health check treadmill-search treadmill-connected treadmill-countdown \
   treadmill-recording treadmill-range treadmill-ending treadmill-finished treadmill-warning rest; do
   shoot "$phone" $app "phone-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
 done
 if [[ -f build/demo-token ]]; then
   shoot "$phone" $app phone-web 25 -demo web -server http://127.0.0.1:8000 -token "$(cat build/demo-token)" -AppleLanguages "(it)" -AppleLocale it_IT
   grep -q "host ownTabs" "$out/phone-web.log" || { echo "::error::the page did not reach the app"; failed=1; }
+fi
+if [[ -f build/page/web/index.html ]]; then
+  # The check in App/Demo/DemoPhonePage.swift begins, reloads the page and says how it went. The second start finds the data
+  # of the first.
+  shoot "$phone" $app phone-local 45 -demo phone-local -AppleLanguages "(it)" -AppleLocale it_IT
+  shoot "$phone" $app phone-local-again 30 -demo phone-local -AppleLanguages "(it)" -AppleLocale it_IT
+  for file in phone-local phone-local-again; do
+    grep "^demo " "$out/$file.log" || true
+    grep -q "^host ownTabs" "$out/$file.log" || { echo "::error::$file: the page in the app did not reach it"; failed=1; }
+    grep -q "^demo ok" "$out/$file.log" || { echo "::error::$file: the check of the page failed"; failed=1; }
+  done
+  if grep -q '"begin":true' "$out/phone-local-again.log"; then
+    echo "::error::the data did not survive a restart of the app"
+    failed=1
+  fi
 fi
 xcrun simctl ui "$phone" appearance dark
 for screen in settings treadmill-recording treadmill-warning rest; do shoot "$phone" $app "phone-dark-$screen" 4 -demo "$screen"; done

@@ -3,24 +3,34 @@ import LiftTrackerCore
 import SwiftUI
 
 struct ServerScreen: View {
+    /// `root`: the only first screen of an app without the page inside. `welcome`: opened from the first screen.
+    enum Place {
+        case root, welcome, settings
+    }
+
     @StateObject private var model: ServerModel
-    private let firstRun: Bool
+    private let place: Place
     private let router: AppRouter
+    private let settings: ServerSettingsStore
     @State private var askRemove = false
 
-    init(container: AppContainer, firstRun: Bool) {
+    init(container: AppContainer, place: Place) {
         _model = StateObject(wrappedValue: ServerModel(store: container.settings) { [weak container] in
             container?.serverChanged()
+            // Connected from the first screen: on to the server's page.
+            if place == .welcome { container?.router.toRoot() }
         })
-        self.firstRun = firstRun
+        self.place = place
         router = container.router
+        settings = container.settings
     }
 
     var body: some View {
-        PageScaffold(L("server_title"), back: !firstRun) {
+        PageScaffold(L("server_title"), back: place != .root) {
             VStack(alignment: .leading, spacing: 12) {
-                if firstRun { Paragraph(L("server_welcome")) }
+                if place == .root { Paragraph(L("server_welcome")) }
                 Paragraph(L("server_intro"), color: Palette.muted, small: true)
+                if settings.config == nil && settings.phoneOnly { Paragraph(L("server_phone_stays"), small: true) }
                 urlField
                 if model.cleartextWarning {
                     Paragraph(L("server_cleartext_warning"), color: Palette.danger, small: true)
@@ -32,10 +42,10 @@ struct ServerScreen: View {
                 SecondaryButton(L("server_test"), action: { model.test() })
                     .disabled(!model.canTest)
                 results
-                if model.saved && !firstRun {
+                if model.saved && place == .settings {
                     TextAction(L("server_remove"), danger: true) { askRemove = true }
                 }
-                if firstRun {
+                if place == .root {
                     TextAction(L("settings_title")) { router.show(.settings) }
                         .frame(maxWidth: .infinity)
                 }
@@ -47,6 +57,8 @@ struct ServerScreen: View {
         .confirmationDialog(L("server_remove_q"), isPresented: $askRemove, titleVisibility: .visible) {
             Button(L("server_remove"), role: .destructive) { model.remove() }
             Button(L("action_cancel"), role: .cancel) {}
+        } message: {
+            if settings.phoneOnly { Text(L("server_remove_phone")) }
         }
     }
 

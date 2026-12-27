@@ -2,7 +2,7 @@
 import Foundation
 
 /// One call of the page to `window.LiftTrackerHost`, as it arrives through the prompt (docs/ios.md).
-/// The caller first checks that it comes from the main frame of the configured server.
+/// The caller first checks that it comes from the main frame of the page shown, the server's or the phone's.
 public enum HostCall: Equatable, Sendable {
     case token
     /// Not a number when the page gave none.
@@ -20,17 +20,24 @@ public enum HostCall: Equatable, Sendable {
     case settingsOpen
     /// `metric` or `imperial`; any other text means metric.
     case units(system: String)
+    /// `json` is nil when there is nothing the app could write: the page still waits for an answer.
+    case saveFile(name: String, json: String?)
+    /// An empty text deletes the copy.
+    case copyKeep(json: String)
+    case copyRead
 
     /// The message of the prompt; its default text holds the call.
     public static let promptName = "lifttracker-host"
 
     /// The largest watch message (docs/watch-protocol.md).
     private static let maxSnapshotBytes = 512 * 1024
+    /// Years of workouts are a few MB: more than this is a mistake of the page.
+    static let maxFileBytes = 50 * 1024 * 1024
 
     /// The page waits for a string from these; for the others the answer is empty.
     public var returnsValue: Bool {
         switch self {
-        case .token, .treadmillTake, .treadmillRecording: true
+        case .token, .treadmillTake, .treadmillRecording, .copyRead: true
         default: false
         }
     }
@@ -67,9 +74,16 @@ public enum HostCall: Equatable, Sendable {
         case "ownTabs": return .ownTabs
         case "settingsOpen": return .settingsOpen
         case "units": return .units(system: text(0) ?? "")
+        case "saveFile": return .saveFile(name: text(0) ?? "", json: text(1).flatMap { fits($0) && !$0.isEmpty ? $0 : nil })
+        case "copyKeep":
+            guard let json = text(0), fits(json) else { return nil }
+            return .copyKeep(json: json)
+        case "copyRead": return .copyRead
         default: return nil
         }
     }
+
+    private static func fits(_ text: String) -> Bool { text.utf8.count <= maxFileBytes }
 
     private static func isUuid(_ text: String) -> Bool {
         text.wholeMatch(of: #/[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}/#) != nil

@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.10** · Status: draft
+Contract version: **0.11** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -13,7 +13,7 @@ The iPhone app offers the same object to the same page; what differs is in `ios.
 - The web view loads `<server address>/` from the server configured in the app
   (More → Server).
 - With "only this phone" (`local-mode.md`) it loads the page the app carries, from the fixed address
-  `https://lifttracker.localhost/`. The app answers every request to that origin from its own files, with `404` for
+  `https://lifttracker.localhost/` (`lifttracker-app://local/` on the iPhone). The app answers every request to that origin from its own files, with `404` for
   what it does not have, and nothing goes to the network. That origin then counts as the configured server
   everywhere in this document, except that `token()` is empty.
 - With neither chosen the app asks which of the two, before anything else. An app without the page inside (built without
@@ -46,6 +46,8 @@ numbers only.
 | `ownTabs()` | The page shows its own tabs and a way to the app's settings. The app then hides its bottom bar, so there is only one, until another page is loaded or loading fails |
 | `units(system)` | `metric` or `imperial`: what the person reads (`unit_system` of the profile). The page calls it when it starts and when the choice changes. The app keeps the last one, also while it is closed, and shows distances, speeds and climbs of its treadmill screens in it (km, km/h, m, or miles, mph, feet). What it stores and sends stays in SI units. Never called, or any other text: metric |
 | `saveFile(name, json)` | Opens the system's page to save a file, with that name proposed. The app then calls `window.LiftTrackerFiles.saved(result)` with `"saved"`, `"closed"` (the person chose no file) or `"failed"` (the file is missing or incomplete). It answers also when Android closed and reopened the app meanwhile. One file at a time: a new call replaces the one before, which is answered `"closed"` |
+| `copyKeep(json)` | Only from the page inside the app. The app writes the text to one private file of its own, whole or not at all, in place of the one before. The page calls it a few seconds after its data change |
+| `copyRead()` | Only for the page inside the app. The text last kept, or an empty string |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
@@ -107,3 +109,4 @@ Tapping the notification brings the app back to the workout.
 | 0.7 | `restSince`: the rest notification has a bar that empties |
 | 0.8 | `units`: the treadmill screens follow the choice between metric and imperial |
 | 0.10 | The page inside the app, for use without a server; `saveFile` |
+| 0.11 | The iPhone app carries the page too; `copyKeep`, `copyRead` |

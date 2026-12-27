@@ -4,16 +4,23 @@ import UIKit
 import WebKit
 
 extension WebHost: WKUIDelegate {
-    /// The host object of the page: only the main frame of the configured server is answered.
+    /// The host object of the page: only the main frame of the page shown is answered.
     func webView(
         _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
         initiatedByFrame frame: WKFrameInfo
     ) async -> String? {
         let origin = frame.securityOrigin
-        guard webView === self.webView, frame.isMainFrame, let server = WebOrigin.of(loaded?.url),
-              WebOrigin.ofFrame(scheme: origin.protocol, host: origin.host, port: origin.port) == server,
-              let call = HostCall.parse(prompt: prompt, defaultText: defaultText)
+        guard webView === self.webView, frame.isMainFrame, let wanted = WebOrigin.ofPage(loaded?.url),
+              WebOrigin.ofFrame(scheme: origin.protocol, host: origin.host, port: origin.port) == wanted
         else { return nil }
+        #if DEBUG
+        if Demo.checksPhonePage, prompt == DemoPhonePage.promptName {
+            print("demo \(defaultText ?? "")")
+            fflush(stdout)
+            return nil
+        }
+        #endif
+        guard let call = HostCall.parse(prompt: prompt, defaultText: defaultText) else { return nil }
         return answer(call)
     }
 
@@ -31,7 +38,7 @@ extension WebHost: WKUIDelegate {
         await panel(message, cancel: true)
     }
 
-    /// `window.open` and links to a new window: the server's page stays here, others open in the browser,
+    /// `window.open` and links to a new window: the page's own stay here, others open in the browser,
     /// which the navigation policy has done already.
     func webView(
         _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
@@ -45,10 +52,7 @@ extension WebHost: WKUIDelegate {
     }
 
     private func panel(_ message: String, cancel: Bool) async -> Bool {
-        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
-        var top = scene?.keyWindow?.rootViewController
-        while let next = top?.presentedViewController { top = next }
-        guard let top else { return false }
+        guard let top = topViewController() else { return false }
         return await withCheckedContinuation { continuation in
             let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
             if cancel {
