@@ -1,6 +1,6 @@
 # The app without a server
 
-Version 0.3. The web app built with `npm run build:local` keeps everything on the device and needs no server
+Version 0.4. The web app built with `npm run build:local` keeps everything on the device and needs no server
 (ADR 0027). It is the same app: same pages, same documents (`data-model.md`), same rules (`stats.md`).
 
 ## What works
@@ -92,7 +92,8 @@ One JSON file, `lifttracker-<date>.json`:
 - The workout in progress, or being corrected, is not replaced.
 - A file with another `schema`, or with a document without `id` or `updated_at`, is refused as a whole.
 - **On a server** the same two buttons are in the settings of the app, so the way goes in both directions. The app
-  syncs first and then saves what the device holds. If the sync does not work it saves all the same and says so. Health data, cardio sessions, notes and the sharing of a gym stay on the server.
+  syncs first and then saves what the device holds. If the sync does not work it saves all the same and says so.
+  Health data, cardio sessions, notes and the sharing of a gym stay on the server.
 - **Loading on a server:** the documents are loaded on the device and then sent
   like any change made there (`PUT`, `api.md`). The profile and `group_ids` of a gym are not taken.
 - The app reminds of the backup on the first page when at least 3 workouts have been finished since the last one, the
