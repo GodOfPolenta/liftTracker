@@ -1,8 +1,8 @@
 # ios
 
 App per iPhone e per Apple Watch, in Swift e SwiftUI, senza codice di terzi ([ADR 0022](../docs/adr/0022-iphone-and-apple-watch.md)).
-Fanno quello che fanno le app Android e Wear OS: la web app sul telefono, con un server o senza, l'allenamento al polso con i battiti,
-il tapis roulant che si registra da solo, Apple Salute copiata sul tuo server. Le differenze sono in
+Fanno quello che fanno le app Android e Wear OS: la web app sul telefono, con un server o senza, l'allenamento al polso con i battiti e la velocità
+delle spinte con il bilanciere, il tapis roulant che si registra da solo, Apple Salute copiata sul tuo server. Le differenze sono in
 [`docs/ios.md`](../docs/ios.md) (in inglese). *[English](README.md)*
 
 **Stato:** compilate e provate da GitHub Actions e nel simulatore. **Mai provate finora su iPhone, Apple Watch o tapis roulant veri.**
