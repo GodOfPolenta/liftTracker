@@ -332,7 +332,7 @@
     <string name="rest_over_channel">Recupero finito</string>
     <string name="rest_over_title">Recupero finito</string>
     <string name="watch_title">Usa l\'orologio durante gli allenamenti</string>
-    <string name="watch_desc">Conferma le serie dall\'orologio Wear OS. Serve un server: l\'allenamento arriva dall\'app web.</string>
+    <string name="watch_desc">Conferma le serie dall\'orologio Wear OS. L\'allenamento arriva dall\'app web.</string>
     <string name="watch_channel">Allenamento sull\'orologio</string>
     <string name="watch_state_off">Spento finché non c\'è un allenamento in corso</string>
     <string name="watch_state_searching">Ricerca dell\'orologio</string>
@@ -349,4 +349,20 @@
     <string name="test_mode_delete_desc">Rimuove i file del test da questo telefono.</string>
     <string name="test_mode_delete_confirm">I file del test su questo telefono saranno eliminati. Non si può annullare.</string>
     <string name="test_mode_share_failed">Impossibile preparare i dati del test.</string>
+    <string name="profiles_default_name">Io</string>
+    <string name="welcome_phone">Solo questo telefono</string>
+    <string name="welcome_server">Collega un server</string>
+    <string name="welcome_phone_text">Solo questo telefono: gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia.</string>
+    <string name="welcome_server_text">Con un tuo server liftTracker hai gli stessi dati su tutti i tuoi dispositivi.</string>
+    <string name="more_phone_page">Usa la nuova app su questo telefono</string>
+    <string name="more_phone_page_desc">Gli allenamenti registrati finora non vengono spostati lì: restano in “Allenamenti registrati prima”.</string>
+    <string name="more_server_phone_desc">Gli allenamenti di questo telefono si spostano su un server con il file della copia.</string>
+    <string name="web_error_phone">La pagina si è interrotta. I tuoi dati sono ancora su questo telefono.</string>
+    <string name="old_workouts_title">Allenamenti registrati prima</string>
+    <string name="old_workouts_desc">Quelli delle vecchie pagine, su questo telefono</string>
+    <string name="old_workouts_resume">Riprendi l\'allenamento</string>
+    <string name="server_phone_stays">Gli allenamenti di questo telefono restano qui e non vengono inviati. Per spostarli salva prima una copia (dalle Impostazioni dell\'app), poi caricala sul server. Rimuovendo il server li ritrovi.</string>
+    <string name="server_remove_phone">L\'app torna agli allenamenti tenuti su questo telefono.</string>
+    <string name="file_saved">File salvato.</string>
+    <string name="file_not_saved">File non salvato.</string>
 </resources>

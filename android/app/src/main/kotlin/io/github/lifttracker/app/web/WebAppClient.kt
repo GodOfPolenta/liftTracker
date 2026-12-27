@@ -17,9 +17,11 @@ import android.webkit.WebViewClient
 private const val SERVER_ERROR_MIN = 500
 private val EXTERNAL_SCHEMES = setOf("http", "https", "mailto", "tel")
 
-/** Keeps the web view on the server's pages and reports when its page cannot be shown. */
+/** Keeps the web view on the pages of one origin and reports when its page cannot be shown. */
 class WebAppClient(
     private val serverUrl: String,
+    /** Set when the page is the one inside the app. */
+    private val phonePage: PhonePageFiles?,
     private val onFailed: () -> Unit,
     private val onHistory: (canGoBack: Boolean) -> Unit,
     private val onRendererGone: () -> Unit,
@@ -30,6 +32,11 @@ class WebAppClient(
         url: String?,
         favicon: Bitmap?,
     ) = onPageStarted()
+
+    override fun shouldInterceptRequest(
+        view: WebView,
+        request: WebResourceRequest,
+    ): WebResourceResponse? = phonePage?.respond(request)
 
     override fun shouldOverrideUrlLoading(
         view: WebView,

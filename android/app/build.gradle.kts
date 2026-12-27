@@ -8,6 +8,34 @@ plugins {
     alias(libs.plugins.room)
 }
 
+/** Puts the page the app carries (ADR 0029) under `web/` in the assets; nothing when it was not built. */
+abstract class CopyWebPage
+    @Inject
+    constructor(
+        private val files: FileSystemOperations,
+    ) : DefaultTask() {
+        @get:Internal
+        abstract val page: DirectoryProperty
+
+        // The service worker is left out: the files are already in the app.
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        val pageFiles: FileTree
+            get() = page.asFileTree.matching { exclude("sw.js") }
+
+        @get:OutputDirectory
+        abstract val assets: DirectoryProperty
+
+        @TaskAction
+        fun copy() {
+            files.delete { delete(assets) }
+            files.copy {
+                from(pageFiles)
+                into(assets.dir("web"))
+            }
+        }
+    }
+
 android {
     namespace = "io.github.lifttracker.app"
     compileSdk {
@@ -72,6 +100,19 @@ kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)
         optIn.add("kotlin.uuid.ExperimentalUuidApi")
+    }
+}
+
+// `npm run build:local` in web/ makes it (see the README); -PwebDist takes another folder.
+val webPage = rootProject.layout.projectDirectory.dir(providers.gradleProperty("webDist").orElse("../web/dist-local"))
+
+androidComponents {
+    onVariants { variant ->
+        val copy =
+            tasks.register<CopyWebPage>("copy${variant.name.replaceFirstChar { it.uppercase() }}WebPage") {
+                page.set(webPage)
+            }
+        variant.sources.assets?.addGeneratedSourceDirectory(copy, CopyWebPage::assets)
     }
 }
 

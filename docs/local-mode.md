@@ -1,6 +1,6 @@
 # The app without a server
 
-Version 0.1. The web app built with `npm run build:local` keeps everything on the device and needs no server
+Version 0.2. The web app built with `npm run build:local` keeps everything on the device and needs no server
 (ADR 0027). It is the same app: same pages, same documents (`data-model.md`), same rules (`stats.md`).
 
 ## What works
@@ -13,7 +13,9 @@ Version 0.1. The web app built with `npm run build:local` keeps everything on th
 | Backup to a file, and back | An assistant through MCP, its notes and comments |
 | Use with no network | Earlier versions of a routine, import from other apps |
 
-Watch and treadmill come with the Android and iPhone apps, in a later version.
+**In the Android app** (ADR 0029) the same page is inside the app and has also the watch, the treadmill for a set of a workout
+and the rest notification (`app-host.md`). The iPhone app follows. Cardio sessions stay in the app's own files, are listed on its
+treadmill page and go to a server if one is connected later.
 
 ## First start
 
@@ -56,10 +58,12 @@ Taken from the site one file at a time, about 1 MB for each exercise and side, a
 - **In advance:** the main side of the exercises in the routines, one after the other, unless turned off on this device or the
   phone says that it is on mobile data or saving data. An iPhone does not say.
 - **When opened:** any other exercise, and the other side when it is asked for. From then on they work with no network.
-- **Corrected ones** are noticed by their `ETag`, asked for once per file after each start, and are shown the next time.
+- **Corrected ones** are noticed by `versions.json`, a mark for each file, read once after each start; a file kept with another
+  mark is taken again and shown the next time.
 - Settings show how much space they take and can free it. Icons are part of the app.
 
-The address is `ANIMATIONS_URL` when the app is built; by default `../animations/`, next to the app.
+The address is `ANIMATIONS_URL` when the app is built; by default `../animations/`, next to the app. The phone apps use the
+public site.
 
 ## Backup
 
@@ -91,3 +95,4 @@ One JSON file, `lifttracker-<date>.json`:
 | Version | Change |
 | --- | --- |
 | 0.1 | First version, in the browser: <https://godofpolenta.github.io/liftTracker/app/> |
+| 0.2 | Inside the Android app; corrected animations noticed by one list |

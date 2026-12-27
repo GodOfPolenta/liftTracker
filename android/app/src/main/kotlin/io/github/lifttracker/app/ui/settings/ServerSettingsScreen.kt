@@ -50,6 +50,7 @@ fun ServerSettingsScreen(
     onBack: () -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val sync by vm.sync.collectAsStateWithLifecycle()
     var askRemove by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     PageScaffold(title = { Text(stringResource(R.string.server_title)) }, onBack = onBack) { padding ->
@@ -67,6 +68,9 @@ fun ServerSettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (sync.showsPhonePage) {
+                Text(stringResource(R.string.server_phone_stays), style = MaterialTheme.typography.bodyMedium)
+            }
             AppTextField(
                 value = state.url,
                 onValueChange = vm::onUrlChange,
@@ -108,7 +112,9 @@ fun ServerSettingsScreen(
             DownloadSection(state, vm::downloadHistory)
         }
     }
-    if (askRemove) RemoveDialog(onRemove = vm::clear, onDismiss = { askRemove = false })
+    if (askRemove) {
+        RemoveDialog(phoneChosen = sync.phoneOnly, onRemove = vm::clear, onDismiss = { askRemove = false })
+    }
 }
 
 @Composable
@@ -146,12 +152,17 @@ private fun CodeField(
 
 @Composable
 private fun RemoveDialog(
+    phoneChosen: Boolean,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        text = { Text(stringResource(R.string.server_remove_q)) },
+        text = {
+            val question = stringResource(R.string.server_remove_q)
+            val phone = if (phoneChosen) "\n\n" + stringResource(R.string.server_remove_phone) else ""
+            Text(question + phone)
+        },
         confirmButton = {
             TextAction(stringResource(R.string.server_remove), danger = true, onClick = {
                 onRemove()

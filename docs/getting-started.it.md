@@ -7,7 +7,17 @@ Per chi non ha mai installato niente del genere. Serve circa un quarto d'ora e n
 **Sei solo curioso?** La [demo](https://godofpolenta.github.io/liftTracker/) è l'app vera con dati inventati. Gira nel
 tuo browser, non invia niente e riparte da capo ogni volta che la apri.
 
-## Che cosa serve
+## Senza server: un minuto
+
+Se ti alleni per conto tuo e ti basta un dispositivo, apri
+l'[app senza server](https://godofpolenta.github.io/liftTracker/app/) sul telefono e tocca **Comincia**. Allenamenti,
+routine e progressi restano su quel dispositivo. Su iPhone prima aggiungila alla schermata Home: Condividi, poi Aggiungi alla
+schermata Home. Ogni tanto salva una copia dalle Impostazioni: i dati non sono in nessun altro posto.
+
+Con un server hai anche più persone, gli stessi dati su ogni dispositivo, i dati di salute e il tuo assistente AI. Puoi
+passarci più avanti: il file della copia si carica anche lì. Il resto di questa guida riguarda il server.
+
+## Che cosa serve per il server
 
 - **Un computer acceso mentre ti alleni**: un NAS con Docker, un piccolo server di casa o il tuo PC Windows. I tuoi
   dati stanno lì: non c'è nessuna azienda e nessun cloud di liftTracker.

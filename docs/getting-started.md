@@ -7,7 +7,17 @@ For who has never installed anything like this. It takes about fifteen minutes, 
 **Only curious?** The [demo](https://godofpolenta.github.io/liftTracker/) is the real app with invented data. It
 runs in your browser, sends nothing and starts again each time you open it.
 
-## What you need
+## Without a server: one minute
+
+If you train on your own and one device is enough, open the
+[app without a server](https://godofpolenta.github.io/liftTracker/app/) on your phone and tap **Begin**. Workouts, routines
+and progress stay on that device. On an iPhone add it to the Home Screen first: Share, then Add to Home Screen. Now and then
+save a backup from Settings: the data are nowhere else.
+
+With a server you also have several people, the same data on every device, health data and your AI assistant. You
+can move later: the backup file loads there. The rest of this guide is about the server.
+
+## What you need for the server
 
 - **A computer that stays on while you train**: a NAS that runs Docker, a small home server, or your own Windows PC.
   It holds your data: there is no liftTracker company or cloud.

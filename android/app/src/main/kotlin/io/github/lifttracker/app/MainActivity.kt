@@ -13,9 +13,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.lifttracker.app.data.deviceLocale
 import io.github.lifttracker.app.ui.AppNavigation
 import io.github.lifttracker.app.ui.pairing.PairingActions
 import io.github.lifttracker.app.ui.pairing.PairingDialog
@@ -23,7 +25,7 @@ import io.github.lifttracker.app.ui.pairing.PairingViewModel
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 import io.github.lifttracker.app.web.WebAppHost
-import java.util.Locale
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val webApp = WebAppHost(this)
@@ -39,12 +41,20 @@ class MainActivity : ComponentActivity() {
         val container = (application as LiftTrackerApplication).container
         return PairingActions(
             currentServer = { container.sync.config?.url },
+            onPhonePage = { container.sync.snapshot.value.showsPhonePage },
             claim = container::claimPairing,
             save = container.sync::saveConfig,
-            ensureProfile = { name ->
-                container.profiles.ensureActive(name, if (Locale.getDefault().language == "it") "it" else "en")
-            },
+            ensureProfile = { name -> container.profiles.ensureActive(name, deviceLocale()) },
         )
+    }
+
+    /** "Only this phone": the profile is made without asking, then the page inside the app is shown. */
+    private fun usePhonePage() {
+        val container = (application as LiftTrackerApplication).container
+        lifecycleScope.launch {
+            container.profiles.ensureActive(getString(R.string.profiles_default_name), deviceLocale())
+            container.sync.choosePhoneOnly()
+        }
     }
 
     /** A pairing link only opens a question: any web page can send one. */
@@ -121,6 +131,7 @@ class MainActivity : ComponentActivity() {
                     webApp = webApp,
                     openWorkout = openWorkout,
                     onWorkoutOpened = { openWorkout = false },
+                    onUsePhonePage = ::usePhonePage,
                 )
                 question?.let { PairingDialog(it, onConnect = pairing::connect, onCancel = pairing::cancel) }
             }

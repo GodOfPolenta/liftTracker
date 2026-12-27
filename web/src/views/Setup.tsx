@@ -256,7 +256,7 @@ export function Welcome() {
     <main className="setup">
       <header className="welcome">
         <h1>{t("app.name")}</h1>
-        <h2>{me?.name ? t("welcome.title", { name: me.name }) : t("setup.first")}</h2>
+        <h2>{me?.name ? t("welcome.title", { name: me.name }) : t("welcome.ready")}</h2>
         <p className="muted">{t("welcome.help")}</p>
       </header>
       <div className="rows">

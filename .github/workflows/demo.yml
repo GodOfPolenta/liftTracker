@@ -59,6 +59,9 @@ jobs:
             uv run python ../web/demo/seed.py "$language" "$RUNNER_TEMP/animations" ../web/dist-demo
           done
           cp -r "$RUNNER_TEMP/animations/3d" "$RUNNER_TEMP/animations/3d-woman" "$RUNNER_TEMP/animations/index.json" ../web/dist-demo/animations/
+          (cd ../web/dist-demo/animations && find index.json 3d 3d-woman -type f | sort | xargs sha256sum |
+            jq -Rn '[inputs | split("  ") | {(.[1]): .[0][:12]}] | add' > versions.json)
+          test "$(jq length ../web/dist-demo/animations/versions.json)" -gt 100
           mv ../web/dist-local ../web/dist-demo/app
           test -s ../web/dist-demo/app/catalog.json
           test -s ../web/dist-demo/data.it.json && test -s ../web/dist-demo/data.en.json
