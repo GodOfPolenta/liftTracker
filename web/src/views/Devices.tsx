@@ -99,7 +99,7 @@ export function Devices() {
         await run(() => call("DELETE", `/devices/${d.id}`));
         await signOut();
       }
-    } else if (await ask({ text: t("devices.disconnectConfirm", { name: d.label }), action: t("devices.disconnect"), danger: true })) {
+    } else if (await ask({ text: t(d.actor === "ai" ? "devices.assistantConfirm" : "devices.disconnectConfirm", { name: d.label }), action: t("devices.disconnect"), danger: true })) {
       await run(() => call("DELETE", `/devices/${d.id}`));
     }
   };

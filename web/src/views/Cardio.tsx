@@ -85,7 +85,7 @@ export function CardioDetail(props: { id: string }) {
     [t("cardio.climb"), sum.elevation_gain_m != null ? u.high(sum.elevation_gain_m) : null],
     [t("cardio.avgHeartRate"), sum.avg_hr_bpm != null ? `${Math.round(sum.avg_hr_bpm)} bpm` : null],
     [t("cardio.maxHeartRate"), sum.max_hr_bpm != null ? `${Math.round(sum.max_hr_bpm)} bpm` : null],
-    [t("cardio.target"), s?.hr_target ? `${s.hr_target.low_bpm}–${s.hr_target.high_bpm} bpm` : null],
+    [t("cardio.target"), s?.hr_target ? `${s.hr_target.low_bpm}–${s.hr_target.high_bpm}` : null],
     [t("cardio.energy"), sum.energy_kcal != null ? `${Math.round(sum.energy_kcal)} kcal` : null],
   ];
   return (
@@ -112,12 +112,12 @@ export function CardioDetail(props: { id: string }) {
           </div>
           {times.length > 1 && (
             <section className="line charts">
-              <Chart kind="line" title={t("cardio.speed")} unit={u.speed} points={series(times, s.samples?.speed_mps, 120, u.shownSpeed)} />
-              <Chart kind="line" title={t("cardio.incline")} unit="%" points={series(times, s.samples?.incline_percent, 120, (v) => v)} />
-              {s.samples?.cadence_per_min && <Chart kind="line" title={cadence} unit="/min" points={series(times, s.samples.cadence_per_min, 120, (v) => v)} />}
-              {s.samples?.power_w && <Chart kind="line" title={t("cardio.power")} unit="W" points={series(times, s.samples.power_w, 120, (v) => v)} />}
-              {s.samples?.resistance && <Chart kind="line" title={t("cardio.resistance")} unit="" points={series(times, s.samples.resistance, 120, (v) => v)} />}
-              <Chart kind="line" title={t("cardio.heartRate")} unit="bpm" points={series(times, s.samples?.hr_bpm, 120, (v) => v)} />
+              <Chart whole kind="line" title={t("cardio.speed")} unit={u.speed} points={series(times, s.samples?.speed_mps, 120, u.shownSpeed)} />
+              <Chart whole span={4} kind="line" title={t("cardio.incline")} unit="%" points={series(times, s.samples?.incline_percent, 120, (v) => v)} />
+              {s.samples?.cadence_per_min && <Chart whole span={10} kind="line" title={cadence} unit="/min" points={series(times, s.samples.cadence_per_min, 120, (v) => v)} />}
+              {s.samples?.power_w && <Chart whole span={20} kind="line" title={t("cardio.power")} unit="W" points={series(times, s.samples.power_w, 120, (v) => v)} />}
+              {s.samples?.resistance && <Chart whole span={4} kind="line" title={t("cardio.resistance")} unit="" points={series(times, s.samples.resistance, 120, (v) => v)} />}
+              <Chart whole span={10} kind="line" title={t("cardio.heartRate")} unit="bpm" points={series(times, s.samples?.hr_bpm, 120, (v) => v)} />
             </section>
           )}
         </>

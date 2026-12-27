@@ -46,7 +46,7 @@ struct ServerScreen: View {
         }
         .confirmationDialog(L("server_remove_q"), isPresented: $askRemove, titleVisibility: .visible) {
             Button(L("server_remove"), role: .destructive) { model.remove() }
-            Button(L("action_cancel"), role: .cancel) {}
+            Button(L("action_back"), role: .cancel) {}
         }
     }
 

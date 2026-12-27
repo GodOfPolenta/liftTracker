@@ -87,7 +87,7 @@ fun TestModeRows() {
                 )
             },
             dismissButton = {
-                TextAction(stringResource(R.string.action_cancel), onClick = { confirmDelete = false })
+                TextAction(stringResource(R.string.action_back), onClick = { confirmDelete = false })
             },
         )
     }

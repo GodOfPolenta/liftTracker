@@ -79,6 +79,8 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
   local notification for the end of a rest or of the goal of a timed set. It asks for the notification
   permission only once Health is unavailable, refused or failed, never while Health is still undecided.
 - `pushes` and `speed` are not used: the Apple Watch app never measures the speed.
+- "More" on the watch holds the test mode, the heart rate permission and the version: no switch to open with the workout, no
+  sensor and no heart rate strap, which are only in the Wear OS app.
 
 ## Treadmill and other cardio machines
 

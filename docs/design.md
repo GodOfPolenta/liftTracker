@@ -81,6 +81,12 @@ Progress has three parts, Effort, Muscles and Strength: chosen with buttons on a
 calendar belongs to Effort and Muscles, so on a phone it is in both. The
 home page adds the calendar of the year from 900, where there is room for it; on a phone it is in Progress. From 1500 pages are 1240 wide instead of 1120.
 
+A tap on the tab already open goes to the top of its page. An empty page says what will be there and, where there is
+something to do about it, has the button that does it; it shows no filters and no empty tables.
+
+A chart never makes a cliff out of nothing: its axis covers at least a few units of what it measures. A chart of one
+session has no "last value" beside its title.
+
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
 
@@ -153,13 +159,16 @@ and margins of the web pages they are opened from.
   An earlier version of a routine is shown the same way before going back to it.
 - An exercise the search does not find is created from there: name, how it is counted, main muscle.
 - On the other pages a strip above the tabs leads back to the workout; it hides nothing between itself
-  and the tabs.
+  and the tabs. The home page has its own button for that, so there the strip shows only while a rest or a set is timed.
+- The list where an exercise is chosen is closed by the phone's back, like everything that covers the page.
+- "−" and "+" move a held set by 5 seconds. A set without a load reads "10 reps", never "0 kg".
+- "Per hand" can be chosen only for what has two loads, such as dumbbells: not for a bar, a machine, a cable or a band.
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
   asks how it went.
 - A finished workout can be corrected or deleted from its page. While it is being corrected, the home page
   and the buttons say so.
 - The rest outside the app, in the phone's notifications and on the iPhone's Lock Screen: next exercise and set, the time
-  left in large digits, and under them a bar as wide as the notification that empties from right to left. It is the edge of the watch laid
+  left in digits larger than the rest, and under them a bar as wide as the notification that empties from right to left. It is the edge of the watch laid
   flat: 4 thick, round ends, text colour on line colour, the same part left.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
@@ -173,7 +182,7 @@ and margins of the web pages they are opened from.
 - The watch shows the heart rate and the time of day small and grey at the very top, on every screen of the
   workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
   has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows
-  "♥ --" there: the sensor cannot read the wrist.
+  "♥ --" there: the sensor cannot read the wrist. With the wrist down a missing reading is left out, except during a rest.
 - Speed measured by the watch is never shown during the workout, only in small grey text beside the set of the
   finished one.
 - With the wrist down the watch keeps showing the set, the exercise, load and reps. The rest counts down there
@@ -221,8 +230,9 @@ buttons. The same thing has the same name everywhere:
 Loads read `90 kg × 8`, a goal `6–8`, times `2:30`, durations `46 min`. Italian uses the decimal
 comma. Buttons that delete ask first, and say what is lost.
 The question is the app's own, never a box of the browser: from the bottom on a phone, in the middle on
-a wide page; first the button that names what it does, red when something is lost, then "Back". The
-phone's back means no. Leaving a page keeps what was changed on it.
+a wide page; first the button that names what it does, red when something is lost, then "Back", which has the
+keyboard's focus when something is lost. The phone's back means no. After it closes, the focus returns where it was.
+An alternative that does nothing is "Back" ("Indietro"), never "Cancel", also in the native pages. Leaving a page keeps what was changed on it.
 
 ### Units
 
@@ -235,6 +245,7 @@ percentages and VO2max are the same in both.
   by `web/src/lib/units.ts` only, and never written back because it was shown: changing the choice changes no workout.
 - Pounds have quarters when the load is one of them (47.5), else one decimal: 60 kg reads 132.3 lb. A number typed in
   pounds comes back as typed. If the gym has a load that reads the same, that load is meant.
+- The volume of several weeks is shortened from 10,000 on: tonnes (86.4 t) or thousands of pounds (86.4k lb, 190k lb).
 - Steps where the gym's loads are not known: 2.5 kg or 5 lb.
 - New gym equipment starts from the usual sizes of the unit: a bar of 20 kg or 45 lb.
 - The technical treadmill test and the Android pages used without a server stay in metric units.

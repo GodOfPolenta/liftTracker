@@ -26,8 +26,14 @@ export interface Scale {
   x(index: number): number;
 }
 
-export function scale(values: number[], width: number, height: number, fromZero = false): Scale {
-  const marks = ticks(Math.min(...values), Math.max(...values), fromZero);
+/** `span` is the least the axis covers, so that a difference of nothing is not drawn as a cliff. */
+export function scale(values: number[], width: number, height: number, fromZero = false, span = 0): Scale {
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const more = Math.max(0, span - (max - min)) / 2;
+  // Never below zero for values that are not.
+  const down = min >= 0 ? Math.min(more, min) : more;
+  const marks = fromZero ? ticks(min, max, true) : ticks(min - down, max + more);
   const low = marks[0]!;
   const high = marks[marks.length - 1]!;
   const slot = width / Math.max(1, values.length);
