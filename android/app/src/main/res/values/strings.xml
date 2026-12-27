@@ -128,7 +128,7 @@
     <string name="server_token_toggle">Show or hide the token</string>
     <string name="server_test">Test connection</string>
     <string name="server_remove">Remove</string>
-    <string name="server_remove_q">Remove the server? The address and the token are deleted from this phone, the web app closes and nothing more is sent. Data already on the server stays there.</string>
+    <string name="server_remove_q">Remove the server? The address and the token are deleted from this phone, the web app closes and nothing more is sent. Data already on the server stays there: to go on with them on this phone alone, first save a backup from the web app\'s Settings.</string>
     <string name="server_saved">Saved.</string>
     <string name="server_testing">Testing…</string>
     <string name="server_test_ok">Connection OK.</string>

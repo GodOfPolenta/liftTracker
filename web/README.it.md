@@ -74,7 +74,7 @@ Qui gli esercizi mostrano le icone: le animazioni arrivano da `../animations/`, 
 `$env:ANIMATIONS_URL` quando la costruisci. `.github/workflows/demo.yml` la pubblica accanto alla demo, in `app/`.
 
 **Impostazioni → Dati e copie → Copia di sicurezza** salva un file. L'app su un server carica lo stesso file: è così che ci si
-passa.
+passa. Una copia salvata su un server fa la strada inversa, verso l'app senza server.
 
 ## Demo pubblica
 

@@ -24,6 +24,8 @@ const backup = makeBackup({ ...full, profile: { locale: "it" }, reopened: null }
 test("a backup holds what is finished, not deleted, and one's own", () => {
   expect(backup.workouts.map((w) => w.id)).toEqual(["w1"]);
   expect(backup.exercises.map((e) => e.id)).toEqual(["e1"]);
+  // The gym goes without whom it is shared with.
+  expect(backup.gyms).toEqual([{ id: "g1", name: "Home", shared: false, stations: [], equipment: [], updated_at: at(1) }]);
 });
 
 test("a finished workout being corrected goes in as it was", () => {

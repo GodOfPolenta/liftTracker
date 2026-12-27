@@ -7,7 +7,7 @@ import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
-import { backupMade, getState, restoreBackup, signOut } from "../lib/store";
+import { backupMade, getState, restoreBackup, signOut, sync } from "../lib/store";
 import { useStore, useT } from "../ui";
 import { share } from "./MyData";
 
@@ -51,7 +51,7 @@ export function BackupPicker(props: { onChosen: (backup: Backup) => Promise<void
   );
 }
 
-/** Saving everything to a file, and loading it back. With a server only the second: its own export has more. */
+/** Saving everything to a file, and loading it back: how the data move between a device and a server, both ways. */
 export function BackupCard() {
   const state = useStore();
   const t = useT();
@@ -62,8 +62,17 @@ export function BackupCard() {
   const { workouts, routines, gyms, exercises, profile, reopened } = state;
   // Any change makes the file prepared before an old one.
   useEffect(() => setFile(null), [workouts, routines, gyms, exercises, profile, reopened]);
+  const [preparing, setPreparing] = useState(false);
+  const [behind, setBehind] = useState(false);
   const name = `lifttracker-${dayKey(new Date())}.json`;
-  const prepare = () => {
+  const prepare = async () => {
+    // The file holds what is on this device: with a server, first take what is only there.
+    if (!LOCAL_BUILD) {
+      setPreparing(true);
+      await sync();
+      setPreparing(false);
+      setBehind(getState().sync.status !== "idle");
+    }
     const s = getState();
     const at = Date.now();
     const json = JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso()));
@@ -83,8 +92,7 @@ export function BackupCard() {
       <h2>{t("backup.title")}</h2>
       <p className="muted">{t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")}</p>
       <div className="tools">
-        {LOCAL_BUILD &&
-          (file ? (
+        {file ? (
             <a
               className="button primary"
               href={file.url}
@@ -96,10 +104,11 @@ export function BackupCard() {
               {t("data.save", { mb: Math.max(0.1, file.data.size / 1e6).toFixed(1) })}
             </a>
           ) : (
-            <button onClick={prepare}>{t("backup.make")}</button>
-          ))}
+            <button disabled={preparing} onClick={() => void prepare()}>{t(preparing ? "sync.syncing" : "backup.make")}</button>
+          )}
         <BackupPicker onChosen={async (backup) => setTaken(await restoreBackup(backup))} />
       </div>
+      {behind && <p className="error" role="alert">{t("backup.behind")}</p>}
       {result === "saved" && <p role="status">{t("backup.saved")}</p>}
       {result === "failed" && <p className="error" role="alert">{t("backup.failed")}</p>}
       {taken !== null && <p role="status">{t(taken === 0 ? "backup.nothingNew" : taken === 1 ? "backup.takenOne" : "backup.taken", { n: taken })}</p>}
