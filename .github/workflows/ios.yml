@@ -39,38 +39,11 @@ jobs:
       - run: apt-get update -q && apt-get install -yq unzip python3
       - run: swift test --package-path Core
 
-  ipa:
-    name: Unsigned app
+  # One job on a Mac, not one per product: GitHub has few of these runners and cancels a job that waits 15 minutes.
+  mac:
+    name: App and simulator
     runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v7
-      - run: brew install xcodegen
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      # The page inside the app (docs/adr/0029).
-      - name: Build the page
-        env:
-          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
-        run: npm ci --no-audit --no-fund && npm run build:local
-        working-directory: web
-      - name: Build
-        run: scripts/build-ipa.sh "0.1.0" "${{ github.run_number }}"
-      - name: The page is inside the app
-        run: unzip -l build/*.ipa | grep "Payload/LiftTracker.app/web/catalog.json"
-      - uses: actions/upload-artifact@v5
-        with:
-          name: liftTracker-ipa
-          path: ios/build/*.ipa
-          if-no-files-found: error
-
-  screens:
-    name: Simulator screenshots
-    runs-on: macos-26
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
@@ -88,6 +61,15 @@ jobs:
           ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
         run: npm ci --no-audit --no-fund && npm run build:local
         working-directory: web
+      - name: Build the unsigned app
+        run: scripts/build-ipa.sh "0.1.0" "${{ github.run_number }}"
+      - name: The page is inside the app
+        run: unzip -l build/*.ipa | grep "Payload/LiftTracker.app/web/catalog.json"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: liftTracker-ipa
+          path: ios/build/*.ipa
+          if-no-files-found: error
       - name: Server for the web page
         run: scripts/demo-server.sh
       - name: Screenshots
