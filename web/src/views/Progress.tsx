@@ -15,7 +15,7 @@ import { isHeld, timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions, type RecordEvent } from "../lib/stats";
 import type { ExerciseRef, LoadMode, Workout, WorkoutSet } from "../lib/types";
 import type { Units } from "../lib/units";
-import { ExerciseTile, Icon, Instructions, Media, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, hasHowTo, HowToButton, Icon, Instructions, Media, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits, useWide } from "../ui";
 import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar";
 import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
@@ -191,18 +191,26 @@ export function ExerciseProgress(props: { id: string }) {
   const { failed } = answer;
   const short = (iso: string) => new Date(iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   const mode = loadMode(state.workouts.values(), props.id);
+  const wide = useWide();
   const kinds = ["max_load", "e1rm", "set_volume", "session_volume"] as const;
   return (
     <Page title={exercise ? exerciseName(exercise, naming) : t("progress.title")} back="/progress">
       {failed && <p className="muted">{t("progress.offline")}</p>}
-      <div className="cols">
+      <div className="cols trend-first">
         <div>
-          <Media exerciseId={props.id} mediaRef={exercise?.media_ref} exercise={exercise} />
-          {exercise && <Instructions exercise={exercise} known={exercise} />}
+          {/* On a phone the charts come first: how it is done opens from its picture, as in the workout. */}
+          {exercise && !wide && data?.sessions.length !== 0 && hasHowTo(exercise, exercise) ? (
+            <HowToButton exercise={exercise} name={exerciseName(exercise, naming)} exerciseId={props.id} known={exercise} label={t("media.howTo")} />
+          ) : (
+            <>
+              <Media exerciseId={props.id} mediaRef={exercise?.media_ref} exercise={exercise} />
+              {exercise && <Instructions exercise={exercise} known={exercise} />}
+            </>
+          )}
           {mode && mode !== "total" && <p className="muted">{t("progress.loadsAre", { mode: t(`mode.${mode}`) })}</p>}
           {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
           {data && !isCardioExercise(exercise) && data.sessions.length > 0 && (kinds.some((k) => data.records[k]) || Object.keys(data.records.reps_at_load ?? {}).length > 0) && (
-            <section>
+            <section className="records">
               <h2>{t("progress.records")}</h2>
               <table className="timeline">
                 <tbody>
@@ -256,7 +264,7 @@ export function ExerciseProgress(props: { id: string }) {
               </HeldLoad>
               <Chart kind="bars" title={t("progress.volume")} unit={u.mass} points={data.sessions.filter((x, _, all) => (isCardioExercise(exercise) ? x.volume_kg > 0 : all.some((y) => y.volume_kg > 0))).map((x) => ({ label: short(x.started_at), value: u.shownTotal(x.volume_kg) }))} />
             </section>
-            <section>
+            <section className="sessions">
               <h2>{t("progress.sessions")}</h2>
               <table className="timeline">
                 {data.sessions.some((x) => x.e1rm_kg !== null) && (

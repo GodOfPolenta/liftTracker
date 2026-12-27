@@ -35,16 +35,28 @@ export function pushesOf(event: { pushes?: unknown }): { pushes?: Push[] } {
   return { pushes };
 }
 
-/** The fastest push of a set (m/s) and how much slower the last one was (0 to 1). */
-export function pushSummary(pushes: Push[] | undefined): { fastest: number; slowdown: number } | null {
+/** From here on the last push is shown as much slower. A choice, not a measure of effort (docs/push-speed.md). */
+export const MUCH_SLOWER = 0.3;
+
+export interface PushSummary {
+  /** Speed of the fastest push (m/s). */
+  fastest: number;
+  /** How much slower than that the last measured one was (0 to 1). */
+  slowdown: number;
+  /** Speed of every push in order; null for a first or last one that is not a whole push. */
+  speeds: (number | null)[];
+}
+
+export function pushSummary(pushes: Push[] | undefined): PushSummary | null {
   if (!pushes?.length) return null;
   const strokes = pushes.map((p) => p.rom_m).sort((a, b) => a - b);
   const half = strokes.length >> 1;
   const usual = strokes.length % 2 ? strokes[half]! : (strokes[half - 1]! + strokes[half]!) / 2;
   const isWhole = (p: Push) => p.rom_m >= WHOLE_STROKE[0] * usual && p.rom_m <= WHOLE_STROKE[1] * usual;
   // Between the two ends there is no rack: a short stroke there is a very slow push.
-  const whole = pushes.filter((p, i) => (i > 0 && i < pushes.length - 1) || isWhole(p)).map((p) => p.mean_velocity_mps);
+  const speeds = pushes.map((p, i) => ((i > 0 && i < pushes.length - 1) || isWhole(p) ? p.mean_velocity_mps : null));
+  const whole = speeds.filter((v) => v !== null);
   if (whole.length === 0) return null;
   const fastest = Math.max(...whole);
-  return { fastest, slowdown: 1 - whole.at(-1)! / fastest };
+  return { fastest, slowdown: 1 - whole.at(-1)! / fastest, speeds };
 }

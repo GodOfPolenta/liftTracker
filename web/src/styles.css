@@ -85,6 +85,7 @@ main p > a { display: inline-block; padding: 11px 0; }
 .howto ol { font-size: 0.94rem; }
 .howto li { margin: 0 0 6px; line-height: 1.4; }
 small { font-size: 0.88rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .icon { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Controls */
@@ -126,6 +127,13 @@ h1.long { white-space: normal; display: -webkit-box; -webkit-box-orient: vertica
 .tabs button { border-radius: 0; background: none; color: var(--muted); min-height: 68px; padding: 8px 2px; font-size: min(0.82rem, 16px); font-weight: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .tabs button.on { color: var(--text); font-weight: 700; }
 .tabs button.on .icon { stroke-width: 2.5; }
+
+/* The page of an exercise on a phone: charts, then records, then sessions. */
+@media (max-width: 899px) {
+  .cols.trend-first > * { display: contents; }
+  .trend-first .records { order: 1; }
+  .trend-first .sessions { order: 2; }
+}
 
 /* Rows with a picture */
 .tile { flex: none; position: relative; width: 60px; height: 60px; border-radius: 14px; overflow: hidden; background: var(--panel); display: grid; place-items: center; font: 700 1.3rem/1 var(--display); color: var(--muted); }
@@ -266,25 +274,34 @@ details[open] > summary::before { content: "−"; }
 table.timeline td.right { text-align: right; white-space: nowrap; }
 table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--warm); font-weight: 600; }
 /* The sets of a finished workout: the same columns under every exercise, so that the page is read downwards. */
+.done-exercise { cursor: pointer; }
 .done-exercise + .done-exercise { margin-top: 12px; }
 .sets { padding: 2px var(--gutter) 6px; font-variant-numeric: tabular-nums; }
 .sets table { width: 100%; border-collapse: collapse; table-layout: fixed; }
 /* Shares of the width, so that the columns stay apart with a large text. */
-.sets :is(th, td) { width: 18%; padding: 4px 0; text-align: right; white-space: nowrap; }
-.sets :is(th, td):first-child { width: 26%; text-align: left; white-space: normal; }
-.sets :is(th, td):nth-child(2) { width: 24%; }
-.sets :is(th, td):nth-child(3) { width: 14%; }
-.sets :is(th, td):nth-child(4) { width: 18%; }
+.sets col { width: 19%; }
+.sets col:nth-child(2) { width: 19%; }
+.sets col:nth-child(3) { width: 14%; }
+.sets col:nth-child(4) { width: 16%; }
+.sets col:nth-child(5) { width: 32%; }
+.sets :is(th, td) { padding: 4px 0; text-align: right; }
 .sets th { padding: 2px 0; vertical-align: bottom; font-weight: 400; font-size: 0.88rem; color: var(--muted); }
-/* "kg per side of the bar" takes two lines. */
-.sets th:nth-child(2) { white-space: normal; }
-.sets td { border-top: 1px solid var(--line); vertical-align: baseline; font-weight: 600; }
+.sets thead th:last-child { padding-left: 10px; }
+.sets td { border-top: 1px solid var(--line); vertical-align: baseline; white-space: nowrap; font-weight: 600; }
 .sets td:is(:first-child, :nth-child(n + 4)) { font-weight: 400; font-size: 0.94rem; color: var(--muted); }
-.sets td small { display: block; font-weight: 400; color: var(--muted); }
-.warmups { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 2px 0 4px; font-size: 0.94rem; color: var(--muted); }
-.warmups > :first-child { color: var(--warm); }
-.setline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; font-variant-numeric: tabular-nums; font-weight: 600; }
-.setline small { font-weight: 400; }
+.sets td:first-child { text-align: left; white-space: normal; }
+.sets td small { display: block; white-space: normal; font-weight: 400; color: var(--muted); }
+.sets .warmups th { border-top: 1px solid var(--line); padding-top: 4px; text-align: left; color: var(--warm); }
+.sets .warmups td { font-weight: 400; color: var(--muted); }
+.sets .warmups td:first-child { color: var(--warm); }
+.sets .warmups + tbody tr:first-child td { border-top: 2px solid var(--muted); }
+/* The numbers have a fixed width, so that the last reps stand under each other. */
+.pushes { display: inline-flex; align-items: baseline; justify-content: flex-end; }
+.pushes svg { flex: none; fill: color-mix(in srgb, var(--muted) 70%, var(--bg)); }
+.pushes .gap { fill: var(--line); }
+.pushes > span:not(.sr-only) { width: 2.5rem; }
+.pushes.much { color: var(--text); font-weight: 700; }
+.pushes.much rect:last-child { fill: var(--text); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .num { flex: none; }
@@ -342,8 +359,10 @@ main:not(.workout) > .group { margin: 12px calc(-1 * var(--gutter)); }
 .fold-head button.row { min-width: 0; flex: 1; min-height: 74px; }
 /* The picture of an exercise that shows how it is done. */
 button.show { position: relative; flex: none; padding: 7px 0 7px var(--gutter); background: none; border-radius: 0; }
+button.show.named { display: flex; align-items: center; gap: 14px; width: 100%; padding-left: 0; text-align: left; }
+button.show .picture { display: block; position: relative; }
 button.show + button.row { padding-left: 14px; }
-.play { position: absolute; right: -5px; bottom: 3px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg); background: var(--action); color: var(--action-text); display: grid; place-items: center; }
+.play { position: absolute; right: -5px; bottom: -4px; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--bg); background: var(--action); color: var(--action-text); display: grid; place-items: center; }
 .play .icon { fill: currentColor; stroke-width: 1; }
 .fold-head b { font: 700 1.3rem/1.1 var(--display); }
 .fold-head .icon.done { color: var(--ok); stroke-width: 2.8; }
@@ -575,7 +594,8 @@ button.trend { margin: 12px 0 0; }
 }
 @media (min-width: 1500px) { .bar, main { max-width: 1240px; } }
 @media (hover: hover) {
-  button.row:hover, .tabs button:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
+  button.row:hover, .done-exercise:hover, .tabs button:hover { background: color-mix(in srgb, var(--panel) 60%, transparent); }
+  .done-exercise button.row:hover { background: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
