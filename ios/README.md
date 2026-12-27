@@ -41,6 +41,9 @@ GitHub Actions also builds an unsigned package (`.ipa`), which checks that the a
 Xcode: they are not made by Apple, and Apple's agreements ask to use its services only through its own tools. Never put your
 Apple Account, its password or a certificate in this repository or in GitHub Actions.
 
+A second package, `iphone-only`, has no watch app and no Apple Health, which such programs often cannot sign. It serves to look at the iPhone app
+before getting a Mac or the paid programme: whoever uses it accepts that risk. Workouts, the countdown of the rest and the treadmill are in it.
+
 ## Build it yourself
 
 On a Mac with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):

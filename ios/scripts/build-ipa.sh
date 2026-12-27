@@ -3,6 +3,8 @@
 # Builds liftTracker-<version>-unsigned.ipa: iPhone app with the watch app inside, without any Apple Account.
 # Every bundle gets an ad-hoc signature that carries its entitlements, so that a signing tool can read
 # what the app asks for.
+# Also liftTracker-<version>-iphone-only.ipa, without the watch app and Apple Health: signing programs that know neither
+# would leave a watch app that does not belong to the renamed iPhone app, and iOS refuses to install that.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version="${1:-0.1.0}"
@@ -38,4 +40,11 @@ lipo -archs "$watch/LiftTrackerWatch"
 ipa="liftTracker-$version-unsigned.ipa"
 rm -f "build/$ipa"
 (cd build && zip -qry "$ipa" Payload)
-ls -lh "build/$ipa"
+
+rm -rf "$app/Watch"
+codesign --force --sign - --timestamp=none "$app"
+codesign --verify --deep --strict "$app"
+phone="liftTracker-$version-iphone-only.ipa"
+rm -f "build/$phone"
+(cd build && zip -qry "$phone" Payload)
+ls -lh build/*.ipa

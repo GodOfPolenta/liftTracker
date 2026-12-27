@@ -64,11 +64,18 @@ jobs:
       - name: Build the unsigned app
         run: scripts/build-ipa.sh "0.1.0" "${{ github.run_number }}"
       - name: The page is inside the app
-        run: unzip -l build/*.ipa | grep "Payload/LiftTracker.app/web/catalog.json"
+        run: |
+          for ipa in build/*.ipa; do unzip -l "$ipa" | grep "Payload/LiftTracker.app/web/catalog.json"; done
+          if unzip -l build/*-iphone-only.ipa | grep "LiftTracker.app/Watch/"; then exit 1; fi
       - uses: actions/upload-artifact@v5
         with:
           name: liftTracker-ipa
-          path: ios/build/*.ipa
+          path: ios/build/*-unsigned.ipa
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v5
+        with:
+          name: liftTracker-iphone-only
+          path: ios/build/*-iphone-only.ipa
           if-no-files-found: error
       - name: Server for the web page
         run: scripts/demo-server.sh

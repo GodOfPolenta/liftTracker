@@ -32,6 +32,9 @@ GitHub Actions prepara anche un pacchetto non firmato (`.ipa`), che serve a veri
 senza Xcode: non sono di Apple, e gli accordi di Apple chiedono di usare i suoi servizi solo con i suoi strumenti. Non mettere mai Apple Account,
 password o certificati in questo repository o in GitHub Actions.
 
+Un secondo pacchetto, `iphone-only`, è senza l'app per l'orologio e senza Apple Salute, che quei programmi spesso non sanno firmare. Serve a vedere l'app per iPhone
+prima di procurarsi un Mac o il programma a pagamento: chi lo usa accetta quel rischio. Allenamenti, conto alla rovescia del recupero e tapis roulant ci sono.
+
 ## Compilare da soli
 
 Vedi la [versione inglese](README.md#build-it-yourself).
