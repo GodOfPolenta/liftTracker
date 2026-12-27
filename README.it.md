@@ -55,7 +55,7 @@ Non serve avere proprio queste cose. Per farlo diventare tuo:
 | Sensori ESP32 + IMU opzionali: conteggio ripetizioni, metriche di velocità (VBT), rilevamento automatico delle serie, uno o due sensori | 0–2 |
 | "Giochino" opzionale in tempo reale (banda bersaglio di tempo/velocità) | 3 |
 | Backend in self-hosting con sincronizzazione offline-first, dashboard web e server MCP per far leggere i dati e proporre schede a un coach AI | 4 |
-| Tapis roulant via Bluetooth FTMS, frequenza cardiaca da fascia BLE o Wear OS | 5 |
+| Tapis roulant, cyclette, ellittica, vogatore e stepper [via Bluetooth](docs/cardio-machines.md) (FTMS, sensori da bici), frequenza cardiaca da fascia BLE o Wear OS | 5 |
 | Eventi per le automazioni di casa (allenamento iniziato, tapis roulant in uso, nastro fermo), con un [esempio di presa intelligente](docs/automations.md) | 5 |
 
 I sensori sono **opzionali**: l'app si usa completamente anche solo con la registrazione manuale.

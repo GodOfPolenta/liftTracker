@@ -2,7 +2,7 @@
 package io.github.lifttracker.app.treadmill
 
 import io.github.lifttracker.core.ftms.InclinationRange
-import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.ftms.MachineData
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -53,7 +53,7 @@ class TreadmillEventsTest {
     /** One notification a second, unless [speed] is null, then the tick of that second. */
     private fun TestScope.run(seconds: Int) {
         repeat(seconds) {
-            speed?.let { link.send(TreadmillData(speedMps = it, totalDistanceM = 0)) }
+            speed?.let { link.send(MachineData(speedMps = it, totalDistanceM = 0)) }
             advanceTimeBy(1_000)
             runCurrent()
         }
@@ -247,10 +247,10 @@ class TreadmillEventsTest {
         override val name = "Treadmill"
         override val id = "treadmill"
         var reachable = true
-        private var onData: ((TreadmillData) -> Unit)? = null
+        private var onData: ((MachineData) -> Unit)? = null
         private var dropped = CompletableDeferred<Unit>()
 
-        fun send(data: TreadmillData) {
+        fun send(data: MachineData) {
             onData?.invoke(data)
         }
 
@@ -261,7 +261,7 @@ class TreadmillEventsTest {
 
         override suspend fun run(
             onConnected: () -> Unit,
-            onData: (TreadmillData) -> Unit,
+            onData: (MachineData) -> Unit,
         ) {
             check(reachable) { "out of range" }
             dropped = CompletableDeferred()

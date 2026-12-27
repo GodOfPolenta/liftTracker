@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     private let router: AppRouter
     private let handoff: TreadmillHandoff
     @ObservedObject private var container: AppContainer
+    private let requestMachine: @MainActor (MachineKind?) -> Void
 
     init(container: AppContainer) {
         self.container = container
@@ -16,6 +17,7 @@ struct SettingsScreen: View {
         _testMode = StateObject(wrappedValue: TestModeModel(mode: container.testMode))
         router = container.router
         handoff = container.handoff
+        requestMachine = { container.treadmillModel.request($0) }
     }
 
     var body: some View {
@@ -25,8 +27,11 @@ struct SettingsScreen: View {
             testMode: testMode,
             phonePage: container.pageURL == PhonePage.url,
             open: { route in
-                // Opened by hand: no set of the workout is waiting for the treadmill.
-                if route == .treadmill { handoff.clearPending() }
+                // Opened by hand: no set of the workout is waiting, and any machine will do.
+                if route == .treadmill {
+                    handoff.clearPending()
+                    requestMachine(nil)
+                }
                 router.show(route)
             })
     }
@@ -58,7 +63,7 @@ struct SettingsContent: View {
                 SettingsRow(L("server_title"), description: L(phonePage ? "more_server_phone_desc" : "more_server_desc"),
                             action: { open(.server) })
                 SettingsRow(L("health_title"), description: L("more_health_desc"), action: { open(.health) })
-                SettingsRow(L("treadmill_record_title"), description: L("more_treadmill_desc"), action: { open(.treadmill) })
+                SettingsRow(L("machine_any"), description: L("more_treadmill_desc"), action: { open(.treadmill) })
                 TestModeRows(model: testMode)
                 SettingsRow(L("check_title"), description: L("more_check_desc"), action: { open(.check) })
                 Paragraph(L("more_version", AppInfo.version), color: Palette.muted, small: true)

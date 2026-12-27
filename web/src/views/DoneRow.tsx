@@ -8,7 +8,7 @@ import type { Workout } from "../lib/types";
 import { summarize } from "../lib/workout";
 import { ExerciseTile, useNameLocale, useStore, useT, useUnits } from "../ui";
 import type { CardioSession } from "./Cardio";
-import { TREADMILL, WorkoutIcon } from "./WorkoutIcon";
+import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
 
 export type Done = { workout: Workout; part: CardioPart | null } | { cardio: CardioSession };
 
@@ -29,7 +29,7 @@ export function DoneRow(props: { item: Done; day?: string; cardio?: boolean; onO
   if ("cardio" in item) {
     const c = item.cardio;
     path = `/cardio/${c.id}`;
-    picture = <WorkoutIcon sets={{}} exercises={[{ name: c.name, ...TREADMILL }]} />;
+    picture = <WorkoutIcon sets={{}} exercises={[{ name: c.name, ...machinePicture(c.kind) }]} />;
     name = c.name;
     numbers = [time(c.summary?.duration_s), far(c.summary?.distance_m)];
   } else {

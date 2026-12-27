@@ -6,8 +6,8 @@ from typing import Any
 from .store import StoreError, parse_time
 
 SCHEMA = "lifttracker.cardio/1"
-KINDS = ("treadmill",)
-COLUMNS = ("speed_mps", "incline_percent", "distance_m", "hr_bpm")
+KINDS = ("treadmill", "bike", "elliptical", "rower", "climber")
+COLUMNS = ("speed_mps", "incline_percent", "distance_m", "hr_bpm", "cadence_per_min", "power_w", "resistance")
 MAX_ROWS = 20000
 
 

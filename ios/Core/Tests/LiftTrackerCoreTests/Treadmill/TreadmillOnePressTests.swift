@@ -47,7 +47,7 @@ private final class OnePressRig {
         for _ in 0..<seconds {
             if let speed {
                 metres += Int(speed)
-                link.send(TreadmillData(speedMps: speed, totalDistanceM: metres))
+                link.send(MachineData(speedMps: speed, totalDistanceM: metres))
             }
             time.advance(1_000)
         }

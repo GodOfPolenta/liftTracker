@@ -18,6 +18,7 @@ public final class FtmsControlClient: TreadmillControl {
     public static let timeoutMs: Int64 = 5_000
 
     public let inclinationRange: InclinationRange?
+    public let resistanceRange: ResistanceRange?
     private let port: ControlPointPort
     private let scheduler: Scheduler
     private var granted = false
@@ -26,8 +27,12 @@ public final class FtmsControlClient: TreadmillControl {
     private var inclines: [(Operation, Double)] = []
     private var incline: Operation?
 
-    public init(inclinationRange: InclinationRange?, port: ControlPointPort, scheduler: Scheduler) {
+    public init(
+        inclinationRange: InclinationRange?, resistanceRange: ResistanceRange? = nil,
+        port: ControlPointPort, scheduler: Scheduler
+    ) {
         self.inclinationRange = inclinationRange
+        self.resistanceRange = resistanceRange
         self.port = port
         self.scheduler = scheduler
     }
@@ -51,7 +56,7 @@ public final class FtmsControlClient: TreadmillControl {
         inclines = []
         for waiter in pending { waiter.timer?.cancel() }
         _ = scheduler.after(0) {
-            for waiter in pending where !waiter.operation.cancelled { waiter.then(false) }
+            for waiter in pending where !waiter.operation.cancelled { waiter.then(nil) }
             for (operation, _) in queued where !operation.cancelled { operation.finish(false) }
         }
     }
@@ -82,6 +87,48 @@ public final class FtmsControlClient: TreadmillControl {
     @discardableResult
     public func startBelt(completion: @escaping @MainActor (Bool) -> Void) -> Cancellable {
         sendOrAskAgain(ControlPoint.startOrResume(), completion)
+    }
+
+    public func setResistance(_ level: Double, completion: @escaping @MainActor (CommandResult) -> Void) {
+        guard let request = ControlPoint.setTargetResistance(level) else {
+            _ = scheduler.after(0) { completion(.refused) }
+            return
+        }
+        sendResistance(request, Operation { _ in }, askAgain: true) { result in
+            switch result {
+            case .success: completion(.accepted)
+            case .notSupported: completion(.notSupported)
+            case nil: completion(.noAnswer)
+            default: completion(.refused)
+            }
+        }
+    }
+
+    /// Asks for control when it is not there. A refused request for control says nothing about the
+    /// command itself; `then` gets nil without an answer in time.
+    private func sendResistance(
+        _ request: [UInt8], _ operation: Operation, askAgain: Bool,
+        _ then: @escaping @MainActor (ControlPointResult?) -> Void
+    ) {
+        if !granted {
+            ask(ControlPoint.requestControl(), operation) { [weak self] result in
+                guard let self, result == .success else {
+                    then(result.map { _ in .operationFailed })
+                    return
+                }
+                self.granted = true
+                self.sendResistance(request, operation, askAgain: askAgain, then)
+            }
+            return
+        }
+        ask(request, operation) { [weak self] result in
+            // Refused because control was lost in the meantime: ask again, once.
+            if let self, askAgain, result == .controlNotPermitted {
+                self.sendResistance(request, operation, askAgain: false, then)
+            } else {
+                then(result)
+            }
+        }
     }
 
     private func nextIncline() {
@@ -152,9 +199,16 @@ public final class FtmsControlClient: TreadmillControl {
     }
 
     private func send(_ request: [UInt8], _ operation: Operation, _ then: @escaping @MainActor (Bool) -> Void) {
+        ask(request, operation) { then($0 == .success) }
+    }
+
+    /// `then` gets nil without an answer in time.
+    private func ask(
+        _ request: [UInt8], _ operation: Operation, _ then: @escaping @MainActor (ControlPointResult?) -> Void
+    ) {
         if operation.cancelled { return }
         if dead {
-            _ = scheduler.after(0) { if !operation.cancelled { then(false) } }
+            _ = scheduler.after(0) { if !operation.cancelled { then(nil) } }
             return
         }
         let waiter = Waiter(op: request[0], operation: operation, then: then)
@@ -168,7 +222,7 @@ public final class FtmsControlClient: TreadmillControl {
         waiting.remove(at: index)
         waiter.timer?.cancel()
         if result == .controlNotPermitted { granted = false }
-        if !waiter.operation.cancelled { waiter.then(result == .success) }
+        if !waiter.operation.cancelled { waiter.then(result) }
     }
 
     private func drop(_ operation: Operation) {
@@ -211,10 +265,10 @@ private final class Operation: Cancellable {
 private final class Waiter {
     let op: UInt8
     let operation: Operation
-    let then: @MainActor (Bool) -> Void
+    let then: @MainActor (ControlPointResult?) -> Void
     var timer: Cancellable?
 
-    init(op: UInt8, operation: Operation, then: @escaping @MainActor (Bool) -> Void) {
+    init(op: UInt8, operation: Operation, then: @escaping @MainActor (ControlPointResult?) -> Void) {
         self.op = op
         self.operation = operation
         self.then = then

@@ -39,6 +39,7 @@ numbers only.
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
 | `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
 | `treadmillOpen(workoutId, setId)` | Opens the app's treadmill screen (`treadmill.md`) for a set of the workout in progress |
+| `machineOpen(workoutId, setId, kind)` | The same for the machine of `kind` (`cardio-machines.md`), the treadmill included. The result and the other `treadmill…` methods are the same for every machine. An older app does not have it |
 | `treadmillTake()` | The result of the last session saved after `treadmillOpen`, once: the next call returns an empty string. JSON: `{"workout", "set", "session", "duration_s", "distance_m", "ended_at"}`; `distance_m` may be null |
 | `treadmillRecording()` | The set the running treadmill session belongs to, as JSON `{"workout", "set"}`; an empty string when none is running or it belongs to no set |
 | `treadmillDone(workoutId, setId)` | The set was ticked by hand. If the running session belongs to it, the app ends everything 5 s later (`treadmill.md`, "One press to end"); otherwise nothing happens |
@@ -108,5 +109,6 @@ Tapping the notification brings the app back to the workout.
 | 0.6 | `token` is read at every start: the page follows the person the app is connected as |
 | 0.7 | `restSince`: the rest notification has a bar that empties |
 | 0.8 | `units`: the treadmill screens follow the choice between metric and imperial |
+| 0.9 | `machineOpen`: other cardio machines |
 | 0.10 | The page inside the app, for use without a server; `saveFile` |
 | 0.11 | The iPhone app carries the page too; `copyKeep`, `copyRead` |

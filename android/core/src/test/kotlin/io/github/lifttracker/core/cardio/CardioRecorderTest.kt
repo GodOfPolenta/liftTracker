@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.cardio
 
-import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.ftms.MachineData
 import io.github.lifttracker.core.heartrate.HeartSource
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -24,7 +24,7 @@ class CardioRecorderTest {
         distance: Int? = null,
         heartRate: Int? = null,
         energy: Int? = null,
-    ) = recorder.add(TreadmillReading(second * 1000L, speed, incline, distance, heartRate, energy))
+    ) = recorder.add(MachineReading(second * 1000L, speed, incline, distance, heartRate, energy))
 
     @Test
     fun `readings are averaged over five seconds and the distance is the last one`() {
@@ -104,12 +104,12 @@ class CardioRecorderTest {
     @Test
     fun `not available values of the machine are ignored`() {
         val reading =
-            TreadmillReading.of(
+            MachineReading.of(
                 0,
-                TreadmillData(heartRateBpm = 0, totalEnergyKcal = 0xFFFF, inclinationPercent = 3276.7),
+                MachineData(heartRateBpm = 0, totalEnergyKcal = 0xFFFF, inclinationPercent = 3276.7),
             )
 
-        assertEquals(TreadmillReading(0), reading)
+        assertEquals(MachineReading(0), reading)
     }
 
     @Test

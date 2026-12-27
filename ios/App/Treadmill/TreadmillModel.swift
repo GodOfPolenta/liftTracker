@@ -3,7 +3,7 @@ import LiftTrackerCore
 import SwiftUI
 import UIKit
 
-/// What the treadmill screen shows: the recording, the scan and the saved sessions. Connection and
+/// What the screen of the cardio machine shows: the recording, the scan and the saved sessions. Connection and
 /// recording live in `TreadmillRecording`.
 @MainActor
 final class TreadmillModel: ObservableObject {
@@ -18,7 +18,7 @@ final class TreadmillModel: ObservableObject {
     /// A session was saved: the app sends it.
     var onSessionsChanged: (@MainActor () -> Void)?
     var onStateChanged: (@MainActor (TreadmillState) -> Void)?
-    /// The screen was opened with no treadmill connected.
+    /// The screen was opened for a treadmill with none connected.
     var onOpened: (@MainActor () -> Void)?
 
     private let recording: TreadmillRecording
@@ -32,9 +32,11 @@ final class TreadmillModel: ObservableObject {
     private var peripherals: [String: ScanResult] = [:]
     private var scan: UUID?
     private var readyToken: UUID?
-    /// The treadmill to connect to as soon as the current scan sees it.
+    /// The machine to connect to as soon as the current scan sees it.
     private var wanted: String?
     private var shown = false
+    /// The kind the web app asked for; nil when the screen is opened by hand.
+    private var requested: MachineKind?
     /// The button waiting for the permission answer: true starts the belt.
     private var pressed: Bool?
 
@@ -66,20 +68,32 @@ final class TreadmillModel: ObservableObject {
 
     var elapsedMs: Int64 { scheduler.elapsedMs }
 
-    /// Opening the screen connects to the remembered treadmill by itself.
+    /// Call before the screen is shown.
+    func request(_ kind: MachineKind?) { requested = kind }
+
+    /// The kind on the screen: of the connected machine, else the one that would connect; nil when not known.
+    var kind: MachineKind? {
+        if state.phase == .connected || state.phase == .recording { return state.kind }
+        return requested ?? (memory.machine(memory.lastKind) == nil ? nil : memory.lastKind)
+    }
+
+    private var expectedKind: MachineKind { requested ?? memory.lastKind }
+
+    /// Opening the screen connects to the remembered machine by itself.
     func open() {
         shown = true
-        recording.sessionName = L("treadmill_record_title")
+        recording.sessionName = { TreadmillFormat.machine($0) }
         recording.entered()
         cardio.refresh()
         onSessionsChanged?()
         keepScreenOn()
         // Before connecting, also the first time: an automation may have to power the machine on.
-        if state.phase == .idle { onOpened?() }
+        let kind = expectedKind
+        if state.phase == .idle && kind == .treadmill { onOpened?() }
         // Without the permission the button asks for it, as usual.
-        guard state.phase == .idle, let central, central.allowed, let last = memory.treadmill else { return }
+        guard state.phase == .idle, let central, central.allowed, let last = memory.machine(kind) else { return }
         recording.connect(BleTreadmillLink(
-            id: last.id, name: last.name ?? last.id, central: central, scheduler: scheduler))
+            id: last.id, name: last.name ?? last.id, expected: [kind], central: central, scheduler: scheduler))
     }
 
     /// Leaving the screen drops the link unless a session is being recorded.
@@ -99,7 +113,7 @@ final class TreadmillModel: ObservableObject {
 
     func startScan() {
         guard let central, scan == nil, readyToken == nil else { return }
-        wanted = memory.treadmill?.id
+        wanted = memory.machine(expectedKind)?.id
         found.clear()
         peripherals = [:]
         devices = []
@@ -113,7 +127,7 @@ final class TreadmillModel: ObservableObject {
                 self.scanFailed = true
                 return
             }
-            // Every device, as on Android: not every treadmill advertises the service. Those that do come first.
+            // Every device, as on Android: not every machine advertises the service. Those that do come first.
             self.scan = central.startScan(services: nil) { [weak self] result in self?.saw(result) }
         }
     }
@@ -133,7 +147,7 @@ final class TreadmillModel: ObservableObject {
         guard let central, let peripheral = peripherals[device.id]?.peripheral else { return }
         stopScan()
         recording.connect(BleTreadmillLink(
-            id: device.id, name: device.name ?? device.id, peripheral: peripheral,
+            id: device.id, name: device.name ?? device.id, expected: device.kinds, peripheral: peripheral,
             central: central, scheduler: scheduler))
     }
 
@@ -156,7 +170,7 @@ final class TreadmillModel: ObservableObject {
     private func goOn() {
         guard let belt = pressed, shown || central == nil else { return }
         pressed = nil
-        let name = L("treadmill_record_title")
+        let name = TreadmillFormat.machine(state.kind)
         if belt { recording.startBelt(name) } else { recording.start(name) }
     }
 
@@ -164,6 +178,7 @@ final class TreadmillModel: ObservableObject {
     func endNow() { recording.endNow() }
     func stopRecording() { recording.stop() }
     func stopBelt() { recording.stopBelt() }
+    func changeResistance(up: Bool) { recording.changeResistance(up: up) }
     func discard() { recording.discard() }
     func setHolding(_ on: Bool) { recording.setHolding(on) }
     func setRange(_ range: HeartRange) { recording.setRange(range) }

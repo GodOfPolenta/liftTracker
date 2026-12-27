@@ -24,10 +24,10 @@ import io.github.lifttracker.core.ftms.ControlPointResponse
 import io.github.lifttracker.core.ftms.ControlPointResult
 import io.github.lifttracker.core.ftms.Ftms
 import io.github.lifttracker.core.ftms.InclinationRange
+import io.github.lifttracker.core.ftms.MachineData
 import io.github.lifttracker.core.ftms.MachineFeatures
 import io.github.lifttracker.core.ftms.SpeedEncoding
 import io.github.lifttracker.core.ftms.SpeedRange
-import io.github.lifttracker.core.ftms.TreadmillData
 import io.github.lifttracker.core.ftms.toHex
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -74,7 +74,7 @@ data class ProbeState(
     val features: MachineFeatures? = null,
     val speedRange: SpeedRange? = null,
     val inclinationRange: InclinationRange? = null,
-    val live: TreadmillData? = null,
+    val live: MachineData? = null,
     val liveRaw: String? = null,
     val notifications: Int = 0,
     val error: String? = null,
@@ -110,6 +110,7 @@ class TreadmillProbeViewModel : ViewModel() {
     private var lastDataHex: String? = null
     private var lastDataChangeMs = 0L
     private var lastDataLogMs = 0L
+    private val otherData = mutableMapOf<String, OtherData>()
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.ROOT)
 
     fun startScan() {
@@ -161,6 +162,7 @@ class TreadmillProbeViewModel : ViewModel() {
         }
         vendorNotifications.clear()
         lastDataHex = null
+        otherData.clear()
         log("Connecting to ${device.name ?: "?"} (${device.id}), advertises FTMS: ${device.advertisesFtms}")
         val p = Peripheral(advertisement)
         peripheral = p
@@ -242,6 +244,7 @@ class TreadmillProbeViewModel : ViewModel() {
         log("Connected: ${infos.size} services")
         infos.forEach { s -> log("Service ${s.uuid} ${s.name ?: ""}: ${s.characteristics.size} characteristics") }
         probeVendorServices(scope, p, services)
+        observeOtherData(scope, p, services)
         if (infos.none { it.uuid == Ftms.SERVICE }) {
             log("No Fitness Machine service found")
             return
@@ -539,6 +542,46 @@ class TreadmillProbeViewModel : ViewModel() {
         }
     }
 
+    /** The data of other cardio machines and cycling sensors, only written to the log. */
+    private fun observeOtherData(
+        scope: CoroutineScope,
+        p: Peripheral,
+        services: List<DiscoveredService>,
+    ) {
+        services
+            .flatMap { it.characteristics }
+            .filter { it.characteristicUuid.toString() in OTHER_DATA }
+            .forEach { c ->
+                val name = Ftms.nameOf(c.characteristicUuid.toString())
+                scope.launch {
+                    try {
+                        p.observe(c).collect { v -> onOtherData(name.orEmpty(), v) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        log("Observe $name failed: ${e.describe()}")
+                    }
+                }
+            }
+    }
+
+    /** As for Treadmill Data: the first notifications, then a change at most every ten seconds. */
+    private fun onOtherData(
+        name: String,
+        value: ByteArray,
+    ) {
+        val hex = value.toHex()
+        val data = otherData.getOrPut(name) { OtherData() }
+        data.count++
+        val now = SystemClock.elapsedRealtime()
+        val changed = hex != data.loggedHex
+        if (data.count <= LOGGED_NOTIFICATIONS || (changed && now - data.loggedMs >= DATA_LOG_INTERVAL_MS)) {
+            data.loggedMs = now
+            data.loggedHex = hex
+            log("$name #${data.count}: $hex")
+        }
+    }
+
     private fun onTreadmillData(value: ByteArray) {
         val hex = value.toHex()
         val count = _state.value.notifications + 1
@@ -554,7 +597,7 @@ class TreadmillProbeViewModel : ViewModel() {
         }
         val parsed =
             try {
-                TreadmillData.parse(value)
+                MachineData.parse(value)
             } catch (e: IllegalArgumentException) {
                 log("Treadmill Data #$count not parsed: ${e.message}")
                 null
@@ -621,8 +664,24 @@ class TreadmillProbeViewModel : ViewModel() {
         const val BLUETOOTH_BASE_SUFFIX = "-0000-1000-8000-00805f9b34fb"
         val ftmsUuid = Uuid.parse(Ftms.SERVICE)
         val controlPointUuid = Uuid.parse(Ftms.CONTROL_POINT)
+        val OTHER_DATA =
+            setOf(
+                Ftms.CROSS_TRAINER_DATA,
+                Ftms.STEP_CLIMBER_DATA,
+                Ftms.STAIR_CLIMBER_DATA,
+                Ftms.ROWER_DATA,
+                Ftms.INDOOR_BIKE_DATA,
+                Ftms.CYCLING_POWER_MEASUREMENT,
+                Ftms.CSC_MEASUREMENT,
+            )
     }
 }
+
+private class OtherData(
+    var count: Int = 0,
+    var loggedMs: Long = 0,
+    var loggedHex: String? = null,
+)
 
 private data class SpeedAttempt(
     val name: String,
