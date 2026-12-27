@@ -77,6 +77,7 @@ export function HeldLoad(props: { id: string; children: ReactNode }) {
       <Chart
         kind="line"
         title={range(drawn.reps)}
+        span={drawn.reps === null ? 4 : undefined}
         unit={drawn.reps === null ? t("held.reps") : u.mass}
         points={drawn.line.history.map((h) => ({ label: short(h.date), value: h.load_kg === null ? h.reps : u.shownLoad(h.load_kg) }))}
       />

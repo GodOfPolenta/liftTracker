@@ -20,6 +20,7 @@ test("slowdown is the last push against the fastest", () => {
 
 test("a push cut short by racking the bar is left out", () => {
   expect(pushSummary([push(0.5), push(0.5), push(0.4), push(0.1, 0.2)])!.slowdown).toBeCloseTo(0.2);
+  expect(pushSummary([push(0.5), push(0.5), push(0.4), push(0.1, 0.2)])!.speeds).toEqual([0.5, 0.5, 0.4, null]);
 });
 
 test("a first push that holds the unrack is left out", () => {
