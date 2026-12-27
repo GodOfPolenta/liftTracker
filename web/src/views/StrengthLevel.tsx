@@ -46,7 +46,7 @@ export function StrengthLevel(props: { id: string }) {
   if (!sex || !weighed) {
     if (!mine) return null;
     return (
-      <section className="stack">
+      <section className="stack strength-level">
         <h2>{t("level.title")}</h2>
         <p className="muted">{t("level.ask")}</p>
         <AboutMe sex={sex} weighed={weighed} onDone={() => setOpen(false)} />
@@ -61,7 +61,7 @@ export function StrengthLevel(props: { id: string }) {
   const step = now ? LEVELS.indexOf(now.level) : 0;
   const about = (kg: number) => `${u.number(Math.round(u.shownWeight(kg)))} ${u.mass}`;
   return (
-    <section className="stack">
+    <section className="stack strength-level">
       <h2>{t("level.title")}</h2>
       {now && limits ? (
         <>

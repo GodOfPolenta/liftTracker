@@ -131,7 +131,7 @@ h1.long { white-space: normal; display: -webkit-box; -webkit-box-orient: vertica
 /* The page of an exercise on a phone: charts, then records, then sessions. */
 @media (max-width: 899px) {
   .cols.trend-first > * { display: contents; }
-  .trend-first .records { order: 1; }
+  .trend-first .records, .trend-first .strength-level { order: 1; }
   .trend-first .sessions { order: 2; }
 }
 

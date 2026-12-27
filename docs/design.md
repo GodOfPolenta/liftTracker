@@ -318,7 +318,7 @@ A new or changed text is read by reviewers who did not write it, one for the tec
   The four shades split the person's own days into equal groups. Pointing at a day reads it, a tap lists its
   workouts below. A dot marks the days with another activity read from the phone, such as snow or a hike. On a phone it scrolls sideways and starts from today.
   With more than a year of training, arrows turn it a year at a time.
-- The page of an exercise shows on a phone its charts first, then records and sessions. How it is done opens from its
+- The page of an exercise shows on a phone its charts first, then strength level, records and sessions. How it is done opens from its
   picture, as in the workout; an exercise never done shows it open.
 - Strength then and now names the two sets compared before the percentage. The figure shows how much
   stronger each muscle is, never weaker: a loss is read in the list, in grey.

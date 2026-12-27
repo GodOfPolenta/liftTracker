@@ -14,7 +14,7 @@ export interface Backup {
   routines: Routine[];
   gyms: Gym[];
   exercises: Exercise[];
-  /** Absent in the files made before version 0.57 of the app. */
+  /** Absent in the files made before version 0.58 of the app. */
   measurements?: Measurement[];
 }
 
