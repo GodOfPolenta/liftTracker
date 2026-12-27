@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import catalog from "../../../backend/src/lifttracker_backend/catalog.json";
 import { bestSet, hasTable, lastWeighed, levelOf, liftOf, limitsAt } from "./level";
 import type { Measurement, Workout, WorkoutSet } from "./types";
 
@@ -10,7 +10,10 @@ const workout = (day: string, sets: WorkoutSet[], more: Partial<Workout> = {}) =
   ({ id: day, started_at: `${day}T18:00:00Z`, ended_at: `${day}T19:00:00Z`, exercises: [{ exercise: { id: "bench" }, sets }], ...more }) as unknown as Workout;
 
 test("the lifts that were measured are in the catalog, and only those have a level", () => {
-  const found = catalog.exercises.filter((e) => liftOf(e));
+  // Read and not imported: the image builds this folder without the backend beside it.
+  const file = readFileSync(new URL("../../../backend/src/lifttracker_backend/catalog.json", import.meta.url), "utf8");
+  const { exercises } = JSON.parse(file) as { exercises: { source: string; source_ref: string }[] };
+  const found = exercises.filter((e) => liftOf(e));
   expect(found.map((e) => e.source_ref).sort()).toEqual(["Barbell_Bench_Press_-_Medium_Grip", "Barbell_Deadlift", "Barbell_Full_Squat", "Barbell_Squat", "Standing_Military_Press"]);
   expect(liftOf({ source: "builtin", source_ref: "Sumo_Deadlift" })).toBeNull();
   expect(liftOf({ source: "custom", source_ref: "Barbell_Squat" })).toBeNull();
