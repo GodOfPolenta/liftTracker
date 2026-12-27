@@ -4,7 +4,6 @@ import { capital, clock, dates, day, minutes, time } from "../lib/format";
 import { cardioPart, separateSessions, weightsOf } from "../lib/cardio";
 import { muscleSets } from "../lib/muscles";
 import { byWeek, weeksAgo } from "../lib/plan";
-import { pushSummary } from "../lib/push";
 import { mainRecords } from "../lib/records";
 import { loggedName } from "../lib/search";
 import type { RecordEvent } from "../lib/stats";
@@ -15,7 +14,6 @@ import { ask } from "../lib/question";
 import { activeWorkout, getState, reopenWorkout, save } from "../lib/store";
 import { timedText } from "../lib/tracking";
 import type { WorkoutHeart } from "../lib/heart";
-import type { WorkoutSet } from "../lib/types";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
 import { partLine, useCardio } from "./Cardio";
@@ -23,6 +21,7 @@ import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
+import { SetLine, SetTable, showsSpeed } from "./SetTable";
 import { WeekMap, weekTitle } from "./WeekMap";
 import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
@@ -136,15 +135,6 @@ export function History() {
   );
 }
 
-/** Fastest push of the set and slowdown of the last one, when the watch measured them. */
-function PushSpeed(props: { set: WorkoutSet }) {
-  const locale = useLocale();
-  const speed = pushSummary(props.set.pushes);
-  if (!speed) return null;
-  const fastest = speed.fastest.toLocaleString(dates(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  return <span className="muted">{` · ${fastest} m/s, −${Math.round(speed.slowdown * 100)}%`}</span>;
-}
-
 export function WorkoutDetail(props: { id: string }) {
   const state = useStore();
   const t = useT();
@@ -169,6 +159,7 @@ export function WorkoutDetail(props: { id: string }) {
   return (
     <Page
       title={w.name}
+      long
       back="/history"
       actions={
         // One at a time: another workout may be in progress, or this one still waiting to be sent.
@@ -252,34 +243,25 @@ export function WorkoutDetail(props: { id: string }) {
         <Groups items={w.exercises} keyOf={(e) => e.id}>
         {(e) => {
           const best = e1rm(e.sets);
+          const name = loggedName(e.exercise, state.exercises, naming);
           return (
-            <button key={e.id} className="row" onClick={() => navigate(`/exercise/${e.exercise.id}`)}>
-              <ExerciseTile exercise={e.exercise} />
-              <span className="grow">
-                <b>{loggedName(e.exercise, state.exercises, naming)}</b>
-                <small className="setlist">
-                  {e.sets
-                    .filter((x) => x.completed)
-                    .map((x) => (
-                      <span key={x.id} className={x.set_type}>
-                        {x.set_type !== "normal" && `${t(`set.${x.set_type}`)} `}
-                        {x.load_kg !== null && `${u.load(x.load_kg)} ${x.load_mode && x.load_mode !== "total" ? `${t(`mode.${x.load_mode}`)} ` : ""}× `}
-                        {x.reps ?? ""}
-                        {x.reps_left != null || x.reps_right != null ? ` ${t("set.eachSide")}` : ""}
-                        {` ${timedText(x, u)}`}
-                        <PushSpeed set={x} />
-                      </span>
-                    ))}
-                </small>
-                {best !== null && <small>{t("history.e1rm", { load: u.weight(best) })}</small>}
-              </span>
-              <Icon name="next" size={20} />
-            </button>
+            <div key={e.id} className="done-exercise">
+              <button className="row" onClick={() => navigate(`/exercise/${e.exercise.id}`)}>
+                <ExerciseTile exercise={e.exercise} />
+                <span className="grow">
+                  <b>{name}</b>
+                  {best !== null && <small>{t("history.e1rm", { load: u.weight(best) })}</small>}
+                  <SetLine item={e} />
+                </span>
+                <Icon name="next" size={20} />
+              </button>
+              <SetTable item={e} name={name} />
+            </div>
           );
         }}
         </Groups>
       </div>
-      {w.exercises.some((e) => e.sets.some((x) => x.completed && x.pushes)) && <p className="muted">{t("history.pushHelp")}</p>}
+      {w.exercises.some(showsSpeed) && <p className="muted">{t("history.pushHelp")}</p>}
       {recordings.map((x) => (
         <button key={x.id} className="banner" onClick={() => navigate(`/cardio/${x.cardio_session_id}`)}>
           {t("history.recording")} · {timedText(x, u)}

@@ -137,7 +137,8 @@ export function useNow(everyMs = 1000): number {
   return now;
 }
 
-export function Page(props: { title: string; back?: string; actions?: ReactNode; narrow?: boolean; children: ReactNode }) {
+/** `long` gives the title a second line, on a page of something the user named. */
+export function Page(props: { title: string; back?: string; actions?: ReactNode; narrow?: boolean; long?: boolean; children: ReactNode }) {
   const t = useT();
   return (
     <>
@@ -147,7 +148,7 @@ export function Page(props: { title: string; back?: string; actions?: ReactNode;
             <Icon name="back" />
           </button>
         )}
-        <h1>{props.title}</h1>
+        <h1 className={props.long ? "long" : undefined}>{props.title}</h1>
         <div className="actions">{props.actions}</div>
       </header>
       <main className={props.narrow ? "narrow" : undefined}>{props.children}</main>
