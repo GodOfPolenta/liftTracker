@@ -72,17 +72,13 @@ format is in [`docs/api.md`](../docs/api.md) ("Import").
 ## Exercise pictures
 
 Each exercise shows an icon from `public/exercise-icons/` (this project's own renders of a
-MakeHuman body, CC0; the icons are AGPL), else a line drawing from `public/exercise-art/`,
-else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
+MakeHuman body, CC0; the icons are AGPL), else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
 the drawn figure in **Settings**, taken from the drawn animations of
 [exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
 `exercise-icons/woman/` holds them with the woman, from the same place.
-The line drawings are from
-[Open Exercise Art](https://github.com/AlexMollard/Open-Exercise-Art) by Alex Mollard,
-licensed CC BY-SA 4.0 (not AGPL): the licence, the credit and the provenance are in
-that folder and are served with the app. `src/lib/art.ts` says which picture belongs
+`src/lib/art.ts` says which picture belongs
 to which exercise; to add pictures or use another set, change the files and its table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
-take precedence over the drawing.
+take precedence over the icon, which stands in their place until they are loaded.
 
 ## Muscle map
 

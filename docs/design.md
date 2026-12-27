@@ -316,9 +316,9 @@ A new or changed text is read by reviewers who did not write it, one for the tec
 - An exercise shows the load held for three sets, one row per range of reps, with that of twelve weeks ago; the estimated
   1RM is drawn only when there is no such line yet. "The same for n weeks" is said in grey, it is not a warning.
 - Sets per muscle stand beside the average of the four weeks before, or the period before as long as the one shown, with the muscles left out at 0.
-- An exercise is shown on a tile by its icon in the style of the figure, else by its line drawing, else
+- An exercise is shown on a tile by its icon in the style of the figure, else
   by the figure with its muscles, never by a letter when its muscles are known. Its
-  animation, on the light stage, shows the main side first, the other on request. On a page less than 900 wide it
+  animation, on the light stage, shows the main side first, the other on request; until it is loaded the icon stands in its place. On a page less than 900 wide it
   opens from the picture, so the sets have the room; on a wider one it is always beside them.
 - Some exercises are shown both on home equipment and on a gym machine; which one is a choice of the profile, in
   the settings ("Equipment in the animations"), never a button on the exercise.

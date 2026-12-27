@@ -1,55 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Which picture shows an exercise: an icon taken from its animation (public/exercise-icons, and
-// in it drawn/ for the drawn style and woman/ for the female figure) or, where there is none, a line drawing (public/exercise-art,
-// their own licence is beside them). To use another set, replace the files
-// and its table.
+// in it drawn/ for the drawn style and woman/ for the female figure). Without one, the figure with its muscles is shown
+// instead (ExerciseTile). To use another set, replace the files and its table.
 import type { FigureModel, Profile } from "./types";
-
-/** Drawing (file name without .svg) by catalog `source_ref`. */
-const BY_REF: Record<string, string> = {
-  Hyperextensions_Back_Extensions: "back-extension",
-  Barbell_Squat: "back-squat",
-  Barbell_Curl: "barbell-curl",
-  "EZ-Bar_Curl": "barbell-curl",
-  "Barbell_Bench_Press_-_Medium_Grip": "bench-press",
-  "Bench_Press_-_Powerlifting": "bench-press",
-  Cable_Crunch: "cable-crunch",
-  "Dips_-_Triceps_Version": "dip",
-  "Dips_-_Chest_Version": "dip",
-  Hammer_Curls: "hammer-curl",
-  Hanging_Leg_Raise: "hanging-leg-raise",
-  Barbell_Hip_Thrust: "hip-thrust",
-  "Wide-Grip_Lat_Pulldown": "lat-pulldown",
-  Side_Lateral_Raise: "lateral-raise",
-  Leg_Extensions: "leg-extension",
-  Lying_Leg_Curls: "lying-leg-curl",
-  Cable_Rope_Overhead_Triceps_Extension: "overhead-cable-extension",
-  Standing_Military_Press: "overhead-press",
-  Barbell_Shoulder_Press: "overhead-press",
-  Pullups: "pull-up",
-  "Chin-Up": "pull-up",
-  Reverse_Flyes: "reverse-fly",
-  Lying_Rear_Delt_Raise: "reverse-fly",
-  Dumbbell_Rear_Lunge: "reverse-lunge",
-  Romanian_Deadlift: "romanian-deadlift",
-  "Stiff-Legged_Dumbbell_Deadlift": "romanian-deadlift",
-  Seated_Cable_Rows: "seated-cable-row",
-  Side_Bridge: "side-plank",
-  Standing_Dumbbell_Calf_Raise: "standing-calf-raise",
-  Standing_Calf_Raises: "standing-calf-raise",
-  "T-Bar_Row_with_Handle": "t-bar-row",
-  Walking_Treadmill: "treadmill-incline-walk",
-};
-
-/** For the user's own exercises: drawing by name, lower case, letters and digits only. */
-const BY_NAME: Record<string, string> = {
-  "bird dog": "bird-dog",
-  "one arm cable lateral raise": "cable-lateral-raise",
-  "alzate laterali a braccio singolo cavo": "cable-lateral-raise",
-  "cable lateral raise": "cable-lateral-raise",
-  "side plank": "side-plank",
-  "plank laterale": "side-plank",
-};
 
 function plain(text: string): string {
   return text
@@ -178,13 +131,14 @@ const GYM_BY_REF: Record<string, string> = {
   Walking_Treadmill: "treadmill-walk",
 };
 
-/** Like `BY_NAME`, for the icons. */
+/** For the user's own exercises: icon by name, lower case, letters and digits only. */
 const ICON_BY_NAME: Record<string, string> = {
   "21s biceps curl": "curl-21",
   "curl 21": "curl-21",
   "curl bicipiti 21": "curl-21",
   "alzate laterali a braccio singolo cavo": "cable-lateral-raise",
   "one arm cable lateral raise": "cable-lateral-raise",
+  "cable lateral raise": "cable-lateral-raise",
   "crunch ai cavi": "cable-crunch",
   "converging chest press machine": "jammer-chest-press",
   "chest press convergente macchina": "jammer-chest-press",
@@ -333,7 +287,7 @@ const ICON_BY_NAME: Record<string, string> = {
   "machine crunch": "ab-crunch-machine",
 };
 
-type Named = { id?: string; source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
+export type Named = { id?: string; source_ref?: string | null; name?: string; name_en?: string; name_it?: string | null };
 
 function find(exercise: Named, byRef: Record<string, string>, byName: Record<string, string>): string | undefined {
   let slug = exercise.source_ref ? byRef[exercise.source_ref] : undefined;
@@ -341,12 +295,6 @@ function find(exercise: Named, byRef: Record<string, string>, byName: Record<str
     if (!slug && name) slug = byName[plain(name)];
   }
   return slug;
-}
-
-/** Address of the drawing for an exercise, or null when the set has none for it. */
-export function artFor(exercise: Named): string | null {
-  const slug = find(exercise, BY_REF, BY_NAME);
-  return slug ? `${import.meta.env.BASE_URL}exercise-art/${slug}.svg` : null;
 }
 
 /** Name of the icon and animation of an exercise, for what is written about it (howto.ts). */
@@ -365,5 +313,4 @@ export function iconFor(exercise: Named, drawn = false, gym = false, woman = fal
   return slug ? `${import.meta.env.BASE_URL}exercise-icons/${drawn ? "drawn/" : woman ? "woman/" : ""}${slug}.webp` : null;
 }
 
-export const ART_FILES: string[] = [...new Set([...Object.values(BY_REF), ...Object.values(BY_NAME)])].sort();
 export const ICON_FILES: string[] = [...new Set([...Object.values(ICON_BY_REF), ...Object.values(GYM_BY_REF), ...Object.values(ICON_BY_NAME)])].sort();

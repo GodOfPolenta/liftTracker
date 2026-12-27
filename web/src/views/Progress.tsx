@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LOCAL_BUILD } from "../lib/local";
 import { other } from "../lib/other";
 import { request } from "../lib/api";
-import { artFor } from "../lib/art";
 import { dayKey } from "../lib/calendar";
 import { isCardioExercise } from "../lib/cardio";
 import { scale } from "../lib/chart";
@@ -198,7 +197,7 @@ export function ExerciseProgress(props: { id: string }) {
       {failed && <p className="muted">{t("progress.offline")}</p>}
       <div className="cols">
         <div>
-          <Media exerciseId={props.id} mediaRef={exercise?.media_ref} art={exercise ? artFor(exercise) : null} />
+          <Media exerciseId={props.id} mediaRef={exercise?.media_ref} exercise={exercise} />
           {exercise && <Instructions exercise={exercise} known={exercise} />}
           {mode && mode !== "total" && <p className="muted">{t("progress.loadsAre", { mode: t(`mode.${mode}`) })}</p>}
           {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}

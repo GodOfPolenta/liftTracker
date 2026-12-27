@@ -7,7 +7,6 @@ import { capital } from "../lib/format";
 import { customExercise, type CustomKind, KINDS } from "../lib/custom";
 import { MUSCLES } from "../lib/muscles";
 import { save } from "../lib/store";
-import { artFor } from "../lib/art";
 import { ExerciseTile, Icon, Instructions, Media, useFocusBack, useNameLocale, useStore, useT } from "../ui";
 
 export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: () => void }) {
@@ -113,7 +112,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
             </div>
             {preview === e.id && (
               <div className="fold-body">
-                <Media exerciseId={e.id} mediaRef={e.media_ref} art={artFor(e)} />
+                <Media exerciseId={e.id} mediaRef={e.media_ref} exercise={e} />
                 <Instructions exercise={e} known={e} />
               </div>
             )}

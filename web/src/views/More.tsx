@@ -193,12 +193,6 @@ export function Look() {
         </select>
       </label>
       <p className="muted">
-        {t("more.artCredit")}{" "}
-        <a href={`${import.meta.env.BASE_URL}exercise-art/ATTRIBUTION.md`} target="_blank" rel="noreferrer">
-          Open Exercise Art / Alex Mollard, CC BY-SA 4.0
-        </a>
-      </p>
-      <p className="muted">
         <a href={`${import.meta.env.BASE_URL}licenses/barlow-OFL.txt`} target="_blank" rel="noreferrer">
           {t("more.fontCredit")}
         </a>
