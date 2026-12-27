@@ -156,15 +156,15 @@ computation.
 
 ### `exercise`
 
-Built-in exercises come from `yuhonas/free-exercise-db` (public domain) and have
+Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a few common ones it lacks, and have
 `user_id = null`. Custom exercises belong to one user.
 
 | Field | Type | Notes |
 | --- | --- | --- |
-| `id` | uuid | Built-in ids are deterministic so they are stable across installs and servers: `UUIDv5(NAMESPACE_URL, "lifttracker:exercise:free-exercise-db:" + source_ref)` (RFC 4122 URL namespace `6ba7b811-9dad-11d1-80b4-00c04fd430c8`) |
+| `id` | uuid | Built-in ids are deterministic so they are stable across installs and servers: `UUIDv5(NAMESPACE_URL, "lifttracker:exercise:free-exercise-db:" + source_ref)` (RFC 4122 URL namespace `6ba7b811-9dad-11d1-80b4-00c04fd430c8`). The few exercises of our own use `lifttracker:exercise:own:` instead |
 | `user_id` | uuid? | Null for built-in |
 | `source` | enum | `builtin` \| `custom` |
-| `source_ref` | text? | Id in `free-exercise-db` |
+| `source_ref` | text? | Id in `free-exercise-db`; for the few exercises of our own (`OWN` in `backend/scripts/build_catalog.py`) the id of their animation |
 | `name_en`, `name_it` | text | |
 | `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of) |
 | `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
