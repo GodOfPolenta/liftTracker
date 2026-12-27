@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
-/// Scheme, host and port of an http(s) address: what decides which pages belong to the server.
+/// Scheme, host and port of an address: what decides which pages belong to the server, or to the page inside the app.
 public struct WebOrigin: Equatable, Sendable {
     public let scheme: String
     public let host: String
@@ -33,15 +33,28 @@ public struct WebOrigin: Equatable, Sendable {
         return WebOrigin(scheme: scheme, host: parts.output.1.lowercased(), port: port)
     }
 
+    /// The page inside the app: the one origin that is not http(s). WebKit gives it port 0.
+    static let phonePage = WebOrigin(scheme: PhonePage.scheme, host: PhonePage.host, port: 0)
+
+    /// Also accepts the page inside the app, in exactly this spelling. Not for what a person types: that is `of`.
+    public static func ofPage(_ url: String?) -> WebOrigin? {
+        if let url, url.hasPrefix(PhonePage.url) {
+            let rest = url.dropFirst(PhonePage.url.count)
+            return rest.isEmpty || "/?#".contains(rest[rest.startIndex]) ? phonePage : nil
+        }
+        return of(url)
+    }
+
     /// The origin WebKit gives for a frame: an IPv6 host may come without brackets, port 0 is the default one.
     public static func ofFrame(scheme: String, host: String, port: Int) -> WebOrigin? {
         let name = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
         guard !name.isEmpty else { return nil }
-        return of("\(scheme)://\(name)" + (port > 0 ? ":\(port)" : ""))
+        return ofPage("\(scheme)://\(name)" + (port > 0 ? ":\(port)" : ""))
     }
 
-    public static func same(_ serverUrl: String?, _ pageUrl: String?) -> Bool {
-        guard let server = of(serverUrl) else { return false }
-        return server == of(pageUrl)
+    /// Whether an address belongs to the page wanted, a server's or the phone's.
+    public static func same(_ wantedUrl: String?, _ pageUrl: String?) -> Bool {
+        guard let wanted = ofPage(wantedUrl) else { return false }
+        return wanted == ofPage(pageUrl)
     }
 }

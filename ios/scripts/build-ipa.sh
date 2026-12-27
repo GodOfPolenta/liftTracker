@@ -23,6 +23,7 @@ watch="$app/Watch/LiftTrackerWatch.app"
 test -d "$watch"
 widgets="$app/PlugIns/LiftTrackerWidgets.appex"
 test -d "$widgets"
+if [[ -f build/page/web/index.html ]]; then test -f "$app/web/catalog.json"; fi
 codesign --force --sign - --entitlements Watch/LiftTrackerWatch.entitlements --timestamp=none "$watch"
 codesign --force --sign - --timestamp=none "$widgets"
 codesign --force --sign - --entitlements App/LiftTracker.entitlements --timestamp=none "$app"

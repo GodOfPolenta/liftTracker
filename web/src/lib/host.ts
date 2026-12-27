@@ -18,6 +18,8 @@ export interface Host {
   ownTabs?: () => void;
   settingsOpen?: () => void;
   saveFile?: (name: string, json: string) => void;
+  copyKeep?: (json: string) => void;
+  copyRead?: () => string;
   units?: (system: string) => void;
 }
 

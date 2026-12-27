@@ -2,10 +2,11 @@
 import SwiftUI
 
 enum Route: Hashable {
-    case settings, server, health, treadmill, check
+    /// `connect` is the server screen opened from the first screen.
+    case settings, server, connect, health, treadmill, check
 }
 
-/// The pages over the root, which is the web app or, without a server, the server settings.
+/// The pages over the root, which is the web app or, with nothing chosen yet, the first screen.
 @MainActor
 final class AppRouter: ObservableObject {
     @Published var path: [Route] = []

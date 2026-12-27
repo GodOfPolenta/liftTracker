@@ -8,6 +8,8 @@ options:
     watchOS: "10.0"
   createIntermediateGroups: true
   developmentLanguage: en
+  # Fills build/page/web, also when it stays empty.
+  preGenCommand: bash scripts/page.sh
 packages:
   LiftTrackerCore:
     path: Core
@@ -29,6 +31,11 @@ targets:
     sources:
       - App
       - Shared
+      # The web app for use without a server, copied into the bundle as the folder `web`.
+      - path: build/page/web
+        type: folder
+        buildPhase: resources
+        optional: true
     dependencies:
       - package: LiftTrackerCore
       - target: LiftTrackerWatch

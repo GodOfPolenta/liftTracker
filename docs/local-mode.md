@@ -1,6 +1,6 @@
 # The app without a server
 
-Version 0.2. The web app built with `npm run build:local` keeps everything on the device and needs no server
+Version 0.3. The web app built with `npm run build:local` keeps everything on the device and needs no server
 (ADR 0027). It is the same app: same pages, same documents (`data-model.md`), same rules (`stats.md`).
 
 ## What works
@@ -13,8 +13,8 @@ Version 0.2. The web app built with `npm run build:local` keeps everything on th
 | Backup to a file, and back | An assistant through MCP, its notes and comments |
 | Use with no network | Earlier versions of a routine, import from other apps |
 
-**In the Android app** (ADR 0029) the same page is inside the app and has also the watch, the treadmill for a set of a workout
-and the rest notification (`app-host.md`). The iPhone app follows. Cardio sessions stay in the app's own files, are listed on its
+**In the phone apps** (ADR 0029) the same page is inside each app and has also the watch, the treadmill for a set of a workout
+and the rest notification (`app-host.md`). The iPhone app does the same. Cardio sessions stay in the app's own files, are listed on its
 treadmill page and go to a server if one is connected later.
 
 ## First start
@@ -50,10 +50,16 @@ page. A backup is loaded whole or not at all.
 
 The catalog of exercises is a file of the site (`catalog.json`), the same as the backend's.
 
+**A second copy inside the phone apps.** A phone short of space may empty the storage of a web view. The page therefore hands
+its backup file (below) to the app after every change (`copyKeep` in `app-host.md`), and the app keeps it among its own
+files. A page that starts with nothing and finds that copy offers to take it back;
+one that finds there newer documents, because a save of its own had failed, takes them by itself before it writes the copy again. "Delete everything" empties the copy too.
+It is no replacement for the backup: deleting the app deletes both. On the iPhone it is part of the phone's own backup.
+
 ## Animations
 
 Taken from the site one file at a time, about 1 MB for each exercise and side, and kept on the device (Cache Storage
-`animations`). Only the `3d` style, with the man or the woman. The index and the choice between them follow `api.md`, "Exercise media".
+`animations`, or a database of the same name where a web view has no Cache Storage). Only the `3d` style, with the man or the woman. The index and the choice between them follow `api.md`, "Exercise media".
 
 - **In advance:** the main side of the exercises in the routines, one after the other, unless turned off on this device or the
   phone says that it is on mobile data or saving data. An iPhone does not say.
@@ -96,3 +102,4 @@ One JSON file, `lifttracker-<date>.json`:
 | --- | --- |
 | 0.1 | First version, in the browser: <https://godofpolenta.github.io/liftTracker/app/> |
 | 0.2 | Inside the Android app; corrected animations noticed by one list |
+| 0.3 | Inside the iPhone app; a second copy kept by the apps |

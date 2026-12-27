@@ -18,9 +18,10 @@ const prepared =
   import.meta.env.MODE === "demo"
     ? import("../demo/demo").then((demo) => demo.prepare())
     : import.meta.env.MODE === "serverless"
-      ? Promise.all([import("./local/server"), import("./local/media")]).then(([local, media]) => {
+      ? Promise.all([import("./local/server"), import("./local/media"), import("./local/copy")]).then(([local, media, copy]) => {
           answerInPage((method, path) => local.answer(getState(), method, path), media.fetchAnimation);
           media.startAhead();
+          copy.startCopy();
         })
       : Promise.resolve();
 
@@ -37,7 +38,8 @@ const begin = prepared.then(async () => {
   show(<App />);
 });
 
-void begin.then(load).then(() => {
+void begin.then(load).then(async () => {
+  if (import.meta.env.MODE === "serverless") await (await import("./local/copy")).followPage();
   if (getState().token && !other()) void followHost(host()?.token?.());
   startTreadmill();
   void startWatch();

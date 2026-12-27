@@ -1,7 +1,7 @@
 # ios
 
 App per iPhone e per Apple Watch, in Swift e SwiftUI, senza codice di terzi ([ADR 0022](../docs/adr/0022-iphone-and-apple-watch.md)).
-Fanno quello che fanno le app Android e Wear OS: la web app sul telefono, l'allenamento al polso con i battiti,
+Fanno quello che fanno le app Android e Wear OS: la web app sul telefono, con un server o senza, l'allenamento al polso con i battiti,
 il tapis roulant che si registra da solo, Apple Salute copiata sul tuo server. Le differenze sono in
 [`docs/ios.md`](../docs/ios.md) (in inglese). *[English](README.md)*
 
@@ -16,14 +16,17 @@ gratuito ([tabella di Apple](https://developer.apple.com/support/compare-members
 - 3 dispositivi, 3 app per dispositivo e 10 nuovi identificativi a settimana (questa app ne usa 3: telefono, conto del recupero, orologio).
 
 1. **Xcode.** Installa dall'App Store Xcode 26 o successivo, in una versione adatta ai sistemi di iPhone e orologio, e `brew install xcodegen`.
-2. **Progetto.** Apri Xcode una volta e aggiungi il tuo Apple Account in *Xcode → Settings → Accounts*. Poi, in questa cartella, esegui `scripts/setup.sh`: trova il
+2. **Pagina.** L'app contiene la web app, per usarla senza server. Installa [Node.js](https://nodejs.org/) 22 o successivo (`brew install node`), poi nella
+   cartella `web` del repository esegui `npm ci` e `ANIMATIONS_URL=https://godofpolenta.github.io/liftTracker/animations/ npm run build:local`. Senza questo
+   passo l'app si compila lo stesso, ma funziona solo con un server.
+3. **Progetto.** Apri Xcode una volta e aggiungi il tuo Apple Account in *Xcode → Settings → Accounts*. Poi, in questa cartella, esegui `scripts/setup.sh`: trova il
    tuo *Personal Team*, dà alle app un identificativo tuo e apre il progetto pronto da firmare. I tuoi dati restano in `Local.xcconfig`, fuori dal repository.
-3. **Modalità sviluppatore.** Collega l'iPhone con il cavo e tocca *Autorizza*. Su iPhone e orologio: *Impostazioni → Privacy e sicurezza → Modalità sviluppatore*, attiva, riavvia, conferma.
-4. **Avvia** lo schema `LiftTracker` sull'iPhone, poi `LiftTrackerWatch` sull'orologio. Se l'iPhone lo chiede, autorizza il tuo account in *Impostazioni → Generali → VPN e
+4. **Modalità sviluppatore.** Collega l'iPhone con il cavo e tocca *Autorizza*. Su iPhone e orologio: *Impostazioni → Privacy e sicurezza → Modalità sviluppatore*, attiva, riavvia, conferma.
+5. **Avvia** lo schema `LiftTracker` sull'iPhone, poi `LiftTrackerWatch` sull'orologio. Se l'iPhone lo chiede, autorizza il tuo account in *Impostazioni → Generali → VPN e
    gestione dispositivi*.
-5. **Server.** Apri liftTracker, scrivi l'indirizzo del tuo server, per esempio `http://192.168.1.10:8000`, e il codice che l'app web mostra in
+6. **Inizia.** Apri liftTracker e scegli *Solo questo telefono*, oppure *Collega un server*: scrivi l'indirizzo del tuo server, per esempio `http://192.168.1.10:8000`, e il codice che l'app web mostra in
    *Impostazioni → Dispositivi → Collega un dispositivo*. Consenti rete locale, notifiche e Salute quando lo chiede.
-6. **Controlla.** Nelle impostazioni dell'app apri *Controlla l'installazione*: dice fino a quando vale la firma e che cosa manca.
+7. **Controlla.** Nelle impostazioni dell'app apri *Controlla l'installazione*: dice fino a quando vale la firma e che cosa manca.
 
 GitHub Actions prepara anche un pacchetto non firmato (`.ipa`), che serve a verificare che l'app si compili. Esistono programmi, anche per Windows, che lo firmano
 senza Xcode: non sono di Apple, e gli accordi di Apple chiedono di usare i suoi servizi solo con i suoi strumenti. Non mettere mai Apple Account,

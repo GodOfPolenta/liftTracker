@@ -34,6 +34,7 @@ import io.github.lifttracker.app.treadmill.WatchSetTicks
 import io.github.lifttracker.app.units.UnitSettings
 import io.github.lifttracker.app.watch.WatchLink
 import io.github.lifttracker.app.web.PAGE_FOLDER
+import io.github.lifttracker.app.web.PageCopy
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.PairingClaim
 import io.github.lifttracker.core.testlog.TestMode
@@ -104,6 +105,9 @@ class AppContainer(
             hasPage = appContext.assets.list(PAGE_FOLDER)?.contains("index.html") == true,
         )
     }
+
+    /** The second copy of the data of the page inside the app (docs/app-host.md). */
+    val pageCopy: PageCopy by lazy { PageCopy(File(appContext.noBackupFilesDir, "page-copy.json")) }
 
     /** Claims a pairing code under the phone's model name. */
     suspend fun claimPairing(

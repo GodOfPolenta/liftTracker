@@ -5,8 +5,10 @@ import { host } from "../lib/host";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { appLink, isToken, platformOf } from "../lib/pairing";
-import { claimCode, createFirst, followHost, type SetupState, setupState, signIn, startLocal } from "../lib/store";
-import { Icon, navigate, useStore, useT } from "../ui";
+import { addKept, claimCode, createFirst, followHost, type SetupState, setupState, signIn, startLocal } from "../lib/store";
+import { ask } from "../lib/question";
+import { keptCopy } from "../local/copy";
+import { Icon, navigate, useLocale, useStore, useT } from "../ui";
 import { BackupPicker } from "./Backup";
 
 const WHY: Record<string, MessageKey> = {
@@ -54,32 +56,52 @@ function Frame(props: { title: string; help?: string; error: MessageKey | null; 
 /** The first page of the app without a server (docs/local-mode.md, "First start"). */
 export function Begin() {
   const t = useT();
+  const locale = useLocale();
   const [name, setName] = useState("");
   const { busy, error, run } = useConnect();
   const installed = matchMedia("(display-mode: standalone)").matches;
+  const [copy] = useState(keptCopy);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (await run(() => startLocal(name.trim()))) navigate("/welcome", { replace: true });
+    if ((copy ?? keptCopy()) && !(await ask({ text: t("local.copyDrop"), action: t("setup.begin"), danger: true }))) return;
+    if (!(await run(() => startLocal(name.trim())))) return;
+    host()?.copyKeep?.("");
+    navigate("/welcome", { replace: true });
   };
   return (
     <Frame title={t("setup.first")} help={t("local.help")} error={error}>
-      {!installed && platformOf(navigator.userAgent, navigator.maxTouchPoints) === "ios" && <p className="panel">{t("local.ios")}</p>}
+      {!installed && !host() && platformOf(navigator.userAgent, navigator.maxTouchPoints) === "ios" && <p className="panel">{t("local.ios")}</p>}
+      {copy && (
+        <div className="panel">
+          <p>{t("local.copy", { workouts: copy.workouts.length, routines: copy.routines.length, day: new Date(copy.created_at).toLocaleDateString(locale) })}</p>
+          <button
+            className="primary big"
+            disabled={busy}
+            onClick={() => void run(() => startLocal(copy.name, copy, true)).then((done) => done && navigate("/", { replace: true }))}
+          >
+            {t("local.copyTake")}
+          </button>
+        </div>
+      )}
       <form onSubmit={(e) => void submit(e)}>
         <label className="field">
           {t("local.name")}
           <input autoComplete="given-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
-        <button className="primary big" disabled={busy}>
+        <button className={copy ? "big" : "primary big"} disabled={busy}>
           {t("setup.begin")}
         </button>
       </form>
       <BackupPicker
         onChosen={async (backup) => {
           await startLocal(name.trim(), backup);
+          // Both: of the same document the newer stays.
+          const kept = copy ?? keptCopy();
+          if (kept) await addKept(kept);
           navigate("/", { replace: true });
         }}
       />
-      <p className="muted">{t("local.server")}</p>
+      {host()?.settingsOpen ? <AppSettings /> : <p className="muted">{t("local.server")}</p>}
     </Frame>
   );
 }

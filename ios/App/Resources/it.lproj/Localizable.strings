@@ -4,6 +4,7 @@
 "action_delete" = "Elimina";
 "action_ok" = "OK";
 "action_save" = "Salva";
+"app_name" = "liftTracker";
 "bluetooth_denied" = "Manca il permesso Bluetooth: consentilo in Impostazioni.";
 "bluetooth_off" = "Bluetooth spento";
 "bluetooth_unavailable" = "Il Bluetooth ora non si può usare.";
@@ -34,6 +35,7 @@
 "check_server" = "Server";
 "check_server_advice" = "Controlla indirizzo e token in Impostazioni > Server e che il server sia acceso.";
 "check_server_none" = "non configurato";
+"check_server_phone" = "non serve: gli allenamenti restano su questo iPhone";
 "check_sign_ok" = "A posto";
 "check_sign_problem" = "Problema";
 "check_sign_unknown" = "Non noto";
@@ -93,6 +95,7 @@
 "more_check_desc" = "Firma, orologio, Apple Salute e server";
 "more_health_desc" = "Copia i dati di Apple Salute sul tuo server";
 "more_server_desc" = "Backup e analisi sul tuo server";
+"more_server_phone_desc" = "Gli allenamenti di questo telefono si spostano su un server con il file della copia.";
 "more_treadmill_desc" = "Registra una sessione cardio via Bluetooth";
 "more_version" = "Versione %1$@";
 "open_settings" = "Apri Impostazioni";
@@ -107,7 +110,9 @@
 "server_code_missing" = "Inserisci il codice (8 caratteri) o un token lt_";
 "server_intro" = "Gli allenamenti, le sessioni sul tapis roulant e i dati di Apple Salute restano sul tuo server liftTracker. Indirizzo e codice te li dà chi gestisce il server.";
 "server_local_network" = "Controlla che il server sia acceso e che l’iPhone sia sulla stessa rete. Se non hai consentito a liftTracker di trovare i dispositivi nella rete locale, consentilo in Impostazioni > Privacy e sicurezza > Rete locale.";
+"server_phone_stays" = "Gli allenamenti di questo telefono restano qui e non vengono inviati. Per spostarli salva prima una copia (dalle Impostazioni dell’app), poi caricala sul server. Rimuovendo il server li ritrovi.";
 "server_remove" = "Rimuovi";
+"server_remove_phone" = "L’app torna agli allenamenti tenuti su questo telefono.";
 "server_remove_q" = "Rimuovere il server? Indirizzo e token vengono cancellati da questo iPhone, l’app web si chiude e non viene inviato più nulla. I dati già sul server restano lì.";
 "server_saved" = "Salvato.";
 "server_test" = "Prova la connessione";
@@ -221,7 +226,7 @@
 "upload_error_server" = "errore del server";
 "upload_error_unauthorized" = "token errato";
 "upload_error_unreachable" = "server non raggiungibile";
-"watch_desc" = "Conferma le serie dall’Apple Watch. Serve un server: l’allenamento arriva dall’app web.";
+"watch_desc" = "Conferma le serie dall’Apple Watch. L’allenamento arriva dall’app web.";
 "watch_state_connected" = "Orologio collegato";
 "watch_state_not_installed" = "L’app sull’orologio non è installata";
 "watch_state_not_paired" = "Nessun Apple Watch abbinato";
@@ -230,4 +235,9 @@
 "watch_state_waiting" = "L’app sull’orologio ora non è aperta";
 "watch_title" = "Usa l'orologio durante gli allenamenti";
 "web_error" = "Server non raggiungibile. Controlla che l’iPhone sia sulla stessa rete e che liftTracker possa usare la rete locale (Impostazioni > Privacy e sicurezza > Rete locale).";
+"web_error_phone" = "La pagina si è interrotta. I tuoi dati sono ancora su questo telefono.";
 "web_retry" = "Riprova";
+"welcome_phone" = "Solo questo telefono";
+"welcome_phone_text" = "Solo questo telefono: gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia.";
+"welcome_server" = "Collega un server";
+"welcome_server_text" = "Con un tuo server liftTracker hai gli stessi dati su tutti i tuoi dispositivi.";

@@ -55,7 +55,7 @@ export function BackupPicker(props: { onChosen: (backup: Backup) => Promise<void
 export function BackupCard() {
   const state = useStore();
   const t = useT();
-  const [file, setFile] = useState<{ url: string; data: Blob } | null>(null);
+  const [file, setFile] = useState<{ url: string; data: Blob; at: number } | null>(null);
   const [result, setResult] = useState<SaveResult | null>(null);
   const [taken, setTaken] = useState<number | null>(null);
   useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file]);
@@ -65,17 +65,18 @@ export function BackupCard() {
   const name = `lifttracker-${dayKey(new Date())}.json`;
   const prepare = () => {
     const s = getState();
+    const at = Date.now();
     const json = JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso()));
     const byApp = saveWithHost(name, json);
     if (byApp) {
       setResult(null);
       return void byApp.then((r) => {
-        if (r === "saved") backupMade();
+        if (r === "saved") backupMade(at);
         setResult(r);
       });
     }
     const data = new Blob([json], { type: "application/json" });
-    setFile({ url: URL.createObjectURL(data), data });
+    setFile({ url: URL.createObjectURL(data), data, at });
   };
   return (
     <>
@@ -89,7 +90,7 @@ export function BackupCard() {
               href={file.url}
               download={name}
               onClick={(e) => {
-                void share(e, file.data, name).then((saved) => saved && backupMade());
+                void share(e, file.data, name).then((saved) => saved && backupMade(file.at));
               }}
             >
               {t("data.save", { mb: Math.max(0.1, file.data.size / 1e6).toFixed(1) })}

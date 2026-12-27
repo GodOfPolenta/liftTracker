@@ -30,6 +30,10 @@ struct HostCallTests {
         #expect(parse(#"{"m":"ownTabs","a":[]}"#) == .ownTabs)
         #expect(parse(#"{"m":"settingsOpen"}"#) == .settingsOpen)
         #expect(parse(#"{"m":"units","a":["imperial"]}"#) == .units(system: "imperial"))
+        #expect(parse(#"{"m":"saveFile","a":["a.json","{}"]}"#) == .saveFile(name: "a.json", json: "{}"))
+        #expect(parse(#"{"m":"copyKeep","a":["{}"]}"#) == .copyKeep(json: "{}"))
+        #expect(parse(#"{"m":"copyKeep","a":[""]}"#) == .copyKeep(json: ""))
+        #expect(parse(#"{"m":"copyRead","a":[]}"#) == .copyRead)
     }
 
     @Test func otherPromptsAndBadArgumentsAreRefused() {
@@ -44,6 +48,20 @@ struct HostCallTests {
         #expect(parse("{\"m\":\"watchPublish\",\"a\":[\"\(big)\"]}") == nil)
     }
 
+    @Test func aFileMayBeMuchLargerThanASnapshot() {
+        let large = String(repeating: "x", count: 5 * 1024 * 1024)
+        #expect(parse("{\"m\":\"copyKeep\",\"a\":[\"\(large)\"]}") == .copyKeep(json: large))
+        #expect(parse("{\"m\":\"saveFile\",\"a\":[\"a\",\"\(large)\"]}") == .saveFile(name: "a", json: large))
+    }
+
+    @Test func aFileThatCannotBeWrittenIsStillAnswered() {
+        let endless = String(repeating: "x", count: HostCall.maxFileBytes + 1)
+        #expect(parse("{\"m\":\"saveFile\",\"a\":[\"a\",\"\(endless)\"]}") == .saveFile(name: "a", json: nil))
+        #expect(parse(#"{"m":"saveFile","a":["a",""]}"#) == .saveFile(name: "a", json: nil))
+        #expect(parse("{\"m\":\"copyKeep\",\"a\":[\"\(endless)\"]}") == nil)
+        #expect(parse(#"{"m":"copyKeep","a":[]}"#) == nil)
+    }
+
     @Test func aRestWithoutATimeStillReplaces() {
         guard case .restStart(let end, let title, _) = parse(#"{"m":"restStart","a":[null]}"#) else {
             Issue.record("not a rest")
@@ -55,12 +73,13 @@ struct HostCallTests {
     @Test func onlyTheReadsReturnAValue() {
         #expect(HostCall.token.returnsValue && HostCall.treadmillTake.returnsValue)
         #expect(HostCall.treadmillRecording.returnsValue && !HostCall.restStop.returnsValue)
+        #expect(HostCall.copyRead.returnsValue && !HostCall.copyKeep(json: "").returnsValue)
     }
 
     @Test func theScriptNamesEveryMethod() {
         for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
                        "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
-                       "ownTabs", "settingsOpen", "units"] {
+                       "ownTabs", "settingsOpen", "units", "saveFile", "copyKeep", "copyRead"] {
             #expect(hostScript.contains("\n      \(method): "))
         }
     }

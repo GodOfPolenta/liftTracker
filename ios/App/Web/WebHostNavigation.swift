@@ -5,6 +5,8 @@ import WebKit
 
 private let externalSchemes: Set<String> = ["http", "https", "mailto", "tel"]
 private let serverErrorMin = 500
+/// In the page inside the app even a missing file is a fault of the app.
+private let phoneErrorMin = 400
 /// "Frame load interrupted": the app cancelled it itself.
 private let interruptedCode = 102
 
@@ -24,7 +26,7 @@ extension WebHost: WKNavigationDelegate {
         -> WKNavigationResponsePolicy {
         if navigationResponse.isForMainFrame,
            let response = navigationResponse.response as? HTTPURLResponse,
-           response.statusCode >= serverErrorMin {
+           response.statusCode >= (showsPhonePage ? phoneErrorMin : serverErrorMin) {
             pageFailed("HTTP \(response.statusCode)")
             return .cancel
         }
