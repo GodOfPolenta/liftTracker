@@ -36,6 +36,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The page inside the app (docs/adr/0029).
+      - name: Build the page
+        env:
+          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+        run: npm ci --no-audit --no-fund && npm run build:local
+        working-directory: web
       - uses: gradle/actions/setup-gradle@v5
         with:
           cache-read-only: true
@@ -88,6 +99,7 @@ jobs:
           phone="$RUNNER_TEMP/liftTracker-$NAME.apk"
           watch="$RUNNER_TEMP/liftTracker-wear-$NAME.apk"
           cp app/build/outputs/apk/release/app-release.apk "$phone"
+          unzip -l "$phone" | grep -q assets/web/catalog.json || { echo "The page is not inside the app"; exit 1; }
           cp wear/build/outputs/apk/release/wear-release.apk "$watch"
           for apk in "$phone" "$watch"; do
             "$apksigner" verify --print-certs "$apk" | head -n 3

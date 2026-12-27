@@ -32,13 +32,19 @@ fun MoreScreen(
     onOpenServer: () -> Unit,
     onOpenTreadmill: () -> Unit,
     onOpenHealth: () -> Unit,
+    onUsePhonePage: () -> Unit,
+    onOpenOldWorkouts: () -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
     val rows: @Composable ColumnScope.() -> Unit = {
-        MoreItem(R.string.profiles_title, R.string.more_profiles_desc, onOpenProfiles)
+        ProfilesRow(onOpenProfiles)
         MoreItem(R.string.more_sensors, R.string.more_sensors_desc, onOpenSensors)
         WatchRow()
-        MoreItem(R.string.server_title, R.string.more_server_desc, onOpenServer)
+        PageRows(
+            onOpenServer = onOpenServer,
+            onUsePhonePage = onUsePhonePage,
+            onOpenOldWorkouts = onOpenOldWorkouts,
+        )
         MoreItem(R.string.health_title, R.string.more_health_desc, onOpenHealth)
         MoreItem(R.string.treadmill_record_title, R.string.more_treadmill_desc, onOpenTreadmill)
         TestModeRows()

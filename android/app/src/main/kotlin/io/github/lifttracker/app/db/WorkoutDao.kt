@@ -53,6 +53,10 @@ interface WorkoutDao {
     )
     fun observeHistory(userId: String): Flow<List<WorkoutSummary>>
 
+    /** Workouts of every profile, the one in progress too. */
+    @Query("SELECT COUNT(*) FROM workout WHERE deleted_at IS NULL")
+    fun observeCount(): Flow<Int>
+
     @Insert
     suspend fun insertExercise(exercise: WorkoutExerciseEntity)
 

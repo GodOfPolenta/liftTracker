@@ -5,6 +5,7 @@ import { App } from "./App";
 import { answerInPage } from "./lib/api";
 import { other } from "./lib/other";
 import { host } from "./lib/host";
+import { LOCAL_BUILD } from "./lib/local";
 import { followHost, getState, load, sync } from "./lib/store";
 import { startTreadmill } from "./lib/treadmill";
 import { startUpdates } from "./lib/update";
@@ -40,7 +41,7 @@ void begin.then(load).then(() => {
   if (getState().token && !other()) void followHost(host()?.token?.());
   startTreadmill();
   void startWatch();
-  startUpdates();
+  if (!(LOCAL_BUILD && host())) startUpdates();
   return sync();
 });
 addEventListener("online", () => void sync());
@@ -51,6 +52,7 @@ setInterval(() => {
   if (document.visibilityState === "visible") void sync();
 }, 60_000);
 
-if ("serviceWorker" in navigator && ["production", "serverless"].includes(import.meta.env.MODE)) {
+// Inside the phone apps the files are already on the device (docs/adr/0029).
+if ("serviceWorker" in navigator && !(LOCAL_BUILD && host()) && ["production", "serverless"].includes(import.meta.env.MODE)) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`);
 }
