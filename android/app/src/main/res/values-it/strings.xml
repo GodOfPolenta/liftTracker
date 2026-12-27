@@ -127,7 +127,7 @@
     <string name="server_token_toggle">Mostra o nascondi il token</string>
     <string name="server_test">Prova la connessione</string>
     <string name="server_remove">Rimuovi</string>
-    <string name="server_remove_q">Rimuovere il server? Indirizzo e token vengono cancellati da questo telefono, l\'app web si chiude e non viene inviato più nulla. I dati già sul server restano lì.</string>
+    <string name="server_remove_q">Rimuovere il server? Indirizzo e token vengono cancellati da questo telefono, l\'app web si chiude e non viene inviato più nulla. I dati già sul server restano lì: per continuare con quei dati solo su questo telefono, prima salva una copia dalle Impostazioni dell\'app web.</string>
     <string name="server_saved">Salvato.</string>
     <string name="server_testing">Prova in corso…</string>
     <string name="server_test_ok">Connessione riuscita.</string>

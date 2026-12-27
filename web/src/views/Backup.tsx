@@ -51,7 +51,7 @@ export function BackupPicker(props: { onChosen: (backup: Backup) => Promise<void
   );
 }
 
-/** Saving everything to a file, and loading it back. With a server only the second: its own export has more. */
+/** Saving everything to a file, and loading it back: how the data move between a device and a server, both ways. */
 export function BackupCard() {
   const state = useStore();
   const t = useT();
@@ -83,8 +83,7 @@ export function BackupCard() {
       <h2>{t("backup.title")}</h2>
       <p className="muted">{t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")}</p>
       <div className="tools">
-        {LOCAL_BUILD &&
-          (file ? (
+        {file ? (
             <a
               className="button primary"
               href={file.url}
@@ -97,7 +96,7 @@ export function BackupCard() {
             </a>
           ) : (
             <button onClick={prepare}>{t("backup.make")}</button>
-          ))}
+          )}
         <BackupPicker onChosen={async (backup) => setTaken(await restoreBackup(backup))} />
       </div>
       {result === "saved" && <p role="status">{t("backup.saved")}</p>}

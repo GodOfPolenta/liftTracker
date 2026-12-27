@@ -113,7 +113,7 @@
 "server_phone_stays" = "The workouts on this phone stay here and are not sent. To move them, save a backup first (from the app's Settings), then load it on the server. Removing the server brings them back.";
 "server_remove" = "Remove";
 "server_remove_phone" = "The app goes back to the workouts kept on this phone.";
-"server_remove_q" = "Remove the server? The address and the token are deleted from this iPhone, the web app closes and nothing more is sent. Data already on the server stays there.";
+"server_remove_q" = "Remove the server? The address and the token are deleted from this iPhone, the web app closes and nothing more is sent. Data already on the server stays there: to go on with them on this phone alone, first save a backup from the web app’s Settings.";
 "server_saved" = "Saved.";
 "server_test" = "Test connection";
 "server_test_ok" = "Connection OK.";

@@ -113,7 +113,7 @@
 "server_phone_stays" = "Gli allenamenti di questo telefono restano qui e non vengono inviati. Per spostarli salva prima una copia (dalle Impostazioni dell’app), poi caricala sul server. Rimuovendo il server li ritrovi.";
 "server_remove" = "Rimuovi";
 "server_remove_phone" = "L’app torna agli allenamenti tenuti su questo telefono.";
-"server_remove_q" = "Rimuovere il server? Indirizzo e token vengono cancellati da questo iPhone, l’app web si chiude e non viene inviato più nulla. I dati già sul server restano lì.";
+"server_remove_q" = "Rimuovere il server? Indirizzo e token vengono cancellati da questo iPhone, l’app web si chiude e non viene inviato più nulla. I dati già sul server restano lì: per continuare con quei dati solo su questo telefono, prima salva una copia dalle Impostazioni dell’app web.";
 "server_saved" = "Salvato.";
 "server_test" = "Prova la connessione";
 "server_test_ok" = "Connessione riuscita.";
