@@ -475,6 +475,13 @@ async function push(token: string): Promise<void> {
     if (outcome === "done") {
       // A change made while the request was in flight stays queued: its updated_at is newer.
       if (localDoc(kind, id) === doc) await settle(key);
+    } else if (outcome === "replace" && kind === "measurement") {
+      // The server's own is read from its list, never downloaded.
+      const measurements = new Map(state.measurements);
+      measurements.delete(id);
+      set({ measurements });
+      await idb.delete("docs", key);
+      await settle(key);
     } else if (outcome === "replace") {
       await download(token, kind, id);
       await settle(key);

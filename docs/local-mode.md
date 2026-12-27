@@ -85,7 +85,7 @@ One JSON file, `lifttracker-<date>.json`:
 }
 ```
 
-- `measurements` are the body weights typed in the app. The files made before 0.5 do not have the list, and are still read.
+- `measurements` are the body weights typed on this device. The files made before 0.5 do not have the list, and are still read.
 - The lists hold whole documents as in `data-model.md`, own exercises only. The workout in progress and deleted documents are left out.
 - **Loading** adds to what is there. Of two copies of the same document the one with the newer `updated_at` stays; a
   document deleted here and present in the file comes back. The profile is taken only on a device that has just

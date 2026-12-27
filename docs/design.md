@@ -96,7 +96,7 @@ The heart and health pages open from the first part of Progress, right under the
 exercises stands under Strength, what is done as cardio under Effort.
 
 The page of a barbell lift with a strength level (`stats.md`) shows it above the records: the name large, what it means in
-people ("You lift more than 3 people out of 4"), a bar of five parts with the kg where each begins, and in small who the
+people ("Stronger than 3 in 4 lifters of your sex and weight"), a bar of five parts with the kg where each begins, and in small who the
 people are and the body weight used. What is missing, sex or body weight, is asked there and nowhere else.
 
 No page or feature exists only on one width of the web app. Native Android screens keep the header
