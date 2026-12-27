@@ -107,7 +107,7 @@ decisioni prese finora. La documentazione tecnica è in inglese.
 | Icone degli esercizi in [`web/public/exercise-icons/`](web/public/exercise-icons/) | [GNU AGPL v3.0 o successive](LICENSE), del progetto |
 | Icona dell'app (`web/public/app-icon-*.png`, `ic_launcher_*` in `android/`), fatta da [`tools/app-icon/`](tools/app-icon/) | [GNU AGPL v3.0 o successive](LICENSE), del progetto |
 | File di progetto hardware in [`hardware/`](hardware/) (case, cablaggio) | [CERN-OHL-S v2](hardware/LICENSE) |
-| Dati degli esercizi da `free-exercise-db` | Pubblico dominio (Unlicense), invariati |
+| Dati degli esercizi da `free-exercise-db`, più alcuni esercizi nostri | Pubblico dominio (Unlicense) |
 | Carattere Barlow in [`web/src/assets/fonts/`](web/src/assets/fonts/) e `res/font` in `android/` | [SIL Open Font License 1.1](web/public/licenses/barlow-OFL.txt), The Barlow Project Authors, disegni invariati |
 
 In breve: puoi usare, studiare, modificare e installare liftTracker liberamente. Se lo

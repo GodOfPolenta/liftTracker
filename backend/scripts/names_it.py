@@ -177,7 +177,7 @@ NAMES_IT = {
     "External_Rotation_with_Band": "Rotazione esterna con elastico",
     "External_Rotation_with_Cable": "Rotazione esterna al cavo",
     "Front_Cable_Raise": "Alzate frontali al cavo a un braccio",
-    "Front_Dumbbell_Raise": "Alzate frontali alternate con manubri",
+    "Front_Dumbbell_Raise": "Alzate frontali con manubri",
     "Front_Two-Dumbbell_Raise": "Alzate frontali con due manubri",
     "Front_Plate_Raise": "Alzate frontali con disco",
     "Handstand_Push-Ups": "Piegamenti in verticale",
@@ -382,4 +382,7 @@ NAMES_IT = {
     "Medicine_Ball_Chest_Pass": "Passaggio al petto con palla medica",
     "Childs_Pose": "Posizione del bambino",
     "Cat_Stretch": "Posizione del gatto",
+    "One-Arm_Kettlebell_Clean": "Girata a un braccio con kettlebell",
+    "One-Arm_Kettlebell_Snatch": "Strappo a un braccio con kettlebell",
+    "Kettlebell_Windmill": "Windmill con kettlebell",
 }

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Builds src/lifttracker_backend/catalog.json from yuhonas/free-exercise-db (public domain).
+"""Builds src/lifttracker_backend/catalog.json from yuhonas/free-exercise-db (public domain), plus a few of our own.
 
 Usage: uv run python scripts/build_catalog.py path/to/dist/exercises.json
 The output is committed; run this again only to pick up a newer upstream file.
@@ -44,7 +44,72 @@ HELD = {
 HELD_LOAD = {"Farmers_Walk", "Rickshaw_Carry", "Yoke_Walk", "Plate_Pinch"}
 
 
+def own(ref: str, name: str, name_it: str, primary: list[str], secondary: list[str], **more: str) -> dict:
+    """A common exercise that free-exercise-db does not have, in its format. `ref` is the id of its animation."""
+    return {
+        "id": ref,
+        "name": name,
+        "name_it": name_it,
+        "category": "strength",
+        "mechanic": "compound",
+        "primaryMuscles": primary,
+        "secondaryMuscles": secondary,
+        **more,
+    }
+
+
+OWN = [
+    own(
+        "kettlebell-swing",
+        "Kettlebell Swing",
+        "Swing con kettlebell",
+        ["hamstrings", "glutes"],
+        ["quadriceps", "lower back", "forearms", "shoulders"],
+        equipment="kettlebells",
+        force="pull",
+    ),
+    own(
+        "kettlebell-deadlift",
+        "Kettlebell Deadlift",
+        "Stacco con kettlebell",
+        ["glutes", "hamstrings"],
+        ["quadriceps", "lower back", "forearms", "traps"],
+        equipment="kettlebells",
+        force="pull",
+    ),
+    own(
+        "kettlebell-goblet-squat",
+        "Kettlebell Goblet Squat",
+        "Goblet squat con kettlebell",
+        ["quadriceps", "glutes"],
+        ["adductors", "lower back", "calves", "biceps"],
+        equipment="kettlebells",
+        force="push",
+    ),
+    own(
+        "kettlebell-press",
+        "One-Arm Kettlebell Press",
+        "Lento avanti a un braccio con kettlebell",
+        ["shoulders"],
+        ["triceps", "traps", "abdominals"],
+        equipment="kettlebells",
+        force="push",
+    ),
+    own(
+        "single-leg-romanian-deadlift",
+        "Single-Leg Dumbbell Romanian Deadlift",
+        "Stacco rumeno a una gamba",
+        ["hamstrings", "glutes"],
+        ["lower back", "forearms", "abductors"],
+        equipment="dumbbell",
+        force="pull",
+    ),
+]
+
+
 def exercise_id(source_ref: str) -> str:
+    if any(e["id"] == source_ref for e in OWN):
+        return str(uuid.uuid5(uuid.NAMESPACE_URL, "lifttracker:exercise:own:" + source_ref))
     return str(uuid.uuid5(uuid.NAMESPACE_URL, "lifttracker:exercise:free-exercise-db:" + source_ref))
 
 
@@ -64,7 +129,7 @@ def convert(e: dict) -> dict:
         "source": "builtin",
         "source_ref": e["id"],
         "name_en": e["name"],
-        "name_it": NAMES_IT.get(e["id"]),
+        "name_it": e.get("name_it") or NAMES_IT.get(e["id"]),
         "equipment_kinds": EQUIPMENT.get(equipment, ["other"]),
         "primary_muscles": e.get("primaryMuscles", []),
         "secondary_muscles": e.get("secondaryMuscles", []),
@@ -84,7 +149,7 @@ def convert(e: dict) -> dict:
 
 def main() -> None:
     source = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    exercises = sorted((convert(e) for e in source), key=lambda x: x["name_en"].lower())
+    exercises = sorted((convert(e) for e in source + OWN), key=lambda x: x["name_en"].lower())
     OUT.write_text(
         json.dumps({"source": "yuhonas/free-exercise-db", "exercises": exercises}, ensure_ascii=False, indent=0),
         encoding="utf-8",
