@@ -1,6 +1,6 @@
 # The app without a server
 
-Version 0.4. The web app built with `npm run build:local` keeps everything on the device and needs no server
+Version 0.5. The web app built with `npm run build:local` keeps everything on the device and needs no server
 (ADR 0027). It is the same app: same pages, same documents (`data-model.md`), same rules (`stats.md`).
 
 ## What works
@@ -81,10 +81,11 @@ One JSON file, `lifttracker-<date>.json`:
   "created_at": "2026-12-27T10:00:00.000Z",
   "name": "Alex",
   "profile": {},
-  "workouts": [], "routines": [], "gyms": [], "exercises": []
+  "workouts": [], "routines": [], "gyms": [], "exercises": [], "measurements": []
 }
 ```
 
+- `measurements` are the body weights typed in the app. The files made before 0.5 do not have the list, and are still read.
 - The lists hold whole documents as in `data-model.md`, own exercises only. The workout in progress and deleted documents are left out.
 - **Loading** adds to what is there. Of two copies of the same document the one with the newer `updated_at` stays; a
   document deleted here and present in the file comes back. The profile is taken only on a device that has just
