@@ -5,6 +5,9 @@ import Foundation
 public let undoWindowMs: Int64 = 4_000
 public let tapGuardMs: Int64 = 800
 
+/// How long "Stop the recording?" waits for an answer.
+public let stopQuestionMs: Int64 = 6_000
+
 /// How old a heart rate may be and still be shown or sent as the current one.
 public let heartFreshMs: Int64 = 10_000
 
@@ -196,8 +199,24 @@ public struct SetToDo: Equatable, Sendable {
     public var goalS: Int?
     /// Nil while not running.
     public var timer: HeldTimer?
+    /// A machine session is being recorded for it.
+    public var recording: Bool
 
     public func missingReps(_ picked: Int?) -> Bool { !noReps && picked == nil }
+
+    /// What a tap on the check mark does, with `picked` reps on the wheel.
+    public func checkTap(_ picked: Int?) -> CheckTap {
+        if missingReps(picked) { return .pickReps }
+        return recording ? .askStop : .confirm
+    }
+}
+
+public enum CheckTap: Sendable {
+    /// Without reps the set would be empty.
+    case pickReps
+    /// Confirming would end the recording: asked first.
+    case askStop
+    case confirm
 }
 
 /// Everything the workout screen draws.
@@ -286,6 +305,7 @@ private func setToDo(_ view: WatchView, _ nowMs: Int64, _ turnedReps: TurnedReps
         group: exercise.group,
         timed: exercise.timed,
         goalS: set.goalS,
-        timer: exercise.timed ? set.startedMs.map { HeldTimer(startedMs: $0, nowMs: nowMs) } : nil
+        timer: exercise.timed ? set.startedMs.map { HeldTimer(startedMs: $0, nowMs: nowMs) } : nil,
+        recording: set.recording
     )
 }

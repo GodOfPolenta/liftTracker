@@ -124,6 +124,8 @@ class TreadmillOutputs(
     val onSaved: (forWorkout: Boolean) -> Unit = {},
     /** An event of docs/automations.md happened. */
     val onEvent: (String) -> Unit = {},
+    /** [TreadmillRecording.recordedSet] now answers something else. */
+    val onRecordedSet: () -> Unit = {},
 )
 
 /** Times of the recording: [elapsedMs] is monotonic and keeps running while the phone sleeps. */
@@ -176,6 +178,9 @@ class TreadmillRecording(
     private var linkJob: Job? = null
     private var deadline: Job? = null
     private var running: Running? = null
+
+    /** The recorded set told last. */
+    private var toldSet: SetRef? = null
     private var link: TreadmillLink? = null
     private val feed = TreadmillFeed()
     private val watcher = BeltWatcher()
@@ -316,6 +321,13 @@ class TreadmillRecording(
     /** The set of the running session, or null. */
     fun recordedSet(): SetRef? = running?.let { handoff.boundTo(it.id) }
 
+    private fun tellRecordedSet() {
+        val now = recordedSet()
+        if (now == toldSet) return
+        toldSet = now
+        outputs.onRecordedSet()
+    }
+
     /**
      * Ends the session at [pressedMs], saves it and stops the belt, unless it is seen still. The
      * link is kept until the stop is checked.
@@ -325,8 +337,8 @@ class TreadmillRecording(
         val linked = link != null && !flow.value.reconnecting
         // Only a treadmill has a belt to stop.
         val moving = session.kind == MachineKind.TREADMILL && stopper.check()
-        // Already true now, so that finish() and whatever watches the state keep the link.
-        finish((pressedMs - session.startedElapsedMs).coerceAtLeast(0))
+        // Already true now, so that close() and whatever watches the state keep the link.
+        close((pressedMs - session.startedElapsedMs).coerceAtLeast(0))
         if (!linked) dropLink()
         if (flow.value.finished?.id == session.id) {
             val forWorkout = save()
@@ -334,6 +346,8 @@ class TreadmillRecording(
             // Not saved: the draft stays, with its notice.
             if (flow.value.finished == null) outputs.onSaved(forWorkout)
         }
+        // Only now, so that the page finds the result: one call for the whole press.
+        tellRecordedSet()
         if (moving) stopper.send(link?.control)
     }
 
@@ -381,6 +395,7 @@ class TreadmillRecording(
     fun openForSet(ref: SetRef) {
         handoff.open(ref, running?.id)
         ending.keepOnly(recordedSet())
+        tellRecordedSet()
     }
 
     /** Holding the range is offered only during a session, and has to be turned on for each. */
@@ -496,6 +511,7 @@ class TreadmillRecording(
         }
         publishControl()
         onRecordingStarted()
+        tellRecordedSet()
     }
 
     /** The heart rate of the machine is not recorded from here: [tick] records the best source. */
@@ -783,6 +799,12 @@ class TreadmillRecording(
      * before Save.
      */
     private fun finish(endMs: Long) {
+        close(endMs)
+        tellRecordedSet()
+    }
+
+    /** [finish] without telling about the recorded set. */
+    private fun close(endMs: Long) {
         val session = running ?: return
         running = null
         ending.cancel()

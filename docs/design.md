@@ -187,6 +187,8 @@ and margins of the web pages they are opened from.
   phone or on the watch. The belt starts only from its screen, after a large countdown with "Cancel".
 - On the watch a set held for a time shows its goal large, then the seconds in its place; the button says "Start", "Cancel", "Stop".
   The screen stays on while the time runs, for 10 minutes at most.
+- On the watch a set being recorded on a treadmill or another machine is not closed by one tap: it asks "Stop the recording?", with
+  "Stop" in the middle and "Go on" at the bottom, where the check mark was. Ordinary sets keep the one tap.
 - For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset 1/2" or
   "Circuit 2/3". No bar beside it: the edge is for the rest.
 - The watch shows the heart rate and the time of day small and grey at the very top, on every screen of the

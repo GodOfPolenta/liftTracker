@@ -46,6 +46,14 @@ struct WatchSnapshotTests {
         #expect(snapshot?.workout?.sets.map(\.repsFollow) == [true, false])
     }
 
+    @Test func recordingIsReadAndFalseWhenAbsent() {
+        let snapshot = WatchSnapshot.parse("""
+        {"schema":"lifttracker.watch/1","workout":{"id":"w","exercises":[{"name":"Treadmill"}],
+        "sets":[{"id":"a","ex":0,"recording":true},{"id":"b","ex":0}]}}
+        """)
+        #expect(snapshot?.workout?.sets.map(\.recording) == [true, false])
+    }
+
     @Test func noWorkoutInProgress() throws {
         let snapshot = try #require(WatchSnapshot.parse(#"{"schema":"lifttracker.watch/1","acks":{},"workout":null}"#))
         #expect(snapshot.workout == nil)

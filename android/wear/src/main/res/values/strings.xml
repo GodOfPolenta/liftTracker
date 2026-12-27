@@ -43,6 +43,8 @@
     <string name="workout_start">Start</string>
     <string name="workout_cancel">Cancel</string>
     <string name="workout_stop">Stop</string>
+    <string name="workout_stop_recording">Stop the recording?</string>
+    <string name="workout_go_on">Go on</string>
     <string name="workout_rest_over">Go</string>
     <string name="workout_no_value">–</string>
     <string name="workout_bpm">♥ %1$d</string>

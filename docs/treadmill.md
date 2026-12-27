@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.6** · Status: draft
+Contract version: **0.7** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -65,6 +65,8 @@ filled in and ticked as well (`app-host.md`).
 | The main button of the treadmill screen, the button of the recording notification | At once |
 | The set ticked on the watch, or on the phone; the workout finished on the phone | 5 s later, unless the set is unticked meanwhile: the watch offers "Undo" for 4 s |
 
+- On the watch the check mark asks first, as it is easily touched by accident while walking (`watch-protocol.md`, "A set being
+  recorded on a machine").
 - Ticking counts only for the set the running session was opened for. Every other set never
   touches the belt. A tick from the watch also counts only when it was made less than 30 s ago:
   one that arrives late ticks the set and leaves belt and recording alone.
@@ -146,3 +148,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.4 | One press starts the belt after a countdown, and one press, also on the watch, stops it, ends the session and saves it |
 | 0.5 | The incline is not raised on a heart rate that fell all at once or is far below the range |
 | 0.6 | Events for home automations |
+| 0.7 | The watch asks before ending the session |

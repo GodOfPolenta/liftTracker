@@ -8,6 +8,7 @@ import { idb } from "./idb";
 import { loadsFor } from "./plates";
 import { nameLocale } from "./search";
 import { getState, save, type State, subscribe } from "./store";
+import { recordingSet } from "./treadmill";
 import type { Workout } from "./types";
 import { unitsOf } from "./units";
 import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, storedLoads, watchSnapshot } from "./watch";
@@ -16,8 +17,11 @@ let acks: Acks = {};
 let heartAcks: Acks = {};
 /** The last workout in progress as it was before it was finished. */
 let unfinished: Workout | null = null;
-let seen: { state: State; active: Workout | undefined; acks: Acks; heartAcks: Acks } | null = null;
+let seen: { state: State; active: Workout | undefined; acks: Acks; heartAcks: Acks; recording: string | null } | null = null;
 let published = "";
+/** The set being recorded on a machine, asked only when it may have changed. */
+let recording: string | null = null;
+let started = false;
 
 function active(state: State): Workout | undefined {
   return state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
@@ -38,10 +42,11 @@ function update(): void {
     seen.active === workout &&
     seen.acks === acks &&
     seen.heartAcks === heartAcks &&
+    seen.recording === recording &&
     seen.state.gyms === state.gyms &&
     seen.state.exercises === state.exercises &&
     seen.state.profile === state.profile;
-  seen = { state, active: workout, acks, heartAcks };
+  seen = { state, active: workout, acks, heartAcks, recording };
   if (same) return;
   const locale = pickLocale(state.profile.locale, navigator.languages);
   const json = JSON.stringify(
@@ -53,6 +58,7 @@ function update(): void {
       units: unitsOf(state.profile, locale),
       acks,
       heartAcks,
+      recording,
     }),
   );
   if (json === published) return;
@@ -62,6 +68,18 @@ function update(): void {
   } catch {
     // The workout goes on without the watch.
   }
+}
+
+/** The app says that the set being recorded on a machine may be another. */
+export function recordingChanged(): void {
+  if (!started) return;
+  askRecording();
+  update();
+}
+
+function askRecording(): void {
+  const id = getState().activeWorkoutId;
+  recording = id ? recordingSet(id) : null;
 }
 
 /** The watch has not seen the acknowledgement yet: sends it again. */
@@ -88,6 +106,8 @@ function receiveHeart(message: WatchHeart): void {
 }
 
 function receive(json: string): void {
+  // At least once a minute: an app that does not call `changed` when a session starts is heard too.
+  askRecording();
   const heart = parseWatchHeart(json);
   if (heart) return receiveHeart(heart);
   const message = parseWatchEvents(json);
@@ -127,6 +147,8 @@ export async function startWatch(): Promise<void> {
     // Without storage it still works until the page is closed.
   }
   (globalThis as { LiftTrackerWatch?: object }).LiftTrackerWatch = { receive };
+  started = true;
+  askRecording();
   subscribe(update);
   update();
 }

@@ -9,15 +9,19 @@ public struct TreadmillOutputs {
     public let onSaved: @MainActor (_ forWorkout: Bool) -> Void
     /// An event of docs/automations.md happened.
     public let onEvent: @MainActor (_ event: String) -> Void
+    /// `TreadmillRecording.recordedSet` now answers something else.
+    public let onRecordedSet: @MainActor () -> Void
 
     public init(
         belt: BeltWarningSink? = nil,
         onSaved: @escaping @MainActor (Bool) -> Void = { _ in },
-        onEvent: @escaping @MainActor (String) -> Void = { _ in }
+        onEvent: @escaping @MainActor (String) -> Void = { _ in },
+        onRecordedSet: @escaping @MainActor () -> Void = {}
     ) {
         self.belt = belt ?? NoBeltWarning()
         self.onSaved = onSaved
         self.onEvent = onEvent
+        self.onRecordedSet = onRecordedSet
     }
 }
 
@@ -85,6 +89,8 @@ public final class TreadmillRecording {
     /// Numbers the connection attempts: callbacks of an earlier one are not heard.
     private var attempt = 0
     private var running: Running?
+    /// The recorded set told last.
+    private var toldSet: SetRef?
     private var feed = TreadmillFeed()
     private let watcher = BeltWatcher()
     private lazy var beltEvents = BeltEvents(outputs.onEvent)
@@ -236,6 +242,13 @@ public final class TreadmillRecording {
     /// The set of the running session, or nil.
     public func recordedSet() -> SetRef? { running.flatMap { handoff.boundTo($0.id) } }
 
+    private func tellRecordedSet() {
+        let now = recordedSet()
+        if now == toldSet { return }
+        toldSet = now
+        outputs.onRecordedSet()
+    }
+
     /// Ends the session at `pressedMs`, saves it and stops the belt, unless it is seen still. The
     /// link is kept until the stop is checked.
     private func endAll(_ pressedMs: Int64) {
@@ -243,8 +256,8 @@ public final class TreadmillRecording {
         let linked = link != nil && !state.reconnecting
         // Only a treadmill has a belt to stop.
         let moving = session.kind == .treadmill && stopper.check()
-        // Already true now, so that finish() and whatever watches the state keep the link.
-        finish(max(pressedMs - session.startedElapsedMs, 0))
+        // Already true now, so that close() and whatever watches the state keep the link.
+        close(max(pressedMs - session.startedElapsedMs, 0))
         if !linked { dropLink() }
         if state.finished?.id == session.id {
             let forWorkout = save()
@@ -252,6 +265,8 @@ public final class TreadmillRecording {
             // Not saved: the draft stays, with its notice.
             if state.finished == nil { outputs.onSaved(forWorkout) }
         }
+        // Only now, so that the page finds the result: one call for the whole press.
+        tellRecordedSet()
         if moving { stopper.send(link?.control) }
     }
 
@@ -313,6 +328,7 @@ public final class TreadmillRecording {
     public func openForSet(_ ref: SetRef) {
         handoff.open(ref, runningId: running?.id)
         ending.keepOnly(recordedSet())
+        tellRecordedSet()
     }
 
     /// Holding the range is offered only during a session, and has to be turned on for each.
@@ -424,6 +440,7 @@ public final class TreadmillRecording {
         }
         publishControl()
         onRecordingStarted()
+        tellRecordedSet()
     }
 
     /// The heart rate of the machine is not recorded from here: `tick` records the best source.
@@ -681,6 +698,12 @@ public final class TreadmillRecording {
     /// Writes the session up to `endMs` as a draft, so that it survives even if the app is closed
     /// before Save.
     private func finish(_ endMs: Int64) {
+        close(endMs)
+        tellRecordedSet()
+    }
+
+    /// `finish` without telling about the recorded set.
+    private func close(_ endMs: Int64) {
         guard let session = running else { return }
         running = nil
         ending.cancel()
