@@ -65,8 +65,8 @@ struct SetView: View {
         }
     }
 
-    private var load: Double? { set.weighted ? set.shownLoad : set.load }
-    private var reps: Int? { set.noReps ? set.reps : set.shownReps }
+    private var load: Double? { self.set.weighted ? set.shownLoad : set.load }
+    private var reps: Int? { self.set.noReps ? set.reps : set.shownReps }
 
     private func confirm() {
         switch set.checkTap(reps) {
