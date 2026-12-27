@@ -97,13 +97,34 @@ struct WatchSnapshotTests {
             + #"{"seq":1,"workout":"w","set":"s","type":"done","load":22,"reps":9,"at_ms":5}]}"#)
     }
 
-    @Test func pushesAreReadAndNeverSent() {
-        let message = #"{"events":[{"seq":1,"workout":"w","set":"a","type":"done","load":20,"reps":3,"#
-            + #""pushes":[[4000,0.92,0.38]],"at_ms":9000}]}"#
+    @Test func pushesAreSentRoundedAndOnlyWhenThereAre() {
+        let measured = [WatchPush(startMs: 4_000, durationS: 0.9200000001, strokeM: 0.38049),
+                        WatchPush(startMs: 8_000, durationS: 1, strokeM: 0.3726)]
+        let queue = EventQueue()
+            .done(workout: "w", set: "a", load: 20, reps: 3, atMs: 9_000, pushes: measured)
+            .done(workout: "w", set: "b", load: 20, reps: 10, atMs: 12_000)
+        let message = queue.message(watch: "a")
+        #expect(message.contains(#""reps":3,"pushes":[[4000,0.92,0.38],[8000,1,0.373]],"at_ms":9000"#))
+        #expect(message.contains(#""reps":10,"at_ms":12000"#))
         let events = EventQueue.parseEvents(message) ?? []
-        #expect(events.count == 1)
-        #expect(!EventQueue(nextSeq: 2, events: events).message(watch: "a").contains("pushes"))
-        #expect(EventQueue.parseEvents(message.replacingOccurrences(of: ",0.38", with: "")) == nil)
+        #expect(events.first?.pushes == [WatchPush(startMs: 4_000, durationS: 0.92, strokeM: 0.38),
+                                         WatchPush(startMs: 8_000, durationS: 1, strokeM: 0.373)])
+        #expect(events.last == queue.events[1])
+        #expect(EventQueue.parseEvents(message.replacingOccurrences(of: ",0.38]", with: "]")) == nil)
+    }
+
+    @Test func onlyASetToDoOfAnExerciseWithSpeedIsMeasured() {
+        let snapshot = WatchSnapshot.parse("""
+        {"schema":"lifttracker.watch/1","workout":{"id":"w",
+        "exercises":[{"name":"Squat","speed":true},{"name":"Curl"}],
+        "sets":[{"id":"a","ex":0,"reps":10},{"id":"b","ex":1,"reps":10}]}}
+        """)
+        func measured(_ queue: EventQueue) -> String? {
+            WatchWorkout.toMeasure(WatchWorkout.view(snapshot: snapshot, queue: queue, watch: "me"))?.id
+        }
+        #expect(measured(EventQueue()) == "a")
+        #expect(measured(EventQueue().done(workout: "w", set: "a", load: 20, reps: 10, atMs: 0)) == nil)
+        #expect(WatchWorkout.toMeasure(nil) == nil)
     }
 
     @Test func aQueueStoredByThePreviousVersionIsStillRead() throws {

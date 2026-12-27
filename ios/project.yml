@@ -120,6 +120,8 @@ targets:
         UIAppFonts: [barlow_400.ttf, barlow_600.ttf, barlow_semi_condensed_700.ttf]
         NSHealthShareUsageDescription: Reads the heart rate during a workout.
         NSHealthUpdateUsageDescription: Saves the workout in Apple Health.
+        # Not required for the accelerometer alone; Apple advises having it.
+        NSMotionUsageDescription: Measures how fast the barbell goes up.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(LIFTTRACKER_ID).watchkitapp

@@ -132,6 +132,12 @@ public enum WatchWorkout {
         }
     }
 
+    /// The set to do when the watch is to measure its pushes, else nil.
+    public static func toMeasure(_ view: WatchView?) -> SnapshotSet? {
+        guard let view, let set = view.currentSet, view.workout.exercises[set.ex].speed else { return nil }
+        return set
+    }
+
     /// The set to do when its time runs or is about to, else nil.
     public static func running(_ view: WatchView?) -> SnapshotSet? {
         guard let set = view?.currentSet, set.startedMs != nil else { return nil }
