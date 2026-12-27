@@ -310,6 +310,7 @@ class HeartReader:
                 logged.append(
                     {
                         "session_id": None,
+                        "kind": None,
                         "workout_id": w.get("id"),
                         "name": w.get("name"),
                         "started_at": w.get("started_at"),
@@ -329,6 +330,7 @@ class HeartReader:
         sessions = [
             {
                 "session_id": s.get("id"),
+                "kind": s.get("kind"),
                 "workout_id": None,
                 "name": s.get("name"),
                 "started_at": s.get("started_at"),
@@ -336,7 +338,7 @@ class HeartReader:
                 "distance_m": s["summary"].get("distance_m"),
                 "avg_bpm": s["summary"]["avg_hr_bpm"],
                 "max_bpm": s["summary"].get("max_hr_bpm"),
-                "steady": steady_walk(s),
+                "steady": steady_walk(s) if s.get("kind") == "treadmill" else None,
                 "after_weights": after_weights(s),
             }
             for s in recorded

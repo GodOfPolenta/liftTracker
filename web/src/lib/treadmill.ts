@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A session recorded by the app's treadmill screen, written into the set it was opened for (docs/app-host.md).
+// A session recorded by the app's screen for the treadmill and the other cardio machines, written into the set it was opened for (docs/app-host.md).
 
 import { host } from "./host";
 import { nowIso } from "./ids";
 import { getState, save } from "./store";
 import type { Workout } from "./types";
+import type { MachineKind } from "./tracking";
 import { updateSet } from "./workout";
 
 export interface TreadmillResult {
@@ -45,6 +46,14 @@ export function applyTreadmill(w: Workout, r: TreadmillResult, now = Date.now())
   return updateSet(w, exercise.id, r.set, change, "total", now);
 }
 
+/** Opens the app's screen for a set; null when this app does not record from that machine. */
+export function openMachine(kind: MachineKind | null): ((workoutId: string, setId: string) => void) | null {
+  const app = host();
+  if (kind && app?.machineOpen) return (workoutId, setId) => app.machineOpen?.(workoutId, setId, kind);
+  if (kind === "treadmill" && app?.treadmillOpen) return (workoutId, setId) => app.treadmillOpen?.(workoutId, setId);
+  return null;
+}
+
 /** Tells the app that a set was ticked or unticked by hand: it ends the session recorded for that set. */
 export function reportTick(workoutId: string, setId: string, done: boolean): void {
   try {
@@ -55,7 +64,7 @@ export function reportTick(workoutId: string, setId: string, done: boolean): voi
   }
 }
 
-/** The set of this workout being recorded on the treadmill; null when there is none. */
+/** The set of this workout being recorded on a machine; null when there is none. */
 export function recordingSet(workoutId: string): string | null {
   try {
     const r = JSON.parse(host()?.treadmillRecording?.() || "null") as { workout?: unknown; set?: unknown } | null;

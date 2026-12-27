@@ -47,6 +47,7 @@ private final class DemoScheduler: LiftTrackerCore.Scheduler {
 @MainActor
 private final class DemoControl: TreadmillControl {
     let inclinationRange: InclinationRange? = InclinationRange(minPercent: 0, maxPercent: 15, incrementPercent: 1)
+    let resistanceRange: ResistanceRange? = ResistanceRange(min: 1, max: 16, increment: 1)
     var stops = true
 
     func setIncline(_ percent: Double, completion: @escaping @MainActor (Bool) -> Void) -> LiftTrackerCore.Cancellable {
@@ -73,14 +74,17 @@ private final class DemoControl: TreadmillControl {
 @MainActor
 private final class DemoLink: TreadmillLink {
     let id: String? = "demo"
-    let name: String? = "FTMS Treadmill"
+    let kind: MachineKind
+    var name: String? { kind == .treadmill ? "FTMS Treadmill" : "FTMS Bike" }
     let demoControl = DemoControl()
     var control: TreadmillControl? { demoControl }
-    private var data: (@MainActor (TreadmillData) -> Void)?
+    init(_ kind: MachineKind) { self.kind = kind }
+
+    private var data: (@MainActor (MachineData) -> Void)?
 
     func open(
         onConnected: @escaping @MainActor () -> Void,
-        onData: @escaping @MainActor (TreadmillData) -> Void,
+        onData: @escaping @MainActor (MachineData) -> Void,
         onClosed: @escaping @MainActor (_ failedToConnect: Bool) -> Void
     ) {
         data = onData
@@ -89,8 +93,10 @@ private final class DemoLink: TreadmillLink {
 
     func close() { data = nil }
 
+    func send(_ value: MachineData) { data?(value) }
+
     func send(speedKmh: Double, incline: Double, distanceM: Int) {
-        data?(TreadmillData(
+        data?(MachineData(
             speedMps: speedKmh / 3.6, totalDistanceM: distanceM, inclinationPercent: incline))
     }
 }
@@ -116,10 +122,11 @@ enum DemoTreadmill {
         let model = TreadmillModel(
             recording: recording, cardio: CardioSync(store: store) { nil },
             scheduler: scheduler, memory: memory, central: nil)
-        recording.sessionName = L("treadmill_record_title")
+        recording.sessionName = { TreadmillFormat.machine($0) }
         if screen == "treadmill-search" {
             model.showFound([
-                FoundDevice(id: "demo", name: "FTMS Treadmill", rssi: -54, advertisesFtms: true),
+                FoundDevice(id: "demo", name: "FTMS Treadmill", rssi: -54, advertisesFtms: true, kinds: [.treadmill]),
+                FoundDevice(id: "bike", name: "FTMS Bike", rssi: -60, advertisesFtms: true, kinds: [.bike]),
                 FoundDevice(id: "other", name: "Heart sensor", rssi: -71, advertisesFtms: false),
             ])
         } else {
@@ -128,9 +135,23 @@ enum DemoTreadmill {
         return model
     }
 
+    private static func ride(_ link: DemoLink, _ scheduler: DemoScheduler) {
+        for second in 1...612 {
+            link.send(MachineData(
+                speedMps: 7.8, totalDistanceM: second * 78 / 10, powerOutputW: 135 + second % 9,
+                cadencePerMin: 82, resistanceLevel: 6))
+            scheduler.advance(1000)
+        }
+    }
+
     private static func drive(_ screen: String, _ recording: TreadmillRecording, _ scheduler: DemoScheduler) {
-        let link = DemoLink()
+        let link = DemoLink(screen.hasPrefix("machine") ? .bike : .treadmill)
         recording.connect(link)
+        if link.kind == .bike {
+            ride(link, scheduler)
+            if screen == "machine-finished" { recording.stop() }
+            return
+        }
         func walk(_ seconds: Int) {
             for second in 1...seconds {
                 link.send(speedKmh: 5.4, incline: 3, distanceM: second * 3 / 2)
@@ -141,7 +162,7 @@ enum DemoTreadmill {
         scheduler.advance(1000)
         switch screen {
         case "treadmill-countdown":
-            recording.startBelt(recording.sessionName)
+            recording.startBelt(recording.sessionName(.treadmill))
             scheduler.advance(1000)
         case "treadmill-recording", "treadmill-range":
             walk(754)

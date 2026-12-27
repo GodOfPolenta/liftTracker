@@ -674,7 +674,7 @@ def _implausible(workouts: list[Doc], cardio: list[Doc]) -> list[str]:
             found.append(f"{str(w.get('started_at'))[:10]} {w.get('name')}: duration")
     for c in cardio:
         speed = (c.get("summary") or {}).get("max_speed_mps") or (c.get("summary") or {}).get("avg_speed_mps")
-        if speed and speed > MAX_TREADMILL_MPS:
+        if c.get("kind") == "treadmill" and speed and speed > MAX_TREADMILL_MPS:
             found.append(f"{str(c.get('started_at'))[:10]} {c.get('name')}: speed")
     return found
 

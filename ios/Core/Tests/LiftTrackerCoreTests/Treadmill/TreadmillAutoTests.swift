@@ -44,7 +44,7 @@ private final class AutoRig {
         let recording = TreadmillRecording(
             scheduler: time, store: store, sources: HeartSources(watch: watch, strap: strap), handoff: handoff
         )
-        recording.sessionName = "Treadmill"
+        recording.sessionName = { _ in "Treadmill" }
         recording.connect(link)
         return recording
     }
@@ -53,7 +53,7 @@ private final class AutoRig {
     func run(_ seconds: Int) {
         for _ in 0..<seconds {
             metres += Int(speed)
-            link.send(TreadmillData(
+            link.send(MachineData(
                 speedMps: speed, totalDistanceM: metres, inclinationPercent: control.incline,
                 heartRateBpm: machineHeart
             ))

@@ -12,14 +12,14 @@ class FtmsParserTest {
     @Test
     fun `speed only, flags zero`() {
         // flags 0x0000, speed 1000 = 10.00 km/h
-        val data = TreadmillData.parse(bytes(0x00, 0x00, 0xE8, 0x03))
+        val data = MachineData.parse(bytes(0x00, 0x00, 0xE8, 0x03))
         assertEquals(10.0 / 3.6, data.speedMps!!, 1e-9)
         assertNull(data.totalDistanceM)
     }
 
     @Test
     fun `more data bit means no speed`() {
-        val data = TreadmillData.parse(bytes(0x01, 0x00))
+        val data = MachineData.parse(bytes(0x01, 0x00))
         assertNull(data.speedMps)
     }
 
@@ -28,7 +28,7 @@ class FtmsParserTest {
         // flags: total distance (bit 2), inclination (3), expended energy (7), elapsed time (10)
         val flags = (1 shl 2) or (1 shl 3) or (1 shl 7) or (1 shl 10)
         val data =
-            TreadmillData.parse(
+            MachineData.parse(
                 bytes(
                     flags and 0xFF,
                     flags shr 8,
@@ -60,7 +60,7 @@ class FtmsParserTest {
 
     @Test
     fun `truncated value is rejected`() {
-        assertThrows<MalformedFtmsData> { TreadmillData.parse(bytes(0x04, 0x00, 0x2C, 0x01, 0x10)) }
+        assertThrows<MalformedFtmsData> { MachineData.parse(bytes(0x04, 0x00, 0x2C, 0x01, 0x10)) }
     }
 
     @Test

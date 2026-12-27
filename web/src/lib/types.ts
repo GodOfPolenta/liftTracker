@@ -97,7 +97,7 @@ export interface WorkoutSet {
   reps_right?: number | null;
   duration_s?: number | null;
   distance_m?: number | null;
-  /** The treadmill session the values come from. */
+  /** The session on a cardio machine the values come from. */
   cardio_session_id?: string | null;
   rpe?: number | null;
   rir?: number | null;

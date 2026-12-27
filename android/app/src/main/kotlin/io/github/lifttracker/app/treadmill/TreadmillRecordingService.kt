@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.MainActivity
 import io.github.lifttracker.app.R
+import io.github.lifttracker.core.ftms.MachineKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -121,6 +122,8 @@ class TreadmillRecordingService : Service() {
                 Intent(this, TreadmillRecordingService::class.java).setAction(ACTION_STOP),
                 PendingIntent.FLAG_IMMUTABLE,
             )
+        val kind = state.kind ?: MachineKind.TREADMILL
+        val end = if (kind == MachineKind.TREADMILL) R.string.treadmill_end_save else R.string.machine_end_save
         val recorded = state.phase == TreadmillPhase.RECORDING
         val text =
             when {
@@ -131,7 +134,7 @@ class TreadmillRecordingService : Service() {
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.treadmill_record_title))
+            .setContentTitle(getString(machineName(kind)))
             .setContentText(getString(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -140,7 +143,7 @@ class TreadmillRecordingService : Service() {
             .setWhen(state.startedAtMs ?: System.currentTimeMillis())
             .setContentIntent(open)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
-            .apply { if (recorded) addAction(0, getString(R.string.treadmill_end_save), stop) }
+            .apply { if (recorded) addAction(0, getString(end), stop) }
             .build()
     }
 

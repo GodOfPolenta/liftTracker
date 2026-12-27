@@ -8,6 +8,7 @@ public enum ControlPoint {
     public static let opReset: UInt8 = 0x01
     public static let opSetTargetSpeed: UInt8 = 0x02
     public static let opSetTargetInclination: UInt8 = 0x03
+    public static let opSetTargetResistance: UInt8 = 0x04
     public static let opStartOrResume: UInt8 = 0x07
     public static let opStopOrPause: UInt8 = 0x08
     public static let opResponse: UInt8 = 0x80
@@ -37,6 +38,13 @@ public enum ControlPoint {
         let units = ftmsRound(percent * 10)
         guard units >= Double(Int16.min), units <= Double(Int16.max) else { return nil }
         return withU16(opSetTargetInclination, Int(units) & 0xFFFF)
+    }
+
+    /// Target resistance level, sent in units of 0.1; nil when out of range.
+    public static func setTargetResistance(_ level: Double) -> [UInt8]? {
+        let units = ftmsRound(level * 10)
+        guard units >= Double(Int16.min), units <= Double(Int16.max) else { return nil }
+        return withU16(opSetTargetResistance, Int(units) & 0xFFFF)
     }
 
     private static func withU16(_ op: UInt8, _ value: Int) -> [UInt8] {

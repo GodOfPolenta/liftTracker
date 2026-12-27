@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.19** (draft) · Status: under review · Implementation: the
+Contract version: **0.20** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -121,7 +121,7 @@ for later versions.
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `list_cardio_sessions` | `from_date`, `to_date` | Cardio sessions (treadmill) newest first, with their summary and without samples |
+| `list_cardio_sessions` | `from_date`, `to_date` | Cardio sessions recorded on a machine (`kind`: treadmill, bike, elliptical, rower, climber) newest first, with their summary and without samples |
 | `get_cardio_session` | `session_id`, `with_samples` (default false), `bucket_s` (default 60) | The session; with samples, averaged per `bucket_s` seconds so that an hour stays short |
 
 ## Implemented in backend 0.9
@@ -383,3 +383,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.17 | Backend 0.36: "For a coach", the header `X-Person` |
 | 0.18 | `rest_s` between the exercises of a superset |
 | 0.19 | Backend 0.39: `get_routine_guide` |
+| 0.20 | Backend 0.41: cardio sessions of bikes, ellipticals, rowers and climbers |

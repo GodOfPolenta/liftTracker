@@ -25,6 +25,7 @@ import io.github.lifttracker.app.R
 import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.treadmill.recordedSetJson
 import io.github.lifttracker.app.watch.eventsScript
+import io.github.lifttracker.core.ftms.MachineKind
 import kotlinx.coroutines.flow.StateFlow
 
 private const val TREADMILL_CHANGED =
@@ -63,8 +64,12 @@ class WebAppHost(
 
     val server: StateFlow<SyncSnapshot> get() = sync.snapshot
 
-    /** Set by the page's `treadmillOpen` or [showTreadmill] until the treadmill screen is shown. */
+    /** Set by the page's `treadmillOpen`, `machineOpen` or [showTreadmill] until the treadmill screen is shown. */
     var treadmillRequested by mutableStateOf(false)
+        private set
+
+    /** The kind of machine the screen was asked for; null when it was not asked for one. */
+    var machineKind: MachineKind? = null
         private set
 
     /** The page's own tabs and its request for the app's settings. */
@@ -109,6 +114,7 @@ class WebAppHost(
 
     /** Shows the treadmill screen; a set of the workout waiting for the session stays waiting. */
     fun showTreadmill() {
+        machineKind = null
         treadmillRequested = true
     }
 
@@ -117,7 +123,10 @@ class WebAppHost(
     }
 
     /** The treadmill screen was opened by hand: no set of the workout is waiting for it. */
-    fun treadmillOpenedByHand() = container.treadmillHandoff.clearPending()
+    fun treadmillOpenedByHand() {
+        machineKind = null
+        container.treadmillHandoff.clearPending()
+    }
 
     /** A result is waiting for `treadmillTake`; without a page it asks when it starts. */
     fun treadmillChanged() {
@@ -200,8 +209,9 @@ class WebAppHost(
                 watch = container.watch::publish,
                 treadmill =
                     TreadmillBridge(
-                        open = { ref ->
+                        open = { ref, kind ->
                             container.treadmill.openForSet(ref)
+                            machineKind = kind
                             treadmillRequested = true
                         },
                         take = { container.treadmillHandoff.take() },

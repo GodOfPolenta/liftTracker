@@ -68,6 +68,9 @@ public let hostScript = #"""
         call("watchPublish", [text(json)]);
       },
       treadmillOpen: ids("treadmillOpen"),
+      machineOpen: function (workoutId, setId, kind) {
+        call("machineOpen", [text(workoutId), text(setId), text(kind)]);
+      },
       treadmillTake: read("treadmillTake"),
       treadmillRecording: read("treadmillRecording"),
       treadmillDone: ids("treadmillDone"),

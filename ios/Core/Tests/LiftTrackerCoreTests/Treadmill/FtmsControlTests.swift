@@ -184,7 +184,7 @@ struct TreadmillCommandSafetyTests {
 
     private func run(_ seconds: Int, speed: Double) {
         for _ in 0..<seconds {
-            link.send(TreadmillData(speedMps: speed, inclinationPercent: 12, heartRateBpm: 130))
+            link.send(MachineData(speedMps: speed, inclinationPercent: 12, heartRateBpm: 130))
             time.advance(1_000)
         }
     }

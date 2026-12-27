@@ -13,6 +13,7 @@ object ControlPoint {
     const val OP_RESET = 0x01
     const val OP_SET_TARGET_SPEED = 0x02
     const val OP_SET_TARGET_INCLINATION = 0x03
+    const val OP_SET_TARGET_RESISTANCE = 0x04
     const val OP_START_OR_RESUME = 0x07
     const val OP_STOP_OR_PAUSE = 0x08
     const val OP_RESPONSE = 0x80
@@ -22,6 +23,7 @@ object ControlPoint {
     private const val KMH_PER_MPS = 3.6
     private const val HUNDREDTHS_PER_KMH = 100.0
     private const val TENTHS_PER_PERCENT = 10.0
+    private const val TENTHS_PER_LEVEL = 10.0
     private const val BYTE_BITS = 8
     private const val BYTE_MASK = 0xFF
     private const val MAX_U16 = 0xFFFF
@@ -48,6 +50,13 @@ object ControlPoint {
         val units = (percent * TENTHS_PER_PERCENT).roundToInt()
         require(units in Short.MIN_VALUE..Short.MAX_VALUE) { "inclination out of range: $percent %" }
         return withU16(OP_SET_TARGET_INCLINATION, units and MAX_U16)
+    }
+
+    /** Target resistance level, sent in units of 0.1. */
+    fun setTargetResistance(level: Double): ByteArray {
+        val units = (level * TENTHS_PER_LEVEL).roundToInt()
+        require(units in Short.MIN_VALUE..Short.MAX_VALUE) { "resistance out of range: $level" }
+        return withU16(OP_SET_TARGET_RESISTANCE, units and MAX_U16)
     }
 
     private fun withU16(

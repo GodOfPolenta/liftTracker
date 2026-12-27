@@ -40,7 +40,7 @@ import io.github.lifttracker.app.ui.components.Panel
 import io.github.lifttracker.app.ui.components.PrimaryButton
 import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.SettingsRow
-import io.github.lifttracker.core.ftms.TreadmillData
+import io.github.lifttracker.core.ftms.MachineData
 import java.util.Locale
 
 private const val MPS_TO_KMH = 3.6
@@ -235,7 +235,7 @@ private fun ControlSection(
 
 @Composable
 private fun LiveValues(
-    live: TreadmillData?,
+    live: MachineData?,
     notifications: Int,
 ) {
     Text(stringResource(R.string.treadmill_notifications, notifications))

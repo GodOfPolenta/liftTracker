@@ -3,7 +3,7 @@ import LiftTrackerCore
 import SwiftUI
 
 /// Side by side, or one below the other with very large text.
-private struct Pair<Content: View>: View {
+struct Pair<Content: View>: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ViewBuilder let content: Content
 
@@ -15,7 +15,7 @@ private struct Pair<Content: View>: View {
     }
 }
 
-private struct BigValue: View {
+struct BigValue: View {
     let label: String
     let value: String
     var note: String?
@@ -53,7 +53,7 @@ struct LiveCard: View {
                 BigValue(
                     label: "treadmill_hr",
                     value: TreadmillFormat.value("treadmill_bpm", live.heartRateBpm.map(Double.init), decimals: 0),
-                    note: live.heartSource.map(TreadmillFormat.source))
+                    note: live.heartSource.map { TreadmillFormat.source($0, .treadmill) })
                 BigValue(
                     label: "treadmill_incline_label",
                     value: TreadmillFormat.value("treadmill_pct", live.inclinePercent))
@@ -118,7 +118,7 @@ struct RangeCard: View {
 }
 
 /// A label, minus, the value and plus.
-private struct RangeStepper: View {
+struct RangeStepper: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     let label: String
     let value: String
@@ -155,20 +155,28 @@ struct SummaryCard: View {
         let s = finished.summary
         Panel {
             Text(L("treadmill_summary")).font(AppFont.strong(17))
-            row("treadmill_time", TreadmillFormat.duration(s.durationS))
-            row("treadmill_dist", TreadmillFormat.distance(s.distanceM))
-            row("treadmill_avg_speed", TreadmillFormat.speed(s.avgSpeedMps))
-            row("treadmill_max_speed", TreadmillFormat.speed(s.maxSpeedMps))
-            row("treadmill_avg_incline", TreadmillFormat.value("treadmill_pct", s.avgInclinePercent))
-            row("treadmill_gain", TreadmillFormat.climb(s.elevationGainM))
-            row("treadmill_avg_hr", TreadmillFormat.value("treadmill_bpm", s.avgHrBpm, decimals: 0))
-            row("treadmill_max_hr", TreadmillFormat.value("treadmill_bpm", s.maxHrBpm, decimals: 0))
-            row("treadmill_energy_label",
-                TreadmillFormat.value("treadmill_kcal", s.energyKcal.map(Double.init), decimals: 0))
+            if finished.kind == .treadmill {
+                treadmillRows(s)
+            } else {
+                ForEach(MachineValues.summary(s, finished.kind)) { row($0.label, $0.value) }
+            }
             PrimaryButton(L("treadmill_confirm_save"), action: save)
             TextAction(L("treadmill_discard"), danger: true, action: discard)
                 .frame(maxWidth: .infinity)
         }
+    }
+
+    @ViewBuilder private func treadmillRows(_ s: CardioSummary) -> some View {
+        row("treadmill_time", TreadmillFormat.duration(s.durationS))
+        row("treadmill_dist", TreadmillFormat.distance(s.distanceM))
+        row("treadmill_avg_speed", TreadmillFormat.speed(s.avgSpeedMps))
+        row("treadmill_max_speed", TreadmillFormat.speed(s.maxSpeedMps))
+        row("treadmill_avg_incline", TreadmillFormat.value("treadmill_pct", s.avgInclinePercent))
+        row("treadmill_gain", TreadmillFormat.climb(s.elevationGainM))
+        row("treadmill_avg_hr", TreadmillFormat.value("treadmill_bpm", s.avgHrBpm, decimals: 0))
+        row("treadmill_max_hr", TreadmillFormat.value("treadmill_bpm", s.maxHrBpm, decimals: 0))
+        row("treadmill_energy_label",
+            TreadmillFormat.value("treadmill_kcal", s.energyKcal.map(Double.init), decimals: 0))
     }
 
     private func row(_ label: String, _ value: String) -> some View {

@@ -53,7 +53,7 @@ You need none of it in particular. To make liftTracker yours:
 | Optional ESP32 + IMU sensors: rep counting, velocity-based training metrics, automatic set detection, one or two sensors | 0–2 |
 | Optional real-time feedback "game" (tempo / velocity target band) | 3 |
 | Self-hosted backend with offline-first sync, web dashboard and an MCP server so an AI coach can read your data and propose routines | 4 |
-| Treadmill sessions via Bluetooth FTMS, heart rate from BLE chest straps or Wear OS | 5 |
+| Treadmill, bike, elliptical, rower and stair climber sessions [over Bluetooth](docs/cardio-machines.md) (FTMS, cycling sensors), heart rate from BLE chest straps or Wear OS | 5 |
 | Events for your home automations (workout started, treadmill about to be used, belt still), with a [smart plug example](docs/automations.md) | 5 |
 
 Sensors are **optional**: the app is fully usable with manual logging only.

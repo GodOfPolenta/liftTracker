@@ -54,12 +54,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.treadmill.CardioList
+import io.github.lifttracker.app.treadmill.FoundDevice
 import io.github.lifttracker.app.treadmill.LocalCardio
 import io.github.lifttracker.app.treadmill.RangeState
 import io.github.lifttracker.app.treadmill.TreadmillNotice
 import io.github.lifttracker.app.treadmill.TreadmillPhase
 import io.github.lifttracker.app.treadmill.TreadmillState
 import io.github.lifttracker.app.treadmill.blePermissions
+import io.github.lifttracker.app.treadmill.machineName
 import io.github.lifttracker.app.ui.components.AppSwitch
 import io.github.lifttracker.app.ui.components.Busy
 import io.github.lifttracker.app.ui.components.PageMargin
@@ -73,9 +75,11 @@ import io.github.lifttracker.app.ui.theme.tabular
 import io.github.lifttracker.app.units.UnitSystem
 import io.github.lifttracker.core.cardio.BeltWatcher
 import io.github.lifttracker.core.cardio.CardioHeader
+import io.github.lifttracker.core.cardio.CardioSummary
 import io.github.lifttracker.core.cardio.HeartRange
 import io.github.lifttracker.core.cardio.InclineOff
 import io.github.lifttracker.core.cardio.InclineStatus
+import io.github.lifttracker.core.ftms.MachineKind
 import io.github.lifttracker.core.heartrate.HeartSource
 import io.github.lifttracker.core.sync.UploadError
 import kotlinx.coroutines.delay
@@ -90,6 +94,7 @@ private const val BPM_STEP = 5
 @Composable
 fun TreadmillScreen(
     vm: TreadmillViewModel,
+    kind: MachineKind?,
     onBack: () -> Unit,
     onOpenProbe: () -> Unit,
     onSavedForWorkout: () -> Unit,
@@ -100,10 +105,13 @@ fun TreadmillScreen(
     val units by vm.units.collectAsStateWithLifecycle()
     var toDelete by remember { mutableStateOf<String?>(null) }
     var askDiscard by remember { mutableStateOf(false) }
-    val name = stringResource(R.string.treadmill_record_title)
+    val names = MachineKind.entries.associateWith { stringResource(machineName(it)) }
+    val connected = state.phase == TreadmillPhase.CONNECTED || state.phase == TreadmillPhase.RECORDING
+    val shown = if (connected) state.kind else vm.expectedKind(kind)
     // However the screen is left, the link is dropped unless a session is being recorded.
     DisposableEffect(Unit) {
-        vm.open(name)
+        vm.recording.sessionName = { names.getValue(it) }
+        vm.open(kind)
         onDispose { vm.leave() }
     }
     OnePressEffects(vm, onSavedForWorkout)
@@ -117,7 +125,7 @@ fun TreadmillScreen(
     BackHandler(onBack = leave)
 
     PageScaffold(
-        title = { Text(stringResource(R.string.treadmill_record_title)) },
+        title = { Text(stringResource(machineName(shown))) },
         onBack = leave,
         bottomBar = { if (state.canStopBelt) StopBeltBar(onStop = vm.recording::stopBelt) },
     ) { padding ->
@@ -125,14 +133,14 @@ fun TreadmillScreen(
             modifier = Modifier.padding(padding).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Header(state, scan, vm, onOpenProbe) }
+            item { Header(state, shown, scan, vm, onOpenProbe) }
             if (state.phase == TreadmillPhase.IDLE) {
                 items(scan.devices, key = { it.id }) { d ->
                     SettingsRow(
                         title = d.name ?: d.id,
                         description = "${d.id} · ${d.rssi} dBm",
                         onClick = { vm.connect(d) },
-                        trailing = { if (d.advertisesFtms) Text(stringResource(R.string.treadmill_ftms_badge)) },
+                        trailing = { badge(d)?.let { Text(stringResource(it)) } },
                     )
                 }
             }
@@ -146,6 +154,14 @@ fun TreadmillScreen(
 
     toDelete?.let { id -> DeleteDialog(onDelete = { vm.delete(id) }, onDismiss = { toDelete = null }) }
 }
+
+private fun badge(device: FoundDevice): Int? =
+    when {
+        device.kind != null -> machineName(device.kind)
+        device.advertisesFtms -> R.string.treadmill_ftms_badge
+        device.advertisesSensor -> R.string.machine_sensor_badge
+        else -> null
+    }
 
 /** What the one press to start and to end needs from the screen being there. */
 @Composable
@@ -173,6 +189,7 @@ private fun KeepScreenOn() {
 @Composable
 private fun Header(
     state: TreadmillState,
+    kind: MachineKind?,
     scan: ScanState,
     vm: TreadmillViewModel,
     onOpenProbe: () -> Unit,
@@ -182,13 +199,20 @@ private fun Header(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            stringResource(R.string.treadmill_record_intro),
+            stringResource(
+                when (kind) {
+                    MachineKind.TREADMILL -> R.string.treadmill_record_intro
+                    null -> R.string.machine_intro_any
+                    else -> R.string.machine_intro
+                },
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        state.notice?.let { Text(noticeText(it), color = MaterialTheme.colorScheme.error) }
+        val noticeKind = state.kind ?: kind
+        state.notice?.let { Text(noticeText(it, noticeKind), color = MaterialTheme.colorScheme.error) }
         if (scan.failed) {
-            Text(stringResource(R.string.treadmill_n_failed), color = MaterialTheme.colorScheme.error)
+            Text(noticeText(TreadmillNotice.CONNECTION_FAILED, kind), color = MaterialTheme.colorScheme.error)
         }
         Connection(state, scan.scanning, vm)
         if (state.phase == TreadmillPhase.IDLE && !scan.scanning) {
@@ -214,7 +238,7 @@ private fun DeleteDialog(
                 onDismiss()
             })
         },
-        dismissButton = { TextAction(stringResource(R.string.treadmill_cancel), onClick = onDismiss) },
+        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = onDismiss) },
     )
 }
 
@@ -232,17 +256,22 @@ private fun DiscardDialog(
                 onDismiss()
             })
         },
-        dismissButton = { TextAction(stringResource(R.string.treadmill_cancel), onClick = onDismiss) },
+        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = onDismiss) },
     )
 }
 
-/** The live values and, when the machine takes an incline, the heart rate range. */
+/** The live values and what can be changed: on a treadmill the heart rate range, else the resistance. */
 private fun LazyListScope.connectedCards(
     state: TreadmillState,
     units: UnitSystem,
     vm: TreadmillViewModel,
 ) {
     if (state.phase != TreadmillPhase.CONNECTED && state.phase != TreadmillPhase.RECORDING) return
+    val kind = state.kind ?: return
+    if (kind != MachineKind.TREADMILL) {
+        machineCards(state, kind, units, onResistance = vm.recording::changeResistance)
+        return
+    }
     item { LiveCard(state, units) }
     if (state.control.machine == null && state.control.offReason == null) return
     item {
@@ -327,7 +356,7 @@ private fun StartActions(
     vm: TreadmillViewModel,
 ) {
     val context = LocalContext.current
-    val name = stringResource(R.string.treadmill_record_title)
+    val name = stringResource(machineName(state.kind))
     val speed = state.live.speedMps
     val offerStart = state.canStopBelt && speed != null && speed < BeltWatcher.MOVING_MPS
     // The button waiting for the permission answer: true starts the belt. Forgotten in the
@@ -399,8 +428,15 @@ private fun Recording(
     val label = if (state.reconnecting) R.string.treadmill_reconnecting else R.string.treadmill_recording
     Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
     if (state.ending) Text(stringResource(R.string.treadmill_ending), style = MaterialTheme.typography.titleMedium)
-    PrimaryButton(stringResource(R.string.treadmill_end_save), onClick = vm.recording::endNow)
-    TextAction(stringResource(R.string.treadmill_record_only_stop), onClick = vm.recording::stop)
+    val treadmill = state.kind == MachineKind.TREADMILL
+    PrimaryButton(
+        stringResource(if (treadmill) R.string.treadmill_end_save else R.string.machine_end_save),
+        onClick = vm.recording::endNow,
+    )
+    TextAction(
+        stringResource(if (treadmill) R.string.treadmill_record_only_stop else R.string.machine_end_review),
+        onClick = vm.recording::stop,
+    )
 }
 
 @Composable
@@ -408,13 +444,7 @@ private fun LiveCard(
     state: TreadmillState,
     units: UnitSystem,
 ) {
-    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(state.startedElapsedMs) {
-        while (state.startedElapsedMs != null) {
-            now = SystemClock.elapsedRealtime()
-            delay(TICK_MS)
-        }
-    }
+    val now = rememberNow(state.startedElapsedMs)
     val live = state.live
     ValueCard {
         state.startedElapsedMs?.let {
@@ -448,29 +478,42 @@ private fun LiveCard(
     }
 }
 
-private val UnitSystem.distanceText: Int
+internal val UnitSystem.distanceText: Int
     get() =
         when (this) {
             UnitSystem.METRIC -> R.string.treadmill_km
             UnitSystem.IMPERIAL -> R.string.treadmill_mi
         }
 
-private val UnitSystem.speedText: Int
+internal val UnitSystem.speedText: Int
     get() =
         when (this) {
             UnitSystem.METRIC -> R.string.treadmill_kmh
             UnitSystem.IMPERIAL -> R.string.treadmill_mph
         }
 
-private val UnitSystem.climbText: Int
+internal val UnitSystem.climbText: Int
     get() =
         when (this) {
             UnitSystem.METRIC -> R.string.treadmill_m
             UnitSystem.IMPERIAL -> R.string.treadmill_ft
         }
 
+/** The monotonic time, ticking while a session started at [startedElapsedMs] runs. */
 @Composable
-private fun BigValue(
+internal fun rememberNow(startedElapsedMs: Long?): Long {
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(startedElapsedMs) {
+        while (startedElapsedMs != null) {
+            now = SystemClock.elapsedRealtime()
+            delay(TICK_MS)
+        }
+    }
+    return now
+}
+
+@Composable
+internal fun BigValue(
     label: Int,
     value: String,
     modifier: Modifier = Modifier,
@@ -484,7 +527,7 @@ private fun BigValue(
     }
 }
 
-private fun sourceName(source: HeartSource) =
+internal fun sourceName(source: HeartSource) =
     when (source) {
         HeartSource.WATCH -> R.string.treadmill_source_watch
         HeartSource.STRAP -> R.string.treadmill_source_strap
@@ -542,17 +585,22 @@ private fun RangeCard(
 }
 
 @Composable
-private fun Stepper(
+internal fun Stepper(
     label: String,
     value: String,
     onMinus: () -> Unit,
     onPlus: () -> Unit,
+    enabled: Boolean = true,
 ) {
     val less = stringResource(R.string.treadmill_less, label)
     val more = stringResource(R.string.treadmill_more, label)
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
-        SecondaryButton(onClick = onMinus, modifier = Modifier.semantics { contentDescription = less }) {
+        SecondaryButton(
+            onClick = onMinus,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = less },
+        ) {
             Text("−", style = MaterialTheme.typography.titleLarge)
         }
         Text(
@@ -561,7 +609,11 @@ private fun Stepper(
             textAlign = TextAlign.Center,
             modifier = Modifier.width(96.dp),
         )
-        SecondaryButton(onClick = onPlus, modifier = Modifier.semantics { contentDescription = more }) {
+        SecondaryButton(
+            onClick = onPlus,
+            enabled = enabled,
+            modifier = Modifier.semantics { contentDescription = more },
+        ) {
             Text("+", style = MaterialTheme.typography.titleLarge)
         }
     }
@@ -633,18 +685,30 @@ private fun SummaryCard(
     val s = finished.summary
     ValueCard {
         Text(stringResource(R.string.treadmill_summary), style = MaterialTheme.typography.titleMedium)
-        Value(R.string.treadmill_time, duration(s.durationS))
-        Value(R.string.treadmill_dist, units.distanceText, s.distanceM?.let(units::distance), decimals = 2)
-        Value(R.string.treadmill_avg_speed, units.speedText, s.avgSpeedMps?.let(units::speed))
-        Value(R.string.treadmill_max_speed, units.speedText, s.maxSpeedMps?.let(units::speed))
-        Value(R.string.treadmill_avg_incline, R.string.treadmill_pct, s.avgInclinePercent)
-        Value(R.string.treadmill_gain, units.climbText, s.elevationGainM?.let(units::climb), decimals = 0)
-        Value(R.string.treadmill_avg_hr, R.string.treadmill_bpm, s.avgHrBpm, decimals = 0)
-        Value(R.string.treadmill_max_hr, R.string.treadmill_bpm, s.maxHrBpm, decimals = 0)
-        Value(R.string.treadmill_energy_label, R.string.treadmill_kcal, s.energyKcal?.toDouble(), decimals = 0)
+        if (finished.kind == MachineKind.TREADMILL) {
+            TreadmillSummary(finished.summary, units)
+        } else {
+            MachineSummary(finished.summary, finished.kind, units)
+        }
         PrimaryButton(stringResource(R.string.treadmill_confirm_save), onSave)
         TextAction(stringResource(R.string.treadmill_discard), onClick = onDiscard, danger = true)
     }
+}
+
+@Composable
+private fun TreadmillSummary(
+    s: CardioSummary,
+    units: UnitSystem,
+) {
+    Value(R.string.treadmill_time, duration(s.durationS))
+    Value(R.string.treadmill_dist, units.distanceText, s.distanceM?.let(units::distance), decimals = 2)
+    Value(R.string.treadmill_avg_speed, units.speedText, s.avgSpeedMps?.let(units::speed))
+    Value(R.string.treadmill_max_speed, units.speedText, s.maxSpeedMps?.let(units::speed))
+    Value(R.string.treadmill_avg_incline, R.string.treadmill_pct, s.avgInclinePercent)
+    Value(R.string.treadmill_gain, units.climbText, s.elevationGainM?.let(units::climb), decimals = 0)
+    Value(R.string.treadmill_avg_hr, R.string.treadmill_bpm, s.avgHrBpm, decimals = 0)
+    Value(R.string.treadmill_max_hr, R.string.treadmill_bpm, s.maxHrBpm, decimals = 0)
+    Value(R.string.treadmill_energy_label, R.string.treadmill_kcal, s.energyKcal?.toDouble(), decimals = 0)
 }
 
 private fun LazyListScope.savedSessions(
@@ -686,7 +750,13 @@ private fun SessionRow(
         stringResource(if (session.uploaded) R.string.treadmill_uploaded else R.string.treadmill_waiting)
     SettingsRow(
         title = date,
-        description = listOfNotNull(duration(header.summary.durationS), distance, status).joinToString(" · "),
+        description =
+            listOfNotNull(
+                header.kind.takeIf { it != MachineKind.TREADMILL }?.let { stringResource(machineName(it)) },
+                duration(header.summary.durationS),
+                distance,
+                status,
+            ).joinToString(" · "),
         trailing = {
             IconButton(onClick = { onDelete(header.id) }) {
                 Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.treadmill_delete))
@@ -696,12 +766,12 @@ private fun SessionRow(
 }
 
 @Composable
-private fun ValueCard(content: @Composable () -> Unit) {
+internal fun ValueCard(content: @Composable () -> Unit) {
     Panel(Modifier.fillMaxWidth().padding(horizontal = PageMargin)) { content() }
 }
 
 @Composable
-private fun Value(
+internal fun Value(
     label: Int,
     value: String,
 ) {
@@ -712,7 +782,7 @@ private fun Value(
 }
 
 @Composable
-private fun Value(
+internal fun Value(
     label: Int,
     pattern: Int,
     value: Double?,
@@ -722,25 +792,32 @@ private fun Value(
 }
 
 @Composable
-private fun format(
+internal fun format(
     pattern: Int,
     value: Double?,
     decimals: Int = 1,
 ): String = if (value == null) "-" else stringResource(pattern, number(value, decimals))
 
 @Composable
-private fun noticeText(notice: TreadmillNotice) =
-    stringResource(
+private fun noticeText(
+    notice: TreadmillNotice,
+    kind: MachineKind?,
+): String {
+    val treadmill = kind == MachineKind.TREADMILL
+    return stringResource(
         when (notice) {
-            TreadmillNotice.CONNECTION_FAILED -> R.string.treadmill_n_failed
-            TreadmillNotice.DISCONNECTED -> R.string.treadmill_n_disc
+            TreadmillNotice.CONNECTION_FAILED ->
+                if (treadmill) R.string.treadmill_n_failed else R.string.machine_n_failed
+            TreadmillNotice.DISCONNECTED -> if (treadmill) R.string.treadmill_n_disc else R.string.machine_n_disc
             TreadmillNotice.LINK_LOST -> R.string.treadmill_n_lost
-            TreadmillNotice.NOTHING_RECORDED -> R.string.treadmill_n_nothing
+            TreadmillNotice.NOTHING_RECORDED ->
+                if (treadmill) R.string.treadmill_n_nothing else R.string.machine_n_nothing
             TreadmillNotice.NOT_SAVED -> R.string.treadmill_n_notsaved
             TreadmillNotice.STOP_FAILED -> R.string.treadmill_n_stop_failed
             TreadmillNotice.START_FAILED -> R.string.treadmill_n_start_failed
         },
     )
+}
 
 @Composable
 private fun errorText(error: UploadError) =
@@ -753,9 +830,9 @@ private fun errorText(error: UploadError) =
         },
     )
 
-private fun number(
+internal fun number(
     value: Double,
     decimals: Int,
 ) = String.format(Locale.getDefault(), "%.${decimals}f", value)
 
-private fun duration(seconds: Long): String = DateUtils.formatElapsedTime(seconds)
+internal fun duration(seconds: Long): String = DateUtils.formatElapsedTime(seconds)

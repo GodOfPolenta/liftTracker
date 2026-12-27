@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.core.cardio
 
+import io.github.lifttracker.core.ftms.MachineKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArrayBuilder
 import kotlinx.serialization.json.JsonNull
@@ -24,6 +25,7 @@ data class CardioHeader(
     val startedAt: Instant,
     val summary: CardioSummary,
     val endedAt: Instant,
+    val kind: MachineKind = MachineKind.TREADMILL,
 )
 
 /** The document of docs/data-model.md, "Cardio session", as sent with `PUT /api/v1/cardio/{id}`. */
@@ -34,7 +36,7 @@ object CardioJson {
         buildJsonObject {
             put("schema", SCHEMA)
             put("id", session.id)
-            put("kind", "treadmill")
+            put("kind", session.kind.wire)
             put("name", session.name)
             put("started_at", session.startedAt.toString())
             put("ended_at", session.endedAt.toString())
@@ -48,8 +50,16 @@ object CardioJson {
                     put("max_incline_percent", target.maxInclinePercent)
                 }
             }
-            putJsonObject("summary") { summary(session.summary) }
-            putJsonObject("samples") { samples(session.samples) }
+            // Older servers refuse what they do not know: a treadmill document has none of the new fields.
+            val others = session.kind != MachineKind.TREADMILL
+            putJsonObject("summary") {
+                summary(session.summary)
+                if (others) effortSummary(session.summary)
+            }
+            putJsonObject("samples") {
+                samples(session.samples)
+                if (others) effortSamples(session.samples)
+            }
             put("notes", JsonNull)
             put("updated_at", session.updatedAt.toString())
         }.toString()
@@ -63,6 +73,7 @@ object CardioJson {
             name = doc.text("name").orEmpty(),
             startedAt = Instant.parse(requireNotNull(doc.text("started_at"))),
             endedAt = Instant.parse(requireNotNull(doc.text("ended_at"))),
+            kind = doc.text("kind")?.let(MachineKind::of) ?: MachineKind.TREADMILL,
             summary =
                 CardioSummary(
                     durationS = summary.number("duration_s")?.toLong() ?: 0,
@@ -74,6 +85,9 @@ object CardioJson {
                     avgHrBpm = summary.number("avg_hr_bpm"),
                     maxHrBpm = summary.number("max_hr_bpm"),
                     energyKcal = summary.number("energy_kcal")?.toInt(),
+                    avgCadencePerMin = summary.number("avg_cadence_per_min"),
+                    avgPowerW = summary.number("avg_power_w"),
+                    maxPowerW = summary.number("max_power_w"),
                 ),
         )
     }
@@ -100,6 +114,19 @@ object CardioJson {
         column("incline_percent", rows) { add(it.inclinePercent) }
         column("distance_m", rows) { add(it.distanceM) }
         column("hr_bpm", rows) { add(it.hrBpm) }
+    }
+
+    private fun JsonObjectBuilder.effortSummary(s: CardioSummary) {
+        s.avgCadencePerMin?.let { put("avg_cadence_per_min", it) }
+        s.avgPowerW?.let { put("avg_power_w", it) }
+        s.maxPowerW?.let { put("max_power_w", it) }
+    }
+
+    /** The columns that have at least one value. */
+    private fun JsonObjectBuilder.effortSamples(rows: List<CardioSample>) {
+        if (rows.any { it.cadencePerMin != null }) column("cadence_per_min", rows) { add(it.cadencePerMin) }
+        if (rows.any { it.powerW != null }) column("power_w", rows) { add(it.powerW) }
+        if (rows.any { it.resistance != null }) column("resistance", rows) { add(it.resistance) }
     }
 
     private fun JsonObjectBuilder.column(

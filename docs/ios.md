@@ -1,9 +1,9 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.2** · Status: draft
+Contract version: **0.3** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
-apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `test-mode.md`, `design.md`.
+apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
 
 ## Parts
 
@@ -80,11 +80,12 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
   permission only once Health is unavailable, refused or failed, never while Health is still undecided.
 - `pushes` and `speed` are not used: the Apple Watch app never measures the speed.
 
-## Treadmill
+## Treadmill and other cardio machines
 
-`treadmill.md` holds as it is. Differences:
+`treadmill.md` and `cardio-machines.md` hold as they are. Differences:
 
-- The search shows every Bluetooth device, those with the treadmill service first, since some machines do not advertise it.
+- The search shows every Bluetooth device, those that say they are a cardio machine first, since some do not. A machine connected without a
+  search is taken for the kind it was the last time.
 - CoreBluetooth in the background keeps a recording going with the display off. The app does not restart by itself if the system or the user closes it: the
   session up to then is lost, as for any app closed by the user. A draft written every 30 s covers it: at the next start it is offered to
   save like any finished session, with the times it has.
@@ -124,3 +125,4 @@ server reachable.
 | --- | --- |
 | 0.1 | First version |
 | 0.2 | Connecting with a pairing code |
+| 0.3 | Every cardio machine of `cardio-machines.md` |

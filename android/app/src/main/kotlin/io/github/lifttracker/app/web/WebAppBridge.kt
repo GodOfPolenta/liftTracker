@@ -7,14 +7,15 @@ import android.webkit.JavascriptInterface
 import io.github.lifttracker.app.treadmill.SetRef
 import io.github.lifttracker.app.treadmill.setRef
 import io.github.lifttracker.app.watch.fitsWatch
+import io.github.lifttracker.core.ftms.MachineKind
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
 
 private const val MAIN_THREAD_WAIT_S = 2L
 
-/** What the treadmill methods of the page do; called on the main thread. */
+/** What the cardio machine methods of the page do; called on the main thread. */
 class TreadmillBridge(
-    val open: (SetRef) -> Unit,
+    val open: (SetRef, MachineKind) -> Unit,
     val take: () -> String,
     /** The set of the running session as JSON, or an empty string. */
     val recording: () -> String,
@@ -62,9 +63,18 @@ class WebAppBridge(
     fun treadmillOpen(
         workoutId: String?,
         setId: String?,
+    ) = machineOpen(workoutId, setId, MachineKind.TREADMILL.wire)
+
+    /** An unknown kind is ignored. */
+    @JavascriptInterface
+    fun machineOpen(
+        workoutId: String?,
+        setId: String?,
+        kind: String?,
     ) {
         val ref = setRef(workoutId, setId) ?: return
-        main.post { if (trusted()) treadmill.open(ref) }
+        val machine = kind?.let(MachineKind::of) ?: return
+        main.post { if (trusted()) treadmill.open(ref, machine) }
     }
 
     @JavascriptInterface

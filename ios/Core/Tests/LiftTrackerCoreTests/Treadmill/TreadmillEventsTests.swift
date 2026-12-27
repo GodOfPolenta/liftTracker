@@ -28,7 +28,7 @@ struct TreadmillEventsTests {
         /// One notification a second, unless `speed` is nil, then the tick of that second.
         func run(_ seconds: Int) {
             for _ in 0..<seconds {
-                if let speed { link.send(TreadmillData(speedMps: speed, totalDistanceM: 0)) }
+                if let speed { link.send(MachineData(speedMps: speed, totalDistanceM: 0)) }
                 time.advance(1_000)
             }
         }

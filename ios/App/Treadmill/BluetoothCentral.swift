@@ -7,11 +7,20 @@ import SwiftUI
 enum BleUuid {
     static var ftms: CBUUID { CBUUID(string: "1826") }
     static var feature: CBUUID { CBUUID(string: "2ACC") }
-    static var treadmillData: CBUUID { CBUUID(string: "2ACD") }
     static var inclinationRange: CBUUID { CBUUID(string: "2AD5") }
+    static var resistanceRange: CBUUID { CBUUID(string: "2AD6") }
     static var controlPoint: CBUUID { CBUUID(string: "2AD9") }
     static var heartRate: CBUUID { CBUUID(string: "180D") }
     static var heartRateMeasurement: CBUUID { CBUUID(string: "2A37") }
+    static var cyclingPower: CBUUID { CBUUID(string: "1818") }
+    static var cyclingPowerMeasurement: CBUUID { CBUUID(string: "2A63") }
+    static var cyclingCadence: CBUUID { CBUUID(string: "1816") }
+    static var cscMeasurement: CBUUID { CBUUID(string: "2A5B") }
+
+    /// The short identifier of a characteristic with data.
+    static func of(_ data: FtmsDataCharacteristic) -> CBUUID {
+        CBUUID(string: String(data.uuid.dropFirst(4).prefix(4)))
+    }
 }
 
 /// Who asked for a connection.
@@ -26,7 +35,7 @@ struct ScanResult {
     let device: FoundDevice
 }
 
-/// The one `CBCentralManager` of the app, shared by the treadmill and the heart rate sensor. Making the
+/// The one `CBCentralManager` of the app, shared by the cardio machine and the heart rate sensor. Making the
 /// manager asks for the Bluetooth permission, so it is made only when first needed.
 @MainActor
 final class BluetoothCentral: NSObject, ObservableObject {
@@ -138,10 +147,14 @@ final class BluetoothCentral: NSObject, ObservableObject {
         for peer in lost { peer.peerClosed() }
     }
 
-    private func discovered(_ peripheral: CBPeripheral, name: String?, services: [CBUUID], rssi: Int) {
+    private func discovered(
+        _ peripheral: CBPeripheral, name: String?, services: [CBUUID], fitness: [UInt8]?, rssi: Int
+    ) {
         let device = FoundDevice(
             id: peripheral.identifier.uuidString, name: name, rssi: rssi,
-            advertisesFtms: services.contains(BleUuid.ftms))
+            advertisesFtms: services.contains(BleUuid.ftms),
+            advertisesSensor: services.contains(BleUuid.cyclingPower) || services.contains(BleUuid.cyclingCadence),
+            kinds: FtmsDataCharacteristic.advertisedKinds(fitness))
         let result = ScanResult(peripheral: peripheral, device: device)
         for scan in scans.values {
             if let wanted = scan.services, !wanted.contains(where: services.contains) { continue }
@@ -174,9 +187,13 @@ extension BluetoothCentral: CBCentralManagerDelegate {
     ) {
         let name = peripheral.name ?? advertisementData[CBAdvertisementDataLocalNameKey] as? String
         let services = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
+        let data = advertisementData[CBAdvertisementDataServiceDataKey] as? [CBUUID: Data]
+        let fitness = data?[BleUuid.ftms].map { [UInt8]($0) }
         // 127 means that the strength is not known.
         let rssi = RSSI.intValue == 127 ? -127 : RSSI.intValue
-        MainActor.assumeIsolated { discovered(peripheral, name: name, services: services, rssi: rssi) }
+        MainActor.assumeIsolated {
+            discovered(peripheral, name: name, services: services, fitness: fitness, rssi: rssi)
+        }
     }
 
     nonisolated func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
