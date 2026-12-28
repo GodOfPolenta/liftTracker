@@ -76,7 +76,7 @@ def _data(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
             {**r, "done": _json(r["done"])}
             for r in _rows(
                 c,
-                "SELECT at, role, text, pictures, done, problem FROM assistant_messages WHERE user_id = ? ORDER BY n",
+                "SELECT at, role, text, pictures, gym_id, done, problem FROM assistant_messages WHERE user_id = ? ORDER BY n",
                 user_id,
             )
         ],

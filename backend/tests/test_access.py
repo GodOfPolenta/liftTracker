@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from test_api import workout
 
-from lifttracker_backend import access
+from lifttracker_backend import access, codes
 from lifttracker_backend.app import create_app
 from lifttracker_backend.config import Settings
 from lifttracker_backend.db import Database
@@ -115,7 +115,7 @@ def test_codes_are_not_stored_in_clear(home, tmp_path: Path):
 def test_wrong_codes_are_limited(home):
     client, anna = home
     good = client.post("/api/v1/pairings", headers=anna).json()["code"]
-    for _ in range(access.MAX_FAILURES):
+    for _ in range(codes.MAX_FAILURES):
         assert claim(client, "0000-0000").status_code == 404
     assert claim(client, good).json()["error"] == "too_many_attempts"
 
@@ -123,10 +123,10 @@ def test_wrong_codes_are_limited(home):
 def test_attempts_are_forgotten_after_a_minute():
     now = [0.0]
     attempts = access.Attempts(lambda: now[0])
-    for _ in range(access.MAX_FAILURES):
+    for _ in range(codes.MAX_FAILURES):
         attempts.failed()
     assert attempts.blocked()
-    now[0] = access.FAILURE_WINDOW_S
+    now[0] = codes.FAILURE_WINDOW_S
     assert not attempts.blocked()
 
 

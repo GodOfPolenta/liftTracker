@@ -122,6 +122,7 @@ and margins of the web pages they are opened from.
   each of the others has a button to use it.
 - Someone else's gym is a page to read, with the same **Edit** button as everywhere. Pressing it says whose it is and
   offers a copy to change, which becomes the gym in use. There is no other way to change it, and nothing is refused after it was typed.
+- A QR code gives a copy, to people outside the group too: whoever scans it sees what is in the gym, then takes it with one button.
 - Only the owner sees with whom a gym is shared, and the box that lets the others change it.
 
 ## Looking at someone else

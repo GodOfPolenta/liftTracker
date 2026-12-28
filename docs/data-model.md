@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.30** (draft) · Status: under review
+Contract version: **0.33** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -512,7 +512,7 @@ both versions.
 | `coaching` | Consent of a user to the coach of a group of theirs: `user_id`, `coach_id`, `accepted_at` |
 | `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
 | `assistant_people` | The assistant inside the app (`assistant.md`), per person: `user_id`, `enabled` (empty: on for the administrator only), `agreed_at`, `health` |
-| `assistant_messages` | Its conversation: `n`, `user_id`, `id`, `at`, `role`, `text`, `pictures` (how many came with it), `done` (proposals, notes and feedback made), `problem`; `sent`, `api`, `tokens` and `key` say what the model still gets of it |
+| `assistant_messages` | Its conversation: `n`, `user_id`, `id`, `at`, `role`, `text`, `pictures` (how many came with it), `gym_id` (the gym a question is about), `done` (proposals, notes and feedback made), `problem`; `sent`, `api`, `tokens` and `key` say what the model still gets of it |
 | `assistant_pictures` | Pictures the model may still need, at most 24 hours: `user_id`, `message_id`, `n`, `at`, `jpeg` |
 | `feedback` | What people said about the app: `id`, `user_id`, `at`, `kind` (`problem`, `idea`), `text`, `version`, `status` (`draft`, `sent`, `dismissed`, `done`) |
 | `assistant_usage` | `user_id`, `month` (UTC), `micro_usd`: millionths of USD used by a person |
@@ -573,3 +573,5 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.29 | Backend tables `assistant_pictures` and `feedback` |
 | 0.30 | `others_can_edit` of a shared gym |
 | 0.31 | `once` in the routine content |
+| 0.32 | Backend table `gym_code` |
+| 0.33 | `gym_id` of the messages of the assistant |

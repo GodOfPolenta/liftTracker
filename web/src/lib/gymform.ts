@@ -25,7 +25,7 @@ function num(value: unknown): number | null {
 
 const FLAG = "form_flag";
 
-export function toForm(gym: Gym | undefined): GymForm {
+export function toForm(gym: (Pick<Gym, "name" | "equipment"> & Partial<Gym>) | undefined): GymForm {
   const eq = gym?.equipment ?? [];
   return {
     name: gym?.name ?? "",

@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.26. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.27. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -394,6 +394,18 @@ says so) the people it is shared with can change what is in it too. Any other `P
 `forbidden`: who wants to change it stores a copy with an `id` of its own, and usually makes it their `default_gym_id`.
 A gym already shared before backend 0.50 has `others_can_edit` true, as it was until then.
 A default gym that is no longer shared counts as none.
+
+**A copy with a code.** For who is not in a group of the owner: a code gives what is in the gym at that moment, never
+access to the gym, to who owns it or to anything else of theirs.
+
+| Endpoint | Who | Meaning |
+| --- | --- | --- |
+| `POST /gyms/{id}/code` | the owner | `{"code", "expires_at"}`, valid 24 hours for anyone of this server, in the place of any other code of that gym |
+| `DELETE /gyms/{id}/code` | the owner | Ends the code |
+| `POST /gym-codes` | the user | `{"code"}` returns `{"gym": {"name", "notes", "stations", "equipment"}}`, which the app stores as a new gym. `404` `wrong_code`; `429` as for the other codes ("Access") |
+
+Assistants cannot use these. The QR code is `<server address>/#/gym/<code>`; the page shows the gym before it takes the copy.
+
 A `PUT` without `shared` leaves it as it is. `group_ids` says with which groups of the owner it is shared. Only the owner sends and receives it. When it is
 missing, a gym already shared stays as it is, and one shared for the first time goes to all the groups of the owner.
 `GET /api/v1/gyms/{gym_id}/loads?kind=barbell|dumbbell&equipment_id=<id>` returns the
@@ -669,3 +681,4 @@ name. Clients send once and ignore any failure.
 - 0.24 (2026-12-28): pictures in the chat and feedback on the app (`assistant.md`). Over the connection of "Copy to another server" the home server also reads that feedback and marks it as done.
 - 0.25 (2026-12-28): `others_can_edit` of a gym; without it only the owner changes a shared gym.
 - 0.26 (2026-12-28): a finished workout ends the routine made only for it.
+- 0.27 (2026-12-28): a copy of a gym with a code.

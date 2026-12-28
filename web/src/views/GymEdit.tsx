@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from "react";
 import { type GymForm, fromForm, OTHER_KINDS, type OtherKind, toForm } from "../lib/gymform";
-import { canEdit, chooseGym, isMine, saveCopy } from "../lib/gyms";
+import { canEdit, chooseGym, type GymContents, isMine, saveCopy } from "../lib/gyms";
 import { nowIso, uuidv7 } from "../lib/ids";
-import { LOCAL_BUILD } from "../lib/local";
+import { LOCAL_BUILD, SERVER } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { barbellTotals } from "../lib/plates";
 import { ask } from "../lib/question";
 import { getState, save, saveLeaving } from "../lib/store";
 import { AskAbout } from "./Chat";
 import { useAround } from "./Groups";
+import { ShareCode } from "./GymCode";
 import { goBack, Icon, type Leave, LoadField, navigate, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
 
 /** A gym: to change, or only to look at when it is someone else's. */
@@ -23,19 +24,13 @@ export function GymPage(props: { id?: string }) {
   return shown ? <GymView id={props.id!} /> : <GymEdit id={props.id} />;
 }
 
-function GymView(props: { id: string }) {
-  const state = useStore();
+/** What is in a gym, to read. */
+export function Contents(props: { gym: GymContents }) {
   const t = useT();
   const u = useUnits();
-  const gym = state.gyms.get(props.id)!;
+  const { gym } = props;
   const form = toForm(gym);
-  const used = state.profile.default_gym_id === gym.id;
   const known = ["barbell", "plate", "adjustable_dumbbell"];
-  const edit = async () => {
-    if (!(await ask({ text: t("gym.copyAsk"), action: t("gym.copy") }))) return;
-    const now = getState().gyms.get(props.id);
-    if (now) navigate(`/more/gym/${saveCopy(now, t("gym.copyName", { name: now.name }))}`, { replace: true });
-  };
   const list = (title: MessageKey, items: string[]) =>
     items.length > 0 && (
       <>
@@ -43,6 +38,27 @@ function GymView(props: { id: string }) {
         <ul className="plain">{items.map((text, i) => <li key={i}>{text}</li>)}</ul>
       </>
     );
+  return (
+    <>
+      {gym.equipment.length === 0 && <p>{t("gym.empty")}</p>}
+      {list("gym.bars", form.bars.map((b) => (b.kg === null || b.name === u.load(b.kg) ? b.name : `${b.name} · ${u.load(b.kg)}`)))}
+      {list("gym.plates", form.plates.filter((p) => p.kg !== null).map((p) => `${p.count} × ${u.load(p.kg!)}`))}
+      {list("gym.dumbbells", form.dumbbells.filter((d) => d.from !== null && d.to !== null).map((d) => `${u.load(d.from!)} – ${u.load(d.to!)}`))}
+      {list("gym.other", gym.equipment.filter((e) => !known.includes(e.kind)).map((e) => e.name))}
+    </>
+  );
+}
+
+function GymView(props: { id: string }) {
+  const state = useStore();
+  const t = useT();
+  const gym = state.gyms.get(props.id)!;
+  const used = state.profile.default_gym_id === gym.id;
+  const edit = async () => {
+    if (!(await ask({ text: t("gym.copyAsk"), action: t("gym.copy") }))) return;
+    const now = getState().gyms.get(props.id);
+    if (now) navigate(`/more/gym/${saveCopy(now, t("gym.copyName", { name: now.name }))}`, { replace: true });
+  };
   return (
     <Page narrow title={gym.name} back="/more/training" actions={<button onClick={() => void edit()}>{t("gym.edit")}</button>}>
       <p className="muted">{t("gym.othersHelp")}</p>
@@ -52,11 +68,7 @@ function GymView(props: { id: string }) {
         <button className="primary" onClick={() => chooseGym(gym.id)}>{t("gym.default")}</button>
       )}
       <AskAbout gym={gym.id} label={t("chat.openGym")} words={t("chat.aboutGym")} />
-      {gym.equipment.length === 0 && <p>{t("gym.empty")}</p>}
-      {list("gym.bars", form.bars.map((b) => (b.kg === null || b.name === u.load(b.kg) ? b.name : `${b.name} · ${u.load(b.kg)}`)))}
-      {list("gym.plates", form.plates.filter((p) => p.kg !== null).map((p) => `${p.count} × ${u.load(p.kg!)}`))}
-      {list("gym.dumbbells", form.dumbbells.filter((d) => d.from !== null && d.to !== null).map((d) => `${u.load(d.from!)} – ${u.load(d.to!)}`))}
-      {list("gym.other", gym.equipment.filter((e) => !known.includes(e.kind)).map((e) => e.name))}
+      <Contents gym={gym} />
     </Page>
   );
 }
@@ -151,6 +163,7 @@ function GymEdit(props: { id?: string }) {
           {!form.othersCanEdit && <p className="muted">{t("gym.sharedHelp")}</p>}
         </>
       )}
+      {SERVER && stored && mine && <ShareCode id={id} before={() => dirty && store()} />}
       <label className="check">
         <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); setDirty(true); }} />
         {t("gym.default")}
