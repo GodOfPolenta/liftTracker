@@ -112,6 +112,8 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "correct_loads_to_per_hand",
         "import_workouts",
         "list_changes",
+        "list_feedback",
+        "close_feedback",
         "get_coach_context",
         "get_progression",
         "compare_with_plan",
@@ -129,6 +131,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "save_gym",
         "correct_loads_to_per_hand",
         "import_workouts",
+        "close_feedback",
         "save_coach_note",
         "delete_coach_note",
         "add_coach_comment",
@@ -245,6 +248,50 @@ def test_corrections_to_a_workout_and_a_gym_are_saved_and_logged(env):
     ):
         assert call(client, h["alice"], "save_gym", gym=broken, note="x")["isError"] is True
     assert call(client, h["alice"], "save_gym", gym=gym | {"id": WID}, note="x")["isError"] is True
+
+    # Someone else's: refused, unless it is saved as a copy, which becomes the gym of who asked.
+    changed = stored | {"name": "Mine", "equipment": [*stored["equipment"], rack | {"id": WID, "name": "Bar 2"}]}
+    refused = call(client, h["bob"], "save_gym", gym=changed, note="x")
+    assert refused["isError"] and "copy=true" in refused["content"][0]["text"]
+    copied = ok(client, h["bob"], "save_gym", gym=changed, note="my bar", copy=True)
+    his = ok(client, h["bob"], "get_equipment")["gym"]
+    assert (his["id"], his["name"], len(his["equipment"]), his["shared"]) == (copied["id"], "Mine", 2, False)
+    assert his["id"] != gym_id and his["owner_user_id"] != stored["owner_user_id"]
+    assert ok(client, h["alice"], "get_equipment", gym_id=gym_id)["gym"] == stored
+    assert call(client, h["bob"], "save_gym", gym=his, note="x", copy=True)["isError"] is True
+
+
+def test_a_routine_can_be_for_a_gym_that_someone_shares(env):
+    client, h = env
+    assert call(client, h["bob"], "get_equipment")["isError"] is True
+
+    def add(n: str, who: str, kind: str) -> str:
+        gym_id = f"0193a1b2-0000-7000-8000-00000000000{n}"
+        item = {"id": f"0193a1b2-0000-7000-8000-0000000000b{n}", "kind": kind, "name": kind, "quantity": 1}
+        gym = {"id": gym_id, "name": f"Gym {n}", "shared": who == "alice", "stations": [], "equipment": [item]}
+        gym |= {"updated_at": "2026-12-01T10:00:00Z", "deleted_at": None}
+        assert client.put(f"/api/v1/gyms/{gym_id}", json=gym, headers=h[who]).is_success
+        return gym_id
+
+    shared = add("1", "alice", "barbell")
+    only = ok(client, h["bob"], "get_equipment")
+    assert (only["gym"]["id"], only["other_gyms"]) == (shared, [])
+    own = add("2", "bob", "dumbbell")
+    several = ok(client, h["bob"], "get_equipment")
+    assert several["gym"] is None
+    assert [(g["id"], g["name"], g["mine"], g["can_edit"]) for g in several["other_gyms"]] == [
+        (shared, "Gym 1", False, False),
+        (own, "Gym 2", True, True),
+    ]
+    there = ok(client, h["bob"], "get_equipment", gym_id=shared)
+    assert ([g["id"] for g in there["other_gyms"]], there["can_edit"]) == ([own], False)
+
+    def kinds(gym_id: str) -> set[str]:
+        found = ok(client, h["bob"], "search_exercises", gym_id=gym_id, query="bench press")["exercises"]
+        return {k for e in found for k in e["equipment_kinds"]}
+
+    assert "barbell" in kinds(shared) and "barbell" not in kinds(own)
+    assert [g["id"] for g in ok(client, h["alice"], "get_equipment")["other_gyms"]] == []
 
 
 def test_a_read_token_cannot_correct(env, capsys):

@@ -40,6 +40,13 @@ CREATE TABLE IF NOT EXISTS gym_shares (
     group_id TEXT NOT NULL REFERENCES groups(id),
     PRIMARY KEY (gym_id, group_id)
 );
+-- Codes that give a copy of a gym while they last (docs/api.md, "Gyms").
+CREATE TABLE IF NOT EXISTS gym_codes (
+    code_hash TEXT PRIMARY KEY,
+    gym_id TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    expires_at TEXT NOT NULL
+);
 -- Who said yes to the coach of a group of theirs (docs/api.md, "Groups").
 CREATE TABLE IF NOT EXISTS coaching (
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -205,7 +212,26 @@ CREATE TABLE IF NOT EXISTS assistant_messages (
     tokens INTEGER NOT NULL DEFAULT 0,
     -- Which model, instructions and tools the answer was written with.
     key TEXT,
+    pictures INTEGER NOT NULL DEFAULT 0,
     UNIQUE (user_id, id)
+);
+-- Only while the model may still need them (docs/assistant.md, "Pictures").
+CREATE TABLE IF NOT EXISTS assistant_pictures (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    message_id TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    jpeg BLOB NOT NULL,
+    PRIMARY KEY (user_id, message_id, n)
+);
+CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    version TEXT NOT NULL,
+    status TEXT NOT NULL
 );
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
@@ -228,6 +254,7 @@ MIGRATIONS = (
     ("tokens", "last_used_at", "TEXT"),
     ("users", "role", "TEXT NOT NULL DEFAULT 'member'"),
     ("tokens", "health", "INTEGER NOT NULL DEFAULT 1"),
+    ("assistant_messages", "pictures", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
@@ -297,6 +324,14 @@ class Database:
                     c.execute(
                         "UPDATE docs SET document = ?, seq = ? WHERE kind = 'gym' AND id = ?",
                         (json.dumps(doc, ensure_ascii=False), next_seq(c), gym["id"]),
+                    )
+            # Shared when everyone could still change a shared gym: it stays so until its owner says otherwise.
+            for gym in c.execute("SELECT id, document FROM docs WHERE kind = 'gym' AND shared = 1").fetchall():
+                doc = json.loads(gym["document"])
+                if "others_can_edit" not in doc:
+                    c.execute(
+                        "UPDATE docs SET document = ?, seq = ? WHERE kind = 'gym' AND id = ?",
+                        (json.dumps(doc | {"others_can_edit": True}, ensure_ascii=False), next_seq(c), gym["id"]),
                     )
 
     @contextmanager

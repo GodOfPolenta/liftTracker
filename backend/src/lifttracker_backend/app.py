@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """HTTP API (docs/api.md)."""
 
+import asyncio
 import hashlib
 import hmac
 import json
@@ -25,15 +26,16 @@ from .access import add_access_routes
 from .assistant import Assistant
 from .coaching import PERSON_HEADER, acting, allowed, shown_workout
 from .config import Settings, load_settings
-from .copying import COPY_HEADER, AwayMiddleware, sends_copies
+from .copying import COPY_HEADER, AwayMiddleware, Copier, sends_copies
 from .db import Database, Principal, next_seq, now_iso
 from .events import add_event_routes
+from .feedback import Feedback
 from .guard import GuardMiddleware
 from .health import add_health_routes
 from .heart import problem as heart_problem
 from .hub import add_hub_routes
 from .mcp_server import AuthMiddleware, create_mcp
-from .store import check_numbers
+from .store import Store, check_numbers
 from .web import add_web_routes
 
 WORKOUT_SCHEMA = "lifttracker.workout/1"
@@ -102,7 +104,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def save_workout_for_mcp(user_id: str, workout_id: str, raw: Any) -> dict[str, str]:
         return save_workout(user_id, workout_id, raw)
 
-    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError)
+    copier = Copier(db, settings.copy_url) if settings.copy_url else None
+    feedback = Feedback(db, copier)
+    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError, feedback)
     # Stateless JSON responses: no session state to keep; Host checks are off because the
     # bearer token (checked by AuthMiddleware) is what protects the endpoint.
     mcp_app = mcp.streamable_http_app(
@@ -114,11 +118,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        copier = app.state.copier
+        cleaning = asyncio.create_task(app.state.assistant.keep_clean())
         if copier is not None:
             threading.Thread(target=copier.run, name="copies", daemon=True).start()
         async with mcp.session_manager.run():
             yield
+        cleaning.cancel()
         if copier is not None:
             copier.stop()
 
@@ -131,6 +136,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.db = db
+    app.state.copier = copier
+    app.state.feedback = feedback
     app.router.routes.append(Route("/mcp", AuthMiddleware(mcp_app, db, settings.public_url)))
 
     @app.exception_handler(ApiError)
@@ -224,9 +231,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "set_count = ?, recording_count = ?, document = ?, received_at = ?, seq = ? WHERE id = ?",
                     (*values, workout_id),
                 )
+        if doc.ended_at and not raw.get("deleted_at") and isinstance(raw.get("routine_id"), str):
+            Store(db).end_one_off(user_id, raw["routine_id"])
         return {"id": workout_id, "updated_at": updated_at}
 
-    app.state.assistant = Assistant(db, settings, mcp)
+    app.state.assistant = Assistant(db, settings, mcp, feedback)
     add_access_routes(app, db, settings, current_principal, ApiError, app.state.assistant)
     add_hub_routes(app, db, settings, current_principal, ApiError, save_workout)
     add_health_routes(app, db, current_principal, ApiError)
@@ -371,7 +380,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             filename=f"{recording_id}.lt-rec.zip",
         )
 
-    app.add_middleware(AwayMiddleware, db=db, copier=app.state.copier)
+    app.add_middleware(AwayMiddleware, db=db, copier=copier)
     app.add_middleware(GuardMiddleware)
     if settings.web_dir is not None and (settings.web_dir / "index.html").is_file():
         add_web_routes(app, settings.web_dir)

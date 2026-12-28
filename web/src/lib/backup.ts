@@ -39,7 +39,7 @@ export function makeBackup(from: Documents & { profile: Profile; reopened: Worko
     workouts: workouts.filter((w) => w.ended_at),
     routines: alive(from.routines),
     // Sharing belongs to the server.
-    gyms: alive(from.gyms).map(({ group_ids: _, owner_user_id: __, ...gym }) => ({ ...gym, shared: false })),
+    gyms: alive(from.gyms).map(({ group_ids: _, owner_user_id: __, others_can_edit: ___, ...gym }) => ({ ...gym, shared: false })),
     exercises: alive(from.exercises).filter((e) => e.source === "custom"),
     measurements: alive(from.measurements),
   };

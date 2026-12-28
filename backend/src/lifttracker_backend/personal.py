@@ -76,10 +76,13 @@ def _data(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
             {**r, "done": _json(r["done"])}
             for r in _rows(
                 c,
-                "SELECT at, role, text, done, problem FROM assistant_messages WHERE user_id = ? ORDER BY n",
+                "SELECT at, role, text, pictures, done, problem FROM assistant_messages WHERE user_id = ? ORDER BY n",
                 user_id,
             )
         ],
+        "feedback": _rows(
+            c, "SELECT at, kind, text, version, status FROM feedback WHERE user_id = ? ORDER BY at", user_id
+        ),
         "health_records": [json.loads(r["document"]) for r in health],
         "recordings": _rows(
             c,

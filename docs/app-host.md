@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.13** · Status: draft
+Contract version: **0.14** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -22,7 +22,9 @@ The iPhone app offers the same object to the same page; what differs is in `ios.
   in the browser. The host object is offered only to that origin's main frame.
 - JavaScript and DOM storage are on (the web app keeps its data in IndexedDB). File
   access from the page is off.
-- The file chooser works, for the history import.
+- The file chooser works, for the history import and the pictures of the chat. When the page asks only for pictures (`accept="image/*"`) the app offers
+  the camera and the phone's pictures, more than one if the page says `multiple`. A picture taken this way stays in a
+  private temporary file of the app, not in the gallery, and the app deletes it the next time it starts.
 - The web view keeps its page for as long as the app lives. The page itself moves to a newer version of
   the server (ADR 0016): the app does not reload it.
 
@@ -117,3 +119,4 @@ Tapping the notification brings the app back to the workout.
 | 0.11 | The iPhone app carries the page too; `copyKeep`, `copyRead` |
 | 0.12 | `LiftTrackerTreadmill.changed` is also called when the set being recorded changes |
 | 0.13 | `listen`: speech into text for the assistant |
+| 0.14 | The file chooser offers the camera and several pictures |

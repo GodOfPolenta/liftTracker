@@ -90,7 +90,8 @@ up the NAS's Docker volumes folder, or copy it out with
 
 ## Assistant inside the app
 
-Optional: a chat, by typing or by voice, that reads a person's training and proposes routines
+Optional: a chat, by typing or by voice, that reads a person's training and proposes routines, also from the picture of one on paper,
+and takes feedback on the app for the administrator
 (contract and protections: [`docs/assistant.md`](../docs/assistant.md)). Whoever runs the server pays for it.
 
 1. In the [Claude Console](https://platform.claude.com/) create a workspace only for liftTracker and give it a monthly spend limit.
@@ -102,6 +103,68 @@ Optional: a chat, by typing or by voice, that reads a person's training and prop
 
 By default a person can use 5 USD a month and the whole server 20 USD: `LIFTTRACKER_AI_PERSON_USD` and `LIFTTRACKER_AI_SERVER_USD`
 change that. `LIFTTRACKER_AI_MODEL` chooses a cheaper model. Voice in a browser needs an `https` address.
+
+### Only the way to the AI
+
+A server that others reach from the internet can stay in a closed Docker network, so that it cannot go out to the internet
+or to your home network. To give it the assistant and nothing else, add a small relay. Inside the closed network it answers to the name `api.anthropic.com` and
+passes on only connections to that address. It sees no messages and no key: they are encrypted between the backend and the AI.
+
+```yaml
+services:
+  backend:
+    environment:
+      LIFTTRACKER_AI_KEY: ${LIFTTRACKER_AI_KEY:-}
+    networks: [closed]
+
+  way-to-ai:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    pids_limit: 50
+    configs:
+      - source: way-to-ai
+        target: /etc/nginx/nginx.conf
+    networks:
+      closed:
+        aliases: [api.anthropic.com]
+      out: {}
+
+configs:
+  way-to-ai:
+    content: |
+      worker_processes 1;
+      pid /tmp/nginx.pid;
+      error_log /dev/stderr warn;
+      events { worker_connections 64; }
+      stream {
+        resolver 1.1.1.1 9.9.9.9 ipv6=off;
+        map $$ssl_preread_server_name $$destination {
+          api.anthropic.com api.anthropic.com:443;
+          default "";
+        }
+        server {
+          listen 443;
+          ssl_preread on;
+          proxy_connect_timeout 10s;
+          proxy_timeout 300s;
+          proxy_pass $$destination;
+        }
+      }
+
+networks:
+  closed:
+    internal: true
+    enable_ipv6: false
+    driver_opts:
+      # Without it the app still reaches the machine that runs Docker.
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  out: {}
+```
+
+Something else must let people in, for example a tunnel container in both networks. Use a key of its own for such a server, with its own spend limit.
 
 ## MCP server (for an AI assistant)
 

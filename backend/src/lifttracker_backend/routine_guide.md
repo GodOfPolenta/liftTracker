@@ -8,7 +8,8 @@ load, who decides) is in their coach notes, in `get_coach_context`: where the tw
 
 1. Call `get_coach_context`: notes, last weeks, routines, pending and rejected proposals, gaps. Ask about the gaps that
    matter for the request; do not guess.
-2. Call `get_equipment`: only what is there, only loads it can make.
+2. Call `get_equipment`: only what is there, only loads it can make. With `other_gyms`, ask where they will train when it is not
+   clear ("For a given gym", below).
 3. Read the current routine with `get_routine`. Change the one that exists; a new one only when the person wants one
    more. Before creating, look in `list_routines` and in the pending proposals for one that already does the job.
 4. If the person describes the workout in words, or it comes from another app, write it back in plain words with every
@@ -134,6 +135,22 @@ round: two hard lifts done in turns often have one, two small ones usually do no
 - The plan and what was done are two things. A set missed, skipped or done lighter one day does not go into the routine;
   read it with `compare_with_plan` and decide on it.
 - A new version counts from the next workout: one already started keeps the plan it began with.
+
+## For a given gym
+
+`gyms` in `get_coach_context` lists where the person can train and which one is in use.
+
+- Pass the `gym_id` of that gym everywhere: `get_equipment`, `search_exercises`, `get_progression`, `validate_routine` and the proposal.
+  Without it everything is checked against the gym in use.
+- A gym without equipment written down (`equipment_known` = false) checks nothing: ask what is there first.
+- To adapt a routine: `validate_routine` with `routine_id` and `gym_id` says what does not fit. Change only that, with
+  `propose_routine_patch`, `as_new` and a `name` that says the gym. The original stays as it is for when they go back.
+- Replace an exercise with one that does the same job (same movement, same muscles, similar reps). Its load is not the
+  old one: take it from the history of the new exercise, or leave it null. For the same exercise with other plates take the nearest load below.
+- "Something different today": ask for minutes, how they feel and what they want to leave out, look at the last days, then propose
+  with `once`. The routine goes away when that workout is finished; the workout stays in the history.
+- In a workout, warm-ups and plates follow the gym in use, not the routine: remind them to choose that gym in the app when they
+  get there.
 
 ## Progression
 

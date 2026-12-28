@@ -66,6 +66,12 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             "errors": [_entry("invalid_content", None, None, "content.exercises must be a list")],
             "warnings": [],
         }
+    if not isinstance(content.get("once", False), bool):
+        errors.append(_entry("invalid_content", None, None, "content.once must be true or false"))
+    if gym and not gym.get("equipment"):
+        message = f"{gym.get('name')} has no equipment written down: exercises and loads were not checked"
+        warnings.append(_entry("equipment_unknown", None, None, message))
+        gym = None
     gym_kinds = {e.get("kind") for e in gym.get("equipment", [])} if gym else set()
     bar_totals = loads.barbell_totals(gym) if gym else []
     hand_loads = loads.dumbbell_loads(gym) if gym else []

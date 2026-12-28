@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.22** (draft) · Status: under review · Implementation: the
+Contract version: **0.25** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -72,8 +72,8 @@ is authored `ai`.
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
-| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory |
+| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
+| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory. `can_edit`: false when it is someone else's and only a copy can be changed. `other_gyms`: `id`, `name`, `mine`, `can_edit` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
 | `list_routines` | | `id`, `name`, `folder`, `revision`, `updated_at`, exercise names |
 | `get_routine` | `routine_id`, `revision` (default: current) | Name, content, revision number, author and comment |
 | `validate_routine` | `content`, `gym_id` | The `validation` object below, nothing saved |
@@ -134,7 +134,9 @@ log with the document as it was before, so it can be undone by saving that copy 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
 | `save_workout_correction` | `workout` (the whole document, as `get_workout` returns it), `note` (what and why) | `id`, `updated_at`, `change_id`. Only a workout that exists; the server sets `updated_at`, so the corrected copy reaches every device with the next sync |
-| `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note` | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` is kept as it was and a gym cannot be deleted here |
+| `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note`, `copy` (default false) | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` and `others_can_edit` are kept as they were and a gym cannot be deleted here. Someone else's gym without `others_can_edit` is refused (`forbidden`): after the user's yes, `copy` stores the document as a new gym of theirs, not shared, which becomes the one they use |
+| `list_feedback` | none | Administrator only: what people said about the app and is still to handle, from this server and from the one copies go to: `id`, `at`, `kind`, `text`, `version`, `server` (`null` for this one). Without names (`assistant.md`). `not_reached` names a server that did not answer |
+| `close_feedback` | `feedback_id` | Administrator only, with a key that can write: takes it off the list |
 | `list_changes` | `limit` (default 20), `with_before` | Corrections newest first: `id`, `at`, `actor`, `tool`, `kind`, `doc_id`, `note`, and with `with_before` the previous document |
 | `correct_loads_to_per_hand` | `exercise_id`, `total_loads` (the loads to halve), `note`, `dry_run` (default true) | For history where a pair of dumbbells was stored as its total: in every workout of the user, sets of that exercise with `load_mode` `total` and one of those loads get half the load and `per_hand`. Returns the workouts and sets concerned; with `dry_run` false each changed workout is one change-log entry |
 | `import_workouts` | `csv` (finished workouts as CSV text, one row per set, the format of the history import in `api.md`), `note` (where they come from), `time_zone` (IANA, for times without an offset, default `UTC`), `dry_run` (default true) | Adds workouts done elsewhere to the history. Same rules as the history import of the app: a workout that starts in the same minute as one already there is left out, unknown exercises become custom exercises, loads arrive as `total`. Returns the import report plus `workouts` (`id`, `started_at` of the new ones); with `dry_run` false also `change_ids`, one change-log entry per added workout, without a `before` |
@@ -189,7 +191,7 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
 - `routines`: name, revision, `last_done_at`, `times_done` in those weeks, and per
   exercise the `status` of `get_progression` without its sessions;
 - `next_routine_id`: of the routines done in the last four weeks, the one done longest
-  ago (the one the app proposes), so that a rotation goes on from what was done and not
+  ago (the one the app proposes, when no routine for one workout waits), so that a rotation goes on from what was done and not
   from the day of the week;
 - `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and `held`, the loads held
   for three sets per range of reps (`stats.md`, "Held load"): the one to judge progress by;
@@ -266,6 +268,23 @@ and the writing tools send there. They stay under 2 KB, because some clients cut
 | `get_workout` | `compact`: completed sets in few words, without ids, times, heart rate and sensors |
 | `list_workouts` | `source` (`import` for history from another app) and `routine_id` |
 | `get_routine_guide` | When to stop and send to a doctor, what to ask a new person, how to choose the work |
+
+## Implemented in backend 0.51
+
+Routines for a chosen gym, and for one workout.
+
+| Tool | Change |
+| --- | --- |
+| `get_coach_context` | `gyms`: `id`, `name`, `in_use`, `mine`, `equipment_known` of every gym the user can train in; `once` on each routine |
+| `get_equipment` | `in_use` on the gym and on each of `other_gyms`: the one the app follows in a workout |
+| `validate_routine` | `routine_id` in place of `content`: with `gym_id`, what of an existing routine cannot be done there |
+| `propose_routine_patch` | `as_new`: the changes make another routine, with a `name` of its own, and the original is not touched |
+| `propose_routine`, `propose_routine_patch` (with `as_new`) | `once`: made for one workout (`data-model.md`, "Routine content"). A routine in use cannot become one |
+| `get_progression` | `gym_id`: the next load is one that gym can make |
+| `search_exercises`, validation | A gym with no equipment written down filters out nothing; validation adds the warning `equipment_unknown` |
+| `get_routine_guide` | "For a given gym" |
+
+A routine does not record the gym it was written for: its name says it. Warm-ups and plates follow the gym in use.
 
 ## Connecting with a sign-in
 
@@ -452,3 +471,7 @@ in the app and on the watch and applied only if the user confirms.
 | 0.20 | Backend 0.41: cardio sessions of bikes, ellipticals, rowers and climbers |
 | 0.21 | Backend 0.45: "Connecting with a sign-in" and "Health data" |
 | 0.22 | Backend 0.46: `order` of the sets, `update_set`, `compact`, `source`; health and choice of the work in the guide |
+| 0.23 | Backend 0.48: `list_feedback`, `close_feedback` |
+| 0.24 | Backend 0.49: `other_gyms` in `get_equipment`, `gym_id` in `search_exercises` |
+| 0.25 | Backend 0.50: `can_edit` in `get_equipment`, `copy` in `save_gym` |
+| 0.26 | Backend 0.51: routines for a chosen gym (`gyms`, `in_use`, `as_new`, `routine_id` in `validate_routine`) and for one workout (`once`) |
