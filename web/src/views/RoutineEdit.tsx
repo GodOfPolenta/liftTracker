@@ -111,7 +111,7 @@ export function RoutineEdit(props: { id: string }) {
           />
           <span>
             <b>{t("routine.once")}</b>
-            <small className="muted">{t("routine.onceHelp")}</small>
+            <small className="muted">{t(content.once ? "routine.onceHelp" : "routine.onceKept")}</small>
           </span>
         </label>
       )}
