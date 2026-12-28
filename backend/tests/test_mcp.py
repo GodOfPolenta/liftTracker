@@ -250,6 +250,39 @@ def test_corrections_to_a_workout_and_a_gym_are_saved_and_logged(env):
     assert call(client, h["alice"], "save_gym", gym=gym | {"id": WID}, note="x")["isError"] is True
 
 
+def test_a_routine_can_be_for_a_gym_that_someone_shares(env):
+    client, h = env
+    assert call(client, h["bob"], "get_equipment")["isError"] is True
+
+    def add(n: str, who: str, kind: str) -> str:
+        gym_id = f"0193a1b2-0000-7000-8000-00000000000{n}"
+        item = {"id": f"0193a1b2-0000-7000-8000-0000000000b{n}", "kind": kind, "name": kind, "quantity": 1}
+        gym = {"id": gym_id, "name": f"Gym {n}", "shared": who == "alice", "stations": [], "equipment": [item]}
+        gym |= {"updated_at": "2026-12-01T10:00:00Z", "deleted_at": None}
+        assert client.put(f"/api/v1/gyms/{gym_id}", json=gym, headers=h[who]).is_success
+        return gym_id
+
+    shared = add("1", "alice", "barbell")
+    only = ok(client, h["bob"], "get_equipment")
+    assert (only["gym"]["id"], only["other_gyms"]) == (shared, [])
+    own = add("2", "bob", "dumbbell")
+    several = ok(client, h["bob"], "get_equipment")
+    assert several["gym"] is None
+    assert [(g["id"], g["name"], g["mine"]) for g in several["other_gyms"]] == [
+        (shared, "Gym 1", False),
+        (own, "Gym 2", True),
+    ]
+    there = ok(client, h["bob"], "get_equipment", gym_id=shared)
+    assert [g["id"] for g in there["other_gyms"]] == [own]
+
+    def kinds(gym_id: str) -> set[str]:
+        found = ok(client, h["bob"], "search_exercises", gym_id=gym_id, query="bench press")["exercises"]
+        return {k for e in found for k in e["equipment_kinds"]}
+
+    assert "barbell" in kinds(shared) and "barbell" not in kinds(own)
+    assert [g["id"] for g in ok(client, h["alice"], "get_equipment")["other_gyms"]] == []
+
+
 def test_a_read_token_cannot_correct(env, capsys):
     client, h = env
     upload(client, h["alice"])

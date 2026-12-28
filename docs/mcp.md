@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.23** (draft) · Status: under review · Implementation: the
+Contract version: **0.24** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -72,8 +72,8 @@ is authored `ai`.
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
-| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory |
+| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
+| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory. `other_gyms`: `id`, `name`, `mine` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
 | `list_routines` | | `id`, `name`, `folder`, `revision`, `updated_at`, exercise names |
 | `get_routine` | `routine_id`, `revision` (default: current) | Name, content, revision number, author and comment |
 | `validate_routine` | `content`, `gym_id` | The `validation` object below, nothing saved |
@@ -455,3 +455,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.21 | Backend 0.45: "Connecting with a sign-in" and "Health data" |
 | 0.22 | Backend 0.46: `order` of the sets, `update_set`, `compact`, `source`; health and choice of the work in the guide |
 | 0.23 | Backend 0.48: `list_feedback`, `close_feedback` |
+| 0.24 | Backend 0.49: `other_gyms` in `get_equipment`, `gym_id` in `search_exercises` |

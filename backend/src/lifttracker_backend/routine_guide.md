@@ -8,7 +8,7 @@ load, who decides) is in their coach notes, in `get_coach_context`: where the tw
 
 1. Call `get_coach_context`: notes, last weeks, routines, pending and rejected proposals, gaps. Ask about the gaps that
    matter for the request; do not guess.
-2. Call `get_equipment`: only what is there, only loads it can make.
+2. Call `get_equipment`: only what is there, only loads it can make. With `other_gyms`, ask where they will train when it is not clear.
 3. Read the current routine with `get_routine`. Change the one that exists; a new one only when the person wants one
    more. Before creating, look in `list_routines` and in the pending proposals for one that already does the job.
 4. If the person describes the workout in words, or it comes from another app, write it back in plain words with every
