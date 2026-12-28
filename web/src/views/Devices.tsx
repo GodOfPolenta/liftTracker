@@ -27,14 +27,13 @@ function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   return request<T>(getState().token ?? "", method, `/api/v1${path}`, body).then((r) => r.body);
 }
 
-function QrCode(props: { text: string }) {
-  const t = useT();
+export function QrCode(props: { text: string; label: string }) {
   const [path, size] = useMemo(() => {
     const modules = qrCode(props.text);
     return [qrPath(modules), modules.length + 8] as const;
   }, [props.text]);
   return (
-    <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={t("devices.qr")} shapeRendering="crispEdges">
+    <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={props.label} shapeRendering="crispEdges">
       <path d={path} />
     </svg>
   );
@@ -50,7 +49,7 @@ export function ShownCode(props: { made: Code; name?: string }) {
   return (
     <section className="pairing">
       <p>{props.name ? t("devices.scanPerson", { name: props.name }) : t("devices.scan")}</p>
-      <QrCode text={pairAddress(location.origin, code)} />
+      <QrCode text={pairAddress(location.origin, code)} label={t("devices.qr")} />
       <p className="muted">{t("devices.orType", { address: location.origin })}</p>
       <p className="code">{code}</p>
       <p className="muted">{left > 60 ? t("devices.hours", { n: Math.ceil(left / 60) }) : t("devices.minutes", { n: left })}</p>

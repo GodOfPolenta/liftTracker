@@ -4,7 +4,7 @@ import { figureModel } from "../lib/art";
 import { chooseGym, isMine } from "../lib/gyms";
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
-import { LOCAL_BUILD } from "../lib/local";
+import { LOCAL_BUILD, SERVER } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
 import { nameLocale } from "../lib/search";
@@ -21,7 +21,6 @@ import { countOf, useFeedback } from "./Feedback";
 
 const DEMO = import.meta.env.MODE === "demo";
 /** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
-const SERVER = !DEMO && !LOCAL_BUILD;
 /** Opened from its own icon, or inside the phone app: nothing left to install. */
 const INSTALLED = matchMedia("(display-mode: standalone)").matches;
 
@@ -120,6 +119,7 @@ export function Training() {
         <Icon name="plus" size={20} />
         {t("gym.new")}
       </button>
+      {SERVER && <button className="link" onClick={() => navigate("/more/gym-code")}>{t("gym.have")}</button>}
 
       <h2>{t("more.workout")}</h2>
       <label className="field">

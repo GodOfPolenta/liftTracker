@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.30** (draft) · Status: under review
+Contract version: **0.32** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -573,3 +573,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.29 | Backend tables `assistant_pictures` and `feedback` |
 | 0.30 | `others_can_edit` of a shared gym |
 | 0.31 | `once` in the routine content |
+| 0.32 | Backend table `gym_code` |

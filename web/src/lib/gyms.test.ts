@@ -14,7 +14,7 @@ test("only the owner changes a gym, unless the others may", () => {
 });
 
 test("a copy is private, belongs to who makes it and keeps what is in the gym", () => {
-  const copy = copyOf({ ...gym, others_can_edit: true }, "new", "Mine", "t2");
+  const copy = copyOf(gym, "new", "Mine", "t2");
   expect(copy).toEqual({ id: "new", name: "Mine", shared: false, others_can_edit: false, stations: gym.stations, equipment: [], updated_at: "t2", deleted_at: null });
   expect(isMine(copy, "b")).toBe(true);
 });

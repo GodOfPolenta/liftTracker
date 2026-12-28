@@ -2,10 +2,7 @@
 """First run, pairing codes, devices, people and leaving (docs/api.md, "Access" and "Leaving"; ADR 0024)."""
 
 import hmac
-import secrets
 import sqlite3
-import time
-from collections import deque
 from collections.abc import Callable
 from datetime import timedelta
 from typing import Annotated, Any
@@ -17,48 +14,17 @@ from starlette.concurrency import run_in_threadpool
 from . import personal
 from .assistant import Assistant, add_assistant_routes
 from .coaching import add_coaching_routes
+from .codes import Attempts, clean_code, new_code
 from .config import Settings
 from .copying import add_copy_routes
 from .db import Database, Principal
 from .feedback import add_feedback_routes
+from .gymcodes import add_gym_code_routes
 from .oauth import add_oauth_routes
 
-#: Crockford's base 32: no letter that looks like a digit, and no U.
-ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-CODE_LENGTH = 8
 DEVICE_CODE_LIFE = timedelta(minutes=10)
 PERSON_CODE_LIFE = timedelta(hours=24)
 MAX_NAME = 60
-MAX_FAILURES = 10
-FAILURE_WINDOW_S = 60.0
-
-
-def new_code() -> str:
-    text = "".join(secrets.choice(ALPHABET) for _ in range(CODE_LENGTH))
-    return f"{text[:4]}-{text[4:]}"
-
-
-def clean_code(value: Any) -> str:
-    """The code as it is stored: capital letters, no separators, look-alikes read as digits."""
-    text = value if isinstance(value, str) else ""
-    text = "".join(text.upper().split()).replace("-", "")
-    return text.translate(str.maketrans("OIL", "011"))
-
-
-class Attempts:
-    """Wrong codes of the last minute, for the whole server: there is no way to tell who is asking."""
-
-    def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
-        self._clock = clock
-        self._failed: deque[float] = deque()
-
-    def blocked(self) -> bool:
-        while self._failed and self._failed[0] <= self._clock() - FAILURE_WINDOW_S:
-            self._failed.popleft()
-        return len(self._failed) >= MAX_FAILURES
-
-    def failed(self) -> None:
-        self._failed.append(self._clock())
 
 
 def add_access_routes(
@@ -196,6 +162,7 @@ def add_access_routes(
 
     add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
 
+    add_gym_code_routes(app, db, own_device, body, api_error)
     add_copy_routes(app, db, app.state.copier, own_device, body, api_error)
     add_feedback_routes(app, app.state.feedback, administrator, body, api_error)
 
