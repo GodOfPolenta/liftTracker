@@ -17,6 +17,7 @@ adb(`am start -a android.intent.action.VIEW -d "lifttracker://pair?server=http%3
 let tapped = false;
 for (let i = 0; i < 12 && !tapped; i++) { await wait(2500); const b = box(dump(), /text="Connect"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) { adb(`input tap ${(b[0] + b[2]) / 2} ${(b[1] + b[3]) / 2}`); tapped = true; } }
 console.log("connect", tapped); await wait(8000); shot("0");
+console.log(adb('cat /proc/net/unix | grep -a devtools || true'));
 const pid = adb("pidof io.github.lifttracker.app.debug").trim();
 sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${pid}`);
 const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page");
