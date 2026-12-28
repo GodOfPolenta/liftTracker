@@ -1,0 +1,39 @@
+name: Garmin
+
+on:
+  pull_request:
+    paths:
+      - "garmin/**"
+      - "android/core/src/test/resources/garmin/**"
+      - ".github/workflows/garmin.yml"
+  push:
+    branches: [main]
+    paths:
+      - "garmin/**"
+      - "android/core/src/test/resources/garmin/**"
+      - ".github/workflows/garmin.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: garmin-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Garmin's kit needs an account and its licence accepted by a person, so the app itself is built on a PC (garmin/README.md).
+  test:
+    name: Test the watch app's logic
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: garmin/test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: garmin/test/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm test

@@ -18,6 +18,8 @@ Signed APKs will be attached to every [GitHub Release](https://github.com/GodOfP
 release, each CI run of a pull request publishes a debug APK as the `android-build`
 artifact.
 
+For a Garmin watch see [`garmin/`](../garmin/).
+
 ## Install the watch app (Wear OS 4 or later)
 
 The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):

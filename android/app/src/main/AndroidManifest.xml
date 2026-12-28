@@ -29,6 +29,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Garmin watch (docs/garmin.md): lets its connectedDevice service start without any permission asked
+         from the user. Nothing about the network is changed. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
 
     <!-- Workout tab: the end of a rest is signalled by an exact alarm; the page may also vibrate.
          Android 12 grants SCHEDULE_EXACT_ALARM, 13 and later USE_EXACT_ALARM (timer apps). -->
@@ -95,6 +98,11 @@
 
         <service
             android:name=".watch.WatchLinkService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+
+        <service
+            android:name=".garmin.GarminLinkService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
