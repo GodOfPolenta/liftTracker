@@ -159,6 +159,10 @@ configs:
 networks:
   closed:
     internal: true
+    enable_ipv6: false
+    driver_opts:
+      # Senza, l'app raggiunge ancora la macchina su cui gira Docker.
+      com.docker.network.bridge.inhibit_ipv4: "true"
   out: {}
 ```
 

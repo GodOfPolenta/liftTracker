@@ -613,11 +613,12 @@ def create_mcp(
         muscle: Annotated[str | None, Field(description="primary or secondary muscle, e.g. chest, lats")] = None,
         equipment_kind: Annotated[str | None, Field(description="e.g. barbell, cable_stack, machine")] = None,
         only_available: Annotated[bool, Field(description="only exercises the gym's equipment allows")] = True,
+        gym_id: Annotated[str | None, Field(description="another gym than the user's default")] = None,
         limit: Annotated[int, Field(ge=1, le=200)] = 30,
     ) -> dict[str, Any]:
         """Search the exercise catalog (built-in plus the user's custom exercises)."""
         user_id = user_of(ctx)
-        gym = guarded(lambda: store.gym(user_id))
+        gym = guarded(lambda: store.gym(user_id, gym_id))
         gym_kinds = {e.get("kind") for e in gym.get("equipment", [])} if gym else None
         words = (query or "").lower().split()
         found = []
@@ -640,16 +641,26 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_equipment(ctx: Context, gym_id: str | None = None) -> dict[str, Any]:
-        """The gym's stations and equipment, plus the barbell totals and dumbbell loads it can make."""
-        gym = guarded(lambda: store.gym(user_of(ctx), gym_id))
+        """The gym's stations and equipment, plus the barbell totals and dumbbell loads it can make. `other_gyms`
+        are the ones the user can also train in, their own or shared with them: pass its `gym_id` here, to
+        search_exercises and to the proposal when the routine is for one of those."""
+        user_id = user_of(ctx)
+        gym = guarded(lambda: store.gym(user_id, gym_id))
+        others = [
+            {"id": g["id"], "name": g.get("name"), "mine": g.get("owner_user_id") == user_id}
+            for g in store.all("gym", user_id)
+            if gym is None or g["id"] != gym["id"]
+        ]
         if gym is None:
-            raise ToolError("not_found: no gym is set up yet (or several exist: pass gym_id)")
+            if others:
+                return {"gym": None, "achievable": None, "other_gyms": others}
+            raise ToolError("not_found: no gym is set up yet")
         achievable = {
             "barbell_totals_kg": loads.barbell_totals(gym),
             "dumbbell_per_hand_kg": loads.dumbbell_loads(gym),
             "plates_per_side_kg": loads.plate_side_loads(gym),
         }
-        return {"gym": gym, "achievable": achievable}
+        return {"gym": gym, "achievable": achievable, "other_gyms": others}
 
     @mcp.tool(annotations=READ_ONLY)
     def list_routines(ctx: Context) -> dict[str, Any]:
