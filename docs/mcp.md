@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.24** (draft) · Status: under review · Implementation: the
+Contract version: **0.25** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -73,7 +73,7 @@ is authored `ai`.
 | Tool | Arguments | Returns |
 | --- | --- | --- |
 | `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
-| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory. `other_gyms`: `id`, `name`, `mine` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
+| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory. `can_edit`: false when it is someone else's and only a copy can be changed. `other_gyms`: `id`, `name`, `mine`, `can_edit` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
 | `list_routines` | | `id`, `name`, `folder`, `revision`, `updated_at`, exercise names |
 | `get_routine` | `routine_id`, `revision` (default: current) | Name, content, revision number, author and comment |
 | `validate_routine` | `content`, `gym_id` | The `validation` object below, nothing saved |
@@ -134,7 +134,7 @@ log with the document as it was before, so it can be undone by saving that copy 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
 | `save_workout_correction` | `workout` (the whole document, as `get_workout` returns it), `note` (what and why) | `id`, `updated_at`, `change_id`. Only a workout that exists; the server sets `updated_at`, so the corrected copy reaches every device with the next sync |
-| `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note` | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` is kept as it was and a gym cannot be deleted here |
+| `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note`, `copy` (default false) | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` and `others_can_edit` are kept as they were and a gym cannot be deleted here. Someone else's gym without `others_can_edit` is refused (`forbidden`): after the user's yes, `copy` stores the document as a new gym of theirs, not shared, which becomes the one they use |
 | `list_feedback` | none | Administrator only: what people said about the app and is still to handle, from this server and from the one copies go to: `id`, `at`, `kind`, `text`, `version`, `server` (`null` for this one). Without names (`assistant.md`). `not_reached` names a server that did not answer |
 | `close_feedback` | `feedback_id` | Administrator only, with a key that can write: takes it off the list |
 | `list_changes` | `limit` (default 20), `with_before` | Corrections newest first: `id`, `at`, `actor`, `tool`, `kind`, `doc_id`, `note`, and with `with_before` the previous document |
@@ -456,3 +456,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.22 | Backend 0.46: `order` of the sets, `update_set`, `compact`, `source`; health and choice of the work in the guide |
 | 0.23 | Backend 0.48: `list_feedback`, `close_feedback` |
 | 0.24 | Backend 0.49: `other_gyms` in `get_equipment`, `gym_id` in `search_exercises` |
+| 0.25 | Backend 0.50: `can_edit` in `get_equipment`, `copy` in `save_gym` |

@@ -138,7 +138,7 @@ def test_catalog_with_etag_and_custom_exercise(env):
     assert len(client.get("/api/v1/exercises", headers=h["bob"]).json()["exercises"]) == len(items)
 
 
-def test_shared_gym_is_visible_and_editable_by_others_but_not_private_one(env):
+def test_shared_gym_is_visible_to_others_and_changed_only_by_whom_the_owner_lets(env):
     client, h, _ = env
     assert client.put(f"/api/v1/gyms/{GYM}", json=gym(shared=False), headers=h["alice"]).is_success
     assert client.get(f"/api/v1/gyms/{GYM}", headers=h["bob"]).status_code == 404
@@ -146,7 +146,16 @@ def test_shared_gym_is_visible_and_editable_by_others_but_not_private_one(env):
     assert client.put(f"/api/v1/gyms/{GYM}", json=gym(updated_at=T2), headers=h["alice"]).is_success
     assert [g["name"] for g in client.get("/api/v1/gyms", headers=h["bob"]).json()["gyms"]] == ["Home"]
     edited = gym(updated_at=T3) | {"name": "Home gym"}
+    for attempt in (edited, edited | {"others_can_edit": True}, edited | {"deleted_at": T3}):
+        r = client.put(f"/api/v1/gyms/{GYM}", json=attempt, headers=h["bob"])
+        assert (r.status_code, r.json()["error"]) == (403, "forbidden")
+    assert client.get(f"/api/v1/gyms/{GYM}", headers=h["bob"]).json()["others_can_edit"] is False
+    allow = gym(updated_at=T2) | {"others_can_edit": True}
+    assert client.put(f"/api/v1/gyms/{GYM}", json=allow, headers=h["alice"]).is_success
     assert client.put(f"/api/v1/gyms/{GYM}", json=edited, headers=h["bob"]).is_success
+    # Who may change what is in it does not decide who else may.
+    assert client.put(f"/api/v1/gyms/{GYM}", json=edited | {"others_can_edit": False}, headers=h["bob"]).is_success
+    assert client.get(f"/api/v1/gyms/{GYM}", headers=h["alice"]).json()["others_can_edit"] is True
     assert client.get(f"/api/v1/gyms/{GYM}", headers=h["alice"]).json()["name"] == "Home gym"
     unshare = gym(shared=False, updated_at="2026-12-22T13:00:00Z")
     assert client.put(f"/api/v1/gyms/{GYM}", json=unshare, headers=h["bob"]).status_code == 403

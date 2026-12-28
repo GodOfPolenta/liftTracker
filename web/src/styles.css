@@ -154,6 +154,7 @@ button.row:has(.tile.tall) { contain-intrinsic-height: 84px; }
 .row-with > button:last-child:not(.row) { flex: none; }
 .row b { font-size: 1.06rem; font-weight: 600; }
 .row small { color: var(--muted); }
+.in-use { display: flex; align-items: center; gap: 4px; }
 /* Two numbers in a column of their own, so that a list is read downwards. */
 .row .numbers { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; font-variant-numeric: tabular-nums; }
 .row .numbers > span { font-weight: 600; }
@@ -257,6 +258,7 @@ button.row:has(.tile.tall) { contain-intrinsic-height: 84px; }
 .facts b { display: block; font: 700 1.75rem/1.1 var(--display); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .facts span { font-size: 0.88rem; color: var(--muted); }
 .panel button:not(.primary) { background: var(--bg); }
+ul.plain { list-style: none; margin: 0; padding: 0; line-height: 1.7; }
 .panel ul { margin: 0; padding-left: 1.2rem; }
 .tag { color: var(--accent-text); font-size: 0.88rem; font-weight: 600; }
 .line { border-top: 1px solid var(--line); padding-top: 12px; }
