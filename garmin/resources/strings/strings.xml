@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<strings>
+    <string id="app_name">liftTracker</string>
+    <string id="decimal_mark">.</string>
+    <string id="none">Start the workout on the phone</string>
+    <string id="waiting">Waiting for the phone</string>
+    <string id="connected">Phone connected</string>
+    <string id="no_phone">Phone not connected</string>
+    <string id="no_app">Open liftTracker on the phone</string>
+    <string id="no_app_desc">In its settings, turn on 'Use a Garmin watch'</string>
+    <string id="allow">Same code on the phone?</string>
+    <string id="allow_desc">In Settings, tap Connect</string>
+    <string id="complete">Workout complete</string>
+    <string id="complete_desc">Finish it on the phone</string>
+    <string id="undo">Undo</string>
+    <string id="undo_last">Undo the last set</string>
+    <string id="start">Start</string>
+    <string id="cancel">Cancel</string>
+    <string id="stop">Stop</string>
+    <string id="stop_recording">Stop the recording?</string>
+    <string id="go_on">Go on</string>
+    <string id="rest_over">Go</string>
+    <string id="close">Close</string>
+    <string id="close_desc">The workout goes on</string>
+</strings>

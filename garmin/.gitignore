@@ -1,0 +1,5 @@
+node_modules/
+test/screens/
+bin/
+*.der
+*.pem

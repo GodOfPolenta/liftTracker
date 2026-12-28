@@ -1,0 +1,14 @@
+{
+  "name": "lifttracker-garmin-tests",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "test": "node --test",
+    "screens": "node screens.mjs"
+  },
+  "devDependencies": {
+    "@markw65/prettier-plugin-monkeyc": "1.0.71",
+    "prettier": "3.10.0"
+  }
+}

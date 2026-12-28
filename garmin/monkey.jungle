@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# The test/ folder is not part of the app.
+project.manifest = manifest.xml
+base.sourcePath = source
+base.resourcePath = resources
+base.lang.ita = resources-ita

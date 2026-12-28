@@ -1,0 +1,496 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.Math;
+import Toybox.System;
+import Toybox.WatchUi;
+
+// The screen of docs/design.md for the watch: one set, everything centred, one button at the bottom.
+class WorkoutView extends WatchUi.View {
+    // Places for the taps, set while drawing.
+    var width = 0;
+    var numbersTop = 0;
+    var numbersMiddle = 0;
+    var buttonTop = 0;
+
+    private var _app;
+    private var _height = 0;
+    private var _round = true;
+    // The dark column of docs/design.md, or its nearest in 64 colours.
+    private var _text = 0xFFFFFF;
+    private var _muted = 0xAAAAAA;
+    private var _line = 0x555555;
+    private var _panel = 0x555555;
+    private var _onAction = 0x000000;
+    private var _over = 0xFF5555;
+    private var _warm = 0xFFAA00;
+    private var _danger = 0xFFFFFF;
+    private var _lost = 0xFF5555;
+    // The set on the screen, and since when: a long name begins with its beginning.
+    private var _shown = "";
+    private var _shownSince = 0;
+
+    function initialize(app) {
+        View.initialize();
+        _app = app;
+        var settings = System.getDeviceSettings();
+        _round = settings.screenShape == System.SCREEN_SHAPE_ROUND;
+        if ((settings has :requiresBurnInProtection) && settings.requiresBurnInProtection) {
+            _text = 0xF3F4F5;
+            _muted = 0xA3A9B1;
+            _line = 0x30343A;
+            _panel = 0x212428;
+            _onAction = 0x121315;
+            _over = 0xFF7A60;
+            _warm = 0xE0B341;
+            _danger = 0xFF8A80;
+            _lost = 0xFF8A80;
+        }
+    }
+
+    function onUpdate(dc) as Void {
+        width = dc.getWidth();
+        _height = dc.getHeight();
+        buttonTop = _height * 77 / 100;
+        numbersTop = _height * 38 / 100;
+        numbersMiddle = _height * 60 / 100;
+        dc.setColor(_text, 0x000000);
+        dc.clear();
+        if (dc has :setAntiAlias) {
+            dc.setAntiAlias(true);
+        }
+        var session = _app.session;
+        var now = Clock.now();
+        var ticks = System.getTimer();
+        if (session.workout() == null) {
+            noWorkout(dc);
+        } else if (session.asking(ticks)) {
+            question(dc);
+        } else if (session.current() == null) {
+            message(dc, text(Rez.Strings.complete), text(Rez.Strings.complete_desc));
+            button(dc, session.action(now, ticks));
+        } else {
+            rest(dc, session.restLeft(now));
+            header(dc, now);
+            if (session.timed()) {
+                time(dc, now);
+            } else {
+                numbers(dc);
+            }
+            button(dc, session.action(now, ticks));
+            if (session.restLeft(now) < 0) {
+                startMark(dc);
+            }
+        }
+        topLine(dc);
+    }
+
+    private function text(id) {
+        return WatchUi.loadResource(id);
+    }
+
+    // Half of the width the screen has at `y`, with a margin for the ring.
+    private function halfAt(y) {
+        if (!_round) {
+            return width / 2 - width / 30;
+        }
+        var r = width / 2 - width / 18;
+        var d = y - _height / 2;
+        return d * d >= r * r ? 0 : Math.sqrt(r * r - d * d).toNumber();
+    }
+
+    // The room of a line of `font` whose middle is at `y`.
+    private function room(dc, y, font) {
+        var half = dc.getFontHeight(font) * 35 / 100;
+        var above = halfAt(y - half);
+        var below = halfAt(y + half);
+        return (above < below ? above : below) * 2;
+    }
+
+    private function draw(dc, x, y, font, words, colour) {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y, font, words, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
+    }
+
+    // The largest of `fonts` in which `words` fit `most`, the smallest when none does.
+    private function fitting(dc, words, fonts, most) {
+        for (var i = 0; i < fonts.size(); i++) {
+            if (dc.getTextWidthInPixels(words, fonts[i]) <= most) {
+                return fonts[i];
+            }
+        }
+        return fonts[fonts.size() - 1];
+    }
+
+    private function cut(dc, words, font, most) {
+        if (dc.getTextWidthInPixels(words, font) <= most) {
+            return words;
+        }
+        var length = words.length();
+        while (length > 1 && dc.getTextWidthInPixels(words.substring(0, length) + "...", font) > most) {
+            length--;
+        }
+        return words.substring(0, length) + "...";
+    }
+
+    private function lineOf(dc, y, words, fonts, colour) {
+        var most = room(dc, y, fonts[fonts.size() - 1]);
+        var font = fitting(dc, words, fonts, most);
+        draw(dc, width / 2, y, font, cut(dc, words, font, most), colour);
+    }
+
+    // `words` broken between words into lines that fit the middle of the screen.
+    private function lines(dc, words, font) {
+        var most = width * 78 / 100;
+        var all = [];
+        var line = "";
+        var left = words;
+        while (left.length() > 0) {
+            var space = left.find(" ");
+            var word = space == null ? left : left.substring(0, space);
+            left = space == null ? "" : left.substring(space + 1, left.length());
+            var longer = line.length() == 0 ? word : line + " " + word;
+            if (line.length() > 0 && dc.getTextWidthInPixels(longer, font) > most) {
+                all.add(line);
+                line = word;
+            } else {
+                line = longer;
+            }
+        }
+        all.add(line);
+        return all;
+    }
+
+    // Draws them from `y`, the middle of the first one; returns the middle of the next.
+    private function paragraph(dc, y, all, font, colour) {
+        for (var i = 0; i < all.size(); i++) {
+            draw(dc, width / 2, y, font, all[i], colour);
+            y += dc.getFontHeight(font) * 9 / 10;
+        }
+        return y;
+    }
+
+    // What to do, and below it in small why or where, together in the middle of the screen.
+    private function message(dc, title, words) {
+        var large = Graphics.FONT_TINY;
+        var small = Graphics.FONT_XTINY;
+        var first = lines(dc, title, large);
+        var second = lines(dc, words, small);
+        var gap = _height / 30;
+        var tall = (first.size() * dc.getFontHeight(large) + second.size() * dc.getFontHeight(small)) * 9 / 10 + gap;
+        var y = paragraph(dc, _height * 53 / 100 - tall / 2 + dc.getFontHeight(large) / 2, first, large, _text);
+        paragraph(dc, y + gap, second, small, _muted);
+    }
+
+    private function noWorkout(dc) {
+        var state = _app.link.state;
+        if (state == LINK_NOT_ALLOWED) {
+            var font = Graphics.FONT_XTINY;
+            paragraph(dc, _height * 24 / 100, lines(dc, text(Rez.Strings.allow), font), font, _text);
+            draw(dc, width / 2, _height * 52 / 100, Graphics.FONT_NUMBER_MEDIUM, Core.code(_app.key), _text);
+            paragraph(dc, _height * 72 / 100, lines(dc, text(Rez.Strings.allow_desc), font), font, _muted);
+            return;
+        }
+        if (state == LINK_NO_APP) {
+            message(dc, text(Rez.Strings.no_app), text(Rez.Strings.no_app_desc));
+            return;
+        }
+        var words = Rez.Strings.waiting;
+        if (state == LINK_OK) {
+            words = Rez.Strings.connected;
+        } else if (state == LINK_NO_PHONE) {
+            words = Rez.Strings.no_phone;
+        }
+        message(dc, text(Rez.Strings.none), text(words));
+    }
+
+    private function question(dc) {
+        paragraph(dc, _height * 21 / 100, lines(dc, text(Rez.Strings.stop_recording), Graphics.FONT_TINY), Graphics.FONT_TINY, _text);
+        var half = _height / 10;
+        dc.setColor(_panel, Graphics.COLOR_TRANSPARENT);
+        dc.fillRoundedRectangle(width / 6, numbersMiddle - half, width * 2 / 3, half * 2, half);
+        var x = width / 2;
+        if (hasUpButton()) {
+            // The key that does it: UP, on the left.
+            triangle(dc, width / 6 + half, numbersMiddle, _height / 40, true, _text);
+            x += half / 2;
+        }
+        draw(dc, x, numbersMiddle, Graphics.FONT_TINY, text(Rez.Strings.stop), _text);
+        button(dc, DO_GO_ON);
+    }
+
+    private function hasUpButton() {
+        return (System.getDeviceSettings().inputButtons & System.BUTTON_INPUT_UP) != 0;
+    }
+
+    // A short arc beside the START key, which does what the button at the bottom says. The ring of a rest takes its place.
+    private function startMark(dc) {
+        if (_round && hasUpButton()) {
+            dc.setPenWidth(width / 52 + 1);
+            dc.setColor(_text, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(width / 2, _height / 2, width / 2 - width / 26, Graphics.ARC_CLOCKWISE, 38, 22);
+        }
+    }
+
+    // The rest empties along the edge, open at the bottom where the button is.
+    private function rest(dc, left) {
+        var total = _app.session.view[:restS];
+        if (left < 0) {
+            return;
+        }
+        if (total < left) {
+            total = left;
+        }
+        var pen = width / 52 + 1;
+        dc.setPenWidth(pen);
+        if (!_round) {
+            dc.setColor(left == 0 ? _over : _line, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(0, 0, width, pen);
+            if (left > 0) {
+                dc.setColor(_text, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(0, 0, width * left / total, pen);
+            }
+            return;
+        }
+        var r = width / 2 - pen;
+        dc.setColor(left == 0 ? _over : _line, Graphics.COLOR_TRANSPARENT);
+        dc.drawArc(width / 2, _height / 2, r, Graphics.ARC_CLOCKWISE, 214, 326);
+        var sweep = total > 0 ? 248 * left / total : 0;
+        if (sweep > 0) {
+            dc.setColor(_text, Graphics.COLOR_TRANSPARENT);
+            dc.drawArc(width / 2, _height / 2, r, Graphics.ARC_CLOCKWISE, 214, (574 - sweep) % 360);
+        }
+    }
+
+    // Set, target and countdown; then group and exercise.
+    private function header(dc, now) {
+        var session = _app.session;
+        var set = session.current();
+        var x = session.exercise();
+        var group = x[X_GROUP];
+        var y = _height * (group.equals("") ? 200 : 185) / 1000;
+        var parts = [[set[S_LABEL], set[S_TYPE].equals("warmup") ? _warm : _text]];
+        var target = set[S_TARGET];
+        if (session.timed()) {
+            // The goal stands large below until the time runs.
+            target = session.running() && set[S_GOAL] > 0 ? Core.clock(set[S_GOAL]) : "";
+        }
+        var left = session.restLeft(now);
+        // During a rest its time has the room, to be read from the bench: the reps stand below anyway.
+        if (!target.equals("") && left < 0) {
+            parts.add([target, _text]);
+        }
+        if (left == 0) {
+            parts.add([text(Rez.Strings.rest_over), _over]);
+        } else if (left > 0) {
+            parts.add([Core.clock(left), _text]);
+        }
+        colours(dc, y, parts, group.equals("") ? Graphics.FONT_SMALL : Graphics.FONT_TINY);
+        if (!group.equals("")) {
+            lineOf(dc, _height * 265 / 1000, group, [Graphics.FONT_XTINY], _muted);
+        }
+        y = _height * (group.equals("") ? 315 : 345) / 1000;
+        if (!_shown.equals(set[S_ID])) {
+            _shown = set[S_ID];
+            _shownSince = now;
+        }
+        var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        lineOf(dc, y, turning(dc, x[X_NAME], room(dc, y, Graphics.FONT_XTINY), now - _shownSince), fonts, _text);
+    }
+
+    // A name longer than its line shows its beginning for 4 s and its last words for 2.
+    private function turning(dc, name, most, since) {
+        var font = Graphics.FONT_XTINY;
+        if (since % 6 < 4 || dc.getTextWidthInPixels(name, font) <= most) {
+            return name;
+        }
+        var left = name;
+        while (dc.getTextWidthInPixels("..." + left, font) > most) {
+            var space = left.find(" ");
+            if (space == null) {
+                return name;
+            }
+            left = left.substring(space + 1, left.length());
+        }
+        return "..." + left;
+    }
+
+    // One line of parts in their own colours, with dots between them.
+    private function colours(dc, y, parts, largest) {
+        var whole = "";
+        for (var i = 0; i < parts.size(); i++) {
+            whole += (i > 0 ? " · " : "") + parts[i][0];
+        }
+        var font = fitting(dc, whole, [largest, Graphics.FONT_TINY, Graphics.FONT_XTINY], room(dc, y, Graphics.FONT_XTINY));
+        var x = (width - dc.getTextWidthInPixels(whole, font)) / 2;
+        for (var i = 0; i < parts.size(); i++) {
+            if (i > 0) {
+                x = part(dc, x, y, font, " · ", _muted);
+            }
+            x = part(dc, x, y, font, parts[i][0], parts[i][1]);
+        }
+    }
+
+    private function part(dc, x, y, font, words, colour) {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y, font, words, Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER);
+        return x + dc.getTextWidthInPixels(words, font);
+    }
+
+    private function loadText() {
+        return Core.loadText(_app.session.load(), text(Rez.Strings.decimal_mark));
+    }
+
+    private function numbers(dc) {
+        var session = _app.session;
+        var x = session.exercise();
+        var reps = session.reps() < 0 ? "-" : session.reps().toString();
+        if (session.twoNumbers()) {
+            number(dc, width * 28 / 100, loadText(), x[X_LOAD_LABEL], !session.repsChosen);
+            number(dc, width * 72 / 100, reps, x[X_REPS_LABEL], session.repsChosen);
+        } else if (session.weighted()) {
+            number(dc, width / 2, loadText(), x[X_LOAD_LABEL], true);
+        } else if (session.hasReps()) {
+            number(dc, width / 2, reps, x[X_REPS_LABEL], true);
+        }
+    }
+
+    // A label and its number, in a frame with arrows when it is the one to change.
+    private function number(dc, x, value, label, chosen) {
+        // The name of an exercise done in turns stands lower.
+        var low = _app.session.exercise()[X_GROUP].equals("") ? 0 : _height / 100;
+        var y = _height * 60 / 100 + low;
+        numbersMiddle = y;
+        draw(dc, x, _height * 425 / 1000 + low, Graphics.FONT_XTINY, short(dc, label), _muted);
+        var font = fitting(dc, value, [Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM], width * 34 / 100);
+        draw(dc, x, y, font, value, chosen ? _text : _muted);
+        if (chosen) {
+            var half = _height * 125 / 1000;
+            dc.setPenWidth(2);
+            dc.drawRoundedRectangle(x - width * 19 / 100, y - half, width * 38 / 100, half * 2, _height / 24);
+            triangle(dc, x, y - _height * 95 / 1000, _height / 50, true, _text);
+            triangle(dc, x, y + _height * 95 / 1000, _height / 50, false, _text);
+        }
+    }
+
+    // "kg per hand" and "reps each side" where there is room, else "kg/hand" and "reps/side".
+    private function short(dc, label) {
+        var most = width * 42 / 100;
+        var font = Graphics.FONT_XTINY;
+        var words = [" per ", " each "];
+        for (var i = 0; i < words.size() && dc.getTextWidthInPixels(label, font) > most; i++) {
+            var at = label.find(words[i]);
+            if (at != null) {
+                var one = label.substring(at + words[i].length(), label.length());
+                var space = one.find(" ");
+                label = label.substring(0, at) + "/" + (space == null ? one : one.substring(0, space));
+            }
+        }
+        return cut(dc, label, font, most);
+    }
+
+    private function triangle(dc, x, y, size, up, colour) {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        var tip = up ? -size : size;
+        dc.fillPolygon([[x - size * 3 / 2, y - tip / 2], [x + size * 3 / 2, y - tip / 2], [x, y + tip]]);
+    }
+
+    // The goal, the seconds to get into position, then the time counting up.
+    private function time(dc, now) {
+        var session = _app.session;
+        var set = session.current();
+        var goal = set[S_GOAL] > 0 ? Core.clock(set[S_GOAL]) : "-";
+        if (!session.running()) {
+            if (session.weighted()) {
+                number(dc, width * 28 / 100, loadText(), session.exercise()[X_LOAD_LABEL], true);
+                draw(dc, width * 72 / 100, numbersMiddle, fitting(dc, goal,
+                    [Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM], width * 38 / 100), goal, _text);
+            } else {
+                draw(dc, width / 2, numbersMiddle, Graphics.FONT_NUMBER_HOT, goal, _text);
+            }
+            return;
+        }
+        var since = now - set[S_START];
+        draw(dc, width / 2, numbersMiddle, Graphics.FONT_NUMBER_HOT, since < 0 ? (-since).toString() : Core.clock(since), _text);
+    }
+
+    private function button(dc, action) {
+        if (action == DO_NOTHING) {
+            return;
+        }
+        var quiet = action == DO_UNDO || action == DO_CANCEL;
+        dc.setColor(quiet ? _panel : _text, Graphics.COLOR_TRANSPARENT);
+        var y = (buttonTop + _height) / 2;
+        if (_round) {
+            // The bottom of the screen itself, as on the other round watch.
+            dc.setClip(0, buttonTop, width, _height - buttonTop);
+            dc.fillCircle(width / 2, _height / 2, width / 2 - width / 60);
+            dc.clearClip();
+            y -= _height / 60;
+        } else {
+            var edge = width / 30;
+            dc.fillRoundedRectangle(edge, buttonTop, width - edge * 2, _height - buttonTop - edge, (_height - buttonTop) / 3);
+        }
+        var ink = quiet ? _danger : _onAction;
+        if (action == DO_CONFIRM) {
+            check(dc, width / 2, y, _height / 18, ink);
+            return;
+        }
+        var words = Rez.Strings.undo;
+        if (action == DO_START) {
+            words = Rez.Strings.start;
+        } else if (action == DO_CANCEL) {
+            words = Rez.Strings.cancel;
+        } else if (action == DO_STOP) {
+            words = Rez.Strings.stop;
+        } else if (action == DO_GO_ON) {
+            words = Rez.Strings.go_on;
+        }
+        draw(dc, width / 2, y, Graphics.FONT_TINY, text(words), ink);
+    }
+
+    private function check(dc, x, y, size, colour) {
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(size / 3 + 1);
+        dc.drawLine(x - size, y, x - size / 4, y + size * 3 / 4);
+        dc.drawLine(x - size / 4, y + size * 3 / 4, x + size, y - size * 3 / 4);
+    }
+
+    // Small and grey at the very top: a dot when the phone is gone, the heart rate, the time of day.
+    private function topLine(dc) {
+        var font = Graphics.FONT_XTINY;
+        var clock = System.getClockTime();
+        var hour = clock.hour;
+        if (!System.getDeviceSettings().is24Hour) {
+            hour = (hour + 11) % 12 + 1;
+        }
+        var time = hour.format("%d") + ":" + clock.min.format("%02d");
+        var bpm = _app.freshBpm();
+        var heart = bpm != null ? bpm.toString() : _app.heartMissing() ? "--" : "";
+        var y = _height * 10 / 100;
+        var gap = width / 40;
+        var size = width / 50;
+        var lost = _app.session.workout() != null && _app.link.state > LINK_OK;
+        var most = dc.getTextWidthInPixels(time, font);
+        if (!heart.equals("")) {
+            most += dc.getTextWidthInPixels(heart, font) + size * 2 + gap * 2;
+        }
+        if (lost) {
+            most += size * 2 + gap;
+        }
+        var x = (width - most) / 2;
+        if (lost) {
+            dc.setColor(_lost, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + size, y, size);
+            x += size * 2 + gap;
+        }
+        if (!heart.equals("")) {
+            dc.setColor(_muted, Graphics.COLOR_TRANSPARENT);
+            dc.fillCircle(x + size / 2, y - size / 3, size * 6 / 10);
+            dc.fillCircle(x + size * 3 / 2, y - size / 3, size * 6 / 10);
+            dc.fillPolygon([[x - size / 10, y], [x + size * 21 / 10, y], [x + size, y + size]]);
+            x = part(dc, x + size * 2 + gap, y, font, heart, _muted) + gap;
+        }
+        part(dc, x, y, font, time, _muted);
+    }
+}
