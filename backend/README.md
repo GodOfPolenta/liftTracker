@@ -88,6 +88,21 @@ Project → Action → Build / Update image).
 up the NAS's Docker volumes folder, or copy it out with
 `docker compose cp backend:/data ./backup`.
 
+## Assistant inside the app
+
+Optional: a chat, by typing or by voice, that reads a person's training and proposes routines
+(contract and protections: [`docs/assistant.md`](../docs/assistant.md)). Whoever runs the server pays for it.
+
+1. In the [Claude Console](https://platform.claude.com/) create a workspace only for liftTracker and give it a monthly spend limit.
+2. Create an API key in that workspace. Write it only in the `.env` file next to `compose.yaml` (on TrueNAS, in the environment of the
+   app), as `LIFTTRACKER_AI_KEY`. Never put it in the app, in a chat or in a repository.
+3. Restart the backend. It must be able to reach `api.anthropic.com`.
+4. The administrator finds the chat in **Routines**. For anyone else, switch it on in **Settings → Devices and people**,
+   where the use of the month is shown. Each person agrees before anything is sent.
+
+By default a person can use 5 USD a month and the whole server 20 USD: `LIFTTRACKER_AI_PERSON_USD` and `LIFTTRACKER_AI_SERVER_USD`
+change that. `LIFTTRACKER_AI_MODEL` chooses a cheaper model. Voice in a browser needs an `https` address.
+
 ## MCP server (for an AI assistant)
 
 The backend also serves an [MCP](https://modelcontextprotocol.io) server at
@@ -234,6 +249,7 @@ home.
 
 Configuration is only through environment variables: `LIFTTRACKER_DATA_DIR`
 (default `/data`), `LIFTTRACKER_MAX_RECORDING_MB` (default 200), `LIFTTRACKER_SETUP_CODE` (default none),
-`LIFTTRACKER_COPY_URL` (optional: see "A second server for friends"), `LIFTTRACKER_PUBLIC_URL` (optional: see "MCP server") and
+`LIFTTRACKER_COPY_URL` (optional: see "A second server for friends"), `LIFTTRACKER_PUBLIC_URL` (optional: see "MCP server"),
+`LIFTTRACKER_AI_*` (optional: see "Assistant inside the app") and
 `LIFTTRACKER_WEBHOOK_URL` (optional: where to send events for home automations, see
 [`docs/automations.md`](../docs/automations.md)).

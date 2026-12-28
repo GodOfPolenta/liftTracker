@@ -12,7 +12,7 @@ the two is changed in the same PR. Values are implemented in `web/src/styles.css
 2. **The next action is the largest thing on the screen**: one black (or white) button, always in
    the same place, at the bottom.
 3. **Words before symbols.** An icon alone is allowed for back, close, add, remove, check, settings,
-   and play on a picture.
+   play on a picture, and the microphone beside a message.
 4. **Nothing explained twice.** No hint repeated under every row, no text that says what a button
    already says.
 5. **Same data, less of it.** A smaller screen shows fewer things, never different ones: names, order,
@@ -122,6 +122,18 @@ and margins of the web pages they are opened from.
   and the way back. There is no **Train** tab: nobody trains for someone else.
 - What the level does not allow is not shown at all, rather than shown and refused.
 - Whoever is asked to accept a coach reads what the coach will see before the button.
+
+## The assistant in the app
+
+- It opens from Routines ("Ask the assistant", "Chiedi all'assistente"). Where the server has none, nothing of it is shown.
+- The first time, one page says what is sent and to whom, what stays off (health data) and that it can be wrong, then has the button.
+- The person's messages are bubbles on the right, the answers plain text as wide as the column, with bold and lists only.
+- A proposal stands under the answer that made it, with what changes and its two buttons. Once decided it is one line that opens the routine.
+  A saved note is one line too.
+- The field stays above the tabs, in one line with the microphone and "Send" ("Invia"). While it listens there is only "Stop" ("Ferma").
+  Spoken words go into the field, never straight to the assistant. While a phone's keyboard is open the tabs give way.
+- A problem says what happened and who can solve it, with "Try again" ("Riprova") only where it may help.
+- "The assistant you connect" ("L'assistente che colleghi") is always the one from outside, with its own permissions.
 
 ## Workout in progress
 

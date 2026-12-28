@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.12** · Status: draft
+Contract version: **0.13** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -49,6 +49,7 @@ numbers only.
 | `saveFile(name, json)` | Opens the system's page to save a file, with that name proposed. The app then calls `window.LiftTrackerFiles.saved(result)` with `"saved"`, `"closed"` (the person chose no file) or `"failed"` (the file is missing or incomplete). It answers also when Android closed and reopened the app meanwhile. One file at a time: a new call replaces the one before, which is answered `"closed"` |
 | `copyKeep(json)` | Only from the page inside the app. The app writes the text to one private file of its own, whole or not at all, in place of the one before. The page calls it a few seconds after its data change |
 | `copyRead()` | Only for the page inside the app. The text last kept, or an empty string |
+| `listen(language)` | Opens the system's page that turns speech into text, for a language such as `it-IT`. The app then calls `window.LiftTrackerVoice.heard(result, text)`: `"heard"` with the words, `"closed"` with an empty text (the person said nothing or went back) or `"missing"` with an empty text (the phone has nothing that understands speech). Nothing is called if the system closed the app meanwhile, so the page must not wait for it. The app itself never records and needs no permission for the microphone. One at a time: a call while that page is open is ignored. Only in the Android app; without it the page uses the browser's own, or the microphone of the keyboard (`assistant.md`) |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
@@ -115,3 +116,4 @@ Tapping the notification brings the app back to the workout.
 | 0.10 | The page inside the app, for use without a server; `saveFile` |
 | 0.11 | The iPhone app carries the page too; `copyKeep`, `copyRead` |
 | 0.12 | `LiftTrackerTreadmill.changed` is also called when the set being recorded changes |
+| 0.13 | `listen`: speech into text for the assistant |

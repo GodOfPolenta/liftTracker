@@ -182,6 +182,42 @@ CREATE TABLE IF NOT EXISTS proposals (
     seq INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS proposals_user ON proposals(user_id, status);
+
+-- The assistant inside the app (docs/assistant.md). No row or no `enabled`: on for the administrator only.
+CREATE TABLE IF NOT EXISTS assistant_people (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    enabled INTEGER,
+    agreed_at TEXT,
+    health INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS assistant_messages (
+    n INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    id TEXT NOT NULL,
+    at TEXT NOT NULL,
+    role TEXT NOT NULL,
+    text TEXT NOT NULL,
+    done TEXT NOT NULL DEFAULT '[]',
+    problem TEXT,
+    -- Whether it is still part of what the model gets; `api` is its exact form there, NULL for the plain text.
+    sent INTEGER NOT NULL,
+    api TEXT,
+    tokens INTEGER NOT NULL DEFAULT 0,
+    -- Which model, instructions and tools the answer was written with.
+    key TEXT,
+    UNIQUE (user_id, id)
+);
+-- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
+CREATE TABLE IF NOT EXISTS assistant_usage (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    month TEXT NOT NULL,
+    micro_usd INTEGER NOT NULL,
+    PRIMARY KEY (user_id, month)
+);
+CREATE TABLE IF NOT EXISTS assistant_spending (
+    month TEXT PRIMARY KEY,
+    micro_usd INTEGER NOT NULL
+);
 """
 
 # Columns added after the first release: (table, column, definition).
@@ -213,6 +249,8 @@ class Principal:
     level: str = OWN
     #: An assistant the person did not allow to read health data: heart rate, sleep, body mass (docs/mcp.md).
     health: bool = True
+    #: False for the assistant inside the app: what it writes always waits for the person (docs/assistant.md).
+    direct: bool = True
 
     @property
     def can_write(self) -> bool:

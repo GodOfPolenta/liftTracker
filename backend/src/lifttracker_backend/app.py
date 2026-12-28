@@ -22,6 +22,7 @@ from starlette.routing import Route
 
 from . import __version__
 from .access import add_access_routes
+from .assistant import Assistant
 from .coaching import PERSON_HEADER, acting, allowed, shown_workout
 from .config import Settings, load_settings
 from .copying import COPY_HEADER, AwayMiddleware, sends_copies
@@ -225,7 +226,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 )
         return {"id": workout_id, "updated_at": updated_at}
 
-    add_access_routes(app, db, settings, current_principal, ApiError)
+    app.state.assistant = Assistant(db, settings, mcp)
+    add_access_routes(app, db, settings, current_principal, ApiError, app.state.assistant)
     add_hub_routes(app, db, settings, current_principal, ApiError, save_workout)
     add_health_routes(app, db, current_principal, ApiError)
     add_event_routes(app, settings, current_principal, ApiError)

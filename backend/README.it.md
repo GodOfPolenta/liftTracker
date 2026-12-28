@@ -90,6 +90,21 @@ Progetto → Azione → Compila / Aggiorna immagine).
 backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
 `docker compose cp backend:/data ./backup`.
 
+## Assistente dentro l'app
+
+Facoltativo: una chat, scritta o a voce, che legge gli allenamenti di una persona e propone routine
+(contratto e protezioni: [`docs/assistant.md`](../docs/assistant.md), in inglese). La paga chi gestisce il server.
+
+1. Nella [Claude Console](https://platform.claude.com/) crea un workspace solo per liftTracker e dagli un limite di spesa mensile.
+2. Crea una chiave API in quel workspace. Scrivila solo nel file `.env` accanto a `compose.yaml` (su TrueNAS, nelle variabili d'ambiente
+   dell'app), come `LIFTTRACKER_AI_KEY`. Non metterla mai nell'app, in una chat o in un repository.
+3. Riavvia il backend. Deve poter raggiungere `api.anthropic.com`.
+4. L'amministratore trova la chat in **Routine**. Per gli altri si attiva in **Impostazioni → Dispositivi e persone**,
+   dove si vede anche il consumo del mese. Ognuno accetta prima che venga inviato qualcosa.
+
+Di base una persona può usare 5 USD al mese e tutto il server 20 USD: si cambiano con `LIFTTRACKER_AI_PERSON_USD` e
+`LIFTTRACKER_AI_SERVER_USD`. `LIFTTRACKER_AI_MODEL` sceglie un modello più economico. La voce nel browser richiede un indirizzo `https`.
+
 ## Server MCP (per un assistente AI)
 
 Il backend espone anche un server [MCP](https://modelcontextprotocol.io) su `/mcp`

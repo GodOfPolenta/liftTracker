@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.22. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.23. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -68,10 +68,12 @@ A new code for a person cancels the one before it.
 | `GET /connections` | the user | `{"url"}`: the address to give to an assistant that signs in, `null` when the server has no public address |
 | `GET /connections/requests/{id}` | the user | Who asks to connect: `{"name", "host", "on_this_computer", "says"}`. `name` only for addresses the server knows, `says` is what the assistant calls itself. `404` when it is over |
 | `POST /connections/requests/{id}` | the user | `{"allow", "write", "health"}` answers it and returns `{"redirect"}`, where the browser goes next |
-| `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices"}]}` |
+| `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices", "assistant"}]}`. `assistant` is `{"enabled", "used_usd"}`, or `null` on a server without one (`assistant.md`) |
+| `PUT /people/{id}/assistant` | administrator | `{"enabled": bool}`: the assistant inside the app for that person. `403 not_available` without a key on the server |
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
 | `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
 
+- The chat with the assistant inside the app (`/assistant`, `/assistant/choices`, `/assistant/messages`) is described in `assistant.md`, "API".
 - "The user" and "administrator" mean a `read_write` token with `actor` `user`: an assistant cannot
   connect devices or add people.
 - Names and labels are 1 to 60 characters. Bodies must be `application/json` (`415` otherwise), so a
@@ -656,3 +658,4 @@ name. Clients send once and ignore any failure.
 - 0.20 (2026-12-26): "Copy to another server"; a gym stored without `shared` keeps it.
 - 0.21 (2026-12-27): cardio sessions of other machines; `kind` in `cardio` of `stats/heart`.
 - 0.22 (2026-12-28): `connections`; `write` and `health` in `POST /assistants`; a key without health data opens only `/mcp`.
+- 0.23 (2026-12-28): the assistant inside the app (`assistant.md`); `assistant` in `/people` and in the export.

@@ -34,6 +34,9 @@ serie di ogni esercizio, energia, dolore, altro. Ogni risposta è facoltativa. N
 pagina compaiono i commenti di un assistente collegato con MCP, e in **Impostazioni →
 Assistente AI** ci sono le note che tiene su di te, da correggere o eliminare.
 
+Dove il server ha un suo assistente, **Routine → Chiedi all'assistente** apre una chat, scritta o a voce
+([`backend/README.it.md`](../backend/README.it.md), "Assistente dentro l'app").
+
 ## Come si usa
 
 1. Installa o aggiorna il backend (versione 0.4 o successiva): vedi

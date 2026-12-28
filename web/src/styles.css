@@ -615,3 +615,29 @@ button.trend { margin: 12px 0 0; }
 .panel button.link, .panel button.text { background: none; }
 .chips.compact { gap: 6px; }
 .chips.compact button { flex: 1 0 44px; max-width: 64px; padding: 8px 0; font-variant-numeric: tabular-nums; }
+
+/* The chat with the assistant. The field stays in sight above the tabs, like the button that starts a routine. */
+.chat { display: flex; flex-direction: column; gap: 16px; }
+.asked { align-self: flex-end; max-width: 85%; background: var(--panel); border-radius: 20px 20px 6px; padding: 10px 16px; white-space: pre-wrap; overflow-wrap: anywhere; scroll-margin-top: calc(76px + env(safe-area-inset-top)); }
+.answer { display: flex; flex-direction: column; gap: 10px; overflow-wrap: anywhere; }
+.answer p { white-space: pre-line; }
+.answer ul { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; }
+.answer > button:not(.row) { align-self: flex-start; }
+button.row.note-saved { background: var(--panel); border-radius: 14px; padding: 10px 16px; }
+main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(68px + env(safe-area-inset-bottom)); min-height: calc(100dvh - 64px - env(safe-area-inset-top)); padding-bottom: var(--below); }
+.app:has(.restbar) main:has(> .composer) { --below: calc(116px + env(safe-area-inset-bottom)); }
+.composer { position: sticky; z-index: 4; bottom: max(var(--below), var(--keyboard, 0px)); margin: auto calc(-1 * var(--gutter)) 0; padding: 10px var(--gutter); background: var(--bg); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.composer-line { display: flex; align-items: flex-end; gap: 4px; }
+.composer-line textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; resize: none; }
+.composer-line button { flex: none; min-height: 48px; }
+@media (max-width: 899px) {
+  /* With the keyboard open there is room for the chat and the field, not for the tabs. */
+  .app:has(.composer textarea:focus) :is(.tabs, .restbar) { display: none; }
+  .app:has(.composer textarea:focus) main:has(> .composer) { --below: 0px; }
+}
+@media (min-width: 900px) {
+  main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: 0px; }
+  .composer { margin-inline: 0; padding-inline: 0; }
+  .app:has(.restbar) .composer { padding-bottom: 84px; }
+  .bar:has(+ main > .chat) h1 { flex: 0 1 500px; }
+}

@@ -8,6 +8,7 @@ import { ask } from "./lib/question";
 import { Icon, navigate, openTab, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { Assistant } from "./views/Assistant";
+import { Chat } from "./views/Chat";
 import { Connect } from "./views/Connect";
 import { Copy } from "./views/Copy";
 import { CoachPage } from "./views/Coach";
@@ -69,11 +70,12 @@ export function App() {
   if (section === "welcome") return <Welcome />;
 
   const seen = other();
-  const tab = seen && section === "" ? "routines" : section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
+  const tab = seen && section === "" ? "routines" : section === "assistant" ? "routines" : section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
-  if (seen && ["", "workout", "more"].includes(section)) view = <Routines />;
+  if (seen && ["", "workout", "more", "assistant"].includes(section)) view = <Routines />;
   else if (section === "workout") view = <WorkoutLive />;
+  else if (section === "assistant") view = <Chat />;
   else if (section === "routines" && id && seen?.level === "friend") view = <RoutineOnly id={id} />;
   else if (section === "routines" && id) view = <RoutineEdit id={id} />;
   else if (section === "routines") view = <Routines />;

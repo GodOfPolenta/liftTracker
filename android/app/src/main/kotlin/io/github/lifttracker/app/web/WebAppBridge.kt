@@ -51,6 +51,7 @@ class WebAppBridge(
     private val frame: FrameBridge,
     private val save: (name: String?, json: String) -> Unit,
     private val copy: CopyBridge,
+    private val speech: (language: String?) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -164,6 +165,11 @@ class WebAppBridge(
     fun copyRead(): String {
         val allowed = ask { if (copy.inApp()) "yes" else "" }.isNotEmpty()
         return if (allowed) copy.store.read() else ""
+    }
+
+    @JavascriptInterface
+    fun listen(language: String?) {
+        main.post { if (trusted()) speech(language) }
     }
 
     @JavascriptInterface

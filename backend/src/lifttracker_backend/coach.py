@@ -496,6 +496,8 @@ class CoachStore:
             existing = self.store.get("coach_note", note_id, principal.user_id)
             if existing is None or existing.get("deleted_at"):
                 raise StoreError("not_found", "note not found")
+            if not principal.direct and existing.get("updated_by") == "user":
+                raise StoreError("forbidden", "the person wrote this note: only they can change it, in the app")
         note_id = note_id or str(uuid.uuid4())
         doc = {
             "id": note_id,
@@ -641,7 +643,7 @@ class CoachStore:
             "now": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
             "permissions": {
                 "can_write": principal.can_write,
-                "ai_can_apply": bool(profile.get("ai_can_apply")),
+                "ai_can_apply": principal.direct and bool(profile.get("ai_can_apply")),
                 "health": principal.health,
             },
             "profile": {k: profile[k] for k in PROFILE_FIELDS if profile.get(k) not in (None, "", [], {})},

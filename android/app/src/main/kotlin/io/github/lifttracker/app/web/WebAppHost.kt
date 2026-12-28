@@ -47,6 +47,7 @@ class WebAppHost(
     private var fileResult: ValueCallback<Array<Uri>>? = null
     private var askedNotifications = false
     private val fileSaver = PageFileSaver(activity)
+    private val listener = PageListener(activity)
 
     /** False for an app built without the page inside. */
     val hasPage: Boolean get() = sync.hasPage
@@ -222,6 +223,9 @@ class WebAppHost(
                 frame = FrameBridge(chrome::ownTabs, chrome::settingsOpen, container.units::choose),
                 save = { name, json -> fileSaver.save(name, json) { saved(view, trusted, it) } },
                 copy = CopyBridge(inApp = { sync.snapshot.value.showsPhonePage }, store = container.pageCopy),
+                speech = { language ->
+                    listener.listen(language) { result, text -> heard(view, trusted, result, text) }
+                },
             ),
             "LiftTrackerHost",
         )
@@ -256,6 +260,16 @@ class WebAppHost(
         if (!trusted()) return false
         view.evaluateJavascript(savedScript(result), null)
         return true
+    }
+
+    /** Only the page that asked, and only while it is still the server's. */
+    private fun heard(
+        view: WebView,
+        trusted: () -> Boolean,
+        result: HeardResult,
+        text: String,
+    ) {
+        if (trusted()) view.evaluateJavascript(heardScript(result, text), null)
     }
 
     /** A service worker's requests do not reach the web view's client: none may leave the phone either. */

@@ -8,14 +8,15 @@ Contracts are written before the code that implements them.
 | [`getting-started.md`](getting-started.md) | From zero to the first workout, also in [Italian](getting-started.it.md) |
 | [`adr/`](adr/) | Architecture decision records |
 | [`backlog.md`](backlog.md) | Roadmap by phase and backlog |
-| [`data-model.md`](data-model.md) | Draft 0.26 |
-| [`mcp.md`](mcp.md) | Draft 0.20 |
+| [`data-model.md`](data-model.md) | Draft 0.28 |
+| [`mcp.md`](mcp.md) | Draft 0.22 |
+| [`assistant.md`](assistant.md) | 0.1, the assistant inside the app |
 | [`ble-protocol.md`](ble-protocol.md) | Draft 0.3 |
 | [`recording-format.md`](recording-format.md) | Draft 0.2 |
 | [`algorithm.md`](algorithm.md) | Draft 0.2 |
 | [`stats.md`](stats.md) | 0.5 |
-| [`api.md`](api.md) | 0.21 |
-| [`app-host.md`](app-host.md) | Draft 0.9 |
+| [`api.md`](api.md) | 0.23 |
+| [`app-host.md`](app-host.md) | Draft 0.13 |
 | [`watch-protocol.md`](watch-protocol.md) | Draft 0.6 |
 | [`push-speed.md`](push-speed.md) | 0.2, on trial |
 | [`design.md`](design.md) | 1.0, look and behaviour of web, Android and watch |
