@@ -62,18 +62,25 @@ export function watchKeyboard(): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   /** A field was just chosen: the bars go before the keyboard comes, not after riding on it. */
   let coming = false;
+  /** The last field brought no keyboard (a real one is connected): the bars wait to see it. */
+  let doubted = false;
 
   const show = () => {
     const zoomed = Math.abs(part.scale - 1) > 0.02;
     const room = { page: innerHeight, seen: part.height, moved: part.offsetTop, zoomed };
     if (!zoomed) {
-      // A turned phone, or a window made wider: the old measure says nothing.
-      if (innerWidth !== width) tallest = 0;
+      if (innerWidth !== width) {
+        // A turned phone, or a window made wider: the old measure says nothing, and with the keyboard
+        // open there is no new one. Leaving the field closes it.
+        tallest = 0;
+        if (open) (document.activeElement as HTMLElement | null)?.blur();
+      }
       width = innerWidth;
       tallest = Math.max(tallest, room.seen, room.page);
     }
-    const now = keyboardOf(room, tallest, open, writing());
+    const now = keyboardOf(room, tallest, open, touch.matches && writing());
     open = now.open;
+    if (open) doubted = false;
     if (open || !writing()) coming = false;
     page.toggleAttribute("data-keyboard", open || coming);
     page.style.setProperty("--keyboard", `${now.covered}px`);
@@ -84,8 +91,9 @@ export function watchKeyboard(): void {
   part.addEventListener("scroll", show);
   addEventListener("resize", show);
   const settle = () => {
+    if (coming) doubted = true;
     coming = false;
-    if (open && !writing()) {
+    if (open && !writing() && document.activeElement?.tagName !== "SELECT") {
       // The keyboard is gone and the room is not back: it is just a shorter window.
       open = false;
       tallest = 0;
@@ -97,9 +105,14 @@ export function watchKeyboard(): void {
     timer = setTimeout(settle, WAIT_MS);
     show();
   };
-  document.addEventListener("focusin", () => {
-    coming = !open && touch.matches && writing();
+  const chosen = () => {
+    coming = !open && !doubted && touch.matches && writing();
     changed();
+  };
+  document.addEventListener("focusin", chosen);
+  // The keyboard was closed with the field still chosen: touching the field again opens it.
+  document.addEventListener("click", (e) => {
+    if (!open && e.target === document.activeElement && writing()) chosen();
   });
   document.addEventListener("focusout", changed);
   show();

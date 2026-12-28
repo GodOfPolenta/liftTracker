@@ -467,6 +467,8 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 [data-keyboard] #root { padding-bottom: var(--keyboard-over, 0px); }
 [data-keyboard] .dock { display: none; }
 [data-keyboard] .stays { position: static; }
+/* Air around the field a page brings into sight, under the header and over the keyboard. */
+[data-keyboard] main:not(:has(> .composer)) :is(input, textarea) { scroll-margin-block: 72px 24px; }
 @media (max-width: 899px) {
   [data-keyboard] :is(.tabs, .restbar) { display: none; }
   html[data-keyboard] .app main:has(> .composer) { --below: 0px; }
@@ -675,8 +677,9 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .asked .pictures img { height: 120px; max-width: 200px; }
 .said { white-space: pre-line; overflow-wrap: anywhere; }
 .for-gym { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
-.for-gym select { flex: 0 1 auto; width: auto; min-width: 0; min-height: 44px; text-overflow: ellipsis; }
+.for-gym select { flex: 1; width: auto; min-width: 0; min-height: 44px; text-overflow: ellipsis; }
 .composer-line { display: flex; align-items: flex-end; }
+.for-gym + .composer-line { margin-top: 4px; }
 .composer-line button.ghost { width: 44px; padding: 0; display: grid; place-items: center; }
 .composer-line button.ghost:first-child { margin-left: -10px; }
 .composer-line .field { flex: 1; min-width: 0; margin-right: 8px; display: flex; align-items: flex-end; background: var(--panel); border-radius: 14px; }

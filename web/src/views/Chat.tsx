@@ -489,10 +489,15 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     part.addEventListener("resize", stay);
     const grown = new ResizeObserver(stay);
     if (form.current) grown.observe(form.current);
+    // An answer makes the page longer without moving it: whoever reads its beginning is not at the end.
+    const longer = new ResizeObserver(look);
+    const chat = form.current?.parentElement?.querySelector(".chat");
+    if (chat) longer.observe(chat);
     return () => {
       removeEventListener("scroll", look);
       part.removeEventListener("resize", stay);
       grown.disconnect();
+      longer.disconnect();
     };
   }, []);
 
