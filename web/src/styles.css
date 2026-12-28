@@ -646,7 +646,9 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .composer-line { display: flex; align-items: flex-end; }
 .composer-line button.ghost { width: 44px; padding: 0; display: grid; place-items: center; }
 .composer-line button.ghost:first-child { margin-left: -10px; }
-.composer-line textarea { padding-inline: 12px; flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; resize: none; }
+.composer-line .field { flex: 1; min-width: 0; margin-right: 8px; display: flex; align-items: flex-end; background: var(--panel); border-radius: 14px; }
+.composer-line textarea { padding-inline: 12px 0; flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; resize: none; background: none; }
+.composer .chips button { display: flex; align-items: center; gap: 8px; }
 .composer-line button { flex: none; min-height: 48px; }
 @media (max-width: 899px) {
   /* With the keyboard open there is room for the chat and the field, not for the tabs. */

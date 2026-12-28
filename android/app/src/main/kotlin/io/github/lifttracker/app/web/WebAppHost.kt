@@ -16,6 +16,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +33,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 private const val TREADMILL_CHANGED =
     "window.LiftTrackerTreadmill && window.LiftTrackerTreadmill.changed && window.LiftTrackerTreadmill.changed()"
+
+/** The page's own limit of pictures in one message; where the picker lets more through, the page cuts. */
+private const val PICTURES_AT_ONCE = 4
 
 /**
  * The web view with the web app. It belongs to the activity and not to the screen, so a workout in progress
@@ -80,15 +84,22 @@ class WebAppHost(
 
     private val filePicker =
         activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            fileResult?.onReceiveValue(uri?.let { arrayOf(it) })
-            fileResult = null
+            answerFile(uri?.let { arrayOf(it) })
         }
-    private val pictures = PictureChooser(activity)
-    private val pictureChooser =
+    private val picturePicker =
+        activity.registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            answerFile(uri?.let { arrayOf(it) })
+        }
+    private val picturesPicker =
+        activity.registerForActivityResult(
+            ActivityResultContracts.PickMultipleVisualMedia(PICTURES_AT_ONCE),
+        ) { uris ->
+            answerFile(uris.takeIf { it.isNotEmpty() }?.toTypedArray())
+        }
+    private val camera = PictureCamera(activity)
+    private val cameraApp =
         activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            val uris = pictures.result(it.resultCode, it.data)
-            fileResult?.onReceiveValue(uris)
-            fileResult = null
+            answerFile(camera.result(it.resultCode))
         }
     private val notificationPermission =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -97,7 +108,7 @@ class WebAppHost(
         // The activity has no cache folder yet while its fields are built.
         activity.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
-                override fun onCreate(owner: LifecycleOwner) = pictures.deleteLeftovers()
+                override fun onCreate(owner: LifecycleOwner) = camera.deleteLeftovers()
             },
         )
     }
@@ -171,8 +182,7 @@ class WebAppHost(
 
     fun destroy() {
         chrome.pageGone()
-        fileResult?.onReceiveValue(null)
-        fileResult = null
+        answerFile(null)
         webView?.let {
             if (container.watch.page === watchEvents) container.watch.page = null
             watchEvents = null
@@ -244,6 +254,7 @@ class WebAppHost(
                 speech = { language ->
                     listener.listen(language) { result, text -> heard(view, trusted, result, text) }
                 },
+                hasCamera = camera::available,
             ),
             "LiftTrackerHost",
         )
@@ -299,6 +310,34 @@ class WebAppHost(
         )
     }
 
+    /** The page's file input stays blocked until it gets an answer: null when nothing was chosen. */
+    private fun answerFile(uris: Array<Uri>?) {
+        fileResult?.onReceiveValue(uris)
+        fileResult = null
+    }
+
+    private fun openFileInput(params: WebChromeClient.FileChooserParams) {
+        val request =
+            fileRequest(
+                acceptTypes = params.acceptTypes,
+                capture = params.isCaptureEnabled,
+                several = params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE,
+                hasCamera = camera.available(),
+            )
+        val pictureOnly = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        try {
+            when (request) {
+                FileRequest.CAMERA -> cameraApp.launch(camera.intent())
+                FileRequest.PICTURE -> picturePicker.launch(pictureOnly)
+                FileRequest.PICTURES -> picturesPicker.launch(pictureOnly)
+                // CSV files are labelled with many different types, so none is filtered out.
+                FileRequest.FILE -> filePicker.launch(arrayOf("*/*"))
+            }
+        } catch (_: ActivityNotFoundException) {
+            answerFile(null)
+        }
+    }
+
     /** The default client also shows the page's `alert` and `confirm` dialogs. */
     private fun chromeClient() =
         object : WebChromeClient() {
@@ -307,20 +346,9 @@ class WebAppHost(
                 filePathCallback: ValueCallback<Array<Uri>>,
                 fileChooserParams: FileChooserParams,
             ): Boolean {
-                fileResult?.onReceiveValue(null)
+                answerFile(null)
                 fileResult = filePathCallback
-                try {
-                    if (asksForPictures(fileChooserParams.acceptTypes)) {
-                        val several = fileChooserParams.mode == FileChooserParams.MODE_OPEN_MULTIPLE
-                        pictureChooser.launch(pictures.intent(several))
-                    } else {
-                        // CSV files are labelled with many different types, so none is filtered out.
-                        filePicker.launch(arrayOf("*/*"))
-                    }
-                } catch (_: ActivityNotFoundException) {
-                    fileResult = null
-                    return false
-                }
+                openFileInput(fileChooserParams)
                 return true
             }
         }

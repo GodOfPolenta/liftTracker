@@ -140,7 +140,8 @@ and margins of the web pages they are opened from.
 - The person's messages are bubbles on the right, the answers plain text as wide as the column, with bold and lists only.
 - A proposal stands under the answer that made it, with what changes and its two buttons. Once decided it is one line that opens the routine.
   A saved note is one line too.
-- The field stays above the tabs, in one line with the camera, the microphone and "Send" ("Invia"). Pictures to send stand above it, each with its remove button. While it listens there is only "Stop" ("Ferma").
+- The field stays above the tabs, in one line with the camera and "Send" ("Invia"). The microphone is inside the field, at its end. Pictures to send stand above it, each with its remove button. While it listens there is only "Stop" ("Ferma").
+  In the Android app the camera button opens a line with "Camera" and "Gallery" ("Fotocamera", "Galleria"); elsewhere the browser asks that itself.
   Spoken words go into the field, never straight to the assistant. While a phone's keyboard is open the tabs give way.
 - Feedback on the app is a card with its text and two buttons; once decided, the same text in a plain box.
 - With two or more gyms, a line above the field says for which one it writes ("Gym", "Palestra"), and a tap chooses another. With one there is nothing to choose
