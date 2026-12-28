@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.network.LocalNetworkAccess
 import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.ui.health.HealthDataScreen
 import io.github.lifttracker.app.ui.history.HistoryScreen
@@ -77,6 +78,7 @@ fun AppNavigation(
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     webApp: WebAppHost,
+    localNetwork: LocalNetworkAccess,
     openWorkout: Boolean,
     onWorkoutOpened: () -> Unit,
     onUsePhonePage: () -> Unit,
@@ -163,6 +165,7 @@ fun AppNavigation(
         showServer ->
             ServerSettingsScreen(
                 vm = viewModel(),
+                localNetwork = localNetwork,
                 onBack = {
                     showServer = false
                     // Connected from the first screen: on to the server's page.
@@ -216,6 +219,7 @@ fun AppNavigation(
                 selected = Tab.entries[tab],
                 home = home,
                 webApp = webApp,
+                localNetwork = localNetwork,
                 onSelect = { tab = it.ordinal },
                 onOpenProfiles = { showProfiles = true },
                 onOpenWorkout = { showWorkout = true },
@@ -315,6 +319,7 @@ private fun Tabs(
     selected: Tab,
     home: Tab,
     webApp: WebAppHost,
+    localNetwork: LocalNetworkAccess,
     onSelect: (Tab) -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenWorkout: () -> Unit,
@@ -345,7 +350,12 @@ private fun Tabs(
         Box(modifier) {
             when (selected) {
                 Tab.WORKOUT ->
-                    WebAppScreen(host = webApp, onOpenServer = onOpenServer, onUsePhonePage = onUsePhonePage)
+                    WebAppScreen(
+                        host = webApp,
+                        localNetwork = localNetwork,
+                        onOpenServer = onOpenServer,
+                        onUsePhonePage = onUsePhonePage,
+                    )
                 Tab.TODAY ->
                     HomeScreen(
                         user = user,
