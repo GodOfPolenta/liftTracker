@@ -1,10 +1,11 @@
 # Speed of the pushes, from the wrist
 
-Contract version: **0.2**
+Contract version: **0.3**
 
 How the watch measures how fast the bar goes up in a barbell set (ADR 0020). Implemented
-twice, with the same results: Python (`tools/src/lifttracker_tools/push_speed.py`, the
-reference) and Kotlin (`android/core`, `push/PushMeter.kt`, used by the watch). It is separate
+three times, with the same results: Python (`tools/src/lifttracker_tools/push_speed.py`, the
+reference), Kotlin (`android/core`, `push/PushMeter.kt`, used by the Wear OS watch) and Swift (`ios/Core`,
+`Push/PushMeter.swift`, used by the Apple Watch). It is separate
 from `algorithm.md`, which measures with a sensor on the implement.
 
 It is a trial. Nothing is shown or asked during the workout, no set depends on it, and it is
@@ -21,7 +22,8 @@ made to be taken out again (see the end).
 
 ## Input
 
-Acceleration with gravity (m/s²) on the watch's axes, at 50 Hz, in time order. Samples are
+Acceleration with gravity (m/s²) on the watch's axes, at 50 Hz, in time order. Which way the axes point does not matter,
+nor their sign: only lengths and distances are used. Core Motion gives g, turned into m/s² with 9.80665. Samples are
 averaged in bins of 1/25 s aligned to time zero (`floor(t · 25)`); a bin is used once a later one
 starts. Empty bins are filled by linear interpolation when the distance between two bins is at
 most `max_gap_s`; a longer gap clears the buffer. The buffer holds the last `max_buffer_s`
@@ -89,16 +91,17 @@ Two sets of ours must differ by about 17 points to be told apart, and a set with
 - The values were chosen on the same recordings.
 - Speed says something about effort only when every rep is pushed as fast as possible.
 - The accelerometer is on only while one of these sets is due. Battery use was not measured.
+- On the Apple Watch it was never tried on a wrist: only the recorded clips above say that the calculation is the same.
 
 ## Taking it out
 
 Everything hangs on one flag and one field: `speed` in the snapshot, and `pushes` in the `done` event and
-on the set. Remove them, `PushMeter`, `WorkoutMotion`, the line in the finished workout, this document, the
+on the set. Remove them, `PushMeter`, `WorkoutMotion`, `WatchMotionSensing` with what uses it, the line in the finished workout, this document, the
 Python reference and its samples. Workouts already stored stay valid: an unknown field is ignored.
 
 ## Checks
 
-`tools/samples/push-speed/` holds public clips and what the reference finds in them; the Kotlin tests read
+`tools/samples/push-speed/` holds public clips and what the reference finds in them; the Kotlin and Swift tests read
 the same files. Tolerance: 1e-6 on every number.
 
 ## Change log
@@ -107,3 +110,4 @@ the same files. Tolerance: 1e-6 on every number.
 | --- | --- |
 | 0.1 | First version. Takes the place of the rep counting (`rep-counting.md`, removed) |
 | 0.2 | `min_stroke` from 0.15 to 0.08 m and `max_cost` from 0.6 to 0.7: heavy bench press sets racked straight after the last rep gave nothing. Only the first and the last push can be left out of the slowdown |
+| 0.3 | Also on the Apple Watch, same rules |

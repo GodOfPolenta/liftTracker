@@ -5,7 +5,8 @@ import Testing
 
 /// Everything the controller asks of the watch app, written down.
 @MainActor
-private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSessioning, WatchAlerting {
+private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSessioning, WatchAlerting,
+                               WatchMotionSensing, EventLogging {
     let watchId = "4f1c2a9be07d"
     var queue = EventQueue()
     var snapshot: StoredSnapshot?
@@ -24,6 +25,11 @@ private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSe
     var begun: [String] = []
     var ends: [Bool] = []
     var alerts: [WatchAlert: Int64] = [:]
+    var hasMotion = true
+    var motion: [String] = []
+    var measured: [WatchPush] = []
+    var samples = 100
+    nonisolated(unsafe) var logged: [String] = []
 
     func loadQueue() -> EventQueue { queue }
     func saveQueue(_ queue: EventQueue) { self.queue = queue }
@@ -49,6 +55,18 @@ private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSe
     func end(save: Bool) { ends.append(save) }
     func schedule(_ alert: WatchAlert, atMs: Int64) { alerts[alert] = atMs }
     func cancel(_ alert: WatchAlert) { alerts[alert] = nil }
+    func start() -> Bool {
+        motion.append("start")
+        return hasMotion
+    }
+    func stop() { motion.append("stop") }
+    func clear() { motion.append("clear") }
+    func pushes(reps: Int) -> [WatchPush] {
+        motion.append("pushes \(reps)")
+        return measured
+    }
+    func takeSamples() -> Int { samples }
+    nonisolated func event(_ type: String, _ fields: [(String, LogValue)]) { logged.append(type) }
 }
 
 @MainActor
@@ -58,14 +76,14 @@ struct WatchWorkoutControllerTests {
 
     private func controller() -> WatchWorkoutController {
         WatchWorkoutController(scheduler: time, store: watch, sender: watch, buzzer: watch, session: watch,
-                               alerting: watch)
+                               alerting: watch, motion: watch, log: watch)
     }
 
     private func snapshot(_ workout: String? = "w", done: Int = 0, restEnd: Int64? = nil, acks: Int64 = 0,
-                          heartAck: Int64? = nil, timed: Bool = false) -> String {
+                          heartAck: Int64? = nil, timed: Bool = false, speed: Bool = false) -> String {
         let exercise = timed
             ? #"{"name":"Plank","weighted":false,"count":false,"timed":true}"#
-            : #"{"name":"Press"}"#
+            : #"{"name":"Press","speed":\#(speed)}"#
         let sets = ["a", "b", "c"].enumerated().map { index, id in
             #"{"id":"\#(id)","ex":0,"load":20,"reps":10,"rest_s":90,"goal_s":30,"done":\#(index < done)}"#
         }.joined(separator: ",")
@@ -380,6 +398,63 @@ struct WatchWorkoutControllerTests {
         watch.isReachable = false
         controller.reachabilityChanged()
         #expect(watch.usedAtMs == used)
+    }
+
+    @Test func theAccelerometerIsOnOnlyForASetToMeasureInASession() {
+        let controller = controller()
+        controller.receive(snapshot: snapshot(speed: true), version: 1)
+        // The session is still starting.
+        #expect(watch.motion == ["clear"])
+        controller.sessionStarted()
+        #expect(watch.motion == ["clear", "start"])
+        watch.measured = [WatchPush(startMs: 1, durationS: 1, strokeM: 0.4)]
+        controller.confirm(load: 20, reps: 3)
+        #expect(watch.queue.events.last?.pushes == watch.measured)
+        // Read before moving on to the next set.
+        #expect(watch.motion == ["clear", "start", "pushes 3", "clear"])
+        // Confirmed on the phone: the samples are not of the next one.
+        controller.receive(snapshot: snapshot(done: 2, acks: 1, speed: true), version: 2)
+        #expect(watch.motion.last == "clear")
+        controller.receive(snapshot: snapshot(done: 3, acks: 1, speed: true), version: 3)
+        #expect(watch.motion.last == "stop")
+        #expect(watch.motion.filter { $0 == "start" }.count == 1)
+    }
+
+    @Test func otherSetsAreNotMeasured() {
+        let controller = running()
+        watch.measured = [WatchPush(startMs: 1, durationS: 1, strokeM: 0.4)]
+        controller.confirm(load: 20, reps: 3)
+        #expect(watch.motion.isEmpty)
+        #expect(watch.queue.events.last?.pushes == [])
+    }
+
+    @Test func withoutSessionOrAccelerometerTheSetIsStillConfirmed() {
+        watch.hasMotion = false
+        let controller = controller()
+        controller.receive(snapshot: snapshot(speed: true), version: 1)
+        controller.sessionStarted()
+        controller.confirm(load: 20, reps: 3)
+        #expect(watch.queue.events.count == 1)
+        #expect(!watch.motion.contains("pushes 3"))
+        watch.hasMotion = true
+        controller.receive(snapshot: snapshot(done: 1, acks: 1, speed: true), version: 2)
+        #expect(watch.motion.last == "start")
+        controller.sessionFailed()
+        #expect(watch.motion.last == "stop")
+    }
+
+    @Test func missingSamplesAreWrittenDown() {
+        let controller = controller()
+        controller.receive(snapshot: snapshot(speed: true), version: 1)
+        controller.sessionStarted()
+        time.advance(2_000)
+        #expect(!watch.logged.contains("gap"))
+        watch.samples = 10
+        time.advance(2_000)
+        #expect(watch.logged.filter { $0 == "gap" }.count == 1)
+        controller.sessionFailed()
+        time.advance(10_000)
+        #expect(watch.logged.filter { $0 == "gap" }.count == 1)
     }
 
     @Test func turnedValuesAreKept() {

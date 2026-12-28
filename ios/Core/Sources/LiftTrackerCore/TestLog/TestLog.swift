@@ -40,6 +40,9 @@ public struct TestClock: Sendable {
 public final class TestLog: EventLogging, @unchecked Sendable {
     public static let maxFiles = 100
     public static let maxBytes = 200 * 1024 * 1024
+    private static let motionHeader = "ns,gyro_ns,ax,ay,az,gx,gy,gz\n"
+    /// Two seconds of samples.
+    private static let rowsAtOnce = 100
 
     private let folder: URL
     private let clock: TestClock
@@ -50,6 +53,10 @@ public final class TestLog: EventLogging, @unchecked Sendable {
 
     // Used on the queue only.
     private var events: FileHandle?
+    private var motion: FileHandle?
+    /// Rows not yet written: 50 a second are too many to write one by one.
+    private var rows = ""
+    private var rowCount = 0
     private var total: Int?
     private var closed = false
 
@@ -82,15 +89,35 @@ public final class TestLog: EventLogging, @unchecked Sendable {
         queue.async { self.write(text) }
     }
 
+    /// One row of the motion file, opening a new file when none is open: acceleration (m/s²) and rotation (rad/s).
+    public func motion(ns: Int64, gyroNs: Int64, values: [Double]) {
+        queue.async {
+            if self.closed { return }
+            self.rows += "\(ns),\(gyroNs)," + values.map { "\(Float($0))" }.joined(separator: ",") + "\n"
+            self.rowCount += 1
+            if self.rowCount >= Self.rowsAtOnce { self.writeRows() }
+        }
+    }
+
+    /// The sensors stopped: the next row starts a new file.
+    public func motionStop() {
+        queue.async { self.closeMotion() }
+    }
+
     /// Waits until everything handed over so far is in the files.
     public func flush() {
-        queue.sync { try? events?.synchronize() }
+        queue.sync {
+            writeRows()
+            try? events?.synchronize()
+            try? motion?.synchronize()
+        }
     }
 
     /// Removes all the files; later writes start new ones.
     public func delete() {
         queue.sync {
             closeFile()
+            closeMotion()
             Self.delete(folder)
             total = nil
         }
@@ -99,11 +126,12 @@ public final class TestLog: EventLogging, @unchecked Sendable {
     public func close() {
         queue.async {
             self.closeFile()
+            self.closeMotion()
             self.closed = true
         }
     }
 
-    /// Takes over an event file of the watch, named apart from the phone's own.
+    /// Takes over a file of the watch, named apart from the phone's own.
     public func importWatchFile(_ file: URL) {
         queue.sync {
             Self.importWatch(file, into: folder, limit: limit)
@@ -115,7 +143,7 @@ public final class TestLog: EventLogging, @unchecked Sendable {
     public static func files(_ folder: URL) -> [URL] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return names
-            .compactMap { name in stampOf(name).map { (name, $0) } }
+            .compactMap { name in parts(name).map { (name, $0.stamp) } }
             .sorted { ($0.1, $0.0) > ($1.1, $1.0) }
             .map { folder.appendingPathComponent($0.0) }
     }
@@ -126,8 +154,8 @@ public final class TestLog: EventLogging, @unchecked Sendable {
 
     /// The same as `importWatchFile` while the test mode is off.
     static func importWatch(_ file: URL, into folder: URL, limit: Int = TestLog.maxBytes) {
-        guard let stamp = stampOf(file.lastPathComponent) else { return }
-        let target = folder.appendingPathComponent("events-\(stamp)-watch.jsonl")
+        guard let (kind, stamp, type) = parts(file.lastPathComponent) else { return }
+        let target = folder.appendingPathComponent("\(kind)-\(stamp)-watch.\(type)")
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: target)
         if size(folder) + length(file) > limit { return }
@@ -135,8 +163,9 @@ public final class TestLog: EventLogging, @unchecked Sendable {
         prune(folder, keep: target)
     }
 
-    private static func stampOf(_ name: String) -> String? {
-        name.wholeMatch(of: #/events-([0-9]{8}-[0-9]{6})(?:-watch)?\.jsonl/#).map { String($0.output.1) }
+    private static func parts(_ name: String) -> (kind: String, stamp: String, type: String)? {
+        name.wholeMatch(of: #/(events|motion)-([0-9]{8}-[0-9]{6})(?:-watch)?\.(jsonl|csv)/#)
+            .map { (String($0.output.1), String($0.output.2), String($0.output.3)) }
     }
 
     private static func length(_ file: URL) -> Int {
@@ -172,21 +201,41 @@ public final class TestLog: EventLogging, @unchecked Sendable {
     private func write(_ text: String) {
         if closed { return }
         sink(text)
-        if events == nil { events = open() }
-        guard let handle = events else { return }
-        let bytes = Data((text + "\n").utf8)
-        if currentSize() + bytes.count > limit { return }
+        if events == nil { events = open(eventsName) }
+        if let handle = events, !append(text + "\n", to: handle) { closeFile() }
+    }
+
+    private func writeRows() {
+        if rows.isEmpty { return }
+        let text = rows
+        rows = ""
+        rowCount = 0
+        if motion == nil {
+            motion = open("motion-\(clock.stamp()).csv")
+            // A new file; one of the same second goes on.
+            if let handle = motion, (try? handle.offset()) == 0, !append(Self.motionHeader, to: handle) {
+                closeMotion()
+            }
+        }
+        if let handle = motion, !append(text, to: handle) { closeMotion() }
+    }
+
+    /// False when it failed. Past the limit it is dropped.
+    private func append(_ text: String, to handle: FileHandle) -> Bool {
+        let bytes = Data(text.utf8)
+        if currentSize() + bytes.count > limit { return true }
         do {
             try handle.write(contentsOf: bytes)
             total = currentSize() + bytes.count
+            return true
         } catch {
-            closeFile()
+            return false
         }
     }
 
-    private func open() -> FileHandle? {
+    private func open(_ name: String) -> FileHandle? {
         if currentSize() >= limit { return nil }
-        let file = folder.appendingPathComponent(eventsName)
+        let file = folder.appendingPathComponent(name)
         let manager = FileManager.default
         try? manager.createDirectory(at: folder, withIntermediateDirectories: true)
         if !manager.fileExists(atPath: file.path), !manager.createFile(atPath: file.path, contents: nil) {
@@ -207,6 +256,12 @@ public final class TestLog: EventLogging, @unchecked Sendable {
     private func closeFile() {
         try? events?.close()
         events = nil
+    }
+
+    private func closeMotion() {
+        writeRows()
+        try? motion?.close()
+        motion = nil
     }
 }
 

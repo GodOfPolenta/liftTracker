@@ -2,7 +2,7 @@
 
 iPhone app and Apple Watch app, in Swift and SwiftUI, without third-party code ([ADR 0022](../docs/adr/0022-iphone-and-apple-watch.md)).
 They do what the Android and Wear OS apps do: the web app on the phone, with a server or without, the workout on the wrist with
-the heart rate, the treadmill that records itself, Apple Health copied to your server. What differs is in
+the heart rate and the speed of barbell pushes, the treadmill that records itself, Apple Health copied to your server. What differs is in
 [`docs/ios.md`](../docs/ios.md). *[Italiano](README.it.md)*
 
 | Folder | Content |

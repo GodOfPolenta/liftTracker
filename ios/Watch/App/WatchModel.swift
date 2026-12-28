@@ -40,6 +40,7 @@ final class WatchModel: ObservableObject {
             buzzer: Haptics(),
             session: health,
             alerting: alerts,
+            motion: MotionSensor(testMode: testMode, log: log),
             log: log
         )
         self.testMode = testMode

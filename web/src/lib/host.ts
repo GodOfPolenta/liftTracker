@@ -25,6 +25,8 @@ export interface Host {
   units?: (system: string) => void;
   /** How many changes only this page has. */
   unsent?: (count: number) => void;
+  /** "yes" when a file input with `capture` opens the camera of the phone. */
+  camera?: () => string;
 }
 
 export function host(): Host | undefined {
@@ -43,6 +45,15 @@ export function reportRest(rest: { startMs: number; endMs: number; title: string
     } else h?.restStop?.();
   } catch {
     // The page keeps its own countdown.
+  }
+}
+
+/** Whether the camera and the pictures of the phone are two choices here. Elsewhere one file input offers both. */
+export function cameraApart(): boolean {
+  try {
+    return host()?.camera?.() === "yes";
+  } catch {
+    return false;
   }
 }
 

@@ -40,6 +40,7 @@ public struct WatchTicks {
             var key = event
             key.load = nil
             key.reps = nil
+            key.pushes = []
             key.durationS = nil
             guard seen.insert(key).inserted else { return nil }
             order.append(key)

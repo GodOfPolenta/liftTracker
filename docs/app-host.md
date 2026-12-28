@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.15** · Status: draft
+Contract version: **0.16** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -22,8 +22,9 @@ The iPhone app offers the same object to the same page; what differs is in `ios.
   in the browser. The host object is offered only to that origin's main frame.
 - JavaScript and DOM storage are on (the web app keeps its data in IndexedDB). File
   access from the page is off.
-- The file chooser works, for the history import and the pictures of the chat. When the page asks only for pictures (`accept="image/*"`) the app offers
-  the camera and the phone's pictures, more than one if the page says `multiple`. A picture taken this way stays in a
+- The file chooser works, for the history import and the pictures of the chat. When the page asks only for pictures (`accept="image/*"`) the
+  Android app shows the system's photo picker: previews of the phone's pictures and nothing else, more than one if the page says `multiple`.
+  With `capture` too it opens the phone's camera at once. A page older than 0.15 never asks for it: with such a server the camera is not offered until the server is updated. A picture taken this way stays in a
   private temporary file of the app, not in the gallery, and the app deletes it the next time it starts.
 - **Server out of reach** (away from home, without the VPN): the page opens all the same, from the files kept on the phone at the
   last visit, and works from its own data; what is recorded is sent when the server answers again. On Android the page's
@@ -56,6 +57,7 @@ numbers only.
 | `copyKeep(json)` | Only from the page inside the app. The app writes the text to one private file of its own, whole or not at all, in place of the one before. The page calls it a few seconds after its data change |
 | `copyRead()` | Only for the page inside the app. The text last kept, or an empty string |
 | `listen(language)` | Opens the system's page that turns speech into text, for a language such as `it-IT`. The app then calls `window.LiftTrackerVoice.heard(result, text)`: `"heard"` with the words, `"closed"` with an empty text (the person said nothing or went back) or `"missing"` with an empty text (the phone has nothing that understands speech). Nothing is called if the system closed the app meanwhile, so the page must not wait for it. The app itself never records and needs no permission for the microphone. One at a time: a call while that page is open is ignored. Only in the Android app; without it the page uses the browser's own, or the microphone of the keyboard (`assistant.md`) |
+| `camera()` | `"yes"` when an `<input type="file" accept="image/*" capture>` opens the camera, so the page can offer the camera and the pictures as two choices. An empty string when the phone has no camera app. Only in the Android app from 0.15; without it one file input is enough, because the browser or the app offers both |
 | `unsent(count)` | How many changes the page has not sent to the server yet, the workout in progress and those the server refused included. The page calls it when it starts and whenever the number changes. The app keeps the last one, also while it is closed, and asks before the server is removed or its address changes, because the page keeps its data by address (scheme, name and port): those changes would stay behind under the old one. Older pages never call it: nothing is asked |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
@@ -125,4 +127,5 @@ Tapping the notification brings the app back to the workout.
 | 0.12 | `LiftTrackerTreadmill.changed` is also called when the set being recorded changes |
 | 0.13 | `listen`: speech into text for the assistant |
 | 0.14 | The file chooser offers the camera and several pictures |
-| 0.15 | The page opens with the server out of reach; `unsent` |
+| 0.15 | `camera`; pictures are chosen in the system's photo picker, and `capture` opens the camera |
+| 0.16 | The page opens with the server out of reach; `unsent` |
