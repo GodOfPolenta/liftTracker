@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.25. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.26. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -196,7 +196,8 @@ Deleting:
 ### `PUT /api/v1/workouts/{workout_id}`
 
 Creates or replaces a workout with its exercises and sets (idempotent: the app may
-send the same workout again after any change). The body is a **workout document**:
+send the same workout again after any change). When it is finished and its routine was made
+for one workout (`once`, `data-model.md`), the server deletes that routine. The body is a **workout document**:
 
 ```json
 {
@@ -667,3 +668,4 @@ name. Clients send once and ignore any failure.
 - 0.23 (2026-12-28): the assistant inside the app (`assistant.md`); `assistant` in `/people` and in the export.
 - 0.24 (2026-12-28): pictures in the chat and feedback on the app (`assistant.md`). Over the connection of "Copy to another server" the home server also reads that feedback and marks it as done.
 - 0.25 (2026-12-28): `others_can_edit` of a gym; without it only the owner changes a shared gym.
+- 0.26 (2026-12-28): a finished workout ends the routine made only for it.

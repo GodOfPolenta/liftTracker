@@ -235,6 +235,9 @@ Immutable snapshot of a routine.
 }
 ```
 
+- `once` (optional, true or false): the routine is made for one workout. The app says so and proposes it first for three
+  days. When the server receives a finished workout with its id, it deletes the routine (`deleted_at`); the workout and
+  the plan it is compared with stay. The app without a server never makes one, and does not delete one found in a backup.
 - `key` is stable across revisions so diffs can match exercises after reordering.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
@@ -569,3 +572,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.28 | Backend tables of the assistant inside the app |
 | 0.29 | Backend tables `assistant_pictures` and `feedback` |
 | 0.30 | `others_can_edit` of a shared gym |
+| 0.31 | `once` in the routine content |

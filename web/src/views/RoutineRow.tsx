@@ -22,7 +22,7 @@ export function RoutineRow(props: { routine: Routine; note?: string }) {
         <WorkoutIcon sets={plannedMuscles(r, state.exercises)} exercises={refs} />
         <span className="grow">
           <b>{r.name}</b>
-          <small>{[exerciseCount(t, r), props.note].filter(Boolean).join(" · ")}</small>
+          <small>{[exerciseCount(t, r), r.content.once ? t("routines.once") : props.note].filter(Boolean).join(" · ")}</small>
         </span>
       </button>
       {!activeWorkout(state) && !other() && (
