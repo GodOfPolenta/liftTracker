@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.21** (draft) · Status: under review · Implementation: the
+Contract version: **0.22** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -256,6 +256,17 @@ and the writing tools send there. They stay under 2 KB, because some clients cut
 - A change to how the app reads a routine updates the guide in the same PR. A misunderstanding that
   can happen to others is added to it.
 
+## Implemented in backend 0.46
+
+| Tool | Change |
+| --- | --- |
+| `get_routine` | `order`: every set as the app goes through it, `{"key", "exercise", "set", "set_type", "rest_after_s"}`. `set` counts from 1 in the `sets` of that exercise. The rest is the one really given, also where the routine leaves it out (`data-model.md`, "Routine content") |
+| `validate_routine` | The same `order` when the content is valid |
+| `propose_routine_patch` | New op `{op: update_set, key, set, fields}`: one set, the others untouched |
+| `get_workout` | `compact`: completed sets in few words, without ids, times, heart rate and sensors |
+| `list_workouts` | `source` (`import` for history from another app) and `routine_id` |
+| `get_routine_guide` | When to stop and send to a doctor, what to ask a new person, how to choose the work |
+
 ## Connecting with a sign-in
 
 Since backend 0.45 (ADR 0030). For assistants that run on the internet, such as the chats of Claude and ChatGPT. The person
@@ -440,3 +451,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.19 | Backend 0.39: `get_routine_guide` |
 | 0.20 | Backend 0.41: cardio sessions of bikes, ellipticals, rowers and climbers |
 | 0.21 | Backend 0.45: "Connecting with a sign-in" and "Health data" |
+| 0.22 | Backend 0.46: `order` of the sets, `update_set`, `compact`, `source`; health and choice of the work in the guide |

@@ -381,6 +381,21 @@ def test_patch_becomes_the_only_pending_proposal(hub):
     assert ok(client, ai, "get_coach_context")["proposals"]["pending"][0]["outdated"] is True
 
 
+def test_a_patch_changes_one_set_and_leaves_the_others(hub):
+    client, _, ai, _ = hub
+    ok_patch = [{"op": "update_set", "key": "e1", "set": 2, "fields": {"load_kg": 40, "rir": 3}}]
+    done = ok(client, ai, "propose_routine_patch", routine_id=RT, changes=ok_patch, rationale="back-off")
+    sets = done["content"]["exercises"][0]["sets"]
+    assert [s["load_kg"] for s in sets] == [60, 40, 60]
+    assert sets[1] == planned(load=40) | {"rir": 3}
+
+
+@pytest.mark.parametrize("change", [{"set": 0}, {"set": 4}, {"set": True}, {"fields": {}}, {"fields": {"kg": 1}}])
+def test_a_patch_of_one_set_must_say_which_and_what(change):
+    with pytest.raises(StoreError):
+        coach.apply_changes(content(), [{"op": "update_set", "key": "e1", "set": 1, "fields": {"load_kg": 1}} | change])
+
+
 def test_prompts_are_offered(env):  # noqa: F811
     client, headers = env
     from test_mcp import PROTOCOL
@@ -399,7 +414,13 @@ def test_the_guide_for_routines_is_offered_and_its_example_is_valid(env):  # noq
     for item, query in ((bench, "bench press"), (pull_up, "pull up")):
         found = ok(client, me, "search_exercises", query=query, only_available=False)["exercises"]
         item["exercise_id"] = found[0]["id"]
-    assert ok(client, me, "validate_routine", content=example) == {"ok": True, "errors": [], "warnings": []}
+    checked = ok(client, me, "validate_routine", content=example)
+    assert (checked["ok"], checked["errors"], checked["warnings"]) == (True, [], [])
+    # What the guide says below its example.
+    assert [(o["key"], o["set"], o["rest_after_s"]) for o in checked["order"]] == [
+        ("e1", 1, 120),
+        *[row for n in (1, 2, 3) for row in (("e1", n + 1, 75), ("e2", n, 120))],
+    ]
 
 
 def test_the_guide_names_only_what_exists(env):  # noqa: F811
