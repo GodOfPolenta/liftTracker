@@ -250,10 +250,17 @@ class Store:
         own = {k: v for k, v in doc.items() if k not in ("owner_user_id", "group_ids")}
         own |= {"id": gym_id, "shared": False, "others_can_edit": False, "updated_at": now, "deleted_at": None}
         saved = self.put("gym", gym_id, principal, own)
-        user_id = principal.user_id
-        profile = {**self.profile(user_id), "id": user_id, "default_gym_id": gym_id, "updated_at": now}
-        self.put("profile", user_id, principal, profile)
+        self.use_gym(principal, gym_id)
         return saved
+
+    def use_gym(self, principal: Principal, gym_id: str) -> None:
+        """Makes a gym the one this person uses, also when a device whose clock is ahead wrote the profile last."""
+        user_id = principal.user_id
+        profile = self.profile(user_id)
+        stamp = max(now_iso(), str(profile.get("updated_at") or ""))
+        self.put(
+            "profile", user_id, principal, {**profile, "id": user_id, "default_gym_id": gym_id, "updated_at": stamp}
+        )
 
     @staticmethod
     def _share(c: sqlite3.Connection, gym_id: str, doc: dict[str, Any], stored: dict[str, Any], user_id: str) -> None:

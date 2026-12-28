@@ -14,6 +14,7 @@ import type { Gym } from "../lib/types";
 import { getState, sync } from "../lib/store";
 import { canListen, joined, listen } from "../lib/voice";
 import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { type GymAnswer, GymChangeCard } from "./GymChangeCard";
 import { ProposalCard } from "./Routines";
 
 const POLL_MS = 1500;
@@ -292,12 +293,21 @@ function Answer(props: { message: ChatMessage; onDecided: () => void; onRetry?: 
         ),
       )}
       {done.map((d) => (
-        d.kind === "feedback" ? <FeedbackCard key={d.id} done={d} onDecided={props.onDecided} /> : <Left key={d.id} done={d} onDecided={props.onDecided} />
+        d.kind === "feedback" ? <FeedbackCard key={d.id} done={d} onDecided={props.onDecided} /> : d.kind === "gym" ? <GymChangeCard key={d.id} done={d} decide={decideGym} reload={props.onDecided} /> : <Left key={d.id} done={d} onDecided={props.onDecided} />
       ))}
       {problem && <p className="error">{t(`chat.problem.${problem}`)}</p>}
       {props.onRetry && <button onClick={props.onRetry}>{t("chat.retry")}</button>}
     </div>
   );
+}
+
+/** Returns the gym that has the change now, which the chat then writes for. */
+async function decideGym(id: string, answer: GymAnswer): Promise<string | null> {
+  const next = await call("PUT", `/gym-changes/${id}`, answer);
+  const made = next.state === "off" ? undefined : next.messages.flatMap((m) => m.done ?? []).find((d) => d.kind === "gym" && d.id === id);
+  const gym = (made?.kind === "gym" && made.gym_id) || null;
+  if (answer.approve && gym) chosenGym = { id: gym, at: Date.now() };
+  return gym;
 }
 
 /** A proposal still to decide is decided here, where its reasons are; then it becomes a line. */

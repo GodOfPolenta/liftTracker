@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.33** (draft) · Status: under review
+Contract version: **0.34** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -515,6 +515,7 @@ both versions.
 | `assistant_messages` | Its conversation: `n`, `user_id`, `id`, `at`, `role`, `text`, `pictures` (how many came with it), `gym_id` (the gym a question is about), `done` (proposals, notes and feedback made), `problem`; `sent`, `api`, `tokens` and `key` say what the model still gets of it |
 | `assistant_pictures` | Pictures the model may still need, at most 24 hours: `user_id`, `message_id`, `n`, `at`, `jpeg` |
 | `feedback` | What people said about the app: `id`, `user_id`, `at`, `kind` (`problem`, `idea`), `text`, `version`, `status` (`draft`, `sent`, `dismissed`, `done`) |
+| `gym_changes` | Changes to a gym written in the chat: `id`, `user_id`, `at`, `gym_id` (empty for a new one), `change`, `status` (`pending`, `approved`, `dismissed`) |
 | `assistant_usage` | `user_id`, `month` (UTC), `micro_usd`: millionths of USD used by a person |
 | `assistant_spending` | `month`, `micro_usd`: the same for the whole server. It does not shrink when a person is deleted |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
@@ -575,3 +576,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.31 | `once` in the routine content |
 | 0.32 | Backend table `gym_code` |
 | 0.33 | `gym_id` of the messages of the assistant |
+| 0.34 | Backend table `gym_changes` |

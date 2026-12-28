@@ -3,7 +3,7 @@
 
 import { nowIso, uuidv7 } from "./ids";
 import { getState, save } from "./store";
-import type { Gym } from "./types";
+import type { Equipment, Gym } from "./types";
 
 /** Without a server a gym has no owner: it belongs to whoever holds the device. */
 export function isMine(gym: Gym, userId: string | undefined): boolean {
@@ -39,4 +39,17 @@ export function saveCopy(gym: GymContents, name: string): string {
   save("gym", copy);
   chooseGym(copy.id);
   return copy.id;
+}
+
+/** A piece of equipment in one line: how many, what, how heavy. */
+export function itemText(item: Equipment, load: (kg: number) => string): string {
+  const { attributes: a, name } = item;
+  const kg = (key: string) => (typeof a[key] === "number" ? load(a[key]) : null);
+  const [from, to, step] = [kg("min_kg"), kg("max_kg"), kg("increment_kg")];
+  const weight = from && to ? `${from} – ${to}${step ? ` (+${step})` : ""}` : (kg("bar_kg") ?? kg("mass_kg") ?? kg("handle_kg") ?? kg("resistance_kg") ?? to);
+  const most = kg("max_plates_kg");
+  const kettlebell = a.subkind === "kettlebell" && !/kettlebell/i.test(name) ? "kettlebell" : null;
+  const what = [name, kettlebell, weight, most && `max ${most}`].filter((x, i, all) => x && all.indexOf(x) === i).join(" · ");
+  // Dumbbells with a range are a pair by nature: the number would only confuse.
+  return item.quantity > 1 && item.kind !== "adjustable_dumbbell" ? `${item.quantity} × ${what}` : what;
 }

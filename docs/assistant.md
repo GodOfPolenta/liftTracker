@@ -1,6 +1,6 @@
 # The assistant inside the app
 
-Version 0.3. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
+Version 0.4. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
 voice (ADR 0031). It is optional: without a key on the server nothing of it is shown.
 
 It is one of two ways to have an AI. Each person can use either, both or none:
@@ -82,6 +82,19 @@ A person can train in more than one gym: at home, at a friend's who shares their
 - Adapting a routine to a gym makes a new routine. The first one stays for when the person is back where it was made for.
 - The page of a gym and that of a routine open the chat with the first words already written. The person completes and sends them.
 
+## Equipment of a gym
+
+A gym can be described to the assistant, in words or with pictures, instead of filling in its page: a new one, or what is missing or
+wrong in one that is there.
+
+1. The assistant writes it down with `propose_gym_change`: a `name`, equipment to `add`, to `change` and to `remove`. A bar, a plate or a dumbbell without
+   its weight is refused, so it has to ask. It can write names, quantities and weights, all shown on the card, and no other field. The tool exists only in this chat; an assistant from outside uses `save_gym` (`mcp.md`).
+2. The chat shows what would change in the gym **as it is now**. Nothing is saved until the person approves, and only what they saw is saved. A new change for the same gym takes the place of
+   the one still waiting.
+3. On approval only those pieces change: what was edited by hand in the meantime stays.
+4. A gym that the person may not edit stays as it is. The card says so, and the change goes in a private copy, which becomes the gym they use.
+   A new gym is private, and becomes the one they use only when they had none.
+
 ## Pictures
 
 For a routine on paper or in another app: the assistant writes out what it reads, so that mistakes can be seen, and then either
@@ -131,6 +144,7 @@ Under `/api/v1`, only for a `read_write` token of the person themselves (`403` f
 | `POST /assistant/messages` | `{"id": <UUID>, "text", "pictures"?, "gym_id"?}`; `gym_id` is the gym the message is about (`404` `gym_not_found` when the person cannot use it); `pictures` is a list of JPEG files in base64, and with them `text` may be empty. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange, and keeps its pictures |
 | `DELETE /assistant/messages` | Starts a new conversation: the old one is deleted. Proposals and notes stay |
 | `PUT /assistant/feedback/{id}` | `{"send": bool}`: sends a draft or drops it. `409` `already_decided` after the first answer |
+| `PUT /assistant/gym-changes/{id}` | `{"approve": bool, "seen", "copy_name"?}`; to approve, `seen` is the one of the `change` that was shown. `409` `gym_changed` when the gym is no longer like that, `409` `already_decided` after the first answer |
 | `PUT /people/{id}/assistant` | Administrator: `{"enabled": bool}` |
 | `GET /feedback` | Administrator: `{"feedback": [Feedback], "away": null or {"server", "feedback": [Feedback] or null}}`, only what is still to handle, newest first. `away` is the other server, with `null` when it does not answer. It is `null` where there is none or the person is not administrator there |
 | `PUT /feedback/{id}` | Administrator: `{"done": true}` takes it off the list. The `id` of the other server starts with `away:` |
@@ -150,6 +164,8 @@ key for the assistant.
 ```
 
 - `done` can also have `{"kind": "feedback", "id", "name", "status"}`: `name` is the whole text, `status` is `draft`, `sent`, `dismissed` or `done`.
+- `done` can also have `{"kind": "gym", "id", "name", "status", "gym_id", "change"}`: `status` is `pending`, `approved` or `dismissed`; `gym_id` is the gym that has
+  the change once approved. `change` is there while it is pending: `{"new", "copy", "gym", "name", "add": [equipment], "change": [{"before", "after"}], "remove": [equipment], "seen"}`.
 - `state`: `off` (no key on the server, or not switched on for the person; nothing else is returned), `ask` (the person has
   not agreed yet) or `ready`.
 - `working`: while an answer is being written, what it is doing: `thinking`, `reading` or `writing`. The app asks again every second and a half.

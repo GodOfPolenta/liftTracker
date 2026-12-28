@@ -312,6 +312,7 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .field select { flex: none; width: 10.5rem; }
 .set-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .x { color: var(--muted); }
+.panel ul.plain { padding: 0; }
 .changes { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
 .changes p { margin: 0; }
 .changes s { color: var(--muted); }

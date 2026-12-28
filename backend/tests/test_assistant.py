@@ -30,6 +30,7 @@ from lifttracker_backend.assistant import HEALTH_READS, READS, SYSTEM, WRITES, c
 from lifttracker_backend.config import Settings, load_settings
 from lifttracker_backend.db import Database, now_iso
 from lifttracker_backend.pictures import MAX_BYTES, bare_jpeg
+from lifttracker_backend.store import Store
 
 KEY = "sk-ant-not-a-real-key"
 
@@ -181,7 +182,7 @@ def test_only_the_tools_of_the_list(chat):
     chat.start("carla")
     chat.write("carla", "Hi", say("Hello"))
     offered = [t["name"] for t in chat.model.sent[0]["tools"]]
-    assert offered == [*sorted(READS | WRITES), "draft_feedback"]
+    assert offered == [*sorted(READS | WRITES), "draft_feedback", "propose_gym_change"]
     known = {t.name for t in asyncio.run(chat.client.app.state.assistant.mcp.list_tools())}
     assert known >= READS | WRITES | HEALTH_READS
     others = [n for n in sorted(known - set(offered))] + ["bash", "get_routine_guide "]
@@ -764,6 +765,136 @@ def test_a_question_is_about_the_chosen_gym(chat: Chat):
     chat.write("carla", "And this?", say("Fine."))
     sent = chat.model.sent[-1]["messages"]
     assert sent[0]["content"][0]["text"] == first[0]["text"] and "Gym:" not in sent[-1]["content"][0]["text"]
+
+
+BAR = {"kind": "barbell", "name": "Bar", "attributes": {"bar_kg": 20}}
+
+
+def gym_of(chat: Chat, who: str, **more) -> str:
+    gym = str(uuid.uuid4())
+    items = [
+        {"id": "bar", "kind": "barbell", "name": "Bar", "quantity": 1, "attributes": {"bar_kg": 20}},
+        {"id": "rack", "kind": "rack", "name": "Rack", "quantity": 1, "attributes": {"form_flag": True}},
+    ]
+    doc = {"id": gym, "name": "Home", "shared": False, "stations": [], "equipment": items, "updated_at": now_iso()}
+    chat.ok("PUT", f"/gyms/{gym}", who, doc | more)
+    return gym
+
+
+def default_gym(chat: Chat, who: str) -> str:
+    return Store(chat.db).profile(chat.ids[who])["default_gym_id"]
+
+
+def proposed(state: dict) -> dict:
+    return next(d for d in state["messages"][-1]["done"] if d["kind"] == "gym")
+
+
+def test_a_change_to_a_gym_waits_for_the_person(chat: Chat):
+    chat.start("carla")
+    gym = gym_of(chat, "carla")
+    change = {
+        "gym_id": gym,
+        "add": [{"kind": "plate", "name": "Pl\u200bate", "quantity": 4, "attributes": {"mass_kg": 10}}],
+        "change": [{"id": "bar", "attributes": {"bar_kg": 15}}],
+        "remove": ["rack"],
+    }
+    card = proposed(chat.write("carla", "The bar is 15 kg", use("propose_gym_change", **change), say("Look at it.")))
+    assert (card["name"], card["status"], card["change"]["copy"], card["change"]["new"]) == (
+        "Home",
+        "pending",
+        False,
+        False,
+    )
+    assert [e["name"] for e in card["change"]["add"]] == ["Plate"]
+    assert card["change"]["change"][0]["before"]["attributes"] == {"bar_kg": 20}
+    assert [e["id"] for e in card["change"]["remove"]] == ["rack"]
+    kept = chat.ok("GET", f"/gyms/{gym}", "carla")
+    assert len(kept["equipment"]) == 2
+    # What is changed by hand in the meantime stays.
+    kept["equipment"].append({"id": "band", "kind": "band", "name": "Band", "quantity": 1, "attributes": {}})
+    chat.ok("PUT", f"/gyms/{gym}", "carla", kept | {"updated_at": now_iso()})
+    assert chat.ask("PUT", f"/assistant/gym-changes/{card['id']}", "bruno", {"approve": True}).status_code in (403, 404)
+    path = f"/assistant/gym-changes/{card['id']}"
+    # Neither an answer without what was seen, nor one to a card that is no longer true.
+    assert chat.ask("PUT", path, "carla", {"approve": True}).status_code == 400
+    rack = kept["equipment"][1]
+    rack["name"] = "Leg press"
+    chat.ok("PUT", f"/gyms/{gym}", "carla", kept | {"updated_at": "2099-01-01T00:00:00Z"})
+    r = chat.ask("PUT", path, "carla", {"approve": True, "seen": card["change"]["seen"]})
+    assert (r.status_code, r.json()["error"]) == (409, "gym_changed")
+    card = proposed(chat.ok("GET", "/assistant", "carla"))
+    assert card["change"]["remove"][0]["name"] == "Leg press"
+    assert proposed(chat.ok("PUT", path, "carla", {"approve": True, "seen": card["change"]["seen"]}))["gym_id"] == gym
+    now = chat.ok("GET", f"/gyms/{gym}", "carla")["equipment"]
+    assert [e["kind"] for e in now] == ["barbell", "band", "plate"] and now[0]["attributes"] == {"bar_kg": 15}
+    r = chat.ask("PUT", f"/assistant/gym-changes/{card['id']}", "carla", {"approve": False})
+    assert (r.status_code, r.json()["error"]) == (409, "already_decided")
+
+
+def test_a_change_to_the_gym_of_someone_else_goes_in_a_copy(chat: Chat):
+    chat.start("carla")
+    gym = gym_of(chat, "bruno", shared=True)
+    asked = use("propose_gym_change", gym_id=gym, add=[BAR])
+    card = proposed(chat.write("carla", "There is a second bar", asked, say("Look.")))
+    assert card["change"]["copy"] is True
+    path = f"/assistant/gym-changes/{card['id']}"
+    done = proposed(
+        chat.ok("PUT", path, "carla", {"approve": True, "seen": card["change"]["seen"], "copy_name": "Home (copy)"})
+    )
+    own = chat.ok("GET", f"/gyms/{done['gym_id']}", "carla")
+    assert (own["name"], own["shared"], len(own["equipment"])) == ("Home (copy)", False, 3)
+    assert len(chat.ok("GET", f"/gyms/{gym}", "bruno")["equipment"]) == 2
+    assert default_gym(chat, "carla") == own["id"]
+
+
+def test_a_broken_shared_gym_does_not_break_the_chat(chat: Chat):
+    chat.start("carla")
+    gym = gym_of(chat, "bruno", shared=True)
+    card = proposed(chat.write("carla", "x", use("propose_gym_change", gym_id=gym, add=[BAR]), say("Look.")))
+    with chat.db.connect() as c:
+        c.execute("UPDATE docs SET document = json_remove(document, '$.equipment') WHERE id = ?", (gym,))
+    assert proposed(chat.ok("GET", "/assistant", "carla"))["status"] == "dismissed"
+    path, answer = f"/assistant/gym-changes/{card['id']}", {"approve": True, "seen": card["change"]["seen"]}
+    assert chat.ask("PUT", path, "carla", answer).status_code == 409
+
+
+def test_a_new_gym_and_what_is_refused(chat: Chat):
+    chat.start("carla")
+    other = gym_of(chat, "bruno")
+    for wrong in (
+        {"gym_id": other, "add": [BAR]},
+        {"add": [BAR]},
+        {"name": "New", "add": [BAR | {"attributes": {}}]},
+        {"name": "New", "add": [BAR | {"attributes": {"bar_kg": -5}}]},
+        {"name": "New", "add": [BAR | {"attributes": {"bar_kg": 20, "html": "x"}}]},
+        {"name": "New", "add": [BAR | {"quantity": 0}]},
+        {"name": "New", "add": [BAR | {"kind": "rocket"}]},
+        {"name": "New", "add": [BAR | {"attributes": {"bar_kg": 20, "mass_kg": 5}}]},
+        {"name": "New", "add": [BAR | {"kind": ["barbell"]}]},
+        {"name": "New", "change": [{"id": ["bar"]}]},
+        {"name": "New", "remove": ["bar"]},
+    ):
+        chat.write("carla", "x", use_all(("propose_gym_change", wrong)), say("No."))
+        assert chat.model.results()[-1]["is_error"] is True, wrong
+    one, two = ({"name": "Garage", "add": [BAR] * n} for n in (1, 2))
+    first = proposed(chat.write("carla", "y", use_all(("propose_gym_change", one)), say("Look.")))
+    state = chat.write("carla", "z", use_all(("propose_gym_change", two)), say("Look."))
+    again = proposed(state)
+    stands = {d["id"]: d["status"] for m in state["messages"] for d in m.get("done", [])}
+    assert stands == {first["id"]: "dismissed", again["id"]: "pending"}
+    # Another new gym does not take its place.
+    state = chat.write("carla", "z", use_all(("propose_gym_change", one | {"name": "Park"})), say("Look."))
+    stands = {d["id"]: d["status"] for m in state["messages"] for d in m.get("done", [])}
+    assert sorted(stands.values()) == ["dismissed", "pending", "pending"] and stands[again["id"]] == "pending"
+    chat.ok("PUT", f"/assistant/gym-changes/{proposed(state)['id']}", "carla", {"approve": False})
+    answer = {"approve": True, "seen": again["change"]["seen"]}
+    state = chat.ok("PUT", f"/assistant/gym-changes/{again['id']}", "carla", answer)
+    done = next(d for m in state["messages"] for d in m.get("done", []) if d["id"] == again["id"])
+    assert len(chat.ok("GET", f"/gyms/{done['gym_id']}", "carla")["equipment"]) == 2
+    assert default_gym(chat, "carla") == done["gym_id"]
+    chat.ok("DELETE", "/assistant/messages", "carla")
+    with chat.db.connect() as c:
+        assert c.execute("SELECT COUNT(*) FROM gym_changes").fetchone()[0] == 0
 
 
 def test_invisible_characters():

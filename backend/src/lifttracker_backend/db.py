@@ -235,6 +235,15 @@ CREATE TABLE IF NOT EXISTS feedback (
     version TEXT NOT NULL,
     status TEXT NOT NULL
 );
+-- Changes to a gym written in the chat; `gym_id` is empty for a new one until it is approved.
+CREATE TABLE IF NOT EXISTS gym_changes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    at TEXT NOT NULL,
+    gym_id TEXT,
+    change TEXT NOT NULL,
+    status TEXT NOT NULL
+);
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
     user_id TEXT NOT NULL REFERENCES users(id),
