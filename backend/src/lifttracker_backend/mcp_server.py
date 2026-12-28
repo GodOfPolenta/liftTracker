@@ -23,6 +23,7 @@ from .config import Settings
 from .db import ACCESS_PREFIX, COACH, OWN, Database, Principal, now_iso
 from .health import HealthStore
 from .heart import HeartReader
+from .order import sets_in_order
 from .store import Store, StoreError
 
 PRINCIPAL_KEY = "lifttracker_principal"
@@ -199,6 +200,29 @@ HEALTH_TOOLS = frozenset({"get_health_overview", "get_health_summary", "list_hea
 HEALTH_KEY = re.compile(r"health|heart|heart_rate|hr_.*|(.*_)?bpm|hrv.*|resting.*|vo2_max")
 
 
+def what_was_done(doc: dict[str, Any]) -> dict[str, Any]:
+    """A workout in few words, for an assistant with little room: completed sets, and how many were not."""
+
+    def kept(source: dict[str, Any], *names: str) -> dict[str, Any]:
+        return {n: source[n] for n in names if source.get(n) not in (None, "", [], {})}
+
+    exercises = []
+    for item in sorted(doc.get("exercises") or [], key=lambda e: e.get("position", 0)):
+        sets = item.get("sets") or []
+        done = [
+            kept(s, *("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right"))
+            | kept(s, *("duration_s", "distance_m", "rir", "rpe", "notes"))
+            for s in sets
+            if s.get("completed")
+        ]
+        exercise = {"name": (item.get("exercise") or {}).get("name"), **kept(item, "superset_group", "notes")}
+        exercises.append({**exercise, "sets": done, "sets_not_done": len(sets) - len(done)})
+    about = kept(
+        doc, "id", "name", "started_at", "ended_at", "time_zone", "source", "routine_id", "routine_revision", "notes"
+    )
+    return {**about, **kept(doc, "feedback"), "exercises": exercises}
+
+
 def without_health(value: Any) -> Any:
     """An answer without heart rate and health data, wherever they are in it."""
     if isinstance(value, dict):
@@ -255,7 +279,10 @@ def create_mcp(
         cursor: Annotated[str | None, Field(description="next_cursor of the previous page")] = None,
         limit: Annotated[int, Field(ge=1, le=500)] = 50,
     ) -> dict[str, Any]:
-        """List the user's workouts, newest first, with a short summary of each."""
+        """List the user's workouts, newest first, with a short summary of each.
+
+        `source` is `import` for history from another app; `routine_id` is null for a workout without a routine.
+        """
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
         try:
             offset = int(cursor) if cursor else 0
@@ -267,6 +294,8 @@ def create_mcp(
         for r in page:
             doc = json.loads(r.pop("document"))
             r["time_zone"] = doc.get("time_zone")
+            r["source"] = doc.get("source")
+            r["routine_id"] = doc.get("routine_id")
             r["exercises"] = [
                 {
                     "name": (e.get("exercise") or {}).get("name"),
@@ -279,8 +308,15 @@ def create_mcp(
         return {"workouts": items, "next_cursor": str(offset + limit) if more else None}
 
     @mcp.tool(annotations=READ_ONLY)
-    def get_workout(ctx: Context, workout_id: str) -> dict[str, Any]:
-        """Full workout: exercises and sets as logged in the app, heart rate statistics, uploaded sensor recordings."""
+    def get_workout(
+        ctx: Context,
+        workout_id: str,
+        compact: Annotated[bool, Field(description="only what was done: no ids, times, sensor or heart data")] = False,
+    ) -> dict[str, Any]:
+        """Full workout: exercises and sets as logged in the app, heart rate statistics, uploaded sensor recordings.
+
+        `compact` is enough to talk about how it went. The full one is needed for a correction.
+        """
         user_id = user_of(ctx)
         with db.connect() as c:
             row = c.execute(
@@ -294,6 +330,8 @@ def create_mcp(
         if row is None:
             raise ToolError("not_found: workout not found")
         doc = json.loads(row["document"])
+        if compact:
+            return {"workout": what_was_done(doc)}
         heart = HeartReader(db, user_id).workout(doc)
         doc.pop("heart_rate", None)
         return {
@@ -553,6 +591,9 @@ def create_mcp(
         except StoreError as e:
             raise ToolError(f"{e.code}: {e.message}") from e
 
+    def order_of(user_id: str, content: dict[str, Any]) -> list[dict[str, Any]]:
+        return sets_in_order(content, store.exercises(user_id), store.profile(user_id).get("default_rest_s"))
+
     def exercise_names(user_id: str, content: Any) -> list[str]:
         exercises = store.exercises(user_id)
         items = content.get("exercises", []) if isinstance(content, dict) else []
@@ -627,7 +668,10 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_routine(ctx: Context, routine_id: str, revision: int | None = None) -> dict[str, Any]:
-        """A routine's content (current revision, or a given one) with exercise names."""
+        """A routine's content (current revision, or a given one).
+
+        `order` is every set as the app goes through it, with the exercise's name and the rest really given after it.
+        """
         user_id = user_of(ctx)
         routine = store.get("routine", routine_id.lower(), user_id)
         if routine is None or routine.get("deleted_at"):
@@ -642,6 +686,7 @@ def create_mcp(
             "comment": rev["comment"],
             "content": rev["content"],
             "exercise_names": exercise_names(user_id, rev["content"]),
+            "order": order_of(user_id, rev["content"]),
         }
 
     @mcp.tool(annotations=READ_ONLY)
@@ -654,8 +699,16 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def validate_routine(ctx: Context, content: dict[str, Any], gym_id: str | None = None) -> dict[str, Any]:
-        """Dry run: checks a routine content against the catalog and the gym; nothing is saved."""
-        return guarded(lambda: store.validate(user_of(ctx), content, gym_id))
+        """Dry run: checks a routine content against the catalog and the gym; nothing is saved.
+
+        When it is valid, `order` is every set as the app will go through it, with the rest after it: show it to the
+        person, or check it, before proposing.
+        """
+        user_id = user_of(ctx)
+        found = guarded(lambda: store.validate(user_id, content, gym_id))
+        if not found["ok"]:
+            return found
+        return {**found, "order": order_of(user_id, content)}
 
     @mcp.tool(annotations=WRITES)
     def propose_routine(
@@ -965,6 +1018,8 @@ def create_mcp(
             Field(
                 description="applied in order, each with an op: "
                 "{op: set_load, key, load_kg, from_load_kg?} (working sets only); "
+                "{op: update_set, key, set, fields: {reps_min?, reps_max?, load_kg?, load_mode?, rir?, rest_s?, ...}} "
+                "(one set, by its number in `order` of get_routine); "
                 "{op: update, key, fields: {exercise_id?, rest_s?, notes?, superset_group?, rotation_group?, sets?}}; "
                 "{op: add, exercise, after_key?}; {op: remove, key}; {op: move, key, after_key} (null = first)"
             ),

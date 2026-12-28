@@ -29,6 +29,18 @@ MAX_TITLE = 120
 MAX_BODY = 4000
 MAX_NOTES = 200
 PATCH_FIELDS = {"exercise_id", "rest_s", "notes", "superset_group", "rotation_group", "sets"}
+SET_FIELDS = {
+    "set_type",
+    "reps_min",
+    "reps_max",
+    "load_kg",
+    "load_mode",
+    "rir",
+    "rpe",
+    "duration_s",
+    "distance_m",
+    "rest_s",
+}
 PROFILE_FIELDS = (
     "birth_year",
     "sex",
@@ -341,6 +353,13 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
                 one["load_kg"] = load
                 if change.get("load_mode"):
                     one["load_mode"] = change["load_mode"]
+        elif op == "update_set":
+            sets, at, fields = items[find(change.get("key"))].get("sets") or [], change.get("set"), change.get("fields")
+            if not isinstance(at, int) or isinstance(at, bool) or not 1 <= at <= len(sets):
+                raise _bad(f"change {number}: set is the place in `sets`, warm-ups included, from 1 to {len(sets)}")
+            if not isinstance(fields, dict) or not fields or not set(fields) <= SET_FIELDS:
+                raise _bad(f"change {number}: fields must be some of {', '.join(sorted(SET_FIELDS))}")
+            sets[at - 1] = {**sets[at - 1], **copy.deepcopy(fields)}
         elif op == "update":
             fields = change.get("fields")
             if not isinstance(fields, dict) or not fields or not set(fields) <= PATCH_FIELDS:
@@ -365,7 +384,7 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
             else:
                 items.insert(0 if after is None else find(after) + 1, item)
         else:
-            raise _bad(f"change {number}: op is set_load, update, add, remove or move")
+            raise _bad(f"change {number}: op is set_load, update, update_set, add, remove or move")
     return result
 
 

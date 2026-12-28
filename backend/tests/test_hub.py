@@ -491,7 +491,8 @@ def test_validation_names_what_the_format_does_not_have(env):
     assert result["ok"] is False
     assert sorted(e["code"] for e in result["errors"]) == ["invalid_reps", "invalid_set_type"]
     assert sorted(w["code"] for w in result["warnings"]) == ["load_mode_unusual", "unknown_field", "unknown_field"]
-    assert ok(client, h["coach"], "validate_routine", content=content()) == {"ok": True, "errors": [], "warnings": []}
+    valid = ok(client, h["coach"], "validate_routine", content=content())
+    assert (valid["ok"], valid["errors"], valid["warnings"]) == (True, [], [])
 
 
 def test_a_superset_on_one_station_is_a_warning(env):
