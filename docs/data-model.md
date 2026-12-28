@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.27** (draft) · Status: under review
+Contract version: **0.28** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -507,6 +507,10 @@ both versions.
 | `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
 | `coaching` | Consent of a user to the coach of a group of theirs: `user_id`, `coach_id`, `accepted_at` |
 | `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
+| `assistant_people` | The assistant inside the app (`assistant.md`), per person: `user_id`, `enabled` (empty: on for the administrator only), `agreed_at`, `health` |
+| `assistant_messages` | Its conversation: `n`, `user_id`, `id`, `at`, `role`, `text`, `done` (proposals and notes made), `problem`; `sent`, `api`, `tokens` and `key` say what the model still gets of it |
+| `assistant_usage` | `user_id`, `month` (UTC), `micro_usd`: millionths of USD used by a person |
+| `assistant_spending` | `month`, `micro_usd`: the same for the whole server. It does not shrink when a person is deleted |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -559,3 +563,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.25 | Rest between the exercises of a superset; the last warm-up of a superset has its longest rest |
 | 0.26 | Cardio sessions of bikes, ellipticals, rowers and climbers: cadence, power, resistance |
 | 0.27 | `api_token.health`; `oauth_client` and `oauth_token` for assistants that connect with a sign-in |
+| 0.28 | Backend tables of the assistant inside the app |

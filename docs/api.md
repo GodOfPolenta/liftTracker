@@ -69,9 +69,11 @@ A new code for a person cancels the one before it.
 | `GET /connections/requests/{id}` | the user | Who asks to connect: `{"name", "host", "on_this_computer", "says"}`. `name` only for addresses the server knows, `says` is what the assistant calls itself. `404` when it is over |
 | `POST /connections/requests/{id}` | the user | `{"allow", "write", "health"}` answers it and returns `{"redirect"}`, where the browser goes next |
 | `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices", "assistant"}]}`. `assistant` is `{"enabled", "used_usd"}`, or `null` on a server without one (`assistant.md`) |
+| `PUT /people/{id}/assistant` | administrator | `{"enabled": bool}`: the assistant inside the app for that person. `403 not_available` without a key on the server |
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
 | `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
 
+- The chat with the assistant inside the app (`/assistant`, `/assistant/choices`, `/assistant/messages`) is described in `assistant.md`, "API".
 - "The user" and "administrator" mean a `read_write` token with `actor` `user`: an assistant cannot
   connect devices or add people.
 - Names and labels are 1 to 60 characters. Bodies must be `application/json` (`415` otherwise), so a
