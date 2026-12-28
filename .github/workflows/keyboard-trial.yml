@@ -43,10 +43,11 @@ jobs:
       - name: Phone
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME=/tmp/avd; mkdir -p $ANDROID_AVD_HOME
           IMG="system-images;android-37.2;google_apis;x86_64"
           yes | sdkmanager "$IMG" emulator platform-tools > /tmp/sdk.log 2>&1 || tail -5 /tmp/sdk.log
           echo no | avdmanager create avd -n p -k "$IMG" -d pixel_6
-          echo "hw.keyboard=no" >> ~/.android/avd/p.avd/config.ini
+          echo "hw.keyboard=no" >> /tmp/avd/p.avd/config.ini
           nohup emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -memory 4096 > /tmp/emu.log 2>&1 &
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
           sleep 30; bash tools/keyboard-trial/run.sh
