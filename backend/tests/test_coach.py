@@ -282,6 +282,9 @@ def test_context_brings_everything_together(hub):
     ok(client, ai, "save_coach_note", basis="person", category="goal", title="Strength", body="Bench 100 kg by summer")
     ok(client, ai, "add_coach_comment", workout_id=done["id"], body="Well done")
     context = ok(client, ai, "get_coach_context", weeks=4)
+    brief = ok(client, ai, "get_coach_context", weeks=4, brief=True)
+    assert "exercises" not in brief and all("exercises" not in r and r["name"] for r in brief["routines"])
+    assert brief["weeks"] == context["weeks"] and brief["recent_workouts"] == context["recent_workouts"]
     assert context["permissions"] == {"can_write": True, "ai_can_apply": False, "health": True}
     assert (context["notes"][0]["updated_by"], context["notes"][0]["basis"]) == ("ai", "person")
     assert context["recent_workouts"][0]["notes"] == "felt easy" and context["recent_workouts"][0]["comments"] == 1
