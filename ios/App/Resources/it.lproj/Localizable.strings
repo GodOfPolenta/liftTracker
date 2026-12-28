@@ -242,3 +242,6 @@
 "welcome_phone_text" = "Solo questo telefono: gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia.";
 "welcome_server" = "Collega un server";
 "welcome_server_text" = "Con un tuo server liftTracker hai gli stessi dati su tutti i tuoi dispositivi.";
+"server_move_q" = "Cambiare indirizzo?";
+"server_change_anyway" = "Cambia comunque";
+"server_unsent" = "Modifiche non ancora arrivate al server: %@. Restano su questo iPhone con il vecchio indirizzo e non vengono inviate da un altro. Meglio aprire l’app a casa finché è tutto inviato.";

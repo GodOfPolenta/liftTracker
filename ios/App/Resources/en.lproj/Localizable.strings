@@ -242,3 +242,6 @@
 "welcome_phone_text" = "Only this phone: your workouts stay here and no network is needed. Save a backup file now and then.";
 "welcome_server" = "Connect a server";
 "welcome_server_text" = "With your own liftTracker server the same data are on all your devices.";
+"server_move_q" = "Change the address?";
+"server_change_anyway" = "Change anyway";
+"server_unsent" = "Changes not on the server yet: %@. They stay on this iPhone under the old address and are not sent from another one. It is better to open the app at home until everything is sent.";

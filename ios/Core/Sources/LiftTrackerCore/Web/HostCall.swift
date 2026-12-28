@@ -21,6 +21,8 @@ public enum HostCall: Equatable, Sendable {
     case settingsOpen
     /// `metric` or `imperial`; any other text means metric.
     case units(system: String)
+    /// How many changes only the page has.
+    case unsent(count: Int)
     /// `json` is nil when there is nothing the app could write: the page still waits for an answer.
     case saveFile(name: String, json: String?)
     /// An empty text deletes the copy.
@@ -78,6 +80,9 @@ public enum HostCall: Equatable, Sendable {
         case "ownTabs": return .ownTabs
         case "settingsOpen": return .settingsOpen
         case "units": return .units(system: text(0) ?? "")
+        case "unsent":
+            guard let count = (arguments.first as? Double).flatMap({ Int(exactly: $0) }) else { return nil }
+            return .unsent(count: max(0, count))
         case "saveFile": return .saveFile(name: text(0) ?? "", json: text(1).flatMap { fits($0) && !$0.isEmpty ? $0 : nil })
         case "copyKeep":
             guard let json = text(0), fits(json) else { return nil }

@@ -28,6 +28,7 @@ class FrameBridge(
     val ownTabs: () -> Unit,
     val settingsOpen: () -> Unit,
     val units: (String?) -> Unit,
+    val unsent: (Int) -> Unit,
 )
 
 /** The second copy of the data, only for the page inside the app. */
@@ -139,6 +140,11 @@ class WebAppBridge(
     @JavascriptInterface
     fun units(system: String?) {
         main.post { if (trusted()) frame.units(system) }
+    }
+
+    @JavascriptInterface
+    fun unsent(count: Int) {
+        main.post { if (trusted()) frame.unsent(count) }
     }
 
     @JavascriptInterface

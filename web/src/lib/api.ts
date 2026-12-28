@@ -15,6 +15,9 @@ export class ApiFailure extends Error {
   }
 }
 
+/** The code of an error that does not come from the server: it always answers with JSON. */
+export const NOT_JSON = "not_json";
+
 export interface ApiResult<T> {
   status: number;
   body: T;
@@ -37,6 +40,8 @@ export async function request<T>(
   path: string,
   body?: unknown,
   headers: Record<string, string> = {},
+  /** Gives up after this long: away from home the server's address may never answer at all. */
+  timeoutMs?: number,
 ): Promise<ApiResult<T>> {
   if (token === LOCAL_TOKEN) {
     const found = inPage?.(method, path) ?? null;
@@ -54,6 +59,7 @@ export async function request<T>(
       },
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
+      signal: timeoutMs === undefined ? undefined : AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ApiFailure(null, "offline", "the server cannot be reached");
@@ -67,7 +73,7 @@ export async function request<T>(
   }
   if (!response.ok) {
     const error = (parsed ?? {}) as { error?: string; message?: string };
-    throw new ApiFailure(response.status, error.error ?? "http_error", error.message ?? response.statusText);
+    throw new ApiFailure(response.status, error.error ?? (parsed === null ? NOT_JSON : "http_error"), error.message ?? response.statusText);
   }
   return { status: response.status, body: parsed as T, etag: response.headers.get("ETag") };
 }

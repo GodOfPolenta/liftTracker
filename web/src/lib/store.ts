@@ -2,7 +2,7 @@
 // App state: documents kept in memory and in IndexedDB, an outbox of changes to send, and the
 // sync engine that talks to the backend when it can (ADR 0016).
 
-import { ApiFailure, request } from "./api";
+import { ApiFailure, type ApiResult, NOT_JSON, request } from "./api";
 import { other, type Other, databaseOf, restartAs } from "./other";
 import { type Backup, type Restored, toRestore } from "./backup";
 import { forgetOthers, idb, writeKv } from "./idb";
@@ -171,6 +171,8 @@ export async function signIn(token: string): Promise<void> {
   const { profile, ...me } = result.body;
   await idb.set("kv", "token", token);
   await idb.set("kv", "me", me);
+  // Workouts recorded away from home wait here for the server: the browser should not empty the storage meanwhile.
+  void navigator.storage?.persist?.().catch(() => false);
   set({ token, me, profile: state.pending.has(docKey("profile", me.id)) ? state.profile : profile });
   void sync();
 }
@@ -367,6 +369,13 @@ export function activeWorkout(s: State = state): Workout | undefined {
   return w?.deleted_at ? undefined : w;
 }
 
+/** What only this device has: changes not stored by the server and the workout in progress. */
+export function unsent(s: State = state): number {
+  const only = new Set([...s.pending, ...s.failed.keys()]);
+  if (activeWorkout(s)) only.add(docKey("workout", s.activeWorkoutId!));
+  return only.size;
+}
+
 /** Opens a finished workout again to correct it. It stays as it was on the server until it is finished again. */
 export function reopenWorkout(w: Workout): void {
   set({ reopened: w });
@@ -445,9 +454,27 @@ async function settle(key: string, error?: string): Promise<void> {
   set({ pending, failed });
 }
 
+const SYNC_TIMEOUT_MS = 30_000;
+
+/**
+ * A request of the sync. On another network the server's address may be some other device, whose answer must not
+ * be taken for "stored" or "refused": the server always answers with JSON.
+ */
+async function ask<T>(token: string, method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<ApiResult<T>> {
+  let result: ApiResult<T>;
+  try {
+    result = await request<T>(token, method, path, body, headers, SYNC_TIMEOUT_MS);
+  } catch (e) {
+    if (e instanceof ApiFailure && e.code === NOT_JSON) throw new ApiFailure(null, "offline", "something else answered");
+    throw e;
+  }
+  if (result.status !== 304 && (result.body === null || typeof result.body !== "object")) throw new ApiFailure(null, "offline", "something else answered");
+  return result;
+}
+
 async function download(token: string, kind: DocKind, id: string): Promise<void> {
   const path = kind === "profile" ? "/api/v1/me" : endpoint(kind, id);
-  const result = await request<Record<string, unknown>>(token, "GET", path);
+  const result = await ask<Record<string, unknown>>(token, "GET", path);
   const doc = (kind === "profile" ? result.body.profile : result.body) as Doc;
   set(placeDoc(kind, doc));
   await idb.set("docs", docKey(kind, id), doc);
@@ -465,7 +492,7 @@ async function push(token: string): Promise<void> {
     let status: number | null;
     let message = "";
     try {
-      status = (await request(token, "PUT", endpoint(kind, id), doc)).status;
+      status = (await ask(token, "PUT", endpoint(kind, id), doc)).status;
     } catch (e) {
       if (!(e instanceof ApiFailure)) throw e;
       status = e.status;
@@ -496,7 +523,7 @@ async function push(token: string): Promise<void> {
 async function refreshCatalog(token: string): Promise<void> {
   const etag = await idb.get<string>("kv", "catalogEtag");
   const headers: Record<string, string> = etag && state.exercises.size > 0 ? { "If-None-Match": etag } : {};
-  const result = await request<{ exercises: Exercise[] }>(token, "GET", "/api/v1/exercises", undefined, headers);
+  const result = await ask<{ exercises: Exercise[] }>(token, "GET", "/api/v1/exercises", undefined, headers);
   if (result.status === 304) return;
   const list = result.body.exercises.filter((e) => !e.deleted_at);
   // One made here that the server does not have yet stays.
@@ -508,7 +535,7 @@ async function refreshCatalog(token: string): Promise<void> {
 
 async function refreshProposals(token: string): Promise<void> {
   if (other()?.level === "friend") return;
-  const result = await request<{ proposals: Proposal[] }>(token, "GET", "/api/v1/proposals?status=pending");
+  const result = await ask<{ proposals: Proposal[] }>(token, "GET", "/api/v1/proposals?status=pending");
   set({ proposals: result.body.proposals });
   await idb.set("kv", "proposals", result.body.proposals);
 }
@@ -519,7 +546,7 @@ async function pull(token: string): Promise<void> {
   let catalog = first || !catalogChecked || state.exercises.size === 0;
   let proposals = first;
   for (;;) {
-    const page = await request<{ changes: Change[]; next: number; more: boolean }>(
+    const page = await ask<{ changes: Change[]; next: number; more: boolean }>(
       token,
       "GET",
       `/api/v1/changes?since=${cursor}&limit=500`,

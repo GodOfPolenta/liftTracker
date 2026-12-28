@@ -327,7 +327,7 @@
     <string name="tab_workout">Workout</string>
     <string name="web_no_server">Set up your server to train here with the web app. The other screens work without it.</string>
     <string name="web_open_settings">Server settings</string>
-    <string name="web_error">The server cannot be reached. Check that the phone is on the same network.</string>
+    <string name="web_error">The server cannot be reached. Check that the phone is on the same network. Away from home the page opens without the server only with an https address already opened once on this phone.</string>
     <string name="web_retry">Retry</string>
     <string name="rest_channel">Rest timer</string>
     <string name="rest_over_channel">Rest over</string>
@@ -378,4 +378,13 @@
     <string name="server_remove_phone">The app goes back to the workouts kept on this phone.</string>
     <string name="file_saved">File saved.</string>
     <string name="file_not_saved">File not saved.</string>
+    <string name="server_change_anyway">Change anyway</string>
+    <plurals name="server_move_unsent">
+        <item quantity="one">%1$d change has not reached the server yet. It stays on this phone under the old address and is not sent from the new one. It is better to open the app at home until everything is sent, then change.</item>
+        <item quantity="other">%1$d changes have not reached the server yet. They stay on this phone under the old address and are not sent from the new one. It is better to open the app at home until everything is sent, then change.</item>
+    </plurals>
+    <plurals name="server_remove_unsent">
+        <item quantity="one">%1$d change has not reached the server yet. It stays on this phone under this address and is not sent while the server is removed. It is better to open the app at home until everything is sent, then remove it.</item>
+        <item quantity="other">%1$d changes have not reached the server yet. They stay on this phone under this address and are not sent while the server is removed. It is better to open the app at home until everything is sent, then remove it.</item>
+    </plurals>
 </resources>

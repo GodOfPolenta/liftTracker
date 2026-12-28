@@ -257,7 +257,8 @@ class WebAppHost(
                         done = { container.treadmill.setDone(it) },
                         undone = { container.treadmill.setUndone(it) },
                     ),
-                frame = FrameBridge(chrome::ownTabs, chrome::settingsOpen, container.units::choose),
+                frame =
+                    FrameBridge(chrome::ownTabs, chrome::settingsOpen, container.units::choose, sync::keepUnsent),
                 save = { name, json -> fileSaver.save(name, json) { saved(view, trusted, it) } },
                 copy = CopyBridge(inApp = { sync.snapshot.value.showsPhonePage }, store = container.pageCopy),
                 speech = { language ->

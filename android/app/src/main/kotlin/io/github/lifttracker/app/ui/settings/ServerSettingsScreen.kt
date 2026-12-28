@@ -25,6 +25,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -94,7 +95,7 @@ fun ServerSettingsScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton(stringResource(R.string.action_save), vm::save, enabled = !state.claiming)
+            PrimaryButton(stringResource(R.string.action_save), { vm.save() }, enabled = !state.claiming)
             if (state.claiming) Text(stringResource(R.string.pair_connecting))
             state.claimFailure?.let { Text(claimFailureText(it), color = MaterialTheme.colorScheme.error) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -113,8 +114,14 @@ fun ServerSettingsScreen(
         }
     }
     if (askRemove) {
-        RemoveDialog(phoneChosen = sync.phoneOnly, onRemove = vm::clear, onDismiss = { askRemove = false })
+        RemoveDialog(
+            phoneChosen = sync.phoneOnly,
+            unsent = sync.unsent,
+            onRemove = vm::clear,
+            onDismiss = { askRemove = false },
+        )
     }
+    state.askMove?.let { MoveDialog(unsent = it, onAnswer = vm::answerMove) }
 }
 
 @Composable
@@ -153,6 +160,7 @@ private fun CodeField(
 @Composable
 private fun RemoveDialog(
     phoneChosen: Boolean,
+    unsent: Int,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -161,7 +169,13 @@ private fun RemoveDialog(
         text = {
             val question = stringResource(R.string.server_remove_q)
             val phone = if (phoneChosen) "\n\n" + stringResource(R.string.server_remove_phone) else ""
-            Text(question + phone)
+            val waiting =
+                if (unsent > 0) {
+                    "\n\n" + pluralStringResource(R.plurals.server_remove_unsent, unsent, unsent)
+                } else {
+                    ""
+                }
+            Text(question + phone + waiting, modifier = Modifier.verticalScroll(rememberScrollState()))
         },
         confirmButton = {
             TextAction(stringResource(R.string.server_remove), danger = true, onClick = {
@@ -170,6 +184,26 @@ private fun RemoveDialog(
             })
         },
         dismissButton = { TextAction(stringResource(R.string.action_back), onClick = onDismiss) },
+    )
+}
+
+@Composable
+private fun MoveDialog(
+    unsent: Int,
+    onAnswer: (change: Boolean) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { onAnswer(false) },
+        text = {
+            Text(
+                pluralStringResource(R.plurals.server_move_unsent, unsent, unsent),
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
+        },
+        confirmButton = {
+            TextAction(stringResource(R.string.server_change_anyway), danger = true, onClick = { onAnswer(true) })
+        },
+        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = { onAnswer(false) }) },
     )
 }
 

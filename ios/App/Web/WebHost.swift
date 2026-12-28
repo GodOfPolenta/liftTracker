@@ -20,6 +20,12 @@ final class WebHost: NSObject, ObservableObject {
     /// The page's address and token; the page inside the app has no token.
     private(set) var loaded: ServerConfig?
     private let phonePage = PhonePageFiles()
+    /// The server's page kept on the phone, for when the server is out of reach (docs/ios.md).
+    private let savedPage = SavedPageStore(folder: AppFolders.support)
+    /// The load of the saved page, while it is the last one.
+    private var savedNavigation: WKNavigation?
+    private var serverWait: Task<Void, Never>?
+    private static let serverWaitSeconds = 4.0
     private let fileSaver = PageFileSaver()
 
     /// The page inside the app is the one loaded.
@@ -99,16 +105,88 @@ final class WebHost: NSObject, ObservableObject {
         container.phone.link.deliver = nil
     }
 
+    /// The server gave no page: the saved one takes its place, if there is one.
     func pageFailed(_ message: String) {
         container.log.error(where: "web", message: message)
         pageGone()
-        failed = true
+        serverWait?.cancel()
+        guard let view = webView, !showsPhonePage, savedNavigation == nil else {
+            failed = true
+            return
+        }
+        // Later: WebKit is still ending the load that failed.
+        Task { @MainActor [weak self, weak view] in
+            guard let self, let view, view === self.webView else { return }
+            if !self.showSavedPage(view) { self.failed = true }
+        }
+    }
+
+    /// A load began. Away from home the server's address may never answer, and WebKit would wait a minute.
+    func loadStarted(_ navigation: WKNavigation?) {
+        pageGone()
+        serverWait?.cancel()
+        if let savedNavigation, savedNavigation === navigation { return }
+        savedNavigation = nil
+        guard !showsPhonePage else { return }
+        serverWait = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.serverWaitSeconds))
+            guard !Task.isCancelled, let self, let view = self.webView else { return }
+            _ = self.showSavedPage(view)
+        }
+    }
+
+    /// The page begins to arrive.
+    func loadCommitted() {
+        serverWait?.cancel()
+    }
+
+    /// Shows the saved page under the server's address, where the page finds its data. False when there is none.
+    private func showSavedPage(_ view: WKWebView) -> Bool {
+        guard let loaded, let page = savedPage.read(server: loaded.url), let url = URL(string: loaded.url + "/") else { return false }
+        let answer = page.answer(nonce: UUID().uuidString)
+        guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: answer.headers)
+        else { return false }
+        container.log.error(where: "web", message: "server out of reach, saved page")
+        #if DEBUG
+        print("host saved page")
+        fflush(stdout)
+        #endif
+        view.stopLoading()
+        savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: answer.body)
+        return true
+    }
+
+    /// Keeps the page the server has now, if it is not the one kept already.
+    private func keepServerPage() {
+        guard let server = loaded?.url, !showsPhonePage else { return }
+        let store = savedPage
+        let log = container.log
+        Task.detached(priority: .utility) {
+            let transport = UrlSessionTransport()
+            let read: @Sendable (String) async -> Data? = { path in
+                guard let url = URL(string: server + path), let answer = try? await transport.answer(to: URLRequest(url: url)),
+                      answer.code == 200
+                else { return nil }
+                return answer.body
+            }
+            guard let index = await read("/") else { return }
+            let html = String(decoding: index, as: UTF8.self)
+            guard let script = SavedPage.script(of: html), store.read(server: server)?.script != script,
+                  let page = await SavedPage.make(server: server, html: html, read: read)
+            else { return }
+            do {
+                try store.keep(page)
+            } catch {
+                log.error(where: "web", message: error.localizedDescription)
+            }
+        }
     }
 
     /// Hands what waits to the page.
-    func pageReady(_ view: WKWebView) {
+    func pageReady(_ view: WKWebView, _ navigation: WKNavigation?) {
         failed = false
         guard isOwnPage(view) else { return }
+        if savedNavigation == nil || savedNavigation !== navigation { keepServerPage() }
         container.phone.link.deliver = { [weak self, weak view] message, done in
             guard let self, let view, self.isOwnPage(view) else {
                 done(false)
@@ -125,6 +203,8 @@ final class WebHost: NSObject, ObservableObject {
 
     private func discard() {
         pageGone()
+        serverWait?.cancel()
+        savedNavigation = nil
         webView?.navigationDelegate = nil
         webView?.uiDelegate = nil
         webView?.stopLoading()
@@ -207,6 +287,9 @@ final class WebHost: NSObject, ObservableObject {
             chrome.settingsShown()
         case let .units(system):
             TreadmillFormat.setUnits(system)
+        case let .unsent(count):
+            // The page inside the app has no server to send to.
+            if !showsPhonePage { try? container.settings.keepUnsent(count) }
         case let .saveFile(name, json):
             guard let json else {
                 saved(.failed)
@@ -258,6 +341,7 @@ private extension HostCall {
         case .ownTabs: "ownTabs"
         case .settingsOpen: "settingsOpen"
         case .units: "units"
+        case .unsent: "unsent"
         case .saveFile: "saveFile"
         case .copyKeep: "copyKeep"
         case .copyRead: "copyRead"

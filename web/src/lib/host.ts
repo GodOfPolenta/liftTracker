@@ -23,6 +23,8 @@ export interface Host {
   /** Opens the system's page that turns speech into text; the answer comes through lib/voice.ts. */
   listen?: (language: string) => void;
   units?: (system: string) => void;
+  /** How many changes only this page has. */
+  unsent?: (count: number) => void;
   /** "yes" when a file input with `capture` opens the camera of the phone. */
   camera?: () => string;
 }

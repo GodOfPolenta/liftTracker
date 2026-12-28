@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.lifttracker.app.R
@@ -45,6 +46,9 @@ private fun PairingText(state: PairingState) {
         Text(state.link.server, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.pair_text))
         state.replaces?.let { Text(stringResource(R.string.pair_replaces, it)) }
+        if (state.unsent > 0) {
+            Text(pluralStringResource(R.plurals.server_move_unsent, state.unsent, state.unsent), color = error)
+        }
         if (state.leavesPhonePage) Text(stringResource(R.string.server_phone_stays))
         if (state.cleartextWarning) Text(stringResource(R.string.server_cleartext_warning), color = error)
         if (state.connecting) Text(stringResource(R.string.pair_connecting))

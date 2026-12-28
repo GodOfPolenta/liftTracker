@@ -2,6 +2,7 @@
 package io.github.lifttracker.app.sync
 
 import android.content.SharedPreferences
+import io.github.lifttracker.app.web.WebOrigin
 import io.github.lifttracker.core.sync.UploadError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,16 @@ data class ServerConfig(
 /** Where the page inside the app is shown from (ADR 0029). It never changes: the page's data are filed under it. */
 const val PHONE_PAGE_URL = "https://lifttracker.localhost"
 
+/**
+ * Whether moving the app from [savedUrl] to [newUrl] must be asked first: the page keeps its data by
+ * origin, so the [unsent] changes of the old one would stay behind.
+ */
+fun asksBeforeMoving(
+    savedUrl: String?,
+    newUrl: String,
+    unsent: Int,
+): Boolean = unsent > 0 && savedUrl != null && !WebOrigin.same(savedUrl, newUrl)
+
 /** What is known about the uploads: the server settings and, per workout, the last result. */
 data class SyncSnapshot(
     val config: ServerConfig?,
@@ -30,6 +41,8 @@ data class SyncSnapshot(
     val recordingErrors: Map<String, UploadError> = emptyMap(),
     /** "Only this phone" was chosen; it stays while a server is connected, to come back to it. */
     val phoneOnly: Boolean = false,
+    /** Changes the server's page has not sent yet, as it last said (`unsent` of docs/app-host.md). */
+    val unsent: Int = 0,
 ) {
     /** The page the web view shows: the server's, else the phone's if chosen, else none. */
     val pageUrl: String? get() = config?.url ?: PHONE_PAGE_URL.takeIf { phoneOnly }
@@ -56,12 +69,15 @@ class SyncStore(
         url: String,
         token: String,
     ) {
+        // The count belongs to the address: only the same origin keeps it.
+        val unsent = if (WebOrigin.same(config?.url, url)) flow.value.unsent else 0
         prefs
             .edit()
             .putString(KEY_URL, url)
             .putString(KEY_TOKEN, token)
+            .putInt(KEY_UNSENT, unsent)
             .apply()
-        flow.update { it.copy(config = configOf(url, token)) }
+        flow.update { it.copy(config = configOf(url, token), unsent = unsent) }
     }
 
     fun clearConfig() {
@@ -69,8 +85,17 @@ class SyncStore(
             .edit()
             .remove(KEY_URL)
             .remove(KEY_TOKEN)
+            .remove(KEY_UNSENT)
             .apply()
-        flow.update { it.copy(config = null) }
+        flow.update { it.copy(config = null, unsent = 0) }
+    }
+
+    /** What the server's page says is still to be sent; ignored without a server, as on the phone page. */
+    fun keepUnsent(count: Int) {
+        if (config == null) return
+        val unsent = count.coerceAtLeast(0)
+        prefs.edit().putInt(KEY_UNSENT, unsent).apply()
+        flow.update { it.copy(unsent = unsent) }
     }
 
     fun choosePhoneOnly() {
@@ -129,6 +154,7 @@ class SyncStore(
         return SyncSnapshot(
             phoneOnly = hasPage && prefs.getBoolean(KEY_PHONE_ONLY, false),
             config = configOf(prefs.getString(KEY_URL, null), prefs.getString(KEY_TOKEN, null)),
+            unsent = prefs.getInt(KEY_UNSENT, 0),
             uploaded =
                 all.entries
                     .filter { it.key.startsWith(UPLOADED) && it.value is Long }
@@ -163,6 +189,7 @@ class SyncStore(
         const val KEY_PHONE_ONLY = "phone_only"
         const val KEY_URL = "server_url"
         const val KEY_TOKEN = "server_token"
+        const val KEY_UNSENT = "unsent"
         const val UPLOADED = "uploaded."
         const val ERROR = "error."
         const val REC_UPLOADED = "rec_uploaded."

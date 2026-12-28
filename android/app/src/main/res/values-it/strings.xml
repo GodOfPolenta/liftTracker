@@ -326,7 +326,7 @@
     <string name="tab_workout">Allenamento</string>
     <string name="web_no_server">Configura il tuo server per allenarti qui con la web app. Le altre schermate funzionano anche senza.</string>
     <string name="web_open_settings">Impostazioni server</string>
-    <string name="web_error">Server non raggiungibile. Controlla che il telefono sia sulla stessa rete.</string>
+    <string name="web_error">Server non raggiungibile. Controlla che il telefono sia sulla stessa rete. Fuori casa la pagina si apre senza il server solo con un indirizzo https già aperto una volta su questo telefono.</string>
     <string name="web_retry">Riprova</string>
     <string name="rest_channel">Timer di recupero</string>
     <string name="rest_over_channel">Recupero finito</string>
@@ -377,4 +377,13 @@
     <string name="server_remove_phone">L\'app torna agli allenamenti tenuti su questo telefono.</string>
     <string name="file_saved">File salvato.</string>
     <string name="file_not_saved">File non salvato.</string>
+    <string name="server_change_anyway">Cambia comunque</string>
+    <plurals name="server_move_unsent">
+        <item quantity="one">%1$d modifica non è ancora arrivata al server. Resta su questo telefono con il vecchio indirizzo e non viene inviata da quello nuovo. Meglio aprire l\'app a casa finché è tutto inviato, poi cambiare.</item>
+        <item quantity="other">%1$d modifiche non sono ancora arrivate al server. Restano su questo telefono con il vecchio indirizzo e non vengono inviate da quello nuovo. Meglio aprire l\'app a casa finché è tutto inviato, poi cambiare.</item>
+    </plurals>
+    <plurals name="server_remove_unsent">
+        <item quantity="one">%1$d modifica non è ancora arrivata al server. Resta su questo telefono con questo indirizzo e non viene inviata finché il server è rimosso. Meglio aprire l\'app a casa finché è tutto inviato, poi rimuoverlo.</item>
+        <item quantity="other">%1$d modifiche non sono ancora arrivate al server. Restano su questo telefono con questo indirizzo e non vengono inviate finché il server è rimosso. Meglio aprire l\'app a casa finché è tutto inviato, poi rimuoverlo.</item>
+    </plurals>
 </resources>

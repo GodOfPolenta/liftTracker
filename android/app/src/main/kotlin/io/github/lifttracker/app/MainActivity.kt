@@ -42,6 +42,7 @@ class MainActivity : ComponentActivity() {
         return PairingActions(
             currentServer = { container.sync.config?.url },
             onPhonePage = { container.sync.snapshot.value.showsPhonePage },
+            unsent = { container.sync.snapshot.value.unsent },
             claim = container::claimPairing,
             save = container.sync::saveConfig,
             ensureProfile = { name -> container.profiles.ensureActive(name, deviceLocale()) },
