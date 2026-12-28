@@ -2,7 +2,7 @@
 import Foundation
 
 /// The workout on the wrist (`docs/watch-protocol.md`, `docs/ios.md`): holds the last snapshot and the queue of
-/// events, talks to the phone, runs the workout session, keeps the heart rate, and signals the end of a rest and
+/// events, talks to the phone, runs the workout session, keeps the heart rate, measures the pushes, and signals the end of a rest and
 /// the times of a timed set.
 @MainActor
 public final class WatchWorkoutController {
@@ -15,6 +15,9 @@ public final class WatchWorkoutController {
     private static let maxTimedMs: Int64 = 30 * 60 * 1_000
     /// A workout left open is not measured for ever.
     private static let maxMeasureMs: Int64 = 4 * 60 * 60 * 1_000
+    private static let motionCheckMs: Int64 = 2_000
+    /// Of the 100 expected in that time; the meter needs 25 a second.
+    private static let minSamples = 50
     private static let savedSessionMs: Int64 = 5 * 60 * 1_000
     /// The web app refuses a whole message holding more.
     private static let maxBpm = 300.0
@@ -42,6 +45,7 @@ public final class WatchWorkoutController {
     private let buzzer: WatchBuzzing
     private let sessions: WatchSessioning
     private let alerting: WatchAlerting
+    private let motion: WatchMotionSensing
     private let log: EventLogging?
 
     public private(set) var state = WorkoutState()
@@ -63,6 +67,10 @@ public final class WatchWorkoutController {
     private var lastSentAt: Int64?
     private var lastHeartSentAt: Int64?
     private var session: Session?
+    /// The set whose pushes are to be measured.
+    private var measured: String?
+    private var motionOn = false
+    private var motionCheck: Cancellable?
 
     private var resend: Cancellable?
     private var resendHeart: Cancellable?
@@ -79,13 +87,15 @@ public final class WatchWorkoutController {
     private var cancelledAt: Int64?
 
     public init(scheduler: Scheduler, store: WatchStoring, sender: WatchSending, buzzer: WatchBuzzing,
-                session: WatchSessioning, alerting: WatchAlerting, log: EventLogging? = nil) {
+                session: WatchSessioning, alerting: WatchAlerting, motion: WatchMotionSensing,
+                log: EventLogging? = nil) {
         self.scheduler = scheduler
         self.store = store
         self.sender = sender
         self.buzzer = buzzer
         sessions = session
         self.alerting = alerting
+        self.motion = motion
         self.log = log
         watch = store.watchId
         queue = store.loadQueue()
@@ -218,6 +228,8 @@ public final class WatchWorkoutController {
             undoSet(view.workout.id, target)
             return
         }
+        // Read before the commit, which moves on to the next set.
+        let pushes = measuredPushes(target.id, reps: reps)
         logTap("confirm", view.workout.id, target.id, load, reps, durationS)
         // Before the next set is shown, so that the button is already locked on it.
         state.confirmation = SetConfirmation(workoutId: view.workout.id, setId: target.id,
@@ -226,7 +238,7 @@ public final class WatchWorkoutController {
         state.turnedLoad = nil
         redraw(after: [tapGuardMs, undoWindowMs])
         commit(queue.done(workout: view.workout.id, set: target.id, load: load, reps: reps, atMs: now,
-                          durationS: durationS))
+                          pushes: pushes, durationS: durationS))
         buzzer.buzz(.confirm)
     }
 
@@ -364,6 +376,7 @@ public final class WatchWorkoutController {
         session = current
         state.measuringSinceElapsedMs = scheduler.elapsedMs
         logSensor("on")
+        updateMotion()
         updateAlerts()
         onChange?()
     }
@@ -376,6 +389,7 @@ public final class WatchWorkoutController {
         session = current
         logSensor("refused")
         stopMeasuring(current.workoutId)
+        updateMotion()
         updateAlerts()
         onChange?()
     }
@@ -385,6 +399,7 @@ public final class WatchWorkoutController {
         current.phase = .expired
         session = current
         endSession(current, phase: .running, save: true)
+        updateMotion()
         updateAlerts()
         onChange?()
     }
@@ -413,6 +428,48 @@ public final class WatchWorkoutController {
 
     private func logSensor(_ state: String) {
         log?.event("heart_sensor", [("state", .string(state))])
+    }
+
+    // MARK: Speed of the pushes
+
+    /// The accelerometer is on only while such a set is due and the session keeps the app running, so never
+    /// longer than the session. Again with the same set changes nothing.
+    private func updateMotion() {
+        let next = WatchWorkout.toMeasure(state.view)
+        if next?.id != measured {
+            measured = next?.id
+            log?.event("set", [("set", .of(next?.id)), ("reps", .of(next?.reps))])
+            // Also a set confirmed on the phone: what came before is not of the next one.
+            motion.clear()
+        }
+        let wanted = next != nil && session?.phase == .running
+        if wanted && !motionOn {
+            motionOn = motion.start()
+            log?.event("sensors", [("state", .string(motionOn ? "on" : "refused"))])
+            if motionOn {
+                motionCheck = scheduler.every(Self.motionCheckMs) { [weak self] in self?.checkMotion() }
+            }
+        } else if !wanted && motionOn {
+            motionOn = false
+            motionCheck?.cancel()
+            motionCheck = nil
+            motion.stop()
+            log?.event("sensors", [("state", .string("off"))])
+        }
+    }
+
+    private func measuredPushes(_ setId: String, reps: Int?) -> [WatchPush] {
+        guard motionOn, setId == measured, let reps else { return [] }
+        let found = motion.pushes(reps: reps)
+        log?.event("pushes", [("set", .string(setId)), ("reps", .of(reps)), ("found", .of(found.count))])
+        return found
+    }
+
+    /// Writes only a period with samples missing.
+    private func checkMotion() {
+        let samples = motion.takeSamples()
+        if samples >= Self.minSamples { return }
+        log?.event("gap", [("samples", .of(samples)), ("period_ms", .int(Self.motionCheckMs))])
     }
 
     // MARK: Heart rate
@@ -497,6 +554,7 @@ public final class WatchWorkoutController {
     private func refresh() {
         state.view = abandoned ? nil : WatchWorkout.view(snapshot: snapshot, queue: queue, watch: watch)
         updateSession()
+        updateMotion()
         runTimers(state.view != nil)
         scheduleRest(state.view?.restEndMs)
         let timed = WatchWorkout.running(state.view)

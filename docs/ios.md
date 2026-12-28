@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.4** · Status: draft
+Contract version: **0.5** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
@@ -81,7 +81,9 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
 - Without HealthKit or its permission the sets work the same. There is no session then, so the watch schedules a
   local notification for the end of a rest or of the goal of a timed set. It asks for the notification
   permission only once Health is unavailable, refused or failed, never while Health is still undecided.
-- `pushes` and `speed` are not used: the Apple Watch app never measures the speed.
+- **Speed of the pushes** (`push-speed.md`): measured as on Wear OS, from the accelerometer of Core Motion, while a set with
+  `speed` is due. Only while the workout session runs: without it watchOS suspends the app with the wrist down. So without
+  the Health permission nothing is measured.
 - "More" on the watch holds the test mode, the heart rate permission and the version: no switch to open with the workout, no
   sensor and no heart rate strap, which are only in the Wear OS app.
 
@@ -115,7 +117,7 @@ was refused: the screen shows what arrived, not what is allowed.
 
 ## Test mode
 
-As in `test-mode.md`, without `motion` files. Files are in the app's Documents folder `test-log`. The watch hands its files to the phone
+As in `test-mode.md`, `motion` files included. Files are in the app's Documents folder `test-log`. The watch hands its files to the phone
 (`transferFile`) when a workout ends, so that "Share" on the phone holds both. A file that has grown since is
 sent again and takes the place of the earlier copy. An `error` line (`where`, `message`) is written on both devices for what
 failed in HealthKit, WatchConnectivity, CoreBluetooth and the web view.
@@ -132,3 +134,4 @@ server reachable.
 | 0.2 | Connecting with a pairing code |
 | 0.3 | Every cardio machine of `cardio-machines.md` |
 | 0.4 | The page inside the app, without a server |
+| 0.5 | Speed of the pushes on the watch, `motion` files |

@@ -8,6 +8,33 @@ public enum WatchEventType: String, Hashable, Sendable {
     case start
 }
 
+/// One rep measured by the watch (`docs/push-speed.md`): when the push started (Unix time), how long and how far
+/// it went.
+public struct WatchPush: Hashable, Sendable {
+    public var startMs: Int64
+    public var durationS: Double
+    public var strokeM: Double
+
+    public init(startMs: Int64, durationS: Double, strokeM: Double) {
+        self.startMs = startMs
+        self.durationS = durationS
+        self.strokeM = strokeM
+    }
+
+    /// `[start ms, duration s, stroke m]`, to 10 ms and 1 mm.
+    var json: WatchJSON {
+        .array([.int(startMs), .plain((durationS * 100).rounded(.toNearestOrEven) / 100),
+                .plain((strokeM * 1_000).rounded(.toNearestOrEven) / 1_000)])
+    }
+
+    static func read(_ value: WatchJSON) throws -> WatchPush {
+        let row = try value.items()
+        guard row.count == 3, let start = row[0].longValue, let duration = row[1].doubleValue,
+              let stroke = row[2].doubleValue else { throw WatchFormatError(field: "pushes") }
+        return WatchPush(startMs: start, durationS: duration, strokeM: stroke)
+    }
+}
+
 public struct WatchEvent: Hashable, Sendable {
     public var seq: Int64
     public var workout: String
@@ -17,11 +44,13 @@ public struct WatchEvent: Hashable, Sendable {
     /// Of a `done` only.
     public var load: Double?
     public var reps: Int?
+    /// The pushes measured, per rep; empty when the set was not measured.
+    public var pushes: [WatchPush]
     /// Of the `done` of a timed set: the whole seconds held.
     public var durationS: Int?
 
     public init(seq: Int64, workout: String, set: String, type: WatchEventType, atMs: Int64,
-                load: Double? = nil, reps: Int? = nil, durationS: Int? = nil) {
+                load: Double? = nil, reps: Int? = nil, pushes: [WatchPush] = [], durationS: Int? = nil) {
         self.seq = seq
         self.workout = workout
         self.set = set
@@ -29,6 +58,7 @@ public struct WatchEvent: Hashable, Sendable {
         self.atMs = atMs
         self.load = load
         self.reps = reps
+        self.pushes = pushes
         self.durationS = durationS
     }
 }
@@ -45,9 +75,9 @@ public struct EventQueue: Equatable, Sendable {
     }
 
     public func done(workout: String, set: String, load: Double?, reps: Int?, atMs: Int64,
-                     durationS: Int? = nil) -> EventQueue {
+                     pushes: [WatchPush] = [], durationS: Int? = nil) -> EventQueue {
         adding(WatchEvent(seq: nextSeq, workout: workout, set: set, type: .done, atMs: atMs,
-                          load: load, reps: reps, durationS: durationS))
+                          load: load, reps: reps, pushes: pushes, durationS: durationS))
     }
 
     /// `atMs` is when the time starts, which can be after now.
@@ -78,6 +108,7 @@ public struct EventQueue: Equatable, Sendable {
             if e.type == .done {
                 fields.append(("load", e.load.map(WatchJSON.plain) ?? .null))
                 fields.append(("reps", e.reps.map { .int(Int64($0)) } ?? .null))
+                if !e.pushes.isEmpty { fields.append(("pushes", .array(e.pushes.map(\.json)))) }
                 if let durationS = e.durationS { fields.append(("duration_s", .int(Int64(durationS)))) }
             }
             fields.append(("at_ms", .int(e.atMs)))
@@ -94,7 +125,7 @@ public struct EventQueue: Equatable, Sendable {
         EventQueue(nextSeq: nextSeq + 1, events: events + [event])
     }
 
-    /// Reads the events of a message; nil when it is malformed. `pushes` are checked and left out.
+    /// Reads the events of a message; nil when it is malformed.
     public static func parseEvents(_ json: String) -> [WatchEvent]? {
         guard let value = WatchJSON.parse(json) else { return nil }
         return try? value.fields().required("events").items().map { try event($0.fields()) }
@@ -104,7 +135,6 @@ public struct EventQueue: Equatable, Sendable {
         guard let type = WatchEventType(rawValue: try o.requiredText("type")) else {
             throw WatchFormatError(field: "type")
         }
-        try checkPushes(o)
         return WatchEvent(
             seq: try o.requiredLong("seq"),
             workout: try o.requiredText("workout"),
@@ -113,15 +143,8 @@ public struct EventQueue: Equatable, Sendable {
             atMs: try o.requiredLong("at_ms"),
             load: try o.number("load"),
             reps: try o.int("reps"),
+            pushes: try o.value("pushes")?.items().map(WatchPush.read) ?? [],
             durationS: try o.int("duration_s")
         )
-    }
-
-    private static func checkPushes(_ o: [String: WatchJSON]) throws {
-        for push in try o.value("pushes")?.items() ?? [] {
-            let row = try push.items()
-            guard row.count == 3, row[0].longValue != nil, row[1].doubleValue != nil, row[2].doubleValue != nil
-            else { throw WatchFormatError(field: "pushes") }
-        }
     }
 }
