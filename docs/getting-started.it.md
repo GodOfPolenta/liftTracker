@@ -92,7 +92,8 @@ Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci
 
 In **Impostazioni → Dispositivi e persone** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
 inquadra il codice QR, che vale 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
-aprila e attiva la condivisione.
+aprila e attiva la condivisione: gli altri la usano così com'è o se ne fanno una copia da modificare, a meno che tu non
+lasci modificare anche la tua.
 
 Un server può ospitare più **gruppi** che non sanno nulla l'uno dell'altro, per esempio la famiglia e alcuni amici. Si
 creano nella stessa pagina; una persona può stare in più gruppi, e una palestra si condivide con i gruppi che scegli.
