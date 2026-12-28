@@ -374,7 +374,7 @@ class Store:
                     next_seq(c),
                 ),
             )
-        if self.profile(user_id).get("ai_can_apply"):
+        if principal.direct and self.profile(user_id).get("ai_can_apply"):
             return self.decide(principal, proposal["id"], "approve", author=principal.actor)
         return proposal
 

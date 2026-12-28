@@ -15,6 +15,7 @@ from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import personal
+from .assistant import Assistant, add_assistant_routes
 from .coaching import add_coaching_routes
 from .config import Settings
 from .copying import add_copy_routes
@@ -64,6 +65,7 @@ def add_access_routes(
     settings: Settings,
     current_principal: Callable[..., Principal],
     api_error: type[Exception],
+    assistant: Assistant,
 ) -> None:
     attempts = Attempts()
     app.state.attempts = attempts
@@ -165,7 +167,7 @@ def add_access_routes(
 
     @app.get("/api/v1/people")
     def people(_: Admin) -> dict[str, Any]:
-        return {"people": db.people()}
+        return {"people": [p | {"assistant": assistant.summary(p["id"])} for p in db.people()]}
 
     @app.post("/api/v1/people")
     async def add_person(request: Request, _: Admin) -> dict[str, str]:
@@ -188,6 +190,8 @@ def add_access_routes(
     add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
 
     add_copy_routes(app, db, settings, own_device, body, api_error)
+
+    add_assistant_routes(app, assistant, own_device, administrator, body, api_error)
 
     # Leaving.
 

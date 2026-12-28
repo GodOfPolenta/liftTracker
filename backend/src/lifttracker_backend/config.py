@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Configuration, only from environment variables."""
 
+import math
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
+
+#: Models whose price is known (assistant.py).
+AI_MODELS = ("claude-opus-5-6", "claude-sonnet-5-6", "claude-haiku-5-5")
 
 
 @dataclass(frozen=True)
@@ -20,6 +24,17 @@ class Settings:
     copy_url: str | None = None
     #: Asked for when the first profile is created, on a server others can reach (docs/api.md, "Access").
     setup_code: str | None = None
+    #: The assistant inside the app (docs/assistant.md): without a key there is none.
+    ai_key: str | None = field(default=None, repr=False)
+    ai_model: str = "claude-opus-5-6"
+    #: Most a person and the whole server can use in a month, in USD.
+    ai_person_usd: float = 5.0
+    ai_server_usd: float = 20.0
+
+    def __post_init__(self) -> None:
+        if self.ai_model not in AI_MODELS:
+            # Without its price nothing could be limited.
+            raise ValueError(f"LIFTTRACKER_AI_MODEL must be one of: {', '.join(AI_MODELS)}")
 
     @property
     def db_path(self) -> Path:
@@ -59,6 +74,17 @@ def _copy_url() -> str | None:
     return url
 
 
+def _usd(name: str, default: str) -> float:
+    text = os.environ.get(name, "").strip() or default
+    try:
+        value = float(text.replace(",", "."))
+    except ValueError:
+        value = math.nan
+    if not 0 <= value < math.inf:
+        raise ValueError(f"{name} must be an amount in USD, such as {default}")
+    return value
+
+
 def load_settings() -> Settings:
     return Settings(
         data_dir=Path(os.environ.get("LIFTTRACKER_DATA_DIR", "/data")),
@@ -68,4 +94,8 @@ def load_settings() -> Settings:
         webhook_url=_webhook_url(),
         copy_url=_copy_url(),
         setup_code=os.environ.get("LIFTTRACKER_SETUP_CODE", "").strip() or None,
+        ai_key=os.environ.get("LIFTTRACKER_AI_KEY", "").strip() or None,
+        ai_model=os.environ.get("LIFTTRACKER_AI_MODEL", "").strip() or "claude-opus-5-6",
+        ai_person_usd=_usd("LIFTTRACKER_AI_PERSON_USD", "5"),
+        ai_server_usd=_usd("LIFTTRACKER_AI_SERVER_USD", "20"),
     )
