@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.26** (draft) · Status: under review
+Contract version: **0.27** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -498,8 +498,10 @@ both versions.
 
 | Table | Purpose |
 | --- | --- |
-| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
+| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `hash`, `last_used_at`, `revoked_at` |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
+| `oauth_client` | Assistants that asked to connect with a sign-in (`mcp.md`): `id`, `document` (its registration), `created_at`, `used_at` |
+| `oauth_token` | Short-lived tokens of a connection: `hash`, `kind` (`access`, `refresh`), `connection` (an `api_token`), `user_id`, `client_id`, `expires_at`, `replaced_at` |
 | `pairing` | Codes that connect a device: `user_id`, `code_hash`, `expires_at`; the row goes when the code is used (`api.md`, "Access") |
 | `group` | `id`, `name`, `coach_id` (a user), `created_at` (`api.md`, "Groups") |
 | `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
@@ -556,3 +558,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.24 | `figure_model` on the profile |
 | 0.25 | Rest between the exercises of a superset; the last warm-up of a superset has its longest rest |
 | 0.26 | Cardio sessions of bikes, ellipticals, rowers and climbers: cadence, power, resistance |
+| 0.27 | `api_token.health`; `oauth_client` and `oauth_token` for assistants that connect with a sign-in |

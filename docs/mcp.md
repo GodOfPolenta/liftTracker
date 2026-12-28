@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.20** (draft) · Status: under review · Implementation: the
+Contract version: **0.21** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -22,7 +22,8 @@ data model (`data-model.md`); it is implemented with the backend.
 - Streamable HTTP transport at `/mcp` on the backend (stdio is not offered: the server
   needs the database).
 - Every request needs a bearer token (`Authorization: Bearer <token>`). Tokens are per
-  user, created in the app or the web dashboard, with scope `read` or `read_write`.
+  user, created in the app or the web dashboard, with scope `read` or `read_write`. An assistant
+  can also get one by itself, when the person allows it (see "Connecting with a sign-in").
 - A token only sees its own user's data. The assistant of a coach
   reaches another person with one more header (see "For a coach").
 - Every direct write is recorded in the change log with who made it, the tool and
@@ -40,8 +41,7 @@ their resources and tools are not offered.
 - Authentication: the same per-user tokens as the REST API (`lt_…`, created with
   `lifttracker-admin`), sent as `Authorization: Bearer <token>`. A missing or unknown
   token gets HTTP `401` before any MCP message is read. Tokens have no scope yet;
-  every tool below is read-only. OAuth for hosted clients (claude.ai custom
-  connectors) is added when an instance is exposed to the internet.
+  every tool below is read-only.
 - A token sees only its own user's data; `user_id` arguments are not offered yet.
 
 | Tool | Arguments | Returns |
@@ -256,6 +256,61 @@ and the writing tools send there. They stay under 2 KB, because some clients cut
 - A change to how the app reads a routine updates the guide in the same PR. A misunderstanding that
   can happen to others is added to it.
 
+## Connecting with a sign-in
+
+Since backend 0.45 (ADR 0030). For assistants that run on the internet, such as the chats of Claude and ChatGPT. The person
+gives them one address, `<LIFTTRACKER_PUBLIC_URL>/mcp`. The assistant opens the server's own page, the person
+chooses what it may do, and nobody copies a key.
+
+It is off unless `LIFTTRACKER_PUBLIC_URL` is set: a server at home cannot be reached by those assistants anyway.
+It is the address with `https://`, without a path (`http://` only for `localhost`, to try it out).
+
+It follows the authorization part of the MCP specification: OAuth 2.1 with PKCE (`S256` only), and dynamic client
+registration.
+
+| Endpoint | Meaning |
+| --- | --- |
+| `/.well-known/oauth-protected-resource`, also with `/mcp` at the end | Where to sign in for `/mcp`. The `401` of `/mcp` points here |
+| `/.well-known/oauth-authorization-server` | The endpoints below |
+| `POST /oauth/register` | An assistant introduces itself. Alone this opens nothing |
+| `/oauth/authorize` | Sends the person to the page that asks, `/#/connect/<id>` (`api.md`, "Access") |
+| `POST /oauth/token` | The code, then the refresh token, for an access token |
+| `POST /oauth/revoke` | The assistant ends its own connection |
+
+- The person must already be connected to the server in that browser, or enter with a pairing code first.
+- The page shows the address the person will be sent back to. It uses a name only for addresses it knows (Claude,
+  ChatGPT). What an assistant says of itself is never shown as if it were true. For an unknown address the page warns, and writing is off to begin with.
+- Redirect addresses are HTTPS, or `http` on the person's own computer, where the port may change.
+- A request waits 10 minutes. A code is used once, within a minute.
+- An access token (`lto_…`) lasts one hour and opens only `/mcp`. The refresh token (`ltr_…`) is replaced at every use and lasts 90 days without
+  use. A replaced one that comes back after more than a minute ends the connection.
+- A connection is one line in the list of devices. Disconnecting it there takes effect at once.
+- There are no OAuth scopes: the choices on the page decide, writing and health data (below).
+- A connection is for the person who made it. `X-Person` is refused (`403`): a coach uses a key.
+
+**Which assistants** (read on their makers' pages in December 2026, not tried with the real services):
+
+| Assistant | How |
+| --- | --- |
+| Claude, chat and apps | Custom connector, sign-in. The free plan allows one |
+| ChatGPT | Added on the website, sign-in. Which plans may add one, and let it write, changes and is not clear for all |
+| Gemini app | Custom apps with sign-in only in the United States for now |
+| Claude Code and other programs | Sign-in or a key |
+| APIs of Anthropic, OpenAI and Google | Their MCP tool, with the address and a key as bearer token. The server must be reachable from the internet |
+
+## Health data
+
+Since backend 0.45 each connection and key says whether the assistant may read health data. In the app it is off unless
+the person turns it on. Keys made before, or with `lifttracker-admin`, keep it.
+
+Without it:
+
+- `get_health_overview`, `get_health_summary`, `list_health_records`, `get_recording` and `get_stats` of kind `heart` answer `forbidden`.
+- `get_coach_context` has `permissions.health` = `false`, `health` = `null`, and no activity from the phone. The other tools leave out body weight and
+  heart rate.
+- Notes, pain and what the profile says (birth year, sex, height, goals, limitations) stay: a routine cannot be written well without them. The page says so.
+- The key opens only `/mcp`. The REST API answers `403`.
+
 ## For a coach
 
 Since backend 0.36. A person who coaches others (`api.md`, "Groups") connects their assistant once more for each
@@ -384,3 +439,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.18 | `rest_s` between the exercises of a superset |
 | 0.19 | Backend 0.39: `get_routine_guide` |
 | 0.20 | Backend 0.41: cardio sessions of bikes, ellipticals, rowers and climbers |
+| 0.21 | Backend 0.45: "Connecting with a sign-in" and "Health data" |

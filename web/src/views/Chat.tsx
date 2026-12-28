@@ -121,6 +121,8 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const { messages, working } = state;
   const [error, setError] = useState<MessageKey | null>(null);
   const question = useRef<HTMLDivElement>(null);
+  /** They arrive after the answer and make the page longer. */
+  const proposals = useStore().proposals.length;
   const lastQuestion = messages.findLastIndex((m) => m.role === "user");
   // The proposals of an answer come with the other data of the server.
   useEffect(() => {
@@ -129,7 +131,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   useEffect(() => {
     // Newer browsers return a promise here, which must not become the clean-up of the effect.
     question.current?.scrollIntoView({ block: "start" });
-  }, [messages.length]);
+  }, [messages.length, proposals]);
 
   const send = async (text: string): Promise<boolean> => {
     setError(null);

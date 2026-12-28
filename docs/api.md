@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.21. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.22. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -17,8 +17,9 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
   `403`, so ids of other users cannot be probed.
 - Tokens are random, at least 32 bytes, shown once when created and stored only as a
   SHA-256 hash. A device gets one through the first run or a pairing code ("Access" below);
-  those of assistants are created with the admin command line inside the container (see
-  `backend/README.md`).
+  those of assistants are created in the app, with the admin command line (see
+  `backend/README.md`), or by a sign-in (`mcp.md`, "Connecting with a sign-in").
+- A token without the right to read health data (`mcp.md`, "Health data") opens only `/mcp`; here it gets `403`.
 - A token has a `scope` (`read` or `read_write`) and an `actor` (`user` or `ai`).
   Writing with a `read` token gets `403` `forbidden`. Tokens created before 0.3 are
   `read_write` / `user`.
@@ -36,7 +37,7 @@ Since backend 0.14:
 
 - A request body is at most 10 MB, 20 MB for an import; larger ones get `413`
   `too_large`. Recordings and exercise media have their own limits (below), counted
-  while they are written to disk.
+  while they are written to disk. The sign-in of assistants (`/oauth/`) takes 64 KB.
 - Numbers must be finite: `NaN` and `Infinity` get `400` `invalid_document`.
 - Answers under `/api` and `/mcp` carry `X-Content-Type-Options: nosniff` and, except
   media, `Cache-Control: no-store`, so training and health data stay out of shared caches.
@@ -63,7 +64,10 @@ A new code for a person cancels the one before it.
 | `POST /pairings` | the user | A code for another device of the same user, valid 10 minutes: `{"code", "expires_at"}` |
 | `GET /devices` | the user | `{"devices": [{"id", "label", "scope", "actor", "created_at", "last_used_at", "current"}]}` of this user |
 | `DELETE /devices/{id}` | the user | Revokes that device's token |
-| `POST /assistants` | the user | `{"label"}` returns `{"token"}`, a `read_write` token with `actor` `ai`, shown this once. It is listed among the devices |
+| `POST /assistants` | the user | `{"label", "write"?, "health"?}` returns `{"token"}`, a token with `actor` `ai`, shown this once. It is listed among the devices. `write` and `health` are `true` unless given |
+| `GET /connections` | the user | `{"url"}`: the address to give to an assistant that signs in, `null` when the server has no public address |
+| `GET /connections/requests/{id}` | the user | Who asks to connect: `{"name", "host", "on_this_computer", "says"}`. `name` only for addresses the server knows, `says` is what the assistant calls itself. `404` when it is over |
+| `POST /connections/requests/{id}` | the user | `{"allow", "write", "health"}` answers it and returns `{"redirect"}`, where the browser goes next |
 | `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices"}]}` |
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
 | `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
@@ -651,3 +655,4 @@ name. Clients send once and ignore any failure.
 - 0.19 (2026-12-26): groups, friends and coaches, `X-Person`; tokens for assistants from the app.
 - 0.20 (2026-12-26): "Copy to another server"; a gym stored without `shared` keeps it.
 - 0.21 (2026-12-27): cardio sessions of other machines; `kind` in `cardio` of `stats/heart`.
+- 0.22 (2026-12-28): `connections`; `write` and `health` in `POST /assistants`; a key without health data opens only `/mcp`.

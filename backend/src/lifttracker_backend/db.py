@@ -65,6 +65,23 @@ CREATE TABLE IF NOT EXISTS tokens (
     created_at TEXT NOT NULL,
     revoked_at TEXT
 );
+-- Programs that asked to connect by themselves (docs/mcp.md, "Connecting with a sign-in").
+CREATE TABLE IF NOT EXISTS oauth_clients (
+    id TEXT PRIMARY KEY,
+    document TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    used_at TEXT
+);
+-- Short-lived tokens of a connection, which is a row of `tokens`: ending that one ends them all.
+CREATE TABLE IF NOT EXISTS oauth_tokens (
+    token_hash TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    connection TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    client_id TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    replaced_at TEXT
+);
 -- Codes that connect a device, used once (docs/api.md, "Access"). Expired and used ones are deleted.
 CREATE TABLE IF NOT EXISTS pairings (
     code_hash TEXT PRIMARY KEY,
@@ -214,6 +231,8 @@ MIGRATIONS = (
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
+#: Of a connection made with a sign-in: good for /mcp only, never for the rest of the API.
+ACCESS_PREFIX = "lto_"
 DEVICE_ID_LENGTH = 16
 
 
@@ -372,7 +391,7 @@ class Database:
             if row is None:
                 return None
             name = c.execute("SELECT name FROM users WHERE id = ?", (row["user_id"],)).fetchone()["name"]
-            token = self._insert_token(c, row["user_id"], label, "read_write", "user")
+            token = self.insert_token(c, row["user_id"], label, "read_write", "user")
         return token, row["user_id"], name
 
     def devices(self, user_id: str, current: str) -> list[dict[str, Any]]:
@@ -421,10 +440,10 @@ class Database:
         self, user_id: str, label: str, scope: str = "read_write", actor: str = "user", health: bool = True
     ) -> str:
         with self.connect() as c:
-            return self._insert_token(c, user_id, label, scope, actor, health)
+            return self.insert_token(c, user_id, label, scope, actor, health)
 
     @staticmethod
-    def _insert_token(
+    def insert_token(
         c: sqlite3.Connection, user_id: str, label: str, scope: str, actor: str, health: bool = True
     ) -> str:
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
@@ -452,23 +471,31 @@ class Database:
         with self.connect() as c:
             return c.execute(query, args).rowcount
 
-    def principal_for_token(self, token: str) -> Principal | None:
+    def principal_for_token(self, token: str, mcp: bool = False) -> Principal | None:
         with self.connect() as c:
+            key = hash_token(token)
+            if token.startswith(ACCESS_PREFIX):
+                found = c.execute(
+                    "SELECT connection FROM oauth_tokens WHERE token_hash = ? AND kind = 'access' AND expires_at > ?",
+                    (key, now_iso()),
+                ).fetchone()
+                if found is None or not mcp:
+                    return None
+                key = found["connection"]
             row = c.execute(
                 "SELECT t.user_id, t.scope, t.actor, t.health, u.name FROM tokens t JOIN users u ON u.id = t.user_id "
                 "WHERE t.token_hash = ? AND t.revoked_at IS NULL",
-                (hash_token(token),),
+                (key,),
             ).fetchone()
             if row is not None:
-                self._mark_used(c, token)
+                self._mark_used(c, key)
         if row is None:
             return None
         return Principal(row["user_id"], row["name"], row["scope"], row["actor"], health=bool(row["health"]))
 
     @staticmethod
-    def _mark_used(c: sqlite3.Connection, token: str) -> None:
+    def _mark_used(c: sqlite3.Connection, key: str) -> None:
         now = datetime.now(UTC)
-        key = hash_token(token)
         used = c.execute("SELECT last_used_at FROM tokens WHERE token_hash = ?", (key,)).fetchone()["last_used_at"]
         if used is not None and used > _iso(now - LAST_USED_STEP):
             return

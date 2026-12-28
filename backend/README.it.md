@@ -90,7 +90,7 @@ Progetto → Azione → Compila / Aggiorna immagine).
 backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
 `docker compose cp backend:/data ./backup`.
 
-## Server MCP (per Claude Code sul tuo PC)
+## Server MCP (per un assistente AI)
 
 Il backend espone anche un server [MCP](https://modelcontextprotocol.io) su `/mcp`
 (contratto: [`docs/mcp.md`](../docs/mcp.md), in inglese). Un assistente AI può così
@@ -101,9 +101,17 @@ dall'assistente aspetta la tua approvazione, a meno che tu non attivi le modific
 dirette nel profilo. Usa lo stesso tipo di token dell'app e vede solo i dati
 dell'utente del token.
 
-È pensato per restare nella rete di casa: ti colleghi da Claude Code su un PC di casa.
-claude.ai e le sue app non raggiungono un indirizzo della LAN (le loro richieste
-arrivano da internet), quindi per ora non sono coperti.
+Su un server in casa ti colleghi da un programma sulla stessa rete, come Claude Code su un PC (passi qui sotto). Le chat di
+Claude e ChatGPT mandano le richieste da internet, quindi non lo raggiungono.
+
+**Su un server con un indirizzo HTTPS pubblico** imposta `LIFTTRACKER_PUBLIC_URL` con quell'indirizzo, per esempio
+`https://lift.example.org`, e riavvialo. Ognuno può allora collegare il proprio assistente: **Impostazioni → Assistente AI**
+mostra l'indirizzo da dargli e dove. L'assistente riporta la persona su liftTracker, dove sceglie se può modificare i dati e
+leggere quelli di salute. Vede solo i dati di chi l'ha collegato e si scollega da **Dispositivi e persone**.
+Quello che legge arriva all'azienda che lo gestisce. Quali assistenti possono farlo:
+[`docs/mcp.md`](../docs/mcp.md), "Connecting with a sign-in".
+
+Con Claude Code in casa:
 
 1. Aggiorna il backend alla versione 0.3 o successiva (TrueNAS: **Apps → lifttracker →
    Update**, oppure `docker compose pull && docker compose up -d`).
