@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.22** (draft) · Status: under review · Implementation: the
+Contract version: **0.23** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -135,6 +135,8 @@ log with the document as it was before, so it can be undone by saving that copy 
 | --- | --- | --- |
 | `save_workout_correction` | `workout` (the whole document, as `get_workout` returns it), `note` (what and why) | `id`, `updated_at`, `change_id`. Only a workout that exists; the server sets `updated_at`, so the corrected copy reaches every device with the next sync |
 | `save_gym` | `gym` (the whole document, as `get_equipment` returns it), `note` | `id`, `updated_at`, `change_id`. Only a gym that exists; stations and equipment need an `id`, equipment a `kind`. `shared` is kept as it was and a gym cannot be deleted here |
+| `list_feedback` | none | Administrator only: what people said about the app and is still to handle, from this server and from the one copies go to: `id`, `at`, `kind`, `text`, `version`, `server` (`null` for this one). Without names (`assistant.md`). `not_reached` names a server that did not answer |
+| `close_feedback` | `feedback_id` | Administrator only, with a key that can write: takes it off the list |
 | `list_changes` | `limit` (default 20), `with_before` | Corrections newest first: `id`, `at`, `actor`, `tool`, `kind`, `doc_id`, `note`, and with `with_before` the previous document |
 | `correct_loads_to_per_hand` | `exercise_id`, `total_loads` (the loads to halve), `note`, `dry_run` (default true) | For history where a pair of dumbbells was stored as its total: in every workout of the user, sets of that exercise with `load_mode` `total` and one of those loads get half the load and `per_hand`. Returns the workouts and sets concerned; with `dry_run` false each changed workout is one change-log entry |
 | `import_workouts` | `csv` (finished workouts as CSV text, one row per set, the format of the history import in `api.md`), `note` (where they come from), `time_zone` (IANA, for times without an offset, default `UTC`), `dry_run` (default true) | Adds workouts done elsewhere to the history. Same rules as the history import of the app: a workout that starts in the same minute as one already there is left out, unknown exercises become custom exercises, loads arrive as `total`. Returns the import report plus `workouts` (`id`, `started_at` of the new ones); with `dry_run` false also `change_ids`, one change-log entry per added workout, without a `before` |
@@ -452,3 +454,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.20 | Backend 0.41: cardio sessions of bikes, ellipticals, rowers and climbers |
 | 0.21 | Backend 0.45: "Connecting with a sign-in" and "Health data" |
 | 0.22 | Backend 0.46: `order` of the sets, `update_set`, `compact`, `source`; health and choice of the work in the guide |
+| 0.23 | Backend 0.48: `list_feedback`, `close_feedback` |

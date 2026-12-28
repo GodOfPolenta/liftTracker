@@ -205,7 +205,26 @@ CREATE TABLE IF NOT EXISTS assistant_messages (
     tokens INTEGER NOT NULL DEFAULT 0,
     -- Which model, instructions and tools the answer was written with.
     key TEXT,
+    pictures INTEGER NOT NULL DEFAULT 0,
     UNIQUE (user_id, id)
+);
+-- Only while the model may still need them (docs/assistant.md, "Pictures").
+CREATE TABLE IF NOT EXISTS assistant_pictures (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    message_id TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    jpeg BLOB NOT NULL,
+    PRIMARY KEY (user_id, message_id, n)
+);
+CREATE TABLE IF NOT EXISTS feedback (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    text TEXT NOT NULL,
+    version TEXT NOT NULL,
+    status TEXT NOT NULL
 );
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
@@ -228,6 +247,7 @@ MIGRATIONS = (
     ("tokens", "last_used_at", "TEXT"),
     ("users", "role", "TEXT NOT NULL DEFAULT 'member'"),
     ("tokens", "health", "INTEGER NOT NULL DEFAULT 1"),
+    ("assistant_messages", "pictures", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
