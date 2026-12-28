@@ -95,7 +95,7 @@ Something that does not work, or an idea, can be told to the assistant in the ch
 3. What is sent stays on that server. Only the administrator reads it, with the person's name, in the app (`GET /feedback`). Whoever sends copies to
    another server and is administrator there too also finds the feedback of that server, asked by the home server through the
    connection it already has (`api.md`, "Copy to another server").
-4. The administrator's own assistant can read it with the MCP tool `list_feedback`, without names (`mcp.md`).
+4. The administrator's own assistant can read it with the MCP tool `list_feedback`, without names, and take it off the list with `close_feedback` (`mcp.md`).
 
 Nothing is ever published by the server: opening an issue is up to whoever has read the feedback.
 

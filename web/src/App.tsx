@@ -12,6 +12,7 @@ import { Chat } from "./views/Chat";
 import { Connect } from "./views/Connect";
 import { Copy } from "./views/Copy";
 import { CoachPage } from "./views/Coach";
+import { Feedback } from "./views/Feedback";
 import { Groups } from "./views/Groups";
 import { GymEdit } from "./views/GymEdit";
 import { Health } from "./views/Health";
@@ -92,6 +93,7 @@ export function App() {
   else if (section === "more" && id === "training") view = <Training />;
   else if (section === "more" && id === "look") view = <Look />;
   else if (section === "more" && (id === "data" || id === "import")) view = <Data at={id} />;
+  else if (section === "more" && id === "feedback") view = <Feedback />;
   else if (section === "more" && id === "assistant") view = <Assistant />;
   else if (section === "more" && id === "copy") view = <Copy />;
   else if (section === "more" && id === "devices") view = <Devices />;

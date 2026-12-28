@@ -16,6 +16,7 @@ import { ImportHistory } from "./ImportHistory";
 import { MyData } from "./MyData";
 import { useStats } from "./Progress";
 import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+import { countOf, useFeedback } from "./Feedback";
 
 const DEMO = import.meta.env.MODE === "demo";
 /** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
@@ -50,6 +51,7 @@ export function More() {
   const gym = profile.default_gym_id ? state.gyms.get(profile.default_gym_id) : undefined;
   const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
   const openHost = host()?.settingsOpen ? () => host()?.settingsOpen?.() : null;
+  const feedback = useFeedback(SERVER).data;
   const row = (title: MessageKey, about: string, open: () => void, wrong = false) => (
     <button key={title} className="row" onClick={open}>
       <span className="grow">
@@ -69,6 +71,7 @@ export function More() {
         {SERVER && row("devices.title", t("devices.help"), () => navigate("/more/devices"))}
         {SERVER && row("groups.title", t("groups.help"), () => navigate("/more/groups"))}
         {!LOCAL_BUILD && row("assistant.title", t("assistant.about"), () => navigate("/more/assistant"))}
+        {feedback && row("said.title", countOf(feedback) > 0 ? t("said.count", { n: countOf(feedback) }) : t("said.none"), () => navigate("/more/feedback"))}
         {row("more.data", trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"), () => navigate("/more/data"), trouble)}
       </div>
       {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}

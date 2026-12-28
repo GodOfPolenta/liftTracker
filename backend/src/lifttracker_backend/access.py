@@ -20,6 +20,7 @@ from .coaching import add_coaching_routes
 from .config import Settings
 from .copying import add_copy_routes
 from .db import Database, Principal
+from .feedback import add_feedback_routes
 from .oauth import add_oauth_routes
 
 #: Crockford's base 32: no letter that looks like a digit, and no U.
@@ -195,7 +196,8 @@ def add_access_routes(
 
     add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
 
-    add_copy_routes(app, db, settings, own_device, body, api_error)
+    add_copy_routes(app, db, app.state.copier, own_device, body, api_error)
+    add_feedback_routes(app, app.state.feedback, administrator, body, api_error)
 
     add_assistant_routes(app, assistant, own_device, administrator, body, api_error)
     add_oauth_routes(app, db, settings, own_device, body, api_error)

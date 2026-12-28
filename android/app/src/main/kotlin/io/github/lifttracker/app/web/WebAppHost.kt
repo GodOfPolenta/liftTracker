@@ -20,6 +20,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.sync.SyncSnapshot
@@ -81,8 +83,24 @@ class WebAppHost(
             fileResult?.onReceiveValue(uri?.let { arrayOf(it) })
             fileResult = null
         }
+    private val pictures = PictureChooser(activity)
+    private val pictureChooser =
+        activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+            val uris = pictures.result(it.resultCode, it.data)
+            fileResult?.onReceiveValue(uris)
+            fileResult = null
+        }
     private val notificationPermission =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    init {
+        // The activity has no cache folder yet while its fields are built.
+        activity.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onCreate(owner: LifecycleOwner) = pictures.deleteLeftovers()
+            },
+        )
+    }
 
     /** Loads the page at [pageUrl], the server's or the phone's; does nothing when it is already there. */
     fun open(pageUrl: String) {
@@ -292,8 +310,13 @@ class WebAppHost(
                 fileResult?.onReceiveValue(null)
                 fileResult = filePathCallback
                 try {
-                    // CSV files are labelled with many different types, so none is filtered out.
-                    filePicker.launch(arrayOf("*/*"))
+                    if (asksForPictures(fileChooserParams.acceptTypes)) {
+                        val several = fileChooserParams.mode == FileChooserParams.MODE_OPEN_MULTIPLE
+                        pictureChooser.launch(pictures.intent(several))
+                    } else {
+                        // CSV files are labelled with many different types, so none is filtered out.
+                        filePicker.launch(arrayOf("*/*"))
+                    }
                 } catch (_: ActivityNotFoundException) {
                     fileResult = null
                     return false

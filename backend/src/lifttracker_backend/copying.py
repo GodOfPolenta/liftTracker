@@ -19,7 +19,6 @@ from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .coaching import PERSON_HEADER, allowed, shown_workout
-from .config import Settings
 from .db import FRIEND, OWN, Database, Principal, now_iso
 
 #: Marks a copy, so that a profile that sends copies never takes any: two servers would never stop.
@@ -204,6 +203,19 @@ class Copier:
             and _AWAY_ID.fullmatch(AWAY + f["id"])
         ]
 
+    def feedback_done(self, user_id: str, feedback_id: str) -> bool:
+        """The only thing asked over there that is neither reading nor a copy: feedback off the list."""
+        named = _AWAY_ID.fullmatch(feedback_id)
+        with self._db.connect() as c:
+            row = c.execute("SELECT token FROM copies WHERE user_id = ?", (user_id,)).fetchone()
+        if named is None or row is None:
+            return False
+        remote = Remote(self._url, row["token"])
+        try:
+            return remote.send("PUT", f"/feedback/{named[1]}", {"done": True}).status == 200
+        finally:
+            remote.close()
+
     # The copies, in a thread of their own.
 
     def run(self) -> None:
@@ -293,14 +305,12 @@ class Copier:
 def add_copy_routes(
     app: FastAPI,
     db: Database,
-    settings: Settings,
+    copier: Copier | None,
     own: Any,
     body: Callable[[Request], Awaitable[dict[str, Any]]],
     api_error: type[Exception],
 ) -> None:
     Own = Annotated[Principal, Depends(own)]
-    copier = Copier(db, settings.copy_url) if settings.copy_url else None
-    app.state.copier = copier
 
     @app.get("/api/v1/me/copy")
     def copy_state(who: Own) -> dict[str, Any]:

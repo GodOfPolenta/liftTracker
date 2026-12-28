@@ -343,3 +343,30 @@ def test_the_other_server_cannot_look_disconnected_or_silent_as_this_one(pair):
     away.db.revoke_tokens(away.user_id, "Copies from home")
     refused = look(home, friend["id"], "GET", "/routines")
     assert (refused.status_code, refused.json()["error"]) == (403, "not_shared")
+
+
+def test_feedback_of_the_other_server(pair):
+    home, away = pair
+    assert home.ok("GET", "/feedback") == {"feedback": [], "away": None}
+    connect(home, away)
+    friend = away.db.create_user("bruno")
+    told = away.app.state.feedback.draft(friend, "idea", "A bigger timer")["id"]
+    away.app.state.feedback.decide(friend, told, True)
+    there = home.ok("GET", "/feedback")["away"]
+    assert there["server"] == home.settings.copy_url
+    assert [(f["id"], f["name"], f["text"]) for f in there["feedback"]] == [(f"away:{told}", "bruno", "A bigger timer")]
+    assert home.ask("PUT", "/feedback/away:../people", {"done": True}).status_code in (404, 405)
+    assert home.ask("PUT", f"/feedback/away:{new_id(1)}", {"done": True}).status_code == 404
+    copier = home.app.state.copier
+    right, copier._url = copier._url, "http://127.0.0.1:1"
+    copier._idle.clear()
+    assert home.ok("GET", "/feedback")["away"]["feedback"] is None
+    assert home.ask("PUT", f"/feedback/away:{told}", {"done": True}).json()["error"] == "unreachable"
+    copier._url = right
+    copier._idle.clear()
+    home.ok("PUT", f"/feedback/away:{told}", {"done": True})
+    assert home.ok("GET", "/feedback")["away"]["feedback"] == []
+    # Who is not administrator over there gets nothing of it.
+    with away.db.connect() as c:
+        c.execute("UPDATE users SET role = 'member' WHERE id = ?", (away.user_id,))
+    assert home.ok("GET", "/feedback")["away"] is None

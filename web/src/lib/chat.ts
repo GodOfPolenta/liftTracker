@@ -13,13 +13,24 @@ export interface Done {
   status?: "pending" | "approved" | "rejected" | "superseded" | null;
 }
 
+/** Feedback on the app, which the person sends or not. */
+export interface Told {
+  kind: "feedback";
+  id: string;
+  /** The whole text. */
+  name: string;
+  status?: "draft" | "sent" | "dismissed" | "done";
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   text: string;
   at: string;
   problem?: Problem | null;
-  done?: Done[];
+  /** How many came with a message of the person. */
+  pictures?: number;
+  done?: (Done | Told)[];
 }
 
 export type ChatState =

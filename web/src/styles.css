@@ -627,6 +627,14 @@ button.row.note-saved { background: var(--panel); border-radius: 14px; padding: 
 main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(68px + env(safe-area-inset-bottom)); min-height: calc(100dvh - 64px - env(safe-area-inset-top)); padding-bottom: var(--below); }
 .app:has(.restbar) main:has(> .composer) { --below: calc(116px + env(safe-area-inset-bottom)); }
 .composer { position: sticky; z-index: 4; bottom: max(var(--below), var(--keyboard, 0px)); margin: auto calc(-1 * var(--gutter)) 0; padding: 10px var(--gutter); background: var(--bg); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.pictures { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pictures > span { position: relative; }
+.pictures img { display: block; height: 72px; max-width: 120px; object-fit: cover; border-radius: 10px; }
+.pictures button { position: absolute; top: -8px; right: -8px; min-height: 0; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--bg); }
+.asked .pictures { margin-bottom: 6px; }
+.asked > small { display: block; }
+.asked .pictures img { height: 120px; max-width: 200px; }
+.said { white-space: pre-line; overflow-wrap: anywhere; }
 .composer-line { display: flex; align-items: flex-end; gap: 4px; }
 .composer-line textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; resize: none; }
 .composer-line button { flex: none; min-height: 48px; }

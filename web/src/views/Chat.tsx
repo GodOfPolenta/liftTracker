@@ -3,10 +3,11 @@
 
 import { type FormEvent, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
-import { blocks, canRetry, type ChatMessage, type ChatState, type Done, type Words } from "../lib/chat";
+import { blocks, canRetry, type ChatMessage, type ChatState, type Done, type Told, type Words } from "../lib/chat";
 import { uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
+import { MAX_PICTURES, type Picture, pictureOf } from "../lib/pictures";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { getState, sync } from "../lib/store";
@@ -24,8 +25,11 @@ const IDEAS = ["chat.idea1", "chat.idea2", "chat.idea3"] as const satisfies read
 /** The last state seen, so that a page opens as it was left, and what is written and not sent. */
 let seen: ChatState | null = null;
 let draft = "";
+let attached: Picture[] = [];
+/** The pictures sent from here, by message: the server does not give them back. */
+const sent = new Map<string, Picture[]>();
 /** What was being sent when the server did not answer: sent again it keeps its id, so it cannot be there twice. */
-let unsure: { id: string; text: string } | null = null;
+let unsure: { id: string; text: string; pictures: Picture[] } | null = null;
 
 function call(method: string, path = "", body?: unknown): Promise<ChatState> {
   return request<ChatState>(getState().token, method, `/api/v1/assistant${path}`, body).then((r) => r.body);
@@ -138,16 +142,19 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
     question.current?.scrollIntoView({ block: "start" });
   }, [messages.length, proposals]);
 
-  const send = async (text: string): Promise<boolean> => {
+  /** `again`: the message that failed, whose pictures the server still has. */
+  const send = async (text: string, pictures: Picture[] = [], again?: string): Promise<boolean> => {
     setError(null);
-    const id = unsure?.text === text ? unsure.id : uuidv7();
+    const id = unsure?.text === text && unsure.pictures === pictures ? unsure.id : uuidv7();
     try {
-      set(await call("POST", "/messages", { id, text }));
+      set(await call("POST", "/messages", { id, text, ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
+      const shown = again ? sent.get(again) : pictures;
+      if (shown?.length) sent.set(id, shown);
       unsure = null;
       return true;
     } catch (e) {
       const failure = e instanceof ApiFailure ? e : null;
-      unsure = failure?.status === null ? { id, text } : null;
+      unsure = failure?.status === null ? { id, text, pictures } : null;
       setError(failure?.code === "limit_reached" ? "chat.limit.person" : failure?.code === "busy" ? "chat.busy" : failure?.status === null ? "chat.offline" : "chat.problem.failed");
       if (failure?.status !== null) void call("GET").then(set, () => undefined);
       return false;
@@ -175,10 +182,11 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
           m.role === "user" ? (
             <div key={m.id} className="asked" ref={i === lastQuestion ? question : undefined}>
               <span className="sr-only">{t("chat.you")}</span>
+              <Pictures message={m} />
               {m.text}
             </div>
           ) : (
-            <Answer key={m.id} message={m} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text) : undefined} />
+            <Answer key={m.id} message={m} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text, [], messages[i - 1]!.id) : undefined} />
           ),
         )}
         {working && <p className="muted thinking">{t(`chat.${working}`)}</p>}
@@ -189,6 +197,21 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
         <Composer busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
       )}
     </>
+  );
+}
+
+function Pictures(props: { message: ChatMessage }) {
+  const t = useT();
+  const n = props.message.pictures ?? 0;
+  const here = sent.get(props.message.id);
+  if (n === 0) return null;
+  if (!here) return <small className="muted">{n === 1 ? t("chat.onePicture") : t("chat.pictures", { n })}</small>;
+  return (
+    <span className="pictures">
+      {here.map((p, i) => (
+        <img key={p.url} src={p.url} alt={t("chat.picture", { n: i + 1 })} />
+      ))}
+    </span>
   );
 }
 
@@ -218,7 +241,7 @@ function Answer(props: { message: ChatMessage; onDecided: () => void; onRetry?: 
         ),
       )}
       {done.map((d) => (
-        <Left key={d.id} done={d} onDecided={props.onDecided} />
+        d.kind === "feedback" ? <FeedbackCard key={d.id} done={d} onDecided={props.onDecided} /> : <Left key={d.id} done={d} onDecided={props.onDecided} />
       ))}
       {problem && <p className="error">{t(`chat.problem.${problem}`)}</p>}
       {props.onRetry && <button onClick={props.onRetry}>{t("chat.retry")}</button>}
@@ -266,10 +289,66 @@ function Left(props: { done: Done; onDecided: () => void }) {
   );
 }
 
-function Composer(props: { busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string) => Promise<boolean> }) {
+/** Feedback on the app: the person reads it, and sends it or not. */
+function FeedbackCard(props: { done: Told; onDecided: () => void }) {
+  const t = useT();
+  const { done } = props;
+  const [decided, setDecided] = useState<Told["status"]>();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (decided !== undefined) row.current?.focus({ preventScroll: true });
+  }, [decided]);
+  const decide = async (send: boolean) => {
+    setBusy(true);
+    setError(false);
+    try {
+      await call("PUT", `/feedback/${done.id}`, { send });
+      setDecided(send ? "sent" : "dismissed");
+      props.onDecided();
+    } catch {
+      setError(true);
+      setBusy(false);
+    }
+  };
+  const status = decided ?? done.status ?? "dismissed";
+  if (status !== "draft") {
+    return (
+      <div ref={row} tabIndex={-1} className="row note-saved">
+        <span className="grow">
+          <small>{t(status === "dismissed" ? "chat.feedback.dismissed" : "chat.feedback.sent")}</small>
+          <span className="said">{done.name}</span>
+        </span>
+      </div>
+    );
+  }
+  return (
+    <section className="panel">
+      <b>{t("chat.feedback.title")}</b>
+      <p className="said">{done.name}</p>
+      <small className="muted">{t("chat.feedback.who")}</small>
+      {error && <p className="error" role="alert">{t("routines.needsServer")}</p>}
+      <div className="tools">
+        <button className="primary" disabled={busy} onClick={() => void decide(true)}>
+          {t("chat.feedback.send")}
+        </button>
+        <button disabled={busy} onClick={() => void decide(false)}>
+          {t("chat.feedback.drop")}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function Composer(props: { busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
   const t = useT();
   const locale = useLocale();
   const [text, setText] = useState(draft);
+  const [pictures, setPictures] = useState(attached);
+  const [opening, setOpening] = useState(false);
+  const [pictureProblem, setPictureProblem] = useState<MessageKey | null>(null);
+  const files = useRef<HTMLInputElement>(null);
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState<MessageKey | null>(null);
@@ -280,6 +359,19 @@ function Composer(props: { busy: boolean; used: number; problem: MessageKey | nu
   const write = (next: string) => {
     draft = next.slice(0, MAX_CHARS);
     setText(draft);
+  };
+  const attach = (next: Picture[]) => {
+    attached = next;
+    setPictures(next);
+  };
+  const add = async (chosen: File[]) => {
+    const room = MAX_PICTURES - pictures.length;
+    setPictureProblem(chosen.length > room ? "chat.picture.many" : null);
+    setOpening(true);
+    const opened = await Promise.allSettled(chosen.slice(0, room).map(pictureOf));
+    if (opened.some((o) => o.status === "rejected")) setPictureProblem("chat.picture.bad");
+    attach([...attached, ...opened.flatMap((o) => (o.status === "fulfilled" ? [o.value] : []))]);
+    setOpening(false);
   };
   // As tall as what is written, up to a third of the page (styles.css).
   useEffect(() => {
@@ -329,10 +421,12 @@ function Composer(props: { busy: boolean; used: number; problem: MessageKey | nu
     // "Send" stands where "Stop" was: the second tap of a double tap sends nothing.
     if (Date.now() - stoppedAt.current < 700) return;
     const now = text.trim();
-    if (now === "" || props.busy || sending || listening) return;
+    if ((now === "" && pictures.length === 0) || props.busy || sending || listening || opening) return;
     setSending(true);
-    if (await props.onSend(now)) {
+    if (await props.onSend(now, pictures)) {
       write("");
+      attach([]);
+      setPictureProblem(null);
       // On a phone the keyboard leaves its room to the answer.
       if (!matchMedia("(hover: hover)").matches) field.current?.blur();
     }
@@ -342,9 +436,40 @@ function Composer(props: { busy: boolean; used: number; problem: MessageKey | nu
     <form ref={form} className="composer" onSubmit={(e) => void submit(e)}>
       {props.problem && <p className="error" role="alert">{t(props.problem)}</p>}
       {voiceProblem && <p className="error" role="alert">{t(voiceProblem)}</p>}
+      {pictureProblem && <p className="error" role="alert">{t(pictureProblem, { n: MAX_PICTURES })}</p>}
       {listening && <p role="status">{t("chat.listening")}</p>}
       {props.used >= NEARLY && <small className="muted">{t("chat.used", { n: props.used })}</small>}
+      {(pictures.length > 0 || opening) && (
+        <div className="pictures">
+          {pictures.map((p, i) => (
+            <span key={p.url}>
+              <img src={p.url} alt={t("chat.picture", { n: i + 1 })} />
+              <button type="button" className="ghost" aria-label={t("chat.picture.remove", { n: i + 1 })} onClick={() => attach(pictures.filter((q) => q !== p))}>
+                <Icon name="close" size={18} />
+              </button>
+            </span>
+          ))}
+          {opening && <small className="muted" role="status">{t("chat.picture.opening")}</small>}
+        </div>
+      )}
+      <input
+        ref={files}
+        type="file"
+        accept="image/*"
+        multiple
+        hidden
+        onChange={(e) => {
+          const chosen = [...(e.target.files ?? [])];
+          e.target.value = "";
+          if (chosen.length > 0) void add(chosen);
+        }}
+      />
       <div className="composer-line" onMouseDown={keepKeyboard}>
+        {!listening && (
+          <button type="button" className="ghost" aria-label={t("chat.picture.add")} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => files.current?.click()}>
+            <Icon name="camera" />
+          </button>
+        )}
         <textarea
           ref={field}
           rows={1}
@@ -372,7 +497,7 @@ function Composer(props: { busy: boolean; used: number; problem: MessageKey | nu
                 <Icon name="microphone" />
               </button>
             )}
-            <button className="primary" disabled={text.trim() === "" || props.busy || sending}>
+            <button className="primary" disabled={(text.trim() === "" && pictures.length === 0) || props.busy || sending || opening}>
               {t("chat.send")}
             </button>
           </>
