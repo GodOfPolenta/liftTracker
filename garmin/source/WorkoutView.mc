@@ -192,7 +192,7 @@ class WorkoutView extends WatchUi.View {
             return;
         }
         if (state == LINK_NO_APP) {
-            message(dc, text(Rez.Strings.no_app), text(Rez.Strings.no_app_desc));
+            message(dc, text(Rez.Strings.no_app), text(Rez.Strings.no_app_desc) + " (" + _app.link.lastCode + ")");
             return;
         }
         var words = Rez.Strings.waiting;

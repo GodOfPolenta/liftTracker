@@ -13,7 +13,8 @@ directions, in `core/garmin`, so all that belongs to these watches is `garmin/`,
 watch ── Bluetooth ── Garmin Connect (phone) ── http://127.0.0.1:28761 ── liftTracker (phone)
 ```
 
-- The Garmin Connect app carries the web requests of watch apps. For `127.0.0.1` it accepts plain `http`. No library of Garmin is in our app.
+- The Garmin Connect app carries the web requests of watch apps. For `127.0.0.1` it accepts plain `http`:
+  so it is reported for its Android app, and it is still to be seen with this one. Garmin's simulator refuses it with `-1001` until "Use Device HTTPS Requirements" is off. No library of Garmin is in our app.
 - The watch asks, the phone answers: the phone cannot start a message, and cannot open the app on the watch.
 - The Android app listens on `127.0.0.1` only, so nothing outside the phone can reach it, and only while the option "Use a Garmin
   watch" is on. During a workout a foreground service keeps it alive.

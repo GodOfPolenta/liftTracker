@@ -336,3 +336,8 @@ test("the phone's side of the same exchange is tested on the same files", () => 
   watch.key("start");
   assert.deepEqual(watch.requests.at(-1).body, file("request"));
 });
+
+test("the screen that says to open the app tells the error too", () => {
+  const watch = new Watch().wait(1).reply(-1001, null);
+  assert.ok(watch.texts().join(" ").includes("(-1001)"));
+});

@@ -161,19 +161,19 @@ class LiftTrackerApp extends Application.AppBase {
 
     // Something was confirmed.
     function tick() {
-        vibrate([new Attention.VibeProfile(100, 150)]);
+        buzz([new Attention.VibeProfile(100, 150)]);
     }
 
     // Something was taken back: it must not feel like a confirmation.
     function undone() {
-        vibrate([new Attention.VibeProfile(100, 80), new Attention.VibeProfile(0, 120), new Attention.VibeProfile(100, 80)]);
+        buzz([new Attention.VibeProfile(100, 80), new Attention.VibeProfile(0, 120), new Attention.VibeProfile(100, 80)]);
     }
 
     function pulse() {
-        vibrate([new Attention.VibeProfile(100, 400), new Attention.VibeProfile(0, 200), new Attention.VibeProfile(100, 400)]);
+        buzz([new Attention.VibeProfile(100, 400), new Attention.VibeProfile(0, 200), new Attention.VibeProfile(100, 400)]);
     }
 
-    private function vibrate(profile) {
+    private function buzz(profile) {
         if (Attention has :vibrate) {
             Attention.vibrate(profile as Array<Attention.VibeProfile>);
         }

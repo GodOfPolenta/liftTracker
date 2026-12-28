@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Toybox.Communications;
 import Toybox.Lang;
+import Toybox.PersistedContent;
 
 // What the last request came to.
 enum { LINK_NEW, LINK_OK, LINK_NO_PHONE, LINK_NO_APP, LINK_NOT_ALLOWED }
@@ -15,6 +16,8 @@ class Link {
     const LONGEST_MS = 30000;
 
     var state = LINK_NEW;
+    // Of the last answer, to tell on the screen what went wrong. 0 without one.
+    var lastCode = 0;
     private var _key;
     private var _onAnswer;
     private var _next = 0;
@@ -33,6 +36,7 @@ class Link {
                 return false;
             }
             _sentAt = null;
+            lastCode = 0;
             failed(LINK_NO_APP, ticks);
         }
         return ticks - _next >= 0;
@@ -57,11 +61,12 @@ class Link {
         }, method(:onResponse));
     }
 
-    function onResponse(code, data, context) as Void {
+    function onResponse(code as Number, data as Null or ByteArray or Dictionary or String or PersistedContent.Iterator, context as Object) as Void {
         if (_sentAt == null || context != _sentAt) {
             return;
         }
         _sentAt = null;
+        lastCode = code;
         _onAnswer.invoke(code, data);
     }
 
