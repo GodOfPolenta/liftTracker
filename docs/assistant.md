@@ -77,7 +77,7 @@ It speaks about training only. It is not a doctor: with warning signs it stops a
 A person can train in more than one gym: at home, at a friend's who shares theirs, in a commercial one.
 
 - With two or more gyms the chat shows the one it writes for: the person's own ("Use as my gym") until they choose another above the field. The choice
-  holds for that chat and changes nothing else. Naming a gym in the message works too, and wins.
+  holds for six hours after the last message about it and changes nothing else. Naming a gym in the message works too, and wins.
 - The AI gets only the id of the gym next to the message. The name and the equipment are results of `get_equipment`, like all data written by people.
 - Adapting a routine to a gym makes a new routine. The first one stays for when the person is back where it was made for.
 - The page of a gym and that of a routine open the chat with the first words already written. The person completes and sends them.
@@ -142,7 +142,7 @@ key for the assistant.
 {
   "state": "ready", "health": false, "working": null, "used_percent": 12, "limit": null,
   "messages": [
-    {"id": "…", "role": "user", "text": "…", "at": "…", "pictures": 0},
+    {"id": "…", "role": "user", "text": "…", "at": "…", "pictures": 0, "gym_id": null},
     {"id": "…", "role": "assistant", "text": "…", "at": "…", "problem": null,
      "done": [{"kind": "proposal", "id": "…", "name": "Push", "status": "pending", "routine_id": null}, {"kind": "note", "id": "…", "name": "Left shoulder"}]}
   ]

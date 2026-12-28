@@ -3,7 +3,7 @@
 
 import { type FormEvent, type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
-import { blocks, canRetry, type ChatMessage, type ChatState, type Done, gymFor, type Told, type Words } from "../lib/chat";
+import { blocks, canRetry, type ChatMessage, type ChatState, type Choice, type Done, gymFor, lastChoice, type Told, type Words } from "../lib/chat";
 import { uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
@@ -27,8 +27,12 @@ const IDEAS = ["chat.idea1", "chat.idea2", "chat.idea3"] as const satisfies read
 let seen: ChatState | null = null;
 let draft = "";
 let attached: Picture[] = [];
-/** The gym to write for, when it is not the person's own: until the page is loaded again or a new chat starts. */
-let chosenGym: string | null = null;
+/** The first words that a page put in the field: the next page replaces them, if nobody touched them. */
+let suggested = "";
+/** The field takes the focus when the chat was opened to write about something. */
+let writeAtOnce = false;
+/** The gym chosen here and when. After the first message the server keeps it, with the message. */
+let chosenGym: Choice | null = null;
 /** The pictures sent from here, by message: the server does not give them back. */
 const sent = new Map<string, Picture[]>();
 /** What was being sent when the server did not answer: sent again it keeps its id, so it cannot be there twice. */
@@ -124,15 +128,16 @@ function Consent(props: { onDone: (state: ChatState) => void }) {
 }
 
 /** The gyms of the person, shared ones too, and the one the chat writes for. */
-function useGym(): { gyms: Gym[]; chosen: string | null; choose: (id: string) => void } {
+function useGym(messages: ChatMessage[]): { gyms: Gym[]; own: string | null | undefined; chosen: string | null; choose: (id: string) => void } {
   const state = useStore();
   const [, redraw] = useState(0);
   const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
   const choose = (id: string) => {
-    chosenGym = id;
+    chosenGym = { id, at: Date.now() };
     redraw((n) => n + 1);
   };
-  return { gyms, chosen: gymFor(gyms, chosenGym, state.profile.default_gym_id), choose };
+  const own = state.profile.default_gym_id;
+  return { gyms, own, chosen: gymFor(gyms, lastChoice(messages, chosenGym, Date.now()), own), choose };
 }
 
 /** Pressing a button must not close the keyboard first: the page would move the button from under the finger. */
@@ -147,10 +152,10 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const [error, setError] = useState<MessageKey | null>(null);
   const question = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLInputElement>(null);
-  const { gyms, chosen: gym, choose } = useGym();
+  const { gyms, own, chosen: gym, choose } = useGym(messages);
   /** They arrive after the answer and make the page longer. */
   const proposals = useStore().proposals.length;
-  const ideas = gyms.length > 1 ? [...IDEAS, "chat.ideaGym" as const] : IDEAS;
+  const here = gyms.length > 1 ? gyms.find((g) => g.id === gym) : undefined;
   const lastQuestion = messages.findLastIndex((m) => m.role === "user");
   // The proposals of an answer come with the other data of the server.
   useEffect(() => {
@@ -165,10 +170,18 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const send = async (text: string, pictures: Picture[] = [], again?: string): Promise<boolean> => {
     setError(null);
     // A gym or a routine just changed here must be there before the question about it.
-    if (getState().pending.size > 0) await sync().catch(() => undefined);
+    if (getState().pending.size > 0) {
+      await sync().catch(() => undefined);
+      if (getState().pending.size > 0) {
+        setError("chat.offline");
+        return false;
+      }
+    }
+    const before = again ? messages.find((m) => m.id === again)?.gym_id : null;
+    const about = again ? (gyms.some((g) => g.id === before) ? before : null) : gym;
     const id = unsure?.text === text && unsure.pictures === pictures ? unsure.id : uuidv7();
     try {
-      set(await call("POST", "/messages", { id, text, ...(gym && { gym_id: gym }), ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
+      set(await call("POST", "/messages", { id, text, ...(about && { gym_id: about }), ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
       const shown = again ? sent.get(again) : pictures;
       if (shown?.length) sent.set(id, shown);
       unsure = null;
@@ -182,6 +195,14 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
     }
   };
 
+  /** Said where it is not plain: a gym that is not the person's own, or another one than for the message before. */
+  const forGym = (i: number): string | undefined => {
+    const id = messages[i]!.gym_id;
+    const last = messages.slice(0, i).findLast((m) => m.role === "user")?.gym_id;
+    if (!id || gyms.length < 2 || (id === own && (last ?? own) === own)) return undefined;
+    return gyms.find((g) => g.id === id)?.name;
+  };
+
   return (
     <>
       <div className="chat" role="log" onMouseDown={keepKeyboard}>
@@ -193,11 +214,16 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
                 <button disabled={working !== null} onClick={() => files.current?.click()}>
                   {t("chat.ideaPicture")}
                 </button>
-                {ideas.map((k) => (
+                {IDEAS.map((k) => (
                   <button key={k} disabled={working !== null} onClick={() => void send(t(k))}>
                     {t(k)}
                   </button>
                 ))}
+                {here && (
+                  <button disabled={working !== null} onClick={() => void send(t("chat.ideaGym"))}>
+                    {t("chat.ideaGymNamed", { name: here.name })}
+                  </button>
+                )}
               </div>
             )}
           </>
@@ -208,6 +234,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
               <span className="sr-only">{t("chat.you")}</span>
               <Pictures message={m} />
               {m.text}
+              {forGym(i) && <small className="muted">{t("chat.forGym", { name: forGym(i)! })}</small>}
             </div>
           ) : (
             <Answer key={m.id} message={m} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text, [], messages[i - 1]!.id) : undefined} />
@@ -408,6 +435,12 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     f.style.height = `${f.scrollHeight}px`;
   }, [text]);
   useEffect(() => () => stop.current?.(), []);
+  useEffect(() => {
+    if (!writeAtOnce) return;
+    writeAtOnce = false;
+    field.current?.focus({ preventScroll: true });
+    field.current?.setSelectionRange(draft.length, draft.length);
+  }, []);
   // Where the keyboard covers the page instead of making it shorter, the field moves above it.
   useEffect(() => {
     const seenPart = window.visualViewport;
@@ -554,18 +587,20 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
 }
 
 /** Opens the chat on a subject, with the first words in the field: the person completes and sends them. */
-export function AskAbout(props: { words: string; gym?: string }) {
+export function AskAbout(props: { words: string; label?: string; gym?: string }) {
   const t = useT();
   const [state] = useChat();
   if (state === null || state.state === "off" || other()) return null;
   const open = () => {
-    if (!draft.includes(props.words.trim())) draft = [draft.trim(), props.words].filter(Boolean).join("\n").slice(0, MAX_CHARS);
-    if (props.gym) chosenGym = props.gym;
+    if (draft === "" || draft === suggested) draft = suggested = props.words;
+    else if (!draft.includes(props.words.trim())) draft = `${draft.trimEnd()}\n${props.words}`.slice(0, MAX_CHARS);
+    writeAtOnce = true;
+    if (props.gym) chosenGym = { id: props.gym, at: Date.now() };
     navigate("/assistant");
   };
   return (
     <button className="banner" onClick={open}>
-      {t("chat.open")}
+      {props.label ?? t("chat.open")}
       <Icon name="next" size={20} />
     </button>
   );

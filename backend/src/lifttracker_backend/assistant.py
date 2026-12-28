@@ -373,7 +373,7 @@ class Assistant:
     def _shown(row: Any, decided: dict[str, dict[str, Any]]) -> dict[str, Any]:
         shown = {k: row[k] for k in ("id", "role", "text", "at")}
         if row["role"] == "user":
-            return {**shown, "pictures": row["pictures"]}
+            return {**shown, "pictures": row["pictures"], "gym_id": row["gym_id"]}
         done = [d | decided.get(d["id"], {}) for d in json.loads(row["done"])]
         return {**shown, "problem": row["problem"], "done": done}
 
@@ -411,9 +411,9 @@ class Assistant:
                 )
                 c.execute("DELETE FROM assistant_messages WHERE user_id = ? AND n >= ?", (user_id, last[1]["n"]))
             added = c.execute(
-                "INSERT OR IGNORE INTO assistant_messages (user_id, id, at, role, text, sent, pictures) "
-                "VALUES (?, ?, ?, 'user', ?, 1, ?)",
-                (user_id, message_id, now_iso(), text, len(pictures)),
+                "INSERT OR IGNORE INTO assistant_messages (user_id, id, at, role, text, sent, pictures, gym_id) "
+                "VALUES (?, ?, ?, 'user', ?, 1, ?, ?)",
+                (user_id, message_id, now_iso(), text, len(pictures), gym_id),
             ).rowcount
             if added and pictures:
                 if stored + len(pictures) > MAX_KEPT_PICTURES:
@@ -424,7 +424,7 @@ class Assistant:
                 )
         if added:
             self.working[user_id] = "thinking"
-            task = asyncio.create_task(self._answer(user_id, message_id, gym_id))
+            task = asyncio.create_task(self._answer(user_id, message_id))
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
         return bool(added)
@@ -519,7 +519,7 @@ class Assistant:
                 ),
             )
 
-    def _history(self, user_id: str, question_id: str, key: str, gym_id: str | None) -> list[Any]:
+    def _history(self, user_id: str, question_id: str, key: str) -> list[Any]:
         """The conversation as the model gets it, ending with the question.
 
         The model accepts its own reasoning back only after exactly the same text (instructions, tools and messages), so
@@ -551,9 +551,9 @@ class Assistant:
                     messages.append({"role": r["role"], "content": gone + r["text"]})
                 else:
                     now = f"Time: {now_iso()} (UTC, added by the app)"
-                    if gym_id:
+                    if r["gym_id"]:
                         # Only the id: a name can come from someone else, so it arrives as the result of a tool.
-                        now += f"\nGym: {gym_id} (chosen in the app)"
+                        now += f"\nGym: {r['gym_id']} (chosen in the app)"
                     pictures = [{"type": "image", "source": {"type": "kept", "n": n}} for n in range(r["pictures"])]
                     words = [{"type": "text", "text": r["text"] or "(only the pictures, no words)"}]
                     question = [{"role": "user", "content": [{"type": "text", "text": now}, *pictures, *words]}]
@@ -582,7 +582,7 @@ class Assistant:
         tools = [{"name": t.name, "description": t.description or "", "input_schema": t.input_schema} for t in found]
         return [*tools, DRAFT_FEEDBACK]
 
-    async def _answer(self, user_id: str, question_id: str, gym_id: str | None) -> None:
+    async def _answer(self, user_id: str, question_id: str) -> None:
         text, problem, tokens, key = "", None, 0, None
         done: list[dict[str, Any]] = []
         turn: list[Any] = []
@@ -590,7 +590,7 @@ class Assistant:
             health = self.person(user_id)["health"]
             tools = await self._tools(health)
             key = hashlib.sha256(json.dumps([self.settings.ai_model, SYSTEM, tools]).encode()).hexdigest()
-            history = self._history(user_id, question_id, key, gym_id)
+            history = self._history(user_id, question_id, key)
             who = Principal(user_id, "", "read_write", "ai", OWN, health=health, direct=False)
             text, tokens = await self._loop(who, question_id, tools, history, turn, done)
         except Problem as e:

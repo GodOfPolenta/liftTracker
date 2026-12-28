@@ -758,6 +758,7 @@ def test_a_question_is_about_the_chosen_gym(chat: Chat):
     own = str(uuid.uuid4())
     chat.ok("PUT", f"/gyms/{own}", "carla", doc | {"id": own, "shared": False, "updated_at": now_iso()})
     chat.write("carla", "A routine for here", say("Fine."), gym_id=own.upper())
+    assert chat.ok("GET", "/assistant", "carla")["messages"][0]["gym_id"] == own
     first = chat.model.sent[-1]["messages"][-1]["content"]
     assert f"\nGym: {own} (chosen in the app)" in first[0]["text"] and "Ignore" not in json.dumps(first)
     chat.write("carla", "And this?", say("Fine."))

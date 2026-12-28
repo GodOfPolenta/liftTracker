@@ -83,6 +83,7 @@ export function GymEdit(props: { id?: string }) {
         <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); setDirty(true); }} />
         {t("gym.default")}
       </label>
+      {stored && <AskAbout gym={id} label={t("chat.openGym")} words={t("chat.aboutGym")} />}
 
       <h2>{t("gym.bars")}</h2>
       {form.bars.map((b, i) => (
@@ -128,7 +129,6 @@ export function GymEdit(props: { id?: string }) {
           {t(`kind.${k}`)}
         </label>
       ))}
-      {stored && <AskAbout gym={id} words={t("chat.aboutGym")} />}
     </Page>
   );
 }

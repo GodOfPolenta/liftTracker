@@ -206,6 +206,8 @@ CREATE TABLE IF NOT EXISTS assistant_messages (
     -- Which model, instructions and tools the answer was written with.
     key TEXT,
     pictures INTEGER NOT NULL DEFAULT 0,
+    -- The gym a question is about.
+    gym_id TEXT,
     UNIQUE (user_id, id)
 );
 -- Only while the model may still need them (docs/assistant.md, "Pictures").
@@ -248,6 +250,7 @@ MIGRATIONS = (
     ("users", "role", "TEXT NOT NULL DEFAULT 'member'"),
     ("tokens", "health", "INTEGER NOT NULL DEFAULT 1"),
     ("assistant_messages", "pictures", "INTEGER NOT NULL DEFAULT 0"),
+    ("assistant_messages", "gym_id", "TEXT"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
