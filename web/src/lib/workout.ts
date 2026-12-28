@@ -423,6 +423,7 @@ export function setNumber(item: WorkoutExercise, set: WorkoutSet): number {
  * first, then the working sets in rounds. An exercise begun before its turn is finished first, so
  * the first set not done is always the one to do now. An exercise asked for with doNow() comes
  * before all of them until it is done.
+ * The server tells assistants the same order and rests: backend order.py changes together with this file.
  */
 export function setsInOrder(w: Workout): NextSet[] {
   const blocks = blocksOf(w.exercises);
