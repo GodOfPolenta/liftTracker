@@ -131,7 +131,7 @@ h1.long { white-space: normal; display: -webkit-box; -webkit-box-orient: vertica
 /* The page of an exercise on a phone: charts, then records, then sessions. */
 @media (max-width: 899px) {
   .cols.trend-first > * { display: contents; }
-  .trend-first .records { order: 1; }
+  .trend-first .records, .trend-first .strength-level { order: 1; }
   .trend-first .sessions { order: 2; }
 }
 
@@ -503,6 +503,11 @@ button.destroy { background: var(--danger); color: var(--bg); }
 
 /* Strength then and now: one row per exercise, the bar as long as its change. */
 .part { display: flex; flex-direction: column; gap: 14px; }
+.level-name { font: 700 1.75rem/1.1 var(--display); }
+.level { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.level > span > i { display: block; height: 8px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--muted); overflow: hidden; }
+.level i > i { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.level small { display: block; margin: 4px 0 0 -1.5px; transform: translateX(-50%); width: max-content; color: var(--muted); font-variant-numeric: tabular-nums; }
 .result { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; }
 .result b { font: 700 2.8rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .gain { flex: none; width: 92px; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; font-variant-numeric: tabular-nums; }

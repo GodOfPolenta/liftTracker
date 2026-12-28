@@ -19,6 +19,7 @@ import { ExerciseTile, hasHowTo, HowToButton, Icon, Instructions, Media, navigat
 import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar";
 import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
+import { StrengthLevel } from "./StrengthLevel";
 import { FULL, WeekMap } from "./WeekMap";
 
 interface RecordValue {
@@ -209,6 +210,7 @@ export function ExerciseProgress(props: { id: string }) {
           )}
           {mode && mode !== "total" && <p className="muted">{t("progress.loadsAre", { mode: t(`mode.${mode}`) })}</p>}
           {data && data.sessions.length === 0 && <p className="muted">{t("progress.none")}</p>}
+          <StrengthLevel id={props.id} />
           {data && !isCardioExercise(exercise) && data.sessions.length > 0 && (kinds.some((k) => data.records[k]) || Object.keys(data.records.reps_at_load ?? {}).length > 0) && (
             <section className="records">
               <h2>{t("progress.records")}</h2>

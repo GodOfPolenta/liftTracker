@@ -95,6 +95,10 @@ person, "assistant" the AI.
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
 exercises stands under Strength, what is done as cardio under Effort.
 
+The page of a barbell lift with a strength level (`stats.md`) shows it above the records: the name large, what it means in
+people ("Stronger than 3 in 4 lifters of your sex and weight"), a bar of five parts with the kg where each begins, and in small who the
+people are and the body weight used. What is missing, sex or body weight, is asked there and nowhere else.
+
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
 
@@ -314,7 +318,7 @@ A new or changed text is read by reviewers who did not write it, one for the tec
   The four shades split the person's own days into equal groups. Pointing at a day reads it, a tap lists its
   workouts below. A dot marks the days with another activity read from the phone, such as snow or a hike. On a phone it scrolls sideways and starts from today.
   With more than a year of training, arrows turn it a year at a time.
-- The page of an exercise shows on a phone its charts first, then records and sessions. How it is done opens from its
+- The page of an exercise shows on a phone its charts first, then strength level, records and sessions. How it is done opens from its
   picture, as in the workout; an exercise never done shows it open.
 - Strength then and now names the two sets compared before the percentage. The figure shows how much
   stronger each muscle is, never weaker: a loss is read in the list, in grey.

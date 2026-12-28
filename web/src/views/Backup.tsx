@@ -59,9 +59,9 @@ export function BackupCard() {
   const [result, setResult] = useState<SaveResult | null>(null);
   const [taken, setTaken] = useState<number | null>(null);
   useEffect(() => () => void (file && URL.revokeObjectURL(file.url)), [file]);
-  const { workouts, routines, gyms, exercises, profile, reopened } = state;
+  const { workouts, routines, gyms, exercises, measurements, profile, reopened } = state;
   // Any change makes the file prepared before an old one.
-  useEffect(() => setFile(null), [workouts, routines, gyms, exercises, profile, reopened]);
+  useEffect(() => setFile(null), [workouts, routines, gyms, exercises, measurements, profile, reopened]);
   const [preparing, setPreparing] = useState(false);
   const [behind, setBehind] = useState(false);
   const name = `lifttracker-${dayKey(new Date())}.json`;

@@ -231,4 +231,15 @@ export interface Profile {
   updated_at?: string;
 }
 
-export type DocKind = "workout" | "routine" | "gym" | "exercise" | "profile";
+/** `body_measurement` of docs/data-model.md; SI units. */
+export interface Measurement {
+  id: string;
+  kind: "body_mass" | "body_fat_ratio" | "waist" | "hips" | "chest" | "arm" | "thigh" | "calf" | "neck" | "other";
+  measured_at: string;
+  value: number;
+  note?: string | null;
+  updated_at: string;
+  deleted_at?: string | null;
+}
+
+export type DocKind = "workout" | "routine" | "gym" | "exercise" | "profile" | "measurement";
