@@ -633,7 +633,7 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .pictures { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pictures > span { position: relative; }
 .pictures img { display: block; height: 72px; max-width: 120px; object-fit: cover; border-radius: 10px; }
-.composer .pictures { gap: 12px; padding-top: 6px; }
+.composer .pictures { gap: 8px; padding-top: 6px; }
 .composer .pictures img { width: 72px; }
 .pictures button { position: absolute; top: -10px; right: -10px; width: 44px; min-height: 44px; padding: 0; background: none; }
 .pictures button .icon { width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: var(--bg); }
@@ -647,8 +647,10 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .composer-line button.ghost { width: 44px; padding: 0; display: grid; place-items: center; }
 .composer-line button.ghost:first-child { margin-left: -10px; }
 .composer-line .field { flex: 1; min-width: 0; margin-right: 8px; display: flex; align-items: flex-end; background: var(--panel); border-radius: 14px; }
-.composer-line textarea { padding-inline: 12px 0; flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; resize: none; background: none; }
-.composer .chips button { display: flex; align-items: center; gap: 8px; }
+.composer-line textarea { padding-inline: 12px 0; flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; padding-block: 13px; resize: none; background: none; }
+.composer-line textarea:focus-visible { outline: none; }
+.composer-line .field:has(textarea:focus-visible) { outline: 3px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: 2px; }
+.composer .chips button { min-height: 48px; display: flex; align-items: center; gap: 8px; }
 .composer-line button { flex: none; min-height: 48px; }
 @media (max-width: 899px) {
   /* With the keyboard open there is room for the chat and the field, not for the tabs. */

@@ -24,7 +24,7 @@ The iPhone app offers the same object to the same page; what differs is in `ios.
   access from the page is off.
 - The file chooser works, for the history import and the pictures of the chat. When the page asks only for pictures (`accept="image/*"`) the
   Android app shows the system's photo picker: previews of the phone's pictures and nothing else, more than one if the page says `multiple`.
-  With `capture` too it opens the phone's camera at once. A picture taken this way stays in a
+  With `capture` too it opens the phone's camera at once. A page older than 0.15 never asks for it: with such a server the camera is not offered until the server is updated. A picture taken this way stays in a
   private temporary file of the app, not in the gallery, and the app deletes it the next time it starts.
 - The web view keeps its page for as long as the app lives. The page itself moves to a newer version of
   the server (ADR 0016): the app does not reload it.
