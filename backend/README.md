@@ -279,7 +279,7 @@ stays closed to the internet. Not available without the server: health, animatio
 
 **Moving a phone from the `http` address to the new one.** The app keeps its data on the phone by address, so do it at home:
 
-1. Finish the workout in progress, open the app and wait until **Settings → Data and backups** says "Up to date" with nothing to send.
+1. Finish the workout in progress, open the app and wait until **Settings → Data and copies** says "Up to date" with nothing to send.
 2. Android or iPhone app: in the app's settings, **Server**, change only the address and save. The token stays the same.
    In a browser: open the new address and connect it with a code, then add it to the Home Screen.
 3. Leave the app open for a minute, so that it downloads your history. Then try it once in airplane mode.
