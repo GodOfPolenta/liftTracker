@@ -40,6 +40,13 @@ CREATE TABLE IF NOT EXISTS gym_shares (
     group_id TEXT NOT NULL REFERENCES groups(id),
     PRIMARY KEY (gym_id, group_id)
 );
+-- Codes that give a copy of a gym while they last (docs/api.md, "Gyms").
+CREATE TABLE IF NOT EXISTS gym_codes (
+    code_hash TEXT PRIMARY KEY,
+    gym_id TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    expires_at TEXT NOT NULL
+);
 -- Who said yes to the coach of a group of theirs (docs/api.md, "Groups").
 CREATE TABLE IF NOT EXISTS coaching (
     user_id TEXT NOT NULL REFERENCES users(id),

@@ -14,6 +14,7 @@ import { Copy } from "./views/Copy";
 import { CoachPage } from "./views/Coach";
 import { Feedback } from "./views/Feedback";
 import { Groups } from "./views/Groups";
+import { GymForOthers, TakeGym } from "./views/GymCode";
 import { GymPage } from "./views/GymEdit";
 import { Health } from "./views/Health";
 import { HeartPage } from "./views/Heart";
@@ -65,6 +66,7 @@ export function App() {
   if (LOCAL_BUILD && state.unreadable) return <Unreadable />;
   if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
+  if (section === "gym" && id && !connected) return <GymForOthers code={id} />;
   const asked = section === "connect" && id;
   if (!connected) return <Setup forAssistant={Boolean(asked)} />;
   if (asked) return <Connect id={id} />;
@@ -74,7 +76,7 @@ export function App() {
   const tab = seen && section === "" ? "routines" : section === "assistant" ? "routines" : section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
-  if (seen && ["", "workout", "more", "assistant"].includes(section)) view = <Routines />;
+  if (seen && ["", "workout", "more", "assistant", "gym"].includes(section)) view = <Routines />;
   else if (section === "workout") view = <WorkoutLive />;
   else if (section === "assistant") view = <Chat />;
   else if (section === "routines" && id && seen?.level === "friend") view = <RoutineOnly id={id} />;
@@ -87,6 +89,8 @@ export function App() {
   else if (section === "exercise" && id) view = <ExerciseProgress id={id} />;
   else if (section === "history" && id) view = <WorkoutDetail id={id} />;
   else if (section === "history") view = <History />;
+  else if (section === "gym" && id) view = <TakeGym key={id} code={id} />;
+  else if (section === "more" && id === "gym-code") view = <TakeGym />;
   else if (section === "more" && id === "gym") view = <GymPage key={route[2]} id={route[2]} />;
   else if (section === "more" && id === "coach") view = <CoachPage />;
   else if (section === "more" && id === "groups") view = <Groups />;

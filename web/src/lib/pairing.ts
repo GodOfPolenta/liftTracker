@@ -9,6 +9,11 @@ export function pairAddress(origin: string, code: string): string {
   return `${origin}/#/pair/${code}`;
 }
 
+/** The QR code of a gym: a page of this server too, where whoever has an account takes a copy. */
+export function gymAddress(origin: string, code: string): string {
+  return `${origin}/#/gym/${code}`;
+}
+
 /** Opens the Android app on the question whether to connect; without the app, the page to download it. */
 export function appLink(origin: string, code: string): string {
   const query = `server=${encodeURIComponent(origin)}&code=${encodeURIComponent(code)}`;

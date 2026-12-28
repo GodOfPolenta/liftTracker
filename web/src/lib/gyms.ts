@@ -15,9 +15,8 @@ export function canEdit(gym: Gym, userId: string | undefined): boolean {
 }
 
 /** A gym of one's own that starts from someone else's, seen by nobody else. */
-export function copyOf(gym: Gym, id: string, name: string, now: string): Gym {
-  const { owner_user_id: _, group_ids: __, ...rest } = gym;
-  return { ...rest, id, name, shared: false, others_can_edit: false, updated_at: now, deleted_at: null };
+export function copyOf({ notes, stations, equipment }: GymContents, id: string, name: string, now: string): Gym {
+  return { id, name, ...(notes && { notes }), stations, equipment, shared: false, others_can_edit: false, updated_at: now, deleted_at: null };
 }
 
 /** The name, with a number after it when another gym already has it. */
@@ -31,8 +30,11 @@ export function chooseGym(id: string | null): void {
   save("profile", { ...getState().profile, default_gym_id: id, updated_at: nowIso() });
 }
 
+/** What a gym holds, as a code gives it: without whose it is. */
+export type GymContents = Pick<Gym, "name" | "notes" | "stations" | "equipment">;
+
 /** Keeps a copy as the gym this person uses from now on. Returns its id. */
-export function saveCopy(gym: Gym, name: string): string {
+export function saveCopy(gym: GymContents, name: string): string {
   const copy = copyOf(gym, uuidv7(), freeName(name, [...getState().gyms.values()].filter((g) => !g.deleted_at).map((g) => g.name)), nowIso());
   save("gym", copy);
   chooseGym(copy.id);
