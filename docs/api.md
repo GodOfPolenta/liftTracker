@@ -655,3 +655,4 @@ name. Clients send once and ignore any failure.
 - 0.19 (2026-12-26): groups, friends and coaches, `X-Person`; tokens for assistants from the app.
 - 0.20 (2026-12-26): "Copy to another server"; a gym stored without `shared` keeps it.
 - 0.21 (2026-12-27): cardio sessions of other machines; `kind` in `cardio` of `stats/heart`.
+- 0.22 (2026-12-28): `connections`; `write` and `health` in `POST /assistants`; a key without health data opens only `/mcp`.

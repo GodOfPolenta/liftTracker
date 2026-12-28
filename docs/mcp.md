@@ -439,3 +439,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.18 | `rest_s` between the exercises of a superset |
 | 0.19 | Backend 0.39: `get_routine_guide` |
 | 0.20 | Backend 0.41: cardio sessions of bikes, ellipticals, rowers and climbers |
+| 0.21 | Backend 0.45: "Connecting with a sign-in" and "Health data" |
