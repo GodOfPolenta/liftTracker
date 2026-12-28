@@ -63,7 +63,7 @@ Sensors are **optional**: the app is fully usable with manual logging only.
 | Folder | Content |
 | --- | --- |
 | [`android/`](android/) | Kotlin + Jetpack Compose app (`:core` pure Kotlin, `:app` phone/tablet, later `:wear`) |
-| [`ios/`](ios/) | Swift + SwiftUI apps for iPhone and Apple Watch, installed at home with a free Apple Account |
+| [`ios/`](ios/) | Swift + SwiftUI apps for iPhone and Apple Watch, installed with TestFlight or with a free Apple Account |
 | [`garmin/`](garmin/) | Monkey C app for Garmin watches, used with the Android app, on trial |
 | [`firmware/`](firmware/) | PlatformIO firmware for the ESP32 + MPU-6050 sensor |
 | [`hardware/`](hardware/) | Wiring, bill of materials, parametric 3D-printable case (build123d) |

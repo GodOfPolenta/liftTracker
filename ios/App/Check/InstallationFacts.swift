@@ -7,6 +7,14 @@ struct InstallationFacts {
     var phoneProfile: EmbeddedProfile?
     var watchProfile: EmbeddedProfile?
     var watch = WatchStatus()
+    /// TestFlight and the App Store take the profile out of the app. On a device no other app runs without one.
+    var fromApple: Bool {
+        #if targetEnvironment(simulator)
+        false
+        #else
+        phoneProfile == nil
+        #endif
+    }
     var lastHeart: Date?
     var notificationsAllowed = false
     var serverConfigured = false
@@ -43,10 +51,10 @@ struct CheckLine: Identifiable, Equatable {
 
     static func lines(_ facts: InstallationFacts, now: Date = Date()) -> [CheckLine] {
         [
-            signature("phone", facts.phoneProfile, now: now),
-            signature("watch", facts.watchProfile, now: now),
-            health("phone", facts.phoneProfile),
-            health("watch", facts.watchProfile),
+            signature("phone", facts.phoneProfile, fromApple: facts.fromApple, now: now),
+            signature("watch", facts.watchProfile, fromApple: facts.fromApple, now: now),
+            health("phone", facts.phoneProfile, fromApple: facts.fromApple),
+            health("watch", facts.watchProfile, fromApple: facts.fromApple),
             paired(facts.watch),
             installed(facts.watch),
             reachable(facts.watch),
@@ -62,8 +70,11 @@ struct CheckLine: Identifiable, Equatable {
         CheckLine(id: id, sign: sign, title: L(titleKey), detail: detail, advice: sign == .ok ? nil : advice)
     }
 
-    private static func signature(_ device: String, _ profile: EmbeddedProfile?, now: Date) -> CheckLine {
+    private static func signature(
+        _ device: String, _ profile: EmbeddedProfile?, fromApple: Bool, now: Date
+    ) -> CheckLine {
         let id = "signature_\(device)"
+        if fromApple { return line(id, .ok, "check_\(id)", L("check_from_apple")) }
         guard let expires = profile?.expires else {
             return line(id, .unknown, "check_\(id)", L("check_no_profile"), advice: L("check_no_profile_advice"))
         }
@@ -77,8 +88,10 @@ struct CheckLine: Identifiable, Equatable {
         return line(id, sign, "check_\(id)", L("check_valid_until", date), advice: L("check_renew_advice"))
     }
 
-    private static func health(_ device: String, _ profile: EmbeddedProfile?) -> CheckLine {
+    private static func health(_ device: String, _ profile: EmbeddedProfile?, fromApple: Bool) -> CheckLine {
         let id = "health_\(device)"
+        // scripts/testflight.sh uploads nothing without it.
+        if fromApple { return line(id, .ok, "check_\(id)", L("check_included")) }
         guard let profile else { return line(id, .unknown, "check_\(id)", L("check_no_profile")) }
         return line(
             id, profile.hasHealthKit ? .ok : .problem, "check_\(id)",
