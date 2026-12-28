@@ -1,5 +1,7 @@
 # Releasing
 
+Android and Wear OS first; [iPhone and Apple Watch](#iphone-and-apple-watch-testflight) are at the end.
+
 A release is created by pushing a tag `vX.Y.Z` (or `vX.Y.Z-suffix` for a test build).
 The `Release` workflow builds the APKs signed with the project's release key, creates
 the GitHub Release with generated notes and attaches `liftTracker-X.Y.Z.apk` (phone),
@@ -77,3 +79,50 @@ Then watch the `Release` workflow under the repository's Actions tab.
 
 Debug builds (from CI artifacts or a developer) use the application id
 `io.github.lifttracker.app.debug`, so they install next to the released app.
+
+## iPhone and Apple Watch (TestFlight)
+
+The `TestFlight` workflow builds the iPhone app with the watch app inside, lets Apple sign it and uploads it to App Store
+Connect (ADR 0034). It needs a membership of the [Apple Developer Program](https://developer.apple.com/programs/enroll/), paid every
+year. Everything happens in the browser; no Mac is needed.
+
+### One-time setup
+
+1. **Agreements.** In [App Store Connect](https://appstoreconnect.apple.com/business) accept the agreements that wait for you.
+2. **Identifiers.** On [Identifiers](https://developer.apple.com/account/resources/identifiers/list) add three of the kind
+   *App IDs → App*, *Explicit*:
+
+   | Bundle ID | Capability to tick |
+   | --- | --- |
+   | `io.github.lifttracker.ios` | HealthKit |
+   | `io.github.lifttracker.ios.watchkitapp` | HealthKit |
+   | `io.github.lifttracker.ios.widgets` | none |
+
+   An identifier belongs to one team in the world. In a copy of this project choose your own, and write it as a
+   [repository variable](https://docs.github.com/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables) `IOS_BUNDLE_ID`; the other two add
+   `.watchkitapp` and `.widgets` to it.
+3. **App.** In [App Store Connect](https://appstoreconnect.apple.com/apps) *+ → New App*: iOS, a name (unique in the store, it can be
+   changed later), the first of the three identifiers, any SKU such as `lifttracker`.
+4. **Key.** In [Users and Access → Integrations](https://appstoreconnect.apple.com/access/integrations/api) make a *Team Key* with the
+   role **Admin**: Apple signs in its cloud only for that role. The file `.p8` can be downloaded once.
+5. **Secrets.** On GitHub: Settings → Environments → *New environment* `testflight`; under *Deployment branches and tags* allow only
+   `main`, then add these environment secrets:
+
+   | Name | Value |
+   | --- | --- |
+   | `APPSTORE_KEY_ID` | Key ID, next to the key |
+   | `APPSTORE_ISSUER_ID` | Issuer ID, above the list of keys |
+   | `APPSTORE_KEY_P8` | The whole content of the `.p8` file, opened with Notepad |
+   | `APPSTORE_TEAM_ID` | Team ID, on the [membership page](https://developer.apple.com/account#MembershipDetailsCard) |
+
+   Keep the `.p8` file in a password manager, not in the repository or in a chat. A key that got out is revoked on the page of step 4.
+
+### Sending a version
+
+**Actions → TestFlight → Run workflow**, branch `main`. The build number grows by itself. Keep the version (`1.0.0`) as long as you can:
+Apple reviews the first build of every new version before people outside your team get it. After the upload Apple needs some minutes to
+process the build, then it appears in *App Store Connect → TestFlight*.
+
+- **Internal testers**, up to 100, are users of your App Store Connect team; they get a build at once.
+- **External testers**, up to 10,000, need an email address or a public link, and Apple's review of the first build.
+- A build stops opening 90 days after its upload: send a new one before.

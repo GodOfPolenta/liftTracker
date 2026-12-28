@@ -50,7 +50,7 @@ maintainer reviews, tests in the gym and decides.
 | Area | Choice |
 | --- | --- |
 | Android | Kotlin, Jetpack Compose, multi-module Gradle (`:core` pure Kotlin/JVM, `:app`, `:wear`), manual DI (`AppContainer`), Room, Kable for BLE |
-| iPhone, Apple Watch (`ios/`, ADR 0022) | Swift, SwiftUI, no third-party code; rules in the package `ios/Core`, tested on Linux too; project made by XcodeGen; built unsigned in CI |
+| iPhone, Apple Watch (`ios/`, ADR 0022) | Swift, SwiftUI, no third-party code; rules in the package `ios/Core`, tested on Linux too; project made by XcodeGen; built unsigned in CI, signed there only for TestFlight (ADR 0034) |
 | Garmin watches (`garmin/`, ADR 0033, on trial) | Monkey C, Connect IQ; no Garmin library in the Android app; logic tested with Node.js, app built on a PC with Garmin's kit |
 | Firmware | PlatformIO, Arduino framework, NimBLE-Arduino, own MPU-6050 register driver |
 | Tools / backend / case | Python 3.12, uv, ruff, pytest; FastAPI; build123d |

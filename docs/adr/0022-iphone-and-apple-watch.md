@@ -1,6 +1,6 @@
 # 0022. Native apps for iPhone and Apple Watch, installed without a paid account
 
-Date: 2026-12-25 · Status: Accepted · Amends [0002](0002-monorepo-and-languages.md) and point 6 of [0015](0015-one-hub-web-logger-native-android-collector.md)
+Date: 2026-12-25 · Status: Accepted, signing extended by [0034](0034-testflight.md) · Amends [0002](0002-monorepo-and-languages.md) and point 6 of [0015](0015-one-hub-web-logger-native-android-collector.md)
 
 ## Context
 

@@ -16,6 +16,12 @@ the heart rate and the speed of barbell pushes, the treadmill that records itsel
 
 **Status:** built and tested by GitHub Actions and in the simulator. **Not yet tried on a real iPhone, Apple Watch or treadmill.**
 
+## Install with TestFlight
+
+Who has a place in Apple's developer programme (paid, yearly) can sign the app on GitHub, without a Mac, and give it to others with
+[TestFlight](https://developer.apple.com/testflight/): steps in [`docs/releasing.md`](../docs/releasing.md#iphone-and-apple-watch-testflight). Who receives
+it installs Apple's app *TestFlight*, opens the invitation and taps *Install*; the watch app comes with it. A version lasts 90 days.
+
 ## Install with a free Apple Account
 
 The way Apple provides is Xcode on a Mac, signed in with your Apple Account; the paid developer programme is not needed. Limits of a free account
@@ -39,7 +45,7 @@ The way Apple provides is Xcode on a Mac, signed in with your Apple Account; the
 
 GitHub Actions also builds an unsigned package (`.ipa`), which checks that the app builds. There are programs, also for Windows, that sign such a package without
 Xcode: they are not made by Apple, and Apple's agreements ask to use its services only through its own tools. Never put your
-Apple Account, its password or a certificate in this repository or in GitHub Actions.
+Apple Account, its password or a certificate in this repository or in GitHub Actions. TestFlight uses a key made for it.
 
 ## Build it yourself
 

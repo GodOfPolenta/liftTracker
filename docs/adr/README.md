@@ -38,3 +38,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0031](0031-an-assistant-inside-the-app.md) | An assistant inside the app, with limits that do not depend on it | Accepted |
 | [0032](0032-pictures-and-feedback-in-the-chat.md) | Pictures and feedback in the chat, and a server that reaches only the AI | Accepted |
 | [0033](0033-garmin-watches-through-a-local-address.md) | Garmin watches through an address inside the phone | On trial |
+| [0034](0034-testflight.md) | iPhone and Apple Watch apps through TestFlight | Accepted |
