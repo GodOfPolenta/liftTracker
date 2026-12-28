@@ -49,6 +49,19 @@ READS = frozenset(
     }
 )
 HEALTH_READS = frozenset({"get_health_summary"})
+#: Long answers of tools that the model only reads: they are sent shorter. A routine keeps the form it is written in.
+TABLES = frozenset(
+    {
+        "get_coach_context",
+        "list_workouts",
+        "get_workout",
+        "get_exercise_history",
+        "get_stats",
+        "list_cardio_sessions",
+        "search_exercises",
+        "get_health_summary",
+    }
+)
 WRITES = frozenset({"propose_routine", "propose_routine_patch", "save_coach_note"})
 #: Only here, not in the MCP server: it writes nothing until the person sends it.
 DRAFT_FEEDBACK = {
@@ -102,7 +115,12 @@ routines.
 - Say what the data show and what you are guessing. Never invent a workout, a load or a result.
 
 # How you work
-- Each message starts with the time, added by the app. At the start of a conversation call get_coach_context.
+- Each message starts with the time, added by the app. At the start of a conversation call get_coach_context:
+  with brief for a question about days, sessions, habits or a gym; without it for loads, progress or a routine. After
+  a brief one get_progression has the exercises of one routine, and get_exercise_history one exercise.
+- Ask the tools only for what the answer needs. In their results a list can be a table, {"columns", "rows"}, with the
+  values of a row in the order of the columns. What is empty or unknown is left out, or null in a table. When you
+  write a routine, sets and exercises are always lists of objects, never tables.
 - Earlier results of tools may be missing from the conversation: look them up again instead of recalling them.
 - A routine you write is a proposal. The app shows it under your answer with what changes, and the person approves
   or refuses it there. Never say that a routine was changed or saved: say that the proposal is ready to be looked
@@ -230,6 +248,31 @@ def clean(text: str) -> str:
         if ch in "\n\t"
         or (unicodedata.category(ch) not in ("Cc", "Cf", "Co", "Cs") and not 0xE0100 <= ord(ch) <= 0xE01EF)
     )
+
+
+def short(value: Any) -> Any:
+    """The same data in fewer tokens: nothing for what is empty, and a list of alike things as a table."""
+    if isinstance(value, dict):
+        kept = {k: short(v) for k, v in value.items()}
+        return {k: v for k, v in kept.items() if v is not None and v not in ("", [], {})}
+    if not isinstance(value, list):
+        return value
+    if len(value) < 3 or not all(isinstance(v, dict) for v in value):
+        return [short(v) for v in value]
+    rows = [_flat(short(v)) for v in value]
+    columns = list(dict.fromkeys(k for row in rows for k in row))
+    return {"columns": columns, "rows": [[row.get(k) for k in columns] for row in rows]}
+
+
+def _flat(row: dict[str, Any]) -> dict[str, Any]:
+    """`best` = {"date", "reps"} becomes `best.date` and `best.reps`; a table inside stays whole."""
+    flat: dict[str, Any] = {}
+    for k, v in row.items():
+        if isinstance(v, dict) and v.keys() != {"columns", "rows"}:
+            flat |= {f"{k}.{inner}": x for inner, x in _flat(v).items()}
+        else:
+            flat[k] = v
+    return flat
 
 
 class Problem(Exception):
@@ -735,7 +778,9 @@ class Assistant:
             entry = {"kind": kind, "id": doc["id"], "name": doc.get("title" if kind == "note" else "name", "")}
             if entry not in done:
                 done.append(entry)
-        text = clean(json.dumps(doc, ensure_ascii=False))
+        if block.name in TABLES:
+            doc = short(doc)
+        text = clean(json.dumps(doc, ensure_ascii=False, separators=(",", ":")))
         if len(text) > MAX_RESULT_CHARS:
             return "too much data for one answer: ask for less (a shorter time, a limit, one exercise)", True
         return text, False

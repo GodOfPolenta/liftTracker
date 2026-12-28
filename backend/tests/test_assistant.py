@@ -26,7 +26,7 @@ from test_mcp import call, ok
 
 from lifttracker_backend import assistant as module
 from lifttracker_backend.app import create_app
-from lifttracker_backend.assistant import HEALTH_READS, READS, SYSTEM, WRITES, clean, cost
+from lifttracker_backend.assistant import HEALTH_READS, READS, SYSTEM, WRITES, clean, cost, short
 from lifttracker_backend.config import Settings, load_settings
 from lifttracker_backend.db import Database, now_iso
 from lifttracker_backend.pictures import MAX_BYTES, bare_jpeg
@@ -895,6 +895,23 @@ def test_a_new_gym_and_what_is_refused(chat: Chat):
     chat.ok("DELETE", "/assistant/messages", "carla")
     with chat.db.connect() as c:
         assert c.execute("SELECT COUNT(*) FROM gym_changes").fetchone()[0] == 0
+
+
+def test_results_are_sent_shorter():
+    row = {"date": "2026-01-05", "best": {"reps": 8, "kg": None}, "ok": False, "notes": ""}
+    assert short({"a": None, "b": [], "n": 0, "list": [row, row]}) == {
+        "n": 0,
+        "list": [{"date": "2026-01-05", "best": {"reps": 8}, "ok": False}] * 2,
+    }
+    rows = [row, row | {"best": {"reps": 9, "kg": 50}}, {"date": "2026-01-07", "sets": [{"x": 1}] * 3}]
+    assert short(rows) == {
+        "columns": ["date", "best.reps", "ok", "best.kg", "sets"],
+        "rows": [
+            ["2026-01-05", 8, False, None, None],
+            ["2026-01-05", 9, False, 50, None],
+            ["2026-01-07", None, None, None, {"columns": ["x"], "rows": [[1], [1], [1]]}],
+        ],
+    }
 
 
 def test_invisible_characters():

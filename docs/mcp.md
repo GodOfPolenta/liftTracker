@@ -286,6 +286,12 @@ Routines for a chosen gym, and for one workout.
 
 A routine does not record the gym it was written for: its name says it. Warm-ups and plates follow the gym in use.
 
+## Implemented in backend 0.55
+
+| Tool | Change |
+| --- | --- |
+| `get_coach_context` | `brief`: without `exercises`, and without the exercises of each routine. For a question that is not about loads or progress |
+
 ## Connecting with a sign-in
 
 Since backend 0.45 (ADR 0030). For assistants that run on the internet, such as the chats of Claude and ChatGPT. The person
@@ -475,3 +481,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.24 | Backend 0.49: `other_gyms` in `get_equipment`, `gym_id` in `search_exercises` |
 | 0.25 | Backend 0.50: `can_edit` in `get_equipment`, `copy` in `save_gym` |
 | 0.26 | Backend 0.51: routines for a chosen gym (`gyms`, `in_use`, `as_new`, `routine_id` in `validate_routine`) and for one workout (`once`) |
+| 0.27 | Backend 0.55: `brief` in `get_coach_context` |
