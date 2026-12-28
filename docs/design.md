@@ -107,6 +107,18 @@ people are and the body weight used. What is missing, sex or body weight, is ask
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
 
+### Keyboard of a phone
+
+One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `styles.css`):
+
+- While it is open, the tabs, the strip of the workout and the bar of the workout give their room to what is being written, and
+  the "Save" of a routine goes back to its place in the page. They return as soon as the keyboard closes, also when it was closed
+  with the phone's back gesture and the field is still chosen.
+- Nothing stays out of reach under it: the page can be moved up to its end, and a full page sheet ends above the keyboard.
+- Our Android and iPhone apps make the page shorter; Chrome does it because `index.html` asks (`interactive-widget`); Safari lays
+  the keyboard over the page, and the styles use `--keyboard`, the height it covers. A page never measures the keyboard itself.
+- The Android app keeps the keyboard's inset from the WebView, which would otherwise make room for it a second time.
+
 ## Connecting a device
 
 - A device that is not connected shows one page with one thing to do: a name on a new server, a code on any other.
@@ -146,7 +158,8 @@ and margins of the web pages they are opened from.
   A saved note is one line too.
 - The field stays above the tabs, in one line with the camera and "Send" ("Invia"). The microphone is inside the field, at its end. Pictures to send stand above it, each with its remove button. While it listens there is only "Stop" ("Ferma").
   In the Android app the camera button opens a line with "Camera" and "Gallery" ("Fotocamera", "Galleria"); elsewhere the browser asks that itself.
-  Spoken words go into the field, never straight to the assistant. While a phone's keyboard is open the tabs give way.
+  Spoken words go into the field, never straight to the assistant. Whoever is at the end of the chat stays there when the
+  keyboard opens and while the field grows, up to about five lines; whoever was reading further up is not moved.
 - Feedback on the app is a card with its text and two buttons; once decided, the same text in a plain box.
 - With two or more gyms, a line above the field says for which one it writes ("Gym", "Palestra"), and a tap chooses another. With one there is nothing to choose
   and nothing is shown. A message for a gym that is not the person's own says so under its text. After six hours the chat goes back to their own.

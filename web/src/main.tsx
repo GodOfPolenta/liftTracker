@@ -5,6 +5,7 @@ import { App } from "./App";
 import { answerInPage } from "./lib/api";
 import { other } from "./lib/other";
 import { host } from "./lib/host";
+import { watchKeyboard } from "./lib/keyboard";
 import { LOCAL_BUILD } from "./lib/local";
 import { followHost, getState, load, sync } from "./lib/store";
 import { startTreadmill } from "./lib/treadmill";
@@ -38,6 +39,7 @@ const begin = prepared.then(async () => {
   show(<App />);
 });
 
+watchKeyboard();
 void begin.then(load).then(async () => {
   if (import.meta.env.MODE === "serverless") await (await import("./local/copy")).followPage();
   if (getState().token && !other()) void followHost(host()?.token?.());

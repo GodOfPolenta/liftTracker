@@ -462,8 +462,20 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .restbar .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app:has(.restbar) main { padding-bottom: calc(160px + env(safe-area-inset-bottom)); }
 
+/* Keyboard of a phone (lib/keyboard.ts): what stands at the bottom gives its room to what is being
+   written. `--keyboard` is what the keyboard covers, 0 where the page gets shorter instead. */
+[data-keyboard] #root { padding-bottom: var(--keyboard-over, 0px); }
+[data-keyboard] .dock { display: none; }
+[data-keyboard] .stays { position: static; }
+/* Air around the field a page brings into sight, under the header and over the keyboard. */
+[data-keyboard] main:not(:has(> .composer)) :is(input, textarea) { scroll-margin-block: 72px 24px; }
+@media (max-width: 899px) {
+  [data-keyboard] :is(.tabs, .restbar) { display: none; }
+  html[data-keyboard] .app main:has(> .composer) { --below: 0px; }
+}
+
 /* Full-page sheet */
-.sheet { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; background: var(--bg); display: flex; flex-direction: column; }
+.sheet { position: fixed; inset: 0; width: 100%; height: calc(100% - var(--keyboard, 0px)); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; background: var(--bg); display: flex; flex-direction: column; }
 .sheet::backdrop { background: rgb(0 0 0 / 45%); }
 .sheet .bar { width: 100%; }
 .sheet .search { margin: 4px var(--gutter) 10px; width: auto; }
@@ -473,7 +485,7 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .new-exercise select { min-height: 48px; }
 .sheet [hidden] { display: none; }
 .sheet .list { overflow-y: auto; padding-bottom: 24px; }
-.sheet.peek { inset: auto 0 0; height: auto; max-height: 88vh; border-radius: 24px 24px 0 0; overflow: hidden; }
+.sheet.peek { inset: auto 0 var(--keyboard, 0px); height: auto; max-height: min(88vh, 100% - var(--keyboard, 0px)); border-radius: 24px 24px 0 0; overflow: hidden; }
 .sheet.peek .stage .media { max-height: 44vh; }
 .sheet.peek .stage { margin-bottom: 14px; }
 .question-body { display: flex; flex-direction: column; gap: 10px; padding: 24px var(--gutter) calc(16px + env(safe-area-inset-bottom)); }
@@ -623,8 +635,8 @@ button.trend { margin: 12px 0 0; }
   .dock.resting .dock-info { padding: 0; }
   .dock.resting .count b { font-size: 3rem; }
   main.workout:has(+ .dock.resting) { padding-bottom: 150px; }
-  .sheet { inset: 0; margin: auto; height: 90vh; width: min(680px, 90vw); border-radius: 24px; overflow: hidden; }
-  .sheet.question { inset: 0; margin: auto; height: fit-content; width: min(440px, 90vw); border-radius: 24px; }
+  .sheet { inset: 0 0 var(--keyboard, 0px); margin: auto; height: min(90vh, 100% - var(--keyboard, 0px)); width: min(680px, 90vw); border-radius: 24px; overflow: hidden; }
+  .sheet.question { inset: 0 0 var(--keyboard, 0px); margin: auto; height: fit-content; width: min(440px, 90vw); border-radius: 24px; }
 }
 @media (min-width: 1500px) { .bar, main { max-width: 1240px; } }
 @media (hover: hover) {
@@ -665,21 +677,17 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .asked .pictures img { height: 120px; max-width: 200px; }
 .said { white-space: pre-line; overflow-wrap: anywhere; }
 .for-gym { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
-.for-gym select { flex: 0 1 auto; width: auto; min-width: 0; min-height: 44px; text-overflow: ellipsis; }
+.for-gym select { flex: 1; width: auto; min-width: 0; min-height: 44px; text-overflow: ellipsis; }
 .composer-line { display: flex; align-items: flex-end; }
+.for-gym + .composer-line { margin-top: 4px; }
 .composer-line button.ghost { width: 44px; padding: 0; display: grid; place-items: center; }
 .composer-line button.ghost:first-child { margin-left: -10px; }
 .composer-line .field { flex: 1; min-width: 0; margin-right: 8px; display: flex; align-items: flex-end; background: var(--panel); border-radius: 14px; }
-.composer-line textarea { padding-inline: 12px 0; flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; padding-block: 13px; resize: none; background: none; }
+.composer-line textarea { padding-inline: 12px 0; flex: 1; min-width: 0; min-height: 48px; max-height: min(35dvh, 146px); padding-block: 13px; resize: none; background: none; }
 .composer-line textarea:focus-visible { outline: none; }
 .composer-line .field:has(textarea:focus-visible) { outline: 3px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: 2px; }
 .composer .chips button { min-height: 48px; display: flex; align-items: center; gap: 8px; }
 .composer-line button { flex: none; min-height: 48px; }
-@media (max-width: 899px) {
-  /* With the keyboard open there is room for the chat and the field, not for the tabs. */
-  .app:has(.composer textarea:focus) :is(.tabs, .restbar) { display: none; }
-  .app:has(.composer textarea:focus) main:has(> .composer) { --below: 0px; }
-}
 @media (min-width: 900px) {
   main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: 0px; }
   .composer { margin-inline: 0; padding-inline: 0; }

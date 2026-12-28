@@ -21,6 +21,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import io.github.lifttracker.app.LiftTrackerApplication
@@ -220,6 +223,12 @@ class WebAppHost(
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             // The page's own end-of-rest sound starts from a timer, not from a tap.
             mediaPlaybackRequiresUserGesture = false
+        }
+        // The app makes the view end above the keyboard (AppNavigation): a WebView of version 139 or later
+        // would make room for it a second time.
+        ViewCompat.setOnApplyWindowInsetsListener(view) { target, insets ->
+            val rest = WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build()
+            ViewCompat.onApplyWindowInsets(target, rest)
         }
         view.webViewClient = pageClient(pageUrl)
         view.webChromeClient = chromeClient()
