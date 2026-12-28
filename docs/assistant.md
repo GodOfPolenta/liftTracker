@@ -1,6 +1,6 @@
 # The assistant inside the app
 
-Version 0.2. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
+Version 0.3. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
 voice (ADR 0031). It is optional: without a key on the server nothing of it is shown.
 
 It is one of two ways to have an AI. Each person can use either, both or none:
@@ -72,6 +72,16 @@ them. So the limits do not depend on the AI obeying:
 
 It speaks about training only. It is not a doctor: with warning signs it stops and says to get medical help.
 
+## For a chosen gym
+
+A person can train in more than one gym: at home, at a friend's who shares theirs, in a commercial one.
+
+- With two or more gyms the chat shows the one it writes for: the person's own ("Use as my gym") until they choose another above the field. The choice
+  holds for six hours after the last message about it and changes nothing else. Naming a gym in the message works too, and wins.
+- The AI gets only the id of the gym next to the message. The name and the equipment are results of `get_equipment`, like all data written by people.
+- Adapting a routine to a gym makes a new routine. The first one stays for when the person is back where it was made for.
+- The page of a gym and that of a routine open the chat with the first words already written. The person completes and sends them.
+
 ## Pictures
 
 For a routine on paper or in another app: the assistant writes out what it reads, so that mistakes can be seen, and then either
@@ -118,7 +128,7 @@ Under `/api/v1`, only for a `read_write` token of the person themselves (`403` f
 | --- | --- |
 | `GET /assistant` | The state, below |
 | `PUT /assistant/choices` | `{"agreed": bool, "health": bool}`. Withdrawing `agreed` also deletes the conversation |
-| `POST /assistant/messages` | `{"id": <UUID>, "text", "pictures"?}`; `pictures` is a list of JPEG files in base64, and with them `text` may be empty. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange, and keeps its pictures |
+| `POST /assistant/messages` | `{"id": <UUID>, "text", "pictures"?, "gym_id"?}`; `gym_id` is the gym the message is about (`404` `gym_not_found` when the person cannot use it); `pictures` is a list of JPEG files in base64, and with them `text` may be empty. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange, and keeps its pictures |
 | `DELETE /assistant/messages` | Starts a new conversation: the old one is deleted. Proposals and notes stay |
 | `PUT /assistant/feedback/{id}` | `{"send": bool}`: sends a draft or drops it. `409` `already_decided` after the first answer |
 | `PUT /people/{id}/assistant` | Administrator: `{"enabled": bool}` |
@@ -132,7 +142,7 @@ key for the assistant.
 {
   "state": "ready", "health": false, "working": null, "used_percent": 12, "limit": null,
   "messages": [
-    {"id": "…", "role": "user", "text": "…", "at": "…", "pictures": 0},
+    {"id": "…", "role": "user", "text": "…", "at": "…", "pictures": 0, "gym_id": null},
     {"id": "…", "role": "assistant", "text": "…", "at": "…", "problem": null,
      "done": [{"kind": "proposal", "id": "…", "name": "Push", "status": "pending", "routine_id": null}, {"kind": "note", "id": "…", "name": "Left shoulder"}]}
   ]
@@ -145,7 +155,7 @@ key for the assistant.
 - `working`: while an answer is being written, what it is doing: `thinking`, `reading` or `writing`. The app asks again every second and a half.
 - `limit`: `person` or `server` when that monthly limit is reached.
 - `problem`: `unreachable`, `busy`, `key`, `credit`, `refused`, `too_long`, `limit`, `interrupted` or `failed`. The text may be empty.
-- Errors: `403` `not_available`, `409` `busy` (an answer is being written), `409` `not_agreed`, `429` `limit_reached`, `400` `invalid_document`.
+- Errors: `403` `not_available`, `409` `busy` (an answer is being written), `409` `not_agreed`, `429` `limit_reached`, `404` `gym_not_found`, `400` `invalid_document`.
 - `GET /people` has `assistant` for each person: `{"enabled", "used_usd"}`, or `null` on a server without a key.
 
 The conversation and the feedback belong to the person: they are in their export and go when they are deleted.

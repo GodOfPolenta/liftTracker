@@ -8,6 +8,7 @@ import type { MessageKey } from "../lib/messages";
 import { barbellTotals } from "../lib/plates";
 import { ask } from "../lib/question";
 import { getState, save, saveLeaving } from "../lib/store";
+import { AskAbout } from "./Chat";
 import { useAround } from "./Groups";
 import { ShareCode } from "./GymCode";
 import { goBack, Icon, type Leave, LoadField, navigate, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
@@ -66,6 +67,7 @@ function GymView(props: { id: string }) {
       ) : (
         <button className="primary" onClick={() => chooseGym(gym.id)}>{t("gym.default")}</button>
       )}
+      <AskAbout gym={gym.id} label={t("chat.openGym")} words={t("chat.aboutGym")} />
       <Contents gym={gym} />
     </Page>
   );
@@ -166,6 +168,7 @@ function GymEdit(props: { id?: string }) {
         <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); setDirty(true); }} />
         {t("gym.default")}
       </label>
+      {stored && <AskAbout gym={id} label={t("chat.openGym")} words={t("chat.aboutGym")} />}
 
       <h2>{t("gym.bars")}</h2>
       {form.bars.map((b, i) => (
