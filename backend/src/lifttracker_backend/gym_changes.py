@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Changes to a gym written in the chat, which the person approves or drops (docs/assistant.md, "Gyms")."""
+"""Changes to a gym written in the chat, which the person approves or drops (docs/assistant.md, "Equipment of a gym")."""
 
 import hashlib
 import json
