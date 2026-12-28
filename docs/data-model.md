@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.29** (draft) · Status: under review
+Contract version: **0.30** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -103,12 +103,13 @@ people who train in the same place keep one inventory instead of two copies.
 | `id` | uuid | |
 | `owner_user_id` | uuid | User who created it |
 | `name` | text | e.g. "Home" |
-| `shared` | bool | When true, the people of `group_ids` can read and edit it |
+| `shared` | bool | When true, the people of `group_ids` can see and use it |
+| `others_can_edit` | bool | When true, they can also change it; otherwise only the owner. Default false |
 | `group_ids` | uuid[] | Groups of the owner it is shared with; only the owner sees it (`api.md`, "Groups") |
 | `notes` | text? | |
 
 A user's `default_gym_id` (on `user`) names the gym used for validation and plate
-maths when a routine or workout does not say otherwise. Stations and equipment carry
+maths when a routine or workout does not say otherwise: it is the gym **in use**, their own or a shared one, one at a time. Stations and equipment carry
 `gym_id` instead of `user_id`.
 
 ### `station`
@@ -567,3 +568,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.27 | `api_token.health`; `oauth_client` and `oauth_token` for assistants that connect with a sign-in |
 | 0.28 | Backend tables of the assistant inside the app |
 | 0.29 | Backend tables `assistant_pictures` and `feedback` |
+| 0.30 | `others_can_edit` of a shared gym |

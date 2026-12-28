@@ -26,7 +26,7 @@ from .feedback import Feedback
 from .health import HealthStore
 from .heart import HeartReader
 from .order import sets_in_order
-from .store import Store, StoreError
+from .store import Store, StoreError, can_edit_gym
 
 PRINCIPAL_KEY = "lifttracker_principal"
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
@@ -643,11 +643,17 @@ def create_mcp(
     def get_equipment(ctx: Context, gym_id: str | None = None) -> dict[str, Any]:
         """The gym's stations and equipment, plus the barbell totals and dumbbell loads it can make. `other_gyms`
         are the ones the user can also train in, their own or shared with them: pass its `gym_id` here, to
-        search_exercises and to the proposal when the routine is for one of those."""
+        search_exercises and to the proposal when the routine is for one of those. Without `can_edit` a gym is
+        someone else's: only a copy of it can be changed (save_gym)."""
         user_id = user_of(ctx)
         gym = guarded(lambda: store.gym(user_id, gym_id))
         others = [
-            {"id": g["id"], "name": g.get("name"), "mine": g.get("owner_user_id") == user_id}
+            {
+                "id": g["id"],
+                "name": g.get("name"),
+                "mine": g.get("owner_user_id") == user_id,
+                "can_edit": can_edit_gym(g, user_id),
+            }
             for g in store.all("gym", user_id)
             if gym is None or g["id"] != gym["id"]
         ]
@@ -660,7 +666,7 @@ def create_mcp(
             "dumbbell_per_hand_kg": loads.dumbbell_loads(gym),
             "plates_per_side_kg": loads.plate_side_loads(gym),
         }
-        return {"gym": gym, "achievable": achievable, "other_gyms": others}
+        return {"gym": gym, "can_edit": can_edit_gym(gym, user_id), "achievable": achievable, "other_gyms": others}
 
     @mcp.tool(annotations=READ_ONLY)
     def list_routines(ctx: Context) -> dict[str, Any]:
@@ -851,8 +857,13 @@ def create_mcp(
         ctx: Context,
         gym: Annotated[dict[str, Any], Field(description="the whole gym document, as get_equipment returns it")],
         note: Annotated[str, Field(description="what changed and why, kept in the change log")],
+        copy: Annotated[
+            bool, Field(description="the gym is someone else's: save this as the user's own and use it from now on")
+        ] = False,
     ) -> dict[str, Any]:
-        """Replace a gym's stations and equipment with an edited copy. Only an existing gym."""
+        """Replace a gym's stations and equipment with an edited copy. Only an existing gym. A gym that belongs to
+        someone else (`owner_user_id`) can be changed only if its `others_can_edit` is true; otherwise ask the user
+        whether they want their own copy, and only after a yes call this with `copy`."""
         principal = writer_of(ctx)
         gym_id = str(gym.get("id", "")).lower()
         before = store.get("gym", gym_id, principal.user_id)
@@ -868,7 +879,19 @@ def create_mcp(
             raise ToolError("validation_failed: every piece of equipment needs a kind")
         if gym.get("deleted_at"):
             raise ToolError("forbidden: a gym is deleted in the app, not here")
-        doc = {**gym, "id": gym_id, "shared": before.get("shared", False), "updated_at": now_iso()}
+        mine = before.get("owner_user_id") == principal.user_id
+        if copy:
+            if mine:
+                raise ToolError("validation_failed: this gym already belongs to the user, save it without copy")
+            saved = guarded(lambda: store.copy_gym(principal, gym))
+            return saved | {"change_id": db.log_change(principal, "save_gym", "gym", saved["id"], note, None)}
+        if not can_edit_gym(before, principal.user_id):
+            raise ToolError(
+                "forbidden: this gym belongs to someone else. Ask the user whether they want their own copy to change; "
+                "if they do, call again with copy=true"
+            )
+        kept = {k: before.get(k, False) for k in ("shared", "others_can_edit")}
+        doc = {**gym, **kept, "id": gym_id, "updated_at": now_iso()}
         saved = guarded(lambda: store.put("gym", gym_id, principal, doc))
         change = db.log_change(principal, "save_gym", "gym", gym_id, note, before)
         return saved | {"change_id": change}

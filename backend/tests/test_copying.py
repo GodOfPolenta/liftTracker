@@ -158,10 +158,12 @@ def test_a_gym_shared_there_stays_shared(pair):
     connect(home, away)
     home.copy()
     away.ok("PUT", f"/gyms/{gym['id']}", {**gym, "shared": True})
-    home.ok("PUT", f"/gyms/{gym['id']}", {**gym, "name": "Garage 2", "updated_at": LATER})
+    changed = {**gym, "name": "Garage 2", "others_can_edit": True, "updated_at": LATER}
+    home.ok("PUT", f"/gyms/{gym['id']}", changed)
     home.copy()
     there = away.ok("GET", f"/gyms/{gym['id']}")
     assert (there["name"], there["shared"], len(there["group_ids"])) == ("Garage 2", True, 1)
+    assert there["others_can_edit"] is False  # who may change it is decided there too
 
 
 def test_two_servers_never_copy_to_each_other(pair):

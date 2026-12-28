@@ -1,14 +1,65 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from "react";
 import { type GymForm, fromForm, OTHER_KINDS, type OtherKind, toForm } from "../lib/gymform";
+import { canEdit, chooseGym, isMine, saveCopy } from "../lib/gyms";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
+import type { MessageKey } from "../lib/messages";
 import { barbellTotals } from "../lib/plates";
-import { save, saveLeaving } from "../lib/store";
+import { ask } from "../lib/question";
+import { getState, save, saveLeaving } from "../lib/store";
 import { useAround } from "./Groups";
-import { Icon, type Leave, LoadField, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
+import { goBack, Icon, type Leave, LoadField, navigate, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
 
-export function GymEdit(props: { id?: string }) {
+/** A gym: to change, or only to look at when it is someone else's. */
+export function GymPage(props: { id?: string }) {
+  const state = useStore();
+  // Decided once: a permission taken back while one writes does not take the page away.
+  const [shown] = useState(() => {
+    const gym = props.id ? state.gyms.get(props.id) : undefined;
+    return gym && !canEdit(gym, state.me?.id);
+  });
+  return shown ? <GymView id={props.id!} /> : <GymEdit id={props.id} />;
+}
+
+function GymView(props: { id: string }) {
+  const state = useStore();
+  const t = useT();
+  const u = useUnits();
+  const gym = state.gyms.get(props.id)!;
+  const form = toForm(gym);
+  const used = state.profile.default_gym_id === gym.id;
+  const known = ["barbell", "plate", "adjustable_dumbbell"];
+  const edit = async () => {
+    if (!(await ask({ text: t("gym.copyAsk"), action: t("gym.copy") }))) return;
+    const now = getState().gyms.get(props.id);
+    if (now) navigate(`/more/gym/${saveCopy(now, t("gym.copyName", { name: now.name }))}`, { replace: true });
+  };
+  const list = (title: MessageKey, items: string[]) =>
+    items.length > 0 && (
+      <>
+        <h2>{t(title)}</h2>
+        <ul className="plain">{items.map((text, i) => <li key={i}>{text}</li>)}</ul>
+      </>
+    );
+  return (
+    <Page narrow title={gym.name} back="/more/training" actions={<button onClick={() => void edit()}>{t("gym.edit")}</button>}>
+      <p className="muted">{t("gym.othersHelp")}</p>
+      {used ? (
+        <p className="in-use"><Icon name="check" size={20} />{t("gym.inUse")}</p>
+      ) : (
+        <button className="primary" onClick={() => chooseGym(gym.id)}>{t("gym.default")}</button>
+      )}
+      {gym.equipment.length === 0 && <p>{t("gym.empty")}</p>}
+      {list("gym.bars", form.bars.map((b) => (b.kg === null || b.name === u.load(b.kg) ? b.name : `${b.name} · ${u.load(b.kg)}`)))}
+      {list("gym.plates", form.plates.filter((p) => p.kg !== null).map((p) => `${p.count} × ${u.load(p.kg!)}`))}
+      {list("gym.dumbbells", form.dumbbells.filter((d) => d.from !== null && d.to !== null).map((d) => `${u.load(d.from!)} – ${u.load(d.to!)}`))}
+      {list("gym.other", gym.equipment.filter((e) => !known.includes(e.kind)).map((e) => e.name))}
+    </Page>
+  );
+}
+
+function GymEdit(props: { id?: string }) {
   const state = useStore();
   const t = useT();
   const u = useUnits();
@@ -27,7 +78,7 @@ export function GymEdit(props: { id?: string }) {
   const names = Object.fromEntries(OTHER_KINDS.map((k) => [k, t(`kind.${k}`)])) as Record<OtherKind, string>;
   // Nothing typed is lost for want of a name.
   const preview = fromForm(form.name.trim() ? form : { ...form, name: stored?.name ?? t("gym.mine") }, stored, id, nowIso(), names, u.load);
-  const mine = !stored || stored.owner_user_id === undefined || stored.owner_user_id === state.me?.id;
+  const mine = !stored || isMine(stored, state.me?.id);
   const store = () => {
     save("gym", preview);
     if (isDefault && state.profile.default_gym_id !== id) save("profile", { ...state.profile, default_gym_id: id, updated_at: nowIso() });
@@ -42,6 +93,15 @@ export function GymEdit(props: { id?: string }) {
     if (closing) saveLeaving("gym", preview);
   };
   useLeaving(leave);
+  const remove = async () => {
+    if (!(await ask({ text: t(form.shared ? "gym.deleteShared" : "gym.deleteConfirm"), action: t("gym.delete"), danger: true }))) return;
+    const now = getState().gyms.get(id);
+    if (!now) return;
+    leave.current = () => {};
+    save("gym", { ...now, updated_at: nowIso(), deleted_at: nowIso() });
+    if (getState().profile.default_gym_id === id) chooseGym(null);
+    goBack("/more/training");
+  };
   const unit = { unit: u.mass };
   const imperial = u.system === "imperial";
   const totals = barbellTotals(preview);
@@ -57,7 +117,9 @@ export function GymEdit(props: { id?: string }) {
       }
     >
       <input aria-label={t("gym.name")} placeholder={t("gym.name")} value={form.name} onChange={(e) => patch({ name: e.target.value })} />
-      {mine && groups.length > 1 ? (
+      {!mine ? (
+        <p className="muted">{t("gym.othersOpen")}</p>
+      ) : groups.length > 1 ? (
         groups.map((g) => (
           <label key={g.id} className="check">
             <input
@@ -74,9 +136,18 @@ export function GymEdit(props: { id?: string }) {
         ))
       ) : LOCAL_BUILD ? null : (
         <label className="check">
-          <input type="checkbox" checked={form.shared} disabled={!mine} onChange={(e) => patch({ shared: e.target.checked, groups: undefined })} />
+          <input type="checkbox" checked={form.shared} onChange={(e) => patch({ shared: e.target.checked, groups: undefined })} />
           {t("gym.shared")}
         </label>
+      )}
+      {mine && form.shared && (
+        <>
+          <label className="check">
+            <input type="checkbox" checked={form.othersCanEdit} onChange={(e) => patch({ othersCanEdit: e.target.checked })} />
+            {t("gym.othersEdit")}
+          </label>
+          {!form.othersCanEdit && <p className="muted">{t("gym.sharedHelp")}</p>}
+        </>
       )}
       <label className="check">
         <input type="checkbox" checked={isDefault} onChange={(e) => { setDefault(e.target.checked); setSaved(false); setDirty(true); }} />
@@ -127,6 +198,7 @@ export function GymEdit(props: { id?: string }) {
           {t(`kind.${k}`)}
         </label>
       ))}
+      {stored && mine && <button className="link danger" onClick={() => void remove()}>{t("gym.delete")}</button>}
     </Page>
   );
 }
