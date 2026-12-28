@@ -454,12 +454,16 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     if (document.activeElement !== field.current) camera.current?.focus({ preventScroll: true });
     from.current?.click();
   };
-  // As tall as what is written, up to a third of the page (styles.css).
+  // As tall as what is written, up to about five lines (styles.css).
   useEffect(() => {
     const f = field.current;
-    if (!f) return;
+    const around = form.current;
+    if (!f || !around) return;
+    // The page must not get shorter while the field is measured, or it moves at every letter.
+    around.style.minHeight = `${around.offsetHeight}px`;
     f.style.height = "auto";
     f.style.height = `${f.scrollHeight}px`;
+    around.style.minHeight = "";
   }, [text]);
   useEffect(() => () => stop.current?.(), []);
   useEffect(() => {
@@ -468,19 +472,27 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     field.current?.focus({ preventScroll: true });
     field.current?.setSelectionRange(draft.length, draft.length);
   }, []);
-  // Where the keyboard covers the page instead of making it shorter, the field moves above it.
+  // Whoever is at the end of the chat stays there when the keyboard comes or the field grows.
   useEffect(() => {
-    const seenPart = window.visualViewport;
-    if (!seenPart) return;
-    const move = () => {
-      const covered = seenPart.scale > 1 ? 0 : Math.max(0, innerHeight - seenPart.height - seenPart.offsetTop);
-      form.current?.style.setProperty("--keyboard", `${covered}px`);
+    const page = document.documentElement;
+    let atEnd = false;
+    const look = () => {
+      atEnd = page.scrollHeight - innerHeight - scrollY < 24;
     };
-    seenPart.addEventListener("resize", move);
-    seenPart.addEventListener("scroll", move);
+    const stay = () => {
+      if (atEnd) scrollTo(0, page.scrollHeight);
+    };
+    look();
+    addEventListener("scroll", look, { passive: true });
+    // Where the keyboard lies over the page, only the part in sight changes (lib/keyboard.ts).
+    const part = window.visualViewport ?? window;
+    part.addEventListener("resize", stay);
+    const grown = new ResizeObserver(stay);
+    if (form.current) grown.observe(form.current);
     return () => {
-      seenPart.removeEventListener("resize", move);
-      seenPart.removeEventListener("scroll", move);
+      removeEventListener("scroll", look);
+      part.removeEventListener("resize", stay);
+      grown.disconnect();
     };
   }, []);
 
