@@ -88,7 +88,7 @@ Project → Action → Build / Update image).
 up the NAS's Docker volumes folder, or copy it out with
 `docker compose cp backend:/data ./backup`.
 
-## MCP server (for Claude Code on your PC)
+## MCP server (for an AI assistant)
 
 The backend also serves an [MCP](https://modelcontextprotocol.io) server at
 `/mcp` (contract: [`docs/mcp.md`](../docs/mcp.md)). An AI assistant can then list your
@@ -98,9 +98,17 @@ routines. A routine written by the assistant waits for your approval unless you 
 on direct changes in your profile. It uses the same kind of tokens as the app and sees
 only that token's user.
 
-It is meant to stay on the home network: connect to it from Claude Code on a PC at
-home. claude.ai and its apps cannot reach a LAN address (their requests come from the
-internet), so they are not covered yet.
+On a server at home connect to it from a program on the same network, such as Claude Code on a PC (steps below). The chats of Claude
+and ChatGPT send their requests from the internet, so they cannot reach it.
+
+**On a server with a public HTTPS address** set `LIFTTRACKER_PUBLIC_URL` to that address, for example
+`https://lift.example.org`, and start it again. Each person can then connect their own assistant: **Settings → AI assistant**
+shows the address to give it and where. The assistant sends them back to liftTracker, where they choose whether it may
+change data and read health data. It sees only the data of who connected it, and is disconnected from **Devices and people**.
+What it reads goes to the company that runs it. Which assistants can do it:
+[`docs/mcp.md`](../docs/mcp.md), "Connecting with a sign-in".
+
+With Claude Code at home:
 
 1. Update the backend to version 0.3 or later (TrueNAS: **Apps → lifttracker →
    Update**, or `docker compose pull && docker compose up -d`).
@@ -190,7 +198,7 @@ home.
 ## Security
 
 - The web app's own files are served without a token (they hold no data); everything
-  under `/api` and `/mcp` needs one.
+  under `/api` and `/mcp` needs one. The sign-in of assistants gives one only after the person's yes.
 - Keep the port reachable **only from your home network**. Do not forward it on the
   router.
 - To reach it from outside, use a VPN (WireGuard, Tailscale) or an HTTPS tunnel
@@ -226,6 +234,6 @@ home.
 
 Configuration is only through environment variables: `LIFTTRACKER_DATA_DIR`
 (default `/data`), `LIFTTRACKER_MAX_RECORDING_MB` (default 200), `LIFTTRACKER_SETUP_CODE` (default none),
-`LIFTTRACKER_COPY_URL` (optional: see "A second server for friends") and
+`LIFTTRACKER_COPY_URL` (optional: see "A second server for friends"), `LIFTTRACKER_PUBLIC_URL` (optional: see "MCP server") and
 `LIFTTRACKER_WEBHOOK_URL` (optional: where to send events for home automations, see
 [`docs/automations.md`](../docs/automations.md)).

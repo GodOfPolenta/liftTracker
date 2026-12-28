@@ -8,6 +8,7 @@ import { ask } from "./lib/question";
 import { Icon, navigate, openTab, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { Assistant } from "./views/Assistant";
+import { Connect } from "./views/Connect";
 import { Copy } from "./views/Copy";
 import { CoachPage } from "./views/Coach";
 import { Groups } from "./views/Groups";
@@ -62,7 +63,9 @@ export function App() {
   if (LOCAL_BUILD && state.unreadable) return <Unreadable />;
   if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
-  if (!connected) return <Setup />;
+  const asked = section === "connect" && id;
+  if (!connected) return <Setup forAssistant={Boolean(asked)} />;
+  if (asked) return <Connect id={id} />;
   if (section === "welcome") return <Welcome />;
 
   const seen = other();

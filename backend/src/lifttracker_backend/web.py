@@ -30,7 +30,7 @@ def add_web_routes(app: FastAPI, web_dir: Path) -> None:
 
     @app.get("/{path:path}", include_in_schema=False)
     def web(path: str) -> Response:
-        if path.startswith("api/") or path in ("mcp", "healthz"):
+        if path.startswith(("api/", "oauth/", ".well-known/")) or path in ("mcp", "healthz"):
             return JSONResponse({"error": "not_found", "message": "no such endpoint"}, status_code=404)
         target = (root / path).resolve() if path else root / "index.html"
         if not target.is_relative_to(root) or not target.is_file():

@@ -20,7 +20,7 @@ from . import __version__, activity, cardio, health, importer, lifts, loads, pro
 from .coach import CATEGORIES, CoachStore, apply_changes
 from .coaching import COACH_TOOLS, PERSON_HEADER, acting
 from .config import Settings
-from .db import COACH, OWN, Database, Principal, now_iso
+from .db import ACCESS_PREFIX, COACH, OWN, Database, Principal, now_iso
 from .health import HealthStore
 from .heart import HeartReader
 from .store import Store, StoreError
@@ -65,29 +65,35 @@ DateArg = Annotated[
 class AuthMiddleware:
     """Bearer-token check in front of the MCP app; the user id goes into the request state."""
 
-    def __init__(self, app: ASGIApp, db: Database) -> None:
+    def __init__(self, app: ASGIApp, db: Database, public_url: str | None = None) -> None:
         self.app = app
         self.db = db
+        # Where an assistant without a token reads how to sign in.
+        where = f' resource_metadata="{public_url}/.well-known/oauth-protected-resource/mcp"' if public_url else ""
+        self.challenge = f"Bearer{where}".encode()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             headers = dict(scope["headers"])
             scheme, _, token = headers.get(b"authorization", b"").decode("latin-1").partition(" ")
-            principal = self.db.principal_for_token(token.strip()) if scheme.lower() == "bearer" and token else None
+            token = token.strip() if scheme.lower() == "bearer" else ""
+            principal = self.db.principal_for_token(token, mcp=True) if token else None
             if principal is None:
                 body = json.dumps({"error": "unauthorized", "message": "a valid bearer token is required"}).encode()
                 await send(
                     {
                         "type": "http.response.start",
                         "status": 401,
-                        "headers": [(b"content-type", b"application/json"), (b"www-authenticate", b"Bearer")],
+                        "headers": [(b"content-type", b"application/json"), (b"www-authenticate", self.challenge)],
                     }
                 )
                 await send({"type": "http.response.body", "body": body})
                 return
             person = headers.get(PERSON_HEADER.encode())
             if person is not None:
-                principal = acting(self.db, principal, person.decode("latin-1"))
+                # Who signs in lets the assistant see their own data, and nobody else's.
+                signed_in = token.startswith(ACCESS_PREFIX)
+                principal = None if signed_in else acting(self.db, principal, person.decode("latin-1"))
                 if principal is None or principal.level != COACH:
                     message = "only the coach of this person can do this"
                     body = json.dumps({"error": "not_shared", "message": message}).encode()

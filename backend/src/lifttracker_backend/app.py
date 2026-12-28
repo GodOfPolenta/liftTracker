@@ -130,7 +130,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.db = db
-    app.router.routes.append(Route("/mcp", AuthMiddleware(mcp_app, db)))
+    app.router.routes.append(Route("/mcp", AuthMiddleware(mcp_app, db, settings.public_url)))
 
     @app.exception_handler(ApiError)
     async def api_error(_: Request, e: ApiError) -> JSONResponse:
@@ -147,6 +147,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         principal = db.principal_for_token(token.strip())
         if principal is None:
             raise ApiError(401, "unauthorized", "unknown or revoked token")
+        if not principal.health:
+            # Health data is taken out of the answers of the MCP server, not of these.
+            raise ApiError(403, "forbidden", "this key only opens /mcp")
         if COPY_HEADER in request.headers and sends_copies(db, principal.user_id):
             raise ApiError(409, "sends_copies", "a profile that sends copies does not take any")
         person = request.headers.get(PERSON_HEADER)

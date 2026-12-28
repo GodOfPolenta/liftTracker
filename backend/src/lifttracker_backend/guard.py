@@ -8,6 +8,8 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 MAX_BODY = 10 * 1024 * 1024
 MAX_IMPORT = 20 * 1024 * 1024
+#: Asked for by programs nobody has let in yet.
+MAX_SIGN_IN = 64 * 1024
 IMPORT_PREFIX = "/api/v1/import/"
 
 
@@ -19,6 +21,8 @@ def body_limit(path: str) -> int | None:
     """Bytes accepted by an endpoint, or None where it streams the body to disk and counts by itself."""
     if path.startswith("/api/v1/recordings/") or (path.startswith("/api/v1/exercises/") and path.endswith("/media")):
         return None
+    if path.startswith("/oauth/"):
+        return MAX_SIGN_IN
     return MAX_IMPORT if path.startswith(IMPORT_PREFIX) else MAX_BODY
 
 
@@ -30,7 +34,7 @@ class GuardMiddleware:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         path = scope.get("path", "")
-        if scope["type"] != "http" or not (path.startswith("/api/") or path == "/mcp"):
+        if scope["type"] != "http" or not (path.startswith(("/api/", "/oauth/")) or path == "/mcp"):
             await self.app(scope, receive, send)
             return
         limit = body_limit(path)

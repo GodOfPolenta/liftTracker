@@ -20,6 +20,8 @@ class Settings:
     copy_url: str | None = None
     #: Asked for when the first profile is created, on a server others can reach (docs/api.md, "Access").
     setup_code: str | None = None
+    #: Where the internet reaches this server; turns on the sign-in of assistants (docs/mcp.md).
+    public_url: str | None = None
 
     @property
     def db_path(self) -> Path:
@@ -46,17 +48,24 @@ def _webhook_url() -> str | None:
     return url or None
 
 
-def _copy_url() -> str | None:
-    url = os.environ.get("LIFTTRACKER_COPY_URL", "").strip().rstrip("/")
+def _server_url(name: str) -> str | None:
+    url = os.environ.get(name, "").strip().rstrip("/")
     if not url:
         return None
     parts = urlsplit(url)
-    # The copies carry a key and someone's training: in clear only inside this computer.
+    # Keys and someone's training travel there: in clear only inside this computer.
     if parts.scheme != "https" and not (parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost")):
-        raise ValueError("LIFTTRACKER_COPY_URL must start with https://")
+        raise ValueError(f"{name} must start with https://")
     if not parts.hostname or parts.username or parts.query or parts.fragment:
-        raise ValueError("LIFTTRACKER_COPY_URL must be the address of a server, such as https://lift.example.org")
+        raise ValueError(f"{name} must be the address of a server, such as https://lift.example.org")
     return url
+
+
+def _public_url() -> str | None:
+    url = _server_url("LIFTTRACKER_PUBLIC_URL")
+    if url and urlsplit(url).path:
+        raise ValueError("LIFTTRACKER_PUBLIC_URL must have nothing after the name of the server")
+    return url.lower() if url else None
 
 
 def load_settings() -> Settings:
@@ -66,6 +75,7 @@ def load_settings() -> Settings:
         web_dir=Path(os.environ.get("LIFTTRACKER_WEB_DIR", "/app/web")),
         animations_dir=Path(os.environ.get("LIFTTRACKER_ANIMATIONS_DIR", "/app/animations")),
         webhook_url=_webhook_url(),
-        copy_url=_copy_url(),
+        copy_url=_server_url("LIFTTRACKER_COPY_URL"),
         setup_code=os.environ.get("LIFTTRACKER_SETUP_CODE", "").strip() or None,
+        public_url=_public_url(),
     )

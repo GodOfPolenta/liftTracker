@@ -111,6 +111,9 @@ and margins of the web pages they are opened from.
 - Without a server (`local-mode.md`) the first page says in two sentences where the data are and that a backup is
   needed, then has one button to begin and one to load a backup. On an iPhone it first says to add the app to the Home
   Screen. What needs a server is not shown at all, rather than shown and refused.
+- An assistant that asks to connect gets one page: who asks, what it will read and where that goes, two choices (changing data, health
+  data) and two buttons. Health data start off. For a site we do not know there is a warning with a border in the danger
+  colour, changing data starts off too, and the main button is the one that refuses.
 - After the first profile is created, a short list says what is worth doing next. All of it can be skipped.
 
 ## Looking at someone else
