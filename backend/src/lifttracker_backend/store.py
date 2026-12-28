@@ -316,6 +316,16 @@ class Store:
             raise StoreError("not_found", "proposal not found")
         return self._proposal(row)
 
+    def end_one_off(self, user_id: str, routine_id: str) -> None:
+        """A routine made for one workout goes once that workout is finished (docs/data-model.md, `once`)."""
+        routine = self.get("routine", routine_id.lower(), user_id)
+        if routine is None or routine.get("deleted_at") or routine["content"].get("once") is not True:
+            return
+        # Not earlier than the last edit, whatever the clock of that device says.
+        now = max(now_iso(), routine["updated_at"], key=parse_time)
+        owner = Principal(user_id, "", "read_write", "user")
+        self.put("routine", routine["id"], owner, {**routine, "updated_at": now, "deleted_at": now})
+
     def validate(self, user_id: str, content: Any, gym_id: str | None = None) -> dict[str, Any]:
         return validate_routine(content, self.exercises(user_id), self.gym(user_id, gym_id))
 
@@ -349,6 +359,8 @@ class Store:
             if routine is None or routine.get("deleted_at"):
                 raise StoreError("not_found", "routine not found")
             base = routine.get("revision")
+            if isinstance(content, dict) and content.get("once") and not routine["content"].get("once"):
+                raise StoreError("validation_failed", "a routine in use cannot become one for a single workout")
         validation = self.validate(user_id, content, gym_id)
         proposal = {
             "id": str(uuid.uuid4()),
