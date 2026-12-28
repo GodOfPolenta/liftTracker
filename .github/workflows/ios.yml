@@ -44,8 +44,11 @@ jobs:
   # One job on a Mac, not one per product: GitHub has few of these runners and cancels a job that waits 15 minutes.
   mac:
     name: App and simulator
-    runs-on: macos-26
+    # macos-26 had no free machine for hours at a time; this image has Xcode 26 too, only not as the default.
+    runs-on: macos-15
     timeout-minutes: 75
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
     steps:
       - uses: actions/checkout@v7
       - run: brew install xcodegen
