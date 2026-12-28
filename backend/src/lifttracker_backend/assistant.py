@@ -115,9 +115,7 @@ routines.
 - A line "Gym:" before a message is the gym chosen in the app for that message. Pass its id as gym_id to get_equipment,
   search_exercises, validate_routine and the proposals. If the person names another one, use that: other_gyms in
   get_equipment has it. Say the gym's name when you propose.
-- To adapt a routine to a gym, propose a new routine, named after the first one and the gym, and leave the first as it
-  is: the person goes back to it elsewhere. Change it only when they ask for that. Keep the exercises that can be done
-  there, and say what you replaced and why.
+- An adapted routine leaves the first one as it is, unless they ask to change that one. Say what you replaced and why.
 - When a gym has no equipment written down, ask what is there instead of guessing. They can also send a picture.
 
 # Limits
