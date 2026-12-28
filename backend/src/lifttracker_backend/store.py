@@ -72,6 +72,10 @@ def _for(user_id: str, doc: dict[str, Any]) -> dict[str, Any]:
     return doc
 
 
+def can_edit_gym(gym: dict[str, Any], user_id: str) -> bool:
+    return gym.get("owner_user_id") == user_id or bool(gym.get("others_can_edit"))
+
+
 class Store:
     def __init__(self, db: Database) -> None:
         self.db = db
@@ -126,8 +130,13 @@ class Store:
                 # Who does not know with whom a gym is shared leaves that as it is.
                 doc["shared"] = bool(doc.get("shared", stored.get("shared")))
                 shared = int(doc["shared"])
-                if owner != user_id and (not shared or doc.get("deleted_at")):
-                    raise StoreError("forbidden", "only the owner can unshare or delete a gym")
+                doc["others_can_edit"] = bool(doc.get("others_can_edit", stored.get("others_can_edit")))
+                if owner != user_id:
+                    if not can_edit_gym(stored, user_id):
+                        raise StoreError("forbidden", "only the owner can change this gym")
+                    if not shared or doc.get("deleted_at"):
+                        raise StoreError("forbidden", "only the owner can unshare or delete a gym")
+                    doc["others_can_edit"] = True
                 doc["owner_user_id"] = owner
                 self._share(c, doc_id, doc, stored, user_id)
             result: dict[str, Any] = {"id": doc_id, "updated_at": doc["updated_at"]}
@@ -224,14 +233,27 @@ class Store:
 
     def gym(self, user_id: str, gym_id: str | None = None) -> dict[str, Any] | None:
         """The named gym, else the user's default, else their only gym."""
-        gym_id = gym_id or self.profile(user_id).get("default_gym_id")
-        if gym_id:
-            doc = self.get("gym", str(gym_id).lower(), user_id)
-            if doc is None or doc.get("deleted_at"):
+        wanted = gym_id or self.profile(user_id).get("default_gym_id")
+        if wanted:
+            doc = self.get("gym", str(wanted).lower(), user_id)
+            if doc is not None and not doc.get("deleted_at"):
+                return doc
+            # A default that its owner no longer shares is as good as none.
+            if gym_id:
                 raise StoreError("not_found", "gym not found")
-            return doc
         gyms = self.all("gym", user_id)
         return gyms[0] if len(gyms) == 1 else None
+
+    def copy_gym(self, principal: Principal, doc: dict[str, Any]) -> dict[str, Any]:
+        """Stores a gym, as changed from someone else's, as this person's own and makes it the one they use."""
+        gym_id, now = str(uuid.uuid4()), now_iso()
+        own = {k: v for k, v in doc.items() if k not in ("owner_user_id", "group_ids")}
+        own |= {"id": gym_id, "shared": False, "others_can_edit": False, "updated_at": now, "deleted_at": None}
+        saved = self.put("gym", gym_id, principal, own)
+        user_id = principal.user_id
+        profile = {**self.profile(user_id), "id": user_id, "default_gym_id": gym_id, "updated_at": now}
+        self.put("profile", user_id, principal, profile)
+        return saved
 
     @staticmethod
     def _share(c: sqlite3.Connection, gym_id: str, doc: dict[str, Any], stored: dict[str, Any], user_id: str) -> None:

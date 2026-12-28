@@ -116,6 +116,14 @@ and margins of the web pages they are opened from.
   colour, changing data starts off too, and the main button is the one that refuses.
 - After the first profile is created, a short list says what is worth doing next. All of it can be skipped.
 
+## Gyms
+
+- A person uses one gym at a time, their own or one shared with them. The list in "Gym and rest" says which one is in use, and
+  each of the others has a button to use it.
+- Someone else's gym is a page to read, with the same **Edit** button as everywhere. Pressing it says whose it is and
+  offers a copy to change, which becomes the gym in use. There is no other way to change it, and nothing is refused after it was typed.
+- Only the owner sees with whom a gym is shared, and the box that lets the others change it.
+
 ## Looking at someone else
 
 - While the pages show a friend or a person one coaches, a bar in the button colour stays at the top with their name

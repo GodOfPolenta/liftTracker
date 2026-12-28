@@ -44,7 +44,7 @@ PATHS = {
     "cardio": "cardio",
 }
 #: What the other server decides by itself.
-LOCAL = {"routine": {"revision"}, "gym": {"shared", "group_ids", "owner_user_id"}}
+LOCAL = {"routine": {"revision"}, "gym": {"shared", "others_can_edit", "group_ids", "owner_user_id"}}
 
 log = logging.getLogger("uvicorn.error")
 

@@ -318,6 +318,14 @@ class Database:
                         "UPDATE docs SET document = ?, seq = ? WHERE kind = 'gym' AND id = ?",
                         (json.dumps(doc, ensure_ascii=False), next_seq(c), gym["id"]),
                     )
+            # Shared when everyone could still change a shared gym: it stays so until its owner says otherwise.
+            for gym in c.execute("SELECT id, document FROM docs WHERE kind = 'gym' AND shared = 1").fetchall():
+                doc = json.loads(gym["document"])
+                if "others_can_edit" not in doc:
+                    c.execute(
+                        "UPDATE docs SET document = ?, seq = ? WHERE kind = 'gym' AND id = ?",
+                        (json.dumps(doc | {"others_can_edit": True}, ensure_ascii=False), next_seq(c), gym["id"]),
+                    )
 
     @contextmanager
     def connect(self) -> Iterator[sqlite3.Connection]:

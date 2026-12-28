@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
 import { figureModel } from "../lib/art";
+import { chooseGym, isMine } from "../lib/gyms";
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
@@ -95,21 +96,26 @@ export function Training() {
   const t = useT();
   const [, setProfile] = useProfile();
   const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
+  const used = state.profile.default_gym_id;
   return (
     <Page title={t("more.training")} back="/more" narrow>
       <h2>{t("more.gym")}</h2>
       <div className="rows">
       {gyms.map((g) => (
-        <button key={g.id} className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
-          <span className="grow">
-            <b>{g.name}</b>
-            {g.shared && <small>{t("gym.shared")}</small>}
-          </span>
-          {state.profile.default_gym_id === g.id && <Icon name="check" size={20} />}
-          <Icon name="next" size={20} />
-        </button>
+        <div key={g.id} className="row-with">
+          <button className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
+            <span className="grow">
+              <b>{g.name}</b>
+              {g.id === used && <small className="in-use"><Icon name="check" size={16} />{t("gym.inUse")}</small>}
+              {!isMine(g, state.me?.id) && <small>{t("gym.others")}</small>}
+            </span>
+            {g.id === used && <Icon name="next" size={20} />}
+          </button>
+          {g.id !== used && <button aria-label={`${t("gym.use")}: ${g.name}`} onClick={() => chooseGym(g.id)}>{t("gym.use")}</button>}
+        </div>
       ))}
       </div>
+      {gyms.length > 1 && <p className="muted">{t("gym.useHelp")}</p>}
       <button className="link" onClick={() => navigate("/more/gym")}>
         <Icon name="plus" size={20} />
         {t("gym.new")}

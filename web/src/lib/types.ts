@@ -173,6 +173,8 @@ export interface Gym {
   id: string;
   name: string;
   shared: boolean;
+  /** Who it is shared with may change it too; otherwise only its owner. */
+  others_can_edit?: boolean;
   /** Groups of the owner it is shared with; only the owner gets it, and without it the server decides. */
   group_ids?: string[];
   notes?: string | null;
