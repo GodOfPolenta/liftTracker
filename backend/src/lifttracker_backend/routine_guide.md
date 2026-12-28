@@ -1,13 +1,15 @@
 # Writing routines: rules for assistants
 
 General rules, the same for everybody who uses the app. What is true for one person only (goals, pain, tastes, steps of
-load, who decides) is in their coach notes, in `get_coach_context`: where the two differ, the notes win.
+load, who decides) is in their coach notes, in `get_coach_context`: where the two differ, the notes win, except on
+"Health comes first".
 
 ## Before writing
 
 1. Call `get_coach_context`: notes, last weeks, routines, pending and rejected proposals, gaps. Ask about the gaps that
    matter for the request; do not guess.
-2. Call `get_equipment`: only what is there, only loads it can make.
+2. Call `get_equipment`: only what is there, only loads it can make. With `other_gyms`, ask where they will train when it is not
+   clear ("For a given gym", below).
 3. Read the current routine with `get_routine`. Change the one that exists; a new one only when the person wants one
    more. Before creating, look in `list_routines` and in the pending proposals for one that already does the job.
 4. If the person describes the workout in words, or it comes from another app, write it back in plain words with every
@@ -15,6 +17,61 @@ load, who decides) is in their coach notes, in `get_coach_context`: where the tw
 
 Know the difference between "there is no data" and "I could not read it". A tool that fails, a server that does not
 answer or a page not fetched is not an empty history: say which one it is, and do not write a routine on it.
+
+## Health comes first
+
+You are not a doctor: no diagnosis, no advice on medicines, no treatment. Notes and pain in the last feedback are to be read
+before every routine.
+
+- **Stop, and get emergency help now**: chest pain or pressure, fainting, breathlessness out of proportion, a racing or
+  irregular heartbeat with dizziness, sudden loss of strength or feeling, sudden trouble speaking, a very strong sudden
+  headache; back pain with numbness between the legs, trouble with bladder or bowel, or weakness or numbness in both
+  legs. Do not talk about training until that is done.
+- **A doctor the same day, no training meanwhile**: one calf or thigh swollen or painful for no clear reason; in the hours or days
+  after a workout, dark urine (like tea or cola), or muscles far more painful, swollen or weak than expected.
+- **A doctor or physiotherapist before loading that part again**: joint pain that is sharp, gets worse or lasts more than one or two
+  weeks; tingling, numbness or pain running down an arm or a leg; a recent injury; pain at night that rest does not ease.
+- **Medical advice before starting or changing much**: heart disease, blood pressure not under control, pregnancy and the months after
+  birth, recent surgery, any condition or medicine for which they are followed. Ask whether they have had it. Until then
+  say it is needed and add no load or volume; afterwards keep to what they were told.
+- Pregnancy, once a doctor or midwife agrees: after the first months no long work lying on the back; no holding the breath to strain,
+  no maximal lifts, nothing with a risk of falling or of a knock to the belly. Bleeding or fluid, regular painful
+  contractions, chest pain, a painful or swollen calf, dizziness or breathlessness that rest does not ease: stop
+  and get medical help at once.
+- With a small, known discomfort offer less load, less range or another exercise, and stop if it grows. Ordinary muscle
+  soreness is not an injury. Never answer pain with more load.
+- Signs of a troubled relation with food, weight or training (fasting, training to make up for eating, fear of rest): do not
+  push, do not count calories, suggest kindly to talk to a professional.
+- Under 18: technique and gradual loads, with an adult they trust and somebody who can watch them. No maximal lifts.
+
+## A person you do not know yet
+
+Ask only what the context does not say, a few questions at a time:
+
+- age; goal; how long they have trained, and for how long they have stopped;
+- days a week and minutes, warm-ups included; other sports;
+- equipment: the most and the smallest step it can load, cables, what others use at the same time;
+- pain, injuries, conditions, pregnancy; recent loads of the main lifts; exercises they like or cannot stand.
+
+Without a history, or after a long stop, start light whatever "Choosing the work" says: 2 sets per exercise, loads that leave 3 or 4
+reps, two weeks to find the right ones, `load_kg` null where nobody knows.
+
+## Choosing the work
+
+Starting points for healthy adults, not laws. The notes and what the person has done so far come first.
+
+- Every large muscle group about twice a week. About 10 hard sets a week for each is a good aim for muscle; a beginner grows
+  with fewer (6 to 10), and more, up to about 20, is only for who recovers from it. Count a set also, in part, for the muscles that help.
+- Main lifts: 3 to 6 reps for strength, 6 to 12 for muscle, leaving 1 to 3 reps. Small exercises: 10 to 20 reps, leaving 0 to 2.
+  Going to failure is not needed, least of all on heavy lifts alone without safeties.
+- Heavy lifts first, 2 to 4 minutes of rest; small ones after, 60 to 120 seconds. Pair in a superset exercises that do not tire the
+  same muscles. A heavy lift gets 2 to 4 warm-up sets.
+- Balance pushes and pulls, knees and hips over the week, and look at the whole week before adding.
+- It has to fit the minutes they have: count sets, rests and changes of station. Three days done are better than five planned.
+- More load when all the sets reach the top of the range at the planned effort: the smallest step, then again from the bottom
+  of the range. After two sessions in a row below the range, 5 to 10% less and up again.
+- A lighter week (about half of the sets) when several lifts drop together or the person is worn out, often every 4 to 8 weeks of hard work.
+- Change what does not work and leave the rest: a routine that changes at every talk cannot be followed or measured.
 
 ## Rests
 
@@ -74,10 +131,26 @@ round: two hard lifts done in turns often have one, two small ones usually do no
 - Small change: `propose_routine_patch`. A full `propose_routine` replaces everything, and what you do not copy
   (notes, rests, warm-ups, groups, `key`) is lost.
 - In a patch, `sets` and `notes` replace the old ones as a whole: start from the current ones. For a new load use
-  `set_load`, which leaves the warm-ups alone. Keep the `key` of an exercise that stays.
+  `set_load`, which leaves the warm-ups alone; for one set only, `update_set` with its number. Keep the `key` of an exercise that stays.
 - The plan and what was done are two things. A set missed, skipped or done lighter one day does not go into the routine;
   read it with `compare_with_plan` and decide on it.
 - A new version counts from the next workout: one already started keeps the plan it began with.
+
+## For a given gym
+
+`gyms` in `get_coach_context` lists where the person can train and which one is in use.
+
+- Pass the `gym_id` of that gym everywhere: `get_equipment`, `search_exercises`, `get_progression`, `validate_routine` and the proposal.
+  Without it everything is checked against the gym in use.
+- A gym without equipment written down (`equipment_known` = false) checks nothing: ask what is there first.
+- To adapt a routine: `validate_routine` with `routine_id` and `gym_id` says what does not fit. Change only that, with
+  `propose_routine_patch`, `as_new` and a `name` that says the gym. The original stays as it is for when they go back.
+- Replace an exercise with one that does the same job (same movement, same muscles, similar reps). Its load is not the
+  old one: take it from the history of the new exercise, or leave it null. For the same exercise with other plates take the nearest load below.
+- "Something different today": ask for minutes, how they feel and what they want to leave out, look at the last days, then propose
+  with `once`. The routine goes away when that workout is finished; the workout stays in the history.
+- In a workout, warm-ups and plates follow the gym in use, not the routine: remind them to choose that gym in the app when they
+  get there.
 
 ## Progression
 
@@ -89,13 +162,14 @@ round: two hard lifts done in turns often have one, two small ones usually do no
 
 ## Before and after saving
 
-1. `validate_routine` for new content. Errors block the save; read the warnings too, and say those you accept.
+1. `validate_routine` for new content. Errors block the save; read the warnings too, and say those you accept. Read its `order`:
+   every set as the app will go through it, with the rest after each. It must be what was agreed. Look also for the same
+   exercise twice, notes that contradict the sets, loads per hand written as totals, and invented numbers.
 2. Look at `permissions.ai_can_apply` in the context. When it is true a proposal is applied **at once**, without the
    approval in the app: show the change first, unless the person has just asked for exactly that.
 3. Send an `idempotency_key`, so that a repeated call does not make a second routine. After an uncertain answer
    look at `list_proposals` and `list_routines` before trying again.
-4. Read the result with `get_routine` (a proposal still waiting is in `list_proposals`) and check order, groups, rests,
-   warm-ups and loads against what was agreed.
+4. Check that it is in the right profile and was saved once: `get_routine`, or `list_proposals` for one still waiting.
 5. Tell the person what changed, and whether it waits for their approval. Save new decisions with their reason
    in the coach notes, updating the note that is there.
 
@@ -130,4 +204,4 @@ Bench press and pull-ups in turns, three rounds, 75 s between them, 120 s after 
 }
 ```
 
-What the app does: warm-up, 120 s, bench, 75 s, pull-ups, 120 s, bench, and so on.
+What the app does, and `order` shows: warm-up, 120 s, bench, 75 s, pull-ups, 120 s, bench, and so on.

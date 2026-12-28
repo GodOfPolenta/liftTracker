@@ -29,6 +29,18 @@ MAX_TITLE = 120
 MAX_BODY = 4000
 MAX_NOTES = 200
 PATCH_FIELDS = {"exercise_id", "rest_s", "notes", "superset_group", "rotation_group", "sets"}
+SET_FIELDS = {
+    "set_type",
+    "reps_min",
+    "reps_max",
+    "load_kg",
+    "load_mode",
+    "rir",
+    "rpe",
+    "duration_s",
+    "distance_m",
+    "rest_s",
+}
 PROFILE_FIELDS = (
     "birth_year",
     "sex",
@@ -341,6 +353,13 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
                 one["load_kg"] = load
                 if change.get("load_mode"):
                     one["load_mode"] = change["load_mode"]
+        elif op == "update_set":
+            sets, at, fields = items[find(change.get("key"))].get("sets") or [], change.get("set"), change.get("fields")
+            if not isinstance(at, int) or isinstance(at, bool) or not 1 <= at <= len(sets):
+                raise _bad(f"change {number}: set is the place in `sets`, warm-ups included, from 1 to {len(sets)}")
+            if not isinstance(fields, dict) or not fields or not set(fields) <= SET_FIELDS:
+                raise _bad(f"change {number}: fields must be some of {', '.join(sorted(SET_FIELDS))}")
+            sets[at - 1] = {**sets[at - 1], **copy.deepcopy(fields)}
         elif op == "update":
             fields = change.get("fields")
             if not isinstance(fields, dict) or not fields or not set(fields) <= PATCH_FIELDS:
@@ -365,7 +384,7 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
             else:
                 items.insert(0 if after is None else find(after) + 1, item)
         else:
-            raise _bad(f"change {number}: op is set_load, update, add, remove or move")
+            raise _bad(f"change {number}: op is set_load, update, update_set, add, remove or move")
     return result
 
 
@@ -477,6 +496,8 @@ class CoachStore:
             existing = self.store.get("coach_note", note_id, principal.user_id)
             if existing is None or existing.get("deleted_at"):
                 raise StoreError("not_found", "note not found")
+            if not principal.direct and existing.get("updated_by") == "user":
+                raise StoreError("forbidden", "the person wrote this note: only they can change it, in the app")
         note_id = note_id or str(uuid.uuid4())
         doc = {
             "id": note_id,
@@ -494,20 +515,22 @@ class CoachStore:
             raise StoreError("not_found", "routine not found")
         return routine
 
-    def _gym(self, user_id: str) -> Doc | None:
+    def _gym(self, user_id: str, gym_id: str | None = None) -> Doc | None:
+        if gym_id:
+            return self.store.gym(user_id, gym_id)
         try:
             return self.store.gym(user_id)
         except StoreError:  # the default gym was deleted
             return None
 
-    def progression(self, user_id: str, routine_id: str) -> Doc:
+    def progression(self, user_id: str, routine_id: str, gym_id: str | None = None) -> Doc:
         routine = self.routine(user_id, routine_id)
         rows = progression(
             routine["content"],
             routine["id"],
             self.workouts(user_id),
             self.store.exercises(user_id),
-            self._gym(user_id),
+            self._gym(user_id, gym_id),
         )
         return {
             "routine_id": routine["id"],
@@ -547,7 +570,8 @@ class CoachStore:
         rows = weekly(workouts, cardio, exercises, weeks, now)
         zone = str(workouts[-1].get("time_zone") or "UTC") if workouts else "UTC"
         health_store = HealthStore(self.db)
-        moved = activity(workouts, cardio, health_store.exercises(user_id), exercises, zone, now)
+        seen = health_store.exercises(user_id) if principal.health else []
+        moved = activity(workouts, cardio, seen, exercises, zone, now)
         minutes = {w["start"]: w["minutes"] for w in moved["weeks"]}
         for row in rows:
             row["aerobic_min"] = minutes.get(row["start"], 0)
@@ -591,6 +615,7 @@ class CoachStore:
                     "id": r["id"],
                     "name": r.get("name"),
                     "revision": r.get("revision"),
+                    "once": r["content"].get("once") is True,
                     "last_done_at": done[-1].get("started_at") if done else None,
                     "times_done": sum(1 for w in done if w.get("id") in recent_ids),
                     "exercises": [
@@ -609,19 +634,35 @@ class CoachStore:
             elif p["status"] in ("approved", "rejected"):
                 decided.append(item)
         decided = sorted(decided, key=lambda p: p["decided_at"] or "", reverse=True)[:5]
-        summary = health_store.summary(user_id, 14, now)
-        health = {k: summary[k] for k in ("trends", "body_mass", "missing", "stale")}
-        health["activities"] = [
-            a | {"leg_workouts": leg_workouts(a, workouts, exercises)} if a["loads_legs"] else a
-            for a in summary["activities"]
-        ]
+        health = None
+        if principal.health:
+            summary = health_store.summary(user_id, 14, now)
+            health = {k: summary[k] for k in ("trends", "body_mass", "missing", "stale")}
+            health["activities"] = [
+                a | {"leg_workouts": leg_workouts(a, workouts, exercises)} if a["loads_legs"] else a
+                for a in summary["activities"]
+            ]
         return {
             "now": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
-            "permissions": {"can_write": principal.can_write, "ai_can_apply": bool(profile.get("ai_can_apply"))},
+            "permissions": {
+                "can_write": principal.can_write,
+                "ai_can_apply": principal.direct and bool(profile.get("ai_can_apply")),
+                "health": principal.health,
+            },
             "profile": {k: profile[k] for k in PROFILE_FIELDS if profile.get(k) not in (None, "", [], {})},
             "notes": [
                 {k: n.get(k) for k in ("id", "category", "basis", "title", "body", "updated_by", "updated_at")}
                 for n in notes
+            ],
+            "gyms": [
+                {
+                    "id": g["id"],
+                    "name": g.get("name"),
+                    "in_use": gym is not None and g["id"] == gym["id"],
+                    "mine": g.get("owner_user_id") == user_id,
+                    "equipment_known": bool(g.get("equipment")),
+                }
+                for g in self.store.all("gym", user_id)
             ],
             "weeks": rows,
             "recent_workouts": latest,

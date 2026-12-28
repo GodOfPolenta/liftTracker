@@ -34,6 +34,9 @@ energy, pain, anything else. Every answer is optional. The comments of an assist
 connected through MCP appear on the same page, and **Settings → AI assistant** holds the notes it
 keeps about you, which you can correct or delete.
 
+Where the server has its own assistant, **Routines → Ask the assistant** opens a chat, by typing or by voice
+([`backend/README.md`](../backend/README.md), "Assistant inside the app").
+
 ## Use it
 
 1. Install or update the backend (version 0.4 or later): see

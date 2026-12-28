@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.12** · Status: draft
+Contract version: **0.14** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -22,7 +22,9 @@ The iPhone app offers the same object to the same page; what differs is in `ios.
   in the browser. The host object is offered only to that origin's main frame.
 - JavaScript and DOM storage are on (the web app keeps its data in IndexedDB). File
   access from the page is off.
-- The file chooser works, for the history import.
+- The file chooser works, for the history import and the pictures of the chat. When the page asks only for pictures (`accept="image/*"`) the app offers
+  the camera and the phone's pictures, more than one if the page says `multiple`. A picture taken this way stays in a
+  private temporary file of the app, not in the gallery, and the app deletes it the next time it starts.
 - The web view keeps its page for as long as the app lives. The page itself moves to a newer version of
   the server (ADR 0016): the app does not reload it.
 
@@ -49,6 +51,7 @@ numbers only.
 | `saveFile(name, json)` | Opens the system's page to save a file, with that name proposed. The app then calls `window.LiftTrackerFiles.saved(result)` with `"saved"`, `"closed"` (the person chose no file) or `"failed"` (the file is missing or incomplete). It answers also when Android closed and reopened the app meanwhile. One file at a time: a new call replaces the one before, which is answered `"closed"` |
 | `copyKeep(json)` | Only from the page inside the app. The app writes the text to one private file of its own, whole or not at all, in place of the one before. The page calls it a few seconds after its data change |
 | `copyRead()` | Only for the page inside the app. The text last kept, or an empty string |
+| `listen(language)` | Opens the system's page that turns speech into text, for a language such as `it-IT`. The app then calls `window.LiftTrackerVoice.heard(result, text)`: `"heard"` with the words, `"closed"` with an empty text (the person said nothing or went back) or `"missing"` with an empty text (the phone has nothing that understands speech). Nothing is called if the system closed the app meanwhile, so the page must not wait for it. The app itself never records and needs no permission for the microphone. One at a time: a call while that page is open is ignored. Only in the Android app; without it the page uses the browser's own, or the microphone of the keyboard (`assistant.md`) |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
@@ -115,3 +118,5 @@ Tapping the notification brings the app back to the workout.
 | 0.10 | The page inside the app, for use without a server; `saveFile` |
 | 0.11 | The iPhone app carries the page too; `copyKeep`, `copyRead` |
 | 0.12 | `LiftTrackerTreadmill.changed` is also called when the set being recorded changes |
+| 0.13 | `listen`: speech into text for the assistant |
+| 0.14 | The file chooser offers the camera and several pictures |

@@ -131,7 +131,7 @@ export function OpenElsewhere(props: { onHere: () => void }) {
 }
 
 /** The first page of a device that is not connected: a new server gets its first person, any other asks for a code. */
-export function Setup() {
+export function Setup(props: { forAssistant?: boolean }) {
   const t = useT();
   const [server, setServer] = useState<SetupState | "offline" | null>(null);
   const ask = () => {
@@ -151,7 +151,7 @@ export function Setup() {
       </Frame>
     );
   }
-  return server.needed ? <First codeRequired={server.code_required} /> : <Connect />;
+  return server.needed ? <First codeRequired={server.code_required} /> : <Connect forAssistant={props.forAssistant} />;
 }
 
 function AppSettings() {
@@ -196,7 +196,7 @@ function First(props: { codeRequired: boolean }) {
   );
 }
 
-function Connect() {
+function Connect(props: { forAssistant?: boolean }) {
   const t = useT();
   const [code, setCode] = useState("");
   const { busy, error, run } = useConnect();
@@ -205,7 +205,7 @@ function Connect() {
     void run(() => (isToken(code) ? signIn(code.trim()) : claimCode(code)));
   };
   return (
-    <Frame title={t("setup.title")} help={t("setup.help")} error={error}>
+    <Frame title={t(props.forAssistant ? "connect.firstTitle" : "setup.title")} help={t(props.forAssistant ? "connect.first" : "setup.help")} error={error}>
       <form onSubmit={submit}>
         <input
           className="code"
@@ -218,7 +218,7 @@ function Connect() {
           onChange={(e) => setCode(e.target.value)}
         />
         <button className="primary big" disabled={busy || code.trim() === ""}>
-          {t("setup.connect")}
+          {t(props.forAssistant ? "connect.enter" : "setup.connect")}
         </button>
       </form>
       <AppSettings />

@@ -40,6 +40,7 @@ fun MoreScreen(
         ProfilesRow(onOpenProfiles)
         MoreItem(R.string.more_sensors, R.string.more_sensors_desc, onOpenSensors)
         WatchRow()
+        GarminRow()
         PageRows(
             onOpenServer = onOpenServer,
             onUsePhonePage = onUsePhonePage,

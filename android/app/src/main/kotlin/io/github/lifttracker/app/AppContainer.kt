@@ -7,6 +7,7 @@ import android.os.SystemClock
 import io.github.lifttracker.app.data.ProfileRepository
 import io.github.lifttracker.app.data.WorkoutRepository
 import io.github.lifttracker.app.db.LiftTrackerDatabase
+import io.github.lifttracker.app.garmin.GarminLink
 import io.github.lifttracker.app.health.HealthConnectSource
 import io.github.lifttracker.app.health.HealthSync
 import io.github.lifttracker.app.health.PrefsHealthStateStore
@@ -83,6 +84,9 @@ class AppContainer(
     val watch: WatchLink by lazy {
         WatchLink(appContext, { testMode.log }, onMessage = { watchSetTicks.receive(it) })
     }
+
+    /** The same for a Garmin watch (docs/garmin.md). */
+    val garmin: GarminLink by lazy { GarminLink(appContext, watch) }
 
     private val watchSetTicks: WatchSetTicks by lazy { WatchSetTicks(treadmill) }
 

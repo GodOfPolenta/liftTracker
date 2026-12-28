@@ -135,7 +135,7 @@ def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
         yes = c.execute("SELECT 1 FROM coaching WHERE user_id = ? AND coach_id = ?", (person_id, who.user_id))
         if yes.fetchone():
             actor = "coach" if who.actor == "user" else who.actor
-            return Principal(person_id, person["name"], who.scope, actor, COACH)
+            return Principal(person_id, person["name"], who.scope, actor, COACH, who.health)
         # An assistant works for a coach, not for a curious friend.
         if who.actor == "user" and person_id in {f["id"] for f in friends(c, who.user_id)}:
             return Principal(person_id, person["name"], "read", "friend", FRIEND)

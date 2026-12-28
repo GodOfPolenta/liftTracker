@@ -54,6 +54,8 @@ export interface RoutineExercise {
 
 export interface RoutineContent {
   notes?: string;
+  /** Made for one workout: the server deletes the routine when that is finished. */
+  once?: boolean;
   exercises: RoutineExercise[];
 }
 
@@ -171,6 +173,8 @@ export interface Gym {
   id: string;
   name: string;
   shared: boolean;
+  /** Who it is shared with may change it too; otherwise only its owner. */
+  others_can_edit?: boolean;
   /** Groups of the owner it is shared with; only the owner gets it, and without it the server decides. */
   group_ids?: string[];
   notes?: string | null;

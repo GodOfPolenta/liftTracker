@@ -12,7 +12,7 @@ the two is changed in the same PR. Values are implemented in `web/src/styles.css
 2. **The next action is the largest thing on the screen**: one black (or white) button, always in
    the same place, at the bottom.
 3. **Words before symbols.** An icon alone is allowed for back, close, add, remove, check, settings,
-   and play on a picture.
+   play on a picture, and the camera and microphone beside a message.
 4. **Nothing explained twice.** No hint repeated under every row, no text that says what a button
    already says.
 5. **Same data, less of it.** A smaller screen shows fewer things, never different ones: names, order,
@@ -76,6 +76,7 @@ the text size chosen in the system.
 | From 900 | Tabs in a column on the left, two columns, the animation of an exercise beside its sets, the button under them |
 | Watch | One set per screen, everything centred and symmetrical for either wrist |
 | Square watch (Apple Watch) | The same order from top to bottom. The rest empties along the rounded edge of the screen, the button is a full-width capsule at the bottom, the two wheels fill the width |
+| Garmin watch | As the round watch, with keys in place of the wheel: see `garmin.md` |
 
 Progress has three parts, Effort, Muscles and Strength: chosen with buttons on a phone, one below the other from 900. The
 calendar belongs to Effort and Muscles, so on a phone it is in both. The
@@ -88,8 +89,8 @@ A chart never makes a cliff out of nothing: its axis covers at least a few units
 session has no "last value" beside its title.
 
 Settings are one screen with a line per subject, its name and what it holds or how it is set, each opening its own page:
-gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, data and
-copies. A new setting goes into one of them. A problem with sending the data shows on its line. "Coach" always means a
+gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, feedback on the
+app (only for the administrator), data and copies. A new setting goes into one of them. A problem with sending the data shows on its line. "Coach" always means a
 person, "assistant" the AI.
 
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
@@ -111,7 +112,19 @@ and margins of the web pages they are opened from.
 - Without a server (`local-mode.md`) the first page says in two sentences where the data are and that a backup is
   needed, then has one button to begin and one to load a backup. On an iPhone it first says to add the app to the Home
   Screen. What needs a server is not shown at all, rather than shown and refused.
+- An assistant that asks to connect gets one page: who asks, what it will read and where that goes, two choices (changing data, health
+  data) and two buttons. Health data start off. For a site we do not know there is a warning with a border in the danger
+  colour, changing data starts off too, and the main button is the one that refuses.
 - After the first profile is created, a short list says what is worth doing next. All of it can be skipped.
+
+## Gyms
+
+- A person uses one gym at a time, their own or one shared with them. The list in "Gym and rest" says which one is in use, and
+  each of the others has a button to use it.
+- Someone else's gym is a page to read, with the same **Edit** button as everywhere. Pressing it says whose it is and
+  offers a copy to change, which becomes the gym in use. There is no other way to change it, and nothing is refused after it was typed.
+- A QR code gives a copy, to people outside the group too: whoever scans it sees what is in the gym, then takes it with one button.
+- Only the owner sees with whom a gym is shared, and the box that lets the others change it.
 
 ## Looking at someone else
 
@@ -119,6 +132,27 @@ and margins of the web pages they are opened from.
   and the way back. There is no **Train** tab: nobody trains for someone else.
 - What the level does not allow is not shown at all, rather than shown and refused.
 - Whoever is asked to accept a coach reads what the coach will see before the button.
+
+## The assistant in the app
+
+- It opens from Routines ("Ask the assistant", "Chiedi all'assistente"). Where the server has none, nothing of it is shown.
+- The first time, one page says what is sent and to whom, what stays off (health data) and that it can be wrong, then has the button.
+- The person's messages are bubbles on the right, the answers plain text as wide as the column, with bold and lists only.
+- A proposal stands under the answer that made it, with what changes and its two buttons. Once decided it is one line that opens the routine.
+  A saved note is one line too.
+- The field stays above the tabs, in one line with the camera, the microphone and "Send" ("Invia"). Pictures to send stand above it, each with its remove button. While it listens there is only "Stop" ("Ferma").
+  Spoken words go into the field, never straight to the assistant. While a phone's keyboard is open the tabs give way.
+- Feedback on the app is a card with its text and two buttons; once decided, the same text in a plain box.
+- With two or more gyms, a line above the field says for which one it writes ("Gym", "Palestra"), and a tap chooses another. With one there is nothing to choose
+  and nothing is shown. A message for a gym that is not the person's own says so under its text. After six hours the chat goes back to their own.
+- The assistant has no tab of its own: what it makes are routines, and it is reached where the need comes up. "Personal trainer" would sound like a
+  person, as "Coach" is.
+- The page of a gym ("Ask for a routine for this gym", "Chiedi una routine per questa palestra") and that of a routine lead to it too. This opens the same chat with the first words in the field, never sent by
+  themselves, and with that gym chosen. What was already written there stays.
+- A change to a gym is a card too: what is added, corrected and removed, one line each, with the weight. For the gym of someone else it says that the change goes in
+  a copy, and the button says "Make a copy with the changes" ("Fai una copia con le modifiche").
+- A problem says what happened and who can solve it, with "Try again" ("Riprova") only where it may help.
+- "The assistant you connect" ("L'assistente che colleghi") is always the one from outside, with its own permissions.
 
 ## Workout in progress
 
@@ -169,6 +203,8 @@ and margins of the web pages they are opened from.
   beside what is pressed at every set.
 - An exercise whose turn is later has "Do this now": it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
+- A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,
+  one box keeps it for good.
 - A proposal for a routine shows what changes, old value and new, with the whole routine one tap away.
   An earlier version of a routine is shown the same way before going back to it.
 - An exercise the search does not find is created from there: name, how it is counted, main muscle.

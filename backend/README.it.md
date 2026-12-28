@@ -90,7 +90,86 @@ Progetto → Azione → Compila / Aggiorna immagine).
 backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
 `docker compose cp backend:/data ./backup`.
 
-## Server MCP (per Claude Code sul tuo PC)
+## Assistente dentro l'app
+
+Facoltativo: una chat, scritta o a voce, che legge gli allenamenti di una persona e propone routine, anche dalla foto di una scheda su carta,
+e raccoglie le segnalazioni sull'app per l'amministratore
+(contratto e protezioni: [`docs/assistant.md`](../docs/assistant.md), in inglese). La paga chi gestisce il server.
+
+1. Nella [Claude Console](https://platform.claude.com/) crea un workspace solo per liftTracker e dagli un limite di spesa mensile.
+2. Crea una chiave API in quel workspace. Scrivila solo nel file `.env` accanto a `compose.yaml` (su TrueNAS, nelle variabili d'ambiente
+   dell'app), come `LIFTTRACKER_AI_KEY`. Non metterla mai nell'app, in una chat o in un repository.
+3. Riavvia il backend. Deve poter raggiungere `api.anthropic.com`.
+4. L'amministratore trova la chat in **Routine**. Per gli altri si attiva in **Impostazioni → Dispositivi e persone**,
+   dove si vede anche il consumo del mese. Ognuno accetta prima che venga inviato qualcosa.
+
+Di base una persona può usare 5 USD al mese e tutto il server 20 USD: si cambiano con `LIFTTRACKER_AI_PERSON_USD` e
+`LIFTTRACKER_AI_SERVER_USD`. `LIFTTRACKER_AI_MODEL` sceglie un modello più economico. La voce nel browser richiede un indirizzo `https`.
+
+### Solo la strada verso l'AI
+
+Un server che altri raggiungono da internet può stare in una rete Docker chiusa, così non può uscire verso internet né verso la rete di
+casa. Per dargli l'assistente e nient'altro, aggiungi un piccolo contenitore di passaggio. Nella rete chiusa risponde al nome `api.anthropic.com` e lascia passare
+solo i collegamenti a quell'indirizzo. Non vede né i messaggi né la chiave: sono cifrati tra il backend e l'AI.
+
+```yaml
+services:
+  backend:
+    environment:
+      LIFTTRACKER_AI_KEY: ${LIFTTRACKER_AI_KEY:-}
+    networks: [closed]
+
+  way-to-ai:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    pids_limit: 50
+    configs:
+      - source: way-to-ai
+        target: /etc/nginx/nginx.conf
+    networks:
+      closed:
+        aliases: [api.anthropic.com]
+      out: {}
+
+configs:
+  way-to-ai:
+    content: |
+      worker_processes 1;
+      pid /tmp/nginx.pid;
+      error_log /dev/stderr warn;
+      events { worker_connections 64; }
+      stream {
+        resolver 1.1.1.1 9.9.9.9 ipv6=off;
+        map $$ssl_preread_server_name $$destination {
+          api.anthropic.com api.anthropic.com:443;
+          default "";
+        }
+        server {
+          listen 443;
+          ssl_preread on;
+          proxy_connect_timeout 10s;
+          proxy_timeout 300s;
+          proxy_pass $$destination;
+        }
+      }
+
+networks:
+  closed:
+    internal: true
+    enable_ipv6: false
+    driver_opts:
+      # Senza, l'app raggiunge ancora la macchina su cui gira Docker.
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  out: {}
+```
+
+Serve anche qualcosa che faccia entrare le persone, per esempio il contenitore di un tunnel in tutte e due le reti. Per un server così usa una chiave a parte, con un suo
+limite di spesa.
+
+## Server MCP (per un assistente AI)
 
 Il backend espone anche un server [MCP](https://modelcontextprotocol.io) su `/mcp`
 (contratto: [`docs/mcp.md`](../docs/mcp.md), in inglese). Un assistente AI può così
@@ -101,9 +180,17 @@ dall'assistente aspetta la tua approvazione, a meno che tu non attivi le modific
 dirette nel profilo. Usa lo stesso tipo di token dell'app e vede solo i dati
 dell'utente del token.
 
-È pensato per restare nella rete di casa: ti colleghi da Claude Code su un PC di casa.
-claude.ai e le sue app non raggiungono un indirizzo della LAN (le loro richieste
-arrivano da internet), quindi per ora non sono coperti.
+Su un server in casa ti colleghi da un programma sulla stessa rete, come Claude Code su un PC (passi qui sotto). Le chat di
+Claude e ChatGPT mandano le richieste da internet, quindi non lo raggiungono.
+
+**Su un server con un indirizzo HTTPS pubblico** imposta `LIFTTRACKER_PUBLIC_URL` con quell'indirizzo, per esempio
+`https://lift.example.org`, e riavvialo. Ognuno può allora collegare il proprio assistente: **Impostazioni → Assistente AI**
+mostra l'indirizzo da dargli e dove. L'assistente riporta la persona su liftTracker, dove sceglie se può modificare i dati e
+leggere quelli di salute. Vede solo i dati di chi l'ha collegato e si scollega da **Dispositivi e persone**.
+Quello che legge arriva all'azienda che lo gestisce. Quali assistenti possono farlo:
+[`docs/mcp.md`](../docs/mcp.md), "Connecting with a sign-in".
+
+Con Claude Code in casa:
 
 1. Aggiorna il backend alla versione 0.3 o successiva (TrueNAS: **Apps → lifttracker →
    Update**, oppure `docker compose pull && docker compose up -d`).

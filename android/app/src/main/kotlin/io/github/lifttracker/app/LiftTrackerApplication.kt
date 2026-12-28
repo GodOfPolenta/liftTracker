@@ -10,5 +10,7 @@ class LiftTrackerApplication : Application() {
         super.onCreate()
         // With the test mode on, its log starts with the app.
         container.testMode
+        // With the Garmin option on, the watch can ask from the start.
+        container.garmin
     }
 }

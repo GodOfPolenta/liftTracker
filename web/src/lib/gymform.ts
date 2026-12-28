@@ -11,6 +11,7 @@ export type OtherKind = (typeof OTHER_KINDS)[number];
 export interface GymForm {
   name: string;
   shared: boolean;
+  othersCanEdit: boolean;
   groups: string[] | undefined;
   bars: { id: string; name: string; kg: number | null }[];
   plates: { id: string; kg: number | null; count: number | null }[];
@@ -24,11 +25,12 @@ function num(value: unknown): number | null {
 
 const FLAG = "form_flag";
 
-export function toForm(gym: Gym | undefined): GymForm {
+export function toForm(gym: (Pick<Gym, "name" | "equipment"> & Partial<Gym>) | undefined): GymForm {
   const eq = gym?.equipment ?? [];
   return {
     name: gym?.name ?? "",
     shared: gym?.shared ?? false,
+    othersCanEdit: gym?.others_can_edit ?? false,
     groups: gym?.group_ids,
     bars: eq.filter((e) => e.kind === "barbell").map((e) => ({ id: e.id, name: e.name, kg: num(e.attributes.bar_kg) })),
     plates: eq
@@ -80,6 +82,7 @@ export function fromForm(form: GymForm, previous: Gym | undefined, id: string, u
     id,
     name: form.name.trim(),
     shared: form.shared,
+    others_can_edit: form.shared && form.othersCanEdit,
     group_ids: form.groups,
     stations: previous?.stations ?? [],
     equipment,

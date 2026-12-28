@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.26** (draft) · Status: under review
+Contract version: **0.34** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -103,12 +103,13 @@ people who train in the same place keep one inventory instead of two copies.
 | `id` | uuid | |
 | `owner_user_id` | uuid | User who created it |
 | `name` | text | e.g. "Home" |
-| `shared` | bool | When true, the people of `group_ids` can read and edit it |
+| `shared` | bool | When true, the people of `group_ids` can see and use it |
+| `others_can_edit` | bool | When true, they can also change it; otherwise only the owner. Default false |
 | `group_ids` | uuid[] | Groups of the owner it is shared with; only the owner sees it (`api.md`, "Groups") |
 | `notes` | text? | |
 
 A user's `default_gym_id` (on `user`) names the gym used for validation and plate
-maths when a routine or workout does not say otherwise. Stations and equipment carry
+maths when a routine or workout does not say otherwise: it is the gym **in use**, their own or a shared one, one at a time. Stations and equipment carry
 `gym_id` instead of `user_id`.
 
 ### `station`
@@ -234,6 +235,9 @@ Immutable snapshot of a routine.
 }
 ```
 
+- `once` (optional, true or false): the routine is made for one workout. The app says so and proposes it first for three
+  days. When the server receives a finished workout with its id, it deletes the routine (`deleted_at`); the workout and
+  the plan it is compared with stay. The app without a server never makes one, and does not delete one found in a backup.
 - `key` is stable across revisions so diffs can match exercises after reordering.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
@@ -498,13 +502,22 @@ both versions.
 
 | Table | Purpose |
 | --- | --- |
-| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `hash`, `last_used_at`, `revoked_at` |
+| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `hash`, `last_used_at`, `revoked_at` |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
+| `oauth_client` | Assistants that asked to connect with a sign-in (`mcp.md`): `id`, `document` (its registration), `created_at`, `used_at` |
+| `oauth_token` | Short-lived tokens of a connection: `hash`, `kind` (`access`, `refresh`), `connection` (an `api_token`), `user_id`, `client_id`, `expires_at`, `replaced_at` |
 | `pairing` | Codes that connect a device: `user_id`, `code_hash`, `expires_at`; the row goes when the code is used (`api.md`, "Access") |
 | `group` | `id`, `name`, `coach_id` (a user), `created_at` (`api.md`, "Groups") |
 | `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
 | `coaching` | Consent of a user to the coach of a group of theirs: `user_id`, `coach_id`, `accepted_at` |
 | `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
+| `assistant_people` | The assistant inside the app (`assistant.md`), per person: `user_id`, `enabled` (empty: on for the administrator only), `agreed_at`, `health` |
+| `assistant_messages` | Its conversation: `n`, `user_id`, `id`, `at`, `role`, `text`, `pictures` (how many came with it), `gym_id` (the gym a question is about), `done` (proposals, notes and feedback made), `problem`; `sent`, `api`, `tokens` and `key` say what the model still gets of it |
+| `assistant_pictures` | Pictures the model may still need, at most 24 hours: `user_id`, `message_id`, `n`, `at`, `jpeg` |
+| `feedback` | What people said about the app: `id`, `user_id`, `at`, `kind` (`problem`, `idea`), `text`, `version`, `status` (`draft`, `sent`, `dismissed`, `done`) |
+| `gym_changes` | Changes to a gym written in the chat: `id`, `user_id`, `at`, `gym_id` (empty for a new one), `change`, `status` (`pending`, `approved`, `dismissed`) |
+| `assistant_usage` | `user_id`, `month` (UTC), `micro_usd`: millionths of USD used by a person |
+| `assistant_spending` | `month`, `micro_usd`: the same for the whole server. It does not shrink when a person is deleted |
 | `idempotency_key` | `key`, `token_id`, `response`, `expires_at` |
 
 ## Import from another app (one-off)
@@ -556,3 +569,11 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.24 | `figure_model` on the profile |
 | 0.25 | Rest between the exercises of a superset; the last warm-up of a superset has its longest rest |
 | 0.26 | Cardio sessions of bikes, ellipticals, rowers and climbers: cadence, power, resistance |
+| 0.27 | `api_token.health`; `oauth_client` and `oauth_token` for assistants that connect with a sign-in |
+| 0.28 | Backend tables of the assistant inside the app |
+| 0.29 | Backend tables `assistant_pictures` and `feedback` |
+| 0.30 | `others_can_edit` of a shared gym |
+| 0.31 | `once` in the routine content |
+| 0.32 | Backend table `gym_code` |
+| 0.33 | `gym_id` of the messages of the assistant |
+| 0.34 | Backend table `gym_changes` |

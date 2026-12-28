@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect } from "react";
 import { figureModel } from "../lib/art";
+import { chooseGym, isMine } from "../lib/gyms";
 import { host } from "../lib/host";
 import { nowIso } from "../lib/ids";
-import { LOCAL_BUILD } from "../lib/local";
+import { LOCAL_BUILD, SERVER } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
 import { nameLocale } from "../lib/search";
@@ -16,10 +17,10 @@ import { ImportHistory } from "./ImportHistory";
 import { MyData } from "./MyData";
 import { useStats } from "./Progress";
 import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+import { countOf, useFeedback } from "./Feedback";
 
 const DEMO = import.meta.env.MODE === "demo";
 /** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
-const SERVER = !DEMO && !LOCAL_BUILD;
 /** Opened from its own icon, or inside the phone app: nothing left to install. */
 const INSTALLED = matchMedia("(display-mode: standalone)").matches;
 
@@ -50,6 +51,7 @@ export function More() {
   const gym = profile.default_gym_id ? state.gyms.get(profile.default_gym_id) : undefined;
   const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
   const openHost = host()?.settingsOpen ? () => host()?.settingsOpen?.() : null;
+  const feedback = useFeedback(SERVER).data;
   const row = (title: MessageKey, about: string, open: () => void, wrong = false) => (
     <button key={title} className="row" onClick={open}>
       <span className="grow">
@@ -69,6 +71,7 @@ export function More() {
         {SERVER && row("devices.title", t("devices.help"), () => navigate("/more/devices"))}
         {SERVER && row("groups.title", t("groups.help"), () => navigate("/more/groups"))}
         {!LOCAL_BUILD && row("assistant.title", t("assistant.about"), () => navigate("/more/assistant"))}
+        {feedback && row("said.title", countOf(feedback) > 0 ? t("said.count", { n: countOf(feedback) }) : t("said.none"), () => navigate("/more/feedback"))}
         {row("more.data", trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"), () => navigate("/more/data"), trouble)}
       </div>
       {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}
@@ -92,25 +95,31 @@ export function Training() {
   const t = useT();
   const [, setProfile] = useProfile();
   const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
+  const used = state.profile.default_gym_id;
   return (
     <Page title={t("more.training")} back="/more" narrow>
       <h2>{t("more.gym")}</h2>
       <div className="rows">
       {gyms.map((g) => (
-        <button key={g.id} className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
-          <span className="grow">
-            <b>{g.name}</b>
-            {g.shared && <small>{t("gym.shared")}</small>}
-          </span>
-          {state.profile.default_gym_id === g.id && <Icon name="check" size={20} />}
-          <Icon name="next" size={20} />
-        </button>
+        <div key={g.id} className="row-with">
+          <button className="row" onClick={() => navigate(`/more/gym/${g.id}`)}>
+            <span className="grow">
+              <b>{g.name}</b>
+              {g.id === used && <small className="in-use"><Icon name="check" size={16} />{t("gym.inUse")}</small>}
+              {!isMine(g, state.me?.id) && <small>{t("gym.others")}</small>}
+            </span>
+            {g.id === used && <Icon name="next" size={20} />}
+          </button>
+          {g.id !== used && <button aria-label={`${t("gym.use")}: ${g.name}`} onClick={() => chooseGym(g.id)}>{t("gym.use")}</button>}
+        </div>
       ))}
       </div>
+      {gyms.length > 1 && <p className="muted">{t("gym.useHelp")}</p>}
       <button className="link" onClick={() => navigate("/more/gym")}>
         <Icon name="plus" size={20} />
         {t("gym.new")}
       </button>
+      {SERVER && <button className="link" onClick={() => navigate("/more/gym-code")}>{t("gym.have")}</button>}
 
       <h2>{t("more.workout")}</h2>
       <label className="field">

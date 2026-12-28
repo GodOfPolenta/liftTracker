@@ -20,6 +20,8 @@ export interface Host {
   saveFile?: (name: string, json: string) => void;
   copyKeep?: (json: string) => void;
   copyRead?: () => string;
+  /** Opens the system's page that turns speech into text; the answer comes through lib/voice.ts. */
+  listen?: (language: string) => void;
   units?: (system: string) => void;
 }
 

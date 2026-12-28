@@ -176,7 +176,7 @@ export function Home() {
               lines={[
                 `${exerciseCount(t, next)}, ${setCount(next)} ${t("home.sets")}`,
                 ...(lastTime ? [t("home.about", { time: minutes(lastTime) })] : []),
-                when(last),
+                next.content.once ? capital(t("routines.once")) : when(last),
               ]}
               action={t("home.start")}
               onAction={() => begin(next, next.name)}

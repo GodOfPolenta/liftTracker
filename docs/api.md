@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.21. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.27. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -17,8 +17,9 @@ Field names, units, enumerations and identifiers follow `data-model.md`.
   `403`, so ids of other users cannot be probed.
 - Tokens are random, at least 32 bytes, shown once when created and stored only as a
   SHA-256 hash. A device gets one through the first run or a pairing code ("Access" below);
-  those of assistants are created with the admin command line inside the container (see
-  `backend/README.md`).
+  those of assistants are created in the app, with the admin command line (see
+  `backend/README.md`), or by a sign-in (`mcp.md`, "Connecting with a sign-in").
+- A token without the right to read health data (`mcp.md`, "Health data") opens only `/mcp`; here it gets `403`.
 - A token has a `scope` (`read` or `read_write`) and an `actor` (`user` or `ai`).
   Writing with a `read` token gets `403` `forbidden`. Tokens created before 0.3 are
   `read_write` / `user`.
@@ -36,7 +37,7 @@ Since backend 0.14:
 
 - A request body is at most 10 MB, 20 MB for an import; larger ones get `413`
   `too_large`. Recordings and exercise media have their own limits (below), counted
-  while they are written to disk.
+  while they are written to disk. The sign-in of assistants (`/oauth/`) takes 64 KB.
 - Numbers must be finite: `NaN` and `Infinity` get `400` `invalid_document`.
 - Answers under `/api` and `/mcp` carry `X-Content-Type-Options: nosniff` and, except
   media, `Cache-Control: no-store`, so training and health data stay out of shared caches.
@@ -63,11 +64,16 @@ A new code for a person cancels the one before it.
 | `POST /pairings` | the user | A code for another device of the same user, valid 10 minutes: `{"code", "expires_at"}` |
 | `GET /devices` | the user | `{"devices": [{"id", "label", "scope", "actor", "created_at", "last_used_at", "current"}]}` of this user |
 | `DELETE /devices/{id}` | the user | Revokes that device's token |
-| `POST /assistants` | the user | `{"label"}` returns `{"token"}`, a `read_write` token with `actor` `ai`, shown this once. It is listed among the devices |
-| `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices"}]}` |
+| `POST /assistants` | the user | `{"label", "write"?, "health"?}` returns `{"token"}`, a token with `actor` `ai`, shown this once. It is listed among the devices. `write` and `health` are `true` unless given |
+| `GET /connections` | the user | `{"url"}`: the address to give to an assistant that signs in, `null` when the server has no public address |
+| `GET /connections/requests/{id}` | the user | Who asks to connect: `{"name", "host", "on_this_computer", "says"}`. `name` only for addresses the server knows, `says` is what the assistant calls itself. `404` when it is over |
+| `POST /connections/requests/{id}` | the user | `{"allow", "write", "health"}` answers it and returns `{"redirect"}`, where the browser goes next |
+| `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices", "assistant"}]}`. `assistant` is `{"enabled", "used_usd"}`, or `null` on a server without one (`assistant.md`) |
+| `PUT /people/{id}/assistant` | administrator | `{"enabled": bool}`: the assistant inside the app for that person. `403 not_available` without a key on the server |
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
 | `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
 
+- The chat with the assistant inside the app (`/assistant`, `/assistant/choices`, `/assistant/messages`, `/assistant/feedback`, `/assistant/gym-changes`) and the feedback on the app (`/feedback`) are described in `assistant.md`, "API".
 - "The user" and "administrator" mean a `read_write` token with `actor` `user`: an assistant cannot
   connect devices or add people.
 - Names and labels are 1 to 60 characters. Bodies must be `application/json` (`415` otherwise), so a
@@ -142,7 +148,7 @@ setting and never learns the address of the first one from it.
   as a friend sees them (no `feedback`) and without sensor recordings, cardio sessions, routines, folders, the
   person's own exercises (without their clips) and gyms. Never the profile, measurements, health records or notes.
 - A deletion is sent as an empty deleted document.
-- A gym arrives without `shared`: with whom it is shared is decided over there.
+- A gym arrives without `shared` and `others_can_edit`: with whom it is shared, and who changes it, is decided over there.
 - A document the other server refuses is skipped. So a copy changed over there stays as it is until the original
   changes again.
 - `problem`: `unreachable` (tried again every minute), `disconnected` (the key was revoked there) or
@@ -151,6 +157,8 @@ setting and never learns the address of the first one from it.
   "Seeing someone else", always at the friend level: the request is passed on, if it is one a friend may make, and
   the answer comes back as JSON whatever it is. `403` `not_shared` when the copies are off, `502` `unreachable` when
   the other server is silent. Clips of their own exercises are not passed on.
+- Whoever is administrator on both servers also gets the feedback on the app of the other one (`assistant.md`): the home server reads
+  `GET /feedback` there and passes on `PUT /feedback/{id}`, the only other thing it writes there.
 - Every copy carries `X-Copy: 1`. A profile that sends copies itself refuses them with `409` `sends_copies`, so two
   servers cannot copy to each other for ever.
 
@@ -188,7 +196,8 @@ Deleting:
 ### `PUT /api/v1/workouts/{workout_id}`
 
 Creates or replaces a workout with its exercises and sets (idempotent: the app may
-send the same workout again after any change). The body is a **workout document**:
+send the same workout again after any change). When it is finished and its routine was made
+for one workout (`once`, `data-model.md`), the server deletes that routine. The body is a **workout document**:
 
 ```json
 {
@@ -380,7 +389,23 @@ Without the folder the fallback is simply absent.
 }
 ```
 
-Only the owner can change `shared` or delete the gym; anyone it is shared with can edit a shared gym.
+Only the owner changes a gym, says who it is shared with and deletes it. With `others_can_edit` (false unless the owner
+says so) the people it is shared with can change what is in it too. Any other `PUT` of someone else's gym is `403`
+`forbidden`: who wants to change it stores a copy with an `id` of its own, and usually makes it their `default_gym_id`.
+A gym already shared before backend 0.50 has `others_can_edit` true, as it was until then.
+A default gym that is no longer shared counts as none.
+
+**A copy with a code.** For who is not in a group of the owner: a code gives what is in the gym at that moment, never
+access to the gym, to who owns it or to anything else of theirs.
+
+| Endpoint | Who | Meaning |
+| --- | --- | --- |
+| `POST /gyms/{id}/code` | the owner | `{"code", "expires_at"}`, valid 24 hours for anyone of this server, in the place of any other code of that gym |
+| `DELETE /gyms/{id}/code` | the owner | Ends the code |
+| `POST /gym-codes` | the user | `{"code"}` returns `{"gym": {"name", "notes", "stations", "equipment"}}`, which the app stores as a new gym. `404` `wrong_code`; `429` as for the other codes ("Access") |
+
+Assistants cannot use these. The QR code is `<server address>/#/gym/<code>`; the page shows the gym before it takes the copy.
+
 A `PUT` without `shared` leaves it as it is. `group_ids` says with which groups of the owner it is shared. Only the owner sends and receives it. When it is
 missing, a gym already shared stays as it is, and one shared for the first time goes to all the groups of the owner.
 `GET /api/v1/gyms/{gym_id}/loads?kind=barbell|dumbbell&equipment_id=<id>` returns the
@@ -651,3 +676,9 @@ name. Clients send once and ignore any failure.
 - 0.19 (2026-12-26): groups, friends and coaches, `X-Person`; tokens for assistants from the app.
 - 0.20 (2026-12-26): "Copy to another server"; a gym stored without `shared` keeps it.
 - 0.21 (2026-12-27): cardio sessions of other machines; `kind` in `cardio` of `stats/heart`.
+- 0.22 (2026-12-28): `connections`; `write` and `health` in `POST /assistants`; a key without health data opens only `/mcp`.
+- 0.23 (2026-12-28): the assistant inside the app (`assistant.md`); `assistant` in `/people` and in the export.
+- 0.24 (2026-12-28): pictures in the chat and feedback on the app (`assistant.md`). Over the connection of "Copy to another server" the home server also reads that feedback and marks it as done.
+- 0.25 (2026-12-28): `others_can_edit` of a gym; without it only the owner changes a shared gym.
+- 0.26 (2026-12-28): a finished workout ends the routine made only for it.
+- 0.27 (2026-12-28): a copy of a gym with a code.

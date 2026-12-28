@@ -8,7 +8,8 @@ snapshots and applies events, the Android app carries both unchanged (it only lo
 `done` and `undo` of the set a treadmill session is recorded for, `treadmill.md`), the
 watch app (`:wear`, logic in `:core`) shows snapshots and makes events.
 
-The Apple Watch app uses the same messages and rules over another transport (`ios.md`).
+The Apple Watch app uses the same messages and rules over another transport (`ios.md`). A Garmin watch
+follows the same rules with messages of its own, which the Android app translates (`garmin.md`).
 
 ## Snapshot (web app → watch)
 

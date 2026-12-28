@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 "NSBluetoothAlwaysUsageDescription" = "Trova il tuo attrezzo cardio e lo registra.";
+"NSCameraUsageDescription" = "Fotografa una scheda per l’assistente.";
 "NSHealthShareUsageDescription" = "Copia misure del corpo, battiti, sonno e attività sul tuo server.";
 "NSHealthUpdateUsageDescription" = "Salva gli allenamenti fatti con l’orologio.";
 "NSLocalNetworkUsageDescription" = "Comunica con il tuo server di casa.";

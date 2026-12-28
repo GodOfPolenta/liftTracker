@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Whose a gym is, and what that allows (docs/data-model.md, "Equipment"). The server applies the same rule.
+
+import { nowIso, uuidv7 } from "./ids";
+import { getState, save } from "./store";
+import type { Equipment, Gym } from "./types";
+
+/** Without a server a gym has no owner: it belongs to whoever holds the device. */
+export function isMine(gym: Gym, userId: string | undefined): boolean {
+  return gym.owner_user_id === undefined || gym.owner_user_id === userId;
+}
+
+export function canEdit(gym: Gym, userId: string | undefined): boolean {
+  return isMine(gym, userId) || gym.others_can_edit === true;
+}
+
+/** A gym of one's own that starts from someone else's, seen by nobody else. */
+export function copyOf({ notes, stations, equipment }: GymContents, id: string, name: string, now: string): Gym {
+  return { id, name, ...(notes && { notes }), stations, equipment, shared: false, others_can_edit: false, updated_at: now, deleted_at: null };
+}
+
+/** The name, with a number after it when another gym already has it. */
+export function freeName(name: string, taken: string[]): string {
+  let free = name;
+  for (let n = 2; taken.includes(free); n++) free = `${name} ${n}`;
+  return free;
+}
+
+export function chooseGym(id: string | null): void {
+  save("profile", { ...getState().profile, default_gym_id: id, updated_at: nowIso() });
+}
+
+/** What a gym holds, as a code gives it: without whose it is. */
+export type GymContents = Pick<Gym, "name" | "notes" | "stations" | "equipment">;
+
+/** Keeps a copy as the gym this person uses from now on. Returns its id. */
+export function saveCopy(gym: GymContents, name: string): string {
+  const copy = copyOf(gym, uuidv7(), freeName(name, [...getState().gyms.values()].filter((g) => !g.deleted_at).map((g) => g.name)), nowIso());
+  save("gym", copy);
+  chooseGym(copy.id);
+  return copy.id;
+}
+
+/** A piece of equipment in one line: how many, what, how heavy. */
+export function itemText(item: Equipment, load: (kg: number) => string): string {
+  const { attributes: a, name } = item;
+  const kg = (key: string) => (typeof a[key] === "number" ? load(a[key]) : null);
+  const [from, to, step] = [kg("min_kg"), kg("max_kg"), kg("increment_kg")];
+  const weight = from && to ? `${from} – ${to}${step ? ` (+${step})` : ""}` : (kg("bar_kg") ?? kg("mass_kg") ?? kg("handle_kg") ?? kg("resistance_kg") ?? to);
+  const most = kg("max_plates_kg");
+  const kettlebell = a.subkind === "kettlebell" && !/kettlebell/i.test(name) ? "kettlebell" : null;
+  const what = [name, kettlebell, weight, most && `max ${most}`].filter((x, i, all) => x && all.indexOf(x) === i).join(" · ");
+  // Dumbbells with a range are a pair by nature: the number would only confuse.
+  return item.quantity > 1 && item.kind !== "adjustable_dumbbell" ? `${item.quantity} × ${what}` : what;
+}

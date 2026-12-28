@@ -100,7 +100,18 @@ def test_groups_do_not_see_each_other(server: Server):
         assert server.ask("GET", f"/gyms/{gym}", outsider).status_code == 404
         assert server.ask("PUT", f"/gyms/{gym}", outsider, doc).status_code == 404
         assert gym not in [c["id"] for c in server.ok("GET", "/changes", outsider)["changes"]]
+    assert server.ask("PUT", f"/gyms/{gym}", "carla", doc).status_code == 403
+    server.ok("PUT", f"/gyms/{gym}", "bruno", {**doc, "others_can_edit": True, "updated_at": NOW})
     server.ok("PUT", f"/gyms/{gym}", "carla", doc)
+
+
+def test_a_default_gym_no_longer_shared_does_not_stop_the_person(server: Server):
+    gym, store = shared_gym(server, "bruno"), Store(server.db)
+    server.ok("PUT", "/me/profile", "carla", {"default_gym_id": gym, "updated_at": NOW})
+    assert store.gym(server.ids["carla"])["id"] == gym
+    doc = server.ok("GET", f"/gyms/{gym}", "bruno")
+    server.ok("PUT", f"/gyms/{gym}", "bruno", doc | {"shared": False, "updated_at": LATER})
+    assert store.gym(server.ids["carla"]) is None
 
 
 def test_only_the_administrator_makes_groups(server: Server):
@@ -133,7 +144,8 @@ def test_a_person_in_two_groups(server: Server):
     assert server.ask("GET", f"/gyms/{his}", "carla").status_code == 404
     doc = server.ok("GET", f"/gyms/{his}", "dario")
     assert doc["group_ids"] == [others]
-    server.ok("PUT", f"/gyms/{his}", "dario", doc | {"group_ids": [friends, others], "updated_at": LATER})
+    now = doc | {"group_ids": [friends, others], "others_can_edit": True, "updated_at": LATER}
+    server.ok("PUT", f"/gyms/{his}", "dario", now)
     # Who sees it does not learn of the other group, and an app that knows nothing of groups changes nothing.
     seen_by_carla = server.ok("GET", f"/gyms/{his}", "carla")
     assert "group_ids" not in seen_by_carla
@@ -175,6 +187,8 @@ def test_an_older_server_becomes_one_group(tmp_path: Path):
     assert people[0]["group_ids"] == people[1]["group_ids"] and len(people[0]["group_ids"]) == 1
     assert store.get("gym", "g", bruno)["name"] == "Home"
     assert store.get("gym", "g", anna)["group_ids"] == people[0]["group_ids"]
+    # Everyone could change it then, and still can until the owner says otherwise.
+    assert store.get("gym", "g", bruno)["others_can_edit"] is True
 
 
 def test_friends_see_each_other_only_when_both_share(server: Server):

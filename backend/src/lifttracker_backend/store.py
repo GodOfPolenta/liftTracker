@@ -72,6 +72,10 @@ def _for(user_id: str, doc: dict[str, Any]) -> dict[str, Any]:
     return doc
 
 
+def can_edit_gym(gym: dict[str, Any], user_id: str) -> bool:
+    return gym.get("owner_user_id") == user_id or bool(gym.get("others_can_edit"))
+
+
 class Store:
     def __init__(self, db: Database) -> None:
         self.db = db
@@ -126,8 +130,13 @@ class Store:
                 # Who does not know with whom a gym is shared leaves that as it is.
                 doc["shared"] = bool(doc.get("shared", stored.get("shared")))
                 shared = int(doc["shared"])
-                if owner != user_id and (not shared or doc.get("deleted_at")):
-                    raise StoreError("forbidden", "only the owner can unshare or delete a gym")
+                doc["others_can_edit"] = bool(doc.get("others_can_edit", stored.get("others_can_edit")))
+                if owner != user_id:
+                    if not can_edit_gym(stored, user_id):
+                        raise StoreError("forbidden", "only the owner can change this gym")
+                    if not shared or doc.get("deleted_at"):
+                        raise StoreError("forbidden", "only the owner can unshare or delete a gym")
+                    doc["others_can_edit"] = True
                 doc["owner_user_id"] = owner
                 self._share(c, doc_id, doc, stored, user_id)
             result: dict[str, Any] = {"id": doc_id, "updated_at": doc["updated_at"]}
@@ -224,14 +233,34 @@ class Store:
 
     def gym(self, user_id: str, gym_id: str | None = None) -> dict[str, Any] | None:
         """The named gym, else the user's default, else their only gym."""
-        gym_id = gym_id or self.profile(user_id).get("default_gym_id")
-        if gym_id:
-            doc = self.get("gym", str(gym_id).lower(), user_id)
-            if doc is None or doc.get("deleted_at"):
+        wanted = gym_id or self.profile(user_id).get("default_gym_id")
+        if wanted:
+            doc = self.get("gym", str(wanted).lower(), user_id)
+            if doc is not None and not doc.get("deleted_at"):
+                return doc
+            # A default that its owner no longer shares is as good as none.
+            if gym_id:
                 raise StoreError("not_found", "gym not found")
-            return doc
         gyms = self.all("gym", user_id)
         return gyms[0] if len(gyms) == 1 else None
+
+    def copy_gym(self, principal: Principal, doc: dict[str, Any]) -> dict[str, Any]:
+        """Stores a gym, as changed from someone else's, as this person's own and makes it the one they use."""
+        gym_id, now = str(uuid.uuid4()), now_iso()
+        own = {k: v for k, v in doc.items() if k not in ("owner_user_id", "group_ids")}
+        own |= {"id": gym_id, "shared": False, "others_can_edit": False, "updated_at": now, "deleted_at": None}
+        saved = self.put("gym", gym_id, principal, own)
+        self.use_gym(principal, gym_id)
+        return saved
+
+    def use_gym(self, principal: Principal, gym_id: str) -> None:
+        """Makes a gym the one this person uses, also when a device whose clock is ahead wrote the profile last."""
+        user_id = principal.user_id
+        profile = self.profile(user_id)
+        stamp = max(now_iso(), str(profile.get("updated_at") or ""))
+        self.put(
+            "profile", user_id, principal, {**profile, "id": user_id, "default_gym_id": gym_id, "updated_at": stamp}
+        )
 
     @staticmethod
     def _share(c: sqlite3.Connection, gym_id: str, doc: dict[str, Any], stored: dict[str, Any], user_id: str) -> None:
@@ -294,6 +323,16 @@ class Store:
             raise StoreError("not_found", "proposal not found")
         return self._proposal(row)
 
+    def end_one_off(self, user_id: str, routine_id: str) -> None:
+        """A routine made for one workout goes once that workout is finished (docs/data-model.md, `once`)."""
+        routine = self.get("routine", routine_id.lower(), user_id)
+        if routine is None or routine.get("deleted_at") or routine["content"].get("once") is not True:
+            return
+        # Not earlier than the last edit, whatever the clock of that device says.
+        now = max(now_iso(), routine["updated_at"], key=parse_time)
+        owner = Principal(user_id, "", "read_write", "user")
+        self.put("routine", routine["id"], owner, {**routine, "updated_at": now, "deleted_at": now})
+
     def validate(self, user_id: str, content: Any, gym_id: str | None = None) -> dict[str, Any]:
         return validate_routine(content, self.exercises(user_id), self.gym(user_id, gym_id))
 
@@ -327,6 +366,8 @@ class Store:
             if routine is None or routine.get("deleted_at"):
                 raise StoreError("not_found", "routine not found")
             base = routine.get("revision")
+            if isinstance(content, dict) and content.get("once") and not routine["content"].get("once"):
+                raise StoreError("validation_failed", "a routine in use cannot become one for a single workout")
         validation = self.validate(user_id, content, gym_id)
         proposal = {
             "id": str(uuid.uuid4()),
@@ -374,7 +415,7 @@ class Store:
                     next_seq(c),
                 ),
             )
-        if self.profile(user_id).get("ai_can_apply"):
+        if principal.direct and self.profile(user_id).get("ai_can_apply"):
             return self.decide(principal, proposal["id"], "approve", author=principal.actor)
         return proposal
 

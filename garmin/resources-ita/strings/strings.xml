@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<strings>
+    <string id="app_name">liftTracker</string>
+    <string id="decimal_mark">,</string>
+    <string id="none">Avvia l'allenamento sul telefono</string>
+    <string id="waiting">In attesa del telefono</string>
+    <string id="connected">Telefono collegato</string>
+    <string id="no_phone">Telefono non collegato</string>
+    <string id="no_app">Apri liftTracker sul telefono</string>
+    <string id="no_app_desc">Nelle impostazioni attiva 'Usa un orologio Garmin'</string>
+    <string id="code">Codice</string>
+    <string id="allow">Stesso codice sul telefono?</string>
+    <string id="allow_desc">Nelle impostazioni tocca Collega</string>
+    <string id="complete">Allenamento completo</string>
+    <string id="complete_desc">Terminalo sul telefono</string>
+    <string id="undo">Annulla</string>
+    <string id="undo_last">Annulla l'ultima serie</string>
+    <string id="start">Avvia</string>
+    <string id="cancel">Annulla</string>
+    <string id="stop">Ferma</string>
+    <string id="stop_recording">Fermare la registrazione?</string>
+    <string id="go_on">Continua</string>
+    <string id="rest_over">Via</string>
+    <string id="close">Chiudi</string>
+    <string id="close_desc">L'allenamento continua</string>
+</strings>

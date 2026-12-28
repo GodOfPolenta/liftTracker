@@ -12,6 +12,7 @@ import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/track
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { Fold, Groups, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";
@@ -98,6 +99,22 @@ export function RoutineEdit(props: { id: string }) {
             {t(state.reopened?.id === active.id ? "home.resumeCorrecting" : "home.resume")}
           </button>
         </section>
+      )}
+      {(content.once || stored?.content.once) && (
+        <label className="check top">
+          <input
+            type="checkbox"
+            checked={content.once ?? false}
+            onChange={(e) => {
+              setContent({ ...content, once: e.target.checked });
+              setDirty(true);
+            }}
+          />
+          <span>
+            <b>{t("routine.once")}</b>
+            <small className="muted">{t(content.once ? "routine.onceHelp" : "routine.onceKept")}</small>
+          </span>
+        </label>
       )}
       <Groups items={content.exercises} keyOf={(e) => e.key}>
       {(item) => {
@@ -199,6 +216,7 @@ export function RoutineEdit(props: { id: string }) {
           </button>
         </div>
       )}
+      {stored && <AskAbout words={t("chat.aboutRoutine", { name: name.trim() || stored.name })} />}
       {!LOCAL_BUILD && stored?.revision !== undefined && stored.revision > 1 && <RoutineVersions id={props.id} current={stored.revision} content={content} onRestore={change} />}
       {stored && (
         <button

@@ -8,10 +8,12 @@ import type { Proposal } from "../lib/types";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
 import { ask } from "../lib/question";
+import { ChatEntry } from "./Chat";
 import { useWhen } from "./Home";
 import { RoutineRow } from "./RoutineRow";
 
-function ProposalCard(props: { proposal: Proposal }) {
+/** What a proposal changes, and the two buttons that decide on it. */
+export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision: "approve" | "reject") => void }) {
   const state = useStore();
   const t = useT();
   const [busy, setBusy] = useState(false);
@@ -25,6 +27,7 @@ function ProposalCard(props: { proposal: Proposal }) {
     setError(false);
     try {
       await decideProposal(p.id, decision);
+      props.onDecided?.(decision);
     } catch {
       setError(true);
       setBusy(false);
@@ -33,7 +36,7 @@ function ProposalCard(props: { proposal: Proposal }) {
   return (
     <section className="panel">
       <b>{p.name}</b>
-      <small className="muted">{current ? t("routines.changes", { name: current.name }) : t("routines.newRoutine")}</small>
+      <small className="muted">{current ? t("routines.changes", { name: current.name }) : t(p.content.once ? "routines.newOnce" : "routines.newRoutine")}</small>
       {p.rationale && <p>{p.rationale}</p>}
       {current ? (
         <>
@@ -83,6 +86,7 @@ export function Routines() {
         </button>
       }
     >
+      <ChatEntry />
       {state.proposals.length > 0 && <h2>{t("routines.proposals")}</h2>}
       {state.proposals.map((p) => (
         <ProposalCard key={p.id} proposal={p} />
