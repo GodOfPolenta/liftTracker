@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.23. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.24. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -73,7 +73,7 @@ A new code for a person cancels the one before it.
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
 | `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
 
-- The chat with the assistant inside the app (`/assistant`, `/assistant/choices`, `/assistant/messages`) is described in `assistant.md`, "API".
+- The chat with the assistant inside the app (`/assistant`, `/assistant/choices`, `/assistant/messages`, `/assistant/feedback`) and the feedback on the app (`/feedback`) are described in `assistant.md`, "API".
 - "The user" and "administrator" mean a `read_write` token with `actor` `user`: an assistant cannot
   connect devices or add people.
 - Names and labels are 1 to 60 characters. Bodies must be `application/json` (`415` otherwise), so a
@@ -157,6 +157,8 @@ setting and never learns the address of the first one from it.
   "Seeing someone else", always at the friend level: the request is passed on, if it is one a friend may make, and
   the answer comes back as JSON whatever it is. `403` `not_shared` when the copies are off, `502` `unreachable` when
   the other server is silent. Clips of their own exercises are not passed on.
+- Whoever is administrator on both servers also gets the feedback on the app of the other one (`assistant.md`): the home server reads
+  `GET /feedback` there and passes on `PUT /feedback/{id}`, the only other thing it writes there.
 - Every copy carries `X-Copy: 1`. A profile that sends copies itself refuses them with `409` `sends_copies`, so two
   servers cannot copy to each other for ever.
 
@@ -659,3 +661,4 @@ name. Clients send once and ignore any failure.
 - 0.21 (2026-12-27): cardio sessions of other machines; `kind` in `cardio` of `stats/heart`.
 - 0.22 (2026-12-28): `connections`; `write` and `health` in `POST /assistants`; a key without health data opens only `/mcp`.
 - 0.23 (2026-12-28): the assistant inside the app (`assistant.md`); `assistant` in `/people` and in the export.
+- 0.24 (2026-12-28): pictures in the chat and feedback on the app (`assistant.md`). Over the connection of "Copy to another server" the home server also reads that feedback and marks it as done.

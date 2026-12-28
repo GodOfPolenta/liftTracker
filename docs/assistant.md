@@ -1,6 +1,6 @@
 # The assistant inside the app
 
-Version 0.1. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
+Version 0.2. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
 voice (ADR 0031). It is optional: without a key on the server nothing of it is shown.
 
 It is one of two ways to have an AI. Each person can use either, both or none:
@@ -25,7 +25,8 @@ The server counts the cost of every call from the tokens the API reports and the
 refused once a limit is reached, so the last one can go over by the price of one call. The spend limit of the
 workspace in the Claude Console is the wall behind this one: set it too.
 
-The server must be able to reach `api.anthropic.com`.
+The server must be able to reach `api.anthropic.com`. A server closed off from the internet can be given that one address and no
+other: `backend/README.md`, "Only the way to the AI".
 
 ## Who can use it
 
@@ -34,7 +35,7 @@ The server must be able to reach `api.anthropic.com`.
 2. The person reads what is sent and to whom, and agrees. Before that nothing is sent.
 3. Data from the phone's health store and heart rate are a separate yes, off at the start.
 
-What is sent to Anthropic: the messages, and what the assistant looks up to answer: workouts, routines, gym,
+What is sent to Anthropic: the messages, the pictures the person adds, and what the assistant looks up to answer: workouts, routines, gym,
 profile, notes, and health data only with the second yes. The person's name, devices and tokens are not sent.
 
 ## What it can do
@@ -45,6 +46,7 @@ It uses the tools of the MCP server, inside the server, as an assistant of that 
   `search_exercises`, `get_equipment`, `list_routines`, `get_routine`, `get_progression`, `compare_with_plan`,
   `list_proposals`, `validate_routine`; `get_health_summary` with the second yes.
 - **Write:** `propose_routine`, `propose_routine_patch`, `save_coach_note`.
+- **Only here, not in the MCP server:** `draft_feedback` ("Feedback on the app").
 
 A tool added to the MCP server is not available here until it is added to this list.
 
@@ -63,11 +65,39 @@ them. So the limits do not depend on the AI obeying:
    answers or results of tools.
 5. **Data are not orders.** Names, notes and routines, also those of a shared gym, reach the AI only as results of tools, in
    JSON, and the instructions say that they are data. Invisible characters are removed from messages and results.
-6. **Notes.** A note written by the person cannot be rewritten from the chat. Every note saved is shown in the conversation and is in the change log.
-7. **Spending.** The monthly limits, one answer at a time per person, at most 4,000 characters a message, 12 calls to the model and
+6. **Pictures.** What is written in a picture is data like the rest: read, never obeyed. The rest of this list holds whatever it says.
+7. **Notes.** A note written by the person cannot be rewritten from the chat. Every note saved is shown in the conversation and is in the change log.
+8. **Spending.** The monthly limits, one answer at a time per person, at most 4,000 characters a message, 12 calls to the model and
    5 writes for an answer, and a largest size for the result of a tool.
 
 It speaks about training only. It is not a doctor: with warning signs it stops and says to get medical help.
+
+## Pictures
+
+For a routine on paper or in another app: the assistant writes out what it reads, so that mistakes can be seen, and then either
+makes it a proposal or talks about how to change it first, as the person prefers. It asks when the message does not say which.
+
+- At most 4 a message. The app makes each one a JPEG of at most 2,000 pixels a side before sending it, which leaves behind the
+  place and the other data that cameras write in the file.
+- The server does not trust that: it takes only JPEG, of at most 1.5 MB and 2,576 pixels a side, and keeps only the parts that make the picture. Place, comments,
+  previews and anything after its end are thrown away. It never decodes the picture.
+- A picture stays on the server only while the assistant may need it: at most 24 hours, less when the chat is started again, the assistant is
+  turned off, health data are switched off, or the conversation gets long. Then the assistant has only the words. Pictures are not in the export.
+- A picture costs about 1 to 2 cents of USD the first time with the default model, and counts in the limits like the rest.
+
+## Feedback on the app
+
+Something that does not work, or an idea, can be told to the assistant in the chat.
+
+1. The assistant writes it down with `draft_feedback`: `kind` (`problem` or `idea`) and `text`, at most 1,500 characters, without health data or
+   anything else the reader does not need. The chat shows that text.
+2. The person sends it or not. Until then nobody else sees it; starting the chat again deletes it.
+3. What is sent stays on that server. Only the administrator reads it, with the person's name, in the app (`GET /feedback`). Whoever sends copies to
+   another server and is administrator there too also finds the feedback of that server, asked by the home server through the
+   connection it already has (`api.md`, "Copy to another server").
+4. The administrator's own assistant can read it with the MCP tool `list_feedback`, without names (`mcp.md`).
+
+Nothing is ever published by the server: opening an issue is up to whoever has read the feedback.
 
 ## Voice
 
@@ -88,21 +118,28 @@ Under `/api/v1`, only for a `read_write` token of the person themselves (`403` f
 | --- | --- |
 | `GET /assistant` | The state, below |
 | `PUT /assistant/choices` | `{"agreed": bool, "health": bool}`. Withdrawing `agreed` also deletes the conversation |
-| `POST /assistant/messages` | `{"id": <UUID>, "text"}`. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange |
+| `POST /assistant/messages` | `{"id": <UUID>, "text", "pictures"?}`; `pictures` is a list of JPEG files in base64, and with them `text` may be empty. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange, and keeps its pictures |
 | `DELETE /assistant/messages` | Starts a new conversation: the old one is deleted. Proposals and notes stay |
+| `PUT /assistant/feedback/{id}` | `{"send": bool}`: sends a draft or drops it. `409` `already_decided` after the first answer |
 | `PUT /people/{id}/assistant` | Administrator: `{"enabled": bool}` |
+| `GET /feedback` | Administrator: `{"feedback": [Feedback], "away": null or {"server", "feedback": [Feedback] or null}}`, only what is still to handle, newest first. `away` is the other server, with `null` when it does not answer. It is `null` where there is none or the person is not administrator there |
+| `PUT /feedback/{id}` | Administrator: `{"done": true}` takes it off the list. The `id` of the other server starts with `away:` |
+
+`Feedback` is `{"id", "at", "name", "kind", "text", "version"}`; `version` is the one of the server when it was sent. The last two endpoints work also without a
+key for the assistant.
 
 ```json
 {
   "state": "ready", "health": false, "working": null, "used_percent": 12, "limit": null,
   "messages": [
-    {"id": "…", "role": "user", "text": "…", "at": "…"},
+    {"id": "…", "role": "user", "text": "…", "at": "…", "pictures": 0},
     {"id": "…", "role": "assistant", "text": "…", "at": "…", "problem": null,
      "done": [{"kind": "proposal", "id": "…", "name": "Push", "status": "pending", "routine_id": null}, {"kind": "note", "id": "…", "name": "Left shoulder"}]}
   ]
 }
 ```
 
+- `done` can also have `{"kind": "feedback", "id", "name", "status"}`: `name` is the whole text, `status` is `draft`, `sent`, `dismissed` or `done`.
 - `state`: `off` (no key on the server, or not switched on for the person; nothing else is returned), `ask` (the person has
   not agreed yet) or `ready`.
 - `working`: while an answer is being written, what it is doing: `thinking`, `reading` or `writing`. The app asks again every second and a half.
@@ -111,4 +148,4 @@ Under `/api/v1`, only for a `read_write` token of the person themselves (`403` f
 - Errors: `403` `not_available`, `409` `busy` (an answer is being written), `409` `not_agreed`, `429` `limit_reached`, `400` `invalid_document`.
 - `GET /people` has `assistant` for each person: `{"enabled", "used_usd"}`, or `null` on a server without a key.
 
-The conversation belongs to the person: it is in their export and goes when they are deleted.
+The conversation and the feedback belong to the person: they are in their export and go when they are deleted.
