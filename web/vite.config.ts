@@ -75,8 +75,11 @@ const demo = {
   resolve: { alias: [{ find: /^\.\/idb$/, replacement: fileURLToPath(new URL("demo/idb.ts", import.meta.url)) }] },
 };
 
+/** The page of a server: one script, because the iPhone app keeps the page as one file (docs/ios.md). */
+const served = { build: { rolldownOptions: { output: { codeSplitting: false } } } };
+
 export default defineConfig(({ mode }) => ({
-  ...(mode === "demo" ? demo : mode === "serverless" ? local() : {}),
+  ...(mode === "demo" ? demo : mode === "serverless" ? local() : served),
   plugins: mode === "demo" ? [react()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
   server: { proxy: { "/api": "http://127.0.0.1:8000" } },
   test: { include: ["src/**/*.test.ts"] },

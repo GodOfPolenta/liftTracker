@@ -27,7 +27,8 @@ server to run.
   change is written locally, queued, sent with `PUT`, and retried until the server
   answers; `409` means the server copy is newer and replaces the local one.
 - **Offline shell:** a service worker caches the app's own files and the exercise
-  catalog; media are cached as they are viewed.
+  catalog; media are cached as they are viewed. The iPhone app, where a page has no service worker, keeps a copy of
+  the page itself (`ios.md`).
 - **New versions:** an open page asks the server once a minute, while it is on screen, whether
   there is a newer version, and reloads by itself. It does so only on the home page or on the list of
   routines, with no workout in progress and nothing being typed.

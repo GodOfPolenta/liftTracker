@@ -278,6 +278,17 @@ Il nome del certificato compare nei registri pubblici dei certificati; il server
 irraggiungibile da fuori. Senza HTTPS la web app funziona comunque in una scheda del
 browser quando sei a casa.
 
+**Fuori casa senza VPN.** Quando un telefono ha aperto l'app all'indirizzo HTTPS, lì la apre anche se il server non è
+raggiungibile: gli allenamenti si registrano sul telefono e partono quando torni sulla rete di casa con l'app aperta. Il server
+resta chiuso a internet. Senza il server mancano: salute, animazioni non tenute dal telefono, assistente.
+
+**Spostare un telefono dall'indirizzo `http` a quello nuovo.** L'app tiene i dati sul telefono divisi per indirizzo, quindi fallo a casa:
+
+1. Termina l'allenamento in corso, apri l'app e aspetta che **Impostazioni → Dati e copie** dica "Aggiornato", senza niente da inviare.
+2. App Android o iPhone: nelle impostazioni dell'app, **Server**, cambia solo l'indirizzo e salva. Il token resta lo stesso.
+   Nel browser: apri il nuovo indirizzo e collegalo con un codice, poi aggiungilo alla schermata Home.
+3. Lascia l'app aperta un minuto, così scarica lo storico. Poi provala una volta in modalità aereo.
+
 ## Sicurezza
 
 - Lascia la porta raggiungibile **solo dalla rete di casa**: non aprirla sul router.

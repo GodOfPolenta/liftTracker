@@ -11,6 +11,7 @@ import io.github.lifttracker.app.sync.DownloadResult
 import io.github.lifttracker.app.sync.ServerApi
 import io.github.lifttracker.app.sync.ServerConfig
 import io.github.lifttracker.app.sync.SyncSnapshot
+import io.github.lifttracker.app.sync.asksBeforeMoving
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.ConnectionStatus
 import io.github.lifttracker.core.sync.Credential
@@ -35,6 +36,8 @@ data class ServerSettingsState(
     /** The code is being claimed. */
     val claiming: Boolean = false,
     val claimFailure: ClaimResult? = null,
+    /** Save would move to another origin with changes still to send: that many, asked first. */
+    val askMove: Int? = null,
     val cleartextWarning: Boolean = false,
     val testing: Boolean = false,
     val status: ConnectionStatus? = null,
@@ -128,7 +131,13 @@ class ServerSettingsViewModel(
 
     fun toggleToken() = _state.update { it.copy(showToken = !it.showToken) }
 
-    fun save() {
+    /** The answer to [ServerSettingsState.askMove]. */
+    fun answerMove(change: Boolean) {
+        _state.update { it.copy(askMove = null) }
+        if (change) save(moveAccepted = true)
+    }
+
+    fun save(moveAccepted: Boolean = false) {
         val s = _state.value
         val url = ServerUrl.normalize(s.url)
         if (url == null) {
@@ -139,7 +148,14 @@ class ServerSettingsViewModel(
         // A token saved before stays good whatever it looks like.
         val kept = s.token.isNotEmpty() && s.token == store.config?.token
         // Removing the server is its own button, which asks first.
-        when (val credential = if (kept) Credential.Token(s.token) else Credential.read(s.token)) {
+        val credential = if (kept) Credential.Token(s.token) else Credential.read(s.token)
+        // Asked before anything happens: a code must not be spent for a change not made.
+        val unsent = store.snapshot.value.unsent
+        if (credential != null && !moveAccepted && asksBeforeMoving(store.config?.url, url, unsent)) {
+            _state.update { it.copy(askMove = unsent) }
+            return
+        }
+        when (credential) {
             null -> _state.update { it.copy(tokenMissing = true) }
             is Credential.Token -> {
                 store.saveConfig(url, credential.token)

@@ -58,7 +58,15 @@ struct ServerScreen: View {
             Button(L("server_remove"), role: .destructive) { model.remove() }
             Button(L("action_back"), role: .cancel) {}
         } message: {
-            if settings.phoneOnly { Text(L("server_remove_phone")) }
+            let phone = settings.phoneOnly ? L("server_remove_phone") : ""
+            let waiting = model.unsent > 0 ? L("server_unsent", String(model.unsent)) : ""
+            Text([waiting, phone].filter { !$0.isEmpty }.joined(separator: "\n\n"))
+        }
+        .confirmationDialog(L("server_move_q"), isPresented: $model.askMove, titleVisibility: .visible) {
+            Button(L("server_change_anyway"), role: .destructive) { model.save(moveAccepted: true) }
+            Button(L("action_back"), role: .cancel) {}
+        } message: {
+            Text(L("server_unsent", String(model.unsent)))
         }
     }
 

@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { host } from "./lib/host";
 import { LOCAL_BUILD } from "./lib/local";
 import { other } from "./lib/other";
-import { getState, leaveOther, sync } from "./lib/store";
+import { getState, leaveOther, sync, unsent } from "./lib/store";
 import { ask } from "./lib/question";
 import { Icon, navigate, openTab, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
@@ -59,6 +59,11 @@ export function App() {
   useEffect(() => {
     if (signedIn) host()?.units?.(units);
   }, [signedIn, units]);
+
+  const waiting = unsent(state);
+  useEffect(() => {
+    if (state.ready && !state.unreadable) host()?.unsent?.(waiting);
+  }, [state.ready, state.unreadable, waiting]);
 
   if (!state.ready) return null;
   const [section = "", id] = route;

@@ -34,11 +34,15 @@ extension WebHost: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        pageGone()
+        loadStarted(navigation)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        loadCommitted()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        pageReady(webView)
+        pageReady(webView, navigation)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

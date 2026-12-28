@@ -80,6 +80,9 @@ public let hostScript = #"""
       units: function (system) {
         call("units", [text(system)]);
       },
+      unsent: function (count) {
+        call("unsent", [number(count)]);
+      },
       saveFile: function (name, json) {
         call("saveFile", [text(name), text(json)]);
       },

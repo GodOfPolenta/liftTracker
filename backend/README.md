@@ -273,6 +273,17 @@ The name of the certificate appears in public certificate logs; the server stays
 unreachable from outside. Without HTTPS the web app still works in a browser tab at
 home.
 
+**Away from home without the VPN.** Once a phone has opened the app at the HTTPS address, it opens there also with the server
+out of reach: workouts are recorded on the phone and sent when it is back on the home network with the app open. The server
+stays closed to the internet. Not available without the server: health, animations not kept by the phone, the assistant.
+
+**Moving a phone from the `http` address to the new one.** The app keeps its data on the phone by address, so do it at home:
+
+1. Finish the workout in progress, open the app and wait until **Settings → Data and backups** says "Up to date" with nothing to send.
+2. Android or iPhone app: in the app's settings, **Server**, change only the address and save. The token stays the same.
+   In a browser: open the new address and connect it with a code, then add it to the Home Screen.
+3. Leave the app open for a minute, so that it downloads your history. Then try it once in airplane mode.
+
 ## Security
 
 - The web app's own files are served without a token (they hold no data); everything

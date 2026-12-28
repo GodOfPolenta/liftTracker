@@ -23,6 +23,8 @@ final class ServerModel: ObservableObject {
     /// HTTP status of an `other` result.
     @Published private(set) var httpCode: Int?
     @Published private(set) var saved = false
+    /// Save would move to another address with changes still to send: asked first.
+    @Published var askMove = false
 
     private let store: ServerSettingsStore
     private let onChanged: @MainActor () -> Void
@@ -53,7 +55,10 @@ final class ServerModel: ObservableObject {
     /// The token as pasted, without the spaces and line ends around or inside it.
     private var cleanToken: String { token.filter { !$0.isWhitespace } }
 
-    func save() {
+    /// Changes the page has not sent to the server saved now.
+    var unsent: Int { store.unsent }
+
+    func save(moveAccepted: Bool = false) {
         if claiming { return }
         guard let address = ServerUrl.normalize(url) else {
             urlInvalid = true
@@ -62,7 +67,13 @@ final class ServerModel: ObservableObject {
         // Removing the server is its own button, which asks first.
         // A token saved before stays good whatever it looks like.
         let kept = !cleanToken.isEmpty && cleanToken == store.config?.token
-        switch kept ? .token(cleanToken) : Credential.read(token) {
+        let credential = kept ? .token(cleanToken) : Credential.read(token)
+        // Before anything happens: a code must not be spent for a change not made.
+        if credential != nil, !moveAccepted, asksBeforeMoving(from: store.config?.url, to: address, unsent: unsent) {
+            askMove = true
+            return
+        }
+        switch credential {
         case nil: tokenMissing = true
         case let .token(token): keep(address, token)
         case let .code(code): claim(address, code)

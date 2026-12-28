@@ -3,6 +3,7 @@ package io.github.lifttracker.app.ui.pairing
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.lifttracker.app.sync.asksBeforeMoving
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.PairingLink
 import io.github.lifttracker.core.sync.ServerUrl
@@ -18,6 +19,8 @@ data class PairingState(
     val replaces: String? = null,
     /** The page inside the app is shown: its workouts do not go to the server by themselves. */
     val leavesPhonePage: Boolean = false,
+    /** Changes that would stay behind under the old origin; 0 when there is nothing to warn about. */
+    val unsent: Int = 0,
     val connecting: Boolean = false,
     val failure: ClaimResult? = null,
 ) {
@@ -28,6 +31,7 @@ data class PairingState(
 class PairingActions(
     val currentServer: () -> String?,
     val onPhonePage: () -> Boolean,
+    val unsent: () -> Int,
     val claim: suspend (server: String, code: String) -> ClaimResult,
     val save: (server: String, token: String) -> Unit,
     /** The app needs a local profile; [name] is for the one made on a first start. */
@@ -49,11 +53,13 @@ class PairingViewModel(
     fun open(text: String) {
         val link = PairingLink.parse(text) ?: return
         if (_state.value?.connecting == true) return
+        val unsent = actions.unsent()
         _state.value =
             PairingState(
                 link,
                 replaces = actions.currentServer()?.takeIf { it != link.server },
                 leavesPhonePage = actions.onPhonePage(),
+                unsent = if (asksBeforeMoving(actions.currentServer(), link.server, unsent)) unsent else 0,
             )
     }
 

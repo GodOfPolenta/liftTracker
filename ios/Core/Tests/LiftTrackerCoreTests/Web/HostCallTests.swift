@@ -34,6 +34,9 @@ struct HostCallTests {
         #expect(parse(#"{"m":"copyKeep","a":["{}"]}"#) == .copyKeep(json: "{}"))
         #expect(parse(#"{"m":"copyKeep","a":[""]}"#) == .copyKeep(json: ""))
         #expect(parse(#"{"m":"copyRead","a":[]}"#) == .copyRead)
+        #expect(parse(#"{"m":"unsent","a":[3]}"#) == .unsent(count: 3))
+        #expect(parse(#"{"m":"unsent","a":[-1]}"#) == .unsent(count: 0))
+        #expect(parse(#"{"m":"unsent","a":[null]}"#) == nil)
     }
 
     @Test func otherPromptsAndBadArgumentsAreRefused() {
@@ -79,7 +82,7 @@ struct HostCallTests {
     @Test func theScriptNamesEveryMethod() {
         for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
                        "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
-                       "ownTabs", "settingsOpen", "units", "saveFile", "copyKeep", "copyRead"] {
+                       "ownTabs", "settingsOpen", "units", "unsent", "saveFile", "copyKeep", "copyRead"] {
             #expect(hostScript.contains("\n      \(method): "))
         }
     }

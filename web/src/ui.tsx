@@ -228,7 +228,9 @@ export function ExerciseTile(props: { exercise: Named; small?: boolean; tall?: b
   const { exercise } = props;
   const icon = profileIcon(exercise, state.profile);
   const size = `${props.small ? "small" : ""} ${props.tall ? "tall" : ""}`;
-  if (!icon) {
+  // With no network the iPhone app may not have the picture.
+  const [missing, setMissing] = useState<string | null>(null);
+  if (!icon || missing === icon) {
     const known = exercise.id ? state.exercises.get(exercise.id) : [...state.exercises.values()].find((e) => exercise.source_ref && e.source_ref === exercise.source_ref);
     const sets = known ? Object.fromEntries([...known.secondary_muscles.map((m) => [m, 1]), ...known.primary_muscles.map((m) => [m, 2])]) : {};
     if (mainSide(sets)) {
@@ -242,7 +244,7 @@ export function ExerciseTile(props: { exercise: Named; small?: boolean; tall?: b
   const name = exercise.name_it ?? exercise.name_en ?? exercise.name ?? "";
   return (
     <span className={`tile light ${size}`} aria-hidden="true">
-      {icon ? <img src={icon} alt="" loading="lazy" /> : name.slice(0, 1).toUpperCase()}
+      {icon && missing !== icon ? <img src={icon} alt="" loading="lazy" onError={() => setMissing(icon)} /> : name.slice(0, 1).toUpperCase()}
     </span>
   );
 }

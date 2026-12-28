@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.4** · Status: draft
+Contract version: **0.6** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
@@ -26,6 +26,12 @@ A signing tool may change the identifiers, so no code relies on their value.
   copy of `copyKeep` is in Application Support, so it is part of the phone's own backup. The address and token of a server are not.
 - `http` works for addresses of the local network. Calls of the app itself (uploads) make iOS ask for the local
   network permission.
+- **Server out of reach.** WebKit gives a page in an app no service worker, so the app keeps one copy of the server's page: after
+  each load from the server it downloads the page again when its script has another name, and puts script, style and the pictures of `assets/`
+  into one file. No personal data are in it: those are in the page's own storage. When the server gives no page within 4 s, fails or answers
+  `5xx`, the app shows the copy **under the server's address**, so the page finds its data, and sends to the server when it answers.
+  The copy has the same Content Security Policy as the server's, except that its own script and style are allowed by a nonce. Exercise icons and animations are not in it:
+  without the server only those WebKit still has are shown.
 - iOS suspends the page in the background. What the page has to receive (watch messages, treadmill result) is kept and
   handed over when the app is in the foreground again; the watch and the treadmill recording do not need the page.
 
@@ -132,3 +138,4 @@ server reachable.
 | 0.2 | Connecting with a pairing code |
 | 0.3 | Every cardio machine of `cardio-machines.md` |
 | 0.4 | The page inside the app, without a server |
+| 0.6 | The server's page opens also when the server is out of reach |

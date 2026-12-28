@@ -20,6 +20,7 @@ class PairingViewModelTest {
     private val calls = mutableListOf<String>()
     private var server: String? = null
     private var onPhonePage = false
+    private var unsent = 0
     private var answer: ClaimResult = ClaimResult.Connected("lt_x", "Sam")
 
     private val model =
@@ -27,6 +28,7 @@ class PairingViewModelTest {
             PairingActions(
                 currentServer = { server },
                 onPhonePage = { onPhonePage },
+                unsent = { unsent },
                 claim = { url, code ->
                     calls += "claim $url $code"
                     answer
@@ -65,6 +67,22 @@ class PairingViewModelTest {
         server = "http://new.local"
         model.open(link)
         assertNull(model.state.value?.replaces)
+    }
+
+    @Test
+    fun aLinkToAnotherServerWarnsAboutWhatIsNotSent() {
+        server = "http://old.local"
+        unsent = 2
+        model.open(link)
+        assertEquals(2, model.state.value?.unsent)
+    }
+
+    @Test
+    fun aLinkToTheSameOriginDoesNotWarn() {
+        server = "http://new.local:80/"
+        unsent = 2
+        model.open(link)
+        assertEquals(0, model.state.value?.unsent)
     }
 
     @Test

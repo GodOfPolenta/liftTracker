@@ -53,7 +53,7 @@ private class MemoryPreferences : SharedPreferences {
             override fun putInt(
                 key: String,
                 value: Int,
-            ) = error("unused")
+            ) = apply { values[key] = value }
 
             override fun putLong(
                 key: String,
@@ -74,7 +74,7 @@ private class MemoryPreferences : SharedPreferences {
     override fun getInt(
         key: String,
         defValue: Int,
-    ) = error("unused")
+    ) = values[key] as Int? ?: defValue
 
     override fun getLong(
         key: String,
@@ -142,5 +142,56 @@ class SyncStoreTest {
         assertNull(store.snapshot.value.pageUrl)
         store.choosePhoneOnly()
         assertNull(store.snapshot.value.pageUrl)
+    }
+
+    @Test
+    fun theUnsentCountIsKept() {
+        val store = SyncStore(prefs)
+        store.saveConfig("https://server.local", "lt_x")
+        store.keepUnsent(3)
+        assertEquals(3, SyncStore(prefs).snapshot.value.unsent)
+        store.keepUnsent(-1)
+        assertEquals(0, store.snapshot.value.unsent)
+    }
+
+    @Test
+    fun theCountStaysWithTheSameOriginOnly() {
+        val store = SyncStore(prefs)
+        store.saveConfig("https://server.local", "lt_x")
+        store.keepUnsent(3)
+        store.saveConfig("https://SERVER.local:443/", "lt_y")
+        assertEquals(3, store.snapshot.value.unsent)
+        store.saveConfig("http://server.local", "lt_y")
+        assertEquals(0, store.snapshot.value.unsent)
+        assertEquals(0, SyncStore(prefs).snapshot.value.unsent)
+    }
+
+    @Test
+    fun removingTheServerForgetsTheCount() {
+        val store = SyncStore(prefs)
+        store.saveConfig("https://server.local", "lt_x")
+        store.keepUnsent(3)
+        store.clearConfig()
+        assertEquals(0, store.snapshot.value.unsent)
+        assertEquals(0, SyncStore(prefs).snapshot.value.unsent)
+    }
+
+    @Test
+    fun thePhonePageHasNoCount() {
+        val store = SyncStore(prefs)
+        store.choosePhoneOnly()
+        store.keepUnsent(3)
+        assertEquals(0, store.snapshot.value.unsent)
+    }
+
+    @Test
+    fun onlyAMoveWithSomethingToSendIsAsked() {
+        val saved = "https://server.local"
+        assertEquals(true, asksBeforeMoving(saved, "https://other.local", 1))
+        assertEquals(true, asksBeforeMoving(saved, "http://server.local", 1))
+        assertEquals(true, asksBeforeMoving(saved, "https://server.local:8443", 1))
+        assertEquals(false, asksBeforeMoving(saved, "https://server.local/app", 1))
+        assertEquals(false, asksBeforeMoving(saved, "https://other.local", 0))
+        assertEquals(false, asksBeforeMoving(null, "https://other.local", 1))
     }
 }

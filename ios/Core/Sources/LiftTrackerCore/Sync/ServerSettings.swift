@@ -46,12 +46,14 @@ public final class ServerSettingsStore: @unchecked Sendable {
     private let file: URL
     /// Its presence is the choice.
     private let phoneFile: URL
+    private let unsentFile: URL
     private let lock = NSLock()
 
     public init(folder: URL, hasPage: Bool = false) {
         self.hasPage = hasPage
         file = folder.appendingPathComponent("server.json")
         phoneFile = folder.appendingPathComponent("phone-only.json")
+        unsentFile = folder.appendingPathComponent("unsent.txt")
     }
 
     /// "Only this phone" was chosen; it stays while a server is connected, to come back to it.
@@ -82,16 +84,35 @@ public final class ServerSettingsStore: @unchecked Sendable {
     }
 
     public func save(url: String, token: String) throws {
+        // The count belongs to the address: only the same origin keeps it.
+        let count = WebOrigin.same(config?.url, url) ? unsent : 0
         let config = ServerConfig(url: url, token: token.trimmingCharacters(in: .whitespacesAndNewlines))
         let data = try JSONEncoder().encode(config)
         lock.lock()
         defer { lock.unlock() }
         try PrivateFile.write(data, to: file)
+        try PrivateFile.write(Data(String(count).utf8), to: unsentFile)
+    }
+
+    /// Changes the server's page has not sent yet, as it last said (`unsent` of docs/app-host.md).
+    public var unsent: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let data = try? Data(contentsOf: unsentFile) else { return 0 }
+        return Int(String(decoding: data, as: UTF8.self)) ?? 0
+    }
+
+    public func keepUnsent(_ count: Int) throws {
+        guard config != nil else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        try PrivateFile.write(Data(String(count).utf8), to: unsentFile)
     }
 
     public func clear() {
         lock.lock()
         defer { lock.unlock() }
         try? FileManager.default.removeItem(at: file)
+        try? FileManager.default.removeItem(at: unsentFile)
     }
 }
