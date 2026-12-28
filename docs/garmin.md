@@ -37,6 +37,7 @@ At its first start the watch makes a random key of 32 hex digits and keeps it. I
   in front. The app shows the same code and asks whether to connect this watch.
 - The question is on the settings page of the phone app, under the option. Another watch does not replace it while the first keeps asking; it goes away 60 s after the last request. A key that
   is missing or malformed gets `403` and no question.
+- During a workout the code stands at the top, in place of heart rate and time, and the sets go on.
 - "Connect" stores the key. One watch at a time: a new one replaces the old one. "Back" forgets it until it asks again, 1 minute later at the earliest.
 - Turning the option off forgets the watch.
 - The id in `acks` and `heart_acks` is not the key, which must not end up in the data: it is the first 12 hex digits of the SHA-256 of its text.

@@ -9,6 +9,7 @@
     <string id="no_phone">Phone not connected</string>
     <string id="no_app">Open liftTracker on the phone</string>
     <string id="no_app_desc">In its settings, turn on 'Use a Garmin watch'</string>
+    <string id="code">Code</string>
     <string id="allow">Same code on the phone?</string>
     <string id="allow_desc">In Settings, tap Connect</string>
     <string id="complete">Workout complete</string>

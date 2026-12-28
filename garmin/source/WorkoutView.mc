@@ -361,8 +361,10 @@ class WorkoutView extends WatchUi.View {
         var low = _app.session.exercise()[X_GROUP].equals("") ? 0 : _height / 100;
         var y = _height * 60 / 100 + low;
         numbersMiddle = y;
-        draw(dc, x, _height * 425 / 1000 + low, Graphics.FONT_XTINY, short(dc, label), _muted);
-        var font = fitting(dc, value, [Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM], width * 34 / 100);
+        draw(dc, x, _height * 417 / 1000 + low, Graphics.FONT_XTINY, short(dc, label), _muted);
+        // The number fonts have a point but no comma: an empty box stands in its place.
+        var font = value.find(",") != null ? Graphics.FONT_MEDIUM
+            : fitting(dc, value, [Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM], width * 34 / 100);
         draw(dc, x, y, font, value, chosen ? _text : _muted);
         if (chosen) {
             var half = _height * 125 / 1000;
@@ -467,6 +469,11 @@ class WorkoutView extends WatchUi.View {
         var time = hour.format("%d") + ":" + clock.min.format("%02d");
         var bpm = _app.freshBpm();
         var heart = bpm != null ? bpm.toString() : _app.heartMissing() ? "--" : "";
+        if (_app.session.workout() != null && _app.link.state == LINK_NOT_ALLOWED) {
+            // The phone forgot the watch during a workout: the code to allow it again, and the sets go on.
+            heart = "";
+            time = text(Rez.Strings.code) + " " + Core.code(_app.key);
+        }
         var y = _height * 10 / 100;
         var gap = width / 40;
         var size = width / 50;

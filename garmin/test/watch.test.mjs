@@ -341,3 +341,20 @@ test("the screen that says to open the app tells the error too", () => {
   const watch = new Watch().wait(1).reply(-1001, null);
   assert.ok(watch.texts().join(" ").includes("(-1001)"));
 });
+
+test("a watch forgotten during a workout shows its code and still confirms", () => {
+  const watch = working();
+  const code = Core.code(watch.app.key);
+  watch.wait(6).reply(403, {});
+  assert.ok(watch.texts().includes(`Code ${code}`));
+  watch.key("start");
+  assert.equal(events(watch).length, 1);
+});
+
+test("a comma is never drawn with a font of numbers", () => {
+  const change = { s: [["a", 0, "1/1", "normal", "8", 7500, 8, 60, 0, 0, -1, -1]] };
+  const drawn = (language) => working({ language }, change).draw();
+  assert.match(drawn("en"), />7\.5</);
+  const height = (svg, words) => Number(svg.match(new RegExp(`font-size="([\\d.]+)"[^>]*>${words}<`))[1]);
+  assert.ok(height(drawn("it"), "7,5") < height(drawn("en"), "7\\.5"));
+});

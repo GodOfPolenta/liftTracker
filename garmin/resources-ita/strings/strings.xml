@@ -9,6 +9,7 @@
     <string id="no_phone">Telefono non collegato</string>
     <string id="no_app">Apri liftTracker sul telefono</string>
     <string id="no_app_desc">Nelle impostazioni attiva 'Usa un orologio Garmin'</string>
+    <string id="code">Codice</string>
     <string id="allow">Stesso codice sul telefono?</string>
     <string id="allow_desc">Nelle impostazioni tocca Collega</string>
     <string id="complete">Allenamento completo</string>
