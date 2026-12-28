@@ -87,7 +87,7 @@ export function Copy() {
                 <li>{t("copy.step2")}</li>
                 <li>{t("copy.step3")}</li>
               </ol>
-              <input aria-label={t("copy.code")} placeholder={t("copy.code")} value={code} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value)} />
+              <input className="code" aria-label={t("copy.code")} placeholder="ABCD-EFGH" value={code} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value)} />
               <button className="primary big" disabled={busy || !code.trim()}>
                 {t("copy.start")}
               </button>

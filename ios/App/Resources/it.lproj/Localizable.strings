@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 "action_back" = "Indietro";
-"action_cancel" = "Annulla";
+"action_cancel" = "Indietro";
 "action_delete" = "Elimina";
 "action_ok" = "OK";
 "action_save" = "Salva";
@@ -94,7 +94,7 @@
 "machine_best_pace" = "Passo migliore sui 500 m";
 "more_check_desc" = "Firma, orologio, Apple Salute e server";
 "more_health_desc" = "Copia i dati di Apple Salute sul tuo server";
-"more_server_desc" = "Backup e analisi sul tuo server";
+"more_server_desc" = "Copia di sicurezza e analisi sul tuo server";
 "more_server_phone_desc" = "Gli allenamenti di questo telefono si spostano su un server con il file della copia.";
 "more_treadmill_desc" = "Registra una sessione cardio via Bluetooth";
 "more_version" = "Versione %1$@";

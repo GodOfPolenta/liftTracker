@@ -91,7 +91,7 @@ export function BackupCard() {
     <>
       <h2>{t("backup.title")}</h2>
       <p className="muted">{t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")}</p>
-      <div className="tools">
+      <div className="stack">
         {file ? (
             <a
               className="button primary"

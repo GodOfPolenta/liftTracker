@@ -48,7 +48,7 @@ import {
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
 import type { Units } from "../lib/units";
-import { Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { ExercisePicker } from "./ExercisePicker";
 
@@ -684,7 +684,7 @@ export function WorkoutLive() {
         <button className="ghost" onClick={() => goBack("/")} aria-label={t("common.back")}>
           <Icon name="back" />
         </button>
-        <input className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
+        <input {...closesOnEnter} className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
         {!reopened && <Elapsed since={w.started_at} />}
         <div className="actions">
           <button className="text" onClick={finish}>

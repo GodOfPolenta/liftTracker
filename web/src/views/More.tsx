@@ -119,7 +119,10 @@ export function Training() {
         <Icon name="plus" size={20} />
         {t("gym.new")}
       </button>
-      {SERVER && <button className="link" onClick={() => navigate("/more/gym-code")}>{t("gym.have")}</button>}
+      {SERVER && <button className="link" onClick={() => navigate("/more/gym-code")}>
+        {t("gym.have")}
+        <Icon name="next" size={20} />
+      </button>}
 
       <h2>{t("more.workout")}</h2>
       <label className="field">

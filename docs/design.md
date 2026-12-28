@@ -64,6 +64,10 @@ the text size chosen in the system.
   frame of the current set; 24 for the large card of the home page.
 - Whatever can be tapped is at least 44 high (48 on Android and on the watch); the main button is 56
   to 60 and as wide as the page.
+- A line of fields says once above it what they are ("kg", "Reps from", "to"): a field that is filled no longer says it.
+- A code to type has one look everywhere: large, centred, capitals, `ABCD-EFGH` until it is typed, the main button under it.
+- The enter key of a field with nothing to send closes the keyboard.
+- The title of a page with a back arrow takes two lines when it needs them. On a wide page its buttons end where the column does.
 - No shadows and no borders on buttons. A 2-wide frame in the text colour marks the current set.
 - Icons are strokes 2 wide with round ends, 24 in size.
 

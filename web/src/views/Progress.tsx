@@ -404,7 +404,7 @@ export function Progress() {
   return (
     <Page title={t("nav.progress")}>
       {failed && <p className="muted">{t(data ? "progress.stale" : "progress.offline")}</p>}
-      {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
+      {data && weeks.length === 0 && <p className="muted">{t(other() ? "history.emptyOther" : "history.empty")}</p>}
       {weeks.length === 0 && (
         <>
           {body}

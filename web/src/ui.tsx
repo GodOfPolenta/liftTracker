@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Shared hooks and small components.
 
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore, useLayoutEffect } from "react";
+import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useRef, useState, useSyncExternalStore, useLayoutEffect } from "react";
 import { fetchMedia, type MediaView } from "./lib/api";
 import { figureModel, iconFor, type Named } from "./lib/art";
 import { mainSide } from "./lib/focus";
@@ -137,8 +137,8 @@ export function useNow(everyMs = 1000): number {
   return now;
 }
 
-/** `long` gives the title a second line, on a page of something the user named. */
-export function Page(props: { title: string; back?: string; actions?: ReactNode; narrow?: boolean; long?: boolean; children: ReactNode }) {
+/** With a way back the title may take a second line: it is often a name that someone gave. */
+export function Page(props: { title: string; back?: string; actions?: ReactNode; narrow?: boolean; children: ReactNode }) {
   const t = useT();
   return (
     <>
@@ -148,11 +148,35 @@ export function Page(props: { title: string; back?: string; actions?: ReactNode;
             <Icon name="back" />
           </button>
         )}
-        <h1 className={props.long ? "long" : undefined}>{props.title}</h1>
+        <h1 className={props.back === undefined ? undefined : "long"}>{props.title}</h1>
         <div className="actions">{props.actions}</div>
       </header>
       <main className={props.narrow ? "narrow" : undefined}>{props.children}</main>
     </>
+  );
+}
+
+/** For a field with nothing to send: the enter key says it is done, and closes the keyboard. */
+export const closesOnEnter = {
+  enterKeyHint: "done",
+  onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") e.currentTarget.blur();
+  },
+} as const;
+
+/** What the numbers of the lines below are: once typed, a field no longer says it. `null` leaves the room of what has no name. */
+export function Heads(props: { of: (string | null)[]; first?: "type" | "name"; between?: string }) {
+  return (
+    <div className="set-line heads" aria-hidden="true">
+      {props.first === "type" && <span className="set-type" />}
+      {props.of.map((text, i) => (
+        <Fragment key={i}>
+          {i > 0 && props.between && <span className="x">{props.between[i - 1]}</span>}
+          <span className={i === 0 && props.first === "name" ? "grow" : "num"}>{text}</span>
+        </Fragment>
+      ))}
+      <span className="ghost" />
+    </div>
   );
 }
 
@@ -168,7 +192,8 @@ export function NumberField(props: {
   /** Up and down arrows. */
   onStep?: (by: 1 | -1) => void;
 }) {
-  const shown = props.value === null || props.value === undefined ? "" : String(props.value).replace(".", ",");
+  const mark = useLocale() === "it" ? "," : ".";
+  const shown = props.value === null || props.value === undefined ? "" : String(props.value).replace(".", mark);
   const [text, setText] = useState(shown);
   const [focused, setFocused] = useState(false);
   useEffect(() => {
@@ -178,6 +203,7 @@ export function NumberField(props: {
     <input
       className="num"
       inputMode={props.integer ? "numeric" : "decimal"}
+      enterKeyHint={props.onEnter ? undefined : "done"}
       aria-label={props.label}
       placeholder={props.placeholder}
       value={text}
@@ -190,6 +216,8 @@ export function NumberField(props: {
         if (e.key === "Enter" && props.onEnter) {
           e.preventDefault();
           props.onEnter(e.currentTarget);
+        } else if (e.key === "Enter" && !e.currentTarget.form) {
+          e.currentTarget.blur();
         } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && props.onStep) {
           e.preventDefault();
           props.onStep(e.key === "ArrowUp" ? 1 : -1);

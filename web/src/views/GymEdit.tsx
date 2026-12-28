@@ -11,7 +11,7 @@ import { getState, save, saveLeaving } from "../lib/store";
 import { AskAbout } from "./Chat";
 import { useAround } from "./Groups";
 import { ShareCode } from "./GymCode";
-import { goBack, Icon, type Leave, LoadField, navigate, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, goBack, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
 
 /** A gym: to change, or only to look at when it is someone else's. */
 export function GymPage(props: { id?: string }) {
@@ -65,7 +65,7 @@ function GymView(props: { id: string }) {
       {used ? (
         <p className="in-use"><Icon name="check" size={20} />{t("gym.inUse")}</p>
       ) : (
-        <button className="primary" onClick={() => chooseGym(gym.id)}>{t("gym.default")}</button>
+        <button className="primary big" onClick={() => chooseGym(gym.id)}>{t("gym.default")}</button>
       )}
       <AskAbout gym={gym.id} label={t("chat.openGym")} words={t("chat.aboutGym")} />
       <Contents gym={gym} />
@@ -130,7 +130,7 @@ function GymEdit(props: { id?: string }) {
         </button>
       }
     >
-      <input aria-label={t("gym.name")} placeholder={t("gym.name")} value={form.name} onChange={(e) => patch({ name: e.target.value })} />
+      <input {...closesOnEnter} aria-label={t("gym.name")} placeholder={t("gym.name")} value={form.name} onChange={(e) => patch({ name: e.target.value })} />
       {!mine ? (
         <p className="muted">{t("gym.othersOpen")}</p>
       ) : groups.length > 1 ? (
@@ -171,9 +171,10 @@ function GymEdit(props: { id?: string }) {
       {stored && <AskAbout gym={id} label={t("chat.openGym")} words={t("chat.aboutGym")} />}
 
       <h2>{t("gym.bars")}</h2>
+      {form.bars.length > 0 && <Heads first="name" of={[t("common.name"), u.mass]} />}
       {form.bars.map((b, i) => (
         <div key={b.id} className="set-line">
-          <input className="grow" aria-label={t("gym.bar")} placeholder={t("gym.bar")} value={b.name} onChange={(e) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+          <input {...closesOnEnter} className="grow" aria-label={t("gym.bar")} placeholder={t("gym.bar")} value={b.name} onChange={(e) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
           <LoadField value={b.kg} label={t("gym.barKg", unit)} placeholder={u.mass} onChange={(v) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
           <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ bars: form.bars.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
         </div>
@@ -181,6 +182,7 @@ function GymEdit(props: { id?: string }) {
       <button className="link" onClick={() => patch({ bars: [...form.bars, { id: uuidv7(), name: "", kg: imperial ? u.storedLoad(45) : 20 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
 
       <h2>{t("gym.plates")}</h2>
+      {form.plates.length > 0 && <Heads between="×" of={[t("gym.plateKg", unit), t("gym.count")]} />}
       {form.plates.map((p, i) => (
         <div key={p.id} className="set-line">
           <LoadField value={p.kg} label={t("gym.plateKg", unit)} placeholder={t("gym.plateKg", unit)} onChange={(v) => patch({ plates: form.plates.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
@@ -193,6 +195,7 @@ function GymEdit(props: { id?: string }) {
       {totals.length > 1 && <p className="muted">{t("gym.totals", { list: totals.slice(0, 40).map((v) => u.number(u.shownLoad(v))).join(", ") + (totals.length > 40 ? "…" : "") })}</p>}
 
       <h2>{t("gym.dumbbells")}</h2>
+      {form.dumbbells.length > 0 && <Heads of={[t("gym.from", unit), t("gym.to", unit), t("gym.step", unit)]} />}
       {form.dumbbells.map((d, i) => (
         <div key={d.id} className="set-line">
           <LoadField value={d.from} label={t("gym.from", unit)} placeholder={t("gym.from", unit)} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, from: v } : x)) })} />

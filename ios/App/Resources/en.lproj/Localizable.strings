@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 "action_back" = "Back";
-"action_cancel" = "Cancel";
+"action_cancel" = "Back";
 "action_delete" = "Delete";
 "action_ok" = "OK";
 "action_save" = "Save";

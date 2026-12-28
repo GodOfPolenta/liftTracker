@@ -48,7 +48,7 @@ export function DeletePerson(props: { name: string; help: string; action: string
       </label>
       <div className="actions">
         <button type="button" onClick={() => setOpen(false)}>
-          {t("coach.cancel")}
+          {t("common.back")}
         </button>
         <button className="danger" disabled={typed.trim() !== props.name || busy}>
           {t("coach.delete")}
