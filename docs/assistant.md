@@ -88,7 +88,7 @@ Under `/api/v1`, only for a `read_write` token of the person themselves (`403` f
 | --- | --- |
 | `GET /assistant` | The state, below |
 | `PUT /assistant/choices` | `{"agreed": bool, "health": bool}`. Withdrawing `agreed` also deletes the conversation |
-| `POST /assistant/messages` | `{"id": <UUID>, "text"}`. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing |
+| `POST /assistant/messages` | `{"id": <UUID>, "text"}`. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange |
 | `DELETE /assistant/messages` | Starts a new conversation: the old one is deleted. Proposals and notes stay |
 | `PUT /people/{id}/assistant` | Administrator: `{"enabled": bool}` |
 
@@ -98,7 +98,7 @@ Under `/api/v1`, only for a `read_write` token of the person themselves (`403` f
   "messages": [
     {"id": "…", "role": "user", "text": "…", "at": "…"},
     {"id": "…", "role": "assistant", "text": "…", "at": "…", "problem": null,
-     "done": [{"kind": "proposal", "id": "…", "name": "Push", "status": "pending"}, {"kind": "note", "id": "…", "name": "Left shoulder"}]}
+     "done": [{"kind": "proposal", "id": "…", "name": "Push", "status": "pending", "routine_id": null}, {"kind": "note", "id": "…", "name": "Left shoulder"}]}
   ]
 }
 ```

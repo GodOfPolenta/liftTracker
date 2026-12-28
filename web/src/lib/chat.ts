@@ -8,6 +8,8 @@ export interface Done {
   kind: "proposal" | "note";
   id: string;
   name: string;
+  /** The routine it changes, or made once approved. */
+  routine_id?: string | null;
   status?: "pending" | "approved" | "rejected" | "superseded" | null;
 }
 

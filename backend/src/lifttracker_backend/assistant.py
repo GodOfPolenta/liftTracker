@@ -276,30 +276,32 @@ class Assistant:
         person = self.person(user_id)
         if self.client is None or not person["enabled"]:
             return {"state": "off"}
+        # Before the messages: an answer that ends in between shows as still being written, and the app asks again.
+        working = self.working.get(user_id)
         with self.db.connect() as c:
             rows = c.execute(
                 "SELECT * FROM assistant_messages WHERE user_id = ? ORDER BY n DESC LIMIT ?",
                 (user_id, SHOWN_MESSAGES),
             ).fetchall()
-            proposals = c.execute("SELECT id, status FROM proposals WHERE user_id = ?", (user_id,))
-            status = {r["id"]: r["status"] for r in proposals}
+            proposals = c.execute("SELECT id, status, routine_id FROM proposals WHERE user_id = ?", (user_id,))
+            decided = {r["id"]: {"status": r["status"], "routine_id": r["routine_id"]} for r in proposals}
         mine = self.spent(user_id)[0]
         most = self.settings.ai_person_usd
         return {
             "state": "ready" if person["agreed"] else "ask",
             "health": person["health"],
-            "working": self.working.get(user_id),
+            "working": working,
             "used_percent": min(100, int(mine / most * 100)) if most else 100,
             "limit": self.limit(user_id),
-            "messages": [self._shown(r, status) for r in reversed(rows)],
+            "messages": [self._shown(r, decided) for r in reversed(rows)],
         }
 
     @staticmethod
-    def _shown(row: Any, status: dict[str, str]) -> dict[str, Any]:
+    def _shown(row: Any, decided: dict[str, dict[str, Any]]) -> dict[str, Any]:
         shown = {k: row[k] for k in ("id", "role", "text", "at")}
         if row["role"] == "user":
             return shown
-        done = [d | {"status": status.get(d["id"])} if d["kind"] == "proposal" else d for d in json.loads(row["done"])]
+        done = [d | decided.get(d["id"], {}) for d in json.loads(row["done"])]
         return {**shown, "problem": row["problem"], "done": done}
 
     # The conversation.
@@ -317,6 +319,12 @@ class Assistant:
     def ask(self, user_id: str, message_id: str, text: str) -> bool:
         """Keeps the question and starts the answer; False when the question was already there."""
         with self.db.connect() as c:
+            last = c.execute(
+                "SELECT * FROM assistant_messages WHERE user_id = ? ORDER BY n DESC LIMIT 2", (user_id,)
+            ).fetchall()
+            if len(last) == 2 and last[0]["problem"] and last[0]["done"] == "[]" and last[1]["text"] == text:
+                # Tried again: the new exchange takes the place of the one that failed.
+                c.execute("DELETE FROM assistant_messages WHERE user_id = ? AND n >= ?", (user_id, last[1]["n"]))
             added = c.execute(
                 "INSERT OR IGNORE INTO assistant_messages (user_id, id, at, role, text, sent) "
                 "VALUES (?, ?, ?, 'user', ?, 1)",

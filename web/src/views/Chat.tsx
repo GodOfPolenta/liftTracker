@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The assistant of the server (docs/assistant.md): asks for the consent, then a chat, by typing or by voice.
 
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import { blocks, canRetry, type ChatMessage, type ChatState, type Done, type Words } from "../lib/chat";
 import { uuidv7 } from "../lib/ids";
@@ -115,6 +115,11 @@ function Consent(props: { onDone: (state: ChatState) => void }) {
   );
 }
 
+/** Pressing a button must not close the keyboard first: the page would move the button from under the finger. */
+function keepKeyboard(e: MouseEvent): void {
+  if ((e.target as Element).closest("button")) e.preventDefault();
+}
+
 function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set: (state: ChatState) => void; offline: boolean }) {
   const t = useT();
   const { state, set } = props;
@@ -151,8 +156,21 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
 
   return (
     <>
-      <div className="chat">
-        {messages.length === 0 && <p className="muted">{t("chat.empty")}</p>}
+      <div className="chat" role="log" onMouseDown={keepKeyboard}>
+        {messages.length === 0 && (
+          <>
+            <p className="muted">{t("chat.empty")}</p>
+            {!state.limit && (
+              <div className="chips">
+                {IDEAS.map((k) => (
+                  <button key={k} disabled={working !== null} onClick={() => void send(t(k))}>
+                    {t(k)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </>
+        )}
         {messages.map((m, i) =>
           m.role === "user" ? (
             <div key={m.id} className="asked" ref={i === lastQuestion ? question : undefined}>
@@ -160,17 +178,15 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
               {m.text}
             </div>
           ) : (
-            <Answer key={m.id} message={m} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text) : undefined} />
+            <Answer key={m.id} message={m} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text) : undefined} />
           ),
         )}
-        <div role="status">{working && <p className="muted thinking">{t(`chat.${working}`)}</p>}</div>
+        {working && <p className="muted thinking">{t(`chat.${working}`)}</p>}
       </div>
-      {props.offline && <p className="error" role="alert">{t(working ? "chat.waitingServer" : "routines.needsServer")}</p>}
-      {error && <p className="error" role="alert">{t(error)}</p>}
       {state.limit ? (
         <p className="composer muted">{t(`chat.limit.${state.limit}`)}</p>
       ) : (
-        <Composer busy={working !== null} first={messages.length === 0} used={state.used_percent} onSend={send} />
+        <Composer busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
       )}
     </>
   );
@@ -180,7 +196,7 @@ function Text(props: { words: Words[] }) {
   return props.words.map((w, i) => (w.bold ? <b key={i}>{w.text}</b> : w.text));
 }
 
-function Answer(props: { message: ChatMessage; onRetry?: () => void }) {
+function Answer(props: { message: ChatMessage; onDecided: () => void; onRetry?: () => void }) {
   const t = useT();
   const { text, done = [], problem } = props.message;
   return (
@@ -202,7 +218,7 @@ function Answer(props: { message: ChatMessage; onRetry?: () => void }) {
         ),
       )}
       {done.map((d) => (
-        <Left key={d.id} done={d} />
+        <Left key={d.id} done={d} onDecided={props.onDecided} />
       ))}
       {problem && <p className="error">{t(`chat.problem.${problem}`)}</p>}
       {props.onRetry && <button onClick={props.onRetry}>{t("chat.retry")}</button>}
@@ -211,12 +227,21 @@ function Answer(props: { message: ChatMessage; onRetry?: () => void }) {
 }
 
 /** A proposal still to decide is decided here, where its reasons are; then it becomes a line. */
-function Left(props: { done: Done }) {
+function Left(props: { done: Done; onDecided: () => void }) {
   const t = useT();
   const { done } = props;
   const state = useStore();
   const [decided, setDecided] = useState<Done["status"]>(null);
+  const row = useRef<HTMLButtonElement>(null);
   const proposal = state.proposals.find((p) => p.id === done.id);
+  // The button that was pressed is gone: the focus goes to what took its place.
+  useEffect(() => {
+    if (decided !== null) row.current?.focus({ preventScroll: true });
+  }, [decided]);
+  const decide = (decision: "approve" | "reject") => {
+    setDecided(decision === "approve" ? "approved" : "rejected");
+    props.onDecided();
+  };
   if (done.kind === "note") {
     return (
       <button className="row note-saved" onClick={() => navigate("/more/coach")}>
@@ -228,16 +253,20 @@ function Left(props: { done: Done }) {
       </button>
     );
   }
-  if (proposal && decided === null) return <ProposalCard proposal={proposal} onDecided={(d) => setDecided(d === "approve" ? "approved" : "rejected")} />;
+  if (proposal && decided === null) return <ProposalCard proposal={proposal} onDecided={decide} />;
   const status = decided ?? done.status ?? "superseded";
   return (
-    <p className="muted">
-      <b>{done.name}</b> · {t(`chat.proposal.${status}`)}
-    </p>
+    <button ref={row} className="row note-saved" onClick={() => navigate(status === "approved" && done.routine_id ? `/routines/${done.routine_id}` : "/routines")}>
+      <span className="grow">
+        <small>{t(`chat.proposal.${status}`)}</small>
+        <b>{done.name}</b>
+      </span>
+      <Icon name="next" size={20} />
+    </button>
   );
 }
 
-function Composer(props: { busy: boolean; first: boolean; used: number; onSend: (text: string) => Promise<boolean> }) {
+function Composer(props: { busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string) => Promise<boolean> }) {
   const t = useT();
   const locale = useLocale();
   const [text, setText] = useState(draft);
@@ -245,7 +274,9 @@ function Composer(props: { busy: boolean; first: boolean; used: number; onSend: 
   const [listening, setListening] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState<MessageKey | null>(null);
   const stop = useRef<(() => void) | null>(null);
+  const stoppedAt = useRef(0);
   const field = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const write = (next: string) => {
     draft = next.slice(0, MAX_CHARS);
     setText(draft);
@@ -258,6 +289,21 @@ function Composer(props: { busy: boolean; first: boolean; used: number; onSend: 
     f.style.height = `${f.scrollHeight}px`;
   }, [text]);
   useEffect(() => () => stop.current?.(), []);
+  // Where the keyboard covers the page instead of making it shorter, the field moves above it.
+  useEffect(() => {
+    const seenPart = window.visualViewport;
+    if (!seenPart) return;
+    const move = () => {
+      const covered = seenPart.scale > 1 ? 0 : Math.max(0, innerHeight - seenPart.height - seenPart.offsetTop);
+      form.current?.style.setProperty("--keyboard", `${covered}px`);
+    };
+    seenPart.addEventListener("resize", move);
+    seenPart.addEventListener("scroll", move);
+    return () => {
+      seenPart.removeEventListener("resize", move);
+      seenPart.removeEventListener("scroll", move);
+    };
+  }, []);
 
   const speak = () => {
     if (listening) {
@@ -270,6 +316,7 @@ function Composer(props: { busy: boolean; first: boolean; used: number; onSend: 
       locale === "it" ? "it-IT" : "en-US",
       (words) => write(joined(before, words)),
       (why) => {
+        if (stop.current) stoppedAt.current = Date.now();
         stop.current = null;
         setListening(false);
         if (why === "missing" || why === "denied") setVoiceProblem(`chat.voice.${why}`);
@@ -279,59 +326,57 @@ function Composer(props: { busy: boolean; first: boolean; used: number; onSend: 
   };
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
+    // "Send" stands where "Stop" was: the second tap of a double tap sends nothing.
+    if (Date.now() - stoppedAt.current < 700) return;
     const now = text.trim();
     if (now === "" || props.busy || sending || listening) return;
     setSending(true);
-    if (await props.onSend(now)) write("");
+    if (await props.onSend(now)) {
+      write("");
+      // On a phone the keyboard leaves its room to the answer.
+      if (!matchMedia("(hover: hover)").matches) field.current?.blur();
+    }
     setSending(false);
   };
   return (
-    <form className="composer" onSubmit={(e) => void submit(e)}>
-      {props.first && text === "" && (
-        <div className="chips">
-          {IDEAS.map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => {
-                write(t(k));
-                field.current?.focus();
-              }}
-            >
-              {t(k)}
-            </button>
-          ))}
-        </div>
-      )}
+    <form ref={form} className="composer" onSubmit={(e) => void submit(e)}>
+      {props.problem && <p className="error" role="alert">{t(props.problem)}</p>}
       {voiceProblem && <p className="error" role="alert">{t(voiceProblem)}</p>}
       {listening && <p role="status">{t("chat.listening")}</p>}
-      <textarea
-        ref={field}
-        rows={1}
-        maxLength={MAX_CHARS}
-        aria-label={t("chat.write")}
-        placeholder={t("chat.write")}
-        value={text}
-        readOnly={listening}
-        onChange={(e) => write(e.target.value)}
-        onKeyDown={(e) => {
-          // With a real keyboard Enter sends; on a phone it is a new line, and the button sends.
-          if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !matchMedia("(hover: hover)").matches) return;
-          e.preventDefault();
-          void submit();
-        }}
-      />
-      <div className="composer-tools">
-        <small className="muted grow">{props.used >= NEARLY && t("chat.used", { n: props.used })}</small>
-        {canListen() && (
-          <button type="button" className="speak" onClick={speak}>
-            {!listening && <Icon name="microphone" />}
-            {t(listening ? "chat.stop" : "chat.speak")}
+      {props.used >= NEARLY && <small className="muted">{t("chat.used", { n: props.used })}</small>}
+      <div className="composer-line" onMouseDown={keepKeyboard}>
+        <textarea
+          ref={field}
+          rows={1}
+          maxLength={MAX_CHARS}
+          aria-label={t("chat.write")}
+          placeholder={t("chat.write")}
+          value={text}
+          readOnly={listening}
+          onChange={(e) => write(e.target.value)}
+          onKeyDown={(e) => {
+            // With a real keyboard Enter sends; on a phone it is a new line, and the button sends.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !matchMedia("(hover: hover)").matches) return;
+            e.preventDefault();
+            void submit();
+          }}
+        />
+        {listening ? (
+          <button type="button" className="primary" onClick={speak}>
+            {t("chat.stop")}
           </button>
+        ) : (
+          <>
+            {canListen() && (
+              <button type="button" className="ghost" aria-label={t("chat.speak")} onClick={speak}>
+                <Icon name="microphone" />
+              </button>
+            )}
+            <button className="primary" disabled={text.trim() === "" || props.busy || sending}>
+              {t("chat.send")}
+            </button>
+          </>
         )}
-        <button className="primary" disabled={text.trim() === "" || props.busy || sending || listening}>
-          {t("chat.send")}
-        </button>
       </div>
     </form>
   );

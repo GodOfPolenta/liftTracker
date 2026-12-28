@@ -16,7 +16,6 @@ const DEMO = import.meta.env.MODE === "demo";
 /** Everything about the AI assistant: what it remembers, what it may change, and how to connect it (docs/mcp.md). */
 export function Assistant() {
   const t = useT();
-  const [profile, setProfile] = useProfile();
   return (
     <Page title={t("assistant.title")} back="/more" narrow>
       <ChatSettings />
@@ -29,12 +28,20 @@ export function Assistant() {
           <Icon name="next" size={20} />
         </button>
       </div>
-      <label className="check">
-        <input type="checkbox" checked={profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
-        {t("more.aiApply")}
-      </label>
-      {!DEMO && <Ways />}
+      {DEMO ? <WithoutAsking /> : <Ways />}
     </Page>
+  );
+}
+
+/** Only for a connected assistant: what the chat of the app proposes always waits (docs/assistant.md). */
+function WithoutAsking() {
+  const t = useT();
+  const [profile, setProfile] = useProfile();
+  return (
+    <label className="check">
+      <input type="checkbox" checked={profile.ai_can_apply ?? false} onChange={(e) => setProfile({ ai_can_apply: e.target.checked })} />
+      {t("more.aiApply")}
+    </label>
   );
 }
 
@@ -48,6 +55,7 @@ function Ways() {
     <>
       <h2>{t("assistant.connect")}</h2>
       <p>{t("assistant.help")}</p>
+      <WithoutAsking />
       {url ? (
         <>
           <section className="panel">

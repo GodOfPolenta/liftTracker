@@ -245,7 +245,8 @@ def test_a_routine_always_waits_for_the_person(chat):
     assert chat.ok("GET", f"/routines/{rid}", "carla") == before
     chat.ok("POST", f"/proposals/{done[1]['id']}/decision", "carla", {"decision": "approve"})
     assert chat.ok("GET", f"/routines/{rid}", "carla")["name"] == "Upper 2"
-    assert chat.ok("GET", "/assistant", "carla")["messages"][-1]["done"][1]["status"] == "approved"
+    approved = chat.ok("GET", "/assistant", "carla")["messages"][-1]["done"][1]
+    assert (approved["status"], approved["routine_id"]) == ("approved", rid)
     # The same person's own assistant may still apply changes at once: that choice is about that one.
     outside = auth(chat.db.create_token(chat.ids["carla"], "x", "read_write", "ai"))
     assert ok(chat.client, outside, "propose_routine", name="Direct", content=content())["status"] == "approved"
@@ -526,6 +527,8 @@ def test_what_goes_wrong(chat, caplog, answers, problem, paid):
     assert state["messages"][-1]["problem"] == problem
     assert (chat.client.app.state.assistant.spent(chat.ids["carla"])[0] > 0) is paid
     assert KEY not in json.dumps(state) and KEY not in caplog.text and "Private" not in caplog.text
+    # Tried again, it takes the place of what failed.
+    assert len(chat.write("carla", "Private words", *answers)["messages"]) == 2
     # The next question works, and what failed is not sent again.
     chat.write("carla", "Again", say("Hello"))
     assert len(chat.model.sent[-1]["messages"]) == 1
