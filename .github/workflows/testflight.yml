@@ -47,7 +47,7 @@ jobs:
         env:
           BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
         run: echo "LIFTTRACKER_ID = $BUNDLE_ID" > Local.xcconfig
-      - run: brew install xcodegen
+      - run: scripts/install-xcodegen.sh
       - uses: actions/setup-node@v7
         with:
           node-version: 26
