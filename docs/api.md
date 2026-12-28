@@ -73,7 +73,7 @@ A new code for a person cancels the one before it.
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
 | `POST /people/{id}/pairings` | administrator | A new code, valid 24 hours, for someone who has no connected device left |
 
-- The chat with the assistant inside the app (`/assistant`, `/assistant/choices`, `/assistant/messages`, `/assistant/feedback`) and the feedback on the app (`/feedback`) are described in `assistant.md`, "API".
+- The chat with the assistant inside the app (`/assistant`, `/assistant/choices`, `/assistant/messages`, `/assistant/feedback`, `/assistant/gym-changes`) and the feedback on the app (`/feedback`) are described in `assistant.md`, "API".
 - "The user" and "administrator" mean a `read_write` token with `actor` `user`: an assistant cannot
   connect devices or add people.
 - Names and labels are 1 to 60 characters. Bodies must be `application/json` (`415` otherwise), so a

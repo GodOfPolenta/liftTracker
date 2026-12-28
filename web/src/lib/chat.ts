@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The chat with the assistant of the server (docs/assistant.md): what it says, as text only.
 
+import type { Equipment } from "./types";
+
 export type Problem = "unreachable" | "busy" | "key" | "credit" | "refused" | "too_long" | "limit" | "interrupted" | "failed";
 
 /** What an answer left behind: a routine to approve, or a note. */
@@ -22,6 +24,27 @@ export interface Told {
   status?: "draft" | "sent" | "dismissed" | "done";
 }
 
+/** A change to a gym, or a new one, which the person approves or not. */
+export interface GymDone {
+  kind: "gym";
+  id: string;
+  /** Of the gym. */
+  name: string;
+  status?: "pending" | "approved" | "dismissed";
+  /** Once approved, the gym that has the change: a new one too. */
+  gym_id?: string | null;
+  /** What it does to the gym as it is now; only while it is still to decide. */
+  change?: {
+    new: boolean;
+    copy: boolean;
+    gym: string;
+    name: string;
+    add: Equipment[];
+    change: { before: Equipment; after: Equipment }[];
+    remove: Equipment[];
+  };
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -32,7 +55,7 @@ export interface ChatMessage {
   gym_id?: string | null;
   /** How many came with a message of the person. */
   pictures?: number;
-  done?: (Done | Told)[];
+  done?: (Done | Told | GymDone)[];
 }
 
 export type ChatState =

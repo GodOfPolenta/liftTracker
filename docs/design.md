@@ -148,6 +148,8 @@ and margins of the web pages they are opened from.
   person, as "Coach" is.
 - The page of a gym ("Ask for a routine for this gym", "Chiedi una routine per questa palestra") and that of a routine lead to it too. This opens the same chat with the first words in the field, never sent by
   themselves, and with that gym chosen. What was already written there stays.
+- A change to a gym is a card too: what is added, corrected and removed, one line each, with the weight. For the gym of someone else it says that the change goes in
+  a copy, and the button says "Make a copy with the changes" ("Fai una copia con le modifiche").
 - A problem says what happened and who can solve it, with "Try again" ("Riprova") only where it may help.
 - "The assistant you connect" ("L'assistente che colleghi") is always the one from outside, with its own permissions.
 
