@@ -12,6 +12,7 @@ import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/track
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { Fold, Groups, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";
@@ -199,6 +200,7 @@ export function RoutineEdit(props: { id: string }) {
           </button>
         </div>
       )}
+      {stored && <AskAbout words={t("chat.aboutRoutine", { name: name.trim() || stored.name })} />}
       {!LOCAL_BUILD && stored?.revision !== undefined && stored.revision > 1 && <RoutineVersions id={props.id} current={stored.revision} content={content} onRestore={change} />}
       {stored && (
         <button

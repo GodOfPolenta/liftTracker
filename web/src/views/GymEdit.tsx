@@ -5,6 +5,7 @@ import { nowIso, uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import { barbellTotals } from "../lib/plates";
 import { save, saveLeaving } from "../lib/store";
+import { AskAbout } from "./Chat";
 import { useAround } from "./Groups";
 import { Icon, type Leave, LoadField, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
 
@@ -127,6 +128,7 @@ export function GymEdit(props: { id?: string }) {
           {t(`kind.${k}`)}
         </label>
       ))}
+      {stored && <AskAbout gym={id} words={t("chat.aboutGym")} />}
     </Page>
   );
 }

@@ -81,3 +81,9 @@ export function blocks(text: string): Block[] {
 export function canRetry(problem: Problem): boolean {
   return problem !== "refused" && problem !== "limit" && problem !== "key" && problem !== "credit";
 }
+
+/** The gym a chat writes for: the one chosen there, else the person's own, else their only one. */
+export function gymFor(gyms: readonly { id: string }[], chosen: string | null, own: string | null | undefined): string | null {
+  const there = (id: string | null | undefined) => gyms.find((g) => g.id === id)?.id;
+  return there(chosen) ?? there(own) ?? (gyms.length === 1 ? gyms[0]!.id : null);
+}

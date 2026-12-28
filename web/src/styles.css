@@ -638,6 +638,8 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .asked > small { display: block; }
 .asked .pictures img { height: 120px; max-width: 200px; }
 .said { white-space: pre-line; overflow-wrap: anywhere; }
+.for-gym { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.9rem; }
+.for-gym select { width: auto; min-width: 0; max-width: 70%; min-height: 44px; text-overflow: ellipsis; }
 .composer-line { display: flex; align-items: flex-end; }
 .composer-line button.ghost { width: 44px; padding: 0; display: grid; place-items: center; }
 .composer-line button.ghost:first-child { margin-left: -10px; }

@@ -133,6 +133,10 @@ and margins of the web pages they are opened from.
 - The field stays above the tabs, in one line with the camera, the microphone and "Send" ("Invia"). Pictures to send stand above it, each with its remove button. While it listens there is only "Stop" ("Ferma").
   Spoken words go into the field, never straight to the assistant. While a phone's keyboard is open the tabs give way.
 - Feedback on the app is a card with its text and two buttons; once decided, the same text in a plain box.
+- With two or more gyms, a line above the field says for which one it writes ("Gym", "Palestra"), and a tap chooses another. With one there is nothing to choose
+  and nothing is shown.
+- The pages of a gym and of a routine have "Ask the assistant" too. It opens the same chat with the first words in the field, never sent by
+  themselves, and with that gym chosen. What was already written there stays.
 - A problem says what happened and who can solve it, with "Try again" ("Riprova") only where it may help.
 - "The assistant you connect" ("L'assistente che colleghi") is always the one from outside, with its own permissions.
 

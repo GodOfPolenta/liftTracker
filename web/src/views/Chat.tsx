@@ -3,13 +3,14 @@
 
 import { type FormEvent, type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
-import { blocks, canRetry, type ChatMessage, type ChatState, type Done, type Told, type Words } from "../lib/chat";
+import { blocks, canRetry, type ChatMessage, type ChatState, type Done, gymFor, type Told, type Words } from "../lib/chat";
 import { uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { MAX_PICTURES, type Picture, pictureOf } from "../lib/pictures";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
+import type { Gym } from "../lib/types";
 import { getState, sync } from "../lib/store";
 import { canListen, joined, listen } from "../lib/voice";
 import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -26,6 +27,8 @@ const IDEAS = ["chat.idea1", "chat.idea2", "chat.idea3"] as const satisfies read
 let seen: ChatState | null = null;
 let draft = "";
 let attached: Picture[] = [];
+/** The gym to write for, when it is not the person's own: until the page is loaded again or a new chat starts. */
+let chosenGym: string | null = null;
 /** The pictures sent from here, by message: the server does not give them back. */
 const sent = new Map<string, Picture[]>();
 /** What was being sent when the server did not answer: sent again it keeps its id, so it cannot be there twice. */
@@ -77,6 +80,7 @@ export function Chat() {
   const ready = state?.state === "ready";
   const fresh = async () => {
     if (!(await ask({ text: t("chat.newConfirm"), action: t("chat.new"), danger: true }))) return;
+    chosenGym = null;
     await call("DELETE", "/messages").then(set, () => undefined);
   };
   return (
@@ -119,6 +123,18 @@ function Consent(props: { onDone: (state: ChatState) => void }) {
   );
 }
 
+/** The gyms of the person, shared ones too, and the one the chat writes for. */
+function useGym(): { gyms: Gym[]; chosen: string | null; choose: (id: string) => void } {
+  const state = useStore();
+  const [, redraw] = useState(0);
+  const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
+  const choose = (id: string) => {
+    chosenGym = id;
+    redraw((n) => n + 1);
+  };
+  return { gyms, chosen: gymFor(gyms, chosenGym, state.profile.default_gym_id), choose };
+}
+
 /** Pressing a button must not close the keyboard first: the page would move the button from under the finger. */
 function keepKeyboard(e: MouseEvent): void {
   if ((e.target as Element).closest("button")) e.preventDefault();
@@ -131,8 +147,10 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const [error, setError] = useState<MessageKey | null>(null);
   const question = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLInputElement>(null);
+  const { gyms, chosen: gym, choose } = useGym();
   /** They arrive after the answer and make the page longer. */
   const proposals = useStore().proposals.length;
+  const ideas = gyms.length > 1 ? [...IDEAS, "chat.ideaGym" as const] : IDEAS;
   const lastQuestion = messages.findLastIndex((m) => m.role === "user");
   // The proposals of an answer come with the other data of the server.
   useEffect(() => {
@@ -146,9 +164,11 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   /** `again`: the message that failed, whose pictures the server still has. */
   const send = async (text: string, pictures: Picture[] = [], again?: string): Promise<boolean> => {
     setError(null);
+    // A gym or a routine just changed here must be there before the question about it.
+    if (getState().pending.size > 0) await sync().catch(() => undefined);
     const id = unsure?.text === text && unsure.pictures === pictures ? unsure.id : uuidv7();
     try {
-      set(await call("POST", "/messages", { id, text, ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
+      set(await call("POST", "/messages", { id, text, ...(gym && { gym_id: gym }), ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
       const shown = again ? sent.get(again) : pictures;
       if (shown?.length) sent.set(id, shown);
       unsure = null;
@@ -173,7 +193,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
                 <button disabled={working !== null} onClick={() => files.current?.click()}>
                   {t("chat.ideaPicture")}
                 </button>
-                {IDEAS.map((k) => (
+                {ideas.map((k) => (
                   <button key={k} disabled={working !== null} onClick={() => void send(t(k))}>
                     {t(k)}
                   </button>
@@ -198,7 +218,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
       {state.limit ? (
         <p className="composer muted">{t(`chat.limit.${state.limit}`)}</p>
       ) : (
-        <Composer files={files} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
+        <Composer gyms={gyms} gym={gym} onGym={choose} files={files} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
       )}
     </>
   );
@@ -347,7 +367,7 @@ function FeedbackCard(props: { done: Told; onDecided: () => void }) {
   );
 }
 
-function Composer(props: { files: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
+function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) => void; files: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
   const t = useT();
   const locale = useLocale();
   const [text, setText] = useState(draft);
@@ -477,6 +497,19 @@ function Composer(props: { files: RefObject<HTMLInputElement | null>; busy: bool
           if (chosen.length > 0) void add(chosen);
         }}
       />
+      {props.gyms.length > 1 && (
+        <label className="for-gym">
+          {t("chat.gym")}
+          <select value={props.gym ?? ""} onChange={(e) => props.onGym(e.target.value)}>
+            {props.gym === null && <option value="">{t("chat.gym.none")}</option>}
+            {props.gyms.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div className="composer-line" onMouseDown={keepKeyboard}>
         {!listening && (
           <button ref={camera} type="button" className="ghost" aria-label={t("chat.picture.add")} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => files.current?.click()}>
@@ -517,6 +550,24 @@ function Composer(props: { files: RefObject<HTMLInputElement | null>; busy: bool
         )}
       </div>
     </form>
+  );
+}
+
+/** Opens the chat on a subject, with the first words in the field: the person completes and sends them. */
+export function AskAbout(props: { words: string; gym?: string }) {
+  const t = useT();
+  const [state] = useChat();
+  if (state === null || state.state === "off" || other()) return null;
+  const open = () => {
+    if (!draft.includes(props.words.trim())) draft = [draft.trim(), props.words].filter(Boolean).join("\n").slice(0, MAX_CHARS);
+    if (props.gym) chosenGym = props.gym;
+    navigate("/assistant");
+  };
+  return (
+    <button className="banner" onClick={open}>
+      {t("chat.open")}
+      <Icon name="next" size={20} />
+    </button>
   );
 }
 
