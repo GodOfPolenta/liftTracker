@@ -11,13 +11,13 @@ const dump = () => { for (let i = 0; i < 5; i++) { try { adb("uiautomator dump /
 const box = (xml, re) => { const m = xml.match(re); return m && m.slice(1, 5).map(Number); };
 const token = readFileSync(`/tmp/${port}.log`, "utf8").split("\n").find((l) => l.startsWith("lt_")).trim();
 const { code } = await (await fetch(`http://127.0.0.1:${port}/api/v1/pairings`, { method: "POST", headers: { Authorization: `Bearer ${token}` } })).json();
-try { sh("adb uninstall io.github.lifttracker.app"); } catch {}
+try { sh("adb uninstall io.github.lifttracker.app.debug"); } catch {}
 console.log(sh(`adb install -r -g ${apk}`).trim());
 adb(`am start -a android.intent.action.VIEW -d "lifttracker://pair?server=http%3A%2F%2F10.0.2.2%3A${port}&code=${code}"`);
 let tapped = false;
 for (let i = 0; i < 12 && !tapped; i++) { await wait(2500); const b = box(dump(), /text="Connect"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/); if (b) { adb(`input tap ${(b[0] + b[2]) / 2} ${(b[1] + b[3]) / 2}`); tapped = true; } }
 console.log("connect", tapped); await wait(8000); shot("0");
-const pid = adb("pidof io.github.lifttracker.app").trim();
+const pid = adb("pidof io.github.lifttracker.app.debug").trim();
 sh(`adb forward tcp:9333 localabstract:webview_devtools_remote_${pid}`);
 const page = (await (await fetch("http://127.0.0.1:9333/json")).json()).find((p) => p.type === "page");
 const ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise((r) => (ws.onopen = r));

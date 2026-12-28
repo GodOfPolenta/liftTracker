@@ -50,6 +50,7 @@ jobs:
           echo "hw.keyboard=no" >> /tmp/avd/p.avd/config.ini
           nohup emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -memory 4096 > /tmp/emu.log 2>&1 &
           timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          which convert || sudo apt-get install -y -qq imagemagick > /dev/null
           sleep 30; bash tools/keyboard-trial/run.sh
       - uses: actions/upload-artifact@v7
         if: always()
