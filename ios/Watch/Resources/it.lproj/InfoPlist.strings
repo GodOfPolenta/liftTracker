@@ -1,3 +1,4 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 "NSHealthShareUsageDescription" = "Legge i battiti durante l'allenamento.";
 "NSHealthUpdateUsageDescription" = "Salva l'allenamento in Salute.";
+"NSMotionUsageDescription" = "Misura quanto velocemente sale il bilanciere.";

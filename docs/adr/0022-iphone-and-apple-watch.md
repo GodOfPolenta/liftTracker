@@ -32,6 +32,7 @@ Apple's services in ways the Xcode agreement does not provide for. Apple's table
 - The app stops opening 7 days after it was signed, until it is signed again. Its data stay, and training data are on the server.
 - Installing needs a Mac, own or borrowed, about once a week. Without one, the web app in the browser remains the way.
 - A capability can be missing from the signed app. Everything that needs HealthKit has to cope without it.
-- Not carried over from Android: ESP32 sensors, speed of the pushes, native logging screens and profiles, the watch as a
+- Not carried over from Android: ESP32 sensors, native logging screens and profiles, the watch as a
   heart rate strap, and the raw data screen of the treadmill.
+- *Amended 2026-12-27:* the speed of the pushes (`docs/push-speed.md`) was left out at first and is now measured on the Apple Watch too.
 - A rule changed in Kotlin has to change in Swift in the same PR, with its test.

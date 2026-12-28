@@ -1,6 +1,6 @@
 # The assistant inside the app
 
-Version 0.4. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
+Version 0.5. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
 voice (ADR 0031). It is optional: without a key on the server nothing of it is shown.
 
 It is one of two ways to have an AI. Each person can use either, both or none:
@@ -47,6 +47,11 @@ It uses the tools of the MCP server, inside the server, as an assistant of that 
   `list_proposals`, `validate_routine`; `get_health_summary` with the second yes.
 - **Write:** `propose_routine`, `propose_routine_patch`, `save_coach_note`.
 - **Only here, not in the MCP server:** `draft_feedback` ("Feedback on the app").
+
+Reading is most of the cost of an answer, so in this chat the results of the reading tools are shorter than in MCP: nothing for what
+is empty, and a list of three or more alike things as a table, `{"columns": ["date", "best.reps"], "rows": [["2026-01-05", 8]]}`. A
+routine keeps its form (`data-model.md`), because the AI writes it back in the same one. When the question is not about loads or
+progress, `get_coach_context` is asked with `brief`.
 
 A tool added to the MCP server is not available here until it is added to this list.
 

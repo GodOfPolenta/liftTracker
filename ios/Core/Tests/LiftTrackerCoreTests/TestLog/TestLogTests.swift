@@ -40,6 +40,20 @@ struct TestLogTests {
         log.close()
     }
 
+    @Test func motionRowsFollowTheHeader() {
+        let log = TestLog(folder: folder, clock: clock)
+        log.motion(ns: 2, gyroNs: 1, values: [0.1, 1, 9.8, 0, -0.5, 2])
+        log.flush()
+        let file = folder.appendingPathComponent("motion-20260102-030405.csv")
+        #expect(text(file) == "ns,gyro_ns,ax,ay,az,gx,gy,gz\n2,1,0.1,1.0,9.8,0.0,-0.5,2.0\n")
+        log.motion(ns: 3, gyroNs: 1, values: [0])
+        log.motionStop()
+        log.flush()
+        #expect(text(file).hasSuffix("\n3,1,0.0\n"))
+        #expect(names() == ["motion-20260102-030405.csv"])
+        log.close()
+    }
+
     @Test func onlyTheNewestFilesAreKept() throws {
         for index in 0..<(TestLog.maxFiles + 5) {
             let name = String(format: "events-20250101-000%03d.jsonl", index)
@@ -99,7 +113,10 @@ struct TestLogTests {
         log.event("start", [])
         log.importWatchFile(watch)
         log.importWatchFile(watch)
-        #expect(Set(names()) == ["events-20260102-030405.jsonl", "events-20260102-030405-watch.jsonl"])
+        let motion = other.appendingPathComponent("motion-20260102-030406.csv")
+        try "m\n".write(to: motion, atomically: false, encoding: .utf8)
+        log.importWatchFile(motion)
+        #expect(Set(names()) == ["motion-20260102-030406-watch.csv", "events-20260102-030405.jsonl", "events-20260102-030405-watch.jsonl"])
         log.close()
     }
 

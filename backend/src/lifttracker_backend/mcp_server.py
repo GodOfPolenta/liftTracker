@@ -1050,10 +1050,21 @@ def create_mcp(
     coach = CoachStore(db)
 
     @mcp.tool(annotations=READ_ONLY)
-    def get_coach_context(ctx: Context, weeks: Annotated[int, Field(ge=1, le=26)] = 6) -> dict[str, Any]:
-        """Call this first: notes from earlier conversations, recent weeks, routines, trends, proposals and gaps."""
+    def get_coach_context(
+        ctx: Context, weeks: Annotated[int, Field(ge=1, le=26)] = 6, brief: bool = False
+    ) -> dict[str, Any]:
+        """Call this first: notes from earlier conversations, recent weeks, routines, trends, proposals and gaps.
+
+        `brief` leaves out the progress of the single exercises (`exercises`, and those inside `routines`), most of
+        its length: enough when the question is not about loads or progress. In `weeks`, `cardio_duration_s` is all
+        the cardio recorded; `aerobic_min` counts towards the weekly goal only what lasted 10 minutes or more."""
         principal = principal_in(ctx)
-        return guarded(lambda: coach.context(principal, weeks))
+        context = guarded(lambda: coach.context(principal, weeks))
+        if brief:
+            del context["exercises"]
+            for routine in context["routines"]:
+                del routine["exercises"]
+        return context
 
     @mcp.tool(annotations=READ_ONLY)
     def get_progression(ctx: Context, routine_id: str, gym_id: GymArg = None) -> dict[str, Any]:

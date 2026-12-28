@@ -5,6 +5,7 @@ import { blocksOf } from "./groups";
 import { clock } from "./format";
 import { repsText } from "./routine";
 import { timedText } from "./tracking";
+import type { MessageKey } from "./messages";
 import type { RoutineContent, RoutineExercise, RoutineSet } from "./types";
 import type { Units } from "./units";
 
@@ -25,18 +26,29 @@ export interface RoutineDiff {
   reordered: boolean;
   /** Exercises are put together in supersets, or taken apart, in another way. */
   regrouped: boolean;
+  /** Notes of the whole routine, when they differ. */
+  notes?: { before: string; after: string };
 }
 
-function setText(s: RoutineSet, u: Units): string {
-  const goal = repsText(s) || timedText(s, u) || "–";
-  return `${goal}${s.load_kg != null ? ` · ${u.load(s.load_kg)}` : ""}${s.rir != null ? ` · RIR ${s.rir}` : ""}`;
+type Say = (key: MessageKey) => string;
+
+/** Everything of a set that the workout follows: what is not written here changes without anyone seeing it. */
+function setText(s: RoutineSet, u: Units, say: Say): string {
+  const mode = s.load_mode && s.load_mode !== "total" ? ` ${say(`mode.${s.load_mode}`)}` : "";
+  return [
+    repsText(s) || timedText(s, u) || "–",
+    ...(s.load_kg != null ? [`${u.load(s.load_kg)}${mode}`] : []),
+    ...(s.rir != null ? [`RIR ${s.rir}`] : []),
+    ...(s.set_type === "drop" || s.set_type === "failure" ? [say(`set.${s.set_type}`)] : []),
+    ...(s.rest_s != null ? [`${say("changes.rest")} ${clock(s.rest_s)}`] : []),
+  ].join(" · ");
 }
 
 /** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". */
-export function setsText(sets: RoutineSet[], u: Units): string {
+export function setsText(sets: RoutineSet[], u: Units, say: Say): string {
   const groups: { text: string; n: number }[] = [];
   for (const s of sets) {
-    const text = setText(s, u);
+    const text = setText(s, u, say);
     const last = groups.at(-1);
     if (last?.text === text) last.n++;
     else groups.push({ text, n: 1 });
@@ -47,10 +59,10 @@ export function setsText(sets: RoutineSet[], u: Units): string {
 const warmups = (e: RoutineExercise) => e.sets.filter((s) => s.set_type === "warmup");
 const working = (e: RoutineExercise) => e.sets.filter((s) => s.set_type !== "warmup");
 
-function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, u: Units): ExerciseChange["lines"] {
+function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, u: Units, say: Say): ExerciseChange["lines"] {
   const read = (e: RoutineExercise | null) => ({
-    sets: e ? setsText(working(e), u) : "",
-    warmups: e ? setsText(warmups(e), u) : "",
+    sets: e ? setsText(working(e), u, say) : "",
+    warmups: e ? setsText(warmups(e), u, say) : "",
     rest: e?.rest_s ? clock(e.rest_s) : "",
     notes: e?.notes ?? "",
   });
@@ -60,7 +72,7 @@ function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, 
 }
 
 /** Exercises are the same one when their key is, or else when they are the same movement. */
-export function diffRoutine(before: RoutineContent, after: RoutineContent, u: Units): RoutineDiff {
+export function diffRoutine(before: RoutineContent, after: RoutineContent, u: Units, say: Say): RoutineDiff {
   const left = new Set(before.exercises);
   const pairs = new Map<RoutineExercise, RoutineExercise>();
   const pair = (match: (a: RoutineExercise, b: RoutineExercise) => boolean) => {
@@ -80,10 +92,10 @@ export function diffRoutine(before: RoutineContent, after: RoutineContent, u: Un
   for (const b of after.exercises) {
     const a = pairs.get(b);
     if (!a) {
-      changes.push({ kind: "added", exercise_id: b.exercise_id, lines: linesOf(null, b, u) });
+      changes.push({ kind: "added", exercise_id: b.exercise_id, lines: linesOf(null, b, u, say) });
       continue;
     }
-    const lines = linesOf(a, b, u);
+    const lines = linesOf(a, b, u, say);
     const other = a.exercise_id !== b.exercise_id;
     if (lines.length === 0 && !other) same++;
     else changes.push({ kind: "changed", exercise_id: b.exercise_id, ...(other ? { instead_of: a.exercise_id } : {}), lines });
@@ -95,5 +107,6 @@ export function diffRoutine(before: RoutineContent, after: RoutineContent, u: Un
     JSON.stringify(blocksOf(list).filter((b) => b.length > 1).map((b) => b.map(id).sort((x, y) => x - y)).sort((x, y) => x[0]! - y[0]!));
   const place = (e: RoutineExercise) => (pairs.has(e) ? before.exercises.indexOf(pairs.get(e)!) : before.exercises.length + after.exercises.indexOf(e));
   const regrouped = groups(before.exercises, (e) => before.exercises.indexOf(e)) !== groups(after.exercises, place);
-  return { changes, same, regrouped, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
+  const notes = { before: before.notes ?? "", after: after.notes ?? "" };
+  return { ...(notes.before !== notes.after && { notes }), changes, same, regrouped, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
 }
