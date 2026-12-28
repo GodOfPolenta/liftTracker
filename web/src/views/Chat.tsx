@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The assistant of the server (docs/assistant.md): asks for the consent, then a chat, by typing or by voice.
 
-import { type FormEvent, type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, type FormEvent, type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import { blocks, canRetry, type ChatMessage, type ChatState, type Choice, type Done, gymFor, lastChoice, type Told, type Words } from "../lib/chat";
+import { cameraApart } from "../lib/host";
 import { uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
@@ -153,6 +154,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const [error, setError] = useState<MessageKey | null>(null);
   const question = useRef<HTMLDivElement>(null);
   const files = useRef<HTMLInputElement>(null);
+  const shot = useRef<HTMLInputElement>(null);
   const { gyms, own, chosen: gym, choose } = useGym(messages);
   /** They arrive after the answer and make the page longer. */
   const proposals = useStore().proposals.length;
@@ -212,7 +214,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
             <p className="muted">{t("chat.empty")}</p>
             {!state.limit && (
               <div className="chips">
-                <button disabled={working !== null} onClick={() => files.current?.click()}>
+                <button disabled={working !== null} onClick={() => attached.length < MAX_PICTURES && (cameraApart() ? shot : files).current?.click()}>
                   {t("chat.ideaPicture")}
                 </button>
                 {IDEAS.map((k) => (
@@ -246,7 +248,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
       {state.limit ? (
         <p className="composer muted">{t(`chat.limit.${state.limit}`)}</p>
       ) : (
-        <Composer gyms={gyms} gym={gym} onGym={choose} files={files} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
+        <Composer gyms={gyms} gym={gym} onGym={choose} files={files} shot={shot} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
       )}
     </>
   );
@@ -404,14 +406,17 @@ function FeedbackCard(props: { done: Told; onDecided: () => void }) {
   );
 }
 
-function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) => void; files: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
+function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) => void; files: RefObject<HTMLInputElement | null>; shot: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
   const t = useT();
   const locale = useLocale();
   const [text, setText] = useState(draft);
   const [pictures, setPictures] = useState(attached);
   const [opening, setOpening] = useState(false);
   const [pictureProblem, setPictureProblem] = useState<MessageKey | null>(null);
-  const { files } = props;
+  const { files, shot } = props;
+  /** The camera or the gallery, where they are two choices. */
+  const [apart] = useState(cameraApart);
+  const [choosing, setChoosing] = useState(false);
   const camera = useRef<HTMLButtonElement>(null);
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
@@ -429,6 +434,7 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     setPictures(next);
   };
   const add = async (chosen: File[]) => {
+    setChoosing(false);
     const room = MAX_PICTURES - pictures.length;
     setPictureProblem(chosen.length > room ? "chat.picture.many" : null);
     setOpening(true);
@@ -436,6 +442,17 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     if (opened.some((o) => o.status === "rejected")) setPictureProblem("chat.picture.bad");
     attach([...attached, ...opened.flatMap((o) => (o.status === "fulfilled" ? [o.value] : []))]);
     setOpening(false);
+  };
+  const take = (e: ChangeEvent<HTMLInputElement>) => {
+    const chosen = [...(e.target.files ?? [])];
+    e.target.value = "";
+    if (chosen.length > 0) void add(chosen);
+  };
+  const pick = (from: RefObject<HTMLInputElement | null>) => {
+    setChoosing(false);
+    // The button pressed is going away.
+    if (document.activeElement !== field.current) camera.current?.focus({ preventScroll: true });
+    from.current?.click();
   };
   // As tall as what is written, up to a third of the page (styles.css).
   useEffect(() => {
@@ -474,6 +491,7 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     }
     const before = text;
     setVoiceProblem(null);
+    setChoosing(false);
     stop.current = listen(
       locale === "it" ? "it-IT" : "en-US",
       (words) => write(joined(before, words)),
@@ -492,6 +510,7 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     if (Date.now() - stoppedAt.current < 700) return;
     const now = text.trim();
     if ((now === "" && pictures.length === 0) || props.busy || sending || listening || opening) return;
+    setChoosing(false);
     setSending(true);
     if (await props.onSend(now, pictures)) {
       write("");
@@ -503,7 +522,16 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     setSending(false);
   };
   return (
-    <form ref={form} className="composer" onSubmit={(e) => void submit(e)}>
+    <form
+      ref={form}
+      className="composer"
+      onSubmit={(e) => void submit(e)}
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !choosing) return;
+        setChoosing(false);
+        camera.current?.focus({ preventScroll: true });
+      }}
+    >
       {props.problem && <p className="error" role="alert">{t(props.problem)}</p>}
       {voiceProblem && <p className="error" role="alert">{t(voiceProblem)}</p>}
       {pictureProblem && <p className="error" role="alert">{t(pictureProblem, { n: MAX_PICTURES })}</p>}
@@ -528,18 +556,8 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
           {opening && <small className="muted" role="status">{t("chat.picture.opening")}</small>}
         </div>
       )}
-      <input
-        ref={files}
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        onChange={(e) => {
-          const chosen = [...(e.target.files ?? [])];
-          e.target.value = "";
-          if (chosen.length > 0) void add(chosen);
-        }}
-      />
+      <input ref={files} type="file" accept="image/*" multiple hidden onChange={take} />
+      <input ref={shot} type="file" accept="image/*" capture="environment" hidden onChange={take} />
       {props.gyms.length > 1 && (
         <label className="for-gym">
           {t("chat.gym")}
@@ -553,43 +571,56 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
           </select>
         </label>
       )}
+      {choosing && !listening && pictures.length < MAX_PICTURES && (
+        <div className="chips" onMouseDown={keepKeyboard}>
+          <button type="button" onClick={() => pick(shot)}>
+            <Icon name="camera" size={20} /> {t("chat.picture.camera")}
+          </button>
+          <button type="button" onClick={() => pick(files)}>
+            <Icon name="pictures" size={20} /> {t("chat.picture.gallery")}
+          </button>
+        </div>
+      )}
       <div className="composer-line" onMouseDown={keepKeyboard}>
         {!listening && (
-          <button ref={camera} type="button" className="ghost" aria-label={t("chat.picture.add")} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => files.current?.click()}>
+          <button ref={camera} type="button" className="ghost" aria-label={t("chat.picture.add")} aria-expanded={apart ? choosing : undefined} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => (apart ? setChoosing(!choosing) : files.current?.click())}>
             <Icon name="camera" />
           </button>
         )}
-        <textarea
-          ref={field}
-          rows={1}
-          maxLength={MAX_CHARS}
-          aria-label={t("chat.write")}
-          placeholder={t("chat.write")}
-          value={text}
-          readOnly={listening}
-          onChange={(e) => write(e.target.value)}
-          onKeyDown={(e) => {
-            // With a real keyboard Enter sends; on a phone it is a new line, and the button sends.
-            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !matchMedia("(hover: hover)").matches) return;
-            e.preventDefault();
-            void submit();
-          }}
-        />
+        <div className="field">
+          <textarea
+            ref={field}
+            rows={1}
+            maxLength={MAX_CHARS}
+            aria-label={t("chat.write")}
+            placeholder={t("chat.write")}
+            value={text}
+            readOnly={listening}
+            onChange={(e) => {
+              write(e.target.value);
+              setChoosing(false);
+            }}
+            onKeyDown={(e) => {
+              // With a real keyboard Enter sends; on a phone it is a new line, and the button sends.
+              if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing || !matchMedia("(hover: hover)").matches) return;
+              e.preventDefault();
+              void submit();
+            }}
+          />
+          {!listening && canListen() && (
+            <button type="button" className="ghost" aria-label={t("chat.speak")} onClick={speak}>
+              <Icon name="microphone" />
+            </button>
+          )}
+        </div>
         {listening ? (
           <button type="button" className="primary" onClick={speak}>
             {t("chat.stop")}
           </button>
         ) : (
-          <>
-            {canListen() && (
-              <button type="button" className="ghost" aria-label={t("chat.speak")} onClick={speak}>
-                <Icon name="microphone" />
-              </button>
-            )}
-            <button className="primary" disabled={(text.trim() === "" && pictures.length === 0) || props.busy || sending || opening}>
-              {t("chat.send")}
-            </button>
-          </>
+          <button className="primary" disabled={(text.trim() === "" && pictures.length === 0) || props.busy || sending || opening}>
+            {t("chat.send")}
+          </button>
         )}
       </div>
     </form>

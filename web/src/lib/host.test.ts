@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { afterEach, expect, test } from "vitest";
-import { host, reportRest, type SaveResult, saveWithHost } from "./host";
+import { cameraApart, host, reportRest, type SaveResult, saveWithHost } from "./host";
 
 const g = globalThis as { LiftTrackerHost?: unknown };
 afterEach(() => delete g.LiftTrackerHost);
@@ -29,6 +29,16 @@ test("an app that does not know when a rest began still gets the rest", () => {
   g.LiftTrackerHost = { restStart: (...a: unknown[]) => calls.push(a) };
   reportRest({ startMs: 2000, endMs: 5000, title: "Squat", text: "" });
   expect(calls).toEqual([[5000, "Squat", ""]]);
+});
+
+test("the camera is a choice of its own only where the app says so", () => {
+  expect(cameraApart()).toBe(false);
+  g.LiftTrackerHost = {};
+  expect(cameraApart()).toBe(false);
+  g.LiftTrackerHost = { camera: () => "" };
+  expect(cameraApart()).toBe(false);
+  g.LiftTrackerHost = { camera: () => "yes" };
+  expect(cameraApart()).toBe(true);
 });
 
 test("the app saves a file and says whether it did", async () => {

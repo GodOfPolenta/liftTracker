@@ -52,6 +52,7 @@ class WebAppBridge(
     private val save: (name: String?, json: String) -> Unit,
     private val copy: CopyBridge,
     private val speech: (language: String?) -> Unit,
+    private val hasCamera: () -> Boolean,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -171,6 +172,9 @@ class WebAppBridge(
     fun listen(language: String?) {
         main.post { if (trusted()) speech(language) }
     }
+
+    @JavascriptInterface
+    fun camera(): String = ask { if (hasCamera()) "yes" else "" }
 
     @JavascriptInterface
     fun restStop() {

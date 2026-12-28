@@ -23,6 +23,8 @@ export interface Host {
   /** Opens the system's page that turns speech into text; the answer comes through lib/voice.ts. */
   listen?: (language: string) => void;
   units?: (system: string) => void;
+  /** "yes" when a file input with `capture` opens the camera of the phone. */
+  camera?: () => string;
 }
 
 export function host(): Host | undefined {
@@ -41,6 +43,15 @@ export function reportRest(rest: { startMs: number; endMs: number; title: string
     } else h?.restStop?.();
   } catch {
     // The page keeps its own countdown.
+  }
+}
+
+/** Whether the camera and the pictures of the phone are two choices here. Elsewhere one file input offers both. */
+export function cameraApart(): boolean {
+  try {
+    return host()?.camera?.() === "yes";
+  } catch {
+    return false;
   }
 }
 
