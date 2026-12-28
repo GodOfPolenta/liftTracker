@@ -88,7 +88,7 @@ export function History() {
           ))}
         </div>
       )}
-      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t(LOCAL_BUILD ? "local.noCardio" : "cardio.empty") : t("history.empty")}</p>}
+      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t(LOCAL_BUILD ? "local.noCardio" : "cardio.empty") : t(other() ? "history.emptyOther" : "history.empty")}</p>}
       {cardio.failed && filter !== "weights" && <p className="muted">{t("history.cardioOffline")}</p>}
       {entries.length > 0 && (
         <div className="with-map">
@@ -159,7 +159,6 @@ export function WorkoutDetail(props: { id: string }) {
   return (
     <Page
       title={w.name}
-      long
       back="/history"
       actions={
         // One at a time: another workout may be in progress, or this one still waiting to be sent.
@@ -221,7 +220,7 @@ export function WorkoutDetail(props: { id: string }) {
           })}
         </p>
       )}
-      {w.notes && <p>{w.notes}</p>}
+      {other() && w.notes && <p>{w.notes}</p>}
       {stats && stats.records.length > 0 && (
         <section className="panel">
           <b className="tag">{t("record.title")}</b>

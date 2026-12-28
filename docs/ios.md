@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.6** · Status: draft
+Contract version: **0.7** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
@@ -129,7 +129,7 @@ sent again and takes the place of the earlier copy. An `error` line (`where`, `m
 failed in HealthKit, WatchConnectivity, CoreBluetooth and the web view.
 
 "Check the installation" in the phone's settings shows in one place whether the signed app has what it needs: signature valid until (read
-from the embedded profile), Apple Health in the signature of phone and watch, watch app installed, last heart rate received,
+from the embedded profile, which TestFlight and the App Store take out: there Apple signs), Apple Health in the signature of phone and watch, watch app installed, last heart rate received,
 server reachable.
 
 ## Change log
@@ -141,4 +141,5 @@ server reachable.
 | 0.3 | Every cardio machine of `cardio-machines.md` |
 | 0.4 | The page inside the app, without a server |
 | 0.5 | Speed of the pushes on the watch, `motion` files |
-| 0.6 | The server's page opens also when the server is out of reach |
+| 0.6 | Installation with TestFlight |
+| 0.7 | The server's page opens also when the server is out of reach |

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 "action_back" = "Back";
-"action_cancel" = "Cancel";
+"action_cancel" = "Back";
 "action_delete" = "Delete";
 "action_ok" = "OK";
 "action_save" = "Save";
@@ -11,6 +11,7 @@
 "check_again" = "Check again";
 "check_allowed" = "allowed";
 "check_expired" = "expired on %1$@";
+"check_from_apple" = "by Apple. A TestFlight version lasts 90 days: update it there";
 "check_health_advice" = "Sign and install the app again keeping the HealthKit capability. Without it the sets work, but no heart rate or health data.";
 "check_health_phone" = "Apple Health on the iPhone";
 "check_health_watch" = "Apple Health on the watch";

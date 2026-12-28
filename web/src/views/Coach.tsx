@@ -12,7 +12,7 @@ import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { save } from "../lib/store";
 import type { Workout } from "../lib/types";
-import { Icon, navigate, Page, useLocale, useNameLocale, useStore, useT } from "../ui";
+import { closesOnEnter, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT } from "../ui";
 import { useStats } from "./Progress";
 
 const CATEGORIES = ["goal", "limitation", "preference", "principle", "decision", "other"] as const;
@@ -65,7 +65,7 @@ function NoteForm(props: { note?: Note; onSaved: () => void; onCancel: () => voi
           </option>
         ))}
       </select>
-      <input aria-label={t("coach.noteTitle")} placeholder={t("coach.noteTitle")} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <input autoFocus={!note} aria-label={t("coach.noteTitle")} placeholder={t("coach.noteTitle")} maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
       <textarea aria-label={t("coach.noteBody")} placeholder={t("coach.noteBody")} maxLength={4000} rows={4} value={body} onChange={(e) => setBody(e.target.value)} />
       {state === "failed" && <p className="error">{t("coach.offline")}</p>}
       <div className="tools">
@@ -73,7 +73,7 @@ function NoteForm(props: { note?: Note; onSaved: () => void; onCancel: () => voi
           {t("coach.save")}
         </button>
         <button className="text" onClick={props.onCancel}>
-          {t("coach.cancel")}
+          {t("common.back")}
         </button>
         {note && (
           <button
@@ -109,7 +109,7 @@ export function CoachPage() {
     return w && !w.deleted_at;
   }).slice(0, 10);
   return (
-    <Page title={t("coach.title")} back="/more/assistant">
+    <Page title={t("coach.title")} back="/more/assistant" narrow>
       <p className="muted">{t("coach.help")}</p>
       {failed && <p className="error">{t("coach.offline")}</p>}
       {data?.notes.length === 0 && <p>{t("coach.empty")}</p>}
@@ -258,10 +258,14 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
   const put = (next: Workout) => save("workout", next);
   if (!open) {
     return (
-      <button className="banner" onClick={() => setOpen(true)}>
-        {t(answered(w) ? "feedback.edit" : "feedback.title")}
-        <Icon name="next" size={20} />
-      </button>
+      <>
+        {/* While the questions are open the notes are in their field. */}
+        {w.notes && <p>{w.notes}</p>}
+        <button className="banner" onClick={() => setOpen(true)}>
+          {t(answered(w) ? "feedback.edit" : "feedback.title")}
+          <Icon name="next" size={20} />
+        </button>
+      </>
     );
   }
   const asked = w.exercises.filter((e) => lastWorkingSet(e)?.reps != null);
@@ -294,6 +298,7 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
           aria-label={t("feedback.where")}
           placeholder={t("feedback.where")}
           maxLength={200}
+          {...closesOnEnter}
           value={w.feedback?.pain_where ?? ""}
           onChange={(e) => put(withFeedback(w, { pain_where: e.target.value }))}
         />

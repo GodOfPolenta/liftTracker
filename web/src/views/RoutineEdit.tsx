@@ -11,7 +11,7 @@ import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { Fold, Groups, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
@@ -86,6 +86,7 @@ export function RoutineEdit(props: { id: string }) {
       <input
         aria-label={t("routine.name")}
         placeholder={t("routine.name")}
+        {...closesOnEnter}
         value={name}
         onChange={(e) => {
           setName(e.target.value);
@@ -136,6 +137,9 @@ export function RoutineEdit(props: { id: string }) {
             exerciseId={item.exercise_id}
             known={exercise}
           >
+            {item.sets.length > 0 && fields.reps && (
+              <Heads first="type" between={fields.weight ? "×–" : "–"} of={[...(fields.weight ? [u.mass] : []), t("routine.repsMin"), t("routine.repsMax")]} />
+            )}
             {item.sets.map((s, i) => (
               <div key={i} className="set-line">
                   <SetTypeSelect type={s.set_type} position={item.sets.slice(0, i + 1).filter((x) => (x.set_type === "warmup") === (s.set_type === "warmup")).length} onChange={(set_type) => setSet(item.key, i, { set_type })} />

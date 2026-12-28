@@ -149,7 +149,8 @@ button.row { width: 100%; background: none; border-radius: 0; padding: 7px var(-
 button.row:has(.tile.tall) { contain-intrinsic-height: 84px; }
 .row .grow { display: flex; flex-direction: column; gap: 1px; }
 /* A row that opens something, with its own button beside it. */
-.row-with { display: flex; align-items: center; gap: 4px; padding-right: var(--gutter); min-width: 0; }
+.row-with { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.row-with:not(:has(> button:only-child)) { padding-right: var(--gutter); }
 .row-with > button.row { flex: 1; min-width: 0; width: auto; }
 .row-with > button:last-child:not(.row) { flex: none; }
 .row b { font-size: 1.06rem; font-weight: 600; }
@@ -309,8 +310,20 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .check.top { align-items: flex-start; padding: 10px 0; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .num { flex: none; }
-.field select { flex: none; width: 10.5rem; }
-.set-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.field select { flex: none; width: 12rem; max-width: 58%; text-overflow: ellipsis; }
+.set-line { display: flex; align-items: center; gap: 6px; }
+.set-line:has(.chips) { flex-wrap: wrap; }
+.set-line input { min-width: 0; }
+.set-line.heads { align-items: flex-end; font-size: 0.88rem; color: var(--muted); }
+.heads .num { flex: 1 1 3.4rem; min-width: 0; text-align: center; }
+.heads .grow { flex: 3 1 8rem; padding-left: 14px; }
+.heads .x { visibility: hidden; }
+.heads .set-type { height: 0; background: none; }
+.heads .ghost { flex: none; width: 48px; }
+/* A name beside a number: the name gets the room. */
+.set-line input.grow { flex: 3 1 8rem; min-width: 0; }
+ol { margin: 0; padding-left: 1.4em; }
+ol > li + li { margin-top: 6px; }
 .x { color: var(--muted); }
 .panel ul.plain { padding: 0; }
 .changes { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
@@ -331,6 +344,7 @@ input.code { font: 700 1.6rem/1 var(--display); letter-spacing: 0.08em; text-ali
 .qr { width: min(260px, 100%); background: #fff; fill: #000; border-radius: 14px; }
 p.code { font: 700 2.3rem/1 var(--display); letter-spacing: 0.06em; font-variant-numeric: tabular-nums; user-select: all; }
 .row.person { display: flex; align-items: center; gap: 14px; padding: 7px var(--gutter); min-height: 60px; }
+.row.person[aria-expanded="true"] > .icon { transform: rotate(90deg); }
 .person-more { display: flex; flex-direction: column; gap: 10px; padding: 4px var(--gutter) 16px; }
 form.panel .actions { display: flex; gap: 10px; }
 .otherbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 8px; background: var(--action); color: var(--action-text); font-weight: 700; }
@@ -340,8 +354,9 @@ form.panel .actions { display: flex; gap: 10px; }
 .tabs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .panel.warning { border: 2px solid var(--danger); }
 .command { font-family: ui-monospace, monospace; font-size: 0.88rem; }
-form.add { display: flex; gap: 8px; }
-form.add button { flex: none; display: flex; align-items: center; gap: 8px; }
+form.add { display: flex; flex-wrap: wrap; gap: 8px; }
+form.add input { flex: 100 1 13rem; width: auto; min-width: 0; }
+form.add button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; }
 
 /* Exercises that open and close: live workout, routine editor, exercise picker */
 .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
@@ -411,6 +426,7 @@ button.tick .icon { stroke-width: 2.8; }
 .stepper button { width: 44px; height: 52px; padding: 0; border-radius: 16px; display: grid; place-items: center; flex: none; }
 .stepper label { width: 78px; min-width: 0; text-align: center; font-size: 0.82rem; color: var(--muted); line-height: 1.2; }
 .stepper input.num { display: block; background: none; width: 100%; min-width: 0; min-height: 40px; padding: 0; font: 700 2.3rem/1 var(--display); color: var(--text); }
+.stepper input.num:focus-visible { outline-width: 2px; outline-offset: 0; border-radius: 10px; }
 .stepper.reps label { width: 2.7rem; flex: none; }
 .stepper.time label { width: 5rem; }
 .stepper input.num::placeholder { font-size: 1.5rem; font-weight: 400; }
@@ -452,8 +468,8 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .sheet .bar { width: 100%; }
 .sheet .search { margin: 4px var(--gutter) 10px; width: auto; }
 .sheet .create { margin: 4px var(--gutter); }
-.new-exercise { display: flex; flex-direction: column; gap: 14px; padding: 4px var(--gutter) 24px; overflow-y: auto; }
-.new-exercise label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); }
+.new-exercise { display: flex; flex-direction: column; gap: 14px; padding: 8px var(--gutter) 24px; overflow-y: auto; }
+.new-exercise label { display: flex; flex-direction: column; gap: 6px; }
 .new-exercise select { min-height: 48px; }
 .sheet [hidden] { display: none; }
 .sheet .list { overflow-y: auto; padding-bottom: 24px; }
@@ -530,7 +546,10 @@ button.trend { margin: 12px 0 0; }
 @media (max-width: 379px) {
   .hero .figure { right: 12px; }
   .facts b { font-size: 1.5rem; }
+  .steppers { justify-content: center; }
   .stepper button { width: 40px; }
+  .set-line { gap: 3px; }
+  .set-line input.num { padding-inline: 2px; }
   .stepper input.num { font-size: 2rem; }
 }
 /* Tablet upright: panels keep to the column instead of the edges of the screen. */
@@ -539,7 +558,7 @@ button.trend { margin: 12px 0 0; }
   .rows { margin-inline: -12px; }
   .rows button.row { padding-inline: 12px; border-radius: 14px; }
   .row.person { padding-inline: 12px; }
-  .row-with { padding-right: 12px; }
+  .row-with:not(:has(> button:only-child)) { padding-right: 12px; }
   main:not(.workout) > .fold { margin-inline: 0; }
   main.workout { max-width: 640px; }
 }
@@ -560,6 +579,10 @@ button.trend { margin: 12px 0 0; }
   main.setup { max-width: 480px; }
   main.narrow > * { max-width: 640px; width: 100%; }
   main.narrow > button.link { width: auto; }
+  main.narrow > .rows { max-width: 664px; width: auto; }
+  /* The buttons of a narrow page end where the page does. */
+  .bar:has(+ main.narrow)::after { content: ""; flex: 0 0 calc(100% - 666px); }
+  .bar:has(+ main.narrow) .actions .primary { margin-right: 0; }
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; align-items: start; }
   .with-map { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 40px; align-items: start; }
   .stays { bottom: 0; }
