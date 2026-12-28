@@ -814,7 +814,17 @@ def test_a_change_to_a_gym_waits_for_the_person(chat: Chat):
     kept["equipment"].append({"id": "band", "kind": "band", "name": "Band", "quantity": 1, "attributes": {}})
     chat.ok("PUT", f"/gyms/{gym}", "carla", kept | {"updated_at": now_iso()})
     assert chat.ask("PUT", f"/assistant/gym-changes/{card['id']}", "bruno", {"approve": True}).status_code in (403, 404)
-    assert proposed(chat.ok("PUT", f"/assistant/gym-changes/{card['id']}", "carla", {"approve": True}))["gym_id"] == gym
+    path = f"/assistant/gym-changes/{card['id']}"
+    # Neither an answer without what was seen, nor one to a card that is no longer true.
+    assert chat.ask("PUT", path, "carla", {"approve": True}).status_code == 400
+    rack = kept["equipment"][1]
+    rack["name"] = "Leg press"
+    chat.ok("PUT", f"/gyms/{gym}", "carla", kept | {"updated_at": "2099-01-01T00:00:00Z"})
+    r = chat.ask("PUT", path, "carla", {"approve": True, "seen": card["change"]["seen"]})
+    assert (r.status_code, r.json()["error"]) == (409, "gym_changed")
+    card = proposed(chat.ok("GET", "/assistant", "carla"))
+    assert card["change"]["remove"][0]["name"] == "Leg press"
+    assert proposed(chat.ok("PUT", path, "carla", {"approve": True, "seen": card["change"]["seen"]}))["gym_id"] == gym
     now = chat.ok("GET", f"/gyms/{gym}", "carla")["equipment"]
     assert [e["kind"] for e in now] == ["barbell", "band", "plate"] and now[0]["attributes"] == {"bar_kg": 15}
     r = chat.ask("PUT", f"/assistant/gym-changes/{card['id']}", "carla", {"approve": False})
@@ -828,13 +838,24 @@ def test_a_change_to_the_gym_of_someone_else_goes_in_a_copy(chat: Chat):
     card = proposed(chat.write("carla", "There is a second bar", asked, say("Look.")))
     assert card["change"]["copy"] is True
     path = f"/assistant/gym-changes/{card['id']}"
-    r = chat.ask("PUT", path, "carla", {"approve": True})
-    assert (r.status_code, r.json()["error"]) == (409, "gym_changed")
-    done = proposed(chat.ok("PUT", path, "carla", {"approve": True, "copy": True, "copy_name": "Home (copy)"}))
+    done = proposed(
+        chat.ok("PUT", path, "carla", {"approve": True, "seen": card["change"]["seen"], "copy_name": "Home (copy)"})
+    )
     own = chat.ok("GET", f"/gyms/{done['gym_id']}", "carla")
     assert (own["name"], own["shared"], len(own["equipment"])) == ("Home (copy)", False, 3)
     assert len(chat.ok("GET", f"/gyms/{gym}", "bruno")["equipment"]) == 2
     assert default_gym(chat, "carla") == own["id"]
+
+
+def test_a_broken_shared_gym_does_not_break_the_chat(chat: Chat):
+    chat.start("carla")
+    gym = gym_of(chat, "bruno", shared=True)
+    card = proposed(chat.write("carla", "x", use("propose_gym_change", gym_id=gym, add=[BAR]), say("Look.")))
+    with chat.db.connect() as c:
+        c.execute("UPDATE docs SET document = json_remove(document, '$.equipment') WHERE id = ?", (gym,))
+    assert proposed(chat.ok("GET", "/assistant", "carla"))["status"] == "dismissed"
+    path, answer = f"/assistant/gym-changes/{card['id']}", {"approve": True, "seen": card["change"]["seen"]}
+    assert chat.ask("PUT", path, "carla", answer).status_code == 409
 
 
 def test_a_new_gym_and_what_is_refused(chat: Chat):
@@ -848,6 +869,9 @@ def test_a_new_gym_and_what_is_refused(chat: Chat):
         {"name": "New", "add": [BAR | {"attributes": {"bar_kg": 20, "html": "x"}}]},
         {"name": "New", "add": [BAR | {"quantity": 0}]},
         {"name": "New", "add": [BAR | {"kind": "rocket"}]},
+        {"name": "New", "add": [BAR | {"attributes": {"bar_kg": 20, "mass_kg": 5}}]},
+        {"name": "New", "add": [BAR | {"kind": ["barbell"]}]},
+        {"name": "New", "change": [{"id": ["bar"]}]},
         {"name": "New", "remove": ["bar"]},
     ):
         chat.write("carla", "x", use_all(("propose_gym_change", wrong)), say("No."))
@@ -858,7 +882,14 @@ def test_a_new_gym_and_what_is_refused(chat: Chat):
     again = proposed(state)
     stands = {d["id"]: d["status"] for m in state["messages"] for d in m.get("done", [])}
     assert stands == {first["id"]: "dismissed", again["id"]: "pending"}
-    done = proposed(chat.ok("PUT", f"/assistant/gym-changes/{again['id']}", "carla", {"approve": True}))
+    # Another new gym does not take its place.
+    state = chat.write("carla", "z", use_all(("propose_gym_change", one | {"name": "Park"})), say("Look."))
+    stands = {d["id"]: d["status"] for m in state["messages"] for d in m.get("done", [])}
+    assert sorted(stands.values()) == ["dismissed", "pending", "pending"] and stands[again["id"]] == "pending"
+    chat.ok("PUT", f"/assistant/gym-changes/{proposed(state)['id']}", "carla", {"approve": False})
+    answer = {"approve": True, "seen": again["change"]["seen"]}
+    state = chat.ok("PUT", f"/assistant/gym-changes/{again['id']}", "carla", answer)
+    done = next(d for m in state["messages"] for d in m.get("done", []) if d["id"] == again["id"])
     assert len(chat.ok("GET", f"/gyms/{done['gym_id']}", "carla")["equipment"]) == 2
     assert default_gym(chat, "carla") == done["gym_id"]
     chat.ok("DELETE", "/assistant/messages", "carla")

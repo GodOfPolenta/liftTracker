@@ -824,13 +824,15 @@ def add_assistant_routes(
     @app.put("/api/v1/assistant/gym-changes/{change_id}")
     async def decide_gym_change(change_id: str, who: User, request: Request) -> dict[str, Any]:
         doc = await body(request)
-        approve, copy, name = yes_or_no(doc, "approve"), doc.get("copy") is True, doc.get("copy_name")
+        approve, seen, name = yes_or_no(doc, "approve"), doc.get("seen"), doc.get("copy_name")
+        if approve and not isinstance(seen, str):
+            raise api_error(400, "invalid_document", "seen must be the one of the change that was shown")
         name = clean(name) if isinstance(name, str) else None
-        status = assistant.gym_changes.decide(who, change_id, approve, copy, name)
+        status = assistant.gym_changes.decide(who, change_id, seen if approve else None, name)
         if status is None:
             raise api_error(404, "not_found", "change not found")
         if status == "changed":
-            raise api_error(409, "gym_changed", "the gym is gone, or who can change it is no longer the same")
+            raise api_error(409, "gym_changed", "the gym is no longer what was shown")
         if status != ("approved" if approve else "dismissed"):
             raise api_error(409, "already_decided", "this change was already approved or dropped")
         return assistant.state(who.user_id)

@@ -42,6 +42,8 @@ export interface GymDone {
     add: Equipment[];
     change: { before: Equipment; after: Equipment }[];
     remove: Equipment[];
+    /** Sent back with the approval: the server saves only what was shown. */
+    seen: string;
   };
 }
 
