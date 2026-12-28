@@ -303,6 +303,8 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .pushes.much { color: var(--text); font-weight: 700; }
 .pushes.much rect:last-child { fill: var(--text); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.check small { display: block; }
+.check.top { align-items: flex-start; padding: 10px 0; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .num { flex: none; }
 .field select { flex: none; width: 10.5rem; }
@@ -333,6 +335,7 @@ form.panel .actions { display: flex; gap: 10px; }
 .otherbar ~ main .bar { top: calc(60px + env(safe-area-inset-top)); padding-top: 6px; }
 .otherbar .grow { flex: 1; }
 .tabs.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.panel.warning { border: 2px solid var(--danger); }
 .command { font-family: ui-monospace, monospace; font-size: 0.88rem; }
 form.add { display: flex; gap: 8px; }
 form.add button { flex: none; display: flex; align-items: center; gap: 8px; }

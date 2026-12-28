@@ -2,6 +2,7 @@
 """MCP server (docs/mcp.md, "Implemented in backend 0.2" and "0.3")."""
 
 import json
+import re
 import uuid
 import zipfile
 from collections.abc import Callable
@@ -11,7 +12,7 @@ from typing import Annotated, Any
 
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from mcp.types import ToolAnnotations
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
@@ -19,7 +20,7 @@ from . import __version__, activity, cardio, health, importer, lifts, loads, pro
 from .coach import CATEGORIES, CoachStore, apply_changes
 from .coaching import COACH_TOOLS, PERSON_HEADER, acting
 from .config import Settings
-from .db import COACH, OWN, Database, Principal, now_iso
+from .db import ACCESS_PREFIX, COACH, OWN, Database, Principal, now_iso
 from .health import HealthStore
 from .heart import HeartReader
 from .store import Store, StoreError
@@ -64,29 +65,35 @@ DateArg = Annotated[
 class AuthMiddleware:
     """Bearer-token check in front of the MCP app; the user id goes into the request state."""
 
-    def __init__(self, app: ASGIApp, db: Database) -> None:
+    def __init__(self, app: ASGIApp, db: Database, public_url: str | None = None) -> None:
         self.app = app
         self.db = db
+        # Where an assistant without a token reads how to sign in.
+        where = f' resource_metadata="{public_url}/.well-known/oauth-protected-resource/mcp"' if public_url else ""
+        self.challenge = f"Bearer{where}".encode()
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http":
             headers = dict(scope["headers"])
             scheme, _, token = headers.get(b"authorization", b"").decode("latin-1").partition(" ")
-            principal = self.db.principal_for_token(token.strip()) if scheme.lower() == "bearer" and token else None
+            token = token.strip() if scheme.lower() == "bearer" else ""
+            principal = self.db.principal_for_token(token, mcp=True) if token else None
             if principal is None:
                 body = json.dumps({"error": "unauthorized", "message": "a valid bearer token is required"}).encode()
                 await send(
                     {
                         "type": "http.response.start",
                         "status": 401,
-                        "headers": [(b"content-type", b"application/json"), (b"www-authenticate", b"Bearer")],
+                        "headers": [(b"content-type", b"application/json"), (b"www-authenticate", self.challenge)],
                     }
                 )
                 await send({"type": "http.response.body", "body": body})
                 return
             person = headers.get(PERSON_HEADER.encode())
             if person is not None:
-                principal = acting(self.db, principal, person.decode("latin-1"))
+                # Who signs in lets the assistant see their own data, and nobody else's.
+                signed_in = token.startswith(ACCESS_PREFIX)
+                principal = None if signed_in else acting(self.db, principal, person.decode("latin-1"))
                 if principal is None or principal.level != COACH:
                     message = "only the coach of this person can do this"
                     body = json.dumps({"error": "not_shared", "message": message}).encode()
@@ -187,13 +194,37 @@ def principal_in(ctx: Context) -> Principal:
     return principal
 
 
-class CoachableServer(MCPServer):
-    """Refuses the tools a coach may not use for someone else, before they run."""
+#: Nothing but health data, or files that may hold it (docs/mcp.md, "Health data").
+HEALTH_TOOLS = frozenset({"get_health_overview", "get_health_summary", "list_health_records", "get_recording"})
+HEALTH_KEY = re.compile(r"health|heart|heart_rate|hr_.*|(.*_)?bpm|hrv.*|resting.*|vo2_max")
+
+
+def without_health(value: Any) -> Any:
+    """An answer without heart rate and health data, wherever they are in it."""
+    if isinstance(value, dict):
+        # `permissions.health` is the answer to "may I?", a yes or no and not a measure.
+        return {
+            k: without_health(v) for k, v in value.items() if isinstance(v, bool) or not HEALTH_KEY.fullmatch(str(k))
+        }
+    return [without_health(v) for v in value] if isinstance(value, list) else value
+
+
+class GuardedServer(MCPServer):
+    """What an assistant may not do or see, decided here for every tool, so that a new one is covered too."""
 
     async def call_tool(self, name: str, arguments: dict[str, Any], context: Context | None = None) -> Any:
-        if context is None or (principal_in(context).level != OWN and name not in COACH_TOOLS):
+        principal = principal_in(context) if context is not None else None
+        if principal is None or (principal.level != OWN and name not in COACH_TOOLS):
             raise ToolError("forbidden: a coach cannot use this tool for this person")
-        return await super().call_tool(name, arguments, context)
+        if principal.health:
+            return await super().call_tool(name, arguments, context)
+        if name in HEALTH_TOOLS or (name == "get_stats" and arguments.get("kind") == "heart"):
+            raise ToolError("forbidden: the person did not allow this assistant to read health data")
+        result = await super().call_tool(name, arguments, context)
+        # Every tool answers with an object; the text is the same object for clients that read only that.
+        shown = without_health(result.structured_content or {})
+        text = TextContent(type="text", text=json.dumps(shown, ensure_ascii=False))
+        return CallToolResult(content=[text], structured_content=shown)
 
 
 def create_mcp(
@@ -202,7 +233,7 @@ def create_mcp(
     save_workout: Callable[[str, str, Any], dict[str, str]],
     api_error: type[Exception],
 ) -> MCPServer:
-    mcp = CoachableServer("liftTracker", instructions=INSTRUCTIONS, version=__version__)
+    mcp = GuardedServer("liftTracker", instructions=INSTRUCTIONS, version=__version__)
 
     def user_of(ctx: Context) -> str:
         return principal_in(ctx).user_id
@@ -385,7 +416,7 @@ def create_mcp(
             brief = [{k: r[k] for k in ("exercise_id", "exercise", "last_date")} | lifts.compact(r) for r in rows]
             return result | {"exercises": rows if wanted else brief}
         if kind == "activity":
-            records = HealthStore(db).exercises(user_id)
+            records = HealthStore(db).exercises(user_id) if principal_in(ctx).health else []
             return activity.activity(everything, store.all("cardio", user_id), records, exercises, time_zone)
         raise ToolError(
             "validation_failed: kind is 'periods', 'workout', 'exercise', 'records', 'heart', 'progress', 'lifts' "

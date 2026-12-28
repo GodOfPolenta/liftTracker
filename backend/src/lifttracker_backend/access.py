@@ -19,6 +19,7 @@ from .coaching import add_coaching_routes
 from .config import Settings
 from .copying import add_copy_routes
 from .db import Database, Principal
+from .oauth import add_oauth_routes
 
 #: Crockford's base 32: no letter that looks like a digit, and no U.
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -161,7 +162,12 @@ def add_access_routes(
     @app.post("/api/v1/assistants")
     async def add_assistant(request: Request, who: Own) -> dict[str, str]:
         """A token for an assistant, shown this once: it can do less than a device (docs/api.md, "Conventions")."""
-        return {"token": db.create_token(who.user_id, text(await body(request), "label"), "read_write", "ai")}
+        doc = await body(request)
+        write, health = doc.get("write", True), doc.get("health", True)
+        if not isinstance(write, bool) or not isinstance(health, bool):
+            raise api_error(400, "invalid_document", "write and health must be true or false")
+        scope = "read_write" if write else "read"
+        return {"token": db.create_token(who.user_id, text(doc, "label"), scope, "ai", health)}
 
     @app.get("/api/v1/people")
     def people(_: Admin) -> dict[str, Any]:
@@ -188,6 +194,8 @@ def add_access_routes(
     add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
 
     add_copy_routes(app, db, settings, own_device, body, api_error)
+
+    add_oauth_routes(app, db, settings, own_device, body, api_error)
 
     # Leaving.
 

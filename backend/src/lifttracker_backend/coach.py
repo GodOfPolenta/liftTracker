@@ -547,7 +547,8 @@ class CoachStore:
         rows = weekly(workouts, cardio, exercises, weeks, now)
         zone = str(workouts[-1].get("time_zone") or "UTC") if workouts else "UTC"
         health_store = HealthStore(self.db)
-        moved = activity(workouts, cardio, health_store.exercises(user_id), exercises, zone, now)
+        seen = health_store.exercises(user_id) if principal.health else []
+        moved = activity(workouts, cardio, seen, exercises, zone, now)
         minutes = {w["start"]: w["minutes"] for w in moved["weeks"]}
         for row in rows:
             row["aerobic_min"] = minutes.get(row["start"], 0)
@@ -609,15 +610,21 @@ class CoachStore:
             elif p["status"] in ("approved", "rejected"):
                 decided.append(item)
         decided = sorted(decided, key=lambda p: p["decided_at"] or "", reverse=True)[:5]
-        summary = health_store.summary(user_id, 14, now)
-        health = {k: summary[k] for k in ("trends", "body_mass", "missing", "stale")}
-        health["activities"] = [
-            a | {"leg_workouts": leg_workouts(a, workouts, exercises)} if a["loads_legs"] else a
-            for a in summary["activities"]
-        ]
+        health = None
+        if principal.health:
+            summary = health_store.summary(user_id, 14, now)
+            health = {k: summary[k] for k in ("trends", "body_mass", "missing", "stale")}
+            health["activities"] = [
+                a | {"leg_workouts": leg_workouts(a, workouts, exercises)} if a["loads_legs"] else a
+                for a in summary["activities"]
+            ]
         return {
             "now": now.isoformat(timespec="seconds").replace("+00:00", "Z"),
-            "permissions": {"can_write": principal.can_write, "ai_can_apply": bool(profile.get("ai_can_apply"))},
+            "permissions": {
+                "can_write": principal.can_write,
+                "ai_can_apply": bool(profile.get("ai_can_apply")),
+                "health": principal.health,
+            },
             "profile": {k: profile[k] for k in PROFILE_FIELDS if profile.get(k) not in (None, "", [], {})},
             "notes": [
                 {k: n.get(k) for k in ("id", "category", "basis", "title", "body", "updated_by", "updated_at")}

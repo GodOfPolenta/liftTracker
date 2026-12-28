@@ -34,3 +34,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0027](0027-data-on-the-device.md) | Data on the device, without a server | Accepted |
 | [0028](0028-cardio-machines-by-open-standards.md) | Cardio machines through open standards only | Accepted |
 | [0029](0029-the-page-inside-the-apps.md) | The page without a server inside the phone apps | Accepted |
+| [0030](0030-assistants-that-sign-in.md) | Assistants on the internet sign in, the person decides what they see | Accepted |
