@@ -99,6 +99,22 @@ export function RoutineEdit(props: { id: string }) {
           </button>
         </section>
       )}
+      {(content.once || stored?.content.once) && (
+        <label className="check top">
+          <input
+            type="checkbox"
+            checked={content.once ?? false}
+            onChange={(e) => {
+              setContent({ ...content, once: e.target.checked });
+              setDirty(true);
+            }}
+          />
+          <span>
+            <b>{t("routine.once")}</b>
+            <small className="muted">{t(content.once ? "routine.onceHelp" : "routine.onceKept")}</small>
+          </span>
+        </label>
+      )}
       <Groups items={content.exercises} keyOf={(e) => e.key}>
       {(item) => {
         const exercise = state.exercises.get(item.exercise_id);
