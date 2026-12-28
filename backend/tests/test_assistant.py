@@ -437,6 +437,32 @@ def test_an_answer_cut_by_a_restart(tmp_path):
         assert (last["role"], last["problem"]) == ("assistant", "interrupted")
 
 
+def test_the_request_that_leaves_the_server(chat):
+    """The official client, up to the network: its address, its key and the shape of the request."""
+    sent: list[httpx2.Request] = []
+
+    def answer(request: httpx2.Request) -> httpx2.Response:
+        sent.append(request)
+        body = {
+            "id": "msg_1",
+            "type": "message",
+            "role": "assistant",
+            "model": "claude-opus-5-6",
+            "stop_sequence": None,
+        }
+        return httpx2.Response(200, json=body | say("Hello", input_tokens=1, output_tokens=1))
+
+    real = module.Assistant(chat.db, make(chat.db.path.parent), chat.client.app.state.assistant.mcp).client
+    http = httpx2.AsyncClient(transport=httpx2.MockTransport(answer))
+    chat.client.app.state.assistant.client = real.with_options(http_client=http)
+    chat.start("carla")
+    assert chat.write("carla", "Hi")["messages"][-1]["text"] == "Hello"
+    (request,) = sent
+    assert str(request.url) == "https://api.anthropic.com/v1/messages" and KEY in str(request.headers.raw)
+    body = json.loads(request.content)
+    assert set(body) == {"model", "max_tokens", "system", "tools", "messages", "output_config", "cache_control"}
+
+
 # Spending.
 
 

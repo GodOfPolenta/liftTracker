@@ -142,6 +142,7 @@ Rules:
 | `docs/treadmill.md` | Treadmill in the Android app: automatic recording, heart rate held with the incline |
 | `docs/cardio-machines.md` | Bikes, ellipticals, rowers, stair climbers: protocols, what the app reads and changes |
 | `docs/ios.md` | iPhone and Apple Watch apps: what differs from Android |
+| `docs/assistant.md` | The assistant inside the app: who can use it, what it may do, protections, spending limits |
 | `docs/automations.md` | Events for home automations: one webhook, example with a smart plug |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
 
