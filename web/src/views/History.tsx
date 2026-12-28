@@ -21,7 +21,7 @@ import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
-import { SetLine, SetTable, showsSpeed } from "./SetTable";
+import { SetTable, showsSpeed } from "./SetTable";
 import { WeekMap, weekTitle } from "./WeekMap";
 import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
@@ -245,13 +245,13 @@ export function WorkoutDetail(props: { id: string }) {
           const best = e1rm(e.sets);
           const name = loggedName(e.exercise, state.exercises, naming);
           return (
-            <div key={e.id} className="done-exercise">
-              <button className="row" onClick={() => navigate(`/exercise/${e.exercise.id}`)}>
+            // The whole block opens the trend; the button in it is for the keyboard and for screen readers.
+            <div key={e.id} className="done-exercise" onClick={() => navigate(`/exercise/${e.exercise.id}`)}>
+              <button className="row">
                 <ExerciseTile exercise={e.exercise} />
                 <span className="grow">
                   <b>{name}</b>
                   {best !== null && <small>{t("history.e1rm", { load: u.weight(best) })}</small>}
-                  <SetLine item={e} />
                 </span>
                 <Icon name="next" size={20} />
               </button>

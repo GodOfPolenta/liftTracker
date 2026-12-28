@@ -11,7 +11,7 @@ import { host } from "./host";
 import { LOCAL_BUILD, LOCAL_TOKEN } from "./local";
 import { deviceLabel } from "./pairing";
 import { type Change, docKey, endpoint, planPull, pushOutcome } from "./sync";
-import type { DocKind, Exercise, Gym, Profile, Proposal, Routine, Workout } from "./types";
+import type { DocKind, Exercise, Gym, Measurement, Profile, Proposal, Routine, Workout } from "./types";
 
 export interface Me {
   id: string;
@@ -34,6 +34,8 @@ export interface State {
   routines: Map<string, Routine>;
   gyms: Map<string, Gym>;
   exercises: Map<string, Exercise>;
+  /** Those typed on this device; the server has the others. */
+  measurements: Map<string, Measurement>;
   proposals: Proposal[];
   /** Keys ("kind:id") of local changes not yet stored by the server. */
   pending: Set<string>;
@@ -45,7 +47,7 @@ export interface State {
   backupAt: number | null;
 }
 
-type Doc = Workout | Routine | Gym | Profile | Exercise;
+type Doc = Workout | Routine | Gym | Profile | Exercise | Measurement;
 
 let state: State = {
   ready: false,
@@ -58,6 +60,7 @@ let state: State = {
   routines: new Map(),
   gyms: new Map(),
   exercises: new Map(),
+  measurements: new Map(),
   proposals: [],
   pending: new Set(),
   failed: new Map(),
@@ -91,6 +94,7 @@ function placeDoc(kind: DocKind, doc: Doc): Partial<State> {
   if (kind === "routine") return { routines: new Map(state.routines).set(id, doc as Routine) };
   if (kind === "gym") return { gyms: new Map(state.gyms).set(id, doc as Gym) };
   if (kind === "exercise") return { exercises: new Map(state.exercises).set(id, { ...(doc as Exercise), source: "custom" }) };
+  if (kind === "measurement") return { measurements: new Map(state.measurements).set(id, doc as Measurement) };
   return { profile: doc as Profile };
 }
 
@@ -129,6 +133,7 @@ export async function load(): Promise<void> {
       workouts: new Map(),
       routines: new Map(),
       gyms: new Map(),
+      measurements: new Map(),
       exercises: new Map(((values.get("catalog") as Exercise[] | undefined) ?? []).map((e) => [e.id, e])),
     };
     for (const [key, doc] of docs) {
@@ -138,6 +143,7 @@ export async function load(): Promise<void> {
       else if (kind === "routine") next.routines!.set(id, doc as Routine);
       else if (kind === "gym") next.gyms!.set(id, doc as Gym);
       else if (kind === "exercise") next.exercises!.set(id, { ...(doc as Exercise), source: "custom" });
+      else if (kind === "measurement") next.measurements!.set(id, doc as Measurement);
       else if (kind === "profile") next.profile = doc as Profile;
     }
     set({
@@ -232,6 +238,7 @@ export async function signOut(): Promise<void> {
     routines: new Map(),
     gyms: new Map(),
     exercises: new Map(),
+    measurements: new Map(),
     proposals: [],
     pending: new Set(),
     failed: new Map(),
@@ -265,13 +272,14 @@ type Write = Parameters<typeof idb.setAll>[0][number];
 async function take(docs: Restored[], send: boolean, more: Write[] = []): Promise<void> {
   const queued = send ? docs.map(([kind, doc]): Write => ["outbox", docKey(kind, doc.id), { queued_at: nowIso() }]) : [];
   await idb.setAll([...docs.map(([kind, doc]): Write => ["docs", docKey(kind, doc.id), doc]), ...queued, ...more]);
-  const next = { workouts: new Map(state.workouts), routines: new Map(state.routines), gyms: new Map(state.gyms), exercises: new Map(state.exercises) };
+  const next = { workouts: new Map(state.workouts), routines: new Map(state.routines), gyms: new Map(state.gyms), exercises: new Map(state.exercises), measurements: new Map(state.measurements) };
   const pending = new Set(state.pending);
   const failed = new Map(state.failed);
   for (const [kind, doc] of docs) {
     if (kind === "workout") next.workouts.set(doc.id, doc as Workout);
     else if (kind === "routine") next.routines.set(doc.id, doc as Routine);
     else if (kind === "gym") next.gyms.set(doc.id, doc as Gym);
+    else if (kind === "measurement") next.measurements.set(doc.id, doc as Measurement);
     else next.exercises.set(doc.id, { ...(doc as Exercise), source: "custom" });
     if (send) pending.add(docKey(kind, doc.id));
     if (send) failed.delete(docKey(kind, doc.id));
@@ -290,7 +298,7 @@ export async function restoreBackup(backup: Backup): Promise<number> {
 
 /** Adds what the copy of the phone app has and this page lost: a save that failed left the page behind it. */
 export async function addKept(copy: Backup): Promise<void> {
-  const here = { workout: state.workouts, routine: state.routines, gym: state.gyms, exercise: state.exercises };
+  const here = { workout: state.workouts, routine: state.routines, gym: state.gyms, exercise: state.exercises, measurement: state.measurements };
   const docs = toRestore(copy, state, nowIso(), state.reopened?.id).filter(([kind, doc]) => !here[kind as keyof typeof here].get(doc.id)?.deleted_at);
   if (docs.length === 0) return;
   // It was finished: only here it still looks in progress.
@@ -419,6 +427,7 @@ function localDoc(kind: DocKind, id: string): Doc | undefined {
   if (kind === "routine") return state.routines.get(id);
   if (kind === "gym") return state.gyms.get(id);
   if (kind === "exercise") return state.exercises.get(id);
+  if (kind === "measurement") return state.measurements.get(id);
   return state.profile;
 }
 
@@ -466,6 +475,13 @@ async function push(token: string): Promise<void> {
     if (outcome === "done") {
       // A change made while the request was in flight stays queued: its updated_at is newer.
       if (localDoc(kind, id) === doc) await settle(key);
+    } else if (outcome === "replace" && kind === "measurement") {
+      // The server's own is read from its list, never downloaded.
+      const measurements = new Map(state.measurements);
+      measurements.delete(id);
+      set({ measurements });
+      await idb.delete("docs", key);
+      await settle(key);
     } else if (outcome === "replace") {
       await download(token, kind, id);
       await settle(key);

@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.11. The rules behind every aggregate the backend computes
+Version 0.12. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there.
 
@@ -142,6 +142,24 @@ day of fives with the same strength, so a lift trained both ways seems to go up 
   not a verdict: on a real history half of such alarms were followed by progress, and shorter rules were wrong more often.
 - **Without a load** (`bodyweight`): the same with the reps held for 3 sets.
 - Only sets logged with the `load_mode` of the last session are compared.
+
+## Strength level
+
+How strong a lift is among people of the same sex and body weight. Only the web app computes it, on the device
+(`web/src/lib/level.ts`), with or without a server.
+
+- **Data:** the table by sex and body weight of the *GymStreak Training Data Study* (2026), <https://www.gymstreak.com/research/strength-standards>,
+  licence CC BY 4.0. It gives the estimated 1RM that 25, 50, 75 and 90 people out of 100 stay below, for each 10 kg of body weight.
+  They are people who log their workouts in a gym app: stronger than the general public, weaker than those who compete. Age is not taken into account.
+- **Lifts:** the four that were measured, with a barbell: bench press, squat, deadlift, standing press. Every other exercise has no level,
+  and none is guessed from another lift. The women's press is left out: one weight band, held up by the 20 kg of the bar.
+- **Measure:** the best estimated 1RM of the last 12 months, on sets of 1 to 10 reps with `load_mode` `total`, as in the study.
+  A single rep is its own load here, while the study counts it 3% higher.
+- **Limits** at a body weight are on the line between the middles of the two nearest bands. Outside the bands there is no level.
+- **Levels:** beginner below the first limit, then novice, intermediate, advanced, and very advanced above the fourth. The names are ours;
+  the share of people is what the data say, so it is always shown with the name.
+- **Body weight** is the last one known: typed in the app (`body_measurement`) or read from a scale (`health_record`), shown with its date. Sex is the `sex` of the profile. Whoever has not
+  given them is asked for them there. A friend who looks does not see the level, because it tells the body weight.
 
 ## Activity
 

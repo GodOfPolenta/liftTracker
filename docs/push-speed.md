@@ -77,6 +77,10 @@ short; the first one can hold the unrack and look faster and longer. So the firs
 when their stroke is below 80 % or above 125 % of the median stroke of the set. The ones between always count: there a
 short stroke is a very slow push, of which part is taken for drift.
 
+The finished workout shows it for warm-ups too. When the last push is left out no slowdown is shown, because it would be
+that of an earlier rep. In a working set it stands out from 30 % on: a choice to be read at a glance, not a limit found in data.
+Two sets of ours must differ by about 17 points to be told apart, and a set with the empty bar once read 44 %.
+
 ## What is known about it
 
 - There was no reference device: how far the speeds are from the true ones is **unknown**. The

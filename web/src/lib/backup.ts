@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The backup file of docs/local-mode.md: everything on this device, for another one or for a server. Pure functions.
 
-import type { DocKind, Exercise, Gym, Profile, Routine, Workout } from "./types";
+import type { DocKind, Exercise, Gym, Measurement, Profile, Routine, Workout } from "./types";
 
 const SCHEMA = "lifttracker.backup/1";
 
@@ -14,6 +14,8 @@ export interface Backup {
   routines: Routine[];
   gyms: Gym[];
   exercises: Exercise[];
+  /** Absent in the files made before version 0.58 of the app. */
+  measurements?: Measurement[];
 }
 
 export interface Documents {
@@ -21,6 +23,7 @@ export interface Documents {
   routines: Map<string, Routine>;
   gyms: Map<string, Gym>;
   exercises: Map<string, Exercise>;
+  measurements: Map<string, Measurement>;
 }
 
 const alive = <T extends { deleted_at?: string | null }>(docs: Map<string, T>): T[] => [...docs.values()].filter((d) => !d.deleted_at);
@@ -38,6 +41,7 @@ export function makeBackup(from: Documents & { profile: Profile; reopened: Worko
     // Sharing belongs to the server.
     gyms: alive(from.gyms).map(({ group_ids: _, owner_user_id: __, ...gym }) => ({ ...gym, shared: false })),
     exercises: alive(from.exercises).filter((e) => e.source === "custom"),
+    measurements: alive(from.measurements),
   };
 }
 
@@ -46,11 +50,12 @@ const areObjects = (v: unknown): v is Record<string, unknown>[] => Array.isArray
 const isTime = (v: unknown): boolean => typeof v === "string" && !Number.isNaN(Date.parse(v));
 
 /** What the pages need to show a document at all; the rest may be missing. */
-const FITS: Record<"workouts" | "routines" | "gyms" | "exercises", (d: Record<string, unknown>) => boolean> = {
+const FITS: Record<"workouts" | "routines" | "gyms" | "exercises" | "measurements", (d: Record<string, unknown>) => boolean> = {
   workouts: (d) => d.schema === "lifttracker.workout/1" && isTime(d.started_at) && isTime(d.ended_at) && areObjects(d.exercises) && d.exercises.every((e) => isObject(e.exercise) && typeof e.exercise.id === "string" && areObjects(e.sets)),
   routines: (d) => typeof d.name === "string" && isObject(d.content) && areObjects(d.content.exercises) && d.content.exercises.every((e) => typeof e.exercise_id === "string" && areObjects(e.sets)),
   gyms: (d) => typeof d.name === "string" && areObjects(d.stations) && areObjects(d.equipment),
   exercises: (d) => typeof d.name_en === "string" && ["equipment_kinds", "primary_muscles", "secondary_muscles"].every((k) => Array.isArray(d[k])),
+  measurements: (d) => typeof d.kind === "string" && typeof d.value === "number" && isTime(d.measured_at),
 };
 
 /** Reads a backup file, or null when it is not one. */
@@ -63,18 +68,18 @@ export function parseBackup(text: string): Backup | null {
   }
   if (!isObject(file) || file.schema !== SCHEMA) return null;
   for (const [list, fits] of Object.entries(FITS)) {
-    const docs = file[list];
+    const docs = list === "measurements" ? (file[list] ?? []) : file[list];
     if (!areObjects(docs) || !docs.every((d) => typeof d.id === "string" && d.id !== "" && isTime(d.updated_at) && fits(d))) return null;
   }
   return { ...file, name: typeof file.name === "string" ? file.name : "", profile: isObject(file.profile) ? file.profile : {} } as unknown as Backup;
 }
 
-export type Restored = [kind: DocKind, doc: Workout | Routine | Gym | Exercise];
+export type Restored = [kind: DocKind, doc: Workout | Routine | Gym | Exercise | Measurement];
 
 /** The documents of a backup to store here: those missing, newer than the copy here, or deleted here since.
  *  `busy` is the workout in progress, which stays as it is. */
 export function toRestore(backup: Backup, here: Documents, now: string, busy: string | null = null): Restored[] {
-  const pick = <T extends Workout | Routine | Gym | Exercise>(kind: DocKind, docs: T[], known: Map<string, T>): Restored[] =>
+  const pick = <T extends Workout | Routine | Gym | Exercise | Measurement>(kind: DocKind, docs: T[], known: Map<string, T>): Restored[] =>
     docs.flatMap((doc): Restored[] => {
       const own = known.get(doc.id);
       if (!own) return [[kind, doc]];
@@ -87,6 +92,7 @@ export function toRestore(backup: Backup, here: Documents, now: string, busy: st
     ...pick("gym", backup.gyms.map(({ group_ids: _, ...gym }) => gym), here.gyms),
     ...pick("routine", backup.routines, here.routines),
     ...pick("workout", backup.workouts.filter((w) => w.id !== busy), here.workouts),
+    ...pick("measurement", backup.measurements ?? [], here.measurements),
   ];
 }
 

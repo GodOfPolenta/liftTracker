@@ -95,6 +95,10 @@ person, "assistant" the AI.
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
 exercises stands under Strength, what is done as cardio under Effort.
 
+The page of a barbell lift with a strength level (`stats.md`) shows it above the records: the name large, what it means in
+people ("Stronger than 3 in 4 lifters of your sex and weight"), a bar of five parts with the kg where each begins, and in small who the
+people are and the body weight used. What is missing, sex or body weight, is asked there and nowhere else.
+
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
 
@@ -175,9 +179,9 @@ and margins of the web pages they are opened from.
 - "Per hand" can be chosen only for what has two loads, such as dumbbells: not for a bar, a machine, a cable or a band.
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
   asks how it went.
-- In it each exercise with a load has a small table, one row per working set: number, load, reps, in the same columns under
-  every exercise. The unit stands once above the column ("kg per hand"). Warm-ups are one line above it, in the warm-up
-  colour, and drop sets and sets to failure are named in full. Sets without a load are one line under the name.
+- In it each exercise has a small table, one row per set: number, load, reps, in the same columns under every exercise.
+  The unit stands once above the column ("kg per hand"). Warm-ups come first under their own title, in grey with their number
+  in the warm-up colour; drop sets and sets to failure are named in full. A tap anywhere on an exercise opens its trend.
 - A finished workout is corrected with the button at the top of its page, and deleted at the bottom. While it is being corrected, the home page
   and the buttons say so.
 - The rest outside the app, in the phone's notifications and on the iPhone's Lock Screen: next exercise and set, the time
@@ -198,8 +202,9 @@ and margins of the web pages they are opened from.
   workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
   has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows
   "♥ --" there: the sensor cannot read the wrist. With the wrist down a missing reading is left out, except during a rest.
-- Speed measured by the watch is never shown during the workout, only in small grey text beside a working set of the
-  finished one.
+- Speed measured by the watch is never shown during the workout, only in the table of the finished one:
+  the fastest rep, a small grey bar per rep and how much slower the last one was. From 30% on, in a working set, the last bar
+  and its number are in the text colour, with no word about effort. A rep that was not measured whole leaves a gap; when it is the last, there is no number.
 - With the wrist down the watch keeps showing the set, the exercise, load and reps. The rest counts down there
   too, every second, with the edge that empties as on the lit screen, in grey. A rest is always said as the
   time left, never as the time of day it ends at.
@@ -313,6 +318,8 @@ A new or changed text is read by reviewers who did not write it, one for the tec
   The four shades split the person's own days into equal groups. Pointing at a day reads it, a tap lists its
   workouts below. A dot marks the days with another activity read from the phone, such as snow or a hike. On a phone it scrolls sideways and starts from today.
   With more than a year of training, arrows turn it a year at a time.
+- The page of an exercise shows on a phone its charts first, then strength level, records and sessions. How it is done opens from its
+  picture, as in the workout; an exercise never done shows it open.
 - Strength then and now names the two sets compared before the percentage. The figure shows how much
   stronger each muscle is, never weaker: a loss is read in the list, in grey.
 - Charts are drawn at the size of their column, with the same text and lines everywhere. The week in progress is

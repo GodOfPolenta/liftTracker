@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { backupDue, type Documents, makeBackup, parseBackup, toRestore } from "./backup";
 import examples from "./stats-examples.json";
-import type { Exercise, Gym, Routine, Workout } from "./types";
+import type { Exercise, Gym, Measurement, Routine, Workout } from "./types";
 
 const NOW = "2026-12-27T10:00:00.000Z";
 const at = (day: number) => `2026-12-${String(day).padStart(2, "0")}T10:00:00.000Z`;
@@ -10,13 +10,15 @@ const workout = (id: string, day: number, more: Partial<Workout> = {}) => ({ ...
 const routine = { id: "r1", name: "A", content: { exercises: [] }, updated_at: at(1) } as Routine;
 const gym = { id: "g1", name: "Home", shared: true, group_ids: ["x"], stations: [], equipment: [], updated_at: at(1) } as Gym;
 const own = { ...examples.exercises[0], id: "e1", updated_at: at(1) } as unknown as Exercise;
-const documents = (more: Partial<Documents> = {}): Documents => ({ workouts: new Map(), routines: new Map(), gyms: new Map(), exercises: new Map(), ...more });
+const weight = { id: "m1", kind: "body_mass", value: 80, measured_at: at(1), updated_at: at(1) } as Measurement;
+const documents = (more: Partial<Documents> = {}): Documents => ({ workouts: new Map(), routines: new Map(), gyms: new Map(), exercises: new Map(), measurements: new Map(), ...more });
 const by = <T extends { id: string }>(...docs: T[]) => new Map(docs.map((d) => [d.id, d]));
 
 const full = documents({
   workouts: by(workout("w1", 1), workout("gone", 2, { deleted_at: at(3) }), workout("now", 4, { ended_at: null })),
   routines: by(routine),
   gyms: by(gym),
+  measurements: by(weight),
   exercises: by(own, { ...own, id: "shipped", source: "builtin" }),
 });
 const backup = makeBackup({ ...full, profile: { locale: "it" }, reopened: null }, "Alex", NOW);
@@ -26,6 +28,13 @@ test("a backup holds what is finished, not deleted, and one's own", () => {
   expect(backup.exercises.map((e) => e.id)).toEqual(["e1"]);
   // The gym goes without whom it is shared with.
   expect(backup.gyms).toEqual([{ id: "g1", name: "Home", shared: false, stations: [], equipment: [], updated_at: at(1) }]);
+});
+
+test("a file made before there were measurements is still good", () => {
+  const { measurements: _, ...old } = backup;
+  expect(parseBackup(JSON.stringify(old))).toEqual(old);
+  expect(toRestore(old, documents(), NOW)).toHaveLength(4);
+  expect(parseBackup(JSON.stringify({ ...backup, measurements: [{ ...weight, value: "80" }] }))).toBeNull();
 });
 
 test("a finished workout being corrected goes in as it was", () => {
@@ -41,7 +50,7 @@ test("what is written is read again, and anything else is refused", () => {
 
 test("an empty device takes everything, and the groups of a gym stay behind", () => {
   const taken = toRestore(backup, documents(), NOW);
-  expect(taken.map(([kind, doc]) => `${kind}:${doc.id}`)).toEqual(["exercise:e1", "gym:g1", "routine:r1", "workout:w1"]);
+  expect(taken.map(([kind, doc]) => `${kind}:${doc.id}`)).toEqual(["exercise:e1", "gym:g1", "routine:r1", "workout:w1", "measurement:m1"]);
   expect(taken[1]![1]).not.toHaveProperty("group_ids");
 });
 

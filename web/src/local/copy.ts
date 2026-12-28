@@ -21,8 +21,8 @@ export function keptCopy(): Backup | null {
 export function startCopy(): void {
   if (!host()?.copyKeep) return;
   const parts = () => {
-    const { workouts, routines, gyms, exercises, profile, reopened } = getState();
-    return [workouts, routines, gyms, exercises, profile, reopened];
+    const { workouts, routines, gyms, exercises, measurements, profile, reopened } = getState();
+    return [workouts, routines, gyms, exercises, measurements, profile, reopened];
   };
   let seen: unknown[] | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;

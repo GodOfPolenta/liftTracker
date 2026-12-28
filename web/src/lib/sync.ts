@@ -77,6 +77,8 @@ export function endpoint(kind: DocKind, id: string): string {
       return `/api/v1/gyms/${id}`;
     case "exercise":
       return `/api/v1/exercises/${id}`;
+    case "measurement":
+      return `/api/v1/measurements/${id}`;
     case "profile":
       return "/api/v1/me/profile";
   }
