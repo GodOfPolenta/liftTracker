@@ -3,7 +3,7 @@ import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import type { MessageKey } from "../lib/messages";
 import { getState } from "../lib/store";
-import { Icon, useStore, useT } from "../ui";
+import { Icon, useLocale, useStore, useT } from "../ui";
 import { type Code, ShownCode } from "./Devices";
 import { DeletePerson } from "./MyData";
 
@@ -12,6 +12,8 @@ interface Person {
   name: string;
   devices: number;
   group_ids: string[];
+  /** The assistant of the server for this person; null where the server has none. */
+  assistant: { enabled: boolean; used_usd: number } | null;
 }
 interface Group {
   id: string;
@@ -26,6 +28,7 @@ function call<T>(method: string, path: string, body?: unknown): Promise<T> {
 /** For the administrator: who uses this server, and who shares with whom. */
 export function People() {
   const t = useT();
+  const locale = useLocale();
   const me = useStore().me?.id;
   const [people, setPeople] = useState<Person[]>([]);
   const [groups, setGroups] = useState<Group[]>([]);
@@ -102,6 +105,20 @@ export function People() {
                     {nameOf(g)}
                   </label>
                 ))}
+                {p.assistant && (
+                  <label className="check">
+                    <input
+                      type="checkbox"
+                      checked={p.assistant.enabled}
+                      onChange={(e) => void run(() => call("PUT", `/people/${p.id}/assistant`, { enabled: e.target.checked }))}
+                    />
+                    <span>
+                      {t("people.assistant")}
+                      <br />
+                      <small className="muted">{t("people.assistantUsed", { n: p.assistant.used_usd.toLocaleString(locale, { style: "currency", currency: "USD" }) })}</small>
+                    </span>
+                  </label>
+                )}
                 {p.id !== me && (
                   <>
                     <button onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>

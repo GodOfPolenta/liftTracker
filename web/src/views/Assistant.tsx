@@ -5,6 +5,7 @@ import { connectCommand } from "../lib/assistant";
 import type { MessageKey } from "../lib/messages";
 import { getState } from "../lib/store";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
+import { ChatSettings } from "./Chat";
 import { useAround } from "./Groups";
 import { useProfile } from "./More";
 
@@ -35,6 +36,7 @@ export function Assistant() {
   };
   return (
     <Page title={t("assistant.title")} back="/more" narrow>
+      <ChatSettings />
       <div className="rows">
         <button className="row" onClick={() => navigate("/more/coach")}>
           <span className="grow">
