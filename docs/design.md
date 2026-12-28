@@ -12,7 +12,7 @@ the two is changed in the same PR. Values are implemented in `web/src/styles.css
 2. **The next action is the largest thing on the screen**: one black (or white) button, always in
    the same place, at the bottom.
 3. **Words before symbols.** An icon alone is allowed for back, close, add, remove, check, settings,
-   play on a picture, and the microphone beside a message.
+   play on a picture, and the camera and microphone beside a message.
 4. **Nothing explained twice.** No hint repeated under every row, no text that says what a button
    already says.
 5. **Same data, less of it.** A smaller screen shows fewer things, never different ones: names, order,
@@ -88,8 +88,8 @@ A chart never makes a cliff out of nothing: its axis covers at least a few units
 session has no "last value" beside its title.
 
 Settings are one screen with a line per subject, its name and what it holds or how it is set, each opening its own page:
-gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, data and
-copies. A new setting goes into one of them. A problem with sending the data shows on its line. "Coach" always means a
+gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, feedback on the
+app (only for the administrator), data and copies. A new setting goes into one of them. A problem with sending the data shows on its line. "Coach" always means a
 person, "assistant" the AI.
 
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
@@ -130,8 +130,9 @@ and margins of the web pages they are opened from.
 - The person's messages are bubbles on the right, the answers plain text as wide as the column, with bold and lists only.
 - A proposal stands under the answer that made it, with what changes and its two buttons. Once decided it is one line that opens the routine.
   A saved note is one line too.
-- The field stays above the tabs, in one line with the microphone and "Send" ("Invia"). While it listens there is only "Stop" ("Ferma").
+- The field stays above the tabs, in one line with the camera, the microphone and "Send" ("Invia"). Pictures to send stand above it, each with its remove button. While it listens there is only "Stop" ("Ferma").
   Spoken words go into the field, never straight to the assistant. While a phone's keyboard is open the tabs give way.
+- Feedback on the app is a card with its text and two buttons; once decided, the same text in a plain box.
 - A problem says what happened and who can solve it, with "Try again" ("Riprova") only where it may help.
 - "The assistant you connect" ("L'assistente che colleghi") is always the one from outside, with its own permissions.
 

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { request } from "../lib/api";
 import { dates } from "../lib/format";
+import { ask } from "../lib/question";
 import { getState } from "../lib/store";
 import { Page, useLocale, useT } from "../ui";
 import { hostOf } from "./Copy";
@@ -33,28 +34,33 @@ export function Feedback() {
   const t = useT();
   const { data, failed } = useFeedback();
   const [gone, setGone] = useState<string[]>([]);
-  const [error, setError] = useState(false);
   const left = (items: Said[]) => items.filter((f) => !gone.includes(f.id));
   const done = async (id: string) => {
-    setError(false);
+    if (!(await ask({ text: t("said.doneConfirm"), action: t("said.done"), danger: true }))) return;
     try {
       await request(getState().token, "PUT", `/api/v1/feedback/${id}`, { done: true });
       setGone((ids) => [...ids, id]);
+      // The button is gone with its item: the focus goes to the title.
+      const title = document.querySelector("h1");
+      title?.setAttribute("tabindex", "-1");
+      title?.focus({ preventScroll: true });
     } catch {
-      setError(true);
+      void ask({ text: t("routines.needsServer") });
     }
   };
+  /** Undefined without another server, null when it does not answer. */
+  const there = data?.away?.feedback;
   const list = (items: Said[]) => left(items).map((f) => <Item key={f.id} said={f} onDone={() => void done(f.id)} />);
   return (
     <Page title={t("said.title")} back="/more" narrow>
       <p className="muted">{t("said.help")}</p>
-      {(error || failed) && <p className="error" role="alert">{t("routines.needsServer")}</p>}
+      {failed && <p className="error" role="alert">{t("routines.needsServer")}</p>}
       {data && (
         <>
           {list(data.feedback)}
-          {data.away && <h2>{hostOf(data.away.server)}</h2>}
-          {data.away && (data.away.feedback ? list(data.away.feedback) : <p className="error">{t("said.away")}</p>)}
-          {left([...data.feedback, ...(data.away?.feedback ?? [])]).length === 0 && <p>{t("said.none")}</p>}
+          {data.away && (!there || left(there).length > 0) && <h2>{hostOf(data.away.server)}</h2>}
+          {data.away && (there ? list(there) : <p className="error">{t("said.away")}</p>)}
+          {there !== null && left([...data.feedback, ...(there ?? [])]).length === 0 && <p>{t("said.none")}</p>}
         </>
       )}
     </Page>

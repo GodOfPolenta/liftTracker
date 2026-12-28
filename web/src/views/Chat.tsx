@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The assistant of the server (docs/assistant.md): asks for the consent, then a chat, by typing or by voice.
 
-import { type FormEvent, type MouseEvent, useCallback, useEffect, useRef, useState } from "react";
+import { type FormEvent, type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import { blocks, canRetry, type ChatMessage, type ChatState, type Done, type Told, type Words } from "../lib/chat";
 import { uuidv7 } from "../lib/ids";
@@ -130,6 +130,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const { messages, working } = state;
   const [error, setError] = useState<MessageKey | null>(null);
   const question = useRef<HTMLDivElement>(null);
+  const files = useRef<HTMLInputElement>(null);
   /** They arrive after the answer and make the page longer. */
   const proposals = useStore().proposals.length;
   const lastQuestion = messages.findLastIndex((m) => m.role === "user");
@@ -169,6 +170,9 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
             <p className="muted">{t("chat.empty")}</p>
             {!state.limit && (
               <div className="chips">
+                <button disabled={working !== null} onClick={() => files.current?.click()}>
+                  {t("chat.ideaPicture")}
+                </button>
                 {IDEAS.map((k) => (
                   <button key={k} disabled={working !== null} onClick={() => void send(t(k))}>
                     {t(k)}
@@ -194,7 +198,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
       {state.limit ? (
         <p className="composer muted">{t(`chat.limit.${state.limit}`)}</p>
       ) : (
-        <Composer busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
+        <Composer files={files} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
       )}
     </>
   );
@@ -307,8 +311,10 @@ function FeedbackCard(props: { done: Told; onDecided: () => void }) {
       await call("PUT", `/feedback/${done.id}`, { send });
       setDecided(send ? "sent" : "dismissed");
       props.onDecided();
-    } catch {
-      setError(true);
+    } catch (e) {
+      // Decided already, when only the answer to the first tap was lost: the server knows how.
+      if (e instanceof ApiFailure && e.status !== null) props.onDecided();
+      else setError(true);
       setBusy(false);
     }
   };
@@ -341,14 +347,15 @@ function FeedbackCard(props: { done: Told; onDecided: () => void }) {
   );
 }
 
-function Composer(props: { busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
+function Composer(props: { files: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
   const t = useT();
   const locale = useLocale();
   const [text, setText] = useState(draft);
   const [pictures, setPictures] = useState(attached);
   const [opening, setOpening] = useState(false);
   const [pictureProblem, setPictureProblem] = useState<MessageKey | null>(null);
-  const files = useRef<HTMLInputElement>(null);
+  const { files } = props;
+  const camera = useRef<HTMLButtonElement>(null);
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceProblem, setVoiceProblem] = useState<MessageKey | null>(null);
@@ -444,7 +451,13 @@ function Composer(props: { busy: boolean; used: number; problem: MessageKey | nu
           {pictures.map((p, i) => (
             <span key={p.url}>
               <img src={p.url} alt={t("chat.picture", { n: i + 1 })} />
-              <button type="button" className="ghost" aria-label={t("chat.picture.remove", { n: i + 1 })} onClick={() => attach(pictures.filter((q) => q !== p))}>
+              <button type="button" className="ghost" aria-label={t("chat.picture.remove", { n: i + 1 })} onClick={() => {
+                  attach(pictures.filter((q) => q !== p));
+                  setPictureProblem(null);
+                  // This button is going away: the focus goes to the one that adds, once it is on again.
+                  setTimeout(() => camera.current?.focus({ preventScroll: true }));
+                }}
+              >
                 <Icon name="close" size={18} />
               </button>
             </span>
@@ -466,7 +479,7 @@ function Composer(props: { busy: boolean; used: number; problem: MessageKey | nu
       />
       <div className="composer-line" onMouseDown={keepKeyboard}>
         {!listening && (
-          <button type="button" className="ghost" aria-label={t("chat.picture.add")} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => files.current?.click()}>
+          <button ref={camera} type="button" className="ghost" aria-label={t("chat.picture.add")} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => files.current?.click()}>
             <Icon name="camera" />
           </button>
         )}

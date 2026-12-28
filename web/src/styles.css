@@ -623,20 +623,25 @@ button.trend { margin: 12px 0 0; }
 .answer p { white-space: pre-line; }
 .answer ul { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; }
 .answer > button:not(.row) { align-self: flex-start; }
-button.row.note-saved { background: var(--panel); border-radius: 14px; padding: 10px 16px; }
+.row.note-saved { background: var(--panel); border-radius: 14px; padding: 10px 16px; }
 main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(68px + env(safe-area-inset-bottom)); min-height: calc(100dvh - 64px - env(safe-area-inset-top)); padding-bottom: var(--below); }
 .app:has(.restbar) main:has(> .composer) { --below: calc(116px + env(safe-area-inset-bottom)); }
 .composer { position: sticky; z-index: 4; bottom: max(var(--below), var(--keyboard, 0px)); margin: auto calc(-1 * var(--gutter)) 0; padding: 10px var(--gutter); background: var(--bg); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
 .pictures { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .pictures > span { position: relative; }
 .pictures img { display: block; height: 72px; max-width: 120px; object-fit: cover; border-radius: 10px; }
-.pictures button { position: absolute; top: -8px; right: -8px; min-height: 0; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--bg); }
+.composer .pictures { gap: 12px; padding-top: 6px; }
+.composer .pictures img { width: 72px; }
+.pictures button { position: absolute; top: -10px; right: -10px; width: 44px; min-height: 44px; padding: 0; background: none; }
+.pictures button .icon { width: 26px; height: 26px; padding: 4px; border-radius: 50%; background: var(--bg); }
 .asked .pictures { margin-bottom: 6px; }
 .asked > small { display: block; }
 .asked .pictures img { height: 120px; max-width: 200px; }
 .said { white-space: pre-line; overflow-wrap: anywhere; }
-.composer-line { display: flex; align-items: flex-end; gap: 4px; }
-.composer-line textarea { flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; resize: none; }
+.composer-line { display: flex; align-items: flex-end; }
+.composer-line button.ghost { width: 44px; padding: 0; display: grid; place-items: center; }
+.composer-line button.ghost:first-child { margin-left: -10px; }
+.composer-line textarea { padding-inline: 12px; flex: 1; min-width: 0; min-height: 48px; max-height: 25dvh; resize: none; }
 .composer-line button { flex: none; min-height: 48px; }
 @media (max-width: 899px) {
   /* With the keyboard open there is room for the chat and the field, not for the tabs. */
