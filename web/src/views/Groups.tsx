@@ -90,13 +90,21 @@ export function Groups() {
           <h2>{t("groups.athletes")}</h2>
           <div className="rows">
             {around.athletes.map((a) => (
-              <button key={a.id} className="row" disabled={!a.accepted} onClick={() => open(a, "coach")}>
-                <span className="grow">
-                  <b>{a.name}</b>
-                  {!a.accepted && <small>{t("groups.waiting")}</small>}
-                </span>
-                {a.accepted && <Icon name="next" size={20} />}
-              </button>
+              a.accepted ? (
+                <button key={a.id} className="row" onClick={() => open(a, "coach")}>
+                  <span className="grow">
+                    <b>{a.name}</b>
+                  </span>
+                  <Icon name="next" size={20} />
+                </button>
+              ) : (
+                <div key={a.id} className="row person">
+                  <span className="grow">
+                    <b>{a.name}</b>
+                    <small>{t("groups.waiting")}</small>
+                  </span>
+                </div>
+              )
             ))}
           </div>
         </>

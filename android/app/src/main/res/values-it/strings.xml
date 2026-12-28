@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_save">Salva</string>
-    <string name="action_cancel">Annulla</string>
+    <string name="action_cancel">Indietro</string>
     <string name="action_delete">Elimina</string>
     <string name="profiles_title">Profili</string>
     <string name="profiles_add">Aggiungi profilo</string>
@@ -163,7 +163,7 @@
     <string name="more_profiles_desc">Chi si allena con questo dispositivo</string>
     <string name="more_sensors">Sensori e orologio</string>
     <string name="more_sensors_desc">Sensore e orologio Bluetooth, registrazioni</string>
-    <string name="more_server_desc">Backup e analisi sul tuo server</string>
+    <string name="more_server_desc">Copia di sicurezza e analisi sul tuo server</string>
     <string name="more_treadmill_desc">Registra una sessione cardio via Bluetooth</string>
     <string name="more_version">Versione %1$s</string>
     <string name="home_this_week">Questa settimana</string>
@@ -350,7 +350,7 @@
     <string name="garmin_ask_title">Collegare questo orologio?</string>
     <string name="garmin_ask_text">Controlla che l\'orologio mostri lo stesso codice.</string>
     <string name="garmin_connect">Collega</string>
-    <string name="garmin_back">Indietro</string>
+    <string name="garmin_back">Non collegare</string>
     <string name="settings_app_title">Orologio, attrezzi cardio e telefono</string>
     <string name="workout_set_done">Serie fatta</string>
     <string name="test_mode_title">Modalità test</string>

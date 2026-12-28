@@ -82,7 +82,7 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
   if (props.hidden || (props.onlyRunning && begins === null && !running)) return null;
   return (
     <button className="primary restbar" onClick={() => navigate("/workout")}>
-      <span className="grow">{w.name}</span>
+      <span className="grow">{state.reopened?.id === w.id ? t("history.correcting", { name: w.name }) : w.name}</span>
       {begins !== null && (
         <span>
           {t(now < begins ? "workout.getReady" : "workout.holding")} <b>{now < begins ? Math.ceil((begins - now) / 1000) : clock(Math.floor((now - begins) / 1000))}</b>

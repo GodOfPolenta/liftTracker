@@ -48,7 +48,7 @@ export function ShareCode(props: { id: string; before: () => void }) {
           <button onClick={() => void call("DELETE")}>{t("gym.codeStop")}</button>
         </section>
       ) : (
-        <button className="link" onClick={() => void call("POST")}>{t("gym.code")}</button>
+        <button onClick={() => void call("POST")}>{t("gym.code")}</button>
       )}
       {error && <p className="error" role="alert">{t(error)}</p>}
     </>
@@ -88,7 +88,7 @@ export function TakeGym(props: { code?: string }) {
     return (
       <Page narrow title={gym.name} back="/more/training">
         <p className="muted">{t("gym.takeHelp")}</p>
-        <button className="primary" onClick={take}>{t("gym.take")}</button>
+        <button className="primary big" onClick={take}>{t("gym.take")}</button>
         <Contents gym={gym} />
       </Page>
     );
@@ -96,9 +96,9 @@ export function TakeGym(props: { code?: string }) {
   return (
     <Page narrow title={t("gym.have")} back="/more/training">
       {(!props.code || error) && (
-        <form className="panel" onSubmit={submit}>
-          <input value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={t("setup.code")} placeholder={t("setup.code")} autoCapitalize="characters" autoComplete="off" spellCheck={false} />
-          <button className="primary" disabled={busy || typed.trim() === ""}>{t("gym.read")}</button>
+        <form className="stack" onSubmit={submit}>
+          <input className="code" value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={t("setup.code")} placeholder="ABCD-EFGH" autoCapitalize="characters" autoComplete="off" spellCheck={false} />
+          <button className="primary big" disabled={busy || typed.trim() === ""}>{t("gym.read")}</button>
         </form>
       )}
       {error && <p className="error" role="alert">{t(error)}</p>}
