@@ -207,6 +207,7 @@ and margins of the web pages they are opened from.
 - A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,
   one box keeps it for good.
 - A proposal for a routine shows what changes, old value and new, with the whole routine one tap away.
+  Everything the workout follows is in it: also per hand or per side, drop and failure sets, a rest of their own, notes.
   An earlier version of a routine is shown the same way before going back to it.
 - An exercise the search does not find is created from there: name, how it is counted, main muscle.
 - On the other pages a strip above the tabs leads back to the workout; it hides nothing between itself

@@ -20,12 +20,13 @@ function useNames(): (id: string) => string {
 /** Every exercise of a routine with its sets, one line each; those done in turns under their name. */
 export function RoutineSummary(props: { content: RoutineContent }) {
   const u = useUnits();
+  const t = useT();
   const nameOf = useNames();
   return (
     <ul className="summary">
       <Groups items={props.content.exercises} as="li" keyOf={(e) => e.key}>
         {(e, grouped) => {
-          const text = `${nameOf(e.exercise_id)}: ${setsText(e.sets.filter((s) => s.set_type !== "warmup"), u)}`;
+          const text = `${nameOf(e.exercise_id)}: ${setsText(e.sets.filter((s) => s.set_type !== "warmup"), u, t)}`;
           return grouped ? <p key={e.key}>{text}</p> : <li key={e.key}>{text}</li>;
         }}
       </Groups>
@@ -38,7 +39,7 @@ export function RoutineChanges(props: { before: RoutineContent; after: RoutineCo
   const t = useT();
   const u = useUnits();
   const nameOf = useNames();
-  const diff = diffRoutine(props.before, props.after, u);
+  const diff = diffRoutine(props.before, props.after, u, t);
   return (
     <div className="changes">
       {diff.changes.map((c) => (
@@ -60,6 +61,14 @@ export function RoutineChanges(props: { before: RoutineContent; after: RoutineCo
           ))}
         </div>
       ))}
+      {diff.notes && (
+        <div>
+          <span className="muted">{t("changes.notes")}: </span>
+          <s>{diff.notes.before || t("changes.none")}</s>
+          <span aria-hidden="true"> → </span>
+          {diff.notes.after || t("changes.none")}
+        </div>
+      )}
       {diff.reordered && <p className="muted">{t("changes.reordered")}</p>}
       {diff.regrouped && (
         <>
@@ -67,7 +76,7 @@ export function RoutineChanges(props: { before: RoutineContent; after: RoutineCo
           <RoutineSummary content={props.after} />
         </>
       )}
-      {diff.changes.length === 0 && !diff.reordered && !diff.regrouped && <p className="muted">{t("changes.nothing")}</p>}
+      {diff.changes.length === 0 && !diff.notes && !diff.reordered && !diff.regrouped && <p className="muted">{t("changes.nothing")}</p>}
       {diff.changes.length > 0 && diff.same > 0 && <p className="muted">{t(diff.same === 1 ? "changes.sameOne" : "changes.same", { n: diff.same })}</p>}
     </div>
   );
