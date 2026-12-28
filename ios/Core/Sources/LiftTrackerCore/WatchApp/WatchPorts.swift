@@ -69,6 +69,20 @@ public protocol WatchSessioning: AnyObject {
     func end(save: Bool)
 }
 
+/// The accelerometer, kept for the speed of the pushes (`docs/push-speed.md`).
+@MainActor
+public protocol WatchMotionSensing: AnyObject {
+    /// False when the watch gives no acceleration.
+    func start() -> Bool
+    /// Also forgets what was kept.
+    func stop()
+    func clear()
+    /// The pushes of the set of `reps` just done; empty when they are not clear.
+    func pushes(reps: Int) -> [WatchPush]
+    /// How many samples came since the last call.
+    func takeSamples() -> Int
+}
+
 public enum WatchAlert: Hashable, CaseIterable, Sendable {
     case restOver
     case goalReached

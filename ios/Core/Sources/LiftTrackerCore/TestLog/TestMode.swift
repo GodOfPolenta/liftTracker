@@ -52,7 +52,7 @@ public final class TestMode: @unchecked Sendable {
         if let log { log.delete() } else { TestLog.delete(folder) }
     }
 
-    /// Takes over an event file of the watch, also with the switch off.
+    /// Takes over a file of the watch, also with the switch off.
     public func importWatchFile(_ file: URL) {
         if let log { log.importWatchFile(file) } else { TestLog.importWatch(file, into: folder) }
     }

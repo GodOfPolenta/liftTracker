@@ -92,7 +92,7 @@ public struct SnapshotExercise: Equatable, Sendable {
     public var loads: Int?
     /// The snapshot says the exercise has no reps (`count: false`); not set when `count` is absent.
     public var noReps: Bool
-    /// Read and ignored: this watch never measures the pushes.
+    /// The watch measures the pushes of its sets (`docs/push-speed.md`).
     public var speed: Bool
     /// Superset or circuit and the place in it, ready to show; nil for an exercise on its own.
     public var group: String?
