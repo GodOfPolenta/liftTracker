@@ -1,0 +1,79 @@
+name: TestFlight
+
+# Signs the iPhone and Apple Watch apps and uploads them to App Store Connect (docs/releasing.md, docs/adr/0034).
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version X.Y.Z. Keep it: Apple reviews every new one"
+        required: true
+        default: "1.0.0"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: ios
+
+jobs:
+  upload:
+    name: Sign and upload
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-26
+    timeout-minutes: 60
+    environment: testflight
+    steps:
+      - uses: actions/checkout@v7
+      - name: Secrets are there
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPSTORE_TEAM_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+        run: |
+          [[ "$KEY_ID" =~ ^[A-Z0-9]+$ ]] || { echo "APPSTORE_KEY_ID is missing or wrong (docs/releasing.md)"; exit 1; }
+          [[ "$ISSUER_ID" =~ ^[0-9a-f-]{36}$ ]] || { echo "APPSTORE_ISSUER_ID is missing or wrong"; exit 1; }
+          [[ "$TEAM_ID" =~ ^[A-Z0-9]{10}$ ]] || { echo "APPSTORE_TEAM_ID is missing or wrong"; exit 1; }
+          [[ "$KEY_P8" == *"BEGIN PRIVATE KEY"*"END PRIVATE KEY"* ]] || { echo "APPSTORE_KEY_P8 is not the whole file"; exit 1; }
+      - name: Identifier of a copy of this project
+        if: vars.IOS_BUNDLE_ID != ''
+        env:
+          BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID }}
+        run: echo "LIFTTRACKER_ID = $BUNDLE_ID" > Local.xcconfig
+      - run: brew install xcodegen
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      # The page inside the app (docs/adr/0029).
+      - name: Build the page
+        env:
+          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+        run: npm ci --no-audit --no-fund && npm run build:local
+        working-directory: web
+      - name: Build the archive
+        env:
+          VERSION: ${{ inputs.version }}
+        run: scripts/build-ipa.sh "$VERSION" "${{ github.run_number }}.${{ github.run_attempt }}"
+      - name: Sign and upload
+        env:
+          APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
+          APPSTORE_TEAM_ID: ${{ secrets.APPSTORE_TEAM_ID }}
+          APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+          API_PRIVATE_KEYS_DIR: ${{ runner.temp }}/keys
+        run: |
+          mkdir -m 700 "$API_PRIVATE_KEYS_DIR"
+          (umask 077 && printf '%s\n' "$APPSTORE_KEY_P8" > "$API_PRIVATE_KEYS_DIR/AuthKey_$APPSTORE_KEY_ID.p8")
+          scripts/testflight.sh
+      - name: Remove the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys"
+        working-directory: .

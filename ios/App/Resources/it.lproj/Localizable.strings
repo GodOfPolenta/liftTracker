@@ -11,6 +11,7 @@
 "check_again" = "Controlla di nuovo";
 "check_allowed" = "consentite";
 "check_expired" = "scaduta il %1$@";
+"check_from_apple" = "di Apple. Una versione di TestFlight dura 90 giorni: aggiornala da lì";
 "check_health_advice" = "Firma e reinstalla l’app mantenendo la funzione HealthKit. Senza, le serie funzionano ma non ci sono battiti né dati sulla salute.";
 "check_health_phone" = "Apple Salute sull’iPhone";
 "check_health_watch" = "Apple Salute sull’orologio";

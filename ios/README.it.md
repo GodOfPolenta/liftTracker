@@ -7,6 +7,12 @@ il tapis roulant che si registra da solo, Apple Salute copiata sul tuo server. L
 
 **Stato:** compilate e provate da GitHub Actions e nel simulatore. **Mai provate finora su iPhone, Apple Watch o tapis roulant veri.**
 
+## Installare con TestFlight
+
+Chi è iscritto al programma sviluppatori di Apple (a pagamento, annuale) può firmare l'app su GitHub, senza Mac, e darla ad altri con
+[TestFlight](https://developer.apple.com/testflight/): i passi sono in [`docs/releasing.md`](../docs/releasing.md#iphone-and-apple-watch-testflight). Chi la
+riceve installa l'app *TestFlight* di Apple, apre l'invito e tocca *Installa*; l'app dell'orologio arriva insieme. Una versione dura 90 giorni.
+
 ## Installazione con un Apple Account gratuito
 
 La via prevista da Apple è Xcode su un Mac, con il tuo Apple Account: il programma sviluppatori a pagamento non serve. Limiti dell'account
