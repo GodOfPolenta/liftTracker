@@ -2,7 +2,7 @@
 
 Contract version: **0.1** · Status: draft, never tried on a real watch
 
-How the workout in progress reaches the Connect IQ app in `garmin/` and how sets confirmed there come back (ADR 0032). The rules are
+How the workout in progress reaches the Connect IQ app in `garmin/` and how sets confirmed there come back (ADR 0033). The rules are
 those of `watch-protocol.md`: the web app owns the workout, the watch shows the last snapshot with its queue applied on top.
 Only the transport and the form of the messages differ. **The web app knows nothing of it.** The Android app translates in both
 directions, in `core/garmin`, so all that belongs to these watches is `garmin/`, `core/garmin`, `app/garmin` and this document.

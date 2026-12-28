@@ -2,7 +2,7 @@
 
 Workout in progress on a Garmin watch, for people who use the Android app: the set, load, reps and the rest, one key to confirm, heart rate stored with the
 workout. Written in Monkey C for Connect IQ 3.2 or later. How it talks to the phone is in [`docs/garmin.md`](../docs/garmin.md), why this way in
-[ADR 0032](../docs/adr/0032-garmin-watches-through-a-local-address.md). *[Italiano](README.it.md)*
+[ADR 0033](../docs/adr/0033-garmin-watches-through-a-local-address.md). *[Italiano](README.it.md)*
 
 **Status:** on trial, and it may be dropped. Its logic is tested here. **Never tried on a real watch.**
 

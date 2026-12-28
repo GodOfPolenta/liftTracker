@@ -1,4 +1,4 @@
-# 0032. Garmin watches through an address inside the phone
+# 0033. Garmin watches through an address inside the phone
 
 Date: 2026-12-28 · Status: Accepted, on trial
 
