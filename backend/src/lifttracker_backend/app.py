@@ -35,7 +35,7 @@ from .health import add_health_routes
 from .heart import problem as heart_problem
 from .hub import add_hub_routes
 from .mcp_server import AuthMiddleware, create_mcp
-from .store import check_numbers
+from .store import Store, check_numbers
 from .web import add_web_routes
 
 WORKOUT_SCHEMA = "lifttracker.workout/1"
@@ -231,6 +231,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "set_count = ?, recording_count = ?, document = ?, received_at = ?, seq = ? WHERE id = ?",
                     (*values, workout_id),
                 )
+        if doc.ended_at and not raw.get("deleted_at") and isinstance(raw.get("routine_id"), str):
+            Store(db).end_one_off(user_id, raw["routine_id"])
         return {"id": workout_id, "updated_at": updated_at}
 
     app.state.assistant = Assistant(db, settings, mcp, feedback)

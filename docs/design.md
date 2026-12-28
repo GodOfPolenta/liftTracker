@@ -185,6 +185,8 @@ and margins of the web pages they are opened from.
   beside what is pressed at every set.
 - An exercise whose turn is later has "Do this now": it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
+- A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,
+  one box keeps it for good.
 - A proposal for a routine shows what changes, old value and new, with the whole routine one tap away.
   An earlier version of a routine is shown the same way before going back to it.
 - An exercise the search does not find is created from there: name, how it is counted, main muscle.

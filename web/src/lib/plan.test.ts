@@ -13,6 +13,13 @@ test("the routine done longest ago is next; unused and deleted ones do not push 
   expect(routinesInTurn(all, done, now).map((r) => r.id)).toEqual(["push", "pull", "legs", "new", "old"]);
 });
 
+test("a routine made for one workout comes first for a few days, then after the others", () => {
+  const once = (updated_at: string) => routine("today", 9, { content: { exercises: [], once: true }, updated_at });
+  const done = [workout("legs", "2026-12-21")];
+  expect(routinesInTurn([routine("legs"), once("2026-12-23T08:00:00Z")], done, now).map((r) => r.id)).toEqual(["today", "legs"]);
+  expect(routinesInTurn([routine("legs"), routine("new"), once("2026-12-10T08:00:00Z")], done, now).map((r) => r.id)).toEqual(["legs", "new", "today"]);
+});
+
 test("with no history the user's order holds", () => {
   expect(routinesInTurn([routine("b", 2), routine("a", 1)], [], now).map((r) => r.id)).toEqual(["a", "b"]);
 });

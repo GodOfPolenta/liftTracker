@@ -36,7 +36,7 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
   return (
     <section className="panel">
       <b>{p.name}</b>
-      <small className="muted">{current ? t("routines.changes", { name: current.name }) : t("routines.newRoutine")}</small>
+      <small className="muted">{current ? t("routines.changes", { name: current.name }) : t(p.content.once ? "routines.once" : "routines.newRoutine")}</small>
       {p.rationale && <p>{p.rationale}</p>}
       {current ? (
         <>

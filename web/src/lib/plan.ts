@@ -14,12 +14,16 @@ export function lastOf(routine: Routine, done: Workout[]): Workout | undefined {
   return done.find((w) => w.routine_id === routine.id);
 }
 
+/** How long a routine made for a single workout stays the next one to do. */
+const ONCE_MS = 3 * 86_400_000;
+
 /**
- * Routines in the order to do them. First those in use, the one done longest ago before the others;
- * then those never done or not done for four weeks, in the user's own order.
+ * Routines in the order to do them. First one made for a single workout in the last days, then those in use, the one
+ * done longest ago before the others; then those never done or not done for four weeks, in the user's own order.
  */
 export function routinesInTurn(routines: Iterable<Routine>, done: Workout[], now = Date.now()): Routine[] {
   const last = (r: Routine) => {
+    if (r.content.once) return now - Date.parse(r.updated_at) < ONCE_MS ? 0 : Infinity;
     const at = lastOf(r, done)?.started_at;
     return at && now - Date.parse(at) < RECENT_MS ? Date.parse(at) : Infinity;
   };

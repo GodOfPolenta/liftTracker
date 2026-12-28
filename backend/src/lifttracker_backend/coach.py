@@ -515,20 +515,22 @@ class CoachStore:
             raise StoreError("not_found", "routine not found")
         return routine
 
-    def _gym(self, user_id: str) -> Doc | None:
+    def _gym(self, user_id: str, gym_id: str | None = None) -> Doc | None:
+        if gym_id:
+            return self.store.gym(user_id, gym_id)
         try:
             return self.store.gym(user_id)
         except StoreError:  # the default gym was deleted
             return None
 
-    def progression(self, user_id: str, routine_id: str) -> Doc:
+    def progression(self, user_id: str, routine_id: str, gym_id: str | None = None) -> Doc:
         routine = self.routine(user_id, routine_id)
         rows = progression(
             routine["content"],
             routine["id"],
             self.workouts(user_id),
             self.store.exercises(user_id),
-            self._gym(user_id),
+            self._gym(user_id, gym_id),
         )
         return {
             "routine_id": routine["id"],
@@ -613,6 +615,7 @@ class CoachStore:
                     "id": r["id"],
                     "name": r.get("name"),
                     "revision": r.get("revision"),
+                    "once": r["content"].get("once") is True,
                     "last_done_at": done[-1].get("started_at") if done else None,
                     "times_done": sum(1 for w in done if w.get("id") in recent_ids),
                     "exercises": [
@@ -650,6 +653,16 @@ class CoachStore:
             "notes": [
                 {k: n.get(k) for k in ("id", "category", "basis", "title", "body", "updated_by", "updated_at")}
                 for n in notes
+            ],
+            "gyms": [
+                {
+                    "id": g["id"],
+                    "name": g.get("name"),
+                    "in_use": gym is not None and g["id"] == gym["id"],
+                    "mine": g.get("owner_user_id") == user_id,
+                    "equipment_known": bool(g.get("equipment")),
+                }
+                for g in self.store.all("gym", user_id)
             ],
             "weeks": rows,
             "recent_workouts": latest,

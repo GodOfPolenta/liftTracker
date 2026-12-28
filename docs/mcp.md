@@ -191,7 +191,7 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
 - `routines`: name, revision, `last_done_at`, `times_done` in those weeks, and per
   exercise the `status` of `get_progression` without its sessions;
 - `next_routine_id`: of the routines done in the last four weeks, the one done longest
-  ago (the one the app proposes), so that a rotation goes on from what was done and not
+  ago (the one the app proposes, when no routine for one workout waits), so that a rotation goes on from what was done and not
   from the day of the week;
 - `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and `held`, the loads held
   for three sets per range of reps (`stats.md`, "Held load"): the one to judge progress by;
@@ -268,6 +268,23 @@ and the writing tools send there. They stay under 2 KB, because some clients cut
 | `get_workout` | `compact`: completed sets in few words, without ids, times, heart rate and sensors |
 | `list_workouts` | `source` (`import` for history from another app) and `routine_id` |
 | `get_routine_guide` | When to stop and send to a doctor, what to ask a new person, how to choose the work |
+
+## Implemented in backend 0.51
+
+Routines for a chosen gym, and for one workout.
+
+| Tool | Change |
+| --- | --- |
+| `get_coach_context` | `gyms`: `id`, `name`, `in_use`, `mine`, `equipment_known` of every gym the user can train in; `once` on each routine |
+| `get_equipment` | `in_use` on the gym and on each of `other_gyms`: the one the app follows in a workout |
+| `validate_routine` | `routine_id` in place of `content`: with `gym_id`, what of an existing routine cannot be done there |
+| `propose_routine_patch` | `as_new`: the changes make another routine, with a `name` of its own, and the original is not touched |
+| `propose_routine`, `propose_routine_patch` (with `as_new`) | `once`: made for one workout (`data-model.md`, "Routine content"). A routine in use cannot become one |
+| `get_progression` | `gym_id`: the next load is one that gym can make |
+| `search_exercises`, validation | A gym with no equipment written down filters out nothing; validation adds the warning `equipment_unknown` |
+| `get_routine_guide` | "For a given gym" |
+
+A routine does not record the gym it was written for: its name says it. Warm-ups and plates follow the gym in use.
 
 ## Connecting with a sign-in
 
@@ -456,3 +473,4 @@ in the app and on the watch and applied only if the user confirms.
 | 0.22 | Backend 0.46: `order` of the sets, `update_set`, `compact`, `source`; health and choice of the work in the guide |
 | 0.23 | Backend 0.48: `list_feedback`, `close_feedback` |
 | 0.24 | Backend 0.49: `other_gyms` in `get_equipment`, `gym_id` in `search_exercises` |
+| 0.26 | Backend 0.51: routines for a chosen gym (`gyms`, `in_use`, `as_new`, `routine_id` in `validate_routine`) and for one workout (`once`) |
