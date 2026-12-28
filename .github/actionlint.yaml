@@ -1,4 +1,5 @@
-# A runner newer than the actionlint release in ci.yml.
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Runners of GitHub that actionlint does not know yet.
 self-hosted-runner:
   labels:
-    - macos-26
+    - macos-26-intel

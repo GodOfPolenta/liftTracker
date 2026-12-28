@@ -52,7 +52,7 @@ if [[ -f build/demo-token ]]; then
   for how in STOP KILL; do
     # shellcheck disable=SC2086
     kill -$how $server
-    shoot "$phone" $app "phone-web-$how" 15 -demo web -server http://127.0.0.1:8000 -token "$(cat build/demo-token)" -AppleLanguages "(it)" -AppleLocale it_IT
+    shoot "$phone" $app "phone-web-$how" 30 -demo web -server http://127.0.0.1:8000 -token "$(cat build/demo-token)" -AppleLanguages "(it)" -AppleLocale it_IT
     for line in "host saved page" "host ownTabs"; do
       grep -q "$line" "$out/phone-web-$how.log" || { echo "::error::server $how: no '$line'"; failed=1; }
     done
