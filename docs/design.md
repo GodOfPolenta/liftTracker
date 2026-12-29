@@ -240,7 +240,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - "−" and "+" move a held set by 5 seconds. A set without a load reads "10 reps", never "0 kg".
 - "Per hand" can be chosen only for what has two loads, such as dumbbells: not for a bar, a machine, a cable or a band.
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
-  asks how it went. The answers given (energy, pain, reps left) stand there once the questions are closed.
+  asks how it went. Pain is first a yes or no, and the scale from 1 to 10 comes only after yes: beside energy, where low is bad, a scale
+  where low is good is misread. The answers given (energy, pain, reps left) stand there once the questions are closed.
 - In it each exercise has a small table, one row per set: number, load, reps, in the same columns under every exercise.
   The unit stands once above the column ("kg per hand"). Warm-ups come first under their own title, in grey with their number
   in the warm-up colour; drop sets and sets to failure are named in full. A tap anywhere on an exercise opens its trend.

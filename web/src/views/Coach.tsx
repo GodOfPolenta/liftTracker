@@ -265,8 +265,16 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
   const w = props.workout;
   const [open, setOpen] = useState(() => shouldAsk(w));
   const [all, setAll] = useState(false);
+  const [painYes, setPainYes] = useState(false);
   if (!w.ended_at) return null;
   const put = (next: Workout) => save("workout", next);
+  const pain = w.feedback?.pain;
+  const hurts = painYes || (pain ?? 0) > 0;
+  /** "Yes" alone is not an answer yet: it only opens the scale. */
+  const setPain = (value: number | null, yes = false) => {
+    setPainYes(yes);
+    put(withFeedback(w, value ? { pain: value } : { pain: value, pain_where: null }));
+  };
   if (!open) {
     return (
       <>
@@ -304,8 +312,19 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
         </button>
       )}
       <Scale label={t("feedback.energy")} ends={t("feedback.energyEnds")} values={ENERGY} value={w.feedback?.energy} onChange={(v) => put(withFeedback(w, { energy: v }))} />
-      <Scale label={t("feedback.pain")} ends={t("feedback.painEnds")} values={PAIN} value={w.feedback?.pain} onChange={(v) => put(withFeedback(w, v ? { pain: v } : { pain: v, pain_where: null }))} />
-      {(w.feedback?.pain ?? 0) > 0 && (
+      <div className="scale-question" role="group" aria-label={t("feedback.painAsk")}>
+        <b>{t("feedback.painAsk")}</b>
+        <div className="chips compact">
+          <button aria-pressed={pain === 0} onClick={() => setPain(pain === 0 ? null : 0)}>
+            {t("feedback.painNo")}
+          </button>
+          <button aria-pressed={hurts} onClick={() => setPain(null, !hurts)}>
+            {t("feedback.painYes")}
+          </button>
+        </div>
+      </div>
+      {hurts && <Scale label={t("feedback.painHow")} ends={t("feedback.painEnds")} values={PAIN} value={pain} onChange={(v) => setPain(v, true)} />}
+      {(pain ?? 0) > 0 && (
         <input
           aria-label={t("feedback.where")}
           placeholder={t("feedback.where")}
@@ -321,7 +340,7 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
         value={w.notes ?? ""}
         onChange={(e) => put({ ...w, notes: e.target.value || null, updated_at: nowIso() })}
       />
-      <button onClick={() => setOpen(false)}>{t("common.close")}</button>
+      <button onClick={() => { setOpen(false); setPainYes(false); }}>{t("common.close")}</button>
     </section>
   );
 }
