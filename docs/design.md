@@ -106,7 +106,7 @@ One menu for everything: the phone app has no second list, its subjects stand am
 | Who runs the server (administrator) | People on this server; Feedback on the app |
 | no title, last | About: version, source code, licences, and the phone app's own page with its version and test mode |
 
-"Disconnect this device" closes the list, because it must work without the server too. A new setting goes into one of these pages, never
+"Disconnect this device", in the phone app "Disconnect from the server", closes the list, because it must work without the server too. A new setting goes into one of these pages, never
 loose in the list, which has no switches and no icons. The second line of a row says how it is set, or what is inside when the
 name does not tell; a problem with sending the data shows there. No line waits for the server to take its place: the others would
 move under a finger.

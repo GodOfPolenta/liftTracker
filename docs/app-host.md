@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.20** · Status: draft
+Contract version: **0.21** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -69,6 +69,12 @@ numbers only.
 | `settingsOpen()` | Opens the app's own settings, all on one page: watch, server, treadmill, phone health data, profiles, sensors. Back returns to the page. Pages that know `settingsSubjects` do not call it |
 | `settingsSubjects()` | The subjects of the app's settings that the page can put among its own, as ids with a space between: `watch machines health app`. Always the same for a version of the app, and without a name or a state: the page has the names, in the language of the profile. The page ignores an id it does not know. An empty string or no such method: the page shows one line that calls `settingsOpen` |
 | `settingsShow(subject)` | Opens that subject directly; Back returns to the page. `watch`: only the choices about watches and sensors. `machines`: the screen of the cardio machines, opened by hand, so for no set of a workout. `health`: the phone's health data. `app`: what is left, the version of the app, the test mode and, on Android, profiles and old workouts. The server is not there: it has `serverOpen`. Any other text opens the whole page of `settingsOpen` |
+| `phoneState()` | Only answers a server's page. `""`: this app has no page inside; `"empty"`: nothing on this phone is waiting to go to a server; `"data"`: the copy kept of the phone's page has workouts, routines, gyms, exercises or weights not yet marked as moved |
+| `phoneAsk(name, again)` | "Moving to a server", below. `name` is the person of the page; `again` is `"yes"` when the person asked for it in the settings, else empty |
+| `copyTaken()` | Every document of the copy is on the server: the app marks the phone's data as moved |
+| `leaveServer(json, complete)` | "Leaving a server", below. `json` is a backup file (`local-mode.md`); `complete` is `"yes"` when it was made right after a sync that worked, else empty |
+| `handRead()` | Only for the page inside the app: `{"replace": bool, "backup": {…}}` left by `leaveServer`, or an empty string |
+| `handDone()` | Only for the page inside the app: what `handRead` gave is stored. The app deletes it |
 | `serverOpen()` | Opens the app's server screen, where the address and the code are typed. The page inside the app calls it from its first page and from its settings; once connected, the app shows the server's page. A server's page may call it from its settings to show the address in use. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
@@ -76,6 +82,43 @@ and `restStop` when the next set is ticked or the workout is finished or discard
 Leaving the workout screen for another page of the web app does not stop the rest.
 Inside the app the page keeps its countdown but does not ring: the app gives the one
 end signal, whether the page is visible or not.
+
+## Moving between the phone and a server
+
+The page inside the app and the page of each server cannot read each other's data (different origins), so the app carries them.
+Both ways the app asks, in a dialog of its own that names the server: a server's page never reads the phone's data, and never
+ends its own connection, without that answer. The app calls `window.LiftTrackerPhone` in the page, if it exists.
+
+**Moving to a server.** After its first sync that worked, signed in with the token of the app and as oneself, the page of a
+server looks at `phoneState()` and with `"data"` calls `phoneAsk`.
+
+- The app asks how many workouts and routines to upload, to which server, in whose profile. It asks by itself once for each connection: after
+  a "not now" only `again` opens the question.
+  When it has nothing to ask it answers "no".
+- It then calls `LiftTrackerPhone.answered("yes")` or `answered("no")`. After a yes `copyRead()` gives that page the copy, until the page is loaded again.
+- The page adds the documents as with a backup file, except that what was deleted on the server stays deleted, a gym known there keeps its sharing, and
+  someone else's gym is left alone. It remembers, in the same transaction, that it is moving. When nothing is pending or refused, also after a
+  restart, it calls `copyTaken()`.
+- Nothing of the phone's page is deleted, except the animations it had downloaded: when a server is connected while that page is
+  loaded the app calls `LiftTrackerPhone.leaving()`, best effort.
+
+The app forgets "asked" and "moved" when the server's address or token changes and when the server is removed. `copyKeep`, which means that the
+phone's data changed, makes them not moved.
+
+**Leaving a server.** The page does not offer it with a workout or a treadmill session in progress. It syncs, puts together the backup, body
+weights of the server included, and calls `leaveServer`. The app asks; with a text of its own when `complete` is empty or `unsent` is not 0.
+
+- No: `LiftTrackerPhone.left("closed")`; also when another question is open. A `json` that is no object, or a file of an earlier
+  leave not yet read: `left("failed")`.
+- Yes: the app writes the file, whole, and only then forgets the server, chooses "only this phone" and shows the page inside. If the file cannot be written, nothing
+  changes and it calls `left("failed")`. The file counts only once the server is forgotten: one of a leave cut short is never given to the page. The device stays in the server's list, where it can be removed.
+- `replace` is true when the phone's data had been moved to this server and `complete` is `"yes"`: what is missing in the file was then deleted on
+  the server. Otherwise the file is added to what is on the phone, and nothing is lost.
+- The page inside reads `handRead()` before it shows anything, stores everything in one transaction, hands over a new `copyKeep` and calls `handDone()`. Until
+  then the file stays, and the next start tries again. With a workout in progress there it adds even if `replace` is true.
+
+An older page does not know these methods and never asks; an older app does not have them and the page hides its rows. The backup file works in every case.
+"Remove server" on the app's server screen stays for a page that does not open: it goes back to the phone's data as they were.
 
 ## Calls into the page
 
@@ -142,3 +185,5 @@ Tapping the notification brings the app back to the workout.
 | 0.17 | Android 17: the permission for a server on the home network |
 | 0.18 | Android: the page kept on the phone is no longer covered by the error page |
 | 0.19 | `serverOpen`: from the page inside the app straight to the server screen |
+| 0.20 | The page has the subjects of the app's settings among its own: `settingsSubjects`, `settingsShow` |
+| 0.21 | Moving between the phone and a server: `phoneState`, `phoneAsk`, `copyTaken`, `leaveServer`, `handRead`, `handDone`, `LiftTrackerPhone` |
