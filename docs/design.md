@@ -94,7 +94,7 @@ session has no "last value" beside its title.
 
 Settings are one screen with a line per subject, its name and what it holds or how it is set, each opening its own page:
 gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, feedback on the
-app (only for the administrator), data and copies. A new setting goes into one of them. A problem with sending the data shows on its line. "Coach" always means a
+app (only for the administrator), data and copies. A new setting goes into one of them. A problem with sending the data shows on its line. No line waits for the server to take its place: the others would move under a finger. "Coach" always means a
 person, "assistant" the AI.
 
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the

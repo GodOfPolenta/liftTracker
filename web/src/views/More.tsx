@@ -51,7 +51,11 @@ export function More() {
   const gym = profile.default_gym_id ? state.gyms.get(profile.default_gym_id) : undefined;
   const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
   const openHost = host()?.settingsOpen ? () => host()?.settingsOpen?.() : null;
-  const feedback = useFeedback(SERVER).data;
+  const { data: feedback, failed: noFeedback } = useFeedback(SERVER);
+  // In its place from the start: a row that comes with the answer would push the others down under a finger.
+  const reads = SERVER && (state.me?.role === "admin" || feedback !== null);
+  const toRead = feedback ? countOf(feedback) : 0;
+  const said = feedback ? (toRead > 0 ? t("said.count", { n: toRead }) : t("said.none")) : noFeedback ? t("said.offline") : "\u00a0";
   const row = (title: MessageKey, about: string, open: () => void, wrong = false) => (
     <button key={title} className="row" onClick={open}>
       <span className="grow">
@@ -71,7 +75,7 @@ export function More() {
         {SERVER && row("devices.title", t("devices.help"), () => navigate("/more/devices"))}
         {SERVER && row("groups.title", t("groups.help"), () => navigate("/more/groups"))}
         {!LOCAL_BUILD && row("assistant.title", t("assistant.about"), () => navigate("/more/assistant"))}
-        {feedback && row("said.title", countOf(feedback) > 0 ? t("said.count", { n: countOf(feedback) }) : t("said.none"), () => navigate("/more/feedback"))}
+        {reads && row("said.title", said, () => navigate("/more/feedback"))}
         {row("more.data", trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"), () => navigate("/more/data"), trouble)}
       </div>
       {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}
