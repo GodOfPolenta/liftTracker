@@ -11,6 +11,7 @@ import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
 import { type Fields, fieldsOf, hasRecording, isHeld, machineOf, namesMachine, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
+import { markedIn } from "../lib/units";
 import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
 import type { MessageKey } from "../lib/messages";
 import type { Exercise, Gym, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
@@ -153,6 +154,12 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const restEnd = rest && restStart !== null ? restStart + rest.plannedS * 1000 : null;
   const exercises = useStore().exercises;
   const nextTitle = next ? loggedName(next.exercise.exercise, exercises, naming) : "";
+  const place = next && groupTags(w.exercises).get(next.exercise);
+  const nextTag = place && (
+    <span className={groupColour(place.index)}>
+      <GroupTag tag={place.tag} />
+    </span>
+  );
   const nextText = next ? setText(next.set, u, t, exercises.get(next.exercise.exercise.id)) : "";
   useEffect(() => {
     reportRest(restStart !== null && restEnd !== null && restEnd > Date.now() ? { startMs: restStart, endMs: restEnd, title: nextTitle, text: nextText } : null);
@@ -269,6 +276,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
           {next && (resting || changeover) && (
             <button className="coming" onClick={() => goToSet(next.exercise.id, next.set.id)}>
               {resting && !newExercise && `${t("workout.coming")} `}
+              {newExercise && nextTag}
               {newExercise && `${nextTitle} · `}
               <span className="nowrap">
                 {nextText}
@@ -278,6 +286,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
           )}
           {next && !resting && !changeover && (
             <button className="coming" onClick={() => goToSet(next.exercise.id, next.set.id)}>
+              {nextTag}
               {nextTitle} · <span className="nowrap">
                 {nextText}
                 <Icon name="next" size={18} />
@@ -811,10 +820,14 @@ function ExerciseCard(props: {
   const whole = exercise !== undefined && wholeLoad(exercise);
   const onBar = (s: WorkoutSet) => bar !== undefined && (s.load_mode ?? mode) === "total";
   const plateText = (s: WorkoutSet | undefined): string | null => {
-    if (!s || !bar || !props.gym || s.load_kg === null || !onBar(s)) return null;
+    if (!s || s.load_kg === null) return null;
+    const foreign = (kg: number) => (markedIn(kg) ?? u.system) !== u.system;
+    // A dumbbell in the other unit is found by what is written on it.
+    if ((s.load_mode ?? mode) === "per_hand" && foreign(s.load_kg)) return u.marked(s.load_kg);
+    if (!bar || !props.gym || !onBar(s)) return null;
     const plates = platesPerSide(props.gym, s.load_kg, bar.bar_kg);
     if (plates === null) return t("workout.platesImpossible");
-    return plates.length ? t("workout.perSide", { plates: plates.map((p) => u.number(u.shownLoad(p))).join(" + ") }) : t("workout.platesBarOnly");
+    return plates.length ? t("workout.perSide", { plates: plates.map((p) => (plates.some(foreign) ? u.marked(p) : u.number(u.shownLoad(p)))).join(" + ") }) : t("workout.platesBarOnly");
   };
   /** Done sets are lost only after a yes; the watch may have changed the workout while the question was open. */
   const lose = async (done: boolean, action: string, change: (now: Workout) => Workout) => {

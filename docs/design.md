@@ -234,6 +234,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   stands beside: a set, an exercise, a superset. They open in a panel from the bottom, made of the same buttons.
 - Options of a set: its kind, per hand or total, "Remove set". Options of an exercise: superset, warm-ups, replace, move, reps in all or each side, remove.
   "+ Set" ("+ Serie") stands under the sets.
+- Plates per side, and a dumbbell, that are marked in the other unit are written as they are marked ("per side 45 lb + 25 lb"). In the bar at the bottom the next exercise
+  has its place in the superset before its name.
 - Under the name of an exercise a button with a stopwatch says its rest, in a superset the one after the round. It opens "Rest" ("Recupero"), with "−" and "+" of 15
   seconds for the rest between sets, or after each exercise and after the round, and for the one between warm-ups while some are left. It changes the sets still to do and the rest that runs,
   in this workout only: the routine stays as it is. "−15" and "+15" in the bar at the bottom change only the rest that runs.
