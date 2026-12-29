@@ -329,6 +329,8 @@
     <string name="web_open_settings">Server settings</string>
     <string name="web_error">The server cannot be reached. Check that the phone is on the same network. Away from home the page opens without the server only with an https address already opened once on this phone.</string>
     <string name="web_retry">Retry</string>
+    <string name="local_network_blocked">Android does not let the app reach your home network. In the app\'s settings open Permissions, Nearby devices, and choose Allow.</string>
+    <string name="local_network_settings">App settings</string>
     <string name="rest_channel">Rest timer</string>
     <string name="rest_over_channel">Rest over</string>
     <string name="rest_over_title">Rest over</string>

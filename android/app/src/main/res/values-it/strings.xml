@@ -328,6 +328,8 @@
     <string name="web_open_settings">Impostazioni server</string>
     <string name="web_error">Server non raggiungibile. Controlla che il telefono sia sulla stessa rete. Fuori casa la pagina si apre senza il server solo con un indirizzo https già aperto una volta su questo telefono.</string>
     <string name="web_retry">Riprova</string>
+    <string name="local_network_blocked">Android non permette all\'app di raggiungere la rete di casa. Nelle impostazioni dell\'app apri Autorizzazioni, Dispositivi nelle vicinanze, e scegli Consenti.</string>
+    <string name="local_network_settings">Impostazioni dell\'app</string>
     <string name="rest_channel">Timer di recupero</string>
     <string name="rest_over_channel">Recupero finito</string>
     <string name="rest_over_title">Recupero finito</string>

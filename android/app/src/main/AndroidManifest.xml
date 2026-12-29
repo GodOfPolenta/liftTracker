@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 and later: a server on the home network cannot be reached without it (Nearby devices). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- Treadmill session: a foreground service keeps the Bluetooth link with the screen off. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />

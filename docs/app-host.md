@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.16** · Status: draft
+Contract version: **0.17** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -30,6 +30,11 @@ The iPhone app offers the same object to the same page; what differs is in `ios.
   last visit, and works from its own data; what is recorded is sent when the server answers again. On Android the page's
   service worker does it, which needs a server with HTTPS; the iPhone app keeps a copy itself (`ios.md`). The error page with
   "Try again" is only for a server never opened on this phone, or on Android one without HTTPS.
+- **Android 17 and later** keep an app away from the home network until the person allows it ("Nearby devices"). The app
+  asks only when the server's name leads to a private address, before it connects (pairing, server settings) or, with a
+  server already configured, once the page is open; if the answer is yes the page loads again. For a public server and for the page inside the app it
+  never asks. A refusal blocks nothing, since a VPN is not covered by the rule: when the server then does not answer, the
+  message says why and opens the app's settings.
 - The web view keeps its page for as long as the app lives. The page itself moves to a newer version of
   the server (ADR 0016): the app does not reload it.
 
@@ -129,3 +134,4 @@ Tapping the notification brings the app back to the workout.
 | 0.14 | The file chooser offers the camera and several pictures |
 | 0.15 | `camera`; pictures are chosen in the system's photo picker, and `capture` opens the camera |
 | 0.16 | The page opens with the server out of reach; `unsent` |
+| 0.17 | Android 17: the permission for a server on the home network |

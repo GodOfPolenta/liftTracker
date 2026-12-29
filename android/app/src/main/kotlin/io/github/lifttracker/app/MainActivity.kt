@@ -18,6 +18,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.lifttracker.app.data.deviceLocale
+import io.github.lifttracker.app.network.LocalNetworkAccess
 import io.github.lifttracker.app.ui.AppNavigation
 import io.github.lifttracker.app.ui.pairing.PairingActions
 import io.github.lifttracker.app.ui.pairing.PairingDialog
@@ -25,10 +26,13 @@ import io.github.lifttracker.app.ui.pairing.PairingViewModel
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 import io.github.lifttracker.app.web.WebAppHost
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val webApp = WebAppHost(this)
+    private val localNetwork = LocalNetworkAccess(this)
+    private var connecting: Job? = null
 
     /** Set by a tap on the rest notification until the Workout tab is shown. */
     private var openWorkout by mutableStateOf(false)
@@ -56,6 +60,26 @@ class MainActivity : ComponentActivity() {
             container.profiles.ensureActive(getString(R.string.profiles_default_name), deviceLocale())
             container.sync.choosePhoneOnly()
         }
+    }
+
+    /** The system's question comes first, when the server is on the home network. */
+    private fun connectPairing() {
+        val server =
+            pairing.state.value
+                ?.link
+                ?.server ?: return
+        if (connecting?.isActive == true) return
+        connecting =
+            lifecycleScope.launch {
+                localNetwork.ask(server)
+                // Another link, or a cancel, may have arrived in the meantime.
+                if (pairing.state.value
+                        ?.link
+                        ?.server == server
+                ) {
+                    pairing.connect()
+                }
+            }
     }
 
     /** A pairing link only opens a question: any web page can send one. */
@@ -131,11 +155,14 @@ class MainActivity : ComponentActivity() {
                     onSelectProfile = vm::select,
                     onDeleteProfile = vm::delete,
                     webApp = webApp,
+                    localNetwork = localNetwork,
                     openWorkout = openWorkout,
                     onWorkoutOpened = { openWorkout = false },
                     onUsePhonePage = ::usePhonePage,
                 )
-                question?.let { PairingDialog(it, onConnect = pairing::connect, onCancel = pairing::cancel) }
+                question?.let {
+                    PairingDialog(it, localNetwork, onConnect = ::connectPairing, onCancel = pairing::cancel)
+                }
             }
         }
     }
