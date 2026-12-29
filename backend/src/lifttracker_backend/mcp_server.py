@@ -420,7 +420,8 @@ def create_mcp(
                 description="'periods' (totals per day, week or month with sets per muscle), 'workout' (summary, "
                 "records set, where the time went set by set, heart rate), 'exercise' (trend per session, records and "
                 "their history), 'records' (every record set or beaten in the date range), 'heart' (heart rate and "
-                "recovery per workout, heart rate per cardio session and on the same walk, resting, VO2 max), "
+                "recovery per workout, heart rate per cardio session, `cardio_fitness`: how the heartbeats for the "
+                "same effort changed over all the cardio, resting, VO2 max), "
                 "'progress' (how regular the training is, and strength now compared with `weeks` ago), "
                 "'lifts' (the load held for three sets, per exercise and range of reps, session by session: the "
                 "sound way to see whether a lift moves) or 'activity' (cardio minutes per week, walks of the phone "
@@ -452,8 +453,8 @@ def create_mcp(
             return result | {"heart": heart and {k: v for k, v in heart.items() if k != "series"}}
         if kind == "heart":
             trend = HeartReader(db, user_id).trend(everything, store.all("cardio", user_id), exercises)
-            walks = trend.pop("same_walks")  # compared over the whole history
-            return {"same_walks": walks} | {
+            compared = trend.pop("cardio_fitness")  # over its own six months
+            return {"cardio_fitness": compared} | {
                 name: [r for r in rows if in_range(r.get("started_at") or r["date"] + "T12:00:00+00:00", start, end)]
                 for name, rows in trend.items()
             }

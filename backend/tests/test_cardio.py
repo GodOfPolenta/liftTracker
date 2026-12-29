@@ -53,7 +53,7 @@ def test_cardio_sessions_are_stored_listed_without_samples_and_private(env):  # 
     assert missing["isError"] and "not_found" in missing["content"][0]["text"]
 
 
-def test_a_bike_keeps_cadence_power_and_resistance_and_is_never_a_walk(env):  # noqa: F811
+def test_a_bike_keeps_cadence_power_and_resistance_and_is_compared_by_its_power(env):  # noqa: F811
     client, h, _ = env
     times = list(range(0, 1800, 5))
     steady = {"t_s": times, "speed_mps": [8.0] * 360, "hr_bpm": [130] * 360}
@@ -64,7 +64,9 @@ def test_a_bike_keeps_cadence_power_and_resistance_and_is_never_a_walk(env):  # 
     minutes = ok(client, h["coach"], "get_cardio_session", session_id=SID, with_samples=True)["samples"]
     assert minutes["power_w"][0] == 150.0 and minutes["cadence_per_min"][0] == 80.0 and minutes["resistance"][0] == 8.0
     heart = client.get("/api/v1/stats/heart", headers=h["alice"]).json()
-    assert [(c["kind"], c["steady"]) for c in heart["cardio"]] == [("bike", None)] and heart["same_walks"] == []
+    group = heart["cardio_fitness"]["groups"][0]
+    assert heart["cardio"][0]["kind"] == "bike" and (group["activity"], group["power_w"]) == ("bike", 150)
+    assert ok(client, h["coach"], "get_stats", kind="heart")["cardio_fitness"]["left_out"] == []
 
 
 def test_a_malformed_cardio_session_is_refused(env):  # noqa: F811

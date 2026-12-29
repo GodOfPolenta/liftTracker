@@ -94,6 +94,9 @@ something to do about it, has the button that does it; it shows no filters and n
 A chart never makes a cliff out of nothing: its axis covers at least a few units of what it measures. A chart of one
 session has no "last value" beside its title.
 
+"Heart rate" opens on the cardio with one result for all the machines: the beats for the same effort, what it means in a sentence, then a chart per
+activity with sessions alike. It says what is missing for a comparison, and closed below, which sessions were not compared and why.
+
 Settings are one screen: a search field, then a line per subject in groups with a small title, each opening its own page.
 One menu for everything: the phone app has no second list, its subjects stand among the others (`app-host.md`, `settingsSubjects`).
 

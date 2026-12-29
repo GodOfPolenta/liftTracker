@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.29. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.32. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -550,9 +550,10 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   or `null`; `series.t_s` counts from the start of the workout.
 - `GET /api/v1/stats/heart`: `{"workouts": [{"workout_id", "name", "started_at", "avg_bpm",
   "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "kind", "workout_id", "name", "started_at", "duration_s",
-  "distance_m", "avg_bpm", "max_bpm", "steady": {"speed_mps",
-  "incline_percent", "avg_bpm"} | null, "after_weights"}], "same_walks": [{"speed_mps", "incline_percent",
-  "sessions": [{"started_at", "avg_bpm"}], "sessions_needed", "change_bpm", "changed"}], "resting": [{"date", "bpm"}], "vo2_max":
+  "distance_m", "avg_bpm", "max_bpm", "after_weights"}], "cardio_fitness": {"resting_bpm", "compared", "needed", "change_bpm" | null, "changed" | null,
+  "groups": [{"activity": "walk" | "run" | "bike" | "elliptical" | "rower" | "climber", "after_weights", "speed_mps", "incline_percent", "power_w",
+  "cadence_per_min", "resistance", "sessions": [{"session_id", "started_at", "avg_bpm", "same_effort_bpm"}], "compared", "change_bpm" | null}],
+  "left_out": [{"session_id" | null, "name", "started_at", "reason"}]}, "resting": [{"date", "bpm"}], "vo2_max":
   [{"date", "ml_per_kg_min"}]}`, oldest first; only what has a heart rate.
 
 - `GET /api/v1/stats/lifts?time_zone=<IANA name>` ("Held load"): `{"today", "sets": 3, "exercises": [{"exercise_id",
@@ -718,3 +719,4 @@ sent. The user's own devices only. Form and rules: `garmin.md`, "Through the ser
 - 0.29 (2026-12-29): the workout in progress for a connected assistant, and the changes it proposes.
 - 0.30 (2026-12-29): `paused_s` of a workout; `pauses` is checked when a workout is stored.
 - 0.31 (2026-12-29): `watch-workout` and the token of a Garmin watch.
+- 0.32 (2026-12-30): `cardio_fitness` in `stats/heart` takes the place of `steady` and `same_walks`.
