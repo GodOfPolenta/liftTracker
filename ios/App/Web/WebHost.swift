@@ -145,7 +145,7 @@ final class WebHost: NSObject, ObservableObject {
     }
 
     /// Shows the saved page under the server's address, where the page finds its data. False when there is none.
-    /// In a new web view: on the iOS 27 simulator the one whose load just failed sometimes took the page and never ran it.
+    /// In a new web view: on the iOS 27 simulator a web view sometimes takes the page and never runs it, a new one too.
     private func showSavedPage(again: Bool = false) -> Bool {
         guard let loaded, let page = savedPage.read(server: loaded.url), let url = URL(string: loaded.url + "/") else { return false }
         let answer = page.answer(nonce: UUID().uuidString)
