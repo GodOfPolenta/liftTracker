@@ -16,6 +16,8 @@ import type { DocKind, Exercise, Gym, Measurement, Profile, Proposal, Routine, W
 export interface Me {
   id: string;
   name: string;
+  /** As it was when this device signed in. */
+  role?: string;
   token: { scope: string; actor: string };
 }
 
