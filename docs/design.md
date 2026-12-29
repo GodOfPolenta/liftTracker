@@ -274,7 +274,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   because in a gym with other people a phone on silent must stay silent.
 - A set done by reps is not ticked without its reps: the field opens instead. The same happens once for
   a missing load; a second tap ticks the set without it.
-- A set is removed from its own options. No red button beside what is pressed at every set.
+- A set is removed from its own options; the one to do also from those of the exercise, for who does not know that its number can be tapped. No red button beside what is pressed at every set.
 - An exercise whose turn is later has "Do this now": it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
 - A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,

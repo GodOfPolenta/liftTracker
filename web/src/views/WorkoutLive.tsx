@@ -618,6 +618,7 @@ function ExerciseCard(props: {
   // Should the watch take it away meanwhile, the box stays until it is closed.
   const chosenSet = chosen && (item.sets.find((s) => s.id === chosen.id) ?? chosen);
   const modeOf = (s: WorkoutSet) => s.load_mode ?? mode;
+  const currentSet = item.sets.find((s) => s.id === props.currentSetId);
   const loadMode = item.sets[0] ? modeOf(item.sets[0]) : mode;
   const names: Record<Column, string> = {
     load: loadMode === "total" ? u.mass : `${u.mass} ${t(loadMode === "per_side" ? "workout.sideShort" : `mode.${loadMode}`)}`,
@@ -716,6 +717,11 @@ function ExerciseCard(props: {
           <button onClick={() => choose(setSided(w, item.id, !item.sets.some(sided)))}>
             {item.sets.some(sided) ? t("workout.repsWhole") : t("workout.repsEachSide")}
           </button>
+          {currentSet && (
+            <button className="danger" onClick={() => remove(currentSet)}>
+              {t("workout.removeThis", { n: setLabel(currentSet, setNumber(item, currentSet), t) })}
+            </button>
+          )}
           <button
             className="danger"
             onClick={() => void lose(item.sets.some((s) => s.completed), t("workout.removeExercise"), (now) => removeExercise(now, item.id))}
