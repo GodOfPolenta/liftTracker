@@ -15,23 +15,40 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 
 private const val SERVER_ERROR_MIN = 500
+private const val TROUBLE_WAIT_MS = 1_000L
+
+/** Every version of the web app has it; an error page, of the web view or of a proxy, does not. */
+private const val PAGE_IS_THERE = "document.getElementById('root') !== null"
 private val EXTERNAL_SCHEMES = setOf("http", "https", "mailto", "tel")
 
-/** Keeps the web view on the pages of one origin and reports when its page cannot be shown. */
+/**
+ * Keeps the web view on the pages of one origin and reports when its page cannot be shown. An error alone does
+ * not say so: with the server out of reach the page's service worker opens it from the phone, and the web view
+ * reports the failed request all the same. So the page itself is looked at.
+ */
 class WebAppClient(
     private val serverUrl: String,
     /** Set when the page is the one inside the app. */
     private val phonePage: PhonePageFiles?,
     private val onFailed: () -> Unit,
+    /** The page is there, also after [onFailed]. */
+    private val onLoaded: () -> Unit,
     private val onHistory: (canGoBack: Boolean) -> Unit,
     private val onRendererGone: () -> Unit,
     private val onPageStarted: () -> Unit,
 ) : WebViewClient() {
+    private var trouble = false
+
     override fun onPageStarted(
         view: WebView,
         url: String?,
         favicon: Bitmap?,
     ) = onPageStarted()
+
+    override fun onPageFinished(
+        view: WebView,
+        url: String?,
+    ) = look(view)
 
     override fun shouldInterceptRequest(
         view: WebView,
@@ -60,7 +77,7 @@ class WebAppClient(
         request: WebResourceRequest,
         error: WebResourceError,
     ) {
-        if (request.isForMainFrame) onFailed()
+        if (request.isForMainFrame) troubled(view)
     }
 
     override fun onReceivedHttpError(
@@ -68,7 +85,7 @@ class WebAppClient(
         request: WebResourceRequest,
         errorResponse: WebResourceResponse,
     ) {
-        if (request.isForMainFrame && errorResponse.statusCode >= SERVER_ERROR_MIN) onFailed()
+        if (request.isForMainFrame && errorResponse.statusCode >= SERVER_ERROR_MIN) troubled(view)
     }
 
     /** A bad certificate is never accepted. */
@@ -78,7 +95,7 @@ class WebAppClient(
         error: SslError,
     ) {
         handler.cancel()
-        if (WebOrigin.same(serverUrl, error.url)) onFailed()
+        if (WebOrigin.same(serverUrl, error.url)) troubled(view)
     }
 
     override fun onRenderProcessGone(
@@ -88,6 +105,22 @@ class WebAppClient(
         onRendererGone()
         return true
     }
+
+    /** The page kept on the phone may still be on its way. */
+    private fun troubled(view: WebView) {
+        trouble = true
+        view.postDelayed({ look(view) }, TROUBLE_WAIT_MS)
+    }
+
+    private fun look(view: WebView) =
+        view.evaluateJavascript(PAGE_IS_THERE) { answer ->
+            if (answer == "true") {
+                trouble = false
+                onLoaded()
+            } else if (trouble) {
+                onFailed()
+            }
+        }
 
     private fun openOutside(
         context: Context,

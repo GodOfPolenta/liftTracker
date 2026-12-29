@@ -282,6 +282,7 @@ class WebAppHost(
                 failed = true
                 chrome.pageGone()
             },
+            onLoaded = { failed = false },
             onHistory = { canGoBack = it },
             onRendererGone = {
                 destroy()
