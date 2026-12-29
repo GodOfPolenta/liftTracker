@@ -97,7 +97,7 @@ struct TreadmillOnePressTests {
         #expect(recording.state.finished == nil)
         #expect(rig.saved == [true])
         #expect(filled == 1)
-        #expect(rig.handoff.take().contains("\"set\":\"\(setId)\""))
+        #expect(rig.handoff.result.contains("\"set\":\"\(setId)\""))
         #expect(recording.state.stoppingBelt)
         rig.speed = 0.0
         rig.run(1)

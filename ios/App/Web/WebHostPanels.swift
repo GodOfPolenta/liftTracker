@@ -3,28 +3,28 @@ import LiftTrackerCore
 import UIKit
 import WebKit
 
-extension WebHost: WKUIDelegate {
-    /// The host object of the page: only the main frame of the page shown is answered.
-    func webView(
-        _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
-        initiatedByFrame frame: WKFrameInfo
-    ) async -> String? {
-        trial("asked")
-        let origin = frame.securityOrigin
-        guard webView === self.webView, frame.isMainFrame, let wanted = WebOrigin.ofPage(loaded?.url),
-              WebOrigin.ofFrame(scheme: origin.protocol, host: origin.host, port: origin.port) == wanted
-        else { return nil }
+extension WebHost: WKScriptMessageHandler {
+    /// The host object of the page: only the main frame of the page shown is heard.
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        let origin = message.frameInfo.securityOrigin
+        guard let view = message.webView, view === webView, message.frameInfo.isMainFrame,
+              let wanted = WebOrigin.ofPage(loaded?.url),
+              WebOrigin.ofFrame(scheme: origin.protocol, host: origin.host, port: origin.port) == wanted,
+              let text = message.body as? String
+        else { return }
         #if DEBUG
-        if Demo.checksPhonePage, prompt == DemoPhonePage.promptName {
-            print("demo \(defaultText ?? "")")
+        if message.name == DemoPhonePage.handlerName {
+            print("demo \(text)")
             fflush(stdout)
-            return nil
+            return
         }
         #endif
-        guard let call = HostCall.parse(prompt: prompt, defaultText: defaultText) else { return nil }
-        return answer(call)
+        guard let call = HostCall.parse(text) else { return }
+        receive(call, from: view)
     }
+}
 
+extension WebHost: WKUIDelegate {
     func webView(
         _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
         initiatedByFrame frame: WKFrameInfo

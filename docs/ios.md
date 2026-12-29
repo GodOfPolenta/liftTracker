@@ -17,10 +17,14 @@ A signing tool may change the identifiers, so no code relies on their value.
 
 ## Web app in the iPhone app
 
-- The page finds the same `window.LiftTrackerHost`. Its methods return at once, which WebKit's message handlers
-  cannot do, so an injected script turns each call into `window.prompt("lifttracker-host", <JSON {"m": method, "a": [arguments]}>)`; the
-  app answers that prompt itself, shows nothing, and returns a string.
-- Only the main frame of the configured server is answered. Any other prompt, and every one from another origin, gets `null`.
+- The page finds the same `window.LiftTrackerHost`. An injected script makes it and sends each call to the message
+  handler `lifttrackerHost` as JSON `{"m": method, "a": [arguments]}`. Those messages have no answer the page can wait for, so what it may ask
+  (`token`, `treadmillTake`, `treadmillRecording`, `copyRead`) is in the script already when the page begins to load. The app changes the two of
+  the treadmill in the open page before it calls `LiftTrackerTreadmill.changed()`. When the page takes a result, `treadmillTaken` with
+  that result tells the app, which offers it until then.
+- The page never waits for the app. Until 0.7 it did, with `window.prompt`, and on the iOS 27 simulator the question sometimes did not reach
+  the app: the page then stood still for good.
+- Only the main frame of the configured server is heard, and only there are the values given. A `window.prompt` gets `null`.
 - The page inside the app (ADR 0029) is at `lifttracker-app://local/`, answered from the app's files. That exact origin counts as
   the configured server while "only this phone" is chosen. `saveFile` opens the system's page to export a file; the
   copy of `copyKeep` is in Application Support, so it is part of the phone's own backup. The address and token of a server are not.
@@ -30,8 +34,6 @@ A signing tool may change the identifiers, so no code relies on their value.
   each load from the server it downloads the page again when its script has another name, and puts script, style and the pictures of `assets/`
   into one file. No personal data are in it: those are in the page's own storage. When the server gives no page within 4 s, fails or answers
   `5xx`, the app shows the copy **under the server's address**, so the page finds its data, and sends to the server when it answers.
-  The copy gets a new web view, and one more if it has not started after 8 s: on the iOS 27 simulator a web view
-  sometimes takes the copy without running it, a new one too.
   The copy has the same Content Security Policy as the server's, except that its own script and style are allowed by a nonce. Exercise icons and animations are not in it:
   without the server only those WebKit still has are shown.
 - iOS suspends the page in the background. What the page has to receive (watch messages, treadmill result) is kept and
@@ -145,4 +147,4 @@ server reachable.
 | 0.5 | Speed of the pushes on the watch, `motion` files |
 | 0.6 | Installation with TestFlight |
 | 0.7 | The server's page opens also when the server is out of reach |
-| 0.8 | The kept page opens in a new web view, with one more try |
+| 0.8 | The page no longer waits for the app: messages in place of `window.prompt` |

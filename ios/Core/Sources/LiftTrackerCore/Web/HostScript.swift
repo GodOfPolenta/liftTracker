@@ -1,24 +1,73 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Foundation
 
-/// Defines `window.LiftTrackerHost` (docs/app-host.md) on top of `window.prompt`. Inject it at the start of
-/// the document, in the main frame only; it also refuses to install itself in a subframe.
-public let hostScript = #"""
+/// What the page can ask for, given to it in advance: WebKit's message handlers cannot answer at once.
+public struct HostValues: Encodable, Equatable, Sendable {
+    let token: String
+    /// What `treadmillTake` answers.
+    let result: String
+    /// What `treadmillRecording` answers.
+    let recording: String
+    /// What `copyRead` answers; empty for a server's page.
+    let copy: String
+
+    public init(token: String, result: String, recording: String, copy: String) {
+        self.token = token
+        self.result = result
+        self.recording = recording
+        self.copy = copy
+    }
+}
+
+/// JSON is also a value of JavaScript.
+private func literal(_ value: some Encodable) -> String {
+    guard let data = try? JSONEncoder().encode(value) else { return "null" }
+    return String(decoding: data, as: UTF8.self)
+}
+
+/// Defines `window.LiftTrackerHost` (docs/app-host.md) on top of the message handler `HostCall.handlerName`. Inject it at
+/// the start of the document, in the main frame only; it also refuses to install itself in a subframe. A page of
+/// another origin finds no values.
+public func hostScript(for page: WebOrigin, values: HostValues) -> String {
+    hostScriptBody
+        .replacingOccurrences(of: "HOST_ORIGIN", with: literal(["\(page.scheme):", page.host, String(page.port)]))
+        .replacingOccurrences(of: "HOST_HANDLER", with: literal(HostCall.handlerName))
+        // Last: it holds text of the page, which may hold anything.
+        .replacingOccurrences(of: "HOST_VALUES", with: literal(values))
+}
+
+/// Tells the page already open that these two changed, then that it can read them.
+public func treadmillChangedScript(result: String, recording: String) -> String {
+    """
+    (function () {
+      if (window.LiftTrackerHostValues) window.LiftTrackerHostValues(\(literal(result)), \(literal(recording)));
+      var page = window.LiftTrackerTreadmill;
+      if (page && page.changed) page.changed();
+      return true;
+    })()
+    """
+}
+
+private let hostScriptBody = #"""
 (function () {
   "use strict";
   if (window.top !== window) return;
   if (Object.prototype.hasOwnProperty.call(window, "LiftTrackerHost")) return;
-  var ask = window.prompt.bind(window);
+  var ports = { "http:": "80", "https:": "443" };
+  var here = [location.protocol, location.hostname, location.port || ports[location.protocol] || "0"];
+  if (here.join(" ") !== HOST_ORIGIN.join(" ")) return;
+  var handler = window.webkit.messageHandlers[HOST_HANDLER];
+  var values = HOST_VALUES;
+  var taken = "";
   var encode = JSON.stringify;
   var toText = String;
   var toNumber = Number;
 
   function call(method, args) {
     try {
-      var answer = ask("lifttracker-host", encode({ m: method, a: args }));
-      return typeof answer === "string" ? answer : "";
+      handler.postMessage(encode({ m: method, a: args }));
     } catch (e) {
-      return "";
+      // The page goes on without the app.
     }
   }
   function text(value) {
@@ -45,11 +94,19 @@ public let hostScript = #"""
       call(method, []);
     };
   }
-  function read(method) {
+  function read(name) {
     return function () {
-      return call(method, []);
+      return values[name];
     };
   }
+
+  Object.defineProperty(window, "LiftTrackerHostValues", {
+    value: function (result, recording) {
+      // The app may not have heard yet that this one was taken.
+      values.result = result === taken ? "" : result;
+      values.recording = recording;
+    }
+  });
 
   Object.defineProperty(window, "LiftTrackerHost", {
     enumerable: true,
@@ -71,8 +128,16 @@ public let hostScript = #"""
       machineOpen: function (workoutId, setId, kind) {
         call("machineOpen", [text(workoutId), text(setId), text(kind)]);
       },
-      treadmillTake: read("treadmillTake"),
-      treadmillRecording: read("treadmillRecording"),
+      treadmillTake: function () {
+        var result = values.result;
+        values.result = "";
+        if (result !== "") {
+          taken = result;
+          call("treadmillTaken", [result]);
+        }
+        return result;
+      },
+      treadmillRecording: read("recording"),
       treadmillDone: ids("treadmillDone"),
       treadmillUndone: ids("treadmillUndone"),
       ownTabs: plain("ownTabs"),
@@ -87,9 +152,10 @@ public let hostScript = #"""
         call("saveFile", [text(name), text(json)]);
       },
       copyKeep: function (json) {
-        call("copyKeep", [text(json)]);
+        values.copy = text(json);
+        call("copyKeep", [values.copy]);
       },
-      copyRead: read("copyRead")
+      copyRead: read("copy")
     })
   });
 })();

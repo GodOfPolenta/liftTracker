@@ -28,7 +28,7 @@ struct TreadmillHandoffTests {
     @Test func withoutASetThereIsNoResult() {
         handoff.started("a")
         #expect(!handoff.saved(header("a")))
-        #expect(handoff.take() == "")
+        #expect(handoff.result == "")
     }
 
     @Test func aNewerCallReplacesTheWaitingOneAndANullDistanceIsKept() {
@@ -36,9 +36,13 @@ struct TreadmillHandoffTests {
         handoff.open(second, runningId: nil)
         handoff.started("a")
         #expect(handoff.saved(header("a")))
-        let result = handoff.take()
+        let result = handoff.result
         #expect(result.contains(second.setId))
         #expect(result.contains("\"distance_m\":null"))
+        handoff.taken("an older one")
+        #expect(handoff.result == result)
+        handoff.taken(result)
+        #expect(handoff.result == "")
     }
 
     @Test func openingByHandAndDiscardingClearTheWaitingSet() {

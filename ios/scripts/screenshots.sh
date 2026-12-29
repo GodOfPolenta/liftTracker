@@ -56,8 +56,6 @@ if [[ -f build/demo-token ]]; then
     for line in "host saved page" "host ownTabs"; do
       grep -q "$line" "$out/phone-web-$how.log" || { echo "::error::server $how: no '$line'"; failed=1; }
     done
-    # Shown twice: the first try did not start (docs/ios.md).
-    echo "server $how: saved page shown $(grep -c "host saved page" "$out/phone-web-$how.log" || true) time(s)"
   done
 fi
 if [[ -f build/page/web/index.html ]]; then
