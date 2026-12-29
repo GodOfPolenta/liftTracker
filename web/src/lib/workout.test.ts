@@ -19,6 +19,7 @@ import {
   finishWorkout,
   followersOf,
   lastPerformance,
+  lighterLoad,
   restState,
   runningSet,
   setLoadMode,
@@ -30,9 +31,11 @@ import {
   stopTimer,
   summarize,
   timeline,
+  takeLighter,
   toggleSet,
   totalLoadKg,
   totalReps,
+  undoLighter,
   updateSet,
 } from "./workout";
 import { exerciseSessions } from "./stats";
@@ -635,4 +638,35 @@ test("ticking in a workout that is over says no time, and a pause survives a cor
   const paused = pauseWorkout(done, min(4));
   const back = toggleSet(toggleSet(paused, sq!.id, a!, min(5)), sq!.id, a!, min(5) + 2_000);
   expect(back.pauses).toEqual(paused.pauses);
+});
+
+test("a lighter load is offered after a set well under its goal, and taken by the sets left", () => {
+  const sets = [1, 2, 3].map(() => ({ set_type: "normal" as const, reps_min: 6, reps_max: 8, load_kg: 72.5, load_mode: "total" as const }));
+  const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, sets }] } };
+  const w = startWorkout({ routine: plan, exercises: catalog, history: [], timeZone: "Europe/Rome", name: "x", now: T0 });
+  const e = w.exercises[0]!;
+  const [a, b, c] = e.sets.map((s) => s.id);
+  const did = (x: Workout, id: string, reps: number, m: number) => toggleSet(updateSet(x, e.id, id, { reps }, "total", min(m)), e.id, id, min(m));
+  const loads = [60, 62.5, 65, 67.5, 70, 72.5, 75];
+  const offered = (x: Workout, from = loads) => lighterLoad(x, from)?.load_kg ?? null;
+  expect(offered(w)).toBeNull();
+  expect([6, 5, 4, 3, 1].map((reps) => offered(did(w, a!, reps, 1)))).toEqual([null, null, 70, 65, 65]);
+  // One rep under, twice in a row.
+  expect(offered(did(did(w, a!, 5, 1), b!, 5, 4))).toBe(70);
+  // One step at least, however large; without a gym, steps of 2.5.
+  expect(offered(did(w, a!, 4, 1), [50, 72.5])).toBe(50);
+  expect(offered(did(w, a!, 4, 1), [])).toBe(70);
+  expect(offered(did(w, a!, 4, 1), [72.5])).toBeNull();
+
+  const low = did(w, a!, 4, 1);
+  const taken = takeLighter(low, lighterLoad(low, loads)!, min(2));
+  expect(taken.exercises[0]!.sets.map((s) => [s.load_kg, s.reps])).toEqual([[72.5, 4], [70, 6], [70, 6]]);
+  expect(taken.exercises[0]!.sets[1]!.planned).toEqual(sets[1]);
+  expect(offered(taken)).toBeNull();
+  const back = undoLighter(taken, lighterLoad(low, loads)!, min(3));
+  expect(back.exercises).toEqual(low.exercises);
+  expect(offered(did(did(did(w, a!, 8, 1), b!, 8, 4), c!, 3, 7))).toBeNull();
+  // The help of a machine works the other way round.
+  const helped = { ...low, exercises: [{ ...low.exercises[0]!, exercise: { ...low.exercises[0]!.exercise, name: "Assisted dip" } }] };
+  expect(offered(helped)).toBeNull();
 });

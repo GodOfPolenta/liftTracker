@@ -273,6 +273,14 @@ did not reach `increase`: 2 means the same load was missed twice. `increases_in_
 counts the latest sessions that each used more load than the one before: a lift that
 goes up every time, without a pause, deserves a second look even when every set was done.
 
+### Lighter load during a workout
+
+`lighterLoad` in `web/src/lib/workout.ts`. During the rest the app offers less load for the sets left of the exercise when the last
+normal set was 2 reps or more under `reps_min` (else `reps_max`), or when it and the one before it, at the same load, were both under it. About 5% less,
+10% when 3 or more reps were missing: the load the gym can make that is nearest to it, one step lower at least. The sets left at the old load take it, with the reps of
+their minimum. It is only an offer. Never for warm-ups, drop sets and sets to failure, without a load, or on machines that help
+("assisted"), where the number is the help. The plan does not change: a session with a lowered load is never an `increase`.
+
 ## Later
 
 Velocity records and load-velocity profiles (with sensor data), adherence to a
