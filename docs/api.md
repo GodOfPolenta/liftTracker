@@ -672,7 +672,7 @@ assistant nothing is kept. Only a device of the person, with a read-write token:
 - `PUT /api/v1/workout-changes/{change_id}` with `{"approve": <bool>}`, after the app has applied it or the person has refused it. `404` when another took its place,
   `409 already_decided` when it was decided differently.
 
-The app asks when the workout begins, when its page is in sight again and every 15 seconds, and sends the copy two seconds after a change.
+This is all in the web app, which the Android and iPhone apps show, so they need no change of their own. It asks when the workout begins, when its page is in sight again and every 15 seconds, and sends the copy two seconds after a change.
 
 **Sets done in the meantime are safe.** A set completed when the change is applied and not in `done` stays exactly as it was logged, whatever the change says,
 and so does its exercise. The app applies a change only after the person has seen what it does to the workout of that moment.
