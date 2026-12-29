@@ -44,7 +44,7 @@ class PhonePageTest {
     @Test
     fun otherOriginsGoToTheNetwork() {
         listOf(
-            "https://godofpolenta.github.io/liftTracker/animations/a.webp",
+            "https://polentalabs.github.io/liftTracker/animations/a.webp",
             "http://lifttracker.localhost/index.html",
             "https://lifttracker.localhost:8443/",
             "https://lifttracker.localhost.example.org/",

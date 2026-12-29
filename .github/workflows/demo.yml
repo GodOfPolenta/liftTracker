@@ -51,7 +51,7 @@ jobs:
         run: |
           commit="$(sed -n 's/^ARG ANIMATIONS_COMMIT=//p' backend/Dockerfile)"
           mkdir "$RUNNER_TEMP/animations"
-          curl -fsSL "https://codeload.github.com/GodOfPolenta/exercise-animations/tar.gz/$commit" \
+          curl -fsSL "https://codeload.github.com/PolentaLabs/exercise-animations/tar.gz/$commit" \
             | tar -xz -C "$RUNNER_TEMP/animations" --strip-components=2 --wildcards '*/animations/*'
           cd backend
           uv sync --frozen

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Render the app icon and write it where the web app, the phone app and the watch app take it from.
 
-The man is the one of https://github.com/GodOfPolenta/exercise-animations, seen from behind
+The man is the one of https://github.com/PolentaLabs/exercise-animations, seen from behind
 with the arms flexed. Needs a clone of that repository and its packages (see tools/README.md):
 
     python make_icon.py path/to/exercise-animations

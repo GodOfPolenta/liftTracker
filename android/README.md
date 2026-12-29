@@ -14,7 +14,7 @@ watch sensor app. Workouts and routines come next.
 
 ## Install the APK (no build needed)
 
-Signed APKs will be attached to every [GitHub Release](https://github.com/GodOfPolenta/liftTracker/releases). Until the first
+Signed APKs will be attached to every [GitHub Release](https://github.com/PolentaLabs/liftTracker/releases). Until the first
 release, each CI run of a pull request publishes a debug APK as the `android-build`
 artifact.
 
@@ -202,7 +202,7 @@ You need about 10 GB of free disk space.
 
    ```powershell
    cd $HOME
-   git clone https://github.com/GodOfPolenta/liftTracker.git
+   git clone https://github.com/PolentaLabs/liftTracker.git
    ```
 
 4. In Android Studio choose **Open** and select the `liftTracker\android` folder (not the
@@ -223,7 +223,7 @@ all the same, but only offers to connect a server.
    ```powershell
    cd $HOME\liftTracker\web
    npm ci
-   $env:ANIMATIONS_URL = "https://godofpolenta.github.io/liftTracker/animations/"
+   $env:ANIMATIONS_URL = "https://polentalabs.github.io/liftTracker/animations/"
    npm run build:local
    Remove-Item Env:ANIMATIONS_URL
    ```

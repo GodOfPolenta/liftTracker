@@ -5,7 +5,7 @@ the web app when an exercise has no clip of the user's own and no media set is i
 the instance (`docs/api.md`, "Exercise media").
 
 The files are not here. They have their own repository,
-[exercise-animations](https://github.com/GodOfPolenta/exercise-animations), with the scripts that make
+[exercise-animations](https://github.com/PolentaLabs/exercise-animations), with the scripts that make
 them and a guide to change them. `backend/Dockerfile` names the exact commit of that
 repository the image is built from (`ANIMATIONS_COMMIT`), and copies its `animations/` folder:
 
@@ -40,7 +40,7 @@ private to that user and wins over the bundled animation.
 
 **A set for the whole server.** Give the backend your own copy of the animations folder:
 
-1. Download the folder `animations/` of [exercise-animations](https://github.com/GodOfPolenta/exercise-animations)
+1. Download the folder `animations/` of [exercise-animations](https://github.com/PolentaLabs/exercise-animations)
    and put it next to your `compose.yaml`.
 2. Draw the exercise with any tool that can export frames, or change the scripts of that
    repository: its guide explains how. Show the start position, the end position and your

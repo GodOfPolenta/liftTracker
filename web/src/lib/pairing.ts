@@ -2,7 +2,7 @@
 // Connecting devices without a token (docs/api.md, "Access"; ADR 0024).
 
 /** Where the Android app is downloaded from, for who opens the link without having it. */
-export const ANDROID_APP = "https://github.com/GodOfPolenta/liftTracker/releases";
+export const ANDROID_APP = "https://github.com/PolentaLabs/liftTracker/releases";
 
 /** What the QR code says: a page of this server. The code is after the #, so it is not in its logs. */
 export function pairAddress(origin: string, code: string): string {

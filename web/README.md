@@ -77,7 +77,7 @@ format is in [`docs/api.md`](../docs/api.md) ("Import").
 Each exercise shows an icon from `public/exercise-icons/` (this project's own renders of a
 MakeHuman body, CC0; the icons are AGPL), else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
 the drawn figure in **Settings**, taken from the drawn animations of
-[exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
+[exercise-animations](https://github.com/PolentaLabs/exercise-animations) (AGPL).
 `exercise-icons/woman/` holds them with the woman, from the same place.
 `src/lib/art.ts` says which picture belongs
 to which exercise; to add pictures or use another set, change the files and its table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
@@ -149,7 +149,7 @@ There the exercises show their icons: the animations come from `../animations/`,
 and `demo/idb.ts` keeps its data in memory, so every visit starts again. The data are invented by `demo/seed.py`,
 in Italian and English, and moved so that they always end today. `.github/workflows/demo.yml` builds it and
 publishes it on GitHub Pages from `main`. To see it on your PC, from `backend/`, with the
-[exercise-animations](https://github.com/GodOfPolenta/exercise-animations) repository cloned beside this one:
+[exercise-animations](https://github.com/PolentaLabs/exercise-animations) repository cloned beside this one:
 
 ```powershell
 cd ..\web; npm run build:demo; cd ..\backend

@@ -99,7 +99,7 @@ successivo; il formato è in [`docs/api.md`](../docs/api.md) ("Import").
 Ogni esercizio mostra un'icona di `public/exercise-icons/` (render di questo progetto da un
 corpo MakeHuman, CC0; le icone sono AGPL), altrimenti la figura con i suoi muscoli. `exercise-icons/drawn/` contiene
 le stesse icone per chi sceglie la figura disegnata nelle **Impostazioni**, prese dalle animazioni
-disegnate di [exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
+disegnate di [exercise-animations](https://github.com/PolentaLabs/exercise-animations) (AGPL).
 `exercise-icons/woman/` le contiene con la figura femminile, dalla stessa raccolta.
 `src/lib/art.ts` dice quale immagine appartiene a
 quale esercizio; per aggiungerne o usare un altro set basta cambiare i file e la sua
