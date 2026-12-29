@@ -7,8 +7,8 @@ You log workouts by hand, like any other gym logger. Optionally, small ESP32 + I
 sensors clipped to the barbell or dumbbells measure the speed and quality of every
 rep, count reps and detect the start and end of each set on their own.
 
-**[Try the demo](https://godofpolenta.github.io/liftTracker/)** (invented data, nothing to install) ·
-**[Use it without a server](https://godofpolenta.github.io/liftTracker/app/)** (your data stay on your device) ·
+**[Try the demo](https://polentalabs.github.io/liftTracker/)** (invented data, nothing to install) ·
+**[Use it without a server](https://polentalabs.github.io/liftTracker/app/)** (your data stay on your device) ·
 **[Getting started](docs/getting-started.md)** (from zero to the first workout)
 
 > **Status: early development.** The web logger, the backend and the Android app can be
@@ -40,7 +40,7 @@ You need none of it in particular. To make liftTracker yours:
 3. **Make the animations match.** The bundled ones show the equipment above. If your
    machine has another shape, replace just that one: see
    [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym).
-   You can also [open an issue](https://github.com/GodOfPolenta/liftTracker/issues/new/choose)
+   You can also [open an issue](https://github.com/PolentaLabs/liftTracker/issues/new/choose)
    to ask for another exercise or piece of equipment: it may be added.
 4. **Leave out what you do not have.** Sensors, watch and treadmill are all optional.
 
@@ -87,7 +87,7 @@ only through environment variables; see [`.env.example`](.env.example).
 The bundled exercise catalog comes from
 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (public domain).
 The exercise animations are the project's own and live in a repository of their own,
-[exercise-animations](https://github.com/GodOfPolenta/exercise-animations), with the scripts that make
+[exercise-animations](https://github.com/PolentaLabs/exercise-animations), with the scripts that make
 them, under the same licence: you may change and share them. Third-party exercise animations are **never** included in this repository or in the
 Docker images; an optional installer step can download them onto your own instance
 for personal use under their owner's terms.
@@ -102,7 +102,7 @@ applies to humans too) and [`docs/adr/`](docs/adr/) for the decisions taken so f
 | What | License |
 | --- | --- |
 | Software (app, firmware, tools, backend) and docs | [GNU AGPL v3.0 or later](LICENSE) |
-| Exercise animations ([exercise-animations](https://github.com/GodOfPolenta/exercise-animations)) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
+| Exercise animations ([exercise-animations](https://github.com/PolentaLabs/exercise-animations)) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | Exercise icons in [`web/public/exercise-icons/`](web/public/exercise-icons/) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | App icon (`web/public/app-icon-*.png`, `ic_launcher_*` in `android/`), made by [`tools/app-icon/`](tools/app-icon/) | [GNU AGPL v3.0 or later](LICENSE), the project's own |
 | Hardware design files in [`hardware/`](hardware/) (case, wiring) | [CERN-OHL-S v2](hardware/LICENSE) |

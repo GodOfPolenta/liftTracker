@@ -12,7 +12,7 @@ Italian: [README.it.md](README.it.md).
 - One Docker container, data in a Docker volume (SQLite database + recording files).
 - Every request needs a personal token. A device gets its own when it is connected with a code; the server
   stores only hashes.
-- Image: `ghcr.io/godofpolenta/lifttracker-backend` (amd64 and arm64), built by CI.
+- Image: `ghcr.io/polentalabs/lifttracker-backend` (amd64 and arm64), built by CI.
   The `latest` tag follows `main`; releases get a version tag such as `0.1.0`.
 
 ## Install on a NAS or any Docker host
@@ -50,7 +50,7 @@ printed **only once** and can be typed where the app asks for a code. On Synolog
    ```yaml
    services:
      backend:
-       image: ghcr.io/godofpolenta/lifttracker-backend:latest
+       image: ghcr.io/polentalabs/lifttracker-backend:latest
        pull_policy: always
        restart: unless-stopped
        user: "568:568"

@@ -13,7 +13,7 @@ RUN uv sync --frozen --no-dev
 # The commit is named exactly: change it to ship added or replaced animations (backend/animations/README.md).
 FROM python:3.12-slim AS animations
 ARG ANIMATIONS_COMMIT=9547598654cc2ec680ec21a288f4f08a19151a82
-ADD https://codeload.github.com/GodOfPolenta/exercise-animations/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
+ADD https://codeload.github.com/PolentaLabs/exercise-animations/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
 RUN mkdir /animations \
     && tar -xzf /tmp/media.tar.gz -C /animations --strip-components=2 --wildcards '*/animations/*' \
     && test -s /animations/index.json
@@ -27,7 +27,7 @@ COPY web ./
 RUN npm run build
 
 FROM python:3.12-slim
-LABEL org.opencontainers.image.source="https://github.com/GodOfPolenta/liftTracker" \
+LABEL org.opencontainers.image.source="https://github.com/PolentaLabs/liftTracker" \
       org.opencontainers.image.description="liftTracker self-hosted backend" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
 RUN useradd --system --uid 10001 --home-dir /app lifttracker && mkdir /data && chown lifttracker /data

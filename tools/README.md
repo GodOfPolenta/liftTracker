@@ -36,7 +36,7 @@ The icon is the man of the exercise animations, seen from behind. To change the 
 muscles or the colours, edit `app-icon/make_icon.py`, then from the repository:
 
 ```powershell
-git clone https://github.com/GodOfPolenta/exercise-animations ..\exercise-animations
+git clone https://github.com/PolentaLabs/exercise-animations ..\exercise-animations
 uv venv --python 3.13 ..\icon-venv
 ..\icon-venv\Scripts\activate
 uv pip install -r ..\exercise-animations\source\requirements.txt potracer
