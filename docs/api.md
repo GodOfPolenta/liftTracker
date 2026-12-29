@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.27. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.28. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -402,7 +402,9 @@ access to the gym, to who owns it or to anything else of theirs.
 | --- | --- | --- |
 | `POST /gyms/{id}/code` | the owner | `{"code", "expires_at"}`, valid 24 hours for anyone of this server, in the place of any other code of that gym |
 | `DELETE /gyms/{id}/code` | the owner | Ends the code |
-| `POST /gym-codes` | the user | `{"code"}` returns `{"gym": {"name", "notes", "stations", "equipment"}}`, which the app stores as a new gym. `404` `wrong_code`; `429` as for the other codes ("Access") |
+| `POST /gyms/{id}/owner-code` | the owner | The same, but the code passes the gym itself, once |
+| `POST /gym-codes` | the user | `{"code"}` returns `{"gym": {"name", "notes", "stations", "equipment"}, "owner": bool}`. The app stores the gym as a new one, or with `owner` asks whether to become its owner. `404` `wrong_code`; `429` as for the other codes ("Access") |
+| `POST /gym-codes/owner` | the new owner | `{"code"}` of an `owner-code`: the gym becomes theirs, with the same `id`, and stays shared with those of its groups they are in. Returns `{"id"}`. `409` `not_shared` when none of those groups has both people in it, `409` `already_owner` |
 
 Assistants cannot use these. The QR code is `<server address>/#/gym/<code>`; the page shows the gym before it takes the copy.
 
@@ -682,3 +684,4 @@ name. Clients send once and ignore any failure.
 - 0.25 (2026-12-28): `others_can_edit` of a gym; without it only the owner changes a shared gym.
 - 0.26 (2026-12-28): a finished workout ends the routine made only for it.
 - 0.27 (2026-12-28): a copy of a gym with a code.
+- 0.28 (2026-12-29): a gym passes to another owner with a code.

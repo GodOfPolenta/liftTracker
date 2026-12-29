@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// A copy of a gym given with a QR code (docs/api.md, "Gyms").
+// A copy of a gym, or the gym itself, given with a QR code (docs/api.md, "Gyms").
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
-import { type GymContents, saveCopy } from "../lib/gyms";
+import { type GymContents, isMine, saveCopy } from "../lib/gyms";
 import type { MessageKey } from "../lib/messages";
 import { gymAddress, onlyHere } from "../lib/pairing";
+import { ask } from "../lib/question";
 import { getState, sync } from "../lib/store";
 import { navigate, Page, useNow, useT } from "../ui";
 import { type Code, QrCode } from "./Devices";
@@ -14,21 +15,42 @@ function why(e: unknown): MessageKey {
   if (!(e instanceof ApiFailure)) return "setup.failed";
   if (e.code === "wrong_code") return "gym.wrongCode";
   if (e.code === "too_many_attempts") return "setup.tooMany";
+  if (e.code === "not_shared") return "gym.ownerGroup";
+  if (e.code === "already_owner") return "gym.ownerAlready";
   return e.status === null ? "setup.offline" : "setup.failed";
 }
 
-/** The owner's side: makes the code and shows it. `before` sends what was changed and not saved yet. */
-export function ShareCode(props: { id: string; before: () => void }) {
+/** The owner's side: makes the code and shows it. `before` sends what was changed and not saved yet.
+ *  With `owner` the code passes the gym itself, once. */
+export function ShareCode(props: { id: string; before: () => void; owner?: boolean }) {
   const t = useT();
   const now = useNow();
   const [made, setMade] = useState<Code | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
+  // The gym has passed when it comes back with another owner: then this page has nothing left to change.
+  const waiting = props.owner === true && made !== null;
+  const done = t("gym.ownerDone");
+  useEffect(() => {
+    if (!waiting) return;
+    const id = setInterval(() => {
+      void sync().then(() => {
+        const { gyms, me } = getState();
+        const gym = gyms.get(props.id);
+        if (!gym || isMine(gym, me?.id)) return;
+        clearInterval(id);
+        navigate("/more/training", { replace: true });
+        void ask({ text: done });
+      });
+    }, 5000);
+    return () => clearInterval(id);
+  }, [waiting, props.id, done]);
   const call = async (method: "POST" | "DELETE") => {
+    if (props.owner && method === "POST" && !(await ask({ text: t("gym.ownerAsk"), action: t("gym.ownerMake"), danger: true }))) return;
     setError(null);
     try {
       props.before();
       await sync();
-      const { body } = await request<Code>(getState().token, method, `/api/v1/gyms/${props.id}/code`);
+      const { body } = await request<Code>(getState().token, method, `/api/v1/gyms/${props.id}/${props.owner && method === "POST" ? "owner-code" : "code"}`);
       setMade(method === "POST" ? body : null);
     } catch (e) {
       setError(why(e));
@@ -39,16 +61,16 @@ export function ShareCode(props: { id: string; before: () => void }) {
     <>
       {made && left > 0 ? (
         <section className="pairing">
-          <p>{t("gym.codeHelp")}</p>
+          <p>{t(props.owner ? "gym.ownerHelp" : "gym.codeHelp")}</p>
           <QrCode text={gymAddress(location.origin, made.code)} label={t("gym.codeQr")} />
           <p className="muted">{t("gym.codeType")}</p>
           <p className="code">{made.code}</p>
-          <p className="muted">{t("gym.codeLasts", { n: left })}</p>
+          <p className="muted">{t(props.owner ? "gym.ownerLasts" : "gym.codeLasts", { n: left })}</p>
           {onlyHere(location.hostname) && <p className="error">{t("devices.onlyHere")}</p>}
           <button onClick={() => void call("DELETE")}>{t("gym.codeStop")}</button>
         </section>
       ) : (
-        <button onClick={() => void call("POST")}>{t("gym.code")}</button>
+        <button className={props.owner ? "link" : undefined} onClick={() => void call("POST")}>{t(props.owner ? "gym.owner" : "gym.code")}</button>
       )}
       {error && <p className="error" role="alert">{t(error)}</p>}
     </>
@@ -59,14 +81,14 @@ export function ShareCode(props: { id: string; before: () => void }) {
 export function TakeGym(props: { code?: string }) {
   const t = useT();
   const [typed, setTyped] = useState("");
-  const [gym, setGym] = useState<GymContents | null>(null);
+  const [found, setFound] = useState<{ gym: GymContents; owner: boolean; code: string } | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
   const read = useCallback(async (code: string) => {
     setBusy(true);
     setError(null);
     try {
-      setGym((await request<{ gym: GymContents }>(getState().token, "POST", "/api/v1/gym-codes", { code })).body.gym);
+      setFound({ ...(await request<{ gym: GymContents; owner: boolean }>(getState().token, "POST", "/api/v1/gym-codes", { code })).body, code });
     } catch (e) {
       setError(why(e));
     } finally {
@@ -80,15 +102,30 @@ export function TakeGym(props: { code?: string }) {
     e.preventDefault();
     void read(typed);
   };
-  if (gym) {
-    const take = () => {
+  if (found) {
+    const { gym, owner, code } = found;
+    const take = async () => {
+      if (owner) {
+        setBusy(true);
+        setError(null);
+        try {
+          const { id } = (await request<{ id: string }>(getState().token, "POST", "/api/v1/gym-codes/owner", { code })).body;
+          await sync();
+          navigate(`/more/gym/${id}`, { replace: true });
+        } catch (e) {
+          setError(why(e));
+          setBusy(false);
+        }
+        return;
+      }
       saveCopy(gym, gym.name);
       navigate("/more/training", { replace: true });
     };
     return (
       <Page narrow title={gym.name} back="/more/training">
-        <p className="muted">{t("gym.takeHelp")}</p>
-        <button className="primary big" onClick={take}>{t("gym.take")}</button>
+        <p className="muted">{t(owner ? "gym.ownerTakeHelp" : "gym.takeHelp")}</p>
+        <button className="primary big" disabled={busy} onClick={() => void take()}>{t(owner ? "gym.ownerTake" : "gym.take")}</button>
+        {error && <p className="error" role="alert">{t(error)}</p>}
         <Contents gym={gym} />
       </Page>
     );

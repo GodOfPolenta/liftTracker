@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.34** (draft) · Status: under review
+Contract version: **0.35** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -101,7 +101,7 @@ people who train in the same place keep one inventory instead of two copies.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid | |
-| `owner_user_id` | uuid | User who created it |
+| `owner_user_id` | uuid | User who created it, or to whom it was passed (`api.md`, "Gyms") |
 | `name` | text | e.g. "Home" |
 | `shared` | bool | When true, the people of `group_ids` can see and use it |
 | `others_can_edit` | bool | When true, they can also change it; otherwise only the owner. Default false |
@@ -577,3 +577,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.32 | Backend table `gym_code` |
 | 0.33 | `gym_id` of the messages of the assistant |
 | 0.34 | Backend table `gym_changes` |
+| 0.35 | `owner` of a `gym_code`; a gym can pass to another owner |

@@ -91,7 +91,7 @@ Then tap **Train**, choose a routine and tick each set when you finish it.
 In **Settings → Devices and people**, write the name of the person and tap **Add**. Their phone scans the QR code,
 which works for 24 hours. Everyone has their own workouts and sees only those. To use the same gym, open it and turn
 on sharing: the others can use it as it is or make a copy to change, unless you let them change yours too.
-For someone registered here but in no group with you, **Share a copy with a QR code** on the same page.
+For someone registered here but in no group with you, **Share a copy with a QR code** on the same page. At the bottom of it, **Pass it to another owner** hands over a shared gym.
 
 One server can hold several **groups** that know nothing of each other, for example the family and some friends. Make
 them on the same page; a person can be in more than one, and a gym can be shared with the groups you choose.
