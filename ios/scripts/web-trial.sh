@@ -15,23 +15,23 @@ run() { # name wait args
   sleep "$wait"
   echo "=== $(basename "$log")"; grep -E "^(trial (page|start|commit|finish|fail|native|variant)|host)" "$log" | cut -c1-330 | uniq | head -30
 }
-xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
 new=$1 old=$2
-curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 || start
-xcrun simctl install "$udid" "$new"; run up 25 >/dev/null
-pkill -9 -f 'uvicorn lifttracker_backend'
-sleep 20
-# Mixed, so that the order does not decide.
-for round in 1 2 3 4 5 6; do
-  for v in $(python3 -c "import random; v=['new-A','old-A','new-D','new-E','new-G']; random.seed($round); random.shuffle(v); print(*v)"); do
-    if [[ $v == old-* ]]; then app_path=$old; else app_path=$new; fi
-    [[ ${installed:-$new} == "$app_path" ]] || xcrun simctl install "$udid" "$app_path"
-    installed=$app_path
-    rm -f "build/trial/$v-$round.log"
-    run "$v-$round" 11 -variant "${v#*-}" >/dev/null
-    log=build/trial/$v-$round.log
+# The hang comes only in the first minutes of a device: each way gets a device just erased.
+for way in old-A new-A new-up new-D; do
+  xcrun simctl shutdown "$udid" 2>/dev/null; xcrun simctl erase "$udid"
+  xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
+  curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 || start
+  if [[ $way == old-* ]]; then xcrun simctl install "$udid" "$old"; else xcrun simctl install "$udid" "$new"; fi
+  rm -f build/trial/*.log
+  run first 25 | grep -c ownTabs
+  [[ $way == new-up ]] || pkill -9 -f 'uvicorn lifttracker_backend'
+  for n in 1 2 3 4 5; do
+    log=build/trial/$way-$n.log
+    wait=14; [[ $n == 1 ]] && wait=50
+    SECONDS=0
+    run "$way-$n" $wait -variant "${way#*-}" >/dev/null
     if grep -q "host ownTabs" "$log"; then how=OK; elif grep -q "trial commit" "$log"; then how=HANGS; else how="NO COMMIT"; fi
-    echo "RESULT $(date +%T) round=$round $v $how saved=$(grep -c 'host saved page' "$log")"
+    echo "RESULT $(date +%T) $way n=$n after ${SECONDS}s: $how"
   done
 done
 true
