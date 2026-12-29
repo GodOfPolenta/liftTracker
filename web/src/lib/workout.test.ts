@@ -562,3 +562,59 @@ test("a workout finished during a pause ended when the pause began", () => {
   expect([w.ended_at, w.pauses]).toEqual([new Date(min(18)).toISOString(), []]);
   expect(pauseWorkout(w, min(901))).toBe(w);
 });
+
+test("a set unticked and ticked again keeps its time, unless it was done again", () => {
+  let w = start();
+  const [sq] = w.exercises;
+  const [a, b] = sq!.sets.map((s) => s.id);
+  const set = (x: Workout, id: string) => x.exercises.flatMap((e) => e.sets).find((s) => s.id === id)!;
+  w = toggleSet(w, sq!.id, a!, min(3));
+  const first = set(w, a!);
+  w = toggleSet(w, sq!.id, b!, min(7));
+  const rest = restState(w, min(8));
+
+  // Others were done after it: however late, the rest that runs is still theirs.
+  w = toggleSet(w, sq!.id, a!, min(8));
+  expect(set(w, a!)).toMatchObject({ completed: false, ended_at: null, load_kg: first.load_kg, reps: first.reps });
+  expect(restState(w, min(8))).toEqual(rest);
+  w = toggleSet(w, sq!.id, a!, min(9));
+  expect(set(w, a!)).toEqual(first);
+  expect(restState(w, min(9))?.since).toBe(rest!.since);
+
+  // The last one, ticked again at once: the rest goes on. A minute later it was done again.
+  w = toggleSet(toggleSet(w, sq!.id, b!, min(9)), sq!.id, b!, min(9) + 5_000);
+  expect(restState(w, min(9))?.since).toBe(min(7));
+  w = toggleSet(toggleSet(w, sq!.id, b!, min(9)), sq!.id, b!, min(10));
+  expect(restState(w, min(10))?.since).toBe(min(10));
+
+  // Ticked too early, before the one that comes first: when it is really done, its rest begins.
+  let early = start();
+  const [other] = early.exercises;
+  const [before, then] = other!.sets.map((s) => s.id);
+  early = toggleSet(early, other!.id, then!, min(1));
+  early = toggleSet(early, other!.id, then!, min(1) + 3_000);
+  early = toggleSet(early, other!.id, before!, min(2));
+  early = toggleSet(early, other!.id, then!, min(5));
+  expect(restState(early, min(5))?.since).toBe(min(5));
+
+  // Correcting the numbers of a set that is done moves nothing.
+  const fixed = updateSet(w, sq!.id, a!, { reps: 3, load_kg: 50 }, "total", min(11));
+  expect(set(fixed, a!)).toMatchObject({ completed: true, reps: 3, load_kg: 50, ended_at: first.ended_at });
+  expect(restState(fixed, min(11))?.since).toBe(min(10));
+});
+
+test("ticking in a workout that is over says no time, and a pause survives a correction", () => {
+  const w = start();
+  const [sq] = w.exercises;
+  const [a, b] = sq!.sets.map((s) => s.id);
+  const set = (x: Workout, id: string) => x.exercises.flatMap((e) => e.sets).find((s) => s.id === id)!;
+  const done = toggleSet(w, sq!.id, a!, min(3));
+  const later = min(5000);
+  expect(set(toggleSet(done, sq!.id, b!, later, false), b!)).toMatchObject({ completed: true, ended_at: null });
+  const again = toggleSet(toggleSet(done, sq!.id, a!, later, false), sq!.id, a!, later + 60_000, false);
+  expect(set(again, a!)).toEqual(set(done, a!));
+
+  const paused = pauseWorkout(done, min(4));
+  const back = toggleSet(toggleSet(paused, sq!.id, a!, min(5)), sq!.id, a!, min(5) + 2_000);
+  expect(back.pauses).toEqual(paused.pauses);
+});
