@@ -85,6 +85,9 @@ A new code for a person cancels the one before it.
 **QR code.** `<server address>/#/pair/<code>`. The page asks before it uses the code. On Android it also
 offers the app, through `lifttracker://pair?server=<server address, percent-encoded>&code=<code>`.
 
+**A Garmin watch** gets its token with `POST /garmin/connect`, outside `/api/v1`, from the same kind of code (`garmin.md`, "Connecting"). Its `actor` is `watch`
+and it opens only `/garmin/1`. It is listed among the devices.
+
 ### Groups
 
 People who share something belong to the same **group** (ADR 0025). A person can be in several groups, or in
@@ -677,6 +680,11 @@ This is all in the web app, which the Android and iPhone apps show, so they need
 **Sets done in the meantime are safe.** A set completed when the change is applied and not in `done` stays exactly as it was logged, whatever the change says,
 and so does its exercise. The app applies a change only after the person has seen what it does to the workout of that moment.
 
+## Workout on a Garmin watch
+
+`GET` and `PUT /watch-workout/{workout_id}`: the page leaves the workout in progress for a Garmin watch connected to the server, and takes what the watch
+sent. The user's own devices only. Form and rules: `garmin.md`, "Through the server".
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
@@ -709,3 +717,4 @@ and so does its exercise. The app applies a change only after the person has see
 - 0.28 (2026-12-29): a gym passes to another owner with a code.
 - 0.29 (2026-12-29): the workout in progress for a connected assistant, and the changes it proposes.
 - 0.30 (2026-12-29): `paused_s` of a workout; `pauses` is checked when a workout is stored.
+- 0.31 (2026-12-29): `watch-workout` and the token of a Garmin watch.

@@ -289,6 +289,24 @@ test("BACK chooses the other number, does nothing with one, or closes without a 
   assert.equal(new Watch().key("back"), false);
 });
 
+/** No text leaves the screen or covers another one. */
+function fits({ words, size, view, app }, name) {
+  // Above the button, except its own word.
+  const button = app.offersSignIn() ? view.buttonTop : size;
+  for (const w of words.filter((x) => !["Use an iPhone", "Ho un iPhone", "Connect", "Collega"].includes(x.words))) assert.ok(w.y + w.tall * 0.4 <= button, `${name}: "${w.words}" on the button`);
+  for (const w of words) {
+    const half = Math.min(...[-0.3, 0.3].map((d) => Math.sqrt(Math.max(0, (size / 2) ** 2 - (w.y + d * w.tall - size / 2) ** 2))));
+    assert.ok(w.left >= size / 2 - half - 1 && w.right <= size / 2 + half + 1, `${name} ${w.words}`);
+  }
+  const lines = words.filter((w) => w.words !== "");
+  for (const a of lines) {
+    for (const b of lines) {
+      const apart = a === b || a.right <= b.left + 1 || b.right <= a.left + 1 || Math.abs(a.y - b.y) >= (a.tall + b.tall) * 0.3;
+      assert.ok(apart, `${name}: "${a.words}" on "${b.words}"`);
+    }
+  }
+}
+
 test("every text stays on the screen and off the others", () => {
   const long = [["Chest supported dumbbell row with a very long name", 1, "kg per hand", "reps each side", 0, "Superset 1/2"]];
   for (const size of [218, 260, 416, 454]) {
@@ -299,17 +317,21 @@ test("every text stays on the screen and off the others", () => {
       for (const step of ["", "start"]) {
         if (step) watch.key(step);
         watch.draw();
-        for (const w of watch.words) {
-          const half = Math.min(...[-0.3, 0.3].map((d) => Math.sqrt(Math.max(0, (size / 2) ** 2 - (w.y + d * w.tall - size / 2) ** 2))));
-          assert.ok(w.left >= size / 2 - half - 1 && w.right <= size / 2 + half + 1, `${size} ${language} ${w.words}`);
-        }
-        const lines = watch.words.filter((w) => w.words !== "");
-        for (const a of lines) {
-          for (const b of lines) {
-            const apart = a === b || a.right <= b.left + 1 || b.right <= a.left + 1 || Math.abs(a.y - b.y) >= (a.tall + b.tall) * 0.3;
-            assert.ok(apart, `${size} ${language}: "${a.words}" on "${b.words}"`);
-          }
-        }
+        fits(watch, `${size} ${language}`);
+      }
+      const server = (code, data) => {
+        const w = new Watch({ size, language }).wait(1);
+        w.signedIn({ address: "gym.example.org", key: "k" });
+        return w.wait(1).reply(code, data);
+      };
+      const closed = new Watch({ size, language }).wait(1).reply(-300, null);
+      const asking = new Watch({ size, language }).wait(1).reply(-300, null);
+      asking.key("start");
+      const during = served({ size, language }).wait(5, 120).reply(403, {});
+      const screens = [closed, asking, during, server(403, {}), server(-104, null), server(-1001, null), server(200, { v: 1, a: 0, h: 0 })];
+      for (const [i, w] of screens.entries()) {
+        w.draw();
+        fits(w, `${size} ${language} ${i}`);
       }
     }
   }
@@ -357,4 +379,94 @@ test("a comma is never drawn with a font of numbers", () => {
   assert.match(drawn("en"), />7\.5</);
   const height = (svg, words) => Number(svg.match(new RegExp(`font-size="([\\d.]+)"[^>]*>${words}<`))[1]);
   assert.ok(height(drawn("it"), "7,5") < height(drawn("en"), "7\\.5"));
+});
+
+/** A watch connected to a server, with a workout. */
+function served(options, more = {}) {
+  const watch = new Watch(options).wait(1);
+  watch.signedIn({ address: "gym.example.org:8001", key: "k" });
+  return watch.wait(1).reply(200, { ...answer(), q: 0, t: 0, ...more });
+}
+
+test("without the Android app START asks the phone for a server, once", () => {
+  const watch = new Watch().wait(1);
+  // The first time from the first second, later only when nobody answers.
+  assert.ok(watch.texts().includes("Use an iPhone"));
+  watch.reply(200, { v: 1, a: 0, h: 0 });
+  watch.key("start");
+  assert.deepEqual(watch.signIns, []);
+  watch.wait(10).reply(-300, null);
+  assert.ok(watch.texts().includes("Use an iPhone"));
+  watch.key("start");
+  watch.key("start");
+  assert.deepEqual(watch.signIns, [["https://polentalabs.github.io/liftTracker/garmin/", {}, "https://localhost", 0, { address: "address", key: "key" }]]);
+  assert.ok(watch.texts().join(" ").includes("Continue on the phone"));
+  // Nobody answered: it can be asked again.
+  watch.wait(181).reply(-300, null).key("start");
+  assert.equal(watch.signIns.length, 2);
+  watch.signedIn(null);
+  watch.signedIn({ address: "gym.example.org" });
+  assert.equal(watch.app.link.server, null);
+});
+
+test("connected to a server it asks there, also after a restart, until it goes back to the phone", () => {
+  const watch = served();
+  assert.deepEqual([watch.requests.at(-1).url, watch.requests.at(-1).key], ["https://gym.example.org:8001/garmin/1", "k"]);
+  watch.stop();
+  const again = new Watch({ storage: watch.storage }).wait(1);
+  assert.equal(again.requests[0].url, "https://gym.example.org:8001/garmin/1");
+  again.reply(200, { v: 5, a: 0, h: 0, q: 0, t: 0 });
+  again.key("menu");
+  const [menu, delegate] = again.views.at(-1);
+  assert.deepEqual(menu.items.map((i) => i.getId().description), ["sign_in", "leave", "close"]);
+  delegate.onSelect(menu.items[1]);
+  again.wait(1);
+  assert.equal(again.requests.at(-1).url, "http://127.0.0.1:28761/garmin/1");
+  assert.notEqual(again.requests.at(-1).key, "k");
+  assert.equal(new Watch({ storage: again.storage }).app.link.server, null);
+});
+
+test("what the server keeps is not sent again, but stays on the screen until the page has it", () => {
+  const watch = served();
+  watch.wait(12, 120).key("start");
+  watch.reply(200, { v: 100, q: 1, t: watch.now });
+  assert.equal(events(watch).length, 1);
+  assert.equal(set(watch)[0], "c");
+  const asked = watch.requests.length;
+  // Nothing left to send: no hurry either.
+  watch.wait(4);
+  assert.equal(watch.requests.length, asked);
+  watch.wait(1);
+  assert.deepEqual([watch.requests.at(-1).body.e, watch.requests.at(-1).body.h], [[], []]);
+  watch.reply(200, { ...answer({}, 1, 101), q: 1, t: watch.now });
+  assert.equal(events(watch).length, 0);
+  // Back on the phone, which keeps nothing, what waits is sent again.
+  watch.wait(5).key("start");
+  watch.reply(200, { v: 101, q: 2, t: 0 });
+  watch.app.leaveServer();
+  watch.wait(1).reply(200, { v: 101 }).wait(5);
+  assert.deepEqual(watch.requests.at(-1).body.e.map((e) => e[0]), [2]);
+});
+
+test("a number the server has already seen is not used again", () => {
+  assert.equal(served({}, { q: 7 }).app.session.seq, 8);
+});
+
+test("ended from the devices, the watch says what to do and connects again", () => {
+  const watch = served().wait(5).reply(403, {});
+  assert.ok(watch.texts().some((t) => t.includes("Reconnect")));
+  watch.key("menu");
+  const [menu, delegate] = watch.views.at(-1);
+  assert.deepEqual(menu.items.map((i) => i.getId().description), ["undo", "sign_in", "close"]);
+  delegate.onSelect(menu.items[1]);
+  assert.equal(watch.signIns.length, 1);
+  const idle = new Watch().wait(1);
+  idle.signedIn({ address: "gym.example.org", key: "k" });
+  idle.wait(1).reply(403, {});
+  assert.ok(idle.texts().includes("Connect"));
+  idle.key("start");
+  assert.equal(idle.signIns.length, 1);
+  idle.signedIn({ address: "gym.example.org", key: "new" });
+  idle.wait(1);
+  assert.equal(idle.requests.at(-1).key, "new");
 });

@@ -51,7 +51,7 @@ maintainer reviews, tests in the gym and decides.
 | --- | --- |
 | Android | Kotlin, Jetpack Compose, multi-module Gradle (`:core` pure Kotlin/JVM, `:app`, `:wear`), manual DI (`AppContainer`), Room, Kable for BLE |
 | iPhone, Apple Watch (`ios/`, ADR 0022) | Swift, SwiftUI, no third-party code; rules in the package `ios/Core`, tested on Linux too; project made by XcodeGen; built unsigned in CI, signed there only for TestFlight (ADR 0034) |
-| Garmin watches (`garmin/`, ADR 0033, on trial) | Monkey C, Connect IQ; no Garmin library in the Android app; logic tested with Node.js, app built on a PC with Garmin's kit |
+| Garmin watches (`garmin/`, ADR 0033 and 0036, on trial) | Monkey C, Connect IQ; no Garmin library in the Android app; logic tested with Node.js, app built on a PC with Garmin's kit |
 | Firmware | PlatformIO, Arduino framework, NimBLE-Arduino, own MPU-6050 register driver |
 | Tools / backend / case | Python 3.12, uv, ruff, pytest; FastAPI; build123d |
 | Web app (`web/`, ADR 0016) | TypeScript (strict), React, Vite, Vitest; no other runtime dependency; logic in `web/src/lib` with tests; served by the backend |
@@ -147,6 +147,6 @@ Rules:
 | `docs/automations.md` | Events for home automations: one webhook, example with a smart plug |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
 | `docs/privacy.md` | What the apps keep, where, and who sees it; the stores link to it. Update it with any new data, permission or recipient |
-| `docs/garmin.md` | Garmin watches: how they reach the Android app, form of the messages, what differs from the other watches |
+| `docs/garmin.md` | Garmin watches: how they reach the Android app or the server, form of the messages, what differs from the other watches |
 
 Files listed here may not exist yet; they are created by the PR that introduces them.

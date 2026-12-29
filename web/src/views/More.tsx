@@ -12,6 +12,7 @@ import { at, type Found, GROUPS, type PageId, PAGES, searchSettings, shown, type
 import { save, signOut, sync } from "../lib/store";
 import fontLicence from "../assets/fonts/barlow-OFL.txt?raw";
 import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
+import { garminThroughServer } from "../lib/watch-link";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { openServer } from "../local/hand";
 import { AnimationsCard } from "./Animations";
@@ -61,6 +62,7 @@ function useWho(readable: boolean): Who {
     app,
     oldApp: app.size === 0 && Boolean(around?.settingsOpen),
     serverScreen: Boolean(around?.serverOpen),
+    garmin: garminThroughServer(),
     beeps: Boolean(around?.restBeep),
     leaves: canLeave(),
     waits: phoneWaits(),

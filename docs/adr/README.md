@@ -40,3 +40,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0033](0033-garmin-watches-through-a-local-address.md) | Garmin watches through an address inside the phone | On trial |
 | [0034](0034-testflight.md) | iPhone and Apple Watch apps through TestFlight | Accepted |
 | [0035](0035-google-play-internal-testing.md) | Android app to testers through Google Play's internal test | Accepted, account pending |
+| [0036](0036-garmin-watches-with-an-iphone.md) | Garmin watches with an iPhone, through the server | On trial |

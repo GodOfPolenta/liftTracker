@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Connects the store with the watch through the Android app around the page (docs/app-host.md).
+// Connects the store with the watch: through the app around the page (docs/app-host.md), and for a Garmin watch
+// through the server (docs/garmin.md).
 
+import { request } from "./api";
 import { addHeart, parseWatchHeart, type WatchHeart } from "./heart";
 import { host } from "./host";
 import { pickLocale } from "./i18n";
 import { idb } from "./idb";
+import { SERVER } from "./local";
+import { type Answer, Mailbox } from "./mailbox";
+import { other } from "./other";
+import { platformOf } from "./pairing";
 import { loadsFor } from "./plates";
 import { nameLocale } from "./search";
 import { getState, save, type State, subscribe } from "./store";
@@ -22,6 +28,7 @@ let published = "";
 /** The set being recorded on a machine, asked only when it may have changed. */
 let recording: string | null = null;
 let started = false;
+let mailbox: Mailbox | null = null;
 
 function active(state: State): Workout | undefined {
   return state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
@@ -69,6 +76,7 @@ function update(): void {
   } catch {
     // The workout goes on without the watch.
   }
+  mailbox?.offer(workout && !workout.ended_at ? workout.id : null, json);
 }
 
 /** The app says that the set being recorded on a machine may be another. */
@@ -137,9 +145,33 @@ function receive(json: string): void {
   update();
 }
 
-/** Call once, after the store is loaded. Does nothing in a browser. */
+/** A Garmin watch can be connected to the server; with the Android app it has a nearer way (docs/garmin.md). */
+export function garminThroughServer(): boolean {
+  return SERVER && !(host() && platformOf(navigator.userAgent, navigator.maxTouchPoints) === "android");
+}
+
+function onServer(): Mailbox {
+  const box = new Mailbox({
+    call: (method, workout, snapshot) =>
+      request<Answer>(getState().token, method, `/api/v1/watch-workout/${workout}`, snapshot && JSON.parse(snapshot), {}, 15_000).then((r) => r.body),
+    receive,
+    visible: () => document.visibilityState === "visible" && getState().token !== null,
+    now: Date.now,
+    later: (run, ms) => {
+      const id = setTimeout(run, ms);
+      return () => clearTimeout(id);
+    },
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") box.back();
+  });
+  return box;
+}
+
+/** Call once, after the store is loaded. */
 export async function startWatch(): Promise<void> {
-  if (!host()?.watchPublish) return;
+  const server = SERVER && !other();
+  if (!host()?.watchPublish && !server) return;
   try {
     acks = (await idb.get<Acks>("kv", "watchAcks")) ?? {};
     heartAcks = (await idb.get<Acks>("kv", "watchHeartAcks")) ?? {};
@@ -149,6 +181,8 @@ export async function startWatch(): Promise<void> {
   }
   (globalThis as { LiftTrackerWatch?: object }).LiftTrackerWatch = { receive };
   started = true;
+  if (server) mailbox = onServer();
+  if (unfinished && !active(getState())) mailbox?.follow(unfinished.id);
   askRecording();
   subscribe(update);
   update();

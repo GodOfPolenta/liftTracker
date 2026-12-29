@@ -5,6 +5,7 @@ on:
     paths:
       - "backend/**"
       - "web/**"
+      - "android/core/src/test/resources/garmin/**"
       - ".github/workflows/backend.yml"
   push:
     branches: [main]

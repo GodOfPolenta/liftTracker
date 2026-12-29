@@ -259,6 +259,29 @@ CREATE TABLE IF NOT EXISTS workouts_in_progress (
     at TEXT NOT NULL,
     workout TEXT NOT NULL
 );
+-- The workout in progress for a Garmin watch, and what the watch sent and no page has taken (docs/garmin.md).
+CREATE TABLE IF NOT EXISTS garmin_watches (
+    watch TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    seq INTEGER NOT NULL DEFAULT 0,
+    heart_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS garmin_snapshots (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    workout_id TEXT NOT NULL,
+    at TEXT NOT NULL,
+    snapshot TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS garmin_messages (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    watch TEXT NOT NULL,
+    workout_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (watch, kind, n)
+);
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -291,6 +314,8 @@ TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
 #: Of a connection made with a sign-in: good for /mcp only, never for the rest of the API.
 ACCESS_PREFIX = "lto_"
 DEVICE_ID_LENGTH = 16
+#: The start of the hash of a watch's key names it in what it sends (docs/garmin.md).
+WATCH_ID_LENGTH = 12
 
 
 OWN, COACH, FRIEND = "own", "coach", "friend"
@@ -301,7 +326,7 @@ class Principal:
     user_id: str
     user_name: str
     scope: str  # read | read_write
-    actor: str  # user | ai | coach | friend
+    actor: str  # user | ai | coach | friend | watch
     #: Who is asking: the user (or their assistant), a coach or a friend (docs/api.md, "Seeing someone else").
     level: str = OWN
     #: An assistant the person did not allow to read health data: heart rate, sleep, body mass (docs/mcp.md).
@@ -446,7 +471,7 @@ class Database:
             )
         return expires
 
-    def claim_pairing(self, code: str, label: str) -> tuple[str, str, str] | None:
+    def claim_pairing(self, code: str, label: str, actor: str = "user") -> tuple[str, str, str] | None:
         """Uses a code up: token, user id and name, or None. Deleting the row is what makes it work once."""
         with self.connect() as c:
             row = c.execute(
@@ -456,7 +481,7 @@ class Database:
             if row is None:
                 return None
             name = c.execute("SELECT name FROM users WHERE id = ?", (row["user_id"],)).fetchone()["name"]
-            token = self.insert_token(c, row["user_id"], label, "read_write", "user")
+            token = self.insert_token(c, row["user_id"], label, "read_write", actor)
         return token, row["user_id"], name
 
     def devices(self, user_id: str, current: str) -> list[dict[str, Any]]:
@@ -536,7 +561,8 @@ class Database:
         with self.connect() as c:
             return c.execute(query, args).rowcount
 
-    def principal_for_token(self, token: str, mcp: bool = False) -> Principal | None:
+    def principal_for_token(self, token: str, mcp: bool = False, watch: bool = False) -> Principal | None:
+        """Who a token belongs to. The key of a watch counts only where one is expected, and there nothing else does."""
         with self.connect() as c:
             key = hash_token(token)
             if token.startswith(ACCESS_PREFIX):
@@ -552,6 +578,8 @@ class Database:
                 "WHERE t.token_hash = ? AND t.revoked_at IS NULL",
                 (key,),
             ).fetchone()
+            if row is not None and (row["actor"] == "watch") != watch:
+                return None
             if row is not None:
                 self._mark_used(c, key)
         if row is None:
