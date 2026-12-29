@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { groupKind } from "../lib/groups";
+import { groupKind, groupTags } from "../lib/groups";
 import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { clock, minutes } from "../lib/format";
@@ -48,15 +48,15 @@ import {
   takeLighter,
   toggleSet,
   totalLoadKg,
+  makeSuperset,
   leaveSuperset,
-  joinSuperset,
   plannedRest,
   setRest,
   undoLighter,
   updateSet,
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
-import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, goBack, groupColour, Groups, GroupTag, Icon, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
@@ -666,15 +666,16 @@ function ExerciseOptions(props: {
     );
   }
   if (page === "superset") {
+    /** It is in another superset now, and would leave it. */
+    const tags = groupTags(w.exercises);
+    const other = (e: WorkoutExercise) => (group.includes(e.id) || blockOf(w, item.id).includes(e) ? undefined : tags.get(e));
     const toggle = (id: string) => setGroup(group.includes(id) ? group.filter((x) => x !== id) : [...group, id]);
     const settle = () => {
       props.onClosed();
       change((now) => {
         const before = blockOf(now, item.id).map((e) => e.id);
-        const stay = before.filter((id) => group.includes(id));
-        const first = stay[0] ?? group[0];
-        const left = before.filter((id) => !stay.includes(id)).reduce((x, id) => leaveSuperset(x, id), now);
-        return group.length > 1 && first ? group.filter((id) => id !== first && !stay.includes(id)).reduce((x, id) => joinSuperset(x, first, id), left) : left;
+        const left = before.filter((id) => !group.includes(id)).reduce((x, id) => leaveSuperset(x, id), now);
+        return group.every((id) => before.includes(id)) ? left : makeSuperset(left, group);
       });
     };
     return (
@@ -684,7 +685,10 @@ function ExerciseOptions(props: {
             <p className="muted">{t("workout.supersetHelp")}</p>
             {list.map((e) => (
               <button key={e.id} className="big" aria-pressed={group.includes(e.id)} onClick={() => toggle(e.id)}>
-                <span className="grow">{nameOf(e)}</span>
+                <span className={`grow ${other(e) ? groupColour(other(e)!.index) : ""}`}>
+                  <GroupTag tag={other(e)?.tag} />
+                  {nameOf(e)}
+                </span>
                 <Icon name={group.includes(e.id) ? "check" : "plus"} size={22} />
               </button>
             ))}
@@ -763,6 +767,7 @@ function ExerciseOptions(props: {
 function ExerciseCard(props: {
   workout: Workout;
   item: WorkoutExercise;
+  tag: string | undefined;
   gym: Gym | undefined;
   currentSetId: string | undefined;
   open: boolean;
@@ -864,6 +869,7 @@ function ExerciseCard(props: {
       id={`exercise-${item.id}`}
       exercise={item.exercise}
       name={loggedName(item.exercise, state.exercises, naming)}
+      tag={props.tag}
       info={
         <>
           {props.open ? openText || closedText : closedText}
@@ -1112,17 +1118,19 @@ export function WorkoutLive() {
         <Groups
           items={w.exercises}
           keyOf={(e) => e.id}
+          ticks={!reopened}
           action={(block) => (
             <button className="more" aria-label={t("workout.supersetChange")} onClick={() => setOptions({ item: block[0]!, page: "superset" })}>
               <Icon name="more" size={24} />
             </button>
           )}
         >
-          {(item) => (
+          {(item, tag) => (
             <ExerciseCard
               key={item.id}
               workout={w}
               item={item}
+              tag={tag}
               gym={gym}
               currentSetId={current?.set.id}
               open={isOpen(item.id)}

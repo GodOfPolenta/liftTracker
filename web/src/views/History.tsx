@@ -24,7 +24,7 @@ import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
 import { SetTable, showsSpeed } from "./SetTable";
 import { WeekMap, weekTitle } from "./WeekMap";
-import { ExerciseTile, Groups, Icon, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, Groups, GroupTag, Icon, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
@@ -241,7 +241,7 @@ export function WorkoutDetail(props: { id: string }) {
       <h2>{t("history.sets")}</h2>
       <div className="rows">
         <Groups items={w.exercises} keyOf={(e) => e.id}>
-        {(e) => {
+        {(e, tag) => {
           const best = e1rm(e.sets);
           const name = loggedName(e.exercise, state.exercises, naming);
           return (
@@ -250,7 +250,10 @@ export function WorkoutDetail(props: { id: string }) {
               <button className="row">
                 <ExerciseTile exercise={e.exercise} />
                 <span className="grow">
-                  <b>{name}</b>
+                  <b>
+                    <GroupTag tag={tag} />
+                    {name}
+                  </b>
                   {best !== null && <small>{t("history.e1rm", { load: u.weight(best) })}</small>}
                 </span>
                 <Icon name="next" size={20} />

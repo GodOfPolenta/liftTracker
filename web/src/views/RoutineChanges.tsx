@@ -6,7 +6,7 @@ import type { MessageKey } from "../lib/messages";
 import { diffRoutine, setsText } from "../lib/routinediff";
 import { exerciseName } from "../lib/search";
 import type { RoutineContent } from "../lib/types";
-import { Page, Groups, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { Page, Groups, GroupTag, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 function useNames(): (id: string) => string {
   const { exercises } = useStore();
@@ -25,9 +25,9 @@ export function RoutineSummary(props: { content: RoutineContent }) {
   return (
     <ul className="summary">
       <Groups items={props.content.exercises} as="li" keyOf={(e) => e.key}>
-        {(e, grouped) => {
+        {(e, tag) => {
           const text = `${nameOf(e.exercise_id)}: ${setsText(e.sets.filter((s) => s.set_type !== "warmup"), u, t)}`;
-          return grouped ? <p key={e.key}>{text}</p> : <li key={e.key}>{text}</li>;
+          return tag ? <p key={e.key}><GroupTag tag={tag} />{text}</p> : <li key={e.key}>{text}</li>;
         }}
       </Groups>
     </ul>

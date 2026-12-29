@@ -11,7 +11,7 @@ import {
   leaveSuperset,
   setRest,
   plannedRest,
-  joinSuperset,
+  makeSuperset,
   doNow,
   replaceExercise,
   adjustRest,
@@ -370,7 +370,7 @@ test("a superset is done round by round and rests only after the round", () => {
   const [sq, cu] = w.exercises;
   w = addSet(w, cu!.id, min(0));
   expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 1 } });
-  w = joinSuperset(w, sq!.id, w.exercises[1]!.id, min(0));
+  w = makeSuperset(w, w.exercises.slice(0, 2).map((e) => e.id), min(0));
   expect(w.exercises.map((e) => e.superset_group)).toEqual([1, 1]);
   // The warm-up comes before the rounds, with its own rest.
   w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(0));
@@ -417,7 +417,7 @@ test("a superset made half way goes in rounds with the sets left", () => {
   const [a, b] = w.exercises.map((e) => e.id) as [string, string];
   w = leaveSuperset(w, a, min(0));
   for (let m = 1; m <= 3; m++) w = toggleSet(w, a, nextSet(w)!.set.id, min(m));
-  w = joinSuperset(w, a, b, min(4));
+  w = makeSuperset(w, [a, b], min(4));
   const left = (x: Workout) => setsInOrder(x).filter((n) => !n.set.completed).map((n) => `${n.exercise.id === a ? "a" : "b"}${setNumber(n.exercise, n.set)}`);
   expect(left(w)).toEqual(["a3", "b1", "a4", "b2", "b3"]);
   w = toggleSet(w, a, nextSet(w)!.set.id, min(5));
@@ -426,7 +426,7 @@ test("a superset made half way goes in rounds with the sets left", () => {
   // Half way through a round, a third one joins it.
   let c = addExercise(w, curl, [], 60, min(5));
   const third = c.exercises.at(-1)!.id;
-  c = joinSuperset(c, b, third, min(6));
+  c = makeSuperset(c, [a, b, third], min(6));
   expect(nextSet(c)!.exercise.id).toBe(b);
   expect(setsInOrder(c).filter((n) => !n.set.completed)[1]!.exercise.id).toBe(third);
   // Alone again it has no memory of it, nor has the finished workout.

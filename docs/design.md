@@ -234,8 +234,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Under the name of an exercise a button with a stopwatch says its rest, in a superset the one after the round. It opens "Rest" ("Recupero"), with "−" and "+" of 15
   seconds for the rest between sets, or after each exercise and after the round, and for the one between warm-ups while some are left. It changes the sets still to do and the rest that runs,
   in this workout only: the routine stays as it is. "−15" and "+15" in the bar at the bottom change only the rest that runs.
-- "Superset or circuit" lists the exercises left: those chosen are done in turns, wherever they are in the workout, and move beside each other when the panel
-  closes. The same list, from the "…" beside the title of the group, takes them out. Sets already done stay before the first round: with two of four done, the
+- "Superset or circuit" lists the exercises left: those chosen are done in turns, wherever they are in the workout, and come together where the highest of them is when the panel
+  closes. One that would leave another group shows its place there. The same list, from the "…" beside the title of the group, takes them out. Sets already done stay before the first round: with two of four done, the
   third is done in turns with the first of the other exercise.
 - A digit can also be typed. Over the keyboard of a phone a bar has the last time and "Next" ("Avanti"), then "OK"; with a real keyboard the arrows change it.
 - The bar at the bottom has the rest and the next set, with no button to tick. A tap on "Next: 72.5 kg × 8" ("Prossima") opens that set wherever the page was left.
@@ -248,9 +248,11 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - While resting, the time is large enough to be read from the bench, with the next set under it and the
   name of its exercise when it changes.
 - Exercises done in turns are held together the same way in the routine, in the workout and in a finished one: one
-  title above them, one bar 4 wide in the text colour beside them all, 24 of space from what comes before and
-  after. The title is "Superset" for two exercises and "Circuit" ("Circuito") from three on, which work the
-  same, with the rounds: "3 rounds", then "round 2 of 3" once begun. During the workout it stays in sight. No colour or letter per group.
+  title on a tint of the group's colour, one bar 6 wide in that colour beside them all, 28 of space from what comes before and
+  after. Each group has a letter, in the order they come, and its exercises say their place before the name, "A1", "A2", "B1", on the same colour: the
+  letter tells groups apart for who does not see the colours. Four colours (blue, magenta, petrol, dark violet), then again from the first; never the green of a tick,
+  the red of a warning or the colour of warm-ups. A finished group has a green tick beside its title. The title is "Superset" for two exercises and "Circuit" ("Circuito") from three on, which work the
+  same, with the rounds: "Superset A, 3 rounds", then "round 2 of 3" once begun. During the workout it stays in sight.
 - Going from one exercise of a group to the next without a rest, the bar at the bottom says "No rest, go to"
   with the exercise as large as during a rest. With a rest planned there, it counts down like any other.
 - In the routine a number changed on a set goes down to the later sets of the same kind that had the same one. Sets are called as in the
@@ -323,8 +325,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   The screen stays on while the time runs, for 10 minutes at most.
 - On the watch a set being recorded on a treadmill or another machine is not closed by one tap: it asks "Stop the recording?", with
   "Stop" in the middle and "Go on" at the bottom, where the check mark was. Ordinary sets keep the one tap.
-- For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset 1/2" or
-  "Circuit 2/3". No bar beside it: the edge is for the rest.
+- For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset A1" or
+  "Circuit B3", as on the phone. No bar and no colour beside it: the edge is for the rest.
 - The watch shows the heart rate and the time of day small and grey at the very top, on every screen of the
   workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
   has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows

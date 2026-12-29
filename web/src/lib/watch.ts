@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The workout in progress on the watch: snapshots out, events in (docs/watch-protocol.md). Pure functions.
 
-import { groupKind } from "./groups";
+import { groupKind, groupTags } from "./groups";
 import { type Locale, translate } from "./i18n";
 import { nowIso } from "./ids";
 import type { MessageKey } from "./messages";
@@ -79,6 +79,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
     if (!known.has(key)) known.set(key, loads.push(list) - 1);
     return known.get(key)!;
   };
+  const tags = groupTags(w.exercises);
   const exercises = w.exercises.map((e) => {
     const exercise = c.exercises.get(e.exercise.id);
     const normal = exercise?.default_load_mode ?? "total";
@@ -94,7 +95,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       ...(exercise && !exercise.tracking_type.includes("reps") ? { count: false } : {}),
       ...(isHeld(exercise) ? { timed: true } : {}),
       speed: measuresSpeed(e.exercise),
-      ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${block.indexOf(e) + 1}/${block.length}` } : {}),
+      ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${tags.get(e)!.tag}` } : {}),
     };
   });
   const sets = setsInOrder(w).map(({ exercise, set }) => {

@@ -18,6 +18,10 @@
   --ok: #177a4c;
   --danger: #b3261e;
   --warm: #8a5a00;
+  --group-0: #1d5fd0;
+  --group-1: #b3197f;
+  --group-2: #0b6e85;
+  --group-3: #43206b;
   /* Exercise pictures are made for a light ground, in both themes. */
   --stage: #eef0f2;
   --stage-text: #15171a;
@@ -51,6 +55,10 @@
     --ok: #4cc38a;
     --danger: #ff8a80;
     --warm: #e0b341;
+    --group-0: #7fb0ff;
+    --group-1: #ff8fd0;
+    --group-2: #5fcfe2;
+    --group-3: #e6d6ff;
     --muscle: #7d838c;
     --muscle-low: #a8705c;
     --base: #969ca5;
@@ -386,22 +394,29 @@ form.add button { flex: 1 0 auto; display: flex; align-items: center; justify-co
 .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); border-bottom: 1px solid var(--line); }
 /* Exercises done in turns: one title, one bar beside them all, space before and after. */
 .group { position: relative; padding-top: 6px; }
-.group::before { content: ""; position: absolute; z-index: 2; inset: 0 auto 0 0; width: 4px; border-radius: 0 4px 4px 0; background: var(--text); }
-.group-head { padding: 4px var(--gutter); }
+.group::before { content: ""; position: absolute; z-index: 2; inset: 0 auto 0 0; width: 6px; border-radius: 0 6px 6px 0; background: var(--group); }
+.g0 { --group: var(--group-0); }
+.g1 { --group: var(--group-1); }
+.g2 { --group: var(--group-2); }
+.g3 { --group: var(--group-3); }
+.group-tag { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--group); color: var(--bg); font: 700 0.88rem/1.45 Barlow, system-ui, sans-serif; vertical-align: 0.12em; }
+.group-head b { color: var(--group); font-size: 1.05rem; }
+.group-head { padding: 4px var(--gutter); background: color-mix(in srgb, var(--group) 10%, var(--bg)); }
+.group-head .icon.done { display: inline-block; vertical-align: -3px; margin-left: 6px; color: var(--ok); stroke-width: 2.8; }
 .group-head:has(.more) { display: flex; align-items: center; }
-.group-head .more { width: 56px; margin-left: auto; }
+.group-head .more { width: 56px; margin-left: auto; background: var(--bg); }
 .group-head small { margin-left: 6px; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 /* During the workout the title, with the round, stays in sight while its exercises scroll. */
-main.workout .group-head { position: sticky; z-index: 1; top: calc(64px + env(safe-area-inset-top)); background: var(--bg); }
+main.workout .group-head { position: sticky; z-index: 1; top: calc(64px + env(safe-area-inset-top)); }
 .group :is(.set-row, button, input) { scroll-margin-top: calc(132px + env(safe-area-inset-top)); }
 .group > .fold:last-child { border-bottom: 0; }
 /* The page scrolls to the first exercise of the group: its title stays in view. */
 main.workout .group > .fold { scroll-margin-top: calc(126px + env(safe-area-inset-top)); }
-main.workout > * + .group, main.workout > .group + *, .rows > * + .group, .rows > .group + * { margin-top: 24px; }
+main.workout > * + .group, main.workout > .group + *, .rows > * + .group, .rows > .group + * { margin-top: 28px; }
 main:not(.workout) > .group { margin: 12px calc(-1 * var(--gutter)); }
 .summary .group { list-style: none; margin: 8px 0 8px -20px; padding: 0 0 0 20px; }
 .summary .group p { margin: 0; }
-.summary .group-head { padding: 0; }
+.summary .group-head { padding: 0; background: none; }
 .fold-head { display: flex; align-items: center; }
 .fold-head button.row { min-width: 0; flex: 1; min-height: 74px; }
 /* The picture of an exercise that shows how it is done. */

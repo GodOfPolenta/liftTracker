@@ -6,7 +6,7 @@ import { fetchMedia, type MediaView } from "./lib/api";
 import { figureModel, iconFor, type Named } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
-import { blocksOf, type Grouped, groupKind, roundsOf } from "./lib/groups";
+import { blocksOf, type Grouped, groupKind, groupTags, roundsOf } from "./lib/groups";
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
@@ -537,6 +537,8 @@ export function Fold(props: {
   id?: string;
   exercise: Named;
   name: string;
+  /** Its place in a superset or circuit, "A1". */
+  tag?: string | undefined;
   info: ReactNode;
   open: boolean;
   onToggle: () => void;
@@ -557,7 +559,10 @@ export function Fold(props: {
         <button className="row" aria-expanded={props.open} onClick={props.onToggle}>
           {!picture && <ExerciseTile exercise={props.exercise} />}
           <span className="grow">
-            <b>{props.name}</b>
+            <b>
+              <GroupTag tag={props.tag} />
+              {props.name}
+            </b>
             <small>{props.info}</small>
           </span>
           {props.done && <Icon name="check" className="done" />}
@@ -580,9 +585,22 @@ export function Fold(props: {
   );
 }
 
+/** The place of an exercise in its group, in the colour of the group. */
+export function GroupTag(props: { tag: string | undefined }) {
+  return props.tag ? (
+    <>
+      <span className="group-tag">{props.tag}</span>{" "}
+    </>
+  ) : null;
+}
+
+/** So many colours, then they start again: the letter always tells the groups apart. */
+const GROUP_COLOURS = 4;
+export const groupColour = (index: number) => `g${index % GROUP_COLOURS}`;
+
 /**
- * A list of exercises with those done in turns held together: one title with the rounds, one bar beside
- * them all and space around, so that two groups in a row are read as two.
+ * A list of exercises with those done in turns held together: a letter and a colour for each group, one title
+ * with the rounds, one bar beside them all and space around, so that two groups in a row are read as two.
  */
 export function Groups<T extends Grouped & Parameters<typeof roundsOf>[0][number]>(props: {
   items: T[];
@@ -590,28 +608,34 @@ export function Groups<T extends Grouped & Parameters<typeof roundsOf>[0][number
   as?: "section" | "li";
   /** Beside the title of a group. */
   action?: (block: T[]) => ReactNode;
-  children: (item: T, grouped: boolean) => ReactNode;
+  /** During a workout a group that is finished has its tick. */
+  ticks?: boolean;
+  /** `tag` is the place in the group, for the ones that have it. */
+  children: (item: T, tag: string | undefined) => ReactNode;
 }) {
   const t = useT();
   const Tag = props.as ?? "section";
   const used = new Set<number>();
+  const tags = groupTags(props.items);
   return blocksOf(props.items).map((block) => {
     const first = block[0]!;
-    if (block.length === 1) return props.children(first, false);
+    if (block.length === 1) return props.children(first, undefined);
     // The number of the group keeps the place while its exercises change; imported lists may use one twice.
     const number = first.superset_group!;
     const key = used.has(number) ? props.keyOf(first) : `group${number}`;
     used.add(number);
     const { n, now } = roundsOf(block);
-    const name = t(`group.${groupKind(block.length)}`);
+    const { index, letter } = tags.get(first)!;
+    const name = `${t(`group.${groupKind(block.length)}`)} ${letter}`;
     const rounds = now !== null ? t("group.round", { now, n }) : n === 1 ? t("group.oneRound") : t("group.rounds", { n });
     return (
-      <Tag key={key} className="group" aria-label={name}>
+      <Tag key={key} className={`group ${groupColour(index)}`} aria-label={name}>
         <div className="group-head">
           <b>{name}</b> <small>{n > 0 && rounds}</small>
+          {props.ticks && block.every((e) => e.sets.every((s) => s.completed)) && <Icon name="check" size={20} className="done" />}
           {props.action?.(block)}
         </div>
-        {block.map((item) => props.children(item, true))}
+        {block.map((item) => props.children(item, tags.get(item)!.tag))}
       </Tag>
     );
   });

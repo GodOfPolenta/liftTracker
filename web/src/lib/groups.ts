@@ -74,12 +74,26 @@ export function link<T extends Grouped>(list: T[], item: T): T[] {
   return fromBlocks(blocks);
 }
 
-/** Brings another exercise into the group of `item`, after its last one, from wherever it is. */
-export function join<T extends Grouped>(list: T[], item: T, other: T): T[] {
-  const at = indexIn(blocksOf(list), item);
-  if (at < 0 || !list.includes(other) || blocksOf(list)[at]!.includes(other)) return list;
-  const blocks = blocksOf(list).map((b) => (b.includes(item) ? [...b, other] : b.filter((e) => e !== other)));
+/** Holds these exercises together, in the order they have, where the highest of them is; the others keep their groups. */
+export function gather<T extends Grouped>(list: T[], members: T[]): T[] {
+  const chosen = list.filter((e) => members.includes(e));
+  const first = chosen[0];
+  if (!first || chosen.length < 2) return list;
+  const blocks = blocksOf(list).flatMap((b) => {
+    if (!b.includes(first)) return [b.filter((e) => !chosen.includes(e))];
+    const at = b.indexOf(first);
+    return [b.slice(0, at), chosen, b.slice(at + 1).filter((e) => !chosen.includes(e))];
+  });
   return fromBlocks(blocks.filter((b) => b.length > 0));
+}
+
+/** How each group is told from the others: a letter in the order they come, and the place inside it ("A1"). */
+export function groupTags<T extends Grouped>(list: T[]): Map<T, { index: number; letter: string; tag: string }> {
+  const groups = blocksOf(list).filter((b) => b.length > 1);
+  return new Map(groups.flatMap((b, index) => b.map((e, i) => {
+    const letter = String.fromCharCode(65 + (index % 26));
+    return [e, { index, letter, tag: `${letter}${i + 1}` }] as const;
+  })));
 }
 
 /** Takes an exercise out of its group; the others stay together, and one from the middle follows them. */
