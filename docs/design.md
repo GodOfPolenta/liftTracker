@@ -60,6 +60,8 @@ the text size chosen in the system.
 ## Shapes and spacing
 
 - Page margin 20; 12 between blocks.
+- On a page every line starts at the margin, those of an open exercise too. Only the frame of the current set is wider.
+- A count says "1 set", never "1 sets".
 - Corners: 14 for buttons, fields and tiles; 16 to 18 for the main button; 20 for panels and for the
   frame of the current set; 24 for the large card of the home page.
 - Whatever can be tapped is at least 44 high (48 on Android and on the watch); the main button is 56

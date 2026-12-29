@@ -11,7 +11,7 @@ import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, setsText, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
@@ -131,7 +131,7 @@ export function RoutineEdit(props: { id: string }) {
             key={item.key}
             exercise={exercise ?? { name: item.exercise_id }}
             name={title}
-            info={[t("workout.planned", { n: work.length }), fields.reps ? repsText(work[0]) : work[0] ? timedText(work[0], u) : "", work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""].filter(Boolean).join(" · ")}
+            info={[setsText(t, work.length), fields.reps ? repsText(work[0]) : work[0] ? timedText(work[0], u) : "", work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""].filter(Boolean).join(" · ")}
             open={open === item.key}
             onToggle={() => setOpen(open === item.key ? null : item.key)}
             exerciseId={item.exercise_id}
