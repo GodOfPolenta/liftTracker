@@ -12,7 +12,7 @@ import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { unitsOf } from "../lib/units";
 import { startWorkout, summarize } from "../lib/workout";
-import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT, useWide } from "../ui";
+import { exerciseCount, Icon, navigate, Page, setsText, useLocale, useStore, useT, useWide } from "../ui";
 import { MainFigure } from "./BodyMap";
 import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
@@ -174,7 +174,7 @@ export function Home() {
               name={next.name}
               sets={plannedMuscles(next, state.exercises)}
               lines={[
-                `${exerciseCount(t, next)}, ${setCount(next)} ${t("home.sets")}`,
+                `${exerciseCount(t, next)}, ${setsText(t, setCount(next))}`,
                 ...(lastTime ? [t("home.about", { time: minutes(lastTime) })] : []),
                 next.content.once ? capital(t("routines.once")) : when(last),
               ]}

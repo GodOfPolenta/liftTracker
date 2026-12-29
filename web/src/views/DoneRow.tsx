@@ -6,7 +6,7 @@ import { muscleSets } from "../lib/muscles";
 import { loggedName } from "../lib/search";
 import type { Workout } from "../lib/types";
 import { summarize } from "../lib/workout";
-import { ExerciseTile, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, setsText, useNameLocale, useStore, useT, useUnits } from "../ui";
 import type { CardioSession } from "./Cardio";
 import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
 
@@ -49,7 +49,7 @@ export function DoneRow(props: { item: Done; day?: string; cardio?: boolean; onO
       picture = <WorkoutIcon sets={muscleSets([w], state.exercises)} exercises={w.exercises.map((e) => e.exercise)} />;
       numbers = [
         s.durationS === null ? t("history.inProgress") : minutes(s.durationS),
-        s.volumeKg > 0 ? u.total(s.volumeKg) : `${summarize(weightsOf(w, state.exercises)).sets} ${t("home.sets")}`,
+        s.volumeKg > 0 ? u.total(s.volumeKg) : setsText(t, summarize(weightsOf(w, state.exercises)).sets),
       ];
     }
     if (state.pending.has(`workout:${w.id}`)) under = [under, "↑"].filter(Boolean).join(" · ");

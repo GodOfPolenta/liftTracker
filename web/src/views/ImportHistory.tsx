@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { ApiFailure, type ImportReport, importHistory } from "../lib/api";
 import { day } from "../lib/format";
 import { sync } from "../lib/store";
-import { useLocale, useStore, useT } from "../ui";
+import { setsText, useLocale, useStore, useT } from "../ui";
 
 /** One-off import of a history exported by another app: preview first, then confirm. */
 export function ImportHistory() {
@@ -68,7 +68,7 @@ export function ImportHistory() {
             <p>
               {t("import.summary", {
                 workouts: preview.workouts === 1 ? t("history.countOne") : t("history.count", { n: preview.workouts }),
-                sets: preview.sets,
+                sets: setsText(t, preview.sets),
                 first: day(preview.first_started_at, locale),
                 last: day(preview.last_started_at, locale),
               })}

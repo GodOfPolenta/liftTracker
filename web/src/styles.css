@@ -121,7 +121,7 @@ h1.long { white-space: normal; display: -webkit-box; -webkit-box-orient: vertica
 .stack, .cols, .cols > * { display: flex; flex-direction: column; gap: 12px; }
 .wide-only, .tabs.live { display: none !important; }
 .bar .actions { display: flex; gap: 6px; align-items: center; }
-.bar .actions .primary { margin-right: 8px; }
+.bar .actions .primary { margin-right: 12px; }
 .bar input.title { flex: 1; min-width: 0; font-weight: 700; background: none; padding: 6px 4px; }
 .tabs { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .tabs button { border-radius: 0; background: none; color: var(--muted); min-height: 68px; padding: 8px 2px; font-size: min(0.82rem, 16px); font-weight: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
@@ -391,6 +391,12 @@ button.show + button.row { padding-left: 14px; }
 .fold-head [aria-expanded="true"] .turn { transform: rotate(90deg); }
 .fold-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 4px; }
 .fold-body > .tools { padding: 8px; }
+/* On a page its lines start where the page does; only the frames of the workout's sets are wider.
+   On the right the cross that removes a set stands under the arrow that closes the exercise. */
+@media (max-width: 899px) {
+  main:not(.workout) .fold-open > .fold-body { padding-inline: var(--gutter) 8px; }
+  main:not(.workout) .fold-open > .fold-body > .tools { padding-inline: 0 12px; }
+}
 main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); margin: 0 calc(-1 * var(--gutter)); }
 .stage { position: relative; background: var(--stage); color: var(--stage-text); display: grid; place-items: center; min-height: 190px; margin: 0 0 6px; overflow: hidden; }
 .stage .media { display: block; width: 100%; max-height: 210px; object-fit: contain; }
@@ -477,8 +483,10 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 /* Full-page sheet */
 .sheet { position: fixed; inset: 0; width: 100%; height: calc(100% - var(--keyboard, 0px)); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; color: inherit; background: var(--bg); display: flex; flex-direction: column; }
 .sheet::backdrop { background: rgb(0 0 0 / 45%); }
-.sheet .bar { width: 100%; }
-.sheet .search { margin: 4px var(--gutter) 10px; width: auto; }
+/* It never gives its room to a long list: on an iPhone the title would end up on the field below. */
+.sheet .bar { width: 100%; flex: none; }
+.sheet .search { margin: 6px var(--gutter) 12px; width: auto; }
+.sheet .fold-body .howto { padding-inline: 8px; }
 .sheet .create { margin: 4px var(--gutter); }
 .new-exercise { display: flex; flex-direction: column; gap: 14px; padding: 8px var(--gutter) 24px; overflow-y: auto; }
 .new-exercise label { display: flex; flex-direction: column; gap: 6px; }
@@ -486,6 +494,7 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .sheet [hidden] { display: none; }
 .sheet .list { overflow-y: auto; padding-bottom: 24px; }
 .sheet.peek { inset: auto 0 var(--keyboard, 0px); height: auto; max-height: min(88vh, 100% - var(--keyboard, 0px)); border-radius: 24px 24px 0 0; overflow: hidden; }
+.sheet.peek .bar { padding-top: 6px; }
 .sheet.peek .stage .media { max-height: 44vh; }
 /* Edge to edge already: the margins that widen it inside a page would let the box scroll sideways. */
 .sheet.peek .stage { margin: 0 0 14px; }
