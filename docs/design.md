@@ -168,7 +168,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Passing a gym to another owner is at the bottom of its page, beside deleting it. It asks first, then shows a code; nothing
   changes until the other person accepts. The page of a shared gym tells its owner that they are the owner.
 - Only the owner sees with whom a gym is shared, and the box that lets the others change it.
-- Plates are asked in one of two ways, chosen first: as many as one needs (a commercial gym), where the sizes there are get a tap each, or
+- Plates are asked in one of two ways, chosen first: sizes only (a commercial gym), where each size available gets a tap and the number has no limit, or
   counted one by one (a home). Dumbbells are ranges, each with its step. Cables and machines have a step too, which may stay empty.
 - Bars, plates, dumbbells and machines each say if they are marked in kg or in pounds. A new gym starts from the unit of the profile.
 
