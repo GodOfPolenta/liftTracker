@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { backupDue, type Documents, makeBackup, parseBackup, toRestore } from "./backup";
+import { backupDue, type Documents, makeBackup, parseBackup, toAdd, toRestore } from "./backup";
 import examples from "./stats-examples.json";
 import type { Exercise, Gym, Measurement, Routine, Workout } from "./types";
 
@@ -72,4 +72,15 @@ test("reminds after three workouts and a week, and not after a backup", () => {
   expect(backupDue(three, null, Date.parse(at(6)))).toBe(false);
   expect(backupDue(three.slice(1), null, Date.parse(at(20)))).toBe(false);
   expect(backupDue(three, Date.parse(at(4)), Date.parse(at(20)))).toBe(false);
+});
+
+test("what the app adds by itself brings nothing back and takes nobody's gym", () => {
+  const gone = documents({ workouts: by(workout("w1", 1, { deleted_at: at(2) })), routines: by({ ...routine, deleted_at: at(2) } as Routine) });
+  expect(toAdd(backup, gone, NOW, null, "me").map(([, d]) => d.id)).toEqual(["e1", "g1", "m1"]);
+  const later = { ...backup, gyms: [{ ...backup.gyms[0]!, updated_at: at(9) }] };
+  const here = (owner?: string) => documents({ gyms: by({ ...gym, owner_user_id: owner }) });
+  const gyms = (owner?: string) => toAdd(later, here(owner), NOW, null, "me").filter(([kind]) => kind === "gym").map(([, d]) => d);
+  // Still shared with the groups of the server.
+  expect(gyms("me")).toEqual([{ ...later.gyms[0], shared: true }]);
+  expect(gyms("someone")).toEqual([]);
 });

@@ -23,6 +23,10 @@ export interface Who {
   oldApp: boolean;
   /** The phone app has a screen for the address of the server. */
   serverScreen: boolean;
+  /** The phone app can go on without the server. */
+  leaves: boolean;
+  /** This phone holds data that are not on the server. */
+  waits: boolean;
 }
 
 interface Entry {
@@ -32,7 +36,7 @@ interface Entry {
   when?: (who: Who) => boolean;
 }
 
-/** `path`: a page of the web app. `subject`: a screen of the phone app. Neither: the app's server screen. */
+/** `path`: a page of the web app. `subject`: a screen of the phone app. Neither: a line of the list, or the app's server screen. */
 interface PageEntry extends Entry {
   /** Missing for a page that only the search leads to: it is not a setting. */
   group?: Group;
@@ -62,6 +66,7 @@ const pages = {
   people: { group: "admin", title: "people.server", path: "/more/people", words: "add aggiungi invite invita user utente administrator amministratore", when: (who) => who.server && who.admin },
   feedback: { group: "admin", title: "said.title", path: "/more/feedback", words: "problems problemi ideas idee bug", when: (who) => who.reads },
   vitals: { title: "health.title", path: "/progress/health", words: "weight peso sleep sonno steps passi heart battito measurements misure", when: (who) => !who.local },
+  disconnect: { title: "phone.leave", words: "log out logout sign out esci disconnetti remove rimuovi change cambia only this phone solo questo telefono", when: (who) => who.leaves },
   about: { group: "about", title: "about.title", path: "/more/about", words: "help aiuto info" },
 } satisfies Record<string, PageEntry>;
 
@@ -86,6 +91,7 @@ const settings = {
   connectDevice: { page: "devices", title: "devices.connect", words: "phone telefono computer qr code codice pair abbina" },
   address: { page: "devices", title: "devices.address", words: "address indirizzo url token remove rimuovi change cambia", when: (who) => who.serverScreen && !who.oldApp },
   sync: { page: "data", title: "more.sync", words: "synchronize sincronizza server send invia pending", when: (who) => !who.local },
+  upload: { page: "data", title: "phone.title", words: "upload carica server move sposta transfer trasferisci sync sincronizza", when: (who) => who.waits },
   import: { page: "data", title: "import.title", words: "csv another app altra history storico", when: onServer },
   download: { page: "data", title: "data.title", words: "zip export esporta download scarica spreadsheet foglio privacy gdpr", when: onServer },
   leave: { page: "data", title: "leave.action", words: "account delete cancella remove rimuovi", when: (who) => who.server && !who.admin },

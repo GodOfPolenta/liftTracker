@@ -17,6 +17,16 @@ export interface Host {
   treadmillUndone?: (workoutId: string, setId: string) => void;
   ownTabs?: () => void;
   settingsOpen?: () => void;
+  /** For a server's page: whether this phone holds something not yet moved to a server. Empty when the app has no page inside. */
+  phoneState?: () => string;
+  /** The app asks whether to upload it; the answer comes through lib/phone.ts. */
+  phoneAsk?: (name: string, again: string) => void;
+  copyTaken?: () => void;
+  /** The app asks, keeps the backup for the page inside it and forgets the server. */
+  leaveServer?: (json: string, complete: string) => void;
+  /** Only for the page inside the app: what `leaveServer` left for it. */
+  handRead?: () => string;
+  handDone?: () => void;
   /** Ids with a space between; without it the app's settings are one line. */
   settingsSubjects?: () => string;
   settingsShow?: (subject: string) => void;

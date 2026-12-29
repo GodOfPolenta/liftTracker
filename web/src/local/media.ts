@@ -104,9 +104,38 @@ function spareData(): boolean {
 }
 
 let taking = false;
+/** Nothing is taken in advance while a question about it is open, or while the page is being left. */
+let held = false;
+
+export function holdAhead(on: boolean): void {
+  held = on;
+  if (!on) void takeAhead();
+}
+
+/** Asks before the first download of many. Without an answer nothing is taken until the next start. */
+export async function askAhead(asks: (files: number) => Promise<boolean>): Promise<void> {
+  held = true;
+  try {
+    if (!aheadOn()) return;
+    const missing = (await missingAhead()).length;
+    if (missing > 0) setAhead(await asks(missing));
+  } finally {
+    holdAhead(false);
+  }
+}
+
+async function missingAhead(): Promise<string[]> {
+  const cache = await kept();
+  const entries = cache && (await readIndex());
+  if (!entries) return [];
+  const { routines, exercises, profile } = getState();
+  const files = filesAhead(entries, routines.values(), exercises, profile.animation_gear ?? "home", figureModel(profile));
+  const have = new Set(await cache.urls());
+  return files.filter((file) => !have.has(new URL(BASE + file, location.href).href) && !have.has(BASE + file));
+}
 
 async function takeAhead(): Promise<void> {
-  if (taking || !aheadOn() || spareData()) return;
+  if (taking || held || !aheadOn() || spareData()) return;
   taking = true;
   try {
     const cache = await kept();
@@ -114,7 +143,7 @@ async function takeAhead(): Promise<void> {
     if (!entries) return;
     const { routines, exercises, profile } = getState();
     for (const file of filesAhead(entries, routines.values(), exercises, profile.animation_gear ?? "home", figureModel(profile))) {
-      if (!aheadOn() || spareData()) return;
+      if (held || !aheadOn() || spareData()) return;
       if (!(await cache.match(BASE + file)) && !(await download(file, cache))) return;
     }
   } finally {

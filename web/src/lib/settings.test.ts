@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { PAGES, searchSettings, SETTINGS, type SettingId, shown, type Who } from "./settings";
 
-const base: Who = { local: false, server: true, demo: false, styles: 0, admin: false, reads: false, app: new Set(), oldApp: false, serverScreen: false };
+const base: Who = { local: false, server: true, demo: false, styles: 0, admin: false, reads: false, app: new Set(), oldApp: false, serverScreen: false, leaves: false, waits: false };
 const browser = base;
 const phone: Who = { ...base, app: new Set(["watch", "machines", "health", "app"]), serverScreen: true };
 const alone: Who = { ...phone, local: true, server: false };
@@ -40,6 +40,10 @@ test("the search finds only what this person has", () => {
   expect(first("groups", browser)).not.toBe("groups");
   expect(first("people on this server", browser)).toBeUndefined();
   expect(first("people on this server", admin)).toBe("people");
+  expect(first("scollega", browser)).toBe("devices");
+  expect(first("scollega", { ...phone, leaves: true })).toBe("disconnect");
+  expect(first("upload", phone)).not.toBe("upload");
+  expect(first("upload", { ...phone, waits: true })).toBe("upload");
   const old: Who = { ...base, oldApp: true, serverScreen: true };
   expect(first("garmin", old)).toBe("phone");
   expect(shown(PAGES.watch, old)).toBe(false);

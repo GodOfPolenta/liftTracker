@@ -5,6 +5,7 @@ import { chooseGym, isMine } from "../lib/gyms";
 import { host, settingsSubjects } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD, SERVER } from "../lib/local";
+import { canLeave, phoneWaits } from "../lib/phone";
 import { ask } from "../lib/question";
 import { nameLocale } from "../lib/search";
 import { at, type Found, GROUPS, type PageId, PAGES, searchSettings, shown, type Who } from "../lib/settings";
@@ -12,16 +13,17 @@ import { save, signOut, sync } from "../lib/store";
 import fontLicence from "../assets/fonts/barlow-OFL.txt?raw";
 import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
+import { openServer } from "../local/hand";
 import { AnimationsCard } from "./Animations";
 import { BackupCard } from "./Backup";
+import { Leave, UploadPhone } from "./Leave";
 import { ImportHistory } from "./ImportHistory";
 import { MyData } from "./MyData";
 import { useStats } from "./Progress";
-import { closesOnEnter, Icon, navigate, NumberField, Page, useFind, useLocale, useStore, useT } from "../ui";
+import { closesOnEnter, Icon, navigate, NumberField, Page, showSetting, useFind, useLocale, useStore, useT } from "../ui";
 import { countOf, useFeedback } from "./Feedback";
 
 const DEMO = import.meta.env.MODE === "demo";
-/** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
 /** Opened from its own icon, or inside the phone app: nothing left to install. */
 const INSTALLED = matchMedia("(display-mode: standalone)").matches;
 
@@ -59,6 +61,8 @@ function useWho(readable: boolean): Who {
     app,
     oldApp: app.size === 0 && Boolean(around?.settingsOpen),
     serverScreen: Boolean(around?.serverOpen),
+    leaves: canLeave(),
+    waits: phoneWaits(),
   };
 }
 
@@ -68,7 +72,7 @@ function open(found: Pick<Found, "page" | "setting">): void {
   if (path) navigate(found.setting === "notes" ? "/more/coach" : path, { to: found.setting });
   else if (subject) host()?.settingsShow?.(subject);
   else if (subject === "") host()?.settingsOpen?.();
-  else host()?.serverOpen?.();
+  else if (found.page === "connect") openServer();
 }
 
 function Line(props: { title: string; about: string; wrong?: boolean; onOpen: () => void }) {
@@ -115,8 +119,14 @@ export function More() {
     feedback: feedback ? (toRead > 0 ? t("said.count", { n: toRead }) : t("said.none")) : noFeedback ? t("said.offline") : "\u00a0",
     vitals: t("more.healthIn"),
     about: t("about.help"),
+    disconnect: t("phone.leaveHelp"),
   };
   const found = searchSettings(find, who);
+  /** It closes the list itself: the search only leads there. */
+  const showLeave = () => {
+    setFind("");
+    requestAnimationFrame(() => showSetting("disconnect"));
+  };
   return (
     <Page title={t("more.title")} back="/" narrow>
       <input
@@ -135,7 +145,7 @@ export function More() {
           </p>
           <div className="rows">
             {found.map((f) => (
-              <Line key={f.setting ?? f.page} title={t(f.title)} about={f.setting ? t(PAGES[f.page].title) : about[f.page]} onOpen={() => open(f)} />
+              <Line key={f.setting ?? f.page} title={t(f.title)} about={f.setting ? t(PAGES[f.page].title) : about[f.page]} onOpen={() => (f.page === "disconnect" ? showLeave() : open(f))} />
             ))}
           </div>
         </>
@@ -157,7 +167,8 @@ export function More() {
           })}
           <p className="muted">{LOCAL_BUILD ? t("local.note") : t("more.user", { name: state.me?.name ?? "" })}</p>
           {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}
-          {!LOCAL_BUILD && (
+          {!LOCAL_BUILD && canLeave() && <Leave />}
+          {!LOCAL_BUILD && !canLeave() && (
             <button
               className="link danger"
               onClick={async () => {
@@ -357,6 +368,7 @@ export function Data(props: { at?: string }) {
           <button onClick={() => void sync()}>{t("more.syncNow")}</button>
         </>
       )}
+      <UploadPhone />
       {SERVER && <ImportHistory />}
       {SERVER && <MyData role={role} />}
       {!DEMO && <BackupCard />}
