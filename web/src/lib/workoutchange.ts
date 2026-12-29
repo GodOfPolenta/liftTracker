@@ -5,7 +5,7 @@
 import { keep } from "./groups";
 import { nowIso } from "./ids";
 import type { Exercise, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { DEFAULT_REST_S, exerciseRef, inPlaceOf, lastCompleted, newSet, nextSet, removeExercise, sided, touch } from "./workout";
+import { DEFAULT_REST_S, exerciseRef, inPlaceOf, lastCompleted, newSet, nextSet, removeExercise, resumedBy, sided, touch } from "./workout";
 
 export interface SetValues {
   set_type?: SetType;
@@ -92,7 +92,7 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
   const gone = new Set(change.remove_sets.filter((id) => !since.has(id)));
   const valuesOf = (id: string) => (since.has(id) ? undefined : change.sets[id]);
   let next: Workout = {
-    ...w,
+    ...(just ? resumedBy(w, { ended_at: just.at }, now) : w),
     notes: withNote(w.notes, change.note),
     exercises: w.exercises.map((e) => {
       const mode = modeOf(e.exercise.id);

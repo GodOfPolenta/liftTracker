@@ -195,3 +195,10 @@ test("the reason goes into the notes once, after what the person wrote", () => {
   expect(applyChange(once, change, catalog, 90, NOW).notes).toBe(once.notes);
   expect(applyChange(workout({ notes: null }), change, catalog, 90, NOW).notes).toBe(change.note);
 });
+
+test("a set the person said they did ends the pause of the workout", () => {
+  const w = workout({ exercises: [{ id: "e", position: 1, exercise: { id: "bench", name: "bench", source: "builtin" }, notes: null, sets: [set("a", false), set("b", false)] }], pauses: [{ started_at: "2026-12-29T17:40:00.000Z", ended_at: null }] });
+  const change: WorkoutChange = { sets: { a: { completed: true } }, remove_sets: [], add_sets: [], add_exercises: [], remove: [] };
+  expect(applyChange(w, change, catalog, 90, NOW, "2026-12-29T17:58:00Z").pauses).toEqual([{ started_at: "2026-12-29T17:40:00.000Z", ended_at: "2026-12-29T17:58:00.000Z" }]);
+  expect(applyChange(w, { ...change, sets: { a: { reps: 5 } } }, catalog, 90, NOW, "2026-12-29T17:58:00Z").pauses![0]!.ended_at).toBeNull();
+});

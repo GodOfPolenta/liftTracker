@@ -133,6 +133,18 @@ def test_a_watch_that_lost_the_pulse_gives_no_recovery():
     assert sparse["coverage"] is None and sparse["enough"]
 
 
+def test_readings_taken_in_a_pause_do_not_count():
+    w = lifted(pauses=[{"started_at": at(720), "ended_at": at(880)}])
+    beats = w["heart_rate"]["bpm"]
+    w["heart_rate"]["bpm"] = [190 if 720 < t < 880 else b for t, b in zip(range(0, 900, 5), beats, strict=True)]
+    result = heart.workout_heart(w, heart.own_series(w))
+    assert result["max_bpm"] == 150 and result["coverage"] == 1
+    # The watch taken off during the pause has lost nothing.
+    w["heart_rate"] |= {"t_s": [t for t in range(0, 900, 5) if not 720 < t < 880]}
+    w["heart_rate"]["bpm"] = w["heart_rate"]["bpm"][: len(w["heart_rate"]["t_s"])]
+    assert heart.workout_heart(w, heart.own_series(w))["coverage"] == 1
+
+
 def test_heart_rate_is_kept_checked_and_served(env):  # noqa: F811
     client, h, _ = env
     w = lifted()

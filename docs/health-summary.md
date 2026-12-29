@@ -52,7 +52,8 @@ that span at least 14 days, otherwise it is `null`.
 For every logged workout and cardio session with a start and an end, the heart rate
 samples of the health store that fall inside it:
 
-- samples outside the workout are cut off, because some apps keep recording afterwards;
+- samples outside the workout are cut off, because some apps keep recording afterwards, and so is the time in its
+  `pauses`, which is not in `duration_min` either;
 - samples are averaged per minute; `avg_bpm` is the average of the minutes and `max_bpm`
   the highest minute, so that one wrong reading does not become the maximum;
 - `coverage` is the share of the workout's minutes that have a sample. Below 0.5

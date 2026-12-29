@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.37** (draft) · Status: under review
+Contract version: **0.38** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -316,6 +316,7 @@ history, and stored on the workout when it starts.
 | `feedback` | json? | How it went, answered by the person after the workout; every field optional: `{"pain": 0–10, "pain_where": text, "energy": 1–5}` (`pain` 0 = none, `energy` 1 = drained, 5 = fresh). How hard an exercise was is the `rir` of its last working set |
 | `source` | enum | `app`, `import`, `mcp` |
 | `planned_duration_s` | int? | Estimated from the routine |
+| `pauses` | json? | Times the workout was put on hold, in order and without overlaps: `[{"started_at": <instant>, "ended_at": <instant>}]`, at most 200. `ended_at` is null only on the last one while it is on; one never ended lasts until the end of the workout. Absent when there was none. Its time is not training (`stats.md`) |
 | `heart_rate` | json? | `{"source": "watch", "started_at": <instant>, "t_s": [0, 5, …], "bpm": [96, 98.5, …]}`: two columns of equal length, `t_s` in seconds from its own `started_at`, strictly increasing, at most 20000. A `PUT` without the key leaves the stored one as it is; `null` removes it |
 
 ### `workout_exercise`
@@ -583,3 +584,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.35 | `owner` of a `gym_code`; a gym can pass to another owner |
 | 0.36 | Backend table `workout_changes`; `workout` of the messages of the assistant |
 | 0.37 | Backend table `workouts_in_progress`; `outside` in `workout_changes` |
+| 0.38 | `pauses` of a workout |

@@ -246,6 +246,12 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   the same load and reps. The first number typed always fills the later sets that have none.
 - A set planned as a range starts from the first working set of the last time with the same load, kept
   inside the range; with a new load, from the top of the range.
+- The minutes trained stand in the header as a button with the pause sign: a tap puts the workout on hold. It is the only place, because it is
+  needed rarely and the bar at the bottom belongs to the next set. While a held set is timed they are plain text.
+- On hold the minutes stand still and the bar at the bottom says "Paused for 25 min" ("In pausa da 25 min"), with "Resume" ("Riprendi") in the place
+  of the button that ticks. Doing a set, on the phone or on the watch, also resumes. The home page says since when, and its
+  button resumes too; the strip on the other pages says "Paused". Rests do not ring meanwhile. After it, a rest goes on only if some of it is left.
+- A workout finished while on hold ends when the pause began. A corrected one has no pause button.
 - The big button does the current set. It ignores a second tap for 0.7 seconds, because its set has
   just changed.
 - A set held for a time, such as a plank, has "Start set 2" ("Avvia serie 2") in the place of the button that ticks it. Five seconds
@@ -342,6 +348,8 @@ buttons. The same thing has the same name everywhere:
 | The machine (one of them, not a treadmill) | L'attrezzo |
 | Incline | Pendenza |
 | Finish | Termina |
+| Pause the workout, paused | Metti in pausa l'allenamento, in pausa |
+| Resume (a workout) | Riprendi |
 
 Loads read `90 kg × 8`, a goal `6–8`, times `2:30`, durations `46 min`. Italian uses the decimal
 comma. Buttons that delete ask first, and say what is lost.

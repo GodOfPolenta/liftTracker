@@ -102,6 +102,33 @@ def test_workout_stats_say_where_the_time_went():
     assert stats.timing(history()[1]) is None
 
 
+def test_the_time_in_pause_is_not_training():
+    # One within the rest before the third set, one after the last set that was never ended.
+    held = [
+        {"started_at": "2026-12-02T18:06:00+01:00", "ended_at": "2026-12-02T18:08:00+01:00"},
+        {"started_at": "2026-12-02T18:50:00+01:00", "ended_at": None},
+    ]
+    w = history()[0] | {"pauses": held}
+    result = stats.workout_stats([w], w["id"], {})
+    assert (result["duration_s"], result["paused_s"]) == (3600 - 720, 720)
+    assert (result["timing"]["rest_total_s"], result["timing"]["after_last_set_s"]) == (240, 1800)
+    assert result["timing"]["rest_over_planned_s"] == 0
+    assert stats.summary(history()[0], {})["paused_s"] == 0
+
+
+def test_pauses_are_checked(env):  # noqa: F811
+    client, h, _ = env
+    w = history()[0]
+    one = {"started_at": "2026-12-02T18:06:00+01:00", "ended_at": "2026-12-02T18:08:00+01:00"}
+    running = {"started_at": "2026-12-02T18:30:00+01:00", "ended_at": None}
+    turned = {"started_at": one["ended_at"], "ended_at": one["started_at"]}
+    for bad in ("x", [1], [{}], [running, one], [one, one], [turned]):
+        r = client.put(f"/api/v1/workouts/{w['id']}", json=w | {"pauses": bad}, headers=h["alice"])
+        assert r.status_code == 400 and r.json()["error"] == "invalid_document", bad
+    for good in ([], [one], [one, running]):
+        assert client.put(f"/api/v1/workouts/{w['id']}", json=w | {"pauses": good}, headers=h["alice"]).is_success
+
+
 def test_stats_over_rest_and_mcp_are_per_user(env):  # noqa: F811
     client, h, _ = env
     for w in history():

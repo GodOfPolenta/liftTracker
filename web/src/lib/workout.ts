@@ -5,6 +5,7 @@
 import { blocksOf, keep, link, move, settleRests, unlink } from "./groups";
 import { fieldsOf, isHeld } from "./tracking";
 import { nowIso, uuidv7 } from "./ids";
+import { pausedMs, pausedSince, trainedS } from "./pause";
 import type {
   Exercise,
   ExerciseRef,
@@ -347,6 +348,9 @@ export function updateSet(
   now = Date.now(),
   followers = followersOf(w, exerciseId, setId),
 ): Workout {
+  const was = w.exercises.find((e) => e.id === exerciseId)?.sets.find((s) => s.id === setId);
+  // Whoever starts or does a set is training again, from the phone or from the watch.
+  if (was && ((change.completed && !was.completed) || change.started_at)) w = resumedBy(w, change, now);
   // A set done elsewhere says where the user went: what was asked for no longer comes first.
   const elsewhere = change.completed && w.now_id && !blockOf(w, w.now_id).some((e) => e.id === exerciseId);
   return mapExercise(
@@ -372,6 +376,33 @@ export function updateSet(
     },
     now,
   );
+}
+
+/** Puts the workout on hold: its time stands still. A timer that runs is taken away. */
+export function pauseWorkout(w: Workout, now = Date.now()): Workout {
+  if (w.ended_at || pausedSince(w) !== null) return w;
+  const still = cancelTimer(w, now);
+  // Never before the one before it ended, even when the clock of the phone was set back.
+  const from = Math.max(now, Date.parse(w.pauses?.at(-1)?.ended_at ?? w.started_at));
+  return { ...still, pauses: [...(w.pauses ?? []), { started_at: nowIso(from), ended_at: null }], updated_at: nowIso(now) };
+}
+
+export function resumeWorkout(w: Workout, now = Date.now()): Workout {
+  const since = pausedSince(w);
+  if (since === null) return w;
+  const before = w.pauses!.slice(0, -1);
+  const pause = { ...w.pauses!.at(-1)!, ended_at: nowIso(now) };
+  return { ...w, pauses: now > since ? [...before, pause] : before, updated_at: nowIso(now) };
+}
+
+/** The pause ends when the set began, as far as it is known. A set done before the pause, heard of only now, leaves it on. */
+export function resumedBy(w: Workout, set: Partial<WorkoutSet>, now = Date.now()): Workout {
+  const since = pausedSince(w);
+  const end = Date.parse(set.ended_at ?? set.started_at ?? "");
+  if (since === null || end <= since) return w;
+  const began = set.started_at ? Date.parse(set.started_at) : end;
+  // The timer of a set begins some seconds ahead; the person is back already.
+  return resumeWorkout(w, Number.isNaN(began) ? now : Math.max(since, Math.min(began, now)));
 }
 
 /** Says how the load of every set of the exercise is meant: the number typed stays, its meaning changes. */
@@ -570,7 +601,11 @@ export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | nu
     sets: e.sets.filter((s) => s.completed).map((s, i) => ({ ...s, position: i + 1 })),
   }));
   const { now_id: _, ...rest } = w;
-  return { ...touch(rest, exercises, now), ended_at: endedAt ?? nowIso(now) };
+  // Finished without coming back from a pause: it ended when the pause began, or with the last set if that came later.
+  const paused = pausedSince(w);
+  const since = paused === null ? null : Math.max(paused, Date.parse(lastCompleted(w)?.set.ended_at ?? w.started_at));
+  if (since !== null) rest.pauses = w.pauses!.slice(0, -1);
+  return { ...touch(rest, exercises, now), ended_at: endedAt ?? nowIso(since ?? now) };
 }
 
 export interface RestState {
@@ -602,13 +637,14 @@ export function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet
   return Math.max(own, last.sets.findLast((s) => !isWarmup(s))?.rest_planned_s ?? 0);
 }
 
-/** The rest running after the most recently completed set, or null when nothing was completed yet. */
+/** The rest running after the most recently completed set; null when nothing was completed yet, in a pause, and when it ended during one. */
 export function restState(w: Workout, now = Date.now()): RestState | null {
   const last = lastCompleted(w);
-  if (!last?.set.ended_at || runningSet(w)) return null;
+  if (!last?.set.ended_at || runningSet(w) || pausedSince(w) !== null) return null;
   const since = Date.parse(last.set.ended_at);
   const plannedS = restAfter(w, last.exercise, last.set);
   const changeover = plannedS === 0 && goesOn(w, last.exercise, last.set);
+  if (now - since >= plannedS * 1000 && !changeover && pausedMs(w, since, now) > 0) return null;
   return { since, plannedS, remainingS: Math.round(plannedS - (now - since) / 1000), changeover };
 }
 
@@ -636,7 +672,7 @@ export function summarize(w: Workout): Summary {
   const done = w.exercises.flatMap((e) => e.sets.filter((s) => s.completed));
   const sets = done.filter((s) => !isWarmup(s));
   const volume = (of: WorkoutSet[]) => Math.round(of.reduce((sum, s) => sum + setVolumeKg(s), 0));
-  const duration = w.ended_at ? Math.round((Date.parse(w.ended_at) - Date.parse(w.started_at)) / 1000) : null;
+  const duration = w.ended_at ? Math.round(trainedS(w)) : null;
   return {
     durationS: duration,
     sets: sets.length,
@@ -654,7 +690,7 @@ export interface TimelineRow {
   number: number;
   warmup: boolean;
   endedAt: string;
-  /** Seconds since the previous completed set (or the start of the workout) ended. */
+  /** Seconds since the previous completed set (or the start of the workout) ended, without the pauses. */
   sincePreviousS: number;
   plannedRestS: number | null;
   /** True when this set starts another exercise than the previous one: the gap includes the changeover. */
@@ -678,7 +714,7 @@ export function timeline(w: Workout): TimelineRow[] {
       number: setNumber(e, s),
       warmup: isWarmup(s),
       endedAt: s.ended_at!,
-      sincePreviousS: Math.max(0, Math.round((end - previousEnd) / 1000)),
+      sincePreviousS: Math.max(0, Math.round((end - previousEnd - pausedMs(w, previousEnd, end)) / 1000)),
       plannedRestS: previousRest,
       changeover: previousExercise !== null && previousExercise !== e.id,
     };

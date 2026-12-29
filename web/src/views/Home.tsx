@@ -6,12 +6,14 @@ import { LOCAL_BUILD } from "../lib/local";
 import { capital, dates, minutes, pastDay, time } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
 import { muscleSets } from "../lib/muscles";
+import { expectedS, roundedS } from "../lib/estimate";
+import { pausedSince } from "../lib/pause";
 import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
 import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { unitsOf } from "../lib/units";
-import { startWorkout, summarize } from "../lib/workout";
+import { resumeWorkout, startWorkout } from "../lib/workout";
 import { exerciseCount, Icon, navigate, Page, setsText, useLocale, useStore, useT, useWide } from "../ui";
 import { MainFigure } from "./BodyMap";
 import { YearCalendar } from "./Calendar";
@@ -127,7 +129,12 @@ export function Home() {
   const done = finished(state.workouts.values());
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
   const last = next && lastOf(next, done);
-  const lastTime = last && summarize(last).durationS;
+  const expected = next && !active ? expectedS(next, done, { exercises: state.exercises, defaultRestS: state.profile.default_rest_s }) : null;
+  const onHold = active && !correcting ? pausedSince(active) : null;
+  const resume = () => {
+    if (active && onHold !== null) save("workout", resumeWorkout(active), { local: true });
+    navigate("/workout");
+  };
   return (
     <Page
       title={`${capital(new Date().toLocaleDateString(dates(locale), { weekday: "long" }))} ${new Date().getDate()}`}
@@ -164,12 +171,12 @@ export function Home() {
       )}
       {active ? (
         <Hero
-          label={capital(correcting ? t("home.correcting", { day: pastDay(active.started_at, locale) }) : t("home.started", { time: time(active.started_at, locale) }))}
+          label={capital(correcting ? t("home.correcting", { day: pastDay(active.started_at, locale) }) : onHold !== null ? t("home.paused", { time: time(new Date(onHold).toISOString(), locale) }) : t("home.started", { time: time(active.started_at, locale) }))}
           name={active.name}
           sets={activeMuscles(active, state.exercises)}
           lines={[]}
           action={t(correcting ? "home.resumeCorrecting" : "home.resume")}
-          onAction={() => navigate("/workout")}
+          onAction={resume}
         />
       ) : (
           next && (
@@ -179,7 +186,7 @@ export function Home() {
               sets={plannedMuscles(next, state.exercises)}
               lines={[
                 `${exerciseCount(t, next)}, ${setsText(t, setCount(next))}`,
-                ...(lastTime ? [t("home.about", { time: minutes(lastTime) })] : []),
+                ...(expected ? [t("home.about", { time: minutes(roundedS(expected)) })] : []),
                 next.content.once ? capital(t("routines.once")) : when(last),
               ]}
               action={t("home.start")}

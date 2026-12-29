@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.12. The rules behind every aggregate the backend computes
+Version 0.13. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there.
 
@@ -76,6 +76,27 @@ it), in the order the sets ended:
   first and after the last set, the five longest gaps, and the totals per exercise.
 
 Workouts without set times (imports, old data) have `timing = null`.
+
+**Pauses.** The time in the `pauses` of a workout is not training. It is left out of the duration, of every gap above
+and of the time after the last set; `paused_s` says how much it was. Heart rate readings taken in a pause do not count,
+and are not missed in the coverage either.
+
+## How long a workout takes
+
+The home page says how long the next routine should take ("about 1 h 30"). It is computed in the web app only
+(`web/src/lib/estimate.ts`), in two steps:
+
+1. **Theory:** for every set 4 s per rep (its own time when it is held or done by time) and 30 s to get into position,
+   put the weight back and tick it; the planned rest after each set but the last; 2 min per exercise to set it up.
+   Cardio planned without a time or a distance lasts as it did the last time; when it was never done, no length is shown.
+2. **How it really goes:** each of the last 4 times this routine was done (without pauses) is divided by the theory
+   of what was done that time, within 0.5 and 2. The theory is multiplied by `(n × median + 1) / (n + 1)`, `n` being how many
+   times there are: the theory weighs as much as one time.
+
+The last time alone is a bad guide: one long chat or a phone call and it is wrong by an hour. A ratio, unlike a
+duration, still holds when an exercise is added or taken away. The median forgives one odd day. A workout whose rests are not known (imported)
+is left out. The result is shown to the nearest 5 minutes. On 21 past workouts of four routines the typical error was
+about 9 minutes, against 18 for the last time alone; the constants were chosen on the same workouts, so expect a little more.
 
 ## Periods
 
@@ -180,7 +201,7 @@ fall between its start and end, when they give at least one reading every 2 minu
 average (`source` is then `health`). Fewer than 12 readings give `null`.
 
 - **Whole workout:** average, highest and lowest bpm.
-- **Coverage:** the share of the workout with readings. A pause between two readings over 30 s, the start
+- **Coverage:** the share of the workout with readings. A gap between two readings over 30 s, the start
   and the end of the workout included, counts as lost: a watch on the wrist can lose the pulse for minutes
   during weights. `null` when the source is `health`, whose readings are sparse by nature. Below 70 %
   `enough` is false: the workout has no recovery, stays out of the averages over time, and the app
@@ -271,3 +292,4 @@ program, body measurements.
 | 0.9 | Held load; activity; the same walk over time in place of the efficiency; no `increase` after lowering the load |
 | 0.10 | Coverage of the heart rate of a workout; below 70 % no recovery and no place in the trend |
 | 0.11 | Rules also in the web app, for use without a server; no rule changed |
+| 0.13 | Pauses of a workout are not training; how long a workout takes |

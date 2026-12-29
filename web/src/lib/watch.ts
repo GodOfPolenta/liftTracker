@@ -221,6 +221,8 @@ export function restoreFinished(finished: Workout, before: Workout, events: Watc
     ...finished,
     exercises: [...exercises, ...later].map((e, i) => ({ ...e, position: i + 1 })),
     ended_at: nowIso(ended),
+    // A pause that these sets ended lies now inside the workout.
+    ...(applied.pauses && { pauses: applied.pauses.filter((p) => p.ended_at !== null) }),
     updated_at: nowIso(now),
   };
 }

@@ -3,7 +3,7 @@ import { expect, test } from "vitest";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutSet } from "./types";
 import { applyWatchEvent, parseWatchEvents, restoreFinished, type WatchEvent, watchSnapshot } from "./watch";
 import { unitsOf } from "./units";
-import { finishWorkout, setsInOrder } from "./workout";
+import { finishWorkout, pauseWorkout, setsInOrder } from "./workout";
 
 const T0 = Date.parse("2026-12-22T18:00:00Z");
 const at = (m: number) => T0 + m * 60_000;
@@ -214,4 +214,18 @@ test("the watch is told to beep only when it was chosen", () => {
   expect(sent().workout).not.toHaveProperty("rest_beep");
   expect(sent(false).workout).not.toHaveProperty("rest_beep");
   expect(sent(true).workout.rest_beep).toBe(true);
+});
+
+test("sets that arrive after a workout was finished on hold keep its pause", () => {
+  const before = pauseWorkout(applyWatchEvent(workout(), done("w1", 10, 10, 5), usual, at(5)), at(10));
+  const after = restoreFinished(finishWorkout(before, at(60)), before, [done("a1", 12.5, 10, 50, 2)], usual, at(61));
+  expect([after.ended_at, after.pauses]).toEqual([new Date(at(50)).toISOString(), [{ started_at: new Date(at(10)).toISOString(), ended_at: new Date(at(50)).toISOString() }]]);
+});
+
+test("on hold the watch counts no rest, and a set done there resumes", () => {
+  const w = pauseWorkout(applyWatchEvent(workout(), done("w1", 10, 10, 1), usual, at(1)), at(1.5));
+  expect(snap(w).workout.rest_end_ms).toBeNull();
+  const next = applyWatchEvent(w, done("a1", 12.5, 10, 30, 2), usual, at(30));
+  expect(next.pauses!.at(-1)!.ended_at).toBe(new Date(at(30)).toISOString());
+  expect(snap(next).workout.rest_end_ms).toBe(at(30) + 90_000);
 });

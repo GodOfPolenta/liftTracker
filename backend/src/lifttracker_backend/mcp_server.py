@@ -249,7 +249,7 @@ def what_was_done(doc: dict[str, Any]) -> dict[str, Any]:
     about = kept(
         doc, "id", "name", "started_at", "ended_at", "time_zone", "source", "routine_id", "routine_revision", "notes"
     )
-    return {**about, **kept(doc, "feedback"), "exercises": exercises}
+    return {**about, **kept(doc, "feedback", "pauses"), "exercises": exercises}
 
 
 def without_health(value: Any) -> Any:
