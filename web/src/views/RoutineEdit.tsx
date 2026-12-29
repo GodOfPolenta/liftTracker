@@ -208,6 +208,7 @@ export function RoutineEdit(props: { id: string }) {
       <button className="big" onClick={() => setPicking(true)}>
         <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>
+      {!stored && content.exercises.length === 0 && <AskAbout label={t("chat.writeRoutine")} words={t("chat.aboutNewRoutine")} />}
       {stored && !active && !other() && (
         <div className="stays">
           <button

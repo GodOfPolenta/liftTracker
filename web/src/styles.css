@@ -92,6 +92,8 @@ small { font-size: 0.88rem; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: var(--panel); border: 0; border-radius: 14px; padding: 10px 16px; min-height: 44px; font-weight: 600; cursor: pointer; }
 a.button { display: block; background: var(--panel); border-radius: 14px; padding: 10px 16px; min-height: 44px; font-weight: 600; text-align: center; text-decoration: none; color: inherit; }
+/* Holding a finger on a control is not a wish to copy its words. */
+button, a.button, summary, label.check { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 button:disabled { opacity: 0.45; }
 :is(button, input, select, textarea, a):focus-visible { outline: 3px solid color-mix(in srgb, var(--text) 65%, transparent); outline-offset: 2px; }
 button.primary { background: var(--action); color: var(--action-text); }
