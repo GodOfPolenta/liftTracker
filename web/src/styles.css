@@ -395,8 +395,8 @@ button.show + button.row { padding-left: 14px; }
    On the right the cross that removes a set stands under the arrow that closes the exercise. */
 @media (max-width: 899px) {
   main:not(.workout) .fold-open > .fold-body { padding-inline: var(--gutter) 8px; }
-  main:not(.workout) .fold-open > .fold-body > .tools { padding-inline: 0 12px; }
 }
+main:not(.workout) .fold-open > .fold-body > .tools { padding-inline: 0 12px; }
 main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-top)); margin: 0 calc(-1 * var(--gutter)); }
 .stage { position: relative; background: var(--stage); color: var(--stage-text); display: grid; place-items: center; min-height: 190px; margin: 0 0 6px; overflow: hidden; }
 .stage .media { display: block; width: 100%; max-height: 210px; object-fit: contain; }

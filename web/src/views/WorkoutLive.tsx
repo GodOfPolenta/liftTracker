@@ -520,7 +520,7 @@ function ExerciseCard(props: {
   const goal = repsText(plan) || timedText(plan ?? {}, u);
   const closedText = finished
     ? work.map((s) => setText(s, u, t, exercise).replaceAll(" ", "\u00a0")).join(" · ")
-    : [doneCount > 0 ? t("workout.progress", { done: doneCount, n: work.length, sets: setsText(t, work.length) }) : setsText(t, work.length), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
+    : [doneCount > 0 ? t("workout.progress", { done: doneCount, sets: setsText(t, work.length) }) : setsText(t, work.length), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
         .filter(Boolean)
         .join(" · ");
   const openText = [goal && t("workout.goal", { reps: goal }), plateText(shown)].filter(Boolean).join(" · ");

@@ -1656,7 +1656,7 @@ export const it: Record<MessageKey, string> = {
   "workout.options": "Opzioni",
   "workout.goal": "Obiettivo {reps}",
   "workout.perSide": "per lato {plates}",
-  "workout.progress": "{done} serie su {n}",
+  "workout.progress": "{done} su {sets}",
   "workout.planned": "{n} serie",
   "workout.editSet": "Modifica la serie {n}",
   "history.all": "Tutto",
