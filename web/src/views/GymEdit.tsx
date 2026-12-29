@@ -131,6 +131,7 @@ function GymEdit(props: { id?: string }) {
       }
     >
       <input {...closesOnEnter} aria-label={t("gym.name")} placeholder={t("gym.name")} value={form.name} onChange={(e) => patch({ name: e.target.value })} />
+      {SERVER && stored && mine && form.shared && <p className="muted">{t("gym.ownerYou")}</p>}
       {!mine ? (
         <p className="muted">{t("gym.othersOpen")}</p>
       ) : groups.length > 1 ? (
@@ -217,6 +218,7 @@ function GymEdit(props: { id?: string }) {
           {t(`kind.${k}`)}
         </label>
       ))}
+      {SERVER && stored && mine && form.shared && <ShareCode owner id={id} before={() => dirty && store()} />}
       {stored && mine && <button className="link danger" onClick={() => void remove()}>{t("gym.delete")}</button>}
     </Page>
   );
