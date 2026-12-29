@@ -178,7 +178,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 
 ## The assistant in the app
 
-- It opens from the button "Assistant" ("Assistente") at the top right of the four main pages, always the same and with an empty field. Where the server has none, or
+- It opens from the button "Assistant" ("Assistente") at the top right of the four main pages and of the workout in progress, always the same and with an empty field. Where the server has none, or
   the person is not enabled, nothing of it is shown. With no routine yet, "Ask the assistant" ("Chiedi all'assistente") is also under the button that creates one.
   On narrow screens the button is the word alone, so that the longest day fits beside it.
 - The first time, one page says what is sent and to whom, what stays off (health data) and that it can be wrong, then has the button.
@@ -198,7 +198,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   themselves, and with that gym chosen. What was already written there stays.
 - A change to a gym is a card too: what is added, corrected and removed, one line each, with the weight. For the gym of someone else it says that the change goes in
   a copy, and the button says "Make a copy with the changes" ("Fai una copia con le modifiche").
-- From the workout in progress it opens with "Assistant" ("Assistente"), beside "Add set" and "Options" of the exercise to do; when all is done, with "Ask the assistant" at the end of the page. With an empty field it offers three ways to begin
+- In the workout in progress the same button is at the top right, before "Finish" ("Termina"), and never among the tools of an exercise: it is about the whole workout. The name of the
+  workout is the first line of the page, also for who has no assistant, so that the header has room. Where the words do not fit (very large text) the button is its picture alone. With an empty field it offers three ways to begin
   ("I failed a set", "Ho fallito una serie"), which the person completes; they go after the first message of that workout. The bar with the rest stays in sight and leads back.
 - A change to a workout is a card with one line per set, the old value struck through and the new one; sets in a row that change in the same way are one line.
   "Apply" ("Applica") changes the workout at once and goes back to it; in the chat the card becomes one line. For a finished workout the chat stays open.

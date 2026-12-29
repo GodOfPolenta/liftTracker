@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { canLink, groupKind } from "../lib/groups";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { clock, minutes } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { reportRest } from "../lib/host";
@@ -52,7 +52,7 @@ import {
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
 import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, setsText, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
-import { AskDuring } from "./Chat";
+import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
 import { ExercisePicker } from "./ExercisePicker";
 import { setText } from "./setText";
@@ -614,7 +614,6 @@ function ExerciseCard(props: {
         <button aria-expanded={options} onClick={() => setOptions(!options)}>
           {t("workout.options")}
         </button>
-        {currentSet && <AskDuring />}
       </div>
       {options && (
         <div className="tools">
@@ -664,6 +663,27 @@ function Elapsed(props: { workout: Workout; apply: (next: Workout) => void }) {
   );
 }
 
+/** Marks the header while its words do not fit (a small phone, large text, over an hour): the assistant is then its picture only. */
+function useTight() {
+  return useCallback((bar: HTMLElement | null) => {
+    if (!bar) return;
+    const measure = () => {
+      bar.classList.remove("tight");
+      bar.classList.toggle("tight", bar.scrollWidth > bar.clientWidth);
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(bar);
+    // Its width changes with the minutes and with the size of the text; the button may come later than the page.
+    const inside = new MutationObserver(measure);
+    inside.observe(bar, { childList: true, subtree: true, characterData: true });
+    for (const child of bar.children) watch.observe(child);
+    return () => {
+      watch.disconnect();
+      inside.disconnect();
+    };
+  }, []);
+}
+
 export function WorkoutLive() {
   const state = useStore();
   const t = useT();
@@ -671,13 +691,16 @@ export function WorkoutLive() {
   const [replacing, setReplacing] = useState<string | null>(null);
   const [hand, setHand] = useState<{ turn: string; open: Record<string, boolean> }>({ turn: "", open: {} });
   useWakeLock();
+  const header = useTight();
   const w = activeWorkout(state);
   const leaving = useRef(false);
   const currentId = w ? nextSet(w)?.exercise.id : undefined;
   const turnId = w && currentId ? blockOf(w, currentId)[0]?.id : undefined;
   useEffect(() => {
     // The workout moved on to another exercise or superset: bring it to the top. Inside a superset the page stays still.
-    if (turnId) document.getElementById(`exercise-${turnId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+    // At the first one that is the top of the page, where the name of the workout is.
+    if (turnId && turnId === w?.exercises[0]?.id) scrollTo({ top: 0, behavior: "smooth" });
+    else if (turnId) document.getElementById(`exercise-${turnId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [turnId]);
   useEffect(() => {
     // Opened with no workout in progress (for example from an old link): go home.
@@ -723,19 +746,22 @@ export function WorkoutLive() {
   };
   return (
     <>
-      <header className="bar back">
+      <header className="bar back" ref={header}>
         <button className="ghost" onClick={() => goBack("/")} aria-label={t("common.back")}>
           <Icon name="back" />
         </button>
-        <input {...closesOnEnter} className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
-        {!reopened && <Elapsed workout={w} apply={apply} />}
+        <div className="time">{!reopened && <Elapsed workout={w} apply={apply} />}</div>
         <div className="actions">
+          <AssistantButton />
           <button className="text" onClick={finish}>
             {t(reopened ? "routine.save" : "workout.finish")}
           </button>
         </div>
       </header>
       <main className="workout">
+        <h1 className="workout-name">
+          <input {...closesOnEnter} aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
+        </h1>
         <Groups items={w.exercises} keyOf={(e) => e.id}>
           {(item) => (
             <ExerciseCard
@@ -759,7 +785,6 @@ export function WorkoutLive() {
               {t("workout.addExercise")}
             </button>
           )}
-          {!current && w.exercises.length > 0 && <AskDuring big />}
           <textarea
             aria-label={t("workout.notes")}
             placeholder={t("workout.notes")}

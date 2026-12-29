@@ -692,18 +692,6 @@ export function AskAbout(props: { words: string; label?: string; gym?: string })
   );
 }
 
-/** Opens the chat from the workout in progress, which goes with every message. */
-export function AskDuring(props: { big?: boolean }) {
-  const t = useT();
-  const [state] = useChat();
-  if (state === null || state.state === "off") return null;
-  return (
-    <button className={props.big ? "big" : undefined} onClick={() => navigate("/assistant")}>
-      {t(props.big ? "chat.open" : "chat.title")}
-    </button>
-  );
-}
-
 /** Whether this person has the assistant. Asked once: the whole chat is not read again at every page. */
 function useHasChat(): boolean {
   const [state, setState] = useState(seen);
@@ -724,14 +712,14 @@ function useHasChat(): boolean {
   return state !== null && state.state !== "off" && !other();
 }
 
-/** The same button at the top of the main pages, for who has the assistant. */
+/** The same button at the top of the main pages and of the workout in progress, which goes with every message. */
 export function AssistantButton() {
   const t = useT();
   if (!useHasChat()) return null;
   return (
-    <button className="ask" onClick={() => navigate("/assistant")}>
+    <button className="ask" aria-label={t("chat.title")} onClick={() => navigate("/assistant")}>
       <Icon name="chat" size={20} />
-      {t("chat.title")}
+      <span>{t("chat.title")}</span>
     </button>
   );
 }
