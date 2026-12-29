@@ -298,9 +298,10 @@ export function NumberField(props: {
 }
 
 /** A load, typed and shown in the unit of the person and kept in kg. */
-export function LoadField(props: Omit<Parameters<typeof NumberField>[0], "label" | "integer"> & { label?: string; makes?: readonly number[] }) {
-  const { makes, ...field } = props;
-  const u = useUnits();
+export function LoadField(props: Omit<Parameters<typeof NumberField>[0], "label" | "integer"> & { label?: string; makes?: readonly number[]; units?: Units }) {
+  const { makes, units, ...field } = props;
+  const own = useUnits();
+  const u = units ?? own;
   return (
     <NumberField
       {...field}
