@@ -6,6 +6,12 @@ import WebKit
 
 /// The web view with the web app, a server's or the one inside the app (docs/app-host.md). It belongs to the app and
 /// not to a screen, so that a workout in progress is not loaded again. Another server or token gets a new one, with a new history.
+func trial(_ text: String) {
+    print("trial \(text) \(Int(Date().timeIntervalSince1970 * 1000))")
+    fflush(stdout)
+}
+let trialWay = UserDefaults.standard.string(forKey: "variant") ?? "R"
+
 @MainActor
 final class WebHost: NSObject, ObservableObject {
     private static let treadmillChangedScript =
@@ -141,6 +147,7 @@ final class WebHost: NSObject, ObservableObject {
 
     /// The page begins to arrive.
     func loadCommitted() {
+        trial("commit")
         serverWait?.cancel()
     }
 
@@ -156,11 +163,18 @@ final class WebHost: NSObject, ObservableObject {
         print("host saved page")
         fflush(stdout)
         #endif
-        discard()
-        let view = makeWebView()
-        webView = view
+        trial("saved")
+        let view: WKWebView
+        if trialWay == "P", let old = webView {
+            view = old
+            view.stopLoading()
+        } else {
+            discard()
+            view = makeWebView()
+            webView = view
+        }
         savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: answer.body)
-        guard !again else { return true }
+        guard !again, trialWay == "R" else { return true }
         savedWait = Task { @MainActor [weak self, weak view] in
             try? await Task.sleep(for: .seconds(Self.savedWaitSeconds))
             guard !Task.isCancelled, let self, let view, view === self.webView else { return }
@@ -198,6 +212,7 @@ final class WebHost: NSObject, ObservableObject {
 
     /// Hands what waits to the page.
     func pageReady(_ view: WKWebView, _ navigation: WKNavigation?) {
+        trial("finish")
         failed = false
         savedWait?.cancel()
         guard isOwnPage(view) else { return }
@@ -267,6 +282,7 @@ final class WebHost: NSObject, ObservableObject {
     func answer(_ call: HostCall) -> String {
         #if DEBUG
         print("host \(call.debugName)")
+        if case .ownTabs = call { trial("ownTabs") }
         fflush(stdout)
         #endif
         switch call {
