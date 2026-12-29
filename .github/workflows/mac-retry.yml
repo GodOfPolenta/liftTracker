@@ -1,0 +1,30 @@
+name: Mac retry
+
+# GitHub has few Macs with Xcode 27 and cancels a job that finds none within 15 minutes. This starts such a job again.
+# It never touches a check that ran and failed, nor a run replaced by a newer push (its result is "cancelled").
+on:
+  workflow_run:
+    workflows: [iOS, TestFlight]
+    types: [completed]
+
+permissions:
+  actions: write
+
+jobs:
+  retry:
+    name: Start again without a Mac
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 8
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
+    steps:
+      - run: |
+          jobs=$(gh api "$RUN/jobs?per_page=100")
+          failed=$(jq '[.jobs[] | select(.conclusion == "failure")] | length' <<<"$jobs")
+          waiting=$(jq '[.jobs[] | select(.conclusion == "cancelled" and (.runner_name // "") == "")] | length' <<<"$jobs")
+          echo "failed: $failed, never got a Mac: $waiting"
+          if [ "$failed" = 0 ] && [ "$waiting" != 0 ]; then
+            gh api -X POST "$RUN/rerun-failed-jobs"
+          fi
