@@ -121,15 +121,15 @@ class WebAppClient(
                 onFailed()
             }
         }
+}
 
-    private fun openOutside(
-        context: Context,
-        intent: Intent,
-    ) {
-        try {
-            context.startActivity(intent.addCategory(Intent.CATEGORY_BROWSABLE))
-        } catch (_: ActivityNotFoundException) {
-            // No app can open it: the link does nothing.
-        }
+private fun openOutside(
+    context: Context,
+    intent: Intent,
+) {
+    try {
+        context.startActivity(intent.addCategory(Intent.CATEGORY_BROWSABLE))
+    } catch (_: ActivityNotFoundException) {
+        // No app can open it: the link does nothing.
     }
 }
