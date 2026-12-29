@@ -56,3 +56,43 @@ test("the step of a machine, only when the gym says a single one", () => {
   expect(machineStep(withStacks(5), { equipment_kinds: ["barbell"] } as Exercise)).toBeNull();
   expect(machineStep(undefined, row)).toBeNull();
 });
+
+const KG = 0.45359237;
+const lb = (v: number) => Math.round(v * KG * 1e5) / 1e5;
+const endless = (bar: number, masses: number[], more: Gym["equipment"] = []): Gym =>
+  ({
+    id: "g",
+    name: "Gym",
+    stations: [],
+    equipment: [
+      { id: "b", kind: "barbell", name: "Bar", quantity: 1, attributes: { bar_kg: bar } },
+      ...masses.map((m) => ({ id: `u${m}`, kind: "plate", name: "", quantity: 8, attributes: { mass_kg: m, unlimited: true } })),
+      ...more,
+    ],
+  }) as unknown as Gym;
+
+test("plates that never run out make every step up to 250 kg a side", () => {
+  const gym = endless(20, [20, 15, 10, 5, 2.5, 1.25]);
+  const totals = barbellTotals(gym);
+  expect(totals.slice(0, 3)).toEqual([20, 22.5, 25]);
+  expect(totals).toHaveLength(201);
+  expect(totals.at(-1)).toBe(520);
+  expect(stepLoad(totals, 100, 1)).toBe(102.5);
+  expect(platesPerSide(gym, 182.5, 20)).toEqual([20, 20, 20, 20, 1.25]);
+  expect(platesPerSide(gym, 181, 20)).toBeNull();
+});
+
+test("the same in pounds, without doubles from rounding", () => {
+  const gym = endless(lb(45), [45, 35, 25, 10, 5, 2.5].map(lb));
+  const totals = barbellTotals(gym);
+  expect(totals.map((v) => Math.round((v / KG) * 100) / 100).slice(0, 4)).toEqual([45, 50, 55, 60]);
+  expect(totals).toHaveLength(221);
+  for (const total of totals) expect(platesPerSide(gym, total, lb(45))).not.toBeNull();
+});
+
+test("plates of the two units are not mixed, counted ones go with both", () => {
+  const gym = endless(20, [20, lb(45)], [{ id: "c", kind: "plate", name: "", quantity: 2, station_id: null, attributes: { mass_kg: 5 } }]);
+  const totals = barbellTotals(gym);
+  expect(totals.slice(0, 5)).toEqual([20, 30, 60, 60.82332, 70]);
+  expect(totals).not.toContain(20 + 2 * (20 + lb(45)));
+});

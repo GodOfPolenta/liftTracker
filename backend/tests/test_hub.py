@@ -540,3 +540,21 @@ def test_the_catalog_holds_the_reviewed_instructions(lang):
     reviewed = json.loads(source.read_text(encoding="utf-8"))
     catalog = {e["source_ref"]: e[f"instructions_{lang}"] for e in builtin()[0].values()}
     assert {ref: catalog[ref] for ref in reviewed} == {ref: "\n".join(steps) for ref, steps in reviewed.items()}
+
+
+def test_plates_that_never_run_out() -> None:
+    def gym(bar: float, masses: list[float], *more: dict) -> dict:
+        plates = [{"kind": "plate", "quantity": 8, "attributes": {"mass_kg": m, "unlimited": True}} for m in masses]
+        return {"equipment": [{"kind": "barbell", "attributes": {"bar_kg": bar}}, *plates, *more]}
+
+    totals = loads.barbell_totals(gym(20, [20, 15, 10, 5, 2.5, 1.25]))
+    assert (totals[:3], totals[-1], len(totals)) == ([20, 22.5, 25], 520, 201)
+    assert loads.brief(totals) == [{"from": 20, "to": 520, "step": 2.5}]
+    pounds = [round(v * loads.KG_PER_LB, 5) for v in (45, 35, 25, 10, 5, 2.5)]
+    totals = loads.barbell_totals(gym(pounds[0], pounds))
+    assert len(totals) == 221
+    assert [round(v / loads.KG_PER_LB, 2) for v in totals[:4]] == [45, 50, 55, 60]
+    counted = {"kind": "plate", "quantity": 2, "attributes": {"mass_kg": 5}}
+    # The two units are not put on the same bar; plates that are counted go with both.
+    assert loads.barbell_totals(gym(20, [20, pounds[0]], counted))[:5] == [20, 30, 60, 60.82332, 70]
+    assert loads.brief([1, 2, 3]) == [1, 2, 3]

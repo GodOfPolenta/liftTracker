@@ -138,7 +138,7 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 | `kind` | `attributes` |
 | --- | --- |
 | `barbell` | `bar_kg`, `shaft_diameter_m`, `sleeve_diameter_m`, `sleeve_length_m` |
-| `plate` | `mass_kg`, `diameter_m` (quantity = number of plates) |
+| `plate` | `mass_kg`, `diameter_m`, `unlimited` (quantity = number of plates, both sides together) |
 | `dumbbell_handle` | `handle_kg`, `sleeve_diameter_m`, `max_plates_kg` (plate-loaded dumbbell) |
 | `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`) |
 | `adjustable_dumbbell` | `min_kg`, `max_kg`, `increment_kg` (selector-style) |
@@ -149,6 +149,14 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 | `band` | `resistance_kg` (nominal) |
 | `cardio` | `type` (`treadmill`, `bike`, `rower`), `ftms` |
 | `other` | `description` |
+
+**Plates that never run out.** In a commercial gym nobody counts the plates: `unlimited: true` says that there are as
+many of that size as one needs, up to 250 kg a side. `quantity` is then 8, only for versions of the app that do not
+know the field. Unlimited plates in kg and in pounds are not put together on one bar; a gym that has both makes the loads of each.
+
+**Pounds.** Weights are always stored in kg, those marked in pounds with five decimals (45 lb is `20.41166`). No field says
+the unit: a weight that is not round to 0.01 kg and is a quarter of a pound is marked in pounds. The app shows
+the equipment in its own unit, whatever the person reads for the rest.
 
 Achievable loads for an exercise are computed from this inventory (for example the set
 of barbell totals reachable with the user's plates). The MCP validation uses the same

@@ -859,6 +859,27 @@ def test_a_broken_shared_gym_does_not_break_the_chat(chat: Chat):
     assert chat.ask("PUT", path, "carla", answer).status_code == 409
 
 
+def test_plates_that_nobody_counts(chat: Chat):
+    chat.start("carla")
+    plate = {"kind": "plate", "name": "Plate", "attributes": {"mass_kg": 20, "unlimited": True}}
+    counted = plate | {"attributes": {"mass_kg": 20, "unlimited": False}}
+    wrong = {"name": "Club", "add": [counted]}
+    chat.write("carla", "x", use_all(("propose_gym_change", wrong)), say("No."))
+    assert chat.model.results()[-1]["is_error"] is True
+    card = proposed(
+        chat.write("carla", "y", use_all(("propose_gym_change", {"name": "Club", "add": [plate]})), say("Look."))
+    )
+    path, seen = f"/assistant/gym-changes/{card['id']}", card["change"]["seen"]
+    gym = proposed(chat.ok("PUT", path, "carla", {"approve": True, "seen": seen}))["gym_id"]
+    kept = chat.ok("GET", f"/gyms/{gym}", "carla")["equipment"][0]
+    assert (kept["quantity"], kept["attributes"]) == (8, {"mass_kg": 20, "unlimited": True})
+    # A number says that they are counted after all.
+    change = {"gym_id": gym, "change": [{"id": kept["id"], "quantity": 4}]}
+    card = proposed(chat.write("carla", "z", use("propose_gym_change", **change), say("Look.")))
+    after = card["change"]["change"][0]["after"]
+    assert (after["quantity"], after["attributes"]) == (4, {"mass_kg": 20})
+
+
 def test_a_new_gym_and_what_is_refused(chat: Chat):
     chat.start("carla")
     other = gym_of(chat, "bruno")

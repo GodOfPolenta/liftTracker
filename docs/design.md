@@ -168,6 +168,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Passing a gym to another owner is at the bottom of its page, beside deleting it. It asks first, then shows a code; nothing
   changes until the other person accepts. The page of a shared gym tells its owner that they are the owner.
 - Only the owner sees with whom a gym is shared, and the box that lets the others change it.
+- Plates are asked in one of two ways, chosen first: as many as one needs (a commercial gym), where the sizes there are get a tap each, or
+  counted one by one (a home). Dumbbells are ranges, each with its step. Cables and machines have a step too, which may stay empty.
+- Bars, plates, dumbbells and machines each say if they are marked in kg or in pounds. A new gym starts from the unit of the profile.
 
 ## Looking at someone else
 
@@ -387,6 +390,8 @@ percentages and VO2max are the same in both.
 - The English instructions of the catalog are written in pounds and inches: with metric units `web/src/lib/wording.ts` turns their
   measures into round metric ones ("about 30 cm"). The catalog itself does not change.
 - The volume of several weeks is shortened from 10,000 on: tonnes (86.4 t) or thousands of pounds (86.4k lb, 190k lb).
+- Bars, plates and dumbbells of a gym are written in the unit marked on them, also for who reads the other one: a disc that says 45 lb is
+  "45 lb", not "20.41 kg".
 - Steps where the gym's loads are not known: 2.5 kg or 5 lb.
 - New gym equipment starts from the usual sizes of the unit: a bar of 20 kg or 45 lb.
 - The technical treadmill test and the Android pages used without a server stay in metric units.

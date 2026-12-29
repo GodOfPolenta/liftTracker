@@ -2,7 +2,7 @@
 // Loads a gym's inventory can make (same rules as backend/src/lifttracker_backend/loads.py).
 
 import type { Equipment, Exercise, Gym } from "./types";
-import { SAME_KG } from "./units";
+import { markedIn, SAME_KG } from "./units";
 
 function num(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -16,25 +16,69 @@ function items(gym: Gym, kind: string): Equipment[] {
   return gym.equipment.filter((e) => e.kind === kind);
 }
 
-/** Plate masses available for one side: half of each plate size, heaviest first. */
-export function sidePlates(gym: Gym): number[] {
-  const plates: number[] = [];
+/** Of plates that never run out, the most a side can hold (docs/data-model.md, "Equipment"). */
+const MAX_SIDE_KG = 250;
+const SMALLEST_KG = 0.1;
+
+export function isUnlimited(plate: Equipment): boolean {
+  return plate.attributes.unlimited === true;
+}
+
+interface SidePlate {
+  mass: number;
+  /** How many there are for one side: half of them, or Infinity. */
+  count: number;
+}
+
+/** The plates for one side, heaviest first. */
+function sidePlates(gym: Gym): SidePlate[] {
+  const plates: SidePlate[] = [];
   for (const p of items(gym, "plate")) {
     const mass = num(p.attributes.mass_kg);
     if (mass === null || mass <= 0) continue;
-    for (let i = 0; i < Math.floor((p.quantity || 1) / 2); i++) plates.push(mass);
+    if (!isUnlimited(p)) plates.push({ mass, count: Math.floor((p.quantity || 1) / 2) });
+    else if (mass >= SMALLEST_KG) plates.push({ mass, count: Infinity });
   }
-  return plates.sort((a, b) => b - a);
+  return plates.sort((a, b) => b.mass - a.mass);
 }
 
-function sums(plates: number[]): number[] {
+const inPounds = (plate: SidePlate) => markedIn(plate.mass) === "imperial";
+
+/** Nobody mixes the two units on a bar where plates never run out: what one unit makes, and what the other does. */
+function kits(plates: SidePlate[]): SidePlate[][] {
+  const counted = plates.filter((p) => p.count !== Infinity);
+  const endless = plates.filter((p) => p.count === Infinity);
+  const units = [endless.filter((p) => !inPounds(p)), endless.filter(inPounds)].filter((k) => k.length > 0);
+  return units.length === 0 ? [counted] : units.map((k) => [...counted, ...k].sort((a, b) => b.mass - a.mass));
+}
+
+function sums(plates: SidePlate[]): number[] {
   let set = new Set<number>([0]);
-  for (const mass of plates) {
-    const next = new Set(set);
-    for (const s of set) next.add(round(s + mass));
-    set = next;
+  for (const { mass, count } of plates) {
+    if (count === Infinity) continue;
+    for (let i = 0; i < count; i++) {
+      const next = new Set(set);
+      for (const s of set) next.add(round(s + mass));
+      set = next;
+    }
   }
-  return [...set].sort((a, b) => a - b);
+  const all = [...set].sort((a, b) => a - b);
+  const endless = plates.filter((p) => p.count === Infinity);
+  if (endless.length === 0) return all;
+  // By hundredth of a kg: what is already there has been, or will be, followed from there on.
+  const key = (v: number) => Math.round(v * 100);
+  const reached = new Map(all.map((s) => [key(s), s]));
+  for (const { mass } of [...endless].reverse())
+    for (const start of [...reached.values()])
+      for (let v = round(start + mass); v <= MAX_SIDE_KG + 1e-6 && !reached.has(key(v)); v = round(v + mass)) reached.set(key(v), v);
+  // Pounds are rounded in kg: the same plates in another order must not count as another load.
+  const kept: number[] = [];
+  for (const v of [...reached.values()].sort((a, b) => a - b)) if (kept.length === 0 || v - kept.at(-1)! >= SAME_KG) kept.push(v);
+  return kept;
+}
+
+function sideSums(gym: Gym): number[] {
+  return [...new Set(kits(sidePlates(gym)).flatMap(sums))].sort((a, b) => a - b);
 }
 
 export function barbells(gym: Gym): { id: string; name: string; bar_kg: number }[] {
@@ -45,7 +89,7 @@ export function barbells(gym: Gym): { id: string; name: string; bar_kg: number }
 }
 
 export function barbellTotals(gym: Gym, barKg?: number): number[] {
-  const side = sums(sidePlates(gym));
+  const side = sideSums(gym);
   const bars = barKg === undefined ? barbells(gym).map((b) => b.bar_kg) : [barKg];
   const totals = new Set<number>();
   for (const bar of bars) for (const s of side) totals.add(round(bar + 2 * s));
@@ -53,7 +97,7 @@ export function barbellTotals(gym: Gym, barKg?: number): number[] {
 }
 
 export function plateSideLoads(gym: Gym): number[] {
-  return sums(sidePlates(gym));
+  return sideSums(gym);
 }
 
 export function dumbbellLoads(gym: Gym): number[] {
@@ -72,7 +116,7 @@ export function dumbbellLoads(gym: Gym): number[] {
   for (const d of items(gym, "dumbbell_handle")) {
     const handle = num(d.attributes.handle_kg);
     if (handle === null) continue;
-    for (const s of sums(sidePlates(gym))) loads.add(round(handle + 2 * s));
+    for (const s of sideSums(gym)) loads.add(round(handle + 2 * s));
   }
   return [...loads].sort((a, b) => a - b);
 }
@@ -84,16 +128,28 @@ export function dumbbellLoads(gym: Gym): number[] {
 export function platesPerSide(gym: Gym, total: number, barKg: number): number[] | null {
   const target = (total - barKg) / 2;
   if (target < -SAME_KG) return null;
-  const plates = sidePlates(gym);
+  for (const plates of kits(sidePlates(gym))) {
+    const found = pickPlates(plates, target);
+    if (found) return found;
+  }
+  return null;
+}
+
+function pickPlates(plates: SidePlate[], target: number): number[] | null {
+  // What cannot be made from here on, so that it is not tried again.
+  const failed = new Set<string>();
   const pick = (index: number, left: number): number[] | null => {
     if (Math.abs(left) < SAME_KG) return [];
-    if (left < 0 || index >= plates.length) return null;
-    const mass = plates[index]!;
-    const withIt = pick(index + 1, left - mass);
-    if (withIt) return [mass, ...withIt];
-    let next = index + 1;
-    while (next < plates.length && plates[next] === mass) next++;
-    return pick(next, left);
+    const plate = plates[index];
+    if (left < 0 || !plate) return null;
+    const key = `${index} ${left.toFixed(3)}`;
+    if (failed.has(key)) return null;
+    for (let n = Math.min(plate.count, Math.floor((left + SAME_KG) / plate.mass)); n >= 0; n--) {
+      const rest = pick(index + 1, left - n * plate.mass);
+      if (rest) return [...Array<number>(n).fill(plate.mass), ...rest];
+    }
+    failed.add(key);
+    return null;
   };
   return pick(0, target);
 }

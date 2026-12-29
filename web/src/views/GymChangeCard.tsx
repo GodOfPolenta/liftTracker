@@ -66,7 +66,7 @@ export function GymChangeCard(props: { done: GymDone; decide: (id: string, answe
     }
   };
   const inUse = profile.default_gym_id ? gyms.get(profile.default_gym_id) : undefined;
-  const text = (e: Parameters<typeof itemText>[0]) => itemText(e, u.load);
+  const text = (e: Parameters<typeof itemText>[0]) => itemText(e, u.marked, t("gym.endless"));
   return (
     <section className="panel">
       <b>{change.new ? change.name : change.gym}</b>
