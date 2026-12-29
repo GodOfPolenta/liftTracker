@@ -57,6 +57,16 @@ function catalog(): Plugin {
   };
 }
 
+/** The page where a Garmin watch is connected to a server (docs/garmin.md): a file of the public site, on its own. */
+function garminPage(): Plugin {
+  return {
+    name: "lifttracker-garmin-page",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "garmin/index.html", source: readFileSync("demo/garmin/index.html") });
+    },
+  };
+}
+
 /** `--mode serverless`: the app without a server (docs/local-mode.md), served from a folder of a site. */
 const local = () => ({
   base: "./",
@@ -86,7 +96,7 @@ export default defineConfig(({ mode }) => {
   return {
     ...kind,
     define: { ...("define" in kind ? kind.define : {}), ...version },
-    plugins: mode === "demo" ? [react()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
+    plugins: mode === "demo" ? [react(), garminPage()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
     server: { proxy: { "/api": "http://127.0.0.1:8000" } },
     test: { include: ["src/**/*.test.ts"] },
   };

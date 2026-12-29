@@ -3,9 +3,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { PAGES, searchSettings, SETTINGS, type SettingId, shown, type Who } from "./settings";
 
-const base: Who = { local: false, server: true, demo: false, styles: 0, admin: false, reads: false, app: new Set(), oldApp: false, beeps: false, serverScreen: false, leaves: false, waits: false };
+const base: Who = { local: false, server: true, demo: false, styles: 0, admin: false, reads: false, app: new Set(), oldApp: false, beeps: false, serverScreen: false, garmin: true, leaves: false, waits: false };
 const browser = base;
-const phone: Who = { ...base, app: new Set(["watch", "machines", "health", "app"]), serverScreen: true };
+const phone: Who = { ...base, app: new Set(["watch", "machines", "health", "app"]), serverScreen: true, garmin: false };
 const alone: Who = { ...phone, local: true, server: false };
 const admin: Who = { ...base, admin: true, reads: true };
 const first = (query: string, who: Who) => {
@@ -32,7 +32,8 @@ test("a setting is found by its name, by its first letters and by what people ca
 });
 
 test("the search finds only what this person has", () => {
-  expect(first("garmin", browser)).toBeUndefined();
+  expect(first("garmin", browser)).toBe("garmin");
+  expect(first("garmin", { ...browser, garmin: false })).toBeUndefined();
   expect(first("salute", alone)).toBeUndefined();
   expect(first("csv", alone)).toBeUndefined();
   expect(searchSettings("animazioni", browser).map((f) => f.setting)).not.toContain("animations");
@@ -44,7 +45,7 @@ test("the search finds only what this person has", () => {
   expect(first("scollega", { ...phone, leaves: true })).toBe("disconnect");
   expect(first("upload", phone)).not.toBe("upload");
   expect(first("upload", { ...phone, waits: true })).toBe("upload");
-  const old: Who = { ...base, oldApp: true, serverScreen: true };
+  const old: Who = { ...base, oldApp: true, serverScreen: true, garmin: false };
   expect(first("garmin", old)).toBe("phone");
   expect(shown(PAGES.watch, old)).toBe(false);
   expect(shown(SETTINGS.address, old)).toBe(false);

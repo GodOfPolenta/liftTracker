@@ -36,6 +36,8 @@ They are used only to show your training to you, to record it, and to hold your 
 - **Voice.** Your phone's own speech service turns your words into text, under its own rules. The app does not record or keep sound.
 - **Other systems.** Whoever runs the server can make it send the names of a few events, such as "workout started", with your name there, and copy workouts to a second
   server.
+- **A Garmin watch,** only if you connect one: Garmin's app on your phone carries the workout in progress and the heart rate between watch and liftTracker,
+  under Garmin's rules. With an iPhone they pass through your server, and the page where you connect the watch is on GitHub.
 - **The store** you installed the app from may give the developer crash reports and numbers of installations, under its own rules.
 
 Health data are never used for advertising, never sold, and never sent to anyone except as written here.

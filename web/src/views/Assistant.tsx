@@ -91,7 +91,7 @@ function Ways() {
   );
 }
 
-function Copyable(props: { label: string; copy: MessageKey; text: string; rows?: number }) {
+export function Copyable(props: { label: string; copy: MessageKey; text: string; rows?: number; primary?: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const field = { readOnly: true, className: "command", "aria-label": props.label, value: props.text };
@@ -99,7 +99,7 @@ function Copyable(props: { label: string; copy: MessageKey; text: string; rows?:
     <>
       {props.rows ? <textarea {...field} rows={props.rows} onFocus={(e) => e.target.select()} /> : <input {...field} onFocus={(e) => e.target.select()} />}
       {/* Browsers give the clipboard only to pages with HTTPS; the text can be selected by hand. */}
-      {navigator.clipboard && <button onClick={() => void navigator.clipboard.writeText(props.text).then(() => setCopied(true))}>{t(copied ? "assistant.copied" : props.copy)}</button>}
+      {navigator.clipboard && <button className={props.primary ? "primary big" : undefined} onClick={() => void navigator.clipboard.writeText(props.text).then(() => setCopied(true))}>{t(copied ? "assistant.copied" : props.copy)}</button>}
       <span className="sr-only" role="status">{copied && t("assistant.copied")}</span>
     </>
   );

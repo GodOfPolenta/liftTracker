@@ -2,7 +2,7 @@
 import Toybox.Lang;
 
 // What the main button does now.
-enum { DO_NOTHING, DO_CONFIRM, DO_UNDO, DO_START, DO_CANCEL, DO_STOP, DO_GO_ON }
+enum { DO_NOTHING, DO_CONFIRM, DO_UNDO, DO_START, DO_CANCEL, DO_STOP, DO_GO_ON, DO_CONNECT }
 
 // The workout on the watch: the last answer of the phone, the queue, and what the person is choosing.
 // `now` is Unix time in seconds, `ticks` the milliseconds of System.getTimer().
@@ -33,6 +33,8 @@ class Session {
     private var _confirmed = null;
     private var _question = null;
     private var _signalled = 0;
+    // What a server keeps for the page need not be sent again: the highest number it has (docs/garmin.md, "q").
+    private var _kept = 0;
 
     function workout() {
         return answer == null ? null : answer["w"];
@@ -60,10 +62,16 @@ class Session {
         };
     }
 
+    // Events that nobody has yet.
+    function unsent() {
+        return Core.waiting(queue, _kept);
+    }
+
     function request(bpm) {
+        var left = unsent();
         var body = {
             "v" => answer == null ? 0 : answer["v"],
-            "e" => queue.size() > PER_REQUEST ? queue.slice(0, PER_REQUEST) : queue,
+            "e" => left.size() > PER_REQUEST ? left.slice(0, PER_REQUEST) : left,
             "hw" => heart.workout,
             "h" => heart.batch()
         };
@@ -79,6 +87,13 @@ class Session {
             return false;
         }
         used = now;
+        _kept = data["q"] == null ? 0 : data["q"];
+        if (seq <= _kept) {
+            seq = _kept + 1;
+        }
+        if (data["t"] != null) {
+            heart.acknowledge(data["t"]);
+        }
         if (data["a"] == null) {
             // Nothing new.
             return true;

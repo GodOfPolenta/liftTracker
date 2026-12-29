@@ -36,6 +36,8 @@ Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito
 - **Voce.** Le parole diventano testo con il servizio vocale del tuo telefono, secondo le sue regole. L'app non registra e non conserva l'audio.
 - **Altri sistemi.** Chi gestisce il server può fargli mandare i nomi di alcuni eventi, come "allenamento iniziato", con il tuo nome su quel server, e copiare gli allenamenti su
   un secondo server.
+- **Un orologio Garmin,** solo se lo colleghi: l'app di Garmin sul telefono trasporta l'allenamento in corso e il battito fra orologio e liftTracker,
+  secondo le regole di Garmin. Con un iPhone passano dal tuo server, e la pagina in cui colleghi l'orologio è su GitHub.
 - **Lo store** da cui hai installato l'app può dare allo sviluppatore segnalazioni di errori e numeri di installazioni, secondo le sue regole.
 
 I dati di salute non sono mai usati per la pubblicità, mai venduti e mai mandati ad altri se non come scritto qui.
