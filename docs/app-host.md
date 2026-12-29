@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.19** · Status: draft
+Contract version: **0.20** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -66,8 +66,10 @@ numbers only.
 | `listen(language)` | Opens the system's page that turns speech into text, for a language such as `it-IT`. The app then calls `window.LiftTrackerVoice.heard(result, text)`: `"heard"` with the words, `"closed"` with an empty text (the person said nothing or went back) or `"missing"` with an empty text (the phone has nothing that understands speech). Nothing is called if the system closed the app meanwhile, so the page must not wait for it. The app itself never records and needs no permission for the microphone. One at a time: a call while that page is open is ignored. Only in the Android app; without it the page uses the browser's own, or the microphone of the keyboard (`assistant.md`) |
 | `camera()` | `"yes"` when an `<input type="file" accept="image/*" capture>` opens the camera, so the page can offer the camera and the pictures as two choices. An empty string when the phone has no camera app. Only in the Android app from 0.15; without it one file input is enough, because the browser or the app offers both |
 | `unsent(count)` | How many changes the page has not sent to the server yet, the workout in progress and those the server refused included. The page calls it when it starts and whenever the number changes. The app keeps the last one, also while it is closed, and asks before the server is removed or its address changes, because the page keeps its data by address (scheme, name and port): those changes would stay behind under the old one. Older pages never call it: nothing is asked |
-| `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
-| `serverOpen()` | Opens the app's server screen, where the address and the code are typed. Only the page inside the app calls it, from its first page and from its settings; once connected, the app shows the server's page. Back returns to the page |
+| `settingsOpen()` | Opens the app's own settings, all on one page: watch, server, treadmill, phone health data, profiles, sensors. Back returns to the page. Pages that know `settingsSubjects` do not call it |
+| `settingsSubjects()` | The subjects of the app's settings that the page can put among its own, as ids with a space between: `watch machines health app`. Always the same for a version of the app, and without a name or a state: the page has the names, in the language of the profile. The page ignores an id it does not know. An empty string or no such method: the page shows one line that calls `settingsOpen` |
+| `settingsShow(subject)` | Opens that subject directly; Back returns to the page. `watch`: only the choices about watches and sensors. `machines`: the screen of the cardio machines, opened by hand, so for no set of a workout. `health`: the phone's health data. `app`: what is left, the version of the app, the test mode and, on Android, profiles and old workouts. The server is not there: it has `serverOpen`. Any other text opens the whole page of `settingsOpen` |
+| `serverOpen()` | Opens the app's server screen, where the address and the code are typed. The page inside the app calls it from its first page and from its settings; once connected, the app shows the server's page. A server's page may call it from its settings to show the address in use. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
 and `restStop` when the next set is ticked or the workout is finished or discarded.

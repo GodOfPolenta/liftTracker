@@ -94,9 +94,27 @@ something to do about it, has the button that does it; it shows no filters and n
 A chart never makes a cliff out of nothing: its axis covers at least a few units of what it measures. A chart of one
 session has no "last value" beside its title.
 
-Settings are one screen with a line per subject, its name and what it holds or how it is set, each opening its own page:
-gym and rest, language and look, connecting a server (only in the phone app without one), the phone app's own page, devices and people, friends and coach, AI assistant, feedback on the
-app (only for the administrator), data and copies, and last "About" ("Informazioni") with version, source code and licences. A new setting goes into one of them. A problem with sending the data shows on its line. No line waits for the server to take its place: the others would move under a finger. "Coach" always means a
+Settings are one screen: a search field, then a line per subject in groups with a small title, each opening its own page.
+One menu for everything: the phone app has no second list, its subjects stand among the others (`app-host.md`, `settingsSubjects`).
+
+| Group | Lines |
+| --- | --- |
+| Training | Gym and rest; in the phone app also Watch, Cardio machines and, with a server, Health data |
+| App | Language and units; Exercise pictures (figure, animations, room they take) |
+| People and assistant | Friends and coach; AI assistant |
+| Your data | Connect a server (phone app without one) or Devices; Data and copies |
+| Who runs the server (administrator) | People on this server; Feedback on the app |
+| no title, last | About: version, source code, licences, and the phone app's own page with its version and test mode |
+
+"Disconnect this device" closes the list, because it must work without the server too. A new setting goes into one of these pages, never
+loose in the list, which has no switches and no icons. The second line of a row says how it is set, or what is inside when the
+name does not tell; a problem with sending the data shows there. No line waits for the server to take its place: the others would
+move under a finger.
+
+The search finds settings by the first letters of any word of their name, of their page and of what people call them, in both
+languages ("lb", "backup", "Garmin"), and only those this person has. The results take the place of the groups, each with its page
+below; a tap opens the page at that setting and marks it for a moment. Going back finds the results again. The field never takes the keyboard by itself. The
+names come from the same texts as the pages, and a setting without its line in `web/src/lib/settings.ts` does not compile or fails a test. "Coach" always means a
 person, "assistant" the AI.
 
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
@@ -278,7 +296,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 
 ## Words
 
-The language, Italian or English, is the first choice of "Language and look" in Settings and belongs to the profile, so it is the same on every
+The language, Italian or English, is the first choice of "Language and units" in Settings and belongs to the profile, so it is the same on every
 device; until it is chosen, it is that of the browser. It covers the web app, also inside the Android app, the
 rest notification, and the names and labels sent to the watch. The native Android screens and the watch app's own words
 follow the language of the device, or the one chosen for the app in the system settings.
