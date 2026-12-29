@@ -51,7 +51,7 @@ opens its two other uses:
 
 No token has to be typed.
 
-1. In the web app of your server, on a device that is already connected, open **Settings → Devices and people →
+1. In the web app of your server, on a device that is already connected, open **Settings → Devices →
    Connect a device**. It shows a QR code and an 8-character code, valid for 10 minutes.
 2. Scan the QR code with the phone's camera, open the page and choose to open the app. Check the
    address the app shows and tap **Connect**.

@@ -11,8 +11,8 @@ class PageChrome {
     var hasTabs by mutableStateOf(false)
         private set
 
-    /** Set by `settingsOpen` until the app's settings are shown. */
-    var settingsRequested by mutableStateOf(false)
+    /** Set by `settingsOpen` and `settingsShow` until what they ask for is shown. */
+    var settingsRequested by mutableStateOf<SettingsSubject?>(null)
         private set
 
     /** Set by `serverOpen` until the server screen is shown. */
@@ -24,11 +24,15 @@ class PageChrome {
     }
 
     fun settingsOpen() {
-        settingsRequested = true
+        settingsRequested = SettingsSubject.ALL
+    }
+
+    fun settingsShow(subject: String?) {
+        settingsRequested = SettingsSubject.of(subject)
     }
 
     fun settingsShown() {
-        settingsRequested = false
+        settingsRequested = null
     }
 
     fun serverOpen() {
@@ -42,7 +46,7 @@ class PageChrome {
     /** Another page is loading, loading failed, or there is no page any more. */
     fun pageGone() {
         hasTabs = false
-        settingsRequested = false
+        settingsRequested = null
         serverRequested = false
     }
 }

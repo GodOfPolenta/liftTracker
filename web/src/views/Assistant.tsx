@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import { connectCommand } from "../lib/assistant";
 import type { MessageKey } from "../lib/messages";
+import { at } from "../lib/settings";
 import { getState } from "../lib/store";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { ChatSettings } from "./Chat";
@@ -19,7 +20,7 @@ export function Assistant() {
   return (
     <Page title={t("assistant.title")} back="/more" narrow>
       <ChatSettings />
-      <div className="rows">
+      <div {...at("notes")} className="rows">
         <button className="row" onClick={() => navigate("/more/coach")}>
           <span className="grow">
             <b>{t("coach.notes")}</b>
@@ -53,7 +54,7 @@ function Ways() {
   const url = data?.url;
   return (
     <>
-      <h2>{t("assistant.connect")}</h2>
+      <h2 {...at("connectAi")}>{t("assistant.connect")}</h2>
       <p>{t("assistant.help")}</p>
       <WithoutAsking />
       {url ? (

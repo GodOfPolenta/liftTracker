@@ -67,7 +67,7 @@ Scrivi il tuo nome e tocca **Comincia**. È tutto: sei dentro, e sei l'amministr
 
 ## 3. Collega il telefono
 
-1. Sul PC: **Impostazioni → Dispositivi e persone → Collega un dispositivo**. Compare un codice QR.
+1. Sul PC: **Impostazioni → Dispositivi → Collega un dispositivo**. Compare un codice QR.
 2. Inquadralo con la fotocamera del telefono e apri il link.
 3. **Android**: tocca **Apri nell'app** e conferma. Se non hai l'app, il pulsante apre la
    [pagina per scaricarla](https://github.com/PolentaLabs/liftTracker/releases): prendi il file `.apk` che non ha
@@ -90,7 +90,7 @@ Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci
 
 ## 5. Le altre persone, i gruppi e il coach
 
-In **Impostazioni → Dispositivi e persone** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
+In **Impostazioni → Persone su questo server** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
 inquadra il codice QR, che vale 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
 aprila e attiva la condivisione: gli altri la usano così com'è o se ne fanno una copia da modificare, a meno che tu non
 lasci modificare anche la tua. A chi è registrato ma non è in un gruppo con te basta
@@ -115,10 +115,10 @@ Ognuno può collegare il proprio assistente AI dalla stessa pagina.
   README del backend.
 - **Backup:** `docker compose cp backend:/data ./backup` copia tutto nella cartella `backup`. Tienine una copia su un
   altro disco.
-- **Telefono perso:** scollegalo da **Impostazioni → Dispositivi e persone**.
+- **Telefono perso:** scollegalo da **Impostazioni → Dispositivi**.
 - **I tuoi dati:** **Impostazioni → Dati e copie** crea un file ZIP con tutto quello che il server conserva di te. Da lì
   una persona può anche eliminare il proprio profilo; chi gestisce il server può eliminare un'altra persona da
-  **Dispositivi e persone**. I tuoi backup conservano i dati eliminati finché non cancelli anche quelli.
+  **Persone su questo server**. I tuoi backup conservano i dati eliminati finché non cancelli anche quelli.
 - **Fuori casa:** la pagina ha bisogno del server. Per installarla come app che funziona anche senza rete, e per
   raggiungerla da fuori in sicurezza, vedi "HTTPS" nel [README del backend](../backend/README.it.md). Non aprire mai la
   porta sul router.

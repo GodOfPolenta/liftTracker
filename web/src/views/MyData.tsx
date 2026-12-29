@@ -4,6 +4,7 @@ import { ApiFailure, exportData, request } from "../lib/api";
 import { host } from "../lib/host";
 import type { MessageKey } from "../lib/messages";
 import { platformOf } from "../lib/pairing";
+import { at } from "../lib/settings";
 import { signOut } from "../lib/store";
 import { useStore, useT } from "../ui";
 
@@ -92,7 +93,7 @@ export function MyData(props: { role?: string }) {
 
   return (
     <>
-      <h2>{t("data.title")}</h2>
+      <h2 {...at("download")}>{t("data.title")}</h2>
       <p className="muted">{t("data.help")}</p>
       {host() ? (
         // The page inside the app cannot save files.
@@ -108,7 +109,9 @@ export function MyData(props: { role?: string }) {
       )}
       {error && <p className="error" role="alert">{t(error)}</p>}
       {me && props.role === "member" && (
-        <DeletePerson name={me.name} help={t("leave.help")} action={t("leave.action")} onDelete={leave} />
+        <div {...at("leave")}>
+          <DeletePerson name={me.name} help={t("leave.help")} action={t("leave.action")} onDelete={leave} />
+        </div>
       )}
     </>
   );

@@ -87,6 +87,38 @@ struct ApiClientTests {
         #expect(ServerSettingsStore(folder: folder, hasPage: true).page?.url == PhonePage.url)
     }
 
+    @Test func whatWasMovedBelongsToOneConnection() throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ServerSettingsStore(folder: folder, hasPage: true)
+        try store.save(url: "http://server", token: "lt_x")
+        try store.markPhoneMoved()
+        #expect(!store.phoneMoved, "nobody said yes")
+        try store.answerPhone(true)
+        try store.answerPhone(false)
+        try store.markPhoneMoved()
+        try store.save(url: "http://server", token: "lt_x")
+        #expect(store.phoneAsked && store.phoneMoved)
+        try store.save(url: "http://other", token: "lt_x")
+        #expect(!store.phoneAsked && !store.phoneMoved)
+    }
+
+    @Test func leavingAServerShowsThePhoneAndKeepsWhatItLeft() throws {
+        let folder = temporaryFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let store = ServerSettingsStore(folder: folder, hasPage: true)
+        try store.save(url: "http://server", token: "lt_x")
+        try store.keepUnsent(2)
+        try store.leaveForPhone()
+        #expect(store.config == nil && store.page?.url == PhonePage.url && store.unsent == 0)
+        // Another server before the page inside the app read it.
+        try store.save(url: "http://other", token: "lt_y")
+        store.clear()
+        #expect(ServerSettingsStore(folder: folder, hasPage: true).handReady)
+        try store.dropHand()
+        #expect(!store.handReady && store.config == nil)
+    }
+
     @Test func withoutThePageOnlyAServerCanBeChosen() throws {
         let folder = temporaryFolder()
         defer { try? FileManager.default.removeItem(at: folder) }

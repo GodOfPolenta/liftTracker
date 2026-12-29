@@ -18,6 +18,8 @@ public enum HostCall: Equatable, Sendable {
     case treadmillUndone(workoutId: String, setId: String)
     case ownTabs
     case settingsOpen
+    /// One subject of the settings; nil, for an id this version does not know, is the whole page.
+    case settingsShow(SettingsSubject?)
     /// The page inside the app asks for the server screen.
     case serverOpen
     /// `metric` or `imperial`; any other text means metric.
@@ -28,6 +30,14 @@ public enum HostCall: Equatable, Sendable {
     case saveFile(name: String, json: String?)
     /// An empty text deletes the copy.
     case copyKeep(json: String)
+    /// A server's page asks to upload the phone's data; `again` when the person chose it in the settings.
+    case phoneAsk(name: String, again: Bool)
+    /// The phone's data are all on this server.
+    case copyTaken
+    /// `json` is nil when it is no backup the app could write: the page still waits for an answer.
+    case leaveServer(json: String?, complete: Bool)
+    /// The page inside the app stored what `handRead` gave it.
+    case handDone
 
     /// The message handler the calls come to.
     public static let handlerName = "lifttrackerHost"
@@ -69,6 +79,7 @@ public enum HostCall: Equatable, Sendable {
         case "treadmillUndone": return ids().map { .treadmillUndone(workoutId: $0.0, setId: $0.1) }
         case "ownTabs": return .ownTabs
         case "settingsOpen": return .settingsOpen
+        case "settingsShow": return .settingsShow(text(0).flatMap(SettingsSubject.init(rawValue:)))
         case "serverOpen": return .serverOpen
         case "units": return .units(system: text(0) ?? "")
         case "unsent":
@@ -78,6 +89,11 @@ public enum HostCall: Equatable, Sendable {
         case "copyKeep":
             guard let json = text(0), fits(json) else { return nil }
             return .copyKeep(json: json)
+        case "phoneAsk": return .phoneAsk(name: text(0) ?? "", again: text(1) == "yes")
+        case "copyTaken": return .copyTaken
+        case "leaveServer":
+            return .leaveServer(json: text(0).flatMap { fits($0) && jsonObject($0) != nil ? $0 : nil }, complete: text(1) == "yes")
+        case "handDone": return .handDone
         default: return nil
         }
     }

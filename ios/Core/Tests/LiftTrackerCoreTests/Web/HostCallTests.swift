@@ -28,10 +28,19 @@ struct HostCallTests {
         #expect(parse(#"{"m":"ownTabs","a":[]}"#) == .ownTabs)
         #expect(parse(#"{"m":"settingsOpen"}"#) == .settingsOpen)
         #expect(parse(#"{"m":"serverOpen","a":[]}"#) == .serverOpen)
+        #expect(parse(#"{"m":"settingsShow","a":["watch"]}"#) == .settingsShow(.watch))
+        #expect(parse(#"{"m":"settingsShow","a":["later"]}"#) == .settingsShow(nil))
+        #expect(parse(#"{"m":"settingsShow"}"#) == .settingsShow(nil))
         #expect(parse(#"{"m":"units","a":["imperial"]}"#) == .units(system: "imperial"))
         #expect(parse(#"{"m":"saveFile","a":["a.json","{}"]}"#) == .saveFile(name: "a.json", json: "{}"))
         #expect(parse(#"{"m":"copyKeep","a":["{}"]}"#) == .copyKeep(json: "{}"))
         #expect(parse(#"{"m":"copyKeep","a":[""]}"#) == .copyKeep(json: ""))
+        #expect(parse(#"{"m":"phoneAsk","a":["Alex",""]}"#) == .phoneAsk(name: "Alex", again: false))
+        #expect(parse(#"{"m":"phoneAsk","a":["Alex","yes"]}"#) == .phoneAsk(name: "Alex", again: true))
+        #expect(parse(#"{"m":"copyTaken","a":[]}"#) == .copyTaken)
+        #expect(parse(#"{"m":"leaveServer","a":["{}","yes"]}"#) == .leaveServer(json: "{}", complete: true))
+        #expect(parse(#"{"m":"leaveServer","a":["[]",""]}"#) == .leaveServer(json: nil, complete: false))
+        #expect(parse(#"{"m":"handDone","a":[]}"#) == .handDone)
         #expect(parse(#"{"m":"unsent","a":[3]}"#) == .unsent(count: 3))
         #expect(parse(#"{"m":"unsent","a":[-1]}"#) == .unsent(count: 0))
         #expect(parse(#"{"m":"unsent","a":[null]}"#) == nil)
@@ -74,8 +83,10 @@ struct HostCallTests {
         let script = hostScript(for: page, values: HostValues(token: "", result: "", recording: "", copy: ""))
         for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
                        "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
-                       "ownTabs", "settingsOpen", "serverOpen", "units", "unsent", "saveFile", "copyKeep", "copyRead"] {
+                       "ownTabs", "settingsOpen", "settingsSubjects", "settingsShow", "serverOpen", "units", "unsent", "saveFile",
+                       "copyKeep", "copyRead", "phoneState", "phoneAsk", "copyTaken", "leaveServer", "handRead", "handDone"] {
             #expect(script.contains("\n      \(method): "))
         }
+        #expect(script.contains(#"return "watch machines health app";"#))
     }
 }

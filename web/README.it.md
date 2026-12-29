@@ -16,7 +16,7 @@ andamenti, ogni esercizio con il carico tenuto per tre serie e i dati di salute 
 
 Telefono e PC usano la stessa app: su uno schermo largo le schede passano a sinistra, le
 pagine usano due colonne e la figura di un esercizio sta accanto alle sue serie. Se il
-server contiene due stili di animazioni, in **Impostazioni → Lingua e aspetto** scegli quale vedere. Lì trovi anche la lingua, italiano o inglese.
+server contiene due stili di animazioni, in **Impostazioni → Immagini degli esercizi** scegli quale vedere. La lingua, italiano o inglese, è in Lingua e unità di misura.
 
 Un allenamento è una pagina sola con tutti gli esercizi richiusi: quello in corso è
 aperto, il successivo si apre da solo, e con un tocco apri o chiudi quello che vuoi.
@@ -42,7 +42,7 @@ Dove il server ha un suo assistente, **Routine → Chiedi all'assistente** apre 
 1. Installa o aggiorna il backend (versione 0.4 o successiva): vedi
    [`backend/README.it.md`](../backend/README.it.md).
 2. Apri `http://<indirizzo del server>:8000/`. Su un server nuovo chiede il tuo nome e crea il primo profilo; su
-   ogni altro chiede il codice mostrato da un dispositivo già collegato (**Impostazioni → Dispositivi e persone →
+   ogni altro chiede il codice mostrato da un dispositivo già collegato (**Impostazioni → Dispositivi →
    Collega un dispositivo**).
 3. In **Impostazioni** (l'icona in alto a destra in **Allenati**), alla voce **Palestra e
    recupero**, inserisci una volta bilancieri, dischi e

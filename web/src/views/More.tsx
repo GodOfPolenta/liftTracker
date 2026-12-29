@@ -1,27 +1,29 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { figureModel } from "../lib/art";
 import { chooseGym, isMine } from "../lib/gyms";
-import { host } from "../lib/host";
+import { host, settingsSubjects } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD, SERVER } from "../lib/local";
-import type { MessageKey } from "../lib/messages";
+import { canLeave, phoneWaits } from "../lib/phone";
 import { ask } from "../lib/question";
 import { nameLocale } from "../lib/search";
+import { at, type Found, GROUPS, type PageId, PAGES, searchSettings, shown, type Who } from "../lib/settings";
 import { save, signOut, sync } from "../lib/store";
 import fontLicence from "../assets/fonts/barlow-OFL.txt?raw";
 import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
+import { openServer } from "../local/hand";
 import { AnimationsCard } from "./Animations";
 import { BackupCard } from "./Backup";
+import { Leave, UploadPhone } from "./Leave";
 import { ImportHistory } from "./ImportHistory";
 import { MyData } from "./MyData";
 import { useStats } from "./Progress";
-import { Icon, navigate, NumberField, Page, useLocale, useStore, useT } from "../ui";
+import { closesOnEnter, Icon, navigate, NumberField, Page, showSetting, useFind, useLocale, useStore, useT } from "../ui";
 import { countOf, useFeedback } from "./Feedback";
 
 const DEMO = import.meta.env.MODE === "demo";
-/** The demo and the app without a server have no devices to connect, no groups and nothing to import. */
 /** Opened from its own icon, or inside the phone app: nothing left to install. */
 const INSTALLED = matchMedia("(display-mode: standalone)").matches;
 
@@ -41,57 +43,142 @@ function useSyncText(): string {
   ].join(" · ");
 }
 
-/** The settings, one line per subject: each opens its own page. */
+function useWho(readable: boolean): Who {
+  const { me } = useStore();
+  // What this device knows of the role is from the day it signed in.
+  const now = useStats<{ role?: string; animation_styles?: AnimationStyle[] }>("/api/v1/me").data;
+  const admin = SERVER && (now?.role ?? me?.role) === "admin";
+  // Read once: the answer is always the same for a version of the app.
+  const [app] = useState(settingsSubjects);
+  const around = host();
+  return {
+    local: LOCAL_BUILD,
+    server: SERVER,
+    demo: DEMO,
+    admin,
+    reads: admin || readable,
+    styles: now?.animation_styles?.length ?? 0,
+    app,
+    oldApp: app.size === 0 && Boolean(around?.settingsOpen),
+    serverScreen: Boolean(around?.serverOpen),
+    leaves: canLeave(),
+    waits: phoneWaits(),
+  };
+}
+
+/** Opens what the search or a line of the list leads to. */
+function open(found: Pick<Found, "page" | "setting">): void {
+  const { path, subject } = PAGES[found.page];
+  if (path) navigate(found.setting === "notes" ? "/more/coach" : path, { to: found.setting });
+  else if (subject) host()?.settingsShow?.(subject);
+  else if (subject === "") host()?.settingsOpen?.();
+  else if (found.page === "connect") openServer();
+}
+
+function Line(props: { title: string; about: string; wrong?: boolean; onOpen: () => void }) {
+  return (
+    <button className="row" onClick={props.onOpen}>
+      <span className="grow">
+        <b>{props.title}</b>
+        <small className={props.wrong ? "error" : undefined}>{props.about}</small>
+      </span>
+      <Icon name="next" size={20} />
+    </button>
+  );
+}
+
+/** The settings: a search, then one line per subject in groups. Each opens its own page. */
 export function More() {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
   const { profile } = state;
+  const [find, setFind] = useFind();
   const syncText = useSyncText();
   const trouble = state.sync.status === "error" || state.sync.status === "unauthorized" || state.failed.size > 0;
   const gym = profile.default_gym_id ? state.gyms.get(profile.default_gym_id) : undefined;
   const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
-  const openHost = host()?.settingsOpen ? () => host()?.settingsOpen?.() : null;
-  const openServer = LOCAL_BUILD && host()?.serverOpen ? () => host()?.serverOpen?.() : null;
   const { data: feedback, failed: noFeedback } = useFeedback(SERVER);
   // In its place from the start: a row that comes with the answer would push the others down under a finger.
-  const reads = SERVER && (state.me?.role === "admin" || feedback !== null);
+  const who = useWho(SERVER && feedback !== null);
   const toRead = feedback ? countOf(feedback) : 0;
-  const said = feedback ? (toRead > 0 ? t("said.count", { n: toRead }) : t("said.none")) : noFeedback ? t("said.offline") : "\u00a0";
-  const row = (title: MessageKey, about: string, open: () => void, wrong = false) => (
-    <button key={title} className="row" onClick={open}>
-      <span className="grow">
-        <b>{t(title)}</b>
-        <small className={wrong ? "error" : undefined}>{about}</small>
-      </span>
-      <Icon name="next" size={20} />
-    </button>
-  );
+  const about: Record<PageId, string> = {
+    training: gym && !gym.deleted_at ? `${gym.name} · ${rest}` : rest,
+    watch: t("more.watchHelp"),
+    machines: t("more.machinesHelp"),
+    health: t("more.healthHelp"),
+    phone: t("more.appHelp"),
+    words: `${locale === "it" ? "Italiano" : "English"} · ${t(`more.units.${profile.unit_system ?? "metric"}`)}`,
+    pictures: t("more.picturesHelp"),
+    friends: t("groups.help"),
+    assistant: t("assistant.about"),
+    connect: t("local.connectHelp"),
+    devices: t("devices.help"),
+    data: trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"),
+    people: t("people.serverHelp"),
+    feedback: feedback ? (toRead > 0 ? t("said.count", { n: toRead }) : t("said.none")) : noFeedback ? t("said.offline") : "\u00a0",
+    vitals: t("more.healthIn"),
+    about: t("about.help"),
+    disconnect: t("phone.leaveHelp"),
+  };
+  const found = searchSettings(find, who);
+  /** It closes the list itself: the search only leads there. */
+  const showLeave = () => {
+    setFind("");
+    requestAnimationFrame(() => showSetting("disconnect"));
+  };
   return (
     <Page title={t("more.title")} back="/" narrow>
-      <p className="muted">{LOCAL_BUILD ? t("local.note") : t("more.user", { name: state.me?.name ?? "" })}</p>
-      <div className="rows">
-        {row("more.training", gym && !gym.deleted_at ? `${gym.name} · ${rest}` : rest, () => navigate("/more/training"))}
-        {row("more.look", `${locale === "it" ? "Italiano" : "English"} · ${t(`more.units.${profile.unit_system ?? "metric"}`)}`, () => navigate("/more/look"))}
-        {openServer && row("local.connect", t("local.connectHelp"), openServer)}
-        {openHost && row("more.app", t("more.appHelp"), openHost)}
-        {SERVER && row("devices.title", t("devices.help"), () => navigate("/more/devices"))}
-        {SERVER && row("groups.title", t("groups.help"), () => navigate("/more/groups"))}
-        {!LOCAL_BUILD && row("assistant.title", t("assistant.about"), () => navigate("/more/assistant"))}
-        {reads && row("said.title", said, () => navigate("/more/feedback"))}
-        {row("more.data", trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"), () => navigate("/more/data"), trouble)}
-        {row("about.title", t("about.help"), () => navigate("/more/about"))}
-      </div>
-      {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}
-      {!LOCAL_BUILD && (
-        <button
-          className="link danger"
-          onClick={async () => {
-            if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
-          }}
-        >
-          {t("more.signOut")}
-        </button>
+      <input
+        type="search"
+        value={find}
+        placeholder={t("more.search")}
+        aria-label={t("more.search")}
+        onChange={(e) => setFind(e.target.value)}
+        {...closesOnEnter}
+        enterKeyHint="search"
+      />
+      {find.trim() !== "" ? (
+        <>
+          <p className={found.length > 0 ? "sr-only" : "muted"} role="status">
+            {found.length > 0 ? t(found.length === 1 ? "more.foundOne" : "more.found", { n: found.length }) : t("more.foundNone")}
+          </p>
+          <div className="rows">
+            {found.map((f) => (
+              <Line key={f.setting ?? f.page} title={t(f.title)} about={f.setting ? t(PAGES[f.page].title) : about[f.page]} onOpen={() => (f.page === "disconnect" ? showLeave() : open(f))} />
+            ))}
+          </div>
+        </>
+      ) : (
+        <>
+          {GROUPS.map((group) => {
+            const pages = (Object.keys(PAGES) as PageId[]).filter((id) => PAGES[id].group === group && shown(PAGES[id], who));
+            if (pages.length === 0) return null;
+            return (
+              <section key={group} className="setting-group">
+                {group !== "about" && <h2>{t(`more.group.${group}`)}</h2>}
+                <div className="rows">
+                  {pages.map((id) => (
+                    <Line key={id} title={t(PAGES[id].title)} about={about[id]} wrong={id === "data" && trouble} onOpen={() => open({ page: id })} />
+                  ))}
+                </div>
+              </section>
+            );
+          })}
+          <p className="muted">{LOCAL_BUILD ? t("local.note") : t("more.user", { name: state.me?.name ?? "" })}</p>
+          {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}
+          {!LOCAL_BUILD && canLeave() && <Leave />}
+          {!LOCAL_BUILD && !canLeave() && (
+            <button
+              className="link danger"
+              onClick={async () => {
+                if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
+              }}
+            >
+              {t("more.signOut")}
+            </button>
+          )}
+        </>
       )}
     </Page>
   );
@@ -106,7 +193,7 @@ export function Training() {
   const used = state.profile.default_gym_id;
   return (
     <Page title={t("more.training")} back="/more" narrow>
-      <h2>{t("more.gym")}</h2>
+      <h2 {...at("gym")}>{t("more.gym")}</h2>
       <div className="rows">
       {gyms.map((g) => (
         <div key={g.id} className="row-with">
@@ -127,13 +214,13 @@ export function Training() {
         <Icon name="plus" size={20} />
         {t("gym.new")}
       </button>
-      {SERVER && <button className="link" onClick={() => navigate("/more/gym-code")}>
+      {SERVER && <button {...at("gymCode")} tabIndex={0} className="link" onClick={() => navigate("/more/gym-code")}>
         {t("gym.have")}
         <Icon name="next" size={20} />
       </button>}
 
       <h2>{t("more.workout")}</h2>
-      <label className="field">
+      <label {...at("rest")} className="field">
         {t("more.defaultRest")}
         <NumberField
           integer
@@ -146,39 +233,64 @@ export function Training() {
   );
 }
 
-/** Words, units and pictures. */
+/** Words and units. */
 export function Look() {
   const state = useStore();
   const t = useT();
   const locale = useLocale();
   const [, setProfile] = useProfile();
-  // Asked to the server each time: an update may have brought a second style.
-  const styles = useStats<{ animation_styles?: AnimationStyle[] }>("/api/v1/me").data?.animation_styles ?? [];
   return (
     <Page title={t("more.look")} back="/more" narrow>
-      <label className="field">
+      <label {...at("language")} className="field">
         {t("more.language")}
         <select value={locale} onChange={(e) => setProfile({ locale: e.target.value as "it" | "en" })}>
           <option value="it">Italiano</option>
           <option value="en">English</option>
         </select>
       </label>
-      <label className="field">
+      <label {...at("names")} className="field">
         {t("more.exerciseNames")}
         <select value={nameLocale(state.profile, locale)} onChange={(e) => setProfile({ exercise_names: e.target.value as "it" | "en" })}>
           <option value="it">Italiano</option>
           <option value="en">English</option>
         </select>
       </label>
-      <label className="field">
+      <label {...at("units")} className="field">
         {t("more.units")}
         <select value={state.profile.unit_system ?? "metric"} onChange={(e) => setProfile({ unit_system: e.target.value as "metric" | "imperial" })}>
           <option value="metric">{t("more.units.metric")}</option>
           <option value="imperial">{t("more.units.imperial")}</option>
         </select>
       </label>
+    </Page>
+  );
+}
+
+/** How the exercises look, and what the animations take. */
+export function Pictures() {
+  const state = useStore();
+  const t = useT();
+  const [, setProfile] = useProfile();
+  // Asked to the server each time: an update may have brought a second style.
+  const styles = useStats<{ animation_styles?: AnimationStyle[] }>("/api/v1/me").data?.animation_styles ?? [];
+  return (
+    <Page title={t("more.pictures")} back="/more" narrow>
+      <label {...at("figure")} className="field">
+        {t("more.figure")}
+        <select value={state.profile.figure_style ?? "3d"} onChange={(e) => setProfile({ figure_style: e.target.value as AnimationStyle })}>
+          <option value="3d">{t("more.figure.3d")}</option>
+          <option value="drawn">{t("more.figure.drawn")}</option>
+        </select>
+      </label>
+      <label {...at("model")} className="field">
+        {t("more.model")}
+        <select value={figureModel(state.profile)} onChange={(e) => setProfile({ figure_model: e.target.value as FigureModel })}>
+          <option value="man">{t("more.model.man")}</option>
+          <option value="woman">{t("more.model.woman")}</option>
+        </select>
+      </label>
       {styles.length > 1 && (
-        <label className="field">
+        <label {...at("animations")} className="field">
           {t("more.animations")}
           <select value={state.profile.animation_style ?? styles[0]} onChange={(e) => setProfile({ animation_style: e.target.value as AnimationStyle })}>
             {styles.map((s) => (
@@ -190,7 +302,7 @@ export function Look() {
         </label>
       )}
       {styles.length > 0 && (
-        <label className="field">
+        <label {...at("gear")} className="field">
           {t("more.gear")}
           <select value={state.profile.animation_gear ?? "home"} onChange={(e) => setProfile({ animation_gear: e.target.value as AnimationGear })}>
             <option value="gym">{t("more.gear.gym")}</option>
@@ -198,20 +310,7 @@ export function Look() {
           </select>
         </label>
       )}
-      <label className="field">
-        {t("more.figure")}
-        <select value={state.profile.figure_style ?? "3d"} onChange={(e) => setProfile({ figure_style: e.target.value as AnimationStyle })}>
-          <option value="3d">{t("more.figure.3d")}</option>
-          <option value="drawn">{t("more.figure.drawn")}</option>
-        </select>
-      </label>
-      <label className="field">
-        {t("more.model")}
-        <select value={figureModel(state.profile)} onChange={(e) => setProfile({ figure_model: e.target.value as FigureModel })}>
-          <option value="man">{t("more.model.man")}</option>
-          <option value="woman">{t("more.model.woman")}</option>
-        </select>
-      </label>
+      {LOCAL_BUILD && <AnimationsCard />}
     </Page>
   );
 }
@@ -219,9 +318,16 @@ export function Look() {
 /** What the app is made of. The licence opens in the page: inside a phone app a page of its own has no way back. */
 export function About() {
   const t = useT();
+  const [app] = useState(settingsSubjects);
   return (
     <Page title={t("about.title")} back="/more" narrow>
-      <p>{t("about.version", { n: import.meta.env.VITE_VERSION })}</p>
+      <p {...at("version")}>{t("about.version", { n: import.meta.env.VITE_VERSION })}</p>
+      {app.has("app") && (
+        <div {...at("phoneApp")} className="rows">
+          <Line title={t("about.phone")} about={t("about.phoneHelp")} onOpen={() => host()?.settingsShow?.("app")} />
+        </div>
+      )}
+      <h2 {...at("licences")}>{t("about.licences")}</h2>
       <p>
         <a href="https://github.com/PolentaLabs/liftTracker" target="_blank" rel="noreferrer">
           {t("about.source")}
@@ -250,7 +356,7 @@ export function Data(props: { at?: string }) {
     <Page title={t("more.data")} back="/more" narrow>
       {!LOCAL_BUILD && (
         <>
-          <h2>{t("more.sync")}</h2>
+          <h2 {...at("sync")}>{t("more.sync")}</h2>
           <p className={status === "error" || status === "unauthorized" ? "error" : "muted"}>
             {syncText}
           </p>
@@ -262,10 +368,10 @@ export function Data(props: { at?: string }) {
           <button onClick={() => void sync()}>{t("more.syncNow")}</button>
         </>
       )}
+      <UploadPhone />
       {SERVER && <ImportHistory />}
       {SERVER && <MyData role={role} />}
       {!DEMO && <BackupCard />}
-      {LOCAL_BUILD && <AnimationsCard />}
     </Page>
   );
 }

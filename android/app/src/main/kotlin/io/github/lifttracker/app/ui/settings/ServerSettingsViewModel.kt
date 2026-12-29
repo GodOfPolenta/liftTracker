@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -82,8 +81,12 @@ class ServerSettingsViewModel(
                 .map { it.config }
                 .distinctUntilChanged()
                 .drop(1)
-                .filterNotNull()
                 .collect { config ->
+                    // Removed, or left from the page: nothing of it stays filled in.
+                    if (config == null) {
+                        _state.update { ServerSettingsState(profileName = it.profileName) }
+                        return@collect
+                    }
                     _state.update {
                         it.copy(
                             url = config.url,

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { ApiFailure, type ImportReport, importHistory } from "../lib/api";
 import { day } from "../lib/format";
+import { at } from "../lib/settings";
 import { sync } from "../lib/store";
 import { setsText, useLocale, useStore, useT } from "../ui";
 
@@ -43,7 +44,7 @@ export function ImportHistory() {
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <h2 id="import">{t("import.title")}</h2>
+      <h2 id="import" {...at("import")}>{t("import.title")}</h2>
       <p className="muted">{t("import.help")}</p>
       <button disabled={busy} onClick={() => input.current?.click()}>
         {t(busy ? "import.reading" : "import.choose")}

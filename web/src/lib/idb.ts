@@ -60,20 +60,26 @@ function run<T>(store: StoreName, mode: IDBTransactionMode, f: (s: IDBObjectStor
   );
 }
 
+function write(entries: [store: StoreName, key: string, value: unknown][], anew: boolean): Promise<void> {
+  return open().then(
+    (db) =>
+      new Promise<void>((resolve, reject) => {
+        const tx = db.transaction(STORES, "readwrite");
+        if (anew) for (const s of STORES) tx.objectStore(s).clear();
+        for (const [store, key, value] of entries) tx.objectStore(store).put(value, key);
+        tx.oncomplete = () => resolve();
+        tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("IndexedDB write failed"));
+      }),
+  );
+}
+
 export const idb = {
   get: <T>(store: StoreName, key: string) => run<T | undefined>(store, "readonly", (s) => s.get(key)),
   set: (store: StoreName, key: string, value: unknown) => run(store, "readwrite", (s) => s.put(value, key)),
   /** All of them or none, whatever store they go to. */
-  setAll: (entries: [store: StoreName, key: string, value: unknown][]) =>
-    open().then(
-      (db) =>
-        new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(STORES, "readwrite");
-          for (const [store, key, value] of entries) tx.objectStore(store).put(value, key);
-          tx.oncomplete = () => resolve();
-          tx.onabort = tx.onerror = () => reject(tx.error ?? new Error("IndexedDB write failed"));
-        }),
-    ),
+  setAll: (entries: [store: StoreName, key: string, value: unknown][]) => write(entries, false),
+  /** The same, in place of everything there was. */
+  replaceAll: (entries: [store: StoreName, key: string, value: unknown][]) => write(entries, true),
   delete: (store: StoreName, key: string) => run(store, "readwrite", (s) => s.delete(key)),
   entries: async <T>(store: StoreName): Promise<[string, T][]> => {
     const [keys, values] = await Promise.all([

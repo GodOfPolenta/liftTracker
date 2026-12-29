@@ -105,3 +105,15 @@ export function backupDue(workouts: Iterable<Workout>, lastAt: number | null, no
   const since = ends.filter((end) => end > (lastAt ?? 0));
   return since.length >= REMIND_WORKOUTS && now - Math.min(...since) > REMIND_MS;
 }
+
+/** What the app may add by itself, with nobody choosing a file: what was deleted here stays deleted, a gym known here keeps its
+ *  sharing, and someone else's gym is left alone. */
+export function toAdd(backup: Backup, here: Documents, now: string, busy: string | null, userId: string | undefined): Restored[] {
+  const known: Record<string, Map<string, { deleted_at?: string | null }>> = { workout: here.workouts, routine: here.routines, gym: here.gyms, exercise: here.exercises, measurement: here.measurements };
+  return toRestore(backup, here, now, busy).flatMap(([kind, doc]): Restored[] => {
+    if (known[kind]?.get(doc.id)?.deleted_at) return [];
+    const gym = kind === "gym" ? here.gyms.get(doc.id) : undefined;
+    if (!gym) return [[kind, doc]];
+    return gym.owner_user_id === undefined || gym.owner_user_id === userId ? [[kind, { ...(doc as Gym), shared: gym.shared }]] : [];
+  });
+}

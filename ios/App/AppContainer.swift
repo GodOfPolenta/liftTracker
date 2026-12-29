@@ -13,6 +13,8 @@ final class AppContainer: ObservableObject {
     @Published private(set) var pageURL: String?
     /// The second copy of the data of the page inside the app.
     let pageCopy: PageCopy
+    /// What a server that is left hands to the page inside the app.
+    let pageHand: PageCopy
 
     /// The switch and the files of docs/test-mode.md.
     let testMode: TestMode
@@ -71,6 +73,7 @@ final class AppContainer: ObservableObject {
     init(folder: URL = AppFolders.support) {
         settings = ServerSettingsStore(folder: folder, hasPage: PhonePageFiles.isInside)
         pageCopy = PageCopy(folder: folder)
+        pageHand = PageCopy(handIn: folder)
         let testMode = TestMode(
             folder: AppFolders.testLog,
             initiallyOn: UserDefaults.standard.bool(forKey: "test_mode"),
@@ -130,6 +133,15 @@ final class AppContainer: ObservableObject {
         } catch {
             log.error(where: "settings", message: error.localizedDescription)
         }
+        serverChanged()
+    }
+
+    /// Goes on without the server, with what its page handed over (docs/app-host.md).
+    func leaveServer(hand: String) throws {
+        // The server is forgotten only once the file is surely there.
+        try pageHand.keep(hand)
+        try settings.leaveForPhone()
+        router.toRoot()
         serverChanged()
     }
 

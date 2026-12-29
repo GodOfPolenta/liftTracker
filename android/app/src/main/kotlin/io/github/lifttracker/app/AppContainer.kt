@@ -113,6 +113,9 @@ class AppContainer(
     /** The second copy of the data of the page inside the app (docs/app-host.md). */
     val pageCopy: PageCopy by lazy { PageCopy(File(appContext.noBackupFilesDir, "page-copy.json")) }
 
+    /** What a server that is left hands to the phone's page; kept and excluded from backups as the copy is. */
+    val pageHand: PageCopy by lazy { PageCopy(File(appContext.noBackupFilesDir, "page-hand.json")) }
+
     /** Claims a pairing code under the phone's model name. */
     suspend fun claimPairing(
         server: String,

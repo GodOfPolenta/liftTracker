@@ -17,31 +17,38 @@ class PageCopy(
     private val worker = Executors.newSingleThreadExecutor()
     private val unfinished = File(file.path + ".tmp")
 
-    /** Puts [text] in place of the copy before, without waiting; an empty text deletes the copy. */
-    fun keep(text: String) {
-        worker.execute { if (text.isEmpty()) delete() else write(text) }
+    /**
+     * Puts [text] in place of the copy before, without waiting; an empty text deletes the copy. [done] is told
+     * on the thread of the copy whether that happened.
+     */
+    fun keep(
+        text: String,
+        done: (Boolean) -> Unit = {},
+    ) {
+        worker.execute { done(if (text.isEmpty()) delete() else write(text)) }
     }
 
     /** The text last kept, or ""; it waits for the writes asked before, so not for the main thread. */
     fun read(): String = worker.submit(Callable { stored() }).get()
 
-    private fun delete() {
+    private fun delete(): Boolean {
         unfinished.delete()
         file.delete()
+        return !file.exists()
     }
 
     /** Whole or not at all: on any failure the copy before stays. */
-    private fun write(text: String) {
+    private fun write(text: String): Boolean =
         try {
             FileOutputStream(unfinished).use {
                 it.write(text.toByteArray())
                 it.fd.sync()
             }
-            if (!unfinished.renameTo(file)) unfinished.delete()
+            unfinished.renameTo(file).also { if (!it) unfinished.delete() }
         } catch (_: IOException) {
             unfinished.delete()
+            false
         }
-    }
 
     private fun stored(): String =
         try {

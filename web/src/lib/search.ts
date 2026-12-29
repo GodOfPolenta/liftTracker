@@ -19,7 +19,7 @@ export function loggedName(ref: ExerciseRef, exercises: ReadonlyMap<string, Exer
   return exerciseName(exercises.get(ref.id) ?? ref, locale);
 }
 
-function fold(text: string): string {
+export function fold(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
@@ -137,10 +137,10 @@ const names = (e: Exercise) => {
   return `${name} ${spelled(name)}`;
 };
 
-const wordsOf = (query: string) => fold(query).split(/\s+/).filter(Boolean);
+export const wordsOf = (query: string) => fold(query).split(/\s+/).filter(Boolean);
 
 /** Whether every word begins a word of the text: "rdl" is not what "hurdle" means. */
-function startsWords(text: string, words: readonly string[]): boolean {
+export function startsWords(text: string, words: readonly string[]): boolean {
   const starts = ` ${text.replace(/[^a-z0-9]+/g, " ")}`;
   return words.every((w) => starts.includes(` ${w.replace(/[^a-z0-9]+/g, " ").trim()}`));
 }

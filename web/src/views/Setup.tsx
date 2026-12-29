@@ -8,6 +8,7 @@ import { appLink, isToken, platformOf } from "../lib/pairing";
 import { addKept, claimCode, createFirst, followHost, type SetupState, setupState, signIn, startLocal } from "../lib/store";
 import { ask } from "../lib/question";
 import { keptCopy } from "../local/copy";
+import { openServer } from "../local/hand";
 import { Icon, navigate, useLocale, useStore, useT } from "../ui";
 import { BackupPicker } from "./Backup";
 
@@ -102,7 +103,7 @@ export function Begin() {
         }}
       />
       {host()?.serverOpen ? (
-        <button className="banner" onClick={() => host()?.serverOpen?.()}>
+        <button className="banner" onClick={openServer}>
           {t("local.connect")}
           <Icon name="next" size={20} />
         </button>

@@ -8,19 +8,25 @@ public struct HostValues: Encodable, Equatable, Sendable {
     let result: String
     /// What `treadmillRecording` answers.
     let recording: String
-    /// What `copyRead` answers; empty for a server's page.
+    /// What `copyRead` answers; empty for a server's page until the person agrees to upload it.
     let copy: String
+    /// What `phoneState` answers; empty for the page inside the app.
+    let phone: String
+    /// What `handRead` answers; empty for a server's page.
+    let hand: String
 
-    public init(token: String, result: String, recording: String, copy: String) {
+    public init(token: String, result: String, recording: String, copy: String, phone: String = "", hand: String = "") {
         self.token = token
         self.result = result
         self.recording = recording
         self.copy = copy
+        self.phone = phone
+        self.hand = hand
     }
 }
 
 /// JSON is also a value of JavaScript.
-private func literal(_ value: some Encodable) -> String {
+func literal(_ value: some Encodable) -> String {
     guard let data = try? JSONEncoder().encode(value) else { return "null" }
     return String(decoding: data, as: UTF8.self)
 }
@@ -32,6 +38,7 @@ public func hostScript(for page: WebOrigin, values: HostValues) -> String {
     hostScriptBody
         .replacingOccurrences(of: "HOST_ORIGIN", with: literal(["\(page.scheme):", page.host, String(page.port)]))
         .replacingOccurrences(of: "HOST_HANDLER", with: literal(HostCall.handlerName))
+        .replacingOccurrences(of: "SETTINGS_SUBJECTS", with: literal(SettingsSubject.ids))
         // Last: it holds text of the page, which may hold anything.
         .replacingOccurrences(of: "HOST_VALUES", with: literal(values))
 }
@@ -107,6 +114,11 @@ private let hostScriptBody = #"""
       values.recording = recording;
     }
   });
+  Object.defineProperty(window, "LiftTrackerHostCopy", {
+    value: function (copy) {
+      values.copy = copy;
+    }
+  });
 
   Object.defineProperty(window, "LiftTrackerHost", {
     enumerable: true,
@@ -142,6 +154,12 @@ private let hostScriptBody = #"""
       treadmillUndone: ids("treadmillUndone"),
       ownTabs: plain("ownTabs"),
       settingsOpen: plain("settingsOpen"),
+      settingsSubjects: function () {
+        return SETTINGS_SUBJECTS;
+      },
+      settingsShow: function (subject) {
+        call("settingsShow", [text(subject)]);
+      },
       serverOpen: plain("serverOpen"),
       units: function (system) {
         call("units", [text(system)]);
@@ -156,7 +174,23 @@ private let hostScriptBody = #"""
         values.copy = text(json);
         call("copyKeep", [values.copy]);
       },
-      copyRead: read("copy")
+      copyRead: read("copy"),
+      phoneState: read("phone"),
+      phoneAsk: function (name, again) {
+        call("phoneAsk", [text(name), text(again)]);
+      },
+      copyTaken: function () {
+        if (values.phone !== "") values.phone = "empty";
+        call("copyTaken", []);
+      },
+      leaveServer: function (json, complete) {
+        call("leaveServer", [text(json), text(complete)]);
+      },
+      handRead: read("hand"),
+      handDone: function () {
+        values.hand = "";
+        call("handDone", []);
+      }
     })
   });
 })();

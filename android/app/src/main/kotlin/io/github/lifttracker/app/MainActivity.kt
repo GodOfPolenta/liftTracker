@@ -25,6 +25,7 @@ import io.github.lifttracker.app.ui.pairing.PairingDialog
 import io.github.lifttracker.app.ui.pairing.PairingViewModel
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
+import io.github.lifttracker.app.ui.web.PhoneDialog
 import io.github.lifttracker.app.web.WebAppHost
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -160,6 +161,7 @@ class MainActivity : ComponentActivity() {
                     onWorkoutOpened = { openWorkout = false },
                     onUsePhonePage = ::usePhonePage,
                 )
+                webApp.phone.question?.let { PhoneDialog(it, onAnswer = webApp.phone::answer) }
                 question?.let {
                     PairingDialog(it, localNetwork, onConnect = ::connectPairing, onCancel = pairing::cancel)
                 }

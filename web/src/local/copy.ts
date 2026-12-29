@@ -9,12 +9,22 @@ import { addKept, getState, subscribe } from "../lib/store";
 const WAIT_MS = 3000;
 
 let following = false;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
 /** What the app kept of a page that lost its data; null when there is nothing worth taking back. */
 export function keptCopy(): Backup | null {
   const text = host()?.copyRead?.();
   const copy = text ? parseBackup(text) : null;
   return copy && copy.workouts.length + copy.routines.length + copy.gyms.length > 0 ? copy : null;
+}
+
+/** Hands a change still waiting to the app without waiting any more. */
+export function keepNow(): void {
+  clearTimeout(timer);
+  timer = undefined;
+  const s = getState();
+  // Only what was begun, never the nothing of a page that could not read its data.
+  if (following && s.token && !s.unreadable) host()?.copyKeep?.(JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso())));
 }
 
 /** Hands everything to the app a little after each change, and at once when the page is left. */
@@ -25,14 +35,6 @@ export function startCopy(): void {
     return [workouts, routines, gyms, exercises, measurements, profile, reopened];
   };
   let seen: unknown[] | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const keep = () => {
-    clearTimeout(timer);
-    timer = undefined;
-    const s = getState();
-    // Only what was begun, never the nothing of a page that could not read its data.
-    if (following && s.token && !s.unreadable) host()?.copyKeep?.(JSON.stringify(makeBackup(s, s.me?.name ?? "", nowIso())));
-  };
   subscribe(() => {
     if (!getState().token) {
       clearTimeout(timer);
@@ -44,10 +46,10 @@ export function startCopy(): void {
     if (seen && now.every((x, i) => x === seen![i])) return;
     seen = now;
     clearTimeout(timer);
-    timer = setTimeout(keep, WAIT_MS);
+    timer = setTimeout(keepNow, WAIT_MS);
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden" && timer !== undefined) keep();
+    if (document.visibilityState === "hidden" && timer !== undefined) keepNow();
   });
 }
 

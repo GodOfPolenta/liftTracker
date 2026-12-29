@@ -27,16 +27,19 @@ class TreadmillBridge(
 class FrameBridge(
     val ownTabs: () -> Unit,
     val settingsOpen: () -> Unit,
+    val settingsShow: (String?) -> Unit,
     val serverOpen: () -> Unit,
     val units: (String?) -> Unit,
     val unsent: (Int) -> Unit,
 )
 
-/** The second copy of the data, only for the page inside the app. */
+/** The second copy of the data of the page inside the app, and moving it to a server and back. */
 class CopyBridge(
     /** Whether the app carries the page shown; called on the main thread. */
     val inApp: () -> Boolean,
-    val store: PageCopy,
+    val move: PhoneMove,
+    /** Runs a script in the page that called, if it is still shown; called on the main thread. */
+    val tell: (String) -> Unit,
 )
 
 /**
@@ -154,6 +157,14 @@ class WebAppBridge(
     }
 
     @JavascriptInterface
+    fun settingsSubjects(): String = ask { SettingsSubject.ids }
+
+    @JavascriptInterface
+    fun settingsShow(subject: String?) {
+        main.post { if (trusted()) frame.settingsShow(subject) }
+    }
+
+    @JavascriptInterface
     fun serverOpen() {
         main.post { if (trusted()) frame.serverOpen() }
     }
@@ -170,14 +181,59 @@ class WebAppBridge(
     @JavascriptInterface
     fun copyKeep(json: String?) {
         val text = json ?: return
-        main.post { if (trusted() && copy.inApp()) copy.store.keep(text) }
+        main.post { if (trusted() && copy.inApp()) copy.move.keep(text) }
     }
 
     /** Only the check is on the main thread: a large copy is read while this bridge thread waits. */
     @JavascriptInterface
     fun copyRead(): String {
-        val allowed = ask { if (copy.inApp()) "yes" else "" }.isNotEmpty()
-        return if (allowed) copy.store.read() else ""
+        val allowed = ask { if (copy.move.mayRead(copy.inApp())) "yes" else "" }.isNotEmpty()
+        return if (allowed) copy.move.readCopy() else ""
+    }
+
+    /** Whether the page shown is a server's, as asked by a bridge thread. */
+    private fun fromServer(): Boolean = ask { if (copy.inApp()) "" else "yes" }.isNotEmpty()
+
+    private fun fromPhone(): Boolean = ask { if (copy.inApp()) "yes" else "" }.isNotEmpty()
+
+    /** Runs [action] on the main thread if the page shown is still a server's. */
+    private fun forServer(action: () -> Unit) {
+        main.post { if (trusted() && !copy.inApp()) action() }
+    }
+
+    @JavascriptInterface
+    fun phoneState(): String = if (fromServer()) copy.move.state() else ""
+
+    @JavascriptInterface
+    fun phoneAsk(
+        name: String?,
+        again: String?,
+    ) {
+        if (!fromServer()) return
+        val waiting = copy.move.waiting()
+        forServer { copy.move.ask(name.orEmpty(), again == "yes", waiting, copy.tell) }
+    }
+
+    @JavascriptInterface
+    fun copyTaken() = forServer(copy.move::taken)
+
+    /** A large backup is checked while this bridge thread waits. */
+    @JavascriptInterface
+    fun leaveServer(
+        json: String?,
+        complete: String?,
+    ) {
+        if (!fromServer()) return
+        val backup = json?.takeIf(::isJsonObject)
+        forServer { copy.move.leave(backup, complete == "yes", copy.tell) }
+    }
+
+    @JavascriptInterface
+    fun handRead(): String = if (fromPhone()) copy.move.handRead() else ""
+
+    @JavascriptInterface
+    fun handDone() {
+        main.post { if (trusted() && copy.inApp()) copy.move.handDone() }
     }
 
     @JavascriptInterface

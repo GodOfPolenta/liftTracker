@@ -33,7 +33,7 @@ Container Station, Unraid, TrueNAS o un PC Linux).
 4. Apri `http://<indirizzo del NAS>:8000/` e scrivi il tuo nome: il primo profilo è il tuo e sei
    l'amministratore. Se altri possono raggiungere il server prima di te (a noleggio, non in casa), imposta prima
    `LIFTTRACKER_SETUP_CODE` in `.env`: la pagina lo chiederà.
-5. Collega il telefono: **Impostazioni → Dispositivi e persone → Collega un dispositivo**, poi inquadra il codice QR
+5. Collega il telefono: **Impostazioni → Dispositivi → Collega un dispositivo**, poi inquadra il codice QR
    con la sua fotocamera. Nella stessa pagina si aggiungono le altre persone.
 
 La riga di comando fa lo stesso e altro, per esempio se hai perso tutti i dispositivi:
@@ -100,7 +100,7 @@ e raccoglie le segnalazioni sull'app per l'amministratore
 2. Crea una chiave API in quel workspace. Scrivila solo nel file `.env` accanto a `compose.yaml` (su TrueNAS, nelle variabili d'ambiente
    dell'app), come `LIFTTRACKER_AI_KEY`. Non metterla mai nell'app, in una chat o in un repository.
 3. Riavvia il backend. Deve poter raggiungere `api.anthropic.com`.
-4. L'amministratore trova la chat in **Routine**. Per gli altri si attiva in **Impostazioni → Dispositivi e persone**,
+4. L'amministratore trova la chat in **Routine**. Per gli altri si attiva in **Impostazioni → Persone su questo server**,
    dove si vede anche il consumo del mese. Ognuno accetta prima che venga inviato qualcosa.
 
 Di base una persona può usare 5 USD al mese e tutto il server 20 USD: si cambiano con `LIFTTRACKER_AI_PERSON_USD` e
@@ -186,7 +186,7 @@ Claude e ChatGPT mandano le richieste da internet, quindi non lo raggiungono.
 **Su un server con un indirizzo HTTPS pubblico** imposta `LIFTTRACKER_PUBLIC_URL` con quell'indirizzo, per esempio
 `https://lift.example.org`, e riavvialo. Ognuno può allora collegare il proprio assistente: **Impostazioni → Assistente AI**
 mostra l'indirizzo da dargli e dove. L'assistente riporta la persona su liftTracker, dove sceglie se può modificare i dati e
-leggere quelli di salute. Vede solo i dati di chi l'ha collegato e si scollega da **Dispositivi e persone**.
+leggere quelli di salute. Vede solo i dati di chi l'ha collegato e si scollega da **Dispositivi**.
 Quello che legge arriva all'azienda che lo gestisce. Quali assistenti possono farlo:
 [`docs/mcp.md`](../docs/mcp.md), "Connecting with a sign-in".
 
@@ -223,7 +223,7 @@ riscaldamento, carichi. Quello che vale solo per te va nelle note dell'assistent
 
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
 
-Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Assistente AI**. Si scollega da **Dispositivi e persone**, come ogni dispositivo. L'assistente di un coach può lavorare
+Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Assistente AI**. Si scollega da **Dispositivi**, come ogni dispositivo. L'assistente di un coach può lavorare
 anche per chi ha accettato quel coach, una persona alla volta (vedi "For a coach" in [`docs/mcp.md`](../docs/mcp.md)).
 
 Un assistente per due atleti: crea un token `--ai` per ciascun utente e registra il
@@ -251,7 +251,7 @@ tuo, che quindi resta chiuso.
 
 1. Sul tuo server imposta `LIFTTRACKER_COPY_URL` con l'indirizzo dell'altro, per esempio `https://lift.example.org`, e
    riavvialo.
-2. Sull'altro server, nel tuo profilo: **Impostazioni → Dispositivi e persone → Collega un dispositivo**. Annota il
+2. Sull'altro server, nel tuo profilo: **Impostazioni → Dispositivi → Collega un dispositivo**. Annota il
    codice. In **Impostazioni → Amici e coach** attiva la condivisione con il gruppo.
 3. Sul tuo server: **Impostazioni → Amici e coach → Copia su un altro server**, e scrivi lì il codice.
 
@@ -295,7 +295,7 @@ resta chiuso a internet. Senza il server mancano: salute, animazioni non tenute 
 - Per raggiungerlo da fuori usa una VPN (WireGuard, Tailscale) o un tunnel HTTPS
   (Cloudflare Tunnel, Tailscale Funnel), mai HTTP in chiaro su internet. Il token è
   comunque obbligatorio, ma senza HTTPS viaggia in chiaro.
-- Se perdi il telefono, scollegalo subito da un altro dispositivo: **Impostazioni → Dispositivi e persone**.
+- Se perdi il telefono, scollegalo subito da un altro dispositivo: **Impostazioni → Dispositivi**.
   L'elenco mostra anche l'ultimo uso di ciascuno: scollega quelli che non usa più nessuno.
 - Finché non esiste il primo profilo, lo crea chi apre per primo la pagina. In casa sei tu; altrove imposta
   `LIFTTRACKER_SETUP_CODE`.

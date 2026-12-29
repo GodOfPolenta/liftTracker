@@ -23,7 +23,8 @@ all three, but show only the page of a server.
    Nothing listens there: the app answers those requests itself, from its own files.
 4. The page gets the host object of `docs/app-host.md` exactly as the page of a server does.
 5. Connecting a server does not delete what the phone holds: going back finds it. The workouts move with the
-   backup file, as between any two devices.
+   backup file, as between any two devices. *(Since 2026-12-29 the app carries that file by itself, after asking:
+   `docs/app-host.md`, "Moving between the phone and a server".)*
 6. The animations are not in the app (over 400 MB): they come from the public site one at a time, as in the browser.
 
 ## Consequences
