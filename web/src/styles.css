@@ -130,7 +130,13 @@ h1.long { white-space: normal; display: -webkit-box; -webkit-box-orient: vertica
   .ask { padding-inline: 10px; }
   .ask .icon { display: none; }
 }
-.bar input.title { flex: 1; min-width: 0; font-weight: 700; background: none; padding: 6px 4px; text-overflow: ellipsis; }
+.bar .time { flex: 1 0 auto; display: flex; align-items: center; white-space: nowrap; }
+.bar .time + .actions { flex: none; }
+.bar.tight .ask { width: 48px; padding: 0; justify-content: center; }
+.bar.tight .ask span { display: none; }
+.bar.tight .ask .icon { display: block; }
+.workout-name { margin: 0 0 4px; padding: 0 var(--gutter); }
+.workout-name input { width: 100%; padding: 6px 0; border-radius: 8px; background: none; font: 700 1.5rem/1.2 var(--display); text-overflow: ellipsis; }
 .bar .elapsed { display: flex; align-items: center; gap: 6px; flex: none; padding: 8px 14px 8px 10px; font-variant-numeric: tabular-nums; }
 .tabs { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .tabs button { border-radius: 0; background: none; color: var(--muted); min-height: 68px; padding: 8px 2px; font-size: min(0.82rem, 16px); font-weight: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
