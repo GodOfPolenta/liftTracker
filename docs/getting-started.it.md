@@ -94,7 +94,8 @@ In **Impostazioni → Persone su questo server** scrivi il nome della persona e 
 inquadra il codice QR, che vale 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
 aprila e attiva la condivisione: gli altri la usano così com'è o se ne fanno una copia da modificare, a meno che tu non
 lasci modificare anche la tua. A chi è registrato ma non è in un gruppo con te basta
-**Condividi una copia con un codice QR**, nella stessa pagina.
+**Condividi una copia con un codice QR**, nella stessa pagina. In fondo, **Passa la proprietà** affida a un altro una palestra
+condivisa.
 
 Un server può ospitare più **gruppi** che non sanno nulla l'uno dell'altro, per esempio la famiglia e alcuni amici. Si
 creano nella stessa pagina; una persona può stare in più gruppi, e una palestra si condivide con i gruppi che scegli.

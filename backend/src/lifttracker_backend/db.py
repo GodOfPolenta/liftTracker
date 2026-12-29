@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS gym_shares (
     group_id TEXT NOT NULL REFERENCES groups(id),
     PRIMARY KEY (gym_id, group_id)
 );
--- Codes that give a copy of a gym while they last (docs/api.md, "Gyms").
+-- Codes that give a copy of a gym, or with `owner` the gym itself, while they last (docs/api.md, "Gyms").
 CREATE TABLE IF NOT EXISTS gym_codes (
     code_hash TEXT PRIMARY KEY,
     gym_id TEXT NOT NULL,
@@ -267,6 +267,7 @@ MIGRATIONS = (
     ("tokens", "health", "INTEGER NOT NULL DEFAULT 1"),
     ("assistant_messages", "pictures", "INTEGER NOT NULL DEFAULT 0"),
     ("assistant_messages", "gym_id", "TEXT"),
+    ("gym_codes", "owner", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
