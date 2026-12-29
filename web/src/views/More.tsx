@@ -41,16 +41,21 @@ function useSyncText(): string {
   ].join(" · ");
 }
 
-function useWho(reads: boolean): Who {
+function useWho(readable: boolean): Who {
   const { me } = useStore();
+  // What this device knows of the role is from the day it signed in.
+  const now = useStats<{ role?: string; animation_styles?: AnimationStyle[] }>("/api/v1/me").data;
+  const admin = SERVER && (now?.role ?? me?.role) === "admin";
   // Read once: the answer is always the same for a version of the app.
   const [app] = useState(settingsSubjects);
   const around = host();
   return {
     local: LOCAL_BUILD,
     server: SERVER,
-    admin: me?.role === "admin",
-    reads,
+    demo: DEMO,
+    admin,
+    reads: admin || readable,
+    styles: now?.animation_styles?.length ?? 0,
     app,
     oldApp: app.size === 0 && Boolean(around?.settingsOpen),
     serverScreen: Boolean(around?.serverOpen),
@@ -91,7 +96,7 @@ export function More() {
   const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
   const { data: feedback, failed: noFeedback } = useFeedback(SERVER);
   // In its place from the start: a row that comes with the answer would push the others down under a finger.
-  const who = useWho(SERVER && (state.me?.role === "admin" || feedback !== null));
+  const who = useWho(SERVER && feedback !== null);
   const toRead = feedback ? countOf(feedback) : 0;
   const about: Record<PageId, string> = {
     training: gym && !gym.deleted_at ? `${gym.name} · ${rest}` : rest,

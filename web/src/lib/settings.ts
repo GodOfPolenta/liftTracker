@@ -10,9 +10,13 @@ export interface Who {
   local: boolean;
   /** A real server, with other people on it. */
   server: boolean;
+  /** The public demo. */
+  demo: boolean;
   admin: boolean;
   /** Can read what people say of the app. */
   reads: boolean;
+  /** How many styles of animations there are. */
+  styles: number;
   /** Subjects of the phone app around the page (docs/app-host.md, `settingsSubjects`). */
   app: ReadonlySet<string>;
   /** An older phone app: all its settings are behind one line. */
@@ -74,8 +78,8 @@ const settings = {
   units: { page: "words", title: "more.units", words: "kg lb pounds libbre miles miglia km metric metrico imperial imperiale weight peso distance distanza" },
   figure: { page: "pictures", title: "more.figure", words: "3d drawn disegnata muscles muscoli icons" },
   model: { page: "pictures", title: "more.model", words: "man uomo woman donna female male" },
-  animations: { page: "pictures", title: "more.animations", words: "video gif 3d drawn disegnate", when: onServer },
-  gear: { page: "pictures", title: "more.gear", words: "machines macchine home casa", when: onServer },
+  animations: { page: "pictures", title: "more.animations", words: "video gif 3d drawn disegnate", when: (who) => who.styles > 1 },
+  gear: { page: "pictures", title: "more.gear", words: "machines macchine home casa", when: (who) => who.styles > 0 },
   space: { page: "pictures", title: "space.title", words: "download scarica video offline space spazio memory memoria storage free libera", when: (who) => who.local },
   notes: { page: "assistant", title: "coach.notes", words: "goals obiettivi limitations limitazioni injury infortunio memory memoria notes note" },
   connectAi: { page: "assistant", title: "assistant.connect", words: "claude chatgpt mcp key chiave api permissions permessi", when: onServer },
@@ -85,7 +89,7 @@ const settings = {
   import: { page: "data", title: "import.title", words: "csv another app altra history storico", when: onServer },
   download: { page: "data", title: "data.title", words: "zip export esporta download scarica spreadsheet foglio privacy gdpr", when: onServer },
   leave: { page: "data", title: "leave.action", words: "account delete cancella remove rimuovi", when: (who) => who.server && !who.admin },
-  backup: { page: "data", title: "backup.title", words: "save salva restore ripristina load carica file export esporta new nuovo phone telefono change cambio" },
+  backup: { page: "data", title: "backup.title", words: "save salva restore ripristina load carica file export esporta new nuovo phone telefono change cambio", when: (who) => !who.demo },
   erase: { page: "data", title: "backup.erase", words: "reset delete elimina remove rimuovi", when: (who) => who.local },
   addPerson: { page: "people", title: "people.title", words: "add aggiungi invite invita member membro delete elimina" },
   groups: { page: "people", title: "people.groups", words: "friends amici family famiglia coach" },
@@ -115,7 +119,7 @@ const both = (key: MessageKey) => fold(`${en[key]} ${it[key]}`);
 
 /** The settings this person has whose name, page or other words have a word beginning with each one typed; those named so first. */
 export function searchSettings(query: string, who: Who): Found[] {
-  const words = wordsOf(query);
+  const words = wordsOf(query).filter((w) => /[a-z0-9]/.test(w));
   if (words.length === 0) return [];
   const found: { rank: number; hit: Found }[] = [];
   const look = (hit: Found, entry: Entry, page: PageEntry | null) => {
