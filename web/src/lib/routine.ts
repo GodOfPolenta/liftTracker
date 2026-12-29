@@ -25,10 +25,10 @@ export function changeRoutineExercise(content: RoutineContent, key: string, f: (
   return { ...content, exercises: content.exercises.map((e) => (e.key === key ? f(e) : e)) };
 }
 
-type Number = "load_kg" | "reps_min" | "reps_max" | "duration_s";
+type PlannedNumber = "load_kg" | "reps_min" | "reps_max" | "duration_s";
 
 /** The sets after this one, of the same kind, that hold the same number: a correction goes down to them too. `among` as in followersOf. */
-export function routineFollowers(sets: RoutineSet[], index: number, key: Number, among?: number[]): number[] {
+export function routineFollowers(sets: RoutineSet[], index: number, key: PlannedNumber, among?: number[]): number[] {
   const edited = sets[index];
   return sets.flatMap((s, i) =>
     edited && i > index && s.set_type === edited.set_type && (s[key] ?? null) === (edited[key] ?? null) && (!among || among.includes(i)) ? [i] : [],
