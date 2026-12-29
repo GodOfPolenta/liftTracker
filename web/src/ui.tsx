@@ -288,6 +288,7 @@ export function NumberField(props: {
         }
       }}
       onChange={(e) => {
+        setFocused(true);
         setText(e.target.value);
         const parsed = parseNumber(e.target.value);
         props.onChange(parsed === null ? null : props.integer ? Math.round(parsed) : parsed);
@@ -607,7 +608,7 @@ export function Groups<T extends Grouped & Parameters<typeof roundsOf>[0][number
   });
 }
 
-const TYPES: SetType[] = ["warmup", "normal", "drop", "failure"];
+export const SET_TYPES: SetType[] = ["warmup", "normal", "drop", "failure"];
 
 /** Kind of a set: the row shows its number or an initial, the menu the full names. */
 export function SetTypeSelect(props: { type: SetType; position: number; onChange: (type: SetType) => void }) {
@@ -616,7 +617,7 @@ export function SetTypeSelect(props: { type: SetType; position: number; onChange
     <span className={`set-type ${props.type}`}>
       <span aria-hidden="true">{props.type === "normal" ? props.position : t(`set.${props.type}`).slice(0, 1)}</span>
       <select aria-label={t("set.type")} value={props.type} onChange={(e) => props.onChange(e.target.value as SetType)}>
-        {TYPES.map((type) => (
+        {SET_TYPES.map((type) => (
           <option key={type} value={type}>
             {t(`set.${type}`)}
           </option>
