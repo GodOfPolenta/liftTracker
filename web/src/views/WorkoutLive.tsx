@@ -151,7 +151,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
     if (missingReps(item.set, exercises.get(item.exercise.exercise.id))) return focusReps(item.set.id);
     if (missingTime(item.set, exercises.get(item.exercise.exercise.id))) return focusField(item.set.id, "time");
     tickedAt.current = Date.now();
-    props.apply(toggleSet(w, item.exercise.id, item.set.id));
+    props.apply(toggleSet(w, item.exercise.id, item.set.id, Date.now(), !reopened));
   };
   const timed = !reopened && next !== null && isHeld(exercises.get(next.exercise.exercise.id));
   const begin = (item: NextSet) => {
@@ -599,7 +599,7 @@ function ExerciseCard(props: {
               setEditing(s.id);
               focusField(s.id, "time");
             } else {
-              props.apply(toggleSet(w, item.id, s.id));
+              props.apply(toggleSet(w, item.id, s.id, Date.now(), state.reopened?.id !== w.id));
               reportTick(w.id, s.id, !s.completed);
             }
           }}

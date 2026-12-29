@@ -350,9 +350,11 @@ export function updateSet(
 ): Workout {
   const was = w.exercises.find((e) => e.id === exerciseId)?.sets.find((s) => s.id === setId);
   // Whoever starts or does a set is training again, from the phone or from the watch.
-  if (was && ((change.completed && !was.completed) || change.started_at)) w = resumedBy(w, change, now);
+  // One that only takes back its times says nothing about now.
+  const corrected = change.completed === true && "rest_planned_s" in change;
+  if (was && !corrected && ((change.completed && !was.completed) || change.started_at)) w = resumedBy(w, change, now);
   // A set done elsewhere says where the user went: what was asked for no longer comes first.
-  const elsewhere = change.completed && w.now_id && !blockOf(w, w.now_id).some((e) => e.id === exerciseId);
+  const elsewhere = change.completed && !corrected && w.now_id && !blockOf(w, w.now_id).some((e) => e.id === exerciseId);
   return mapExercise(
     elsewhere ? { ...w, now_id: null } : w,
     exerciseId,
@@ -363,7 +365,7 @@ export function updateSet(
         sets: e.sets.map((s) => {
           const next = s.id === setId ? { ...s, ...change } : { ...s };
           // The rest that follows is known now: it depends on what is left of the round.
-          if (s.id === setId && change.completed && !s.completed) next.rest_planned_s = restAfter(w, e, s);
+          if (s.id === setId && change.completed && !corrected && !s.completed) next.rest_planned_s = restAfter(w, e, s);
           // The same load is not typed again on the sets still to do.
           if ("load_kg" in change && followers.load_kg.includes(s.id)) next.load_kg = change.load_kg ?? null;
           if ("reps" in change && followers.reps.includes(s.id)) next.reps = change.reps ?? null;
@@ -584,13 +586,33 @@ export function cancelTimer(w: Workout, now = Date.now()): Workout {
   return running ? updateSet(w, running.exercise.id, running.set.id, { started_at: null }, running.set.load_mode ?? "total", now) : w;
 }
 
-/** Ticks or unticks a set. Ticking stores when it ended: rests are derived from these times. */
-export function toggleSet(w: Workout, exerciseId: string, setId: string, now = Date.now()): Workout {
+/** A set ticked again this soon was not done again. */
+const SECOND_THOUGHT_MS = 15_000;
+/** The times of the sets unticked since the page was opened, for a tick that only puts them back. */
+const unticked = new Map<string, Pick<WorkoutSet, "started_at" | "ended_at" | "rest_planned_s"> & { at: number }>();
+
+/**
+ * Ticks or unticks a set. Ticking stores when it ended: rests are derived from these times. A set
+ * unticked and ticked again at once, or after others were done, was only corrected: it takes back its
+ * times and no rest begins. In a workout that is over (`live` false) a set newly ticked has no time.
+ */
+export function toggleSet(w: Workout, exerciseId: string, setId: string, now = Date.now(), live = true): Workout {
   const set = w.exercises.find((e) => e.id === exerciseId)?.sets.find((s) => s.id === setId);
   if (!set) return w;
-  const change: Partial<WorkoutSet> = set.completed
-    ? { completed: false, started_at: null, ended_at: null }
-    : { completed: true, ended_at: nowIso(now) };
+  const { started_at, ended_at, rest_planned_s } = set;
+  let change: Partial<WorkoutSet> = { completed: true, ended_at: live ? nowIso(now) : null };
+  const before = unticked.get(setId);
+  if (set.completed) {
+    unticked.set(setId, { started_at, ended_at, rest_planned_s, at: now });
+    change = { completed: false, started_at: null, ended_at: null };
+  } else if (before) {
+    unticked.delete(setId);
+    const last = lastCompleted(w)?.set.ended_at;
+    if (!live || !before.ended_at || now - before.at < SECOND_THOUGHT_MS || (last && last > before.ended_at)) {
+      const { at: _, ...times } = before;
+      change = { completed: true, ...times };
+    }
+  }
   return updateSet(w, exerciseId, setId, change, set.load_mode ?? "total", now);
 }
 
