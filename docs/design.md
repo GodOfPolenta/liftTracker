@@ -196,10 +196,10 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   themselves, and with that gym chosen. What was already written there stays.
 - A change to a gym is a card too: what is added, corrected and removed, one line each, with the weight. For the gym of someone else it says that the change goes in
   a copy, and the button says "Make a copy with the changes" ("Fai una copia con le modifiche").
-- From the workout in progress it opens with the speech bubble in the bar at the top, beside "Finish" ("Termina"). With an empty field it offers three ways to begin
+- From the workout in progress it opens with "Assistant" ("Assistente"), beside "Add set" and "Options" of the exercise to do; when all is done, with "Ask the assistant" at the end of the page. With an empty field it offers three ways to begin
   ("I failed a set", "Ho fallito una serie"), which the person completes; they go after the first message of that workout. The bar with the rest stays in sight and leads back.
 - A change to a workout is a card with one line per set, the old value struck through and the new one; sets in a row that change in the same way are one line.
-  "Apply" ("Applica") changes the workout at once, and the card becomes one line that opens it.
+  "Apply" ("Applica") changes the workout at once and goes back to it; in the chat the card becomes one line. For a finished workout the chat stays open.
 - A finished workout has "Ask about this workout" ("Chiedi di questo allenamento") at the end of its page.
 - A problem says what happened and who can solve it, with "Try again" ("Riprova") only where it may help.
 - "The assistant you connect" ("L'assistente che colleghi") is always the one from outside, with its own permissions.

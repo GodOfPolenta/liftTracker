@@ -116,6 +116,12 @@ test("an exercise in the place of another one keeps the sets already done", () =
   expect(difference(w, after, text).map((e) => [e.exercise.exercise.id, e.is])).toEqual([["bench", "there"], ["curl", "new"]]);
 });
 
+test("sets keep the number the person sees now", () => {
+  const w = workout();
+  const after = apply(w, change({ remove_sets: ["b"], sets: { c: { load_kg: 55 } } }));
+  expect(difference(w, after, text)[0]!.sets.map((s) => [s.numbers, s.after])).toEqual([[[2], null], [[3], "55x8"]]);
+});
+
 test("an exercise taken away, or left without sets, goes", () => {
   const w = workout();
   expect(shape(apply(w, change({ remove: ["e2"] })))).toEqual(["bench: 60x8! 60x8 60x8"]);

@@ -357,7 +357,6 @@ const ICONS = {
   camera: "M4 8h3.5L9 5.5h6L16.5 8H20v11H4zM12 10a3.2 3.2 0 1 0 .01 0",
   pictures: "M4 5h16v14H4zM4 16l4.5-4.5 4 4 2.5-2.5 5 5M15.5 8.5v.1",
   info: "M12 3.5a8.5 8.5 0 1 0 .01 0M12 11v5M12 7.8v.1",
-  chat: "M4 5h16v11.5h-9L7 20v-3.5H4z",
 } as const;
 
 export function Icon(props: { name: keyof typeof ICONS; size?: number; className?: string }) {

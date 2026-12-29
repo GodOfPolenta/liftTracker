@@ -580,6 +580,7 @@ function ExerciseCard(props: {
         <button aria-expanded={options} onClick={() => setOptions(!options)}>
           {t("workout.options")}
         </button>
+        {currentSet && <AskDuring />}
       </div>
       {options && (
         <div className="tools">
@@ -681,7 +682,6 @@ export function WorkoutLive() {
         <input {...closesOnEnter} className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
         {!reopened && <Elapsed since={w.started_at} />}
         <div className="actions">
-          <AskDuring />
           <button className="text" onClick={finish}>
             {t(reopened ? "routine.save" : "workout.finish")}
           </button>
@@ -711,6 +711,7 @@ export function WorkoutLive() {
               {t("workout.addExercise")}
             </button>
           )}
+          {!current && w.exercises.length > 0 && <AskDuring big />}
           <textarea
             aria-label={t("workout.notes")}
             placeholder={t("workout.notes")}

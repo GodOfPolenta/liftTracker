@@ -33,7 +33,7 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
   const state = useStore();
   const { done } = props;
   const [decided, setDecided] = useState(chosen.get(done.id));
-  const row = useRef<HTMLButtonElement>(null);
+  const row = useRef<HTMLButtonElement & HTMLDivElement>(null);
   const pressed = useRef(false);
   // The button that was pressed is gone: the focus goes to what took its place.
   useEffect(() => {
@@ -47,13 +47,17 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
   }, [pending]);
   if (!pending || decided !== undefined) {
     const approved = decided ?? done.status === "approved";
+    const said = (
+      <span className="grow">
+        <small>{t(approved ? "chat.workoutChange.approved" : "chat.workoutChange.dismissed")}</small>
+        <b>{w?.name ?? done.name}</b>
+      </span>
+    );
+    if (!w) return <div ref={row} tabIndex={-1} className="row note-saved">{said}</div>;
     return (
-      <button ref={row} className="row note-saved" disabled={!w} onClick={() => navigate(w?.ended_at ? `/history/${done.workout_id}` : "/workout")}>
-        <span className="grow">
-          <small>{t(approved ? "chat.workoutChange.approved" : "chat.workoutChange.dismissed")}</small>
-          <b>{w?.name ?? done.name}</b>
-        </span>
-        {w && <Icon name="next" size={20} />}
+      <button ref={row} className="row note-saved" onClick={() => navigate(w.ended_at ? `/history/${w.id}` : "/workout")}>
+        {said}
+        <Icon name="next" size={20} />
       </button>
     );
   }
@@ -65,6 +69,8 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
       const here = workoutOf(now, done.workout_id);
       if (!here) return;
       save("workout", applied(now, here, change, props.askedAt), { local: !here.ended_at });
+      // Back to the set to do, with the change in sight.
+      if (!here.ended_at) navigate("/workout", { replace: true });
     }
     pressed.current = true;
     chosen.set(done.id, approve);
@@ -83,7 +89,7 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
       setText(s, u, t, state.exercises.get(e.exercise.id)),
       (s.set_type === "drop" || s.set_type === "failure") && t(`set.${s.set_type}`).toLowerCase(),
       s.rir != null && `RIR ${s.rir}`,
-      flips(s) && t(s.completed ? "chat.workoutChange.done" : "chat.workoutChange.toDo"),
+      flips(s) && (s.completed ? t("chat.workoutChange.done") : after?.exercises.some((x) => x.sets.includes(s)) && t("chat.workoutChange.toDo")),
     ]
       .filter(Boolean)
       .join(", ");
@@ -109,7 +115,7 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
       </div>
       {w && !w.ended_at && <small className="muted">{t("chat.workoutChange.only")}</small>}
       <div className="tools">
-        <button className="primary" disabled={!w} onClick={() => decide(true)}>
+        <button className="primary" disabled={lines.length === 0} onClick={() => decide(true)}>
           {t("chat.workoutChange.approve")}
         </button>
         <button onClick={() => decide(false)}>{t("routines.reject")}</button>
@@ -131,14 +137,14 @@ function Line(props: { line: SetLine; is: ExerciseLines["is"] }) {
           <s>{before}</s>
         </>
       )}
-      {before !== null && after !== null && <span aria-hidden="true"> → </span>}
+      {before !== null && (after !== null || props.is === "there") && <span aria-hidden="true"> → </span>}
       {after !== null && (
         <>
           {before !== null && <span className="sr-only">{t("chat.gymChange.now")}</span>}
           {after}
         </>
       )}
-      {after === null && props.is === "there" && ` ${t("chat.workoutChange.removed")}`}
+      {after === null && props.is === "there" && t("chat.workoutChange.removed")}
     </li>
   );
 }

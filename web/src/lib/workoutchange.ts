@@ -103,7 +103,7 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
 }
 
 export interface SetLine {
-  /** Number of the sets among those of their kind, as on the page of the workout after the change. */
+  /** Number of the sets among those of their kind, as the person sees them before the change; of a new set, after it. */
   numbers: number[];
   warmup: boolean;
   before: string | null;
@@ -134,7 +134,7 @@ export function difference(before: Workout, after: Workout, text: (s: WorkoutSet
     for (const s of old?.sets ?? []) if (!now?.sets.some((x) => x.id === s.id)) add(s, old!.sets, text(s, old!), null);
     for (const s of now?.sets ?? []) {
       const was = old?.sets.find((x) => x.id === s.id);
-      add(s, now!.sets, was ? text(was, old!) : null, text(s, now!));
+      add(was ?? s, was ? old!.sets : now!.sets, was ? text(was, old!) : null, text(s, now!));
     }
     return found;
   };

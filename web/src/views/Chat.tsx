@@ -693,13 +693,13 @@ export function AskAbout(props: { words: string; label?: string; gym?: string })
 }
 
 /** Opens the chat from the workout in progress, which goes with every message. */
-export function AskDuring() {
+export function AskDuring(props: { big?: boolean }) {
   const t = useT();
   const [state] = useChat();
   if (state === null || state.state === "off") return null;
   return (
-    <button className="ghost" aria-label={t("chat.open")} onClick={() => navigate("/assistant")}>
-      <Icon name="chat" />
+    <button className={props.big ? "big" : undefined} onClick={() => navigate("/assistant")}>
+      {t(props.big ? "chat.open" : "chat.title")}
     </button>
   );
 }
