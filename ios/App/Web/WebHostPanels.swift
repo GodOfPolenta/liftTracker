@@ -11,7 +11,7 @@ extension WebHost: WKUIDelegate {
     ) async -> String? {
         let origin = frame.securityOrigin
         #if DEBUG
-        print("trial prompt \(prompt.prefix(20)) origin=\(origin.protocol)|\(origin.host)|\(origin.port) main=\(frame.isMainFrame) wanted=\(WebOrigin.ofPage(loaded?.url) ?? "nil") own=\(webView === self.webView)")
+        print("trial prompt \(prompt.prefix(20)) origin=\(origin.protocol)|\(origin.host)|\(origin.port) main=\(frame.isMainFrame) wanted=\(String(describing: WebOrigin.ofPage(loaded?.url))) own=\(webView === self.webView)")
         if prompt == "lifttracker-trial" { print("trial page \(defaultText ?? "")") }
         fflush(stdout)
         #endif

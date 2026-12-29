@@ -2,7 +2,7 @@ name: Web trial (temporary)
 on:
   push:
     branches: [claude/project-thread-y1mp1b]
-    paths: [".github/workflows/web-trial.yml", "ios/scripts/web-trial.sh"]
+    paths: [".github/workflows/web-trial.yml", "ios/scripts/web-trial.sh", "ios/App/**"]
 permissions:
   contents: read
 defaults:
