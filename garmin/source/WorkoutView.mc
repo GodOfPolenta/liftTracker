@@ -67,7 +67,7 @@ class WorkoutView extends WatchUi.View {
         } else if (session.asking(ticks)) {
             question(dc);
         } else if (session.current() == null) {
-            message(dc, text(Rez.Strings.complete), text(Rez.Strings.complete_desc));
+            message(dc, text(Rez.Strings.complete), text(Rez.Strings.complete_desc), 53);
             button(dc, session.action(now, ticks));
         } else {
             rest(dc, session.restLeft(now));
@@ -171,37 +171,54 @@ class WorkoutView extends WatchUi.View {
     }
 
     // What to do, and below it in small why or where, together in the middle of the screen.
-    private function message(dc, title, words) {
+    // `middle` is in hundredths of the height.
+    private function message(dc, title, words, middle) {
         var large = Graphics.FONT_TINY;
         var small = Graphics.FONT_XTINY;
         var first = lines(dc, title, large);
         var second = lines(dc, words, small);
         var gap = _height / 30;
         var tall = (first.size() * dc.getFontHeight(large) + second.size() * dc.getFontHeight(small)) * 9 / 10 + gap;
-        var y = paragraph(dc, _height * 53 / 100 - tall / 2 + dc.getFontHeight(large) / 2, first, large, _text);
+        var y = paragraph(dc, _height * middle / 100 - tall / 2 + dc.getFontHeight(large) / 2, first, large, _text);
         paragraph(dc, y + gap, second, small, _muted);
     }
 
     private function noWorkout(dc) {
         var state = _app.link.state;
-        if (state == LINK_NOT_ALLOWED) {
+        var server = _app.link.server != null;
+        if (_app.signingIn()) {
+            message(dc, text(Rez.Strings.sign_in), text(Rez.Strings.sign_in_desc), 53);
+            return;
+        }
+        if (state == LINK_NOT_ALLOWED && !server) {
             var font = Graphics.FONT_XTINY;
             paragraph(dc, _height * 24 / 100, lines(dc, text(Rez.Strings.allow), font), font, _text);
             draw(dc, width / 2, _height * 52 / 100, Graphics.FONT_NUMBER_MEDIUM, Core.code(_app.key), _text);
             paragraph(dc, _height * 72 / 100, lines(dc, text(Rez.Strings.allow_desc), font), font, _muted);
             return;
         }
+        if (_app.offersSignIn()) {
+            var code = server || _app.link.lastCode == 0 ? "" : " (" + _app.link.lastCode + ")";
+            message(dc, text(server ? Rez.Strings.ended : Rez.Strings.no_app), text(server ? Rez.Strings.ended_desc : Rez.Strings.no_app_desc) + code, 46);
+            button(dc, DO_CONNECT);
+            startMark(dc);
+            return;
+        }
         if (state == LINK_NO_APP) {
-            message(dc, text(Rez.Strings.no_app), text(Rez.Strings.no_app_desc) + " (" + _app.link.lastCode + ")");
+            message(dc, text(Rez.Strings.no_server), text(Rez.Strings.no_server_desc) + " (" + _app.link.lastCode + ")", 53);
+            return;
+        }
+        if (state == LINK_NO_PHONE && server) {
+            message(dc, text(Rez.Strings.no_phone), text(Rez.Strings.no_phone_desc), 53);
             return;
         }
         var words = Rez.Strings.waiting;
         if (state == LINK_OK) {
-            words = Rez.Strings.connected;
+            words = server ? Rez.Strings.connected_server : Rez.Strings.connected;
         } else if (state == LINK_NO_PHONE) {
             words = Rez.Strings.no_phone;
         }
-        message(dc, text(Rez.Strings.none), text(words));
+        message(dc, text(Rez.Strings.none), text(words), 53);
     }
 
     private function question(dc) {
@@ -447,8 +464,12 @@ class WorkoutView extends WatchUi.View {
             words = Rez.Strings.stop;
         } else if (action == DO_GO_ON) {
             words = Rez.Strings.go_on;
+        } else if (action == DO_CONNECT) {
+            words = _app.link.server == null ? Rez.Strings.iphone : Rez.Strings.connect;
         }
-        draw(dc, width / 2, y, Graphics.FONT_TINY, text(words), ink);
+        var label = text(words);
+        var font = fitting(dc, label, [Graphics.FONT_TINY, Graphics.FONT_XTINY], room(dc, y, Graphics.FONT_TINY));
+        draw(dc, width / 2, y, font, label, ink);
     }
 
     private function check(dc, x, y, size, colour) {
@@ -472,7 +493,7 @@ class WorkoutView extends WatchUi.View {
         if (_app.session.workout() != null && _app.link.state == LINK_NOT_ALLOWED) {
             // The phone forgot the watch during a workout: the code to allow it again, and the sets go on.
             heart = "";
-            time = text(Rez.Strings.code) + " " + Core.code(_app.key);
+            time = _app.link.server != null ? text(Rez.Strings.ended_short) : text(Rez.Strings.code) + " " + Core.code(_app.key);
         }
         var y = _height * 10 / 100;
         var gap = width / 40;

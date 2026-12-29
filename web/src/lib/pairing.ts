@@ -14,6 +14,11 @@ export function gymAddress(origin: string, code: string): string {
   return `${origin}/#/gym/${code}`;
 }
 
+/** The line to paste on the page that Garmin Connect opens (docs/garmin.md, "Connecting"). */
+export function garminLine(origin: string, code: string): string {
+  return `${origin} ${code}`;
+}
+
 /** Opens the Android app on the question whether to connect; without the app, the page to download it. */
 export function appLink(origin: string, code: string): string {
   const query = `server=${encodeURIComponent(origin)}&code=${encodeURIComponent(code)}`;

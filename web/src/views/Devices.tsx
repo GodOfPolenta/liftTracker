@@ -4,17 +4,19 @@ import { ApiFailure, request } from "../lib/api";
 import { host, settingsSubjects } from "../lib/host";
 import { day } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
-import { appLink, onlyHere, pairAddress, platformOf } from "../lib/pairing";
+import { appLink, garminLine, onlyHere, pairAddress, platformOf } from "../lib/pairing";
 import { qrCode, qrPath } from "../lib/qr";
 import { ask } from "../lib/question";
 import { at } from "../lib/settings";
 import { getState, signOut } from "../lib/store";
+import { garminThroughServer } from "../lib/watch-link";
+import { Copyable } from "./Assistant";
 import { Icon, Page, useLocale, useNow, useT } from "../ui";
 
 interface Device {
   id: string;
   label: string;
-  actor: "user" | "ai";
+  actor: "user" | "ai" | "watch";
   last_used_at: string | null;
   current: boolean;
 }
@@ -59,11 +61,41 @@ export function ShownCode(props: { made: Code; name?: string }) {
   );
 }
 
+/** What to do to connect a Garmin watch, with the line to paste (docs/garmin.md, "Connecting"). */
+function GarminSteps(props: { made: Code; done: boolean }) {
+  const t = useT();
+  const { code, expires_at } = props.made;
+  const left = Math.ceil((Date.parse(expires_at) - useNow()) / 60_000);
+  if (props.done) {
+    return (
+      <p className="panel" role="status">
+        <b>{t("garmin.done")}</b>
+      </p>
+    );
+  }
+  if (left <= 0) return <p className="muted">{t("devices.over")}</p>;
+  return (
+    <section className="panel">
+      <b>{t("garmin.steps")}</b>
+      <ol>
+        <li>{t("garmin.copyHere")}</li>
+        <li>{t("garmin.onWatch")}</li>
+        <li>{t("garmin.paste")}</li>
+      </ol>
+      <Copyable label={t("garmin.line")} copy="garmin.copy" text={garminLine(location.origin, code)} primary />
+      <p className="muted">{t("devices.minutes", { n: left })}</p>
+    </section>
+  );
+}
+
 export function Devices() {
   const t = useT();
   const locale = useLocale();
   const [devices, setDevices] = useState<Device[] | null>(null);
   const [shown, setShown] = useState<Code | null>(null);
+  const [garmin, setGarmin] = useState<Code | "insecure" | null>(null);
+  /** The ones there before a watch was being connected. */
+  const [known, setKnown] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<MessageKey | null>(null);
 
   const read = useCallback(async () => {
@@ -76,10 +108,10 @@ export function Devices() {
   useEffect(() => void read(), [read]);
   // The device just connected appears by itself.
   useEffect(() => {
-    if (!shown) return;
+    if (!shown && !garmin) return;
     const id = setInterval(() => void read(), 5000);
     return () => clearInterval(id);
-  }, [shown, read]);
+  }, [shown, garmin, read]);
 
   const run = async (what: () => Promise<unknown>) => {
     setError(null);
@@ -90,23 +122,38 @@ export function Devices() {
       setError(e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
     }
   };
+  /** A code works in one place: asking for a new one takes the other away. */
+  const connect = (show: (made: Code) => void) =>
+    run(async () => {
+      const made = await call<Code>("POST", "/pairings");
+      setShown(null);
+      setGarmin(null);
+      setKnown(new Set(devices?.map((d) => d.id)));
+      show(made);
+    });
   const disconnect = async (d: Device) => {
     if (d.current) {
       if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) {
         await run(() => call("DELETE", `/devices/${d.id}`));
         await signOut();
       }
-    } else if (await ask({ text: t(d.actor === "ai" ? "devices.assistantConfirm" : "devices.disconnectConfirm", { name: d.label }), action: t("devices.disconnect"), danger: true })) {
+    } else if (await ask({ text: t(d.actor === "ai" ? "devices.assistantConfirm" : d.actor === "watch" ? "garmin.disconnectConfirm" : "devices.disconnectConfirm", { name: d.label }), action: t("devices.disconnect"), danger: true })) {
       await run(() => call("DELETE", `/devices/${d.id}`));
     }
   };
   return (
     <Page title={t("devices.title")} back="/more" narrow>
       {error && <p className="error" role="alert">{t(error)}</p>}
-      <button {...at("connectDevice")} tabIndex={0} className="primary big" onClick={() => void run(async () => setShown(await call<Code>("POST", "/pairings")))}>
+      <button {...at("connectDevice")} tabIndex={0} className={garmin ? "big" : "primary big"} onClick={() => void connect(setShown)}>
         {t("devices.connect")}
       </button>
       {shown && <ShownCode key={shown.code} made={shown} />}
+      {garminThroughServer() && (
+        <button {...at("garmin")} tabIndex={0} onClick={() => (location.protocol === "https:" ? void connect(setGarmin) : setGarmin("insecure"))}>
+          {t("garmin.title")}
+        </button>
+      )}
+      {garmin === "insecure" ? <p className="error">{t("garmin.https")}</p> : garmin && <GarminSteps key={garmin.code} made={garmin} done={(devices ?? []).some((d) => d.actor === "watch" && !known.has(d.id))} />}
       <div className="rows">
         {(devices ?? []).map((d) => (
           <div key={d.id} className="row person">

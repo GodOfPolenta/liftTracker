@@ -16,6 +16,12 @@ const start = (options, change) => {
   return w;
 };
 
+const served = (options, code, data) => {
+  const w = new Watch(options).wait(1);
+  w.signedIn({ address: "gym.example.org", key: "k" });
+  return w.wait(1).reply(code, data);
+};
+
 const scenes = {
   set: (o) => start(o),
   reps: (o) => { const w = start(o); w.key("back"); return w; },
@@ -32,6 +38,12 @@ const scenes = {
   offline: (o) => { const w = start(o); w.app.link.state = 2; return w; },
   allow: (o) => new Watch(o).wait(1).reply(403, {}),
   none: (o) => new Watch(o).wait(1).reply(200, { v: 1, a: 0, h: 0 }),
+  iphone: (o) => { const w = new Watch(o).wait(1).reply(-300, null); w.key("start"); return w; },
+  server: (o) => served(o, 200, { v: 1, a: 0, h: 0, q: 0, t: 0 }),
+  ended: (o) => served(o, 403, {}),
+  endedworkout: (o) => { const w = served(o, 200, { ...answer(), q: 0, t: 0 }).wait(5, 118).reply(403, {}); return w; },
+  nogarmin: (o) => served(o, -104, null),
+  noserver: (o) => served(o, -300, null),
   closed: (o) => new Watch(o).wait(1).reply(-300, null),
 };
 const watches = { round: {}, italian: { language: "it" }, amoled: { size: 416, amoled: true }, square: { size: 320, height: 360, amoled: true, buttons: false } };

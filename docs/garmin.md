@@ -1,11 +1,17 @@
 # Workout on a Garmin watch
 
-Contract version: **0.1** · Status: draft, never tried on a real watch
+Contract version: **0.2** · Status: draft, never tried on a real watch
 
-How the workout in progress reaches the Connect IQ app in `garmin/` and how sets confirmed there come back (ADR 0033). The rules are
+How the workout in progress reaches the Connect IQ app in `garmin/` and how sets confirmed there come back (ADR 0033, ADR 0035). The rules are
 those of `watch-protocol.md`: the web app owns the workout, the watch shows the last snapshot with its queue applied on top.
-Only the transport and the form of the messages differ. **The web app knows nothing of it.** The Android app translates in both
-directions, in `core/garmin`, so all that belongs to these watches is `garmin/`, `core/garmin`, `app/garmin` and this document.
+Only the transport and the form of the messages differ. There is **one watch app** and two ways, which the watch chooses by how it was connected:
+
+| Way | For | Who translates to and from `watch-protocol.md` |
+| --- | --- | --- |
+| Inside the phone | Whoever has the Android app | The Android app, in `core/garmin`. The web app knows nothing of it |
+| Through the server | iPhone, or a browser on any phone | The server, in `garmin.py`. The page and the watch meet there: "Through the server" |
+
+Request, answer and behaviour of the watch are the same in both; what follows is about the first way until that section.
 
 ## Transport
 
@@ -88,11 +94,66 @@ The phone turns `e` into one `lifttracker.watch-events/1`, `h` into one `lifttra
 
 Dashes in the texts become `-`, which every font of these watches has. `speed` is left out: the speed of the pushes is not measured here.
 
+`q` and `t` may stand beside `v` too: see "Through the server".
+
+## Through the server
+
+```text
+watch ── Bluetooth ── Garmin Connect (iPhone) ── https://<server>/garmin/1 ── server ── page of liftTracker
+```
+
+An iPhone app cannot listen inside the phone while it is closed, and Garmin Connect carries only `https` there. So the server keeps the last
+snapshot of the page for the watch, and what the watch sends for the page. It applies nothing: the page still owns the workout.
+It needs a server with an `https` address that the phone reaches. Garmin Connect must be running, at least in the background.
+
+### Connecting
+
+No address is written in the watch app. It is asked for on the phone, on a page that Garmin Connect opens:
+
+1. In liftTracker, *Settings > Devices > Connect a Garmin watch* asks for a pairing code (`api.md`, "Access") and shows one line to copy:
+   `https://<server> <code>`.
+2. On the watch, "Use an iPhone" (offered at the first start, when the Android app does not answer, and in the menu) starts Garmin's sign-in (`makeOAuthRequest`) on a page of the project, `https://polentalabs.github.io/liftTracker/garmin/`.
+   It is a file without a server behind it (`web/demo/garmin/`). It takes that line and sends a form to the server it names; nobody else sees it.
+3. `POST /garmin/connect`, `application/x-www-form-urlencoded`, fields `address` and `code`. The server uses the code up and answers `303` to
+   `https://localhost/?address=<host, port and path>&key=<token>`. Garmin Connect recognises that address, does not open it, and hands the two values to the watch.
+   A wrong code gets a page that says so, in Italian or English, with a link back. `429` as for the other codes.
+
+The `address` goes back as it came, without `https://`, and only with letters, digits, `.`, `-`, `_`, `:`, `/`, so that nothing in it needs to be decoded.
+
+The token has `actor` `watch`. It opens `/garmin/1` and nothing else, it is listed in *Devices* as "Garmin" and ends there.
+A watch follows one server: connecting it again replaces address and key. "Use the Android app" in its menu forgets them.
+
+### Requests of the watch
+
+`POST /garmin/1` as above, with the token in `X-LiftTracker-Key`. `400` for a body that is not as above, `403` when the token is unknown or ended:
+the watch then says to connect again. `b` is not used. An answer has two more fields, always, beside `v`:
+
+| Field | Meaning |
+| --- | --- |
+| `q` | The highest `seq` the server has stored of this watch. The watch keeps those events in its queue until `a`, but does not send them again |
+| `t` | Time of the last heart rate sample the server has stored. The watch lets go of the samples up to it |
+
+`a` and `h` remain the acknowledgements of the page. Without a page that ever published a workout, or 12 hours after the last time, or when the
+workout is among the finished ones, there is no `w`.
+
+### Requests of the page
+
+`GET` and `PUT /api/v1/watch-workout/{workout id}`, by a device of the person:
+
+- `PUT` carries the snapshot of `watch-protocol.md`. One with a workout becomes the one the watch sees. One without (`"workout": null`) takes away that
+  workout only. In both cases the messages its `acks` and `heart_acks` cover are deleted.
+- Both answer `{"connected": bool, "messages": [...]}`: whether the person has such a watch, and what it sent for that workout, not yet
+  acknowledged, as `lifttracker.watch-events/1` and `lifttracker.watch-heart/1`.
+- The page asks every 4 s while it is visible and a workout is in progress, at once when it comes back, and for 3 minutes after the workout ended.
+  Not connected, it asks again only when it comes back or a workout starts.
+- With the phone locked the page sleeps. The watch goes on by itself, with its queue over the last snapshot; the sets reach the workout when the page wakes.
+- What the server keeps for a page goes away after 7 days.
+
 ## Watch
 
 - **When it asks:** at once after an event; 2 s after an answer that left events in the queue; otherwise every 5 s during a workout and every 10 s without one.
   After a failure 5, 10, 20, then every 30 s, and at once when something is confirmed. One request at a time; one without an answer for 30 s is given up.
-- **Storage:** key, last answer, queue and heart rate are stored; the queue before it is sent. The app can be closed and opened again, without the phone too.
+- **Storage:** key, address and token of the server, last answer, queue and heart rate are stored; the queue before it is sent. The app can be closed and opened again, without the phone too.
 - **Abandoned workout:** a stored workout without phone and taps for 3 hours is not shown until the phone answers.
 - **Heart rate:** the mean of every 5 s, as in `watch-protocol.md`, rounded to whole beats. Up to 1 hour of samples waits on the watch, of one workout only.
 - **Loads and reps** change by one step: the next load of the list, or 2.5 without a list; one rep. A number that is not set starts from
@@ -105,7 +166,8 @@ Dashes in the texts become `-`, which every font of these watches has. `speed` i
 | Change the chosen number | UP, DOWN | the arrows above and below it, or a swipe up or down |
 | Choose load or reps | BACK | a tap on the number |
 | "Stop the recording?" | UP stops, START goes on | the two buttons |
-| Menu: undo the last set, close | hold UP | hold the screen |
+| Menu: undo the last set, connect, close | hold UP | hold the screen |
+| "Use an iPhone", "Connect" without a workout | START | the button at the bottom |
 
 During a workout BACK does not close the app, so that a press too many does not end it: with one number or none it does nothing.
 Without a workout it closes the app. Watches with touch and without UP and DOWN close with BACK, as all their apps do.
@@ -116,7 +178,7 @@ reps make room for a larger countdown. Confirming vibrates once, undoing twice, 
 
 ## Not here
 
-The beep at the end of a rest (`rest_beep`), opening by itself, a dimmed screen of its own, the speed of pushes, the iPhone, black-and-white watches, and the watches that give an
+The beep at the end of a rest (`rest_beep`), opening by itself, a dimmed screen of its own, the speed of pushes, the iPhone without a server, black-and-white watches, and the watches that give an
 app 128 KB or less.
 
 ## Change log
@@ -124,3 +186,4 @@ app 128 KB or less.
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
+| 0.2 | Through the server, for the iPhone: `q`, `t`, connecting with a page |

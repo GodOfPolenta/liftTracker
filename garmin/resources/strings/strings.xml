@@ -7,8 +7,8 @@
     <string id="waiting">Waiting for the phone</string>
     <string id="connected">Phone connected</string>
     <string id="no_phone">Phone not connected</string>
-    <string id="no_app">Open liftTracker on the phone</string>
-    <string id="no_app_desc">In its settings, turn on 'Use a Garmin watch'</string>
+    <string id="no_app">Connect watch</string>
+    <string id="no_app_desc">Android: open liftTracker, turn on 'Use a Garmin watch'</string>
     <string id="code">Code</string>
     <string id="allow">Same code on the phone?</string>
     <string id="allow_desc">In Settings, tap Connect</string>
@@ -24,4 +24,18 @@
     <string id="rest_over">Go</string>
     <string id="close">Close</string>
     <string id="close_desc">The workout goes on</string>
+    <string id="connected_server">Watch connected</string>
+    <string id="no_phone_desc">Open Garmin Connect on the phone</string>
+    <string id="no_server">The server doesn't answer</string>
+    <string id="no_server_desc">Check the phone's connection</string>
+    <string id="iphone">Use an iPhone</string>
+    <string id="sign_in">Continue on the phone</string>
+    <string id="sign_in_desc">Tap Garmin Connect's notification</string>
+    <string id="ended">Connect again</string>
+    <string id="ended_desc">First copy the line in liftTracker: Settings, Devices</string>
+    <string id="ended_short">Reconnect</string>
+    <string id="connect">Connect</string>
+    <string id="connect_again">Connect again</string>
+    <string id="with_iphone">Use with an iPhone</string>
+    <string id="with_android">Use with the Android app</string>
 </strings>

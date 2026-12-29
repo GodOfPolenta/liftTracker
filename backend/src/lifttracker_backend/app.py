@@ -30,6 +30,7 @@ from .copying import COPY_HEADER, AwayMiddleware, Copier, sends_copies
 from .db import Database, Principal, next_seq, now_iso
 from .events import add_event_routes
 from .feedback import Feedback
+from .garmin import add_garmin_routes
 from .guard import GuardMiddleware
 from .health import add_health_routes
 from .heart import problem as heart_problem
@@ -244,6 +245,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     add_health_routes(app, db, current_principal, ApiError)
     add_event_routes(app, settings, current_principal, ApiError)
     add_in_progress_routes(app, in_progress, current_principal, ApiError)
+    add_garmin_routes(app, db, app.state.attempts, current_principal, ApiError)
 
     @app.get("/healthz")
     def health() -> dict[str, str]:

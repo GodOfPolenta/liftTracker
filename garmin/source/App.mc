@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import Toybox.Application;
 import Toybox.Attention;
+import Toybox.Communications;
 import Toybox.Cryptography;
 import Toybox.Lang;
 import Toybox.Sensor;
@@ -19,12 +20,14 @@ module Clock {
 class LiftTrackerApp extends Application.AppBase {
     const HEART_FRESH_MS = 10000;
     const HEART_STORE_MS = 60000;
+    const SIGN_IN_MS = 180000;
 
     var session = new Session();
     var link = null;
     var key = "";
     var bpm = null;
     private var _bpmAt = 0;
+    private var _signingIn = null;
     private var _measuringSince = null;
     private var _storedAt = 0;
     private var _timer = new Timer.Timer();
@@ -44,6 +47,12 @@ class LiftTrackerApp extends Application.AppBase {
             session.restore(stored, Clock.now());
         }
         link = new Link(key, method(:onAnswer));
+        var server = Application.Storage.getValue("server");
+        if (server != null) {
+            link.follow(server["address"], server["key"], System.getTimer());
+        }
+        // Also what the phone sent while the app was closed.
+        Communications.registerForOAuthMessages(method(:onSignIn));
         _timer.start(method(:onTick), 1000, true);
     }
 
@@ -57,6 +66,48 @@ class LiftTrackerApp extends Application.AppBase {
     function getInitialView() {
         var view = new WorkoutView(self);
         return [view, new WorkoutDelegate(self, view)];
+    }
+
+    // Asks the phone for a server, through a page that Garmin Connect opens there (docs/garmin.md, "Connecting").
+    function signIn() {
+        _signingIn = System.getTimer();
+        link.signIn();
+        WatchUi.requestUpdate();
+    }
+
+    function signingIn() {
+        return _signingIn != null && System.getTimer() - _signingIn < SIGN_IN_MS;
+    }
+
+    function onSignIn(message as Communications.OAuthMessage) as Void {
+        _signingIn = null;
+        var data = message.data;
+        if (data instanceof Lang.Dictionary && data["address"] != null && data["key"] != null) {
+            Application.Storage.setValue("server", { "address" => data["address"], "key" => data["key"] });
+            link.follow(data["address"], data["key"], System.getTimer());
+            tick();
+        }
+        WatchUi.requestUpdate();
+    }
+
+    // Back to the app on this phone.
+    function leaveServer() {
+        Application.Storage.deleteValue("server");
+        _signingIn = null;
+        link.follow(null, key, System.getTimer());
+        WatchUi.requestUpdate();
+    }
+
+    // Whether the button at the bottom connects the watch to a server.
+    function offersSignIn() {
+        if (session.workout() != null || signingIn()) {
+            return false;
+        }
+        if (link.server != null) {
+            return link.state == LINK_NOT_ALLOWED;
+        }
+        // The very first time at once: with an iPhone nobody would answer.
+        return link.state == LINK_NO_APP || (link.state == LINK_NEW && session.used == 0);
     }
 
     private function newKey() {
@@ -110,7 +161,7 @@ class LiftTrackerApp extends Application.AppBase {
         } else if (!session.take(data, Clock.now())) {
             link.failed(LINK_NO_APP, ticks);
         } else {
-            link.answered(session.workout() != null, session.queue.size() > 0, ticks);
+            link.answered(session.workout() != null, session.unsent().size() > 0, ticks);
             if (had && session.workout() == null) {
                 // The last window would wait for a next one that does not come.
                 session.heart.close();

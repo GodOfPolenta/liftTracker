@@ -9,7 +9,7 @@ snapshots and applies events, the Android app carries both unchanged (it only lo
 watch app (`:wear`, logic in `:core`) shows snapshots and makes events.
 
 The Apple Watch app uses the same messages and rules over another transport (`ios.md`). A Garmin watch
-follows the same rules with messages of its own, which the Android app translates (`garmin.md`).
+follows the same rules with messages of its own, which the Android app or the server translates (`garmin.md`).
 
 ## Snapshot (web app → watch)
 

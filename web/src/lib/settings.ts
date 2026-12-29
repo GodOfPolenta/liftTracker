@@ -25,6 +25,8 @@ export interface Who {
   oldApp: boolean;
   /** The phone app has a screen for the address of the server. */
   serverScreen: boolean;
+  /** Not the Android app, which has its own way to a Garmin watch. */
+  garmin: boolean;
   /** The phone app can go on without the server. */
   leaves: boolean;
   /** This phone holds data that are not on the server. */
@@ -92,6 +94,7 @@ const settings = {
   notes: { page: "assistant", title: "coach.notes", words: "goals obiettivi limitations limitazioni injury infortunio memory memoria notes note" },
   connectAi: { page: "assistant", title: "assistant.connect", words: "claude chatgpt mcp key chiave api permissions permessi", when: onServer },
   connectDevice: { page: "devices", title: "devices.connect", words: "phone telefono computer qr code codice pair abbina" },
+  garmin: { page: "devices", title: "garmin.title", words: "watch orologio smartwatch wrist polso forerunner", when: (who) => who.garmin },
   address: { page: "devices", title: "devices.address", words: "address indirizzo url token remove rimuovi change cambia", when: (who) => who.serverScreen && !who.oldApp },
   sync: { page: "data", title: "more.sync", words: "synchronize sincronizza server send invia pending", when: (who) => !who.local },
   upload: { page: "data", title: "phone.title", words: "upload carica server move sposta transfer trasferisci sync sincronizza", when: (who) => who.waits },

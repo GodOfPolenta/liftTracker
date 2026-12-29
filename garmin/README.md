@@ -1,8 +1,8 @@
 # garmin
 
-Workout in progress on a Garmin watch, for people who use the Android app: the set, load, reps and the rest, one key to confirm, heart rate stored with the
+Workout in progress on a Garmin watch, with the Android app or, on an iPhone, with a server: the set, load, reps and the rest, one key to confirm, heart rate stored with the
 workout. Written in Monkey C for Connect IQ 3.2 or later. How it talks to the phone is in [`docs/garmin.md`](../docs/garmin.md), why this way in
-[ADR 0033](../docs/adr/0033-garmin-watches-through-a-local-address.md). *[Italiano](README.it.md)*
+[ADR 0033](../docs/adr/0033-garmin-watches-through-a-local-address.md) and [ADR 0035](../docs/adr/0035-garmin-watches-with-an-iphone.md). *[Italiano](README.it.md)*
 
 **Status:** on trial, and it may be dropped. Its logic is tested here. **Never tried on a real watch.**
 
@@ -25,14 +25,28 @@ Garmin allows its kit only to those who accept its licence, so there is no ready
 
 With `-Simulate` the app also opens in Garmin's simulator.
 
-## Install and connect
+## Install
 
-1. Connect the watch to the PC with its cable. In File Explorer open it and copy the `.prg` file into `GARMIN\Apps`. Unplug the cable.
-2. On the phone there must be Garmin Connect, connected to the watch, and liftTracker. In the settings of liftTracker, *Watch*, turn on
-   **Use a Garmin watch**.
-3. Open liftTracker on the watch, from the list of activities and apps. It shows a code of four digits: check that the phone shows the same one and tap **Connect**. Once only.
+Connect the watch to the PC with its cable. In File Explorer open it and copy the `.prg` file into `GARMIN\Apps`. Unplug the cable.
 
 An update is a new file copied over the old one.
+
+## Connect with the Android app
+
+1. On the phone there must be Garmin Connect, connected to the watch, and liftTracker. In the settings of liftTracker, *Watch*, turn on
+   **Use a Garmin watch**.
+2. Open liftTracker on the watch, from the list of activities and apps. It shows a code of four digits: check that the phone shows the same one and tap **Connect**. Once only.
+
+## Connect with an iPhone
+
+It needs liftTracker with a server whose address starts with `https`, and that the phone reaches from the gym. Once only:
+
+1. On the iPhone, in liftTracker open *Settings, Devices*, tap **Connect a Garmin watch** and then **Copy the line**.
+2. On the watch open liftTracker and press START on **Use an iPhone**. If it is not there, hold UP: it is in the menu.
+3. On the iPhone tap the notification of Garmin Connect and paste the line.
+
+Garmin Connect must stay open, at least in the background. With the iPhone locked the sets stay on the watch's screen and in the server, and enter the workout when
+liftTracker is opened again. If the watch asks to be connected again, repeat the three steps.
 
 ## Use it
 
@@ -43,7 +57,7 @@ Start the workout on the phone, then open the app on the watch: it cannot open b
 | START | What the button at the bottom says: confirm the set, "Undo" for a few seconds after it, start and stop a timed set |
 | UP, DOWN | Change the number in the frame |
 | BACK | Choose the other number, load or reps. Without a workout it closes the app |
-| Hold UP | Menu: undo the last set, close the app |
+| Hold UP | Menu: undo the last set, connect, close the app |
 
 On a touch screen the same can be done with taps. Without the phone the sets stay on the watch and are sent later.
 

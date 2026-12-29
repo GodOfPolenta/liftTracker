@@ -39,3 +39,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0032](0032-pictures-and-feedback-in-the-chat.md) | Pictures and feedback in the chat, and a server that reaches only the AI | Accepted |
 | [0033](0033-garmin-watches-through-a-local-address.md) | Garmin watches through an address inside the phone | On trial |
 | [0034](0034-testflight.md) | iPhone and Apple Watch apps through TestFlight | Accepted |
+| [0035](0035-garmin-watches-with-an-iphone.md) | Garmin watches with an iPhone, through the server | On trial |

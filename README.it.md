@@ -66,7 +66,7 @@ I sensori sono **opzionali**: l'app si usa completamente anche solo con la regis
 | --- | --- |
 | [`android/`](android/) | App Kotlin + Jetpack Compose (`:core` Kotlin puro, `:app` telefono/tablet, poi `:wear`) |
 | [`ios/`](ios/) | App Swift + SwiftUI per iPhone e Apple Watch, da installare con TestFlight o con un Apple Account gratuito |
-| [`garmin/`](garmin/) | App in Monkey C per orologi Garmin, da usare con l'app Android, in prova |
+| [`garmin/`](garmin/) | App in Monkey C per orologi Garmin, con l'app Android o, su iPhone, con un server; in prova |
 | [`firmware/`](firmware/) | Firmware PlatformIO per il sensore ESP32 + MPU-6050 |
 | [`hardware/`](hardware/) | Cablaggio, distinta materiali, case parametrico stampabile in 3D (build123d) |
 | [`tools/`](tools/) | Algoritmo di riferimento in Python, analisi dei dump dei sensori, golden test |

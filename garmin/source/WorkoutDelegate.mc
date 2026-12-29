@@ -74,6 +74,10 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     }
 
     private function press() {
+        if (_app.offersSignIn()) {
+            _app.signIn();
+            return;
+        }
         var done = _app.session.press(Clock.now(), System.getTimer());
         if (done == DO_UNDO || done == DO_CANCEL) {
             _app.undone();
@@ -118,14 +122,19 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     }
 
     private function menu() {
-        if (_app.session.workout() == null) {
-            return false;
-        }
         var menu = new WatchUi.Menu2({ :title => Rez.Strings.app_name });
         if (_app.session.canUndo()) {
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.undo_last, null, :undo, null));
         }
-        menu.addItem(new WatchUi.MenuItem(Rez.Strings.close, Rez.Strings.close_desc, :close, null));
+        var goes = _app.session.workout() != null;
+        var server = _app.link.server != null;
+        if (!goes || (server && _app.link.state == LINK_NOT_ALLOWED)) {
+            menu.addItem(new WatchUi.MenuItem(server ? Rez.Strings.connect_again : Rez.Strings.with_iphone, null, :sign_in, null));
+        }
+        if (!goes && server) {
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.with_android, null, :leave, null));
+        }
+        menu.addItem(new WatchUi.MenuItem(Rez.Strings.close, goes ? Rez.Strings.close_desc : null, :close, null));
         WatchUi.pushView(menu, new WorkoutMenuDelegate(_app), WatchUi.SLIDE_IMMEDIATE);
         return true;
     }
@@ -140,12 +149,18 @@ class WorkoutMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     function onSelect(item) as Void {
-        if (item.getId() == :close) {
+        var id = item.getId();
+        if (id == :close) {
             System.exit();
+        } else if (id == :sign_in) {
+            _app.signIn();
+        } else if (id == :leave) {
+            _app.leaveServer();
+        } else {
+            _app.session.undoLast(Clock.now());
+            _app.undone();
+            _app.pressed();
         }
-        _app.session.undoLast(Clock.now());
-        _app.undone();
-        _app.pressed();
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
     }
 }
