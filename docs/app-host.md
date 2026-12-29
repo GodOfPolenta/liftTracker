@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.18** · Status: draft
+Contract version: **0.19** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -67,6 +67,7 @@ numbers only.
 | `camera()` | `"yes"` when an `<input type="file" accept="image/*" capture>` opens the camera, so the page can offer the camera and the pictures as two choices. An empty string when the phone has no camera app. Only in the Android app from 0.15; without it one file input is enough, because the browser or the app offers both |
 | `unsent(count)` | How many changes the page has not sent to the server yet, the workout in progress and those the server refused included. The page calls it when it starts and whenever the number changes. The app keeps the last one, also while it is closed, and asks before the server is removed or its address changes, because the page keeps its data by address (scheme, name and port): those changes would stay behind under the old one. Older pages never call it: nothing is asked |
 | `settingsOpen()` | Opens the app's own settings: server, watch, treadmill, phone health data, profiles, sensors. Back returns to the page |
+| `serverOpen()` | Opens the app's server screen, where the address and the code are typed. Only the page inside the app calls it, from its first page and from its settings; once connected, the app shows the server's page. Back returns to the page |
 
 The page calls `restStart` whenever the running rest or its planned length changes,
 and `restStop` when the next set is ticked or the workout is finished or discarded.
@@ -138,3 +139,4 @@ Tapping the notification brings the app back to the workout.
 | 0.16 | The page opens with the server out of reach; `unsent` |
 | 0.17 | Android 17: the permission for a server on the home network |
 | 0.18 | Android: the page kept on the phone is no longer covered by the error page |
+| 0.19 | `serverOpen`: from the page inside the app straight to the server screen |

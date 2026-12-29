@@ -142,6 +142,7 @@ private let hostScriptBody = #"""
       treadmillUndone: ids("treadmillUndone"),
       ownTabs: plain("ownTabs"),
       settingsOpen: plain("settingsOpen"),
+      serverOpen: plain("serverOpen"),
       units: function (system) {
         call("units", [text(system)]);
       },

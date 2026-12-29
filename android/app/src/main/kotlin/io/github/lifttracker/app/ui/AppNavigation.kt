@@ -125,6 +125,13 @@ fun AppNavigation(
 
     OnSettingsRequest(webApp) { showSettings = true }
 
+    // Asked by the first screen or by the page: once connected, back lands on the server's page.
+    val openServerForPage = {
+        fromWelcome = true
+        showServer = true
+    }
+    OnServerRequest(webApp, openServerForPage)
+
     val openTreadmill = {
         webApp.treadmillOpenedByHand()
         showTreadmill = true
@@ -141,10 +148,7 @@ fun AppNavigation(
         WelcomeScreen(
             hasPage = webApp.hasPage,
             onUsePhone = usePhonePage,
-            onConnect = {
-                fromWelcome = true
-                showServer = true
-            },
+            onConnect = openServerForPage,
         )
         return
     }
@@ -168,7 +172,7 @@ fun AppNavigation(
                 localNetwork = localNetwork,
                 onBack = {
                     showServer = false
-                    // Connected from the first screen: on to the server's page.
+                    // Connected from the first screen or from the page: on to the server's page.
                     tab = tabAfterServer(tab, fromWelcome, server)
                     fromWelcome = false
                 },
@@ -309,6 +313,20 @@ private fun OnSettingsRequest(
         if (webApp.chrome.settingsRequested) {
             open()
             webApp.chrome.settingsShown()
+        }
+    }
+}
+
+/** The page asked for the server screen (docs/app-host.md). */
+@Composable
+private fun OnServerRequest(
+    webApp: WebAppHost,
+    open: () -> Unit,
+) {
+    LaunchedEffect(webApp.chrome.serverRequested) {
+        if (webApp.chrome.serverRequested) {
+            open()
+            webApp.chrome.serverShown()
         }
     }
 }

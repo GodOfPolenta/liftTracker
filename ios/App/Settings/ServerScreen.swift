@@ -3,7 +3,8 @@ import LiftTrackerCore
 import SwiftUI
 
 struct ServerScreen: View {
-    /// `root`: the only first screen of an app without the page inside. `welcome`: opened from the first screen.
+    /// `root`: the only first screen of an app without the page inside. `welcome`: opened from the first
+    /// screen or from the page inside the app.
     enum Place {
         case root, welcome, settings
     }

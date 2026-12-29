@@ -18,6 +18,8 @@ public enum HostCall: Equatable, Sendable {
     case treadmillUndone(workoutId: String, setId: String)
     case ownTabs
     case settingsOpen
+    /// The page inside the app asks for the server screen.
+    case serverOpen
     /// `metric` or `imperial`; any other text means metric.
     case units(system: String)
     /// How many changes only the page has.
@@ -67,6 +69,7 @@ public enum HostCall: Equatable, Sendable {
         case "treadmillUndone": return ids().map { .treadmillUndone(workoutId: $0.0, setId: $0.1) }
         case "ownTabs": return .ownTabs
         case "settingsOpen": return .settingsOpen
+        case "serverOpen": return .serverOpen
         case "units": return .units(system: text(0) ?? "")
         case "unsent":
             guard let count = (arguments.first as? Double).flatMap({ Int(exactly: $0) }) else { return nil }

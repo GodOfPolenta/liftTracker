@@ -17,6 +17,8 @@ export interface Host {
   treadmillUndone?: (workoutId: string, setId: string) => void;
   ownTabs?: () => void;
   settingsOpen?: () => void;
+  /** Only for the page inside the app: where a server's address and code are typed. */
+  serverOpen?: () => void;
   saveFile?: (name: string, json: string) => void;
   copyKeep?: (json: string) => void;
   copyRead?: () => string;

@@ -95,7 +95,7 @@ A chart never makes a cliff out of nothing: its axis covers at least a few units
 session has no "last value" beside its title.
 
 Settings are one screen with a line per subject, its name and what it holds or how it is set, each opening its own page:
-gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, feedback on the
+gym and rest, language and look, connecting a server (only in the phone app without one), the phone app's own page, devices and people, friends and coach, AI assistant, feedback on the
 app (only for the administrator), data and copies, and last "About" ("Informazioni") with version, source code and licences. A new setting goes into one of them. A problem with sending the data shows on its line. No line waits for the server to take its place: the others would move under a finger. "Coach" always means a
 person, "assistant" the AI.
 

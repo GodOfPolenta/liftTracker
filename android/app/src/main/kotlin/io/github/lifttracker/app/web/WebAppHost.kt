@@ -257,8 +257,7 @@ class WebAppHost(
                         done = { container.treadmill.setDone(it) },
                         undone = { container.treadmill.setUndone(it) },
                     ),
-                frame =
-                    FrameBridge(chrome::ownTabs, chrome::settingsOpen, container.units::choose, sync::keepUnsent),
+                frame = frameBridge(),
                 save = { name, json -> fileSaver.save(name, json) { saved(view, trusted, it) } },
                 copy = CopyBridge(inApp = { sync.snapshot.value.showsPhonePage }, store = container.pageCopy),
                 speech = { language ->
@@ -270,6 +269,15 @@ class WebAppHost(
         )
         return view
     }
+
+    private fun frameBridge() =
+        FrameBridge(
+            ownTabs = chrome::ownTabs,
+            settingsOpen = chrome::settingsOpen,
+            serverOpen = chrome::serverOpen,
+            units = container.units::choose,
+            unsent = sync::keepUnsent,
+        )
 
     private fun pageClient(pageUrl: String): WebAppClient {
         // Nothing is intercepted on a server's page.

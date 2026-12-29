@@ -19,9 +19,11 @@ class PageChromeTest {
         val chrome = PageChrome()
         chrome.ownTabs()
         chrome.settingsOpen()
+        chrome.serverOpen()
         chrome.pageGone()
         assertFalse(chrome.hasTabs)
         assertFalse(chrome.settingsRequested)
+        assertFalse(chrome.serverRequested)
     }
 
     @Test
@@ -31,6 +33,16 @@ class PageChromeTest {
         assertTrue(chrome.settingsRequested)
         chrome.settingsShown()
         assertFalse(chrome.settingsRequested)
+    }
+
+    @Test
+    fun `a request for the server screen lasts until it is shown`() {
+        val chrome = PageChrome()
+        chrome.serverOpen()
+        assertTrue(chrome.serverRequested)
+        assertFalse(chrome.settingsRequested)
+        chrome.serverShown()
+        assertFalse(chrome.serverRequested)
     }
 
     @Test
