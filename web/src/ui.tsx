@@ -353,6 +353,12 @@ const ICONS = {
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   close: "M6 6l12 12M18 6L6 18",
+  up: "M12 19V5M6 11l6-6 6 6",
+  down: "M12 5v14M6 13l6 6 6-6",
+  more: "M5.5 12h.01M12 12h.01M18.5 12h.01",
+  timer: "M12 6.5a7 7 0 1 0 .01 0M12 10v3.8M9.5 3h5",
+  turns: "M7 4L4 7l3 3M4 7h12a4 4 0 0 1 4 4M17 20l3-3-3-3M20 17H8a4 4 0 0 1-4-4",
+  swap: "M8 4L4.5 7.5 8 11M4.5 7.5h15M16 13l3.5 3.5L16 20M19.5 16.5h-15",
   play: "M8.5 5.5v13l10-6.5z",
   pause: "M8.5 6v12M15.5 6v12",
   microphone: "M12 3.5a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.5M6 11.5a6 6 0 0 0 12 0M12 17.5V21",
@@ -582,6 +588,8 @@ export function Groups<T extends Grouped & Parameters<typeof roundsOf>[0][number
   items: T[];
   keyOf: (item: T) => string;
   as?: "section" | "li";
+  /** Beside the title of a group. */
+  action?: (block: T[]) => ReactNode;
   children: (item: T, grouped: boolean) => ReactNode;
 }) {
   const t = useT();
@@ -601,6 +609,7 @@ export function Groups<T extends Grouped & Parameters<typeof roundsOf>[0][number
       <Tag key={key} className="group" aria-label={name}>
         <div className="group-head">
           <b>{name}</b> <small>{n > 0 && rounds}</small>
+          {props.action?.(block)}
         </div>
         {block.map((item) => props.children(item, true))}
       </Tag>

@@ -119,6 +119,8 @@ export interface WorkoutExercise {
   exercise: ExerciseRef;
   planned_key?: string | null;
   superset_group?: number | null;
+  /** Working sets done before its group was made, during the workout only: the rounds begin after them. */
+  before_group?: number;
   notes: string | null;
   sets: WorkoutSet[];
 }
