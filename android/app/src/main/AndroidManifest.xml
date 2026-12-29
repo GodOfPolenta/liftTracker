@@ -117,9 +117,11 @@
             android:exported="false" />
 
         <!-- Not recreated on rotation and the like, so the web view of a workout in progress stays.
-             singleTask: a link opened from the browser reaches this same activity (onNewIntent). -->
+             singleTask: a link opened from the browser reaches this same activity (onNewIntent).
+             Upright on phones; from Android 16 the system ignores this on large screens. -->
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true">
@@ -141,6 +143,7 @@
         <!-- Why health data is read; Health Connect links here (Android 13 and older). -->
         <activity
             android:name=".health.PermissionsRationaleActivity"
+            android:screenOrientation="portrait"
             android:exported="true">
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
