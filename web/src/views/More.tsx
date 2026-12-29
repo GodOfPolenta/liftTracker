@@ -231,8 +231,8 @@ export function Training() {
         />
       </label>
       {host()?.restBeep && (
-        <div role="group" aria-labelledby="beep">
-          <h2 id="beep" {...at("beep")}>{t("more.beep")}</h2>
+        <div role="group" aria-labelledby="beep" aria-describedby="beep-help">
+          <p id="beep" {...at("beep")}>{t("more.beep")}</p>
           <label className="check">
             <input type="checkbox" checked={state.profile.rest_beep_phone ?? false} onChange={(e) => setProfile({ rest_beep_phone: e.target.checked })} />
             {t("more.beepPhone")}
@@ -241,7 +241,7 @@ export function Training() {
             <input type="checkbox" checked={state.profile.rest_beep_watch ?? false} onChange={(e) => setProfile({ rest_beep_watch: e.target.checked })} />
             {t("more.beepWatch")}
           </label>
-          <p className="muted">{t("more.beepHelp")}</p>
+          <p id="beep-help" className="muted">{t("more.beepHelp")}</p>
         </div>
       )}
     </Page>
