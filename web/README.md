@@ -101,7 +101,7 @@ Black and white, so that colour always means something: red-orange for worked mu
 data, green for a set that is done. The colours of both themes are the variables at the top
 of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. The font is
 [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby, under the SIL Open Font License
-(`public/licenses/barlow-OFL.txt`), bundled with the app. Icons are drawn in `src/ui.tsx`.
+(`src/assets/fonts/barlow-OFL.txt`), bundled with the app. Icons are drawn in `src/ui.tsx`.
 
 ## Develop on Windows (PowerShell)
 

@@ -108,7 +108,7 @@ applies to humans too) and [`docs/adr/`](docs/adr/) for the decisions taken so f
 | Hardware design files in [`hardware/`](hardware/) (case, wiring) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Bundled exercise data from `free-exercise-db`, plus a few exercises of our own | Public domain (Unlicense) |
 | Strength levels in [`web/src/lib/level.ts`](web/src/lib/level.ts), table by sex and body weight, rearranged | [GymStreak Training Data Study 2026](https://www.gymstreak.com/research/strength-standards), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Font Barlow in [`web/src/assets/fonts/`](web/src/assets/fonts/) and `res/font` in `android/` | [SIL Open Font License 1.1](web/public/licenses/barlow-OFL.txt), The Barlow Project Authors, glyphs unchanged |
+| Font Barlow in [`web/src/assets/fonts/`](web/src/assets/fonts/) and `res/font` in `android/` | [SIL Open Font License 1.1](web/src/assets/fonts/barlow-OFL.txt), The Barlow Project Authors, glyphs unchanged |
 
 In short: you can use, study, modify and self-host liftTracker freely. If you
 distribute it, or let other people use a modified version over a network, you must

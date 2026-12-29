@@ -20,7 +20,7 @@ import { Health } from "./views/Health";
 import { HeartPage } from "./views/Heart";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
-import { Data, Look, More, Training } from "./views/More";
+import { About, Data, Look, More, Training } from "./views/More";
 import { ExerciseProgress, Progress } from "./views/Progress";
 import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
@@ -100,6 +100,7 @@ export function App() {
   else if (section === "more" && id === "coach") view = <CoachPage />;
   else if (section === "more" && id === "groups") view = <Groups />;
   else if (section === "more" && id === "training") view = <Training />;
+  else if (section === "more" && id === "about") view = <About />;
   else if (section === "more" && id === "look") view = <Look />;
   else if (section === "more" && (id === "data" || id === "import")) view = <Data at={id} />;
   else if (section === "more" && id === "feedback") view = <Feedback />;
