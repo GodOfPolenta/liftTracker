@@ -103,6 +103,7 @@ const settings = {
   addPerson: { page: "people", title: "people.title", words: "add aggiungi invite invita member membro delete elimina" },
   groups: { page: "people", title: "people.groups", words: "friends amici family famiglia coach" },
   version: { page: "about", title: "about.versionTitle", words: "update aggiornamento number numero" },
+  privacy: { page: "about", title: "about.privacy", words: "gdpr policy informativa data dati" },
   licences: { page: "about", title: "about.licences", words: "source sorgente github agpl font typeface carattere open" },
   phoneApp: { page: "about", title: "about.phone", words: "test mode modalità log version versione problem problema app", when: has("app") },
 } satisfies Record<string, Entry & { page: PageId }>;
