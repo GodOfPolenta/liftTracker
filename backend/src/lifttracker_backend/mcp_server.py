@@ -674,9 +674,10 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_equipment(ctx: Context, gym_id: str | None = None) -> dict[str, Any]:
-        """The gym's stations and equipment, plus the barbell totals and dumbbell loads it can make. `other_gyms`
-        are the ones the user can also train in, their own or shared with them: pass its `gym_id` here, to
-        search_exercises and to the proposal when the routine is for one of those. `in_use` is the gym the app follows
+        """The gym's stations and equipment, plus the barbell totals and dumbbell loads it can make; a long
+        list has {"from", "to", "step"} for loads at the same distance. `other_gyms` are the ones the user can also
+        train in, their own or shared with them: pass its `gym_id` here, to search_exercises and to the proposal when
+        the routine is for one of those. `in_use` is the gym the app follows
         in a workout, for warm-ups and plates. Without `can_edit` a gym is someone else's: only a copy of it can be
         changed (save_gym)."""
         user_id = user_of(ctx)
@@ -701,9 +702,9 @@ def create_mcp(
                 return {"gym": None, "achievable": None, "other_gyms": others}
             raise ToolError("not_found: no gym is set up yet")
         achievable = {
-            "barbell_totals_kg": loads.barbell_totals(gym),
-            "dumbbell_per_hand_kg": loads.dumbbell_loads(gym),
-            "plates_per_side_kg": loads.plate_side_loads(gym),
+            "barbell_totals_kg": loads.brief(loads.barbell_totals(gym)),
+            "dumbbell_per_hand_kg": loads.brief(loads.dumbbell_loads(gym)),
+            "plates_per_side_kg": loads.brief(loads.plate_side_loads(gym)),
         }
         return {
             "gym": gym,
@@ -956,7 +957,9 @@ def create_mcp(
     ) -> dict[str, Any]:
         """Replace a gym's stations and equipment with an edited copy. Only an existing gym. A gym that belongs to
         someone else (`owner_user_id`) can be changed only if its `others_can_edit` is true; otherwise ask the user
-        whether they want their own copy, and only after a yes call this with `copy`."""
+        whether they want their own copy, and only after a yes call this with `copy`.
+        Plates that never run out, as in a commercial gym, have `"unlimited": true` in their attributes and quantity
+        8. Equipment marked in pounds is written in kg with five decimals (pounds x 0.45359237)."""
         principal = writer_of(ctx)
         gym_id = str(gym.get("id", "")).lower()
         before = store.get("gym", gym_id, principal.user_id)

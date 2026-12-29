@@ -73,7 +73,7 @@ is authored `ai`.
 | Tool | Arguments | Returns |
 | --- | --- | --- |
 | `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
-| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory. `can_edit`: false when it is someone else's and only a copy can be changed. `other_gyms`: `id`, `name`, `mine`, `can_edit` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
+| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals, dumbbell loads per hand and plates per side reachable with the inventory. In a list longer than 60, four or more loads at the same distance are one `{"from", "to", "step"}`. `can_edit`: false when it is someone else's and only a copy can be changed. `other_gyms`: `id`, `name`, `mine`, `can_edit` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
 | `list_routines` | | `id`, `name`, `folder`, `revision`, `updated_at`, exercise names |
 | `get_routine` | `routine_id`, `revision` (default: current) | Name, content, revision number, author and comment |
 | `validate_routine` | `content`, `gym_id` | The `validation` object below, nothing saved |

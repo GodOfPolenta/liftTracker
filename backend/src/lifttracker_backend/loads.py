@@ -10,6 +10,15 @@ DIGITS = 5
 # More than any real gym has; beyond it the inventory is a typing error and would only cost time.
 MAX_STEPS = 2000
 MAX_PAIRS = 50
+# Of plates that never run out, the most a side can hold: enough for any lift and any leg press.
+MAX_SIDE_KG = 250.0
+# Two loads closer than this are the same one.
+SAME_KG = 0.005
+KG_PER_LB = 0.45359237
+# The smallest plate that can be unlimited: a typing error of 0.001 kg would only cost time.
+SMALLEST_KG = 0.1
+# Longer lists are shortened for an assistant, which pays for every number it reads.
+MAX_LISTED = 60
 
 
 def _items(gym: Gym, kind: str) -> list[dict[str, Any]]:
@@ -25,16 +34,48 @@ def _fits(plate: dict[str, Any], sleeve: float | None) -> bool:
     return sleeve is None or bore is None or abs(bore - sleeve) < 1e-4
 
 
+def is_pounds(kg: float) -> bool:
+    """Whether a weight is written in pounds on the equipment: not round in kg, but a quarter of a pound is."""
+    quarters = kg / KG_PER_LB * 4
+    return abs(kg - round(kg, 2)) > EPS and abs(quarters - round(quarters)) < 1e-3
+
+
+def _endless_sums(sums: set[float], masses: list[float], limit: float) -> set[float]:
+    """`sums` plus any number of plates of each of `masses`. Pounds are rounded in kg: near doubles are dropped."""
+    # By hundredth of a kg: what is already there has been, or will be, followed from there on.
+    reached = {round(s * 100): s for s in sorted(sums, reverse=True)}
+    for mass in masses:
+        for start in list(reached.values()):
+            value = round(start + mass, DIGITS)
+            while value <= limit + EPS and round(value * 100) not in reached:
+                reached[round(value * 100)] = value
+                value = round(value + mass, DIGITS)
+    kept: list[float] = []
+    for value in sorted(reached.values()):
+        if not kept or value - kept[-1] >= SAME_KG:
+            kept.append(value)
+    return set(kept)
+
+
 def _pair_sums(gym: Gym, sleeve: float | None, limit: float | None = None) -> list[float]:
-    """Masses reachable on one side, using at most half of each plate size (the other half mirrors it)."""
+    """Masses reachable on one side, using at most half of each plate size (the other half mirrors it), or any
+    number of those that are `unlimited`. Unlimited plates in kg and in pounds are not put on the same bar."""
     sums = {0.0}
+    endless: dict[bool, list[float]] = {}
     for plate in _items(gym, "plate"):
         mass = _number((plate.get("attributes") or {}).get("mass_kg"))
         pairs = min(int(_number(plate.get("quantity")) or 1) // 2, MAX_PAIRS)
         if mass is None or mass <= 0 or not _fits(plate, sleeve):
             continue
+        if (plate.get("attributes") or {}).get("unlimited") is True:
+            if mass >= SMALLEST_KG:
+                endless.setdefault(is_pounds(mass), []).append(mass)
+            continue
         for _ in range(pairs):
             sums |= {round(s + mass, DIGITS) for s in sums if limit is None or s + mass <= limit + EPS}
+    if endless:
+        most = MAX_SIDE_KG if limit is None else min(limit, MAX_SIDE_KG)
+        sums = sums.union(*(_endless_sums(sums, sorted(masses), most) for masses in endless.values()))
     return sorted(sums)
 
 
@@ -84,6 +125,26 @@ def dumbbell_loads(gym: Gym) -> list[float]:
         for side in _pair_sums(gym, _number(attrs.get("sleeve_diameter_m")), limit / 2 if limit else None):
             loads.add(round(handle + 2 * side, DIGITS))
     return sorted(loads)
+
+
+def brief(loads: list[float]) -> list[Any]:
+    """A long list for an assistant: loads at the same distance become {"from", "to", "step"}."""
+    if len(loads) <= MAX_LISTED:
+        return list(loads)
+    found: list[Any] = []
+    i = 0
+    while i < len(loads):
+        j = i + 1
+        while j + 1 < len(loads) and abs((loads[j + 1] - loads[j]) - (loads[i + 1] - loads[i])) < SAME_KG:
+            j += 1
+        if j - i >= 3:
+            step = (loads[j] - loads[i]) / (j - i)
+            found.append({"from": loads[i], "to": loads[j], "step": round(step, DIGITS)})
+            i = j + 1
+        else:
+            found.append(loads[i])
+            i += 1
+    return found
 
 
 def nearest(loads: list[float], target: float, count: int = 2) -> list[float]:

@@ -120,7 +120,7 @@ A gym can be described to the assistant, in words or with pictures, instead of f
 wrong in one that is there.
 
 1. The assistant writes it down with `propose_gym_change`: a `name`, equipment to `add`, to `change` and to `remove`. A bar, a plate or a dumbbell without
-   its weight is refused, so it has to ask. It can write names, quantities and weights, all shown on the card, and no other field. The tool exists only in this chat; an assistant from outside uses `save_gym` (`mcp.md`).
+   its weight is refused, so it has to ask. It can write names, quantities, weights and that a size of plates is not counted (`unlimited`), all shown on the card, and no other field. The tool exists only in this chat; an assistant from outside uses `save_gym` (`mcp.md`).
 2. The chat shows what would change in the gym **as it is now**. Nothing is saved until the person approves, and only what they saw is saved. A new change for the same gym takes the place of
    the one still waiting.
 3. On approval only those pieces change: what was edited by hand in the meantime stays.
