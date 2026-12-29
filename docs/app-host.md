@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.21** · Status: draft
+Contract version: **0.22** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -51,6 +51,7 @@ numbers only.
 | `restSince(startEpochMs)` | When the rest of the next `restStart` began (Unix time, ms): the page calls it right before every `restStart`, which uses it once. The app needs it to know how much of the rest is gone. Without it, or with a time that is not before the end, the rest begins at the `restStart` |
 | `restStart(endEpochMs, title, text)` | A rest is running and ends at `endEpochMs` (Unix time, ms). The app shows an ongoing notification with a countdown and a bar that empties, `title` (the next exercise) and `text` (the next set), and at the end plays the notification sound and vibrates, also with the screen off or the app in the background. A new call replaces the previous rest |
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
+| `restBeep(on)` | `"yes"`: at the end of a rest the phone beeps even on vibrate or silent ("The beep" below). Any other text, or never called: only the notification of `restStart`. The page calls it when it starts and when the choice (`rest_beep_phone` of the profile) changes; the app keeps the last one, also while it is closed. Having this method also says that the watch app made with this one knows `rest_beep` (`watch-protocol.md`): only then does the page offer the two choices |
 | `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
 | `treadmillOpen(workoutId, setId)` | Opens the app's treadmill screen (`treadmill.md`) for a set of the workout in progress |
 | `machineOpen(workoutId, setId, kind)` | The same for the machine of `kind` (`cardio-machines.md`), the treadmill included. The result and the other `treadmill…` methods are the same for every machine. An older app does not have it |
@@ -82,6 +83,18 @@ and `restStop` when the next set is ticked or the workout is finished or discard
 Leaving the workout screen for another page of the web app does not stop the rest.
 Inside the app the page keeps its countdown but does not ring: the app gives the one
 end signal, whether the page is visible or not.
+
+### The beep
+
+For a phone kept on vibrate, where the sound of a notification is not heard. Android only.
+
+- The app plays two short tones itself, as an alarm (`USAGE_ALARM`): with the volume of the alarms, also on vibrate or silent.
+  Do Not Disturb lets it through if it lets alarms through.
+- The notification comes and vibrates as without the beep, but without its own sound, so there are never two.
+- The sound is not left to the notification: some phones mute a notification on vibrate even when its channel is an alarm.
+- Android 17 silences an app in the background that has no foreground service, so one runs for the second of the beep, with the
+  notification of the end of the rest as its own. If the system refuses it, the notification with its sound comes instead.
+- `restStop` during the beep ends it.
 
 ## Moving between the phone and a server
 
@@ -187,3 +200,4 @@ Tapping the notification brings the app back to the workout.
 | 0.19 | `serverOpen`: from the page inside the app straight to the server screen |
 | 0.20 | The page has the subjects of the app's settings among its own: `settingsSubjects`, `settingsShow` |
 | 0.21 | Moving between the phone and a server: `phoneState`, `phoneAsk`, `copyTaken`, `leaveServer`, `handRead`, `handDone`, `LiftTrackerPhone` |
+| 0.22 | `restBeep`: a beep at the end of a rest also on vibrate or silent |

@@ -208,3 +208,10 @@ test("a plank is started and stopped on the watch", () => {
   const json = JSON.stringify({ schema: "lifttracker.watch-events/1", watch: "aa", events: [event("start", at(1)), event("done", at(2), { duration_s: 55 })] });
   expect(parseWatchEvents(json)!.events).toHaveLength(2);
 });
+
+test("the watch is told to beep only when it was chosen", () => {
+  const sent = (beep?: boolean): any => watchSnapshot(workout(), { ...context, beep });
+  expect(sent().workout).not.toHaveProperty("rest_beep");
+  expect(sent(false).workout).not.toHaveProperty("rest_beep");
+  expect(sent(true).workout.rest_beep).toBe(true);
+});

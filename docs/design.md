@@ -247,6 +247,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   ("Ferma"): it ticks the set with the time held. It rings at the start and at the goal, and never stops by itself. Phone and
   watch show the same time and either can stop it. "Done without the timer", in small under the set, takes the seconds typed.
 - A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.
+  Phone and watch always vibrate. In "Gym and rest" each can also be told to beep on vibrate or silent; both are off at first,
+  because in a gym with other people a phone on silent must stay silent.
 - A set done by reps is not ticked without its reps: the field opens instead. The same happens once for
   a missing load; a second tap ticks the set without it.
 - The set to do is removed from the options of its exercise, any other from its own controls. No red button

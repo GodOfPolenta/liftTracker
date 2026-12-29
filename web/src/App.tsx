@@ -62,6 +62,11 @@ export function App() {
     if (signedIn) host()?.units?.(units);
   }, [signedIn, units]);
 
+  const beep = state.profile.rest_beep_phone ? "yes" : "";
+  useEffect(() => {
+    if (signedIn) host()?.restBeep?.(beep);
+  }, [signedIn, beep]);
+
   const waiting = unsent(state);
   useEffect(() => {
     if (state.ready && !state.unreadable) host()?.unsent?.(waiting);

@@ -47,6 +47,8 @@ export interface SnapshotContext {
   heartAcks?: Acks;
   /** The set being recorded on a machine: the watch asks before confirming it. */
   recording?: string | null;
+  /** The watch beeps at the end of a rest. */
+  beep?: boolean;
 }
 
 function targetOf(set: WorkoutSet): string | null {
@@ -121,6 +123,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       id: w.id,
       name: w.name,
       rest_end_ms: resting ? rest.since + rest.plannedS * 1000 : null,
+      ...(c.beep ? { rest_beep: true } : {}),
       loads,
       exercises,
       sets,

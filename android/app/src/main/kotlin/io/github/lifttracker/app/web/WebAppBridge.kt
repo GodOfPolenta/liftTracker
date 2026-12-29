@@ -30,6 +30,7 @@ class FrameBridge(
     val settingsShow: (String?) -> Unit,
     val serverOpen: () -> Unit,
     val units: (String?) -> Unit,
+    val restBeep: (String?) -> Unit,
     val unsent: (Int) -> Unit,
 )
 
@@ -144,6 +145,11 @@ class WebAppBridge(
     @JavascriptInterface
     fun units(system: String?) {
         main.post { if (trusted()) frame.units(system) }
+    }
+
+    @JavascriptInterface
+    fun restBeep(on: String?) {
+        main.post { if (trusted()) frame.restBeep(on) }
     }
 
     @JavascriptInterface

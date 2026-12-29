@@ -33,6 +33,8 @@ data class SnapshotWorkout(
     val loads: List<List<Double>>,
     val exercises: List<SnapshotExercise>,
     val sets: List<SnapshotSet>,
+    /** At the end of a rest the watch also beeps (`rest_beep`). */
+    val restBeep: Boolean = false,
 )
 
 data class SnapshotExercise(
@@ -110,6 +112,7 @@ private fun workout(o: JsonObject): SnapshotWorkout {
             } ?: emptyList(),
         exercises = exercises,
         sets = sets,
+        restBeep = o.flag("rest_beep") ?: false,
     )
 }
 

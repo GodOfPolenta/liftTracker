@@ -76,6 +76,7 @@ device, recording (sensor dumps), change_log, api_token
 | `default_gym_id` | uuid? | See "Equipment" |
 | `role` | enum | Backend only: `admin` \| `member`. The first user is the administrator (`api.md`, "Access") |
 | `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
+| `rest_beep_phone`, `rest_beep_watch` | bool? | At the end of a rest the phone, or the Wear OS watch, beeps even on vibrate or silent (`app-host.md`, "The beep"); absent means false |
 | `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
 | `animation_gear` | enum? | `home` \| `gym`: for the exercises animated both on home equipment and on a gym machine, which one to show, with its icon and its points; absent means `home`. A new person starts with `gym` |
 | `figure_style` | enum? | `drawn` \| `3d`: the body of the muscle map, of the workout icons and of the exercise icons; absent means `3d` |
