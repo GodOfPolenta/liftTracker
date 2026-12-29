@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.13. The rules behind every aggregate the backend computes
+Version 0.14. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there.
 
@@ -219,25 +219,55 @@ average (`source` is then `health`). Fewer than 12 readings give `null`.
 - **Recovery of the workout:** the median over its sets, when at least 3 have one and the coverage is enough.
 - **Series:** the readings averaged into at most 240 points, for the chart.
 
-## The same walk over time
+## Cardio fitness
 
-Whether the same work costs fewer beats (`heart.py`). A number that mixes speed, incline and
-heart rate was tried first (oxygen per heartbeat) and dropped: part of the pulse is there at rest, so at the same
-fitness it is higher the harder the walk.
+Whether the same effort costs fewer beats, in one result for all the cardio (`fitness.py`). Sessions of different
+activities are never compared with each other: each is compared with those of its own kind, and the changes are put together.
+Oxygen per heartbeat was tried first and dropped: part of the pulse is there at rest, so at the same
+fitness it is higher the harder the walk. Here the resting pulse is taken off before any proportion is made.
 
-- **Steady** part of a treadmill session (never of another machine): from minute 10, with the belt moving (0.5 m/s or more), over at least 10 minutes.
-  Speed and incline are their medians there. It counts when at least 80 % of the rows stay within 0.2 km/h and
-  0.5 % of them, and at least 80 % of those rows have a heart rate; `avg_bpm` is the mean of the minutes.
-- **Not trusted:** when the mean of a minute is more than 15 bpm below the one before and speed and incline did not change, the
-  watch lost the pulse: the session has no `steady`.
-- **After weights** (started within 60 minutes from the end of a weights workout): left out of the comparison.
-- **Groups:** sessions within 0.2 km/h and 0.5 % of the latest one, then the same with those left.
-- **Change:** median of the last 4 sessions of the group minus the median of the 4 before; `null` below 8.
-  It is a real change from 5 bpm (`changed`): less is within what sleep, heat and coffee do. The 5 bpm are provisional,
-  from a few walks of one person.
+**One session.** Only minutes 10 to 20, the time with movement, averaged minute by minute. The minutes are the same for all, because the pulse
+drifts upwards during a session and a longer one would look worse. *Effort* above rest:
+
+| Session | Effort | Compared with, always on the same machine |
+| --- | --- | --- |
+| Treadmill, median speed under 2 m/s | `v × (0.1 + 1.8 × incline)`, v in m/min (ACSM, walking) | Walks within 0.1 m/s |
+| Treadmill, from 2 m/s | `v × (0.2 + 0.9 × incline)` (ACSM, running) | Runs within 0.2 m/s |
+| Bike, elliptical, rower with power | `W + 25`, on the rower `W + 65` | The same activity |
+| Rower without power | W is `2.8 × speed³` | The same |
+| Bike, elliptical, stepper with cadence and resistance | The cadence, in the minutes at the median resistance | The same resistance, cadence within 10 % |
+| Stepper with step rate only | The step rate | Within 10 % |
+
+The watts added are what moving the body costs with no load; they are indicative and matter little, since only efforts close to each other are compared.
+The formulas are right about small differences of incline and less about speed, hence the narrow limits on it. Two machines rarely measure alike.
+
+A session is left out, with its `reason`:
+
+- `short`: ended before minute 20, or fewer than 8 minutes of movement from minute 10;
+- `no_heart_rate`: no reading there; `gaps`: readings in less than 80 % of it;
+- `no_effort`: the machine did not send what the table asks for;
+- `uneven`: fewer than 8 minutes within 20 % of the median effort;
+- `lost`: a minute is more than 15 bpm away from one of the 3 before it while the effort did not change (10 %) and nobody stopped; from minute 5 to 10 only
+  downwards. Or the whole session is more than 20 bpm below the median of the two before and the two after in its group. The watch read a wrong pulse;
+- `not_recorded`: only a workout logged by hand, or outdoors. Hills, wind and stops are not known.
+
+**Groups.** Sessions of the last 180 days (counted from the latest) that are compared with each other as in the table, both or neither *after weights* (started
+after the first set with weights of a workout and within 60 minutes from its end), and with an effort within 25 % of the latest one; then the same with those left.
+`same_effort_bpm` brings each to the effort of the latest of its group: `rest + (bpm − rest) × latest effort / its effort`, because above rest the pulse
+grows about in proportion to the effort. `rest` is the median of the last 30 daily resting heart rates, 60 without any.
+
+**Result.** In each group, the median of the last n sessions minus the median of the n before, n being half of the sessions and 4 at most.
+`change_bpm` is the mean of the groups, weighted by the sessions `compared` (2n). With 2 sessions there is a first number, provisional: `changed` stays `null` below 8 in all.
+
+From 8, `changed` says whether it is more than the normal swings of this person, the larger of 5 bpm and `2 × s × √(8 / compared)`, where `s` is the standard deviation
+of the sessions around the mean of their half, all groups together, with a usual 3.5 bpm counted as 4 more degrees of freedom.
+When the median effort differs between the halves, 0.2 bpm are added for every percent (0.4 without a known resting pulse), for what the correction may get wrong.
+Simulated without any real change, with sessions that swing by 3 to 5 bpm, this says "better" by mistake in 0.5 to 2.5 % of the cases.
+
+`left_out` holds the latest 10 sessions left out.
 
 The trend lists, oldest first: per workout average and highest bpm and recovery; per cardio
-session heart rate, `steady` and `after_weights`, workouts of cardio only included (without `steady`); and per day the resting heart rate and VO₂ max of the
+session heart rate and `after_weights`, workouts of cardio only included; and per day the resting heart rate and VO₂ max of the
 health records (the last of the day).
 
 There is no automatic heart rate range. Formulas from the age miss a single person by about 20 bpm either way, more than the
@@ -308,3 +338,4 @@ program, body measurements.
 | 0.10 | Coverage of the heart rate of a workout; below 70 % no recovery and no place in the trend |
 | 0.11 | Rules also in the web app, for use without a server; no rule changed |
 | 0.13 | Pauses of a workout are not training; how long a workout takes |
+| 0.14 | Cardio fitness, one result for all the machines, in place of the same walk over time |

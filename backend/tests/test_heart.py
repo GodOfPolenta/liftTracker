@@ -66,54 +66,6 @@ def test_no_recovery_when_the_next_set_comes_soon_and_a_long_series_is_shortened
     assert 200 < len(heart.workout_heart(w, heart.own_series(w))["series"]["t_s"]) <= 240
 
 
-def walk(bpm: float, day: int = 1, incline: float = 4.0, minutes: int = 30, readings=None) -> dict:
-    times = list(range(0, minutes * 60, 5))
-    n = len(times)
-    columns = {"speed_mps": [1.6] * n, "incline_percent": [incline] * n, "hr_bpm": readings or [bpm] * n}
-    return {
-        "id": f"walk-{day}",
-        "started_at": f"2026-12-{day:02}T18:00:00+01:00",
-        "summary": {"avg_hr_bpm": bpm, "duration_s": minutes * 60},
-        "samples": {"t_s": times, **columns},
-    }
-
-
-def test_a_steady_walk_counts_from_minute_ten_and_only_with_readings_to_trust():
-    warming = [90.0] * 120 + [140.0] * 240
-    assert heart.steady_walk(walk(0, readings=warming)) == {"speed_mps": 1.6, "incline_percent": 4, "avg_bpm": 140}
-    assert heart.steady_walk(walk(140, minutes=15)) is None
-    assert heart.steady_walk(walk(0, readings=[140.0] * 200 + [None] * 160)) is None
-    # The pulse falls by 40 while belt and incline stay the same: the watch lost it.
-    assert heart.steady_walk(walk(0, readings=[140.0] * 240 + [100.0] * 120)) is None
-    hills = walk(140)
-    hills["samples"]["incline_percent"] = [0.0, 6.0] * 180
-    assert heart.steady_walk(hills) is None
-    assert heart.steady_walk(session()) is None
-
-
-def test_a_stop_in_the_middle_does_not_spoil_the_walk():
-    one = walk(140)
-    for i in range(240, 252):
-        one["samples"]["speed_mps"][i] = 0.0
-        one["samples"]["hr_bpm"][i] = 115.0
-    assert heart.steady_walk(one)["avg_bpm"] == 140
-
-
-def test_only_walks_alike_are_compared_and_only_with_enough_of_them():
-    def rows(beats: list[float], incline: float = 4.0, after: bool = False) -> list[dict]:
-        return [
-            {"started_at": f"{i}", "steady": heart.steady_walk(walk(b, incline=incline)), "after_weights": after}
-            for i, b in enumerate(beats)
-        ]
-
-    few = heart.same_walks(rows([145] * 7))
-    assert few[0]["change_bpm"] is None and few[0]["changed"] is None and few[0]["sessions_needed"] == 8
-    fitter = heart.same_walks([*rows([150] * 3, after=True), *rows([120] * 2, 0.0), *rows([145] * 4 + [139] * 4)])
-    assert [(g["incline_percent"], len(g["sessions"]), g["change_bpm"]) for g in fitter] == [(4, 8, -6), (0, 2, None)]
-    assert fitter[0]["changed"] is True
-    assert heart.same_walks(rows([143] * 4 + [140] * 4))[0]["changed"] is False
-
-
 def test_a_watch_that_lost_the_pulse_gives_no_recovery():
     def read(keep, source="watch"):
         w = lifted()
@@ -200,3 +152,32 @@ def test_the_health_store_fills_in_when_it_is_dense_enough(env):  # noqa: F811
     assert found["source"] == "health" and found["avg_bpm"] == 120 and found["series"]["t_s"][0] == 0
     trend = client.get("/api/v1/stats/heart", headers=h["alice"]).json()
     assert len(trend["workouts"]) == 1 and trend["resting"] == [{"date": "2026-12-02", "bpm": 55}]
+
+
+def test_cardio_in_a_workout_after_its_weights_is_after_weights(env):  # noqa: F811
+    client, h, _ = env
+
+    def recorded(number: int, start: int, bpm: int | None) -> dict:
+        one = session(started_at=at(start), ended_at=at(start + 300), id=session()["id"][:-1] + str(number))
+        one["summary"] = one["summary"] | {"avg_hr_bpm": bpm}
+        assert client.put(f"/api/v1/cardio/{one['id']}", json=one, headers=h["alice"]).is_success
+        return one
+
+    w = lifted()
+    assert client.put(f"/api/v1/workouts/{w['id']}", json=w, headers=h["alice"]).is_success
+    for number, start in ((1, 0), (2, 720), (3, 1500), (4, 9000)):
+        recorded(number, start, 130)
+    rows = client.get("/api/v1/stats/heart", headers=h["alice"]).json()["cardio"]
+    assert [r["after_weights"] for r in rows] == [False, True, True, False]
+
+
+def test_a_workout_and_its_recording_are_left_out_once(env):  # noqa: F811
+    client, h, _ = env
+    one = session()
+    one["summary"] = one["summary"] | {"avg_hr_bpm": None}
+    assert client.put(f"/api/v1/cardio/{one['id']}", json=one, headers=h["alice"]).is_success
+    w = lifted()
+    w["exercises"][0]["sets"] = [w["exercises"][0]["sets"][0] | {"cardio_session_id": one["id"]}]
+    assert client.put(f"/api/v1/workouts/{w['id']}", json=w, headers=h["alice"]).is_success
+    left = client.get("/api/v1/stats/heart", headers=h["alice"]).json()["cardio_fitness"]["left_out"]
+    assert [r["session_id"] for r in left] == [one["id"]]

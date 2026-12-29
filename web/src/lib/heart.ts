@@ -82,11 +82,37 @@ export function setMarks(heart: WorkoutHeart, startedAt: string): number[] {
   return [...new Set(marks)];
 }
 
+export const LEFT_OUT = ["short", "no_heart_rate", "no_effort", "uneven", "gaps", "lost", "not_recorded"] as const;
+
+/** Sessions alike, oldest first, each brought to the effort of the last one (docs/stats.md, "Cardio fitness"). */
+export interface CardioGroup {
+  activity: "walk" | "run" | "bike" | "elliptical" | "rower" | "climber";
+  after_weights: boolean;
+  speed_mps: number | null;
+  incline_percent: number | null;
+  power_w: number | null;
+  cadence_per_min: number | null;
+  resistance: number | null;
+  sessions: { session_id: string; started_at: string; avg_bpm: number; same_effort_bpm: number }[];
+  compared: number;
+  change_bpm: number | null;
+}
+
+export interface CardioFitness {
+  compared: number;
+  needed: number;
+  change_bpm: number | null;
+  /** Null until there are enough sessions to be sure. */
+  changed: boolean | null;
+  groups: CardioGroup[];
+  left_out: { session_id: string | null; name: string; started_at: string; reason: (typeof LEFT_OUT)[number] }[];
+}
+
 export interface HeartTrend {
   workouts: { workout_id: string; name: string; started_at: string; avg_bpm: number; max_bpm: number; recovery_bpm: number | null }[];
-  cardio: { session_id: string | null; name: string; started_at: string; avg_bpm: number; max_bpm: number | null; steady?: { speed_mps: number; incline_percent: number; avg_bpm: number } | null; after_weights?: boolean }[];
+  cardio: { session_id: string | null; name: string; started_at: string; avg_bpm: number; max_bpm: number | null; after_weights?: boolean }[];
   /** Missing from a server older than the app. */
-  same_walks?: { speed_mps: number; incline_percent: number; sessions: { started_at: string; avg_bpm: number }[]; sessions_needed: number; change_bpm: number | null; changed: boolean | null }[];
+  cardio_fitness?: CardioFitness;
   resting: { date: string; bpm: number }[];
   vo2_max: { date: string; ml_per_kg_min: number }[];
 }

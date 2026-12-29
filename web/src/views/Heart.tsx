@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { capital, clock, dates, kg } from "../lib/format";
-import { change, type HeartTrend, setMarks, type WorkoutHeart } from "../lib/heart";
+import { type CardioFitness, type CardioGroup, change, type HeartTrend, setMarks, type WorkoutHeart } from "../lib/heart";
 import { loggedName } from "../lib/search";
 import type { Workout } from "../lib/types";
 import { setNumber } from "../lib/workout";
@@ -110,7 +110,7 @@ export function HeartCard(props: { heart: WorkoutHeart; workout: Workout }) {
   );
 }
 
-function Trend(props: { title: string; unit: string; help?: string; rows: { at: string; value: number | null }[] }) {
+function Trend(props: { title: string; unit: string; help?: string; /** Of sessions that cannot be compared with each other. */ mixed?: boolean; rows: { at: string; value: number | null }[] }) {
   const t = useT();
   const locale = useLocale();
   const rows = props.rows.filter((r): r is { at: string; value: number } => r.value !== null);
@@ -121,35 +121,87 @@ function Trend(props: { title: string; unit: string; help?: string; rows: { at: 
   return (
     <div>
       <Chart kind="line" span={props.unit === "bpm" ? 10 : undefined} title={props.title} unit={props.unit} points={rows.map((r) => ({ label: label(r.at), value: Math.round(r.value * 10) / 10 }))} />
-      {moved !== null && <p>{t("heart.change", { change: `${moved > 0 ? "+" : ""}${kg(moved, locale)}` })}</p>}
+      {!props.mixed && moved !== null && <p>{t("heart.change", { change: `${moved > 0 ? "+" : ""}${kg(moved, locale)}` })}</p>}
       {props.help && <p className="muted">{props.help}</p>}
     </div>
   );
 }
 
-/** The same walk over time: only sessions at the same speed and incline can be compared. */
-function SameWalk(props: { walk: NonNullable<HeartTrend["same_walks"]>[number] }) {
+/** All the cardio in one result: how many beats the same effort costs, now and before. */
+function Fitness(props: { fitness: CardioFitness }) {
   const t = useT();
   const locale = useLocale();
   const u = useUnits();
-  const { walk: w } = props;
-  const last = w.sessions.at(-1)!;
-  const title = t("heart.sameWalk", { speed: u.fast(w.speed_mps), incline: kg(w.incline_percent, locale) });
+  const { fitness: f } = props;
   const day = (iso: string) => new Date(iso).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
-  const said =
-    w.change_bpm === null
-      ? t("heart.walksSoFar", { bpm: bpm(last.avg_bpm), n: w.sessions.length, needed: w.sessions_needed })
-      : w.changed
-        ? t(w.change_bpm < 0 ? "heart.walkLower" : "heart.walkHigher", { bpm: kg(Math.abs(w.change_bpm), locale) })
-        : t("heart.walkSteady");
+  const effort = (g: CardioGroup) => {
+    if (g.speed_mps !== null && (g.activity === "walk" || g.activity === "run")) return `${u.fast(g.speed_mps)}, ${kg(g.incline_percent ?? 0, locale)}%`;
+    if (g.power_w !== null) return `${Math.round(g.power_w)} W`;
+    if (g.activity === "rower" && g.speed_mps !== null) return u.fast(g.speed_mps);
+    const pace = t("fitness.cadence", { n: Math.round(g.cadence_per_min ?? 0) });
+    return g.resistance === null ? pace : `${pace}, ${t("fitness.level", { n: kg(g.resistance, locale) })}`;
+  };
+  const title = (g: CardioGroup) => `${t(`fitness.${g.activity}`)}${g.after_weights ? ` ${t("fitness.afterWeights")}` : ""}: ${effort(g)}`;
+  const several = f.groups.filter((g) => g.sessions.length > 1);
+  const single = f.groups.filter((g) => g.sessions.length === 1);
+  const beats = f.change_bpm === null ? 0 : Math.round(f.change_bpm);
+  const said = f.changed === null ? t("fitness.early", { n: f.compared, needed: f.needed }) : !f.changed ? t("fitness.same") : t(beats < 0 ? "fitness.better" : "fitness.worse");
   return (
-    <div>
-      {w.sessions.length > 1 ? (
-        <Chart kind="line" span={10} title={title} unit="bpm" points={w.sessions.map((s) => ({ label: day(s.started_at), value: Math.round(s.avg_bpm) }))} />
+    <div className="stack spaced">
+      {f.change_bpm !== null ? (
+        <>
+          <div className="facts">
+            <div>
+              <b>{beats > 0 ? `+${beats}` : beats < 0 ? `−${-beats}` : "0"}</b>
+              <span>{t("fitness.beats")}</span>
+            </div>
+          </div>
+          <p>{said}</p>
+        </>
       ) : (
-        <h3>{title}</h3>
+        single.length === 0 && <p>{t("fitness.none")}</p>
       )}
-      <p>{said}</p>
+      {several.map((g, i) => (
+        <Chart key={i} kind="line" span={10} title={title(g)} unit="bpm" points={g.sessions.map((s) => ({ label: day(s.started_at), value: Math.round(s.same_effort_bpm) }))} />
+      ))}
+      {several.length > 0 && <p className="muted">{t("fitness.charts")}</p>}
+      {single.length > 0 && (
+        <div>
+          <p>{t("fitness.waiting")}</p>
+          <table className="timeline">
+            <tbody>
+              {single.map((g, i) => (
+                <tr key={i}>
+                  <td>{title(g)}</td>
+                  <td className="right">{bpm(g.sessions[0]!.avg_bpm)} bpm</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {f.left_out.length > 0 && (
+        <details>
+          <summary>{t("fitness.leftOut")}</summary>
+          <table className="timeline">
+            <tbody>
+              {f.left_out.map((s, i) => (
+                <tr key={i}>
+                  <td>
+                    {s.name} <small className="muted">{day(s.started_at)}</small>
+                    <br />
+                    {t(`fitness.out.${s.reason}`)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </details>
+      )}
+      <details>
+        <summary>{t("fitness.how")}</summary>
+        <p>{t("fitness.howHelp")}</p>
+      </details>
     </div>
   );
 }
@@ -167,9 +219,8 @@ export function HeartPage() {
         {data && data.cardio.length > 0 && (
           <section>
             <h2>{t("heart.cardio")}</h2>
-            {data.same_walks?.filter((w, i) => i === 0 || w.sessions.length > 1).map((w, i) => <SameWalk key={i} walk={w} />)}
-            {!!data.same_walks?.length && <p className="muted">{t("heart.sameWalkHelp")}</p>}
-            <Trend title={t("heart.cardioAverage")} unit="bpm" rows={data.cardio.map((s) => ({ at: s.started_at, value: s.avg_bpm }))} />
+            {data.cardio_fitness && <Fitness fitness={data.cardio_fitness} />}
+            <Trend mixed title={t("heart.cardioAverage")} unit="bpm" rows={data.cardio.map((s) => ({ at: s.started_at, value: s.avg_bpm }))} />
           </section>
         )}
         {data && data.workouts.length > 0 && (

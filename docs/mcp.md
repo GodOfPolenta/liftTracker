@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.29** (draft) · Status: under review · Implementation: the
+Contract version: **0.31** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -239,7 +239,7 @@ Prompts offered: `weekly_review` and `next_block`.
 
 | Tool | Change |
 | --- | --- |
-| `get_stats` | Kind `lifts`: the load held for three sets, per exercise and range of reps; with `exercise_id` also session by session. Kind `activity`: cardio minutes per week and other activities as training days. Kind `heart`: `same_walks`, compared over the whole history, in place of the efficiency (`stats.md`) |
+| `get_stats` | Kind `lifts`: the load held for three sets, per exercise and range of reps; with `exercise_id` also session by session. Kind `activity`: cardio minutes per week and other activities as training days. Kind `heart`: `cardio_fitness`, the beats for the same effort over the last six months of all the cardio (`stats.md`) |
 | `get_coach_context` | `held` per exercise in place of `sessions_since_best`; `aerobic_min` per week |
 | `get_progression` | No `increase` when the load was lowered during the session more than the routine does |
 
@@ -495,3 +495,4 @@ Predefined prompts for recurring flows:
 | 0.28 | Backend 0.58: `get_workout_in_progress` and `propose_workout_change`, in place of the "Live session" planned |
 | 0.29 | Backend 0.59: `pauses` in `get_workout`, `paused_s` in the statistics of a workout |
 | 0.30 | Backend 0.62: `session_notes` of the exercises in `get_workout`, `get_workout_in_progress`, `get_coach_context` and `compare_with_plan` |
+| 0.31 | Backend 0.63.0: `cardio_fitness` in `get_stats`, in place of `same_walks` |
