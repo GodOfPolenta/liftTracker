@@ -52,7 +52,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/godofpolenta/lifttracker-backend
+          images: ghcr.io/polentalabs/lifttracker-backend
           tags: |
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=sha,enable=${{ github.ref == 'refs/heads/main' }}

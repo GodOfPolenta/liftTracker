@@ -4,13 +4,13 @@
 
 Per chi non ha mai installato niente del genere. Serve circa un quarto d'ora e nessun account.
 
-**Sei solo curioso?** La [demo](https://godofpolenta.github.io/liftTracker/) è l'app vera con dati inventati. Gira nel
+**Sei solo curioso?** La [demo](https://polentalabs.github.io/liftTracker/) è l'app vera con dati inventati. Gira nel
 tuo browser, non invia niente e riparte da capo ogni volta che la apri.
 
 ## Senza server: un minuto
 
 Se ti alleni per conto tuo e ti basta un dispositivo, apri
-l'[app senza server](https://godofpolenta.github.io/liftTracker/app/) sul telefono e tocca **Comincia**. Allenamenti,
+l'[app senza server](https://polentalabs.github.io/liftTracker/app/) sul telefono e tocca **Comincia**. Allenamenti,
 routine e progressi restano su quel dispositivo. Su iPhone prima aggiungila alla schermata Home: Condividi, poi Aggiungi alla
 schermata Home. Ogni tanto salva una copia dalle Impostazioni: i dati non sono in nessun altro posto.
 
@@ -42,7 +42,7 @@ Scegli uno dei due modi.
 
    ```powershell
    mkdir $HOME\lifttracker; cd $HOME\lifttracker
-   curl.exe -LO https://raw.githubusercontent.com/GodOfPolenta/liftTracker/main/backend/compose.yaml
+   curl.exe -LO https://raw.githubusercontent.com/PolentaLabs/liftTracker/main/backend/compose.yaml
    docker compose up -d
    ```
 
@@ -70,7 +70,7 @@ Scrivi il tuo nome e tocca **Comincia**. È tutto: sei dentro, e sei l'amministr
 1. Sul PC: **Impostazioni → Dispositivi e persone → Collega un dispositivo**. Compare un codice QR.
 2. Inquadralo con la fotocamera del telefono e apri il link.
 3. **Android**: tocca **Apri nell'app** e conferma. Se non hai l'app, il pulsante apre la
-   [pagina per scaricarla](https://github.com/GodOfPolenta/liftTracker/releases): prendi il file `.apk` che non ha
+   [pagina per scaricarla](https://github.com/PolentaLabs/liftTracker/releases): prendi il file `.apk` che non ha
    `wear` nel nome, installalo e inquadra di nuovo il codice. Puoi anche toccare **Usala nel browser** e non
    installarla mai.
 4. **iPhone**: tocca prima **Condividi → Aggiungi alla schermata Home**, apri l'app da lì e scrivi il codice che sta
@@ -132,4 +132,4 @@ Ognuno può collegare il proprio assistente AI dalla stessa pagina.
 | L'app non si apre dal codice QR | Installa l'ultima versione, oppure scrivi l'indirizzo e il codice nelle sue impostazioni del server |
 | Non è rimasto nessun dispositivo collegato | Crea un token da riga di comando: vedi il [README del backend](../backend/README.it.md) |
 
-Altro? [Apri una segnalazione](https://github.com/GodOfPolenta/liftTracker/issues/new/choose).
+Altro? [Apri una segnalazione](https://github.com/PolentaLabs/liftTracker/issues/new/choose).

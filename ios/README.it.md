@@ -23,7 +23,7 @@ gratuito ([tabella di Apple](https://developer.apple.com/support/compare-members
 
 1. **Xcode.** Installa dall'App Store Xcode 26 o successivo, in una versione adatta ai sistemi di iPhone e orologio, e `brew install xcodegen`.
 2. **Pagina.** L'app contiene la web app, per usarla senza server. Installa [Node.js](https://nodejs.org/) 22 o successivo (`brew install node`), poi nella
-   cartella `web` del repository esegui `npm ci` e `ANIMATIONS_URL=https://godofpolenta.github.io/liftTracker/animations/ npm run build:local`. Senza questo
+   cartella `web` del repository esegui `npm ci` e `ANIMATIONS_URL=https://polentalabs.github.io/liftTracker/animations/ npm run build:local`. Senza questo
    passo l'app si compila lo stesso, ma funziona solo con un server.
 3. **Progetto.** Apri Xcode una volta e aggiungi il tuo Apple Account in *Xcode → Settings → Accounts*. Poi, in questa cartella, esegui `scripts/setup.sh`: trova il
    tuo *Personal Team*, dà alle app un identificativo tuo e apre il progetto pronto da firmare. I tuoi dati restano in `Local.xcconfig`, fuori dal repository.

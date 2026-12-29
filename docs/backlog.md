@@ -77,21 +77,21 @@ criteria met.
 ## Backlog (not yet scheduled)
 
 Ideas and requests are tracked as GitHub issues with the `backlog` label and a priority
-label (`priority-medium`, `priority-low`): [open backlog issues](https://github.com/GodOfPolenta/liftTracker/issues?q=is%3Aissue+is%3Aopen+label%3Abacklog).
+label (`priority-medium`, `priority-low`): [open backlog issues](https://github.com/PolentaLabs/liftTracker/issues?q=is%3Aissue+is%3Aopen+label%3Abacklog).
 New ideas get an issue first; this list only summarises them.
 
 | Issue | Idea | Priority |
 | --- | --- | --- |
-| [#25](https://github.com/GodOfPolenta/liftTracker/issues/25) | Complete manual workout logging | Medium |
-| [#26](https://github.com/GodOfPolenta/liftTracker/issues/26) | Edit routines and programs from the app, a web UI and the MCP server | Medium |
-| [#27](https://github.com/GodOfPolenta/liftTracker/issues/27) | Workout summary and weekly/monthly reports | Medium |
-| [#29](https://github.com/GodOfPolenta/liftTracker/issues/29) | Progress charts per exercise, muscle group and body | Medium |
-| [#31](https://github.com/GodOfPolenta/liftTracker/issues/31) | Personal record detection and history | Medium |
-| [#36](https://github.com/GodOfPolenta/liftTracker/issues/36) | Exercise technique media: images, videos or GIFs for every exercise | Medium |
-| [#12](https://github.com/GodOfPolenta/liftTracker/issues/12) | Wear OS companion: current set, rest timer, heart rate | Medium |
-| [#14](https://github.com/GodOfPolenta/liftTracker/issues/14) | Persistent rest timer notification | Medium |
-| [#28](https://github.com/GodOfPolenta/liftTracker/issues/28) | Structured training goals with progress tracking | Low |
-| [#30](https://github.com/GodOfPolenta/liftTracker/issues/30) | Training calendar with planned and completed workouts | Low |
-| [#13](https://github.com/GodOfPolenta/liftTracker/issues/13) | Heart rate source priority and failover | Low |
-| [#15](https://github.com/GodOfPolenta/liftTracker/issues/15) | Verify sensors shared between two phones | Low |
-| [#11](https://github.com/GodOfPolenta/liftTracker/issues/11) | Home Assistant integration with motivational dashboards | Low |
+| [#25](https://github.com/PolentaLabs/liftTracker/issues/25) | Complete manual workout logging | Medium |
+| [#26](https://github.com/PolentaLabs/liftTracker/issues/26) | Edit routines and programs from the app, a web UI and the MCP server | Medium |
+| [#27](https://github.com/PolentaLabs/liftTracker/issues/27) | Workout summary and weekly/monthly reports | Medium |
+| [#29](https://github.com/PolentaLabs/liftTracker/issues/29) | Progress charts per exercise, muscle group and body | Medium |
+| [#31](https://github.com/PolentaLabs/liftTracker/issues/31) | Personal record detection and history | Medium |
+| [#36](https://github.com/PolentaLabs/liftTracker/issues/36) | Exercise technique media: images, videos or GIFs for every exercise | Medium |
+| [#12](https://github.com/PolentaLabs/liftTracker/issues/12) | Wear OS companion: current set, rest timer, heart rate | Medium |
+| [#14](https://github.com/PolentaLabs/liftTracker/issues/14) | Persistent rest timer notification | Medium |
+| [#28](https://github.com/PolentaLabs/liftTracker/issues/28) | Structured training goals with progress tracking | Low |
+| [#30](https://github.com/PolentaLabs/liftTracker/issues/30) | Training calendar with planned and completed workouts | Low |
+| [#13](https://github.com/PolentaLabs/liftTracker/issues/13) | Heart rate source priority and failover | Low |
+| [#15](https://github.com/PolentaLabs/liftTracker/issues/15) | Verify sensors shared between two phones | Low |
+| [#11](https://github.com/PolentaLabs/liftTracker/issues/11) | Home Assistant integration with motivational dashboards | Low |

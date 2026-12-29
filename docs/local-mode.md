@@ -104,6 +104,6 @@ One JSON file, `lifttracker-<date>.json`:
 
 | Version | Change |
 | --- | --- |
-| 0.1 | First version, in the browser: <https://godofpolenta.github.io/liftTracker/app/> |
+| 0.1 | First version, in the browser: <https://polentalabs.github.io/liftTracker/app/> |
 | 0.2 | Inside the Android app; corrected animations noticed by one list |
 | 0.3 | Inside the iPhone app; a second copy kept by the apps |

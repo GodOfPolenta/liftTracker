@@ -12,7 +12,7 @@ Comincia da [Per iniziare](../docs/getting-started.it.md).
   delle registrazioni).
 - Ogni richiesta richiede un token personale. Un dispositivo riceve il suo quando lo colleghi con un codice; il
   server ne salva solo l'hash.
-- Immagine: `ghcr.io/godofpolenta/lifttracker-backend` (amd64 e arm64), costruita dalla
+- Immagine: `ghcr.io/polentalabs/lifttracker-backend` (amd64 e arm64), costruita dalla
   CI. Il tag `latest` segue `main`; le release hanno un tag di versione come `0.1.0`.
 
 ## Installazione su NAS o su qualsiasi host Docker
@@ -51,7 +51,7 @@ container → Terminale → Crea → `bash` e togli `docker compose exec backend
    ```yaml
    services:
      backend:
-       image: ghcr.io/godofpolenta/lifttracker-backend:latest
+       image: ghcr.io/polentalabs/lifttracker-backend:latest
        pull_policy: always
        restart: unless-stopped
        user: "568:568"

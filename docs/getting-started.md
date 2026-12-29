@@ -4,13 +4,13 @@
 
 For who has never installed anything like this. It takes about fifteen minutes, and no account anywhere.
 
-**Only curious?** The [demo](https://godofpolenta.github.io/liftTracker/) is the real app with invented data. It
+**Only curious?** The [demo](https://polentalabs.github.io/liftTracker/) is the real app with invented data. It
 runs in your browser, sends nothing and starts again each time you open it.
 
 ## Without a server: one minute
 
 If you train on your own and one device is enough, open the
-[app without a server](https://godofpolenta.github.io/liftTracker/app/) on your phone and tap **Begin**. Workouts, routines
+[app without a server](https://polentalabs.github.io/liftTracker/app/) on your phone and tap **Begin**. Workouts, routines
 and progress stay on that device. On an iPhone add it to the Home Screen first: Share, then Add to Home Screen. Now and then
 save a backup from Settings: the data are nowhere else.
 
@@ -42,7 +42,7 @@ Choose one.
 
    ```powershell
    mkdir $HOME\lifttracker; cd $HOME\lifttracker
-   curl.exe -LO https://raw.githubusercontent.com/GodOfPolenta/liftTracker/main/backend/compose.yaml
+   curl.exe -LO https://raw.githubusercontent.com/PolentaLabs/liftTracker/main/backend/compose.yaml
    docker compose up -d
    ```
 
@@ -69,7 +69,7 @@ Write your name and tap **Begin**. That is all: you are in, and you are the admi
 1. On the PC: **Settings → Devices and people → Connect a device**. A QR code appears.
 2. Point the phone's camera at it and open the link.
 3. **Android**: tap **Open in the app** and confirm. If you do not have the app, the button opens the
-   [download page](https://github.com/GodOfPolenta/liftTracker/releases): take the `.apk` file without `wear` in its
+   [download page](https://github.com/PolentaLabs/liftTracker/releases): take the `.apk` file without `wear` in its
    name, install it, then scan the code again. You can also tap **Use it in the browser** and never install it.
 4. **iPhone**: tap **Share → Add to Home Screen** first, open the app from the Home Screen and type the code written
    below the QR code.
@@ -129,4 +129,4 @@ Everyone can connect their own AI assistant from the same page.
 | The app does not open from the QR code | Install the latest version, or type the address and the code in its server settings |
 | No connected device is left | Create a token from the command line: see the [backend README](../backend/README.md) |
 
-Something else? [Open an issue](https://github.com/GodOfPolenta/liftTracker/issues/new/choose).
+Something else? [Open an issue](https://github.com/PolentaLabs/liftTracker/issues/new/choose).

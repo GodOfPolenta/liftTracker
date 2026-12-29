@@ -44,7 +44,7 @@ jobs:
       # The page inside the app (docs/adr/0029).
       - name: Build the page
         env:
-          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+          ANIMATIONS_URL: https://polentalabs.github.io/liftTracker/animations/
         run: npm ci --no-audit --no-fund && npm run build:local
         working-directory: web
       - uses: gradle/actions/setup-gradle@v5

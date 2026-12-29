@@ -32,7 +32,7 @@ The way Apple provides is Xcode on a Mac, signed in with your Apple Account; the
 
 1. **Xcode.** Install Xcode 26 or later from the App Store, a version that supports the systems of your iPhone and watch, and `brew install xcodegen`.
 2. **Page.** The app carries the web app, to be used without a server. Install [Node.js](https://nodejs.org/) 22 or later (`brew install node`), then in the
-   folder `web` of the repository run `npm ci` and `ANIMATIONS_URL=https://godofpolenta.github.io/liftTracker/animations/ npm run build:local`. Without this step
+   folder `web` of the repository run `npm ci` and `ANIMATIONS_URL=https://polentalabs.github.io/liftTracker/animations/ npm run build:local`. Without this step
    the app is built all the same, and only works with a server.
 3. **Project.** Open Xcode once and add your Apple Account in *Xcode → Settings → Accounts*. Then, in this folder, run `scripts/setup.sh`: it finds your
    *Personal Team*, gives the apps an identifier of your own, and opens the project ready to be signed. Your values stay in `Local.xcconfig`, outside the repository.
@@ -53,7 +53,7 @@ On a Mac with Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/Xcod
 
 ```bash
 # The web app inside the app, for use without a server (Node.js 22 or later). Again after every change in web/
-(cd web && npm ci && ANIMATIONS_URL=https://godofpolenta.github.io/liftTracker/animations/ npm run build:local)
+(cd web && npm ci && ANIMATIONS_URL=https://polentalabs.github.io/liftTracker/animations/ npm run build:local)
 ios/scripts/build-ipa.sh 0.1.0 1   # ios/build/liftTracker-0.1.0-unsigned.ipa
 ios/scripts/screenshots.sh         # every screen, in ios/build/screens
 cd ios && xcodegen                 # LiftTracker.xcodeproj, to open in Xcode
