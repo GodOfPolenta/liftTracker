@@ -46,6 +46,10 @@ export function exerciseCount(t: T, r: Routine): string {
   return n === 1 ? t("routines.exercisesOne") : t("routines.exercises", { n });
 }
 
+export function setsText(t: T, n: number): string {
+  return n === 1 ? t("progress.setOne") : t("workout.planned", { n });
+}
+
 interface Place {
   /** Set on every page but the first one opened: the back arrow then returns to the page before. */
   inside?: boolean;

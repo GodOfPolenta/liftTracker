@@ -48,7 +48,7 @@ import {
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
 import type { Units } from "../lib/units";
-import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, setsText, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { ExercisePicker } from "./ExercisePicker";
 
@@ -62,11 +62,12 @@ function modeFor(exercise: Exercise | undefined): LoadMode {
   return exercise?.default_load_mode ?? "total";
 }
 
-function setText(s: WorkoutSet, u: Units, t: ReturnType<typeof useT>): string {
+function setText(s: WorkoutSet, u: Units, t: ReturnType<typeof useT>, exercise: Exercise | undefined): string {
   const mode = s.load_mode && s.load_mode !== "total" ? ` ${t(`mode.${s.load_mode}`)}` : "";
   const load = s.load_kg !== null ? `${u.load(s.load_kg)}${mode} × ` : "";
   const timed = timedText(s, u);
   if (timed && s.reps === null) return `${load}${timed}`;
+  if (s.reps === null && !fieldsOf(exercise).reps) return `${load}–`;
   // Without a load the number alone would not say what it counts.
   return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : load ? "" : ` ${t("set.reps")}`}`;
 }
@@ -137,7 +138,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const restEnd = rest && restStart !== null ? restStart + rest.plannedS * 1000 : null;
   const exercises = useStore().exercises;
   const nextTitle = next ? loggedName(next.exercise.exercise, exercises, naming) : "";
-  const nextText = next ? setText(next.set, u, t) : "";
+  const nextText = next ? setText(next.set, u, t, exercises.get(next.exercise.exercise.id)) : "";
   useEffect(() => {
     reportRest(restStart !== null && restEnd !== null && restEnd > Date.now() ? { startMs: restStart, endMs: restEnd, title: nextTitle, text: nextText } : null);
   }, [restStart, restEnd, nextTitle, nextText]);
@@ -271,6 +272,7 @@ function SetRow(props: {
   previous: WorkoutSet | undefined;
   loads: number[];
   mode: LoadMode;
+  exercise: Exercise | undefined;
   fields: Fields;
   current: boolean;
   editing: boolean;
@@ -290,7 +292,7 @@ function SetRow(props: {
   const u = useUnits();
   const { onChange } = props;
   const previous = props.previous && `${t("workout.previous")} ${props.previous.load_kg !== null ? `${u.number(u.shownLoad(props.previous.load_kg))} × ` : ""}${props.previous.reps ?? timedText(props.previous, u)}`;
-  const same = props.previous && setText(props.previous, u, t) === setText(s, u, t);
+  const same = props.previous && setText(props.previous, u, t, props.exercise) === setText(s, u, t, props.exercise);
   const unit = fields.duration;
   const label = setLabel(s, props.number, t);
   if (!props.current && !props.editing) {
@@ -298,7 +300,7 @@ function SetRow(props: {
       <div id={`set-${s.id}`} className="set-row">
         <span className="n">{label}</span>
         <button className="value" aria-label={t("workout.editSet", { n: props.number })} onClick={props.onEdit}>
-          <b>{setText(s, u, t)}</b>
+          <b>{setText(s, u, t, props.exercise)}</b>
           {!s.completed && previous && !same && <small>{previous}</small>}
         </button>
         <button className={`tick ${s.completed ? "on" : ""}`} aria-label={t("workout.done")} aria-pressed={s.completed} onClick={props.onToggle}>
@@ -517,8 +519,8 @@ function ExerciseCard(props: {
   const plan = (shown?.set_type === "warmup" ? work[0] : shown)?.planned;
   const goal = repsText(plan) || timedText(plan ?? {}, u);
   const closedText = finished
-    ? work.map((s) => setText(s, u, t).replaceAll(" ", "\u00a0")).join(" · ")
-    : [doneCount > 0 ? t("workout.progress", { done: doneCount, n: work.length }) : t("workout.planned", { n: work.length }), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
+    ? work.map((s) => setText(s, u, t, exercise).replaceAll(" ", "\u00a0")).join(" · ")
+    : [doneCount > 0 ? t("workout.progress", { done: doneCount, sets: setsText(t, work.length) }) : setsText(t, work.length), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
         .filter(Boolean)
         .join(" · ");
   const openText = [goal && t("workout.goal", { reps: goal }), plateText(shown)].filter(Boolean).join(" · ");
@@ -548,6 +550,7 @@ function ExerciseCard(props: {
       {item.sets.map((s) => (
         <SetRow
           key={s.id}
+          exercise={exercise}
           number={setNumber(item, s)}
           current={s.id === props.currentSetId}
           editing={editing === s.id}

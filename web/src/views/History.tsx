@@ -23,7 +23,7 @@ import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
 import { SetTable, showsSpeed } from "./SetTable";
 import { WeekMap, weekTitle } from "./WeekMap";
-import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, Groups, Icon, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
@@ -215,7 +215,7 @@ export function WorkoutDetail(props: { id: string }) {
         <p className="muted">
           {t("history.previous", {
             duration: stats.previous_same_routine.duration_s !== null ? minutes(stats.previous_same_routine.duration_s) : "–",
-            sets: stats.previous_same_routine.sets,
+            sets: setsText(t, stats.previous_same_routine.sets),
             volume: u.total(stats.previous_same_routine.volume_kg),
           })}
         </p>
