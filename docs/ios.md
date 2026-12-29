@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.7** · Status: draft
+Contract version: **0.8** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
@@ -17,10 +17,14 @@ A signing tool may change the identifiers, so no code relies on their value.
 
 ## Web app in the iPhone app
 
-- The page finds the same `window.LiftTrackerHost`. Its methods return at once, which WebKit's message handlers
-  cannot do, so an injected script turns each call into `window.prompt("lifttracker-host", <JSON {"m": method, "a": [arguments]}>)`; the
-  app answers that prompt itself, shows nothing, and returns a string.
-- Only the main frame of the configured server is answered. Any other prompt, and every one from another origin, gets `null`.
+- The page finds the same `window.LiftTrackerHost`. An injected script makes it and sends each call to the message
+  handler `lifttrackerHost` as JSON `{"m": method, "a": [arguments]}`. Those messages have no answer the page can wait for, so what it may ask
+  (`token`, `treadmillTake`, `treadmillRecording`, `copyRead`) is in the script already when the page begins to load. The app changes the two of
+  the treadmill in the open page before it calls `LiftTrackerTreadmill.changed()`. When the page takes a result, `treadmillTaken` with
+  that result tells the app, which offers it until then.
+- The page never waits for the app. Until 0.7 it did, with `window.prompt`, and on the iOS 27 simulator the question sometimes did not reach
+  the app: the page then stood still for good.
+- Only the main frame of the configured server is heard, and only there are the values given. A `window.prompt` gets `null`.
 - The page inside the app (ADR 0029) is at `lifttracker-app://local/`, answered from the app's files. That exact origin counts as
   the configured server while "only this phone" is chosen. `saveFile` opens the system's page to export a file; the
   copy of `copyKeep` is in Application Support, so it is part of the phone's own backup. The address and token of a server are not.
@@ -143,3 +147,4 @@ server reachable.
 | 0.5 | Speed of the pushes on the watch, `motion` files |
 | 0.6 | Installation with TestFlight |
 | 0.7 | The server's page opens also when the server is out of reach |
+| 0.8 | The page no longer waits for the app: messages in place of `window.prompt` |

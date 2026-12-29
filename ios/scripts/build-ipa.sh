@@ -35,8 +35,10 @@ for bundle in "$watch" "$app"; do
 done
 test "$(plutil -extract WKCompanionAppBundleIdentifier raw "$watch/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
 # Series 4 to 8 and the SE run arm64_32, newer watches arm64.
-lipo "$watch/LiftTrackerWatch" -verify_arch arm64_32 arm64
-lipo -archs "$watch/LiftTrackerWatch"
+# `lipo -verify_arch` with two names is refused by Xcode 27.
+archs=" $(lipo -archs "$watch/LiftTrackerWatch") "
+echo "Watch:$archs"
+for arch in arm64_32 arm64; do [[ "$archs" == *" $arch "* ]] || { echo "The watch app has no $arch"; exit 1; }; done
 
 # Without them the App Store refuses the upload.
 test -f "$app/PrivacyInfo.xcprivacy"

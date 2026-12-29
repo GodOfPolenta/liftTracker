@@ -8,9 +8,6 @@ import WebKit
 /// not to a screen, so that a workout in progress is not loaded again. Another server or token gets a new one, with a new history.
 @MainActor
 final class WebHost: NSObject, ObservableObject {
-    private static let treadmillChangedScript =
-        "window.LiftTrackerTreadmill && window.LiftTrackerTreadmill.changed && window.LiftTrackerTreadmill.changed(); true"
-
     @Published private(set) var webView: WKWebView?
     @Published private(set) var failed = false
     /// The page's own tabs and its request for the app's settings.
@@ -83,7 +80,9 @@ final class WebHost: NSObject, ObservableObject {
     func treadmillChanged() {
         guard let webView, isOwnPage(webView) else { return }
         let task = BackgroundTask("treadmill result")
-        webView.evaluateJavaScript(Self.treadmillChangedScript) { _, _ in task.end() }
+        let script = treadmillChangedScript(
+            result: container.handoff.result, recording: recordedSetJson(container.treadmill.recordedSet()))
+        webView.evaluateJavaScript(script) { _, _ in task.end() }
     }
 
     func load(_ view: WKWebView) {
@@ -91,6 +90,7 @@ final class WebHost: NSObject, ObservableObject {
             failed = true
             return
         }
+        prepare(view.configuration.userContentController)
         view.load(URLRequest(url: url))
     }
 
@@ -187,6 +187,12 @@ final class WebHost: NSObject, ObservableObject {
         failed = false
         guard isOwnPage(view) else { return }
         if savedNavigation == nil || savedNavigation !== navigation { keepServerPage() }
+        deliver(to: view)
+        treadmillChanged()
+    }
+
+    /// What the watch sends goes to this page.
+    private func deliver(to view: WKWebView) {
         container.phone.link.deliver = { [weak self, weak view] message, done in
             guard let self, let view, self.isOwnPage(view) else {
                 done(false)
@@ -198,7 +204,6 @@ final class WebHost: NSObject, ObservableObject {
                 task.end()
             }
         }
-        treadmillChanged()
     }
 
     private func discard() {
@@ -218,17 +223,12 @@ final class WebHost: NSObject, ObservableObject {
         configuration.websiteDataStore = .default()
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
-        configuration.userContentController.addUserScript(
-            WKUserScript(source: hostScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        if showsPhonePage {
-            configuration.setURLSchemeHandler(phonePage, forURLScheme: PhonePage.scheme)
-            #if DEBUG
-            if Demo.checksPhonePage {
-                configuration.userContentController.addUserScript(
-                    WKUserScript(source: DemoPhonePage.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-            }
-            #endif
-        }
+        configuration.userContentController.add(self, name: HostCall.handlerName)
+        #if DEBUG
+        configuration.userContentController.add(self, name: DemoPhonePage.handlerName)
+        #endif
+        if showsPhonePage { configuration.setURLSchemeHandler(phonePage, forURLScheme: PhonePage.scheme) }
+        prepare(configuration.userContentController)
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = self
         view.uiDelegate = self
@@ -247,15 +247,31 @@ final class WebHost: NSObject, ObservableObject {
         return view
     }
 
-    /// The call of the page that came through the prompt; "" when there is nothing to answer.
-    func answer(_ call: HostCall) -> String {
+    /// Gives the page that is about to load what it may ask for.
+    func prepare(_ controller: WKUserContentController) {
+        guard let loaded, let origin = WebOrigin.ofPage(loaded.url) else { return }
+        let values = HostValues(
+            token: loaded.token, result: container.handoff.result,
+            recording: recordedSetJson(container.treadmill.recordedSet()),
+            copy: showsPhonePage ? container.pageCopy.read() : "")
+        controller.removeAllUserScripts()
+        controller.addUserScript(WKUserScript(
+            source: hostScript(for: origin, values: values), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if DEBUG
+        if showsPhonePage, Demo.checksPhonePage {
+            controller.addUserScript(
+                WKUserScript(source: DemoPhonePage.script, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+        }
+        #endif
+    }
+
+    /// A call of the page.
+    func receive(_ call: HostCall, from view: WKWebView) {
         #if DEBUG
         print("host \(call.debugName)")
         fflush(stdout)
         #endif
         switch call {
-        case .token:
-            return loaded?.token ?? ""
         case let .restSince(startEpochMs):
             container.rest.since(startEpochMs: startEpochMs)
         case let .restStart(endEpochMs, title, text):
@@ -264,16 +280,15 @@ final class WebHost: NSObject, ObservableObject {
             container.rest.stop()
         case let .watchPublish(json):
             container.phone.link.publish(json)
-            // The page is surely running now.
+            // The page is surely running now, also while WebKit still waits for a picture of a silent server.
+            if container.phone.link.deliver == nil { deliver(to: view) }
             container.phone.link.flush()
         case let .treadmillOpen(workoutId, setId):
             openMachine(workoutId, setId, .treadmill)
         case let .machineOpen(workoutId, setId, kind):
             openMachine(workoutId, setId, kind)
-        case .treadmillTake:
-            return container.handoff.take()
-        case .treadmillRecording:
-            return recordedSetJson(container.treadmill.recordedSet())
+        case let .treadmillTaken(result):
+            container.handoff.taken(result)
         case let .treadmillDone(workoutId, setId):
             if let ref = setRef(workoutId, setId) { container.treadmill.setDone(ref) }
         case let .treadmillUndone(workoutId, setId):
@@ -303,10 +318,7 @@ final class WebHost: NSObject, ObservableObject {
             } catch {
                 container.log.error(where: "copy", message: error.localizedDescription)
             }
-        case .copyRead:
-            return showsPhonePage ? container.pageCopy.read() : ""
         }
-        return ""
     }
 
     private func saved(_ result: SaveResult) {
@@ -327,15 +339,13 @@ private extension HostCall {
     /// The method only: never arguments or the token.
     var debugName: String {
         switch self {
-        case .token: "token"
         case .restSince: "restSince"
         case .restStart: "restStart"
         case .restStop: "restStop"
         case .watchPublish: "watchPublish"
         case .treadmillOpen: "treadmillOpen"
         case .machineOpen: "machineOpen"
-        case .treadmillTake: "treadmillTake"
-        case .treadmillRecording: "treadmillRecording"
+        case .treadmillTaken: "treadmillTaken"
         case .treadmillDone: "treadmillDone"
         case .treadmillUndone: "treadmillUndone"
         case .ownTabs: "ownTabs"
@@ -344,7 +354,6 @@ private extension HostCall {
         case .unsent: "unsent"
         case .saveFile: "saveFile"
         case .copyKeep: "copyKeep"
-        case .copyRead: "copyRead"
         }
     }
 }

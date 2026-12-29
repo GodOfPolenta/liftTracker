@@ -197,10 +197,11 @@ struct TreadmillAutoTests {
         recording.stop()
 
         #expect(recording.save())
-        let result = TreadmillHandoff(rig.values).take()
+        let result = TreadmillHandoff(rig.values).result
         #expect(result.contains("\"set\":\"\(setId)\""))
         #expect(result.contains("\"duration_s\":"))
-        #expect(rig.handoff.take() == "")
+        rig.handoff.taken(result)
+        #expect(TreadmillHandoff(rig.values).result == "")
     }
 
     @Test func aSessionStoppedAfterTheScreenWasLeftDropsTheLink() {

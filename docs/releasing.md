@@ -119,6 +119,10 @@ year. Everything happens in the browser; no Mac is needed.
 
 ### Sending a version
 
+Each app goes out only when something changes for the people who use it: a fix for Android alone is a release for Android alone, and the
+other way round. The web pages reach people connected to a server with its update, on the iPhone too, whose saved copy renews itself; only
+those who use the app without a server need a new app for them.
+
 **Actions → TestFlight → Run workflow**, branch `main`. The build number grows by itself. Keep the version (`1.0.0`) as long as you can:
 Apple reviews the first build of every new version before people outside your team get it. After the upload Apple needs some minutes to
 process the build, then it appears in *App Store Connect → TestFlight*.

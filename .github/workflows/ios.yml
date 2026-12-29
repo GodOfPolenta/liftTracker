@@ -44,8 +44,8 @@ jobs:
   # One job on a Mac, not one per product: GitHub has few of these runners and cancels a job that waits 15 minutes.
   mac:
     name: App and simulator
-    # Intel: GitHub is often out of the Apple silicon ones for hours. The apps are built for arm64 all the same.
-    runs-on: macos-26-intel
+    # The image with Xcode 27: from April 2027 Apple takes no app made with an older SDK. Apple silicon only.
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7

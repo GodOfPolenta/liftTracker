@@ -107,10 +107,11 @@ public final class TreadmillHandoff {
         return true
     }
 
-    /// The result, once; then an empty string.
-    public func take() -> String {
-        guard let result = values.string("set_result") else { return "" }
-        values.set("set_result", nil)
-        return result
+    /// The result the page has not taken yet, or an empty string.
+    public var result: String { values.string("set_result") ?? "" }
+
+    /// The page took it. A newer one stays.
+    public func taken(_ result: String) {
+        if result == self.result { values.set("set_result", nil) }
     }
 }
