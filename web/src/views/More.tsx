@@ -9,6 +9,7 @@ import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
 import { nameLocale } from "../lib/search";
 import { save, signOut, sync } from "../lib/store";
+import fontLicence from "../assets/fonts/barlow-OFL.txt?raw";
 import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { AnimationsCard } from "./Animations";
@@ -77,6 +78,7 @@ export function More() {
         {!LOCAL_BUILD && row("assistant.title", t("assistant.about"), () => navigate("/more/assistant"))}
         {reads && row("said.title", said, () => navigate("/more/feedback"))}
         {row("more.data", trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"), () => navigate("/more/data"), trouble)}
+        {row("about.title", t("about.help"), () => navigate("/more/about"))}
       </div>
       {!DEMO && !INSTALLED && !host() && <p className="muted">{t("more.install")}</p>}
       {!LOCAL_BUILD && (
@@ -208,11 +210,26 @@ export function Look() {
           <option value="woman">{t("more.model.woman")}</option>
         </select>
       </label>
-      <p className="muted">
-        <a href={`${import.meta.env.BASE_URL}licenses/barlow-OFL.txt`} target="_blank" rel="noreferrer">
-          {t("more.fontCredit")}
+    </Page>
+  );
+}
+
+/** What the app is made of. The licence opens in the page: inside a phone app a page of its own has no way back. */
+export function About() {
+  const t = useT();
+  return (
+    <Page title={t("about.title")} back="/more" narrow>
+      <p>{t("about.version", { n: import.meta.env.VITE_VERSION })}</p>
+      <p>
+        <a href="https://github.com/PolentaLabs/liftTracker" target="_blank" rel="noreferrer">
+          {t("about.source")}
         </a>
       </p>
+      <p>{t("about.data")}</p>
+      <details>
+        <summary>{t("about.font")}</summary>
+        <p className="pre" lang="en">{fontLicence}</p>
+      </details>
     </Page>
   );
 }

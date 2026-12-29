@@ -122,4 +122,4 @@ usato come icona di una routine o di un allenamento.
 Bianco e nero, così il colore ha sempre un significato: rosso-arancio per i muscoli
 allenati e i dati, verde per una serie fatta. Il carattere è
 [Barlow](https://github.com/jpt/barlow) di Jeremy Tribby, con licenza SIL Open Font License
-(`public/licenses/barlow-OFL.txt`), incluso nell'app.
+(`src/assets/fonts/barlow-OFL.txt`), incluso nell'app.

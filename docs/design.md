@@ -96,7 +96,7 @@ session has no "last value" beside its title.
 
 Settings are one screen with a line per subject, its name and what it holds or how it is set, each opening its own page:
 gym and rest, language and look, the phone app's own page, devices and people, friends and coach, AI assistant, feedback on the
-app (only for the administrator), data and copies. A new setting goes into one of them. A problem with sending the data shows on its line. No line waits for the server to take its place: the others would move under a finger. "Coach" always means a
+app (only for the administrator), data and copies, and last "About" ("Informazioni") with version, source code and licences. A new setting goes into one of them. A problem with sending the data shows on its line. No line waits for the server to take its place: the others would move under a finger. "Coach" always means a
 person, "assistant" the AI.
 
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
@@ -188,7 +188,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   of an exercise is done, the next one opens and comes into view.
 - The current set has large controls; the others are one line: number, load × reps, tick, and the last time
   only where it differs.
-- The picture of an exercise has a small play mark: a tap shows how it is done, animation and instructions,
+- The picture of an exercise has a small play mark, or an "i" when it has instructions but no animation: a tap shows how it is done, animation and instructions,
   over the page. The rest keeps running, and the phone's back closes it. Nothing opens by itself.
 - Under the animation, "How it is going" ("Come sta andando") opens the records and charts of that exercise, if it was ever
   done. Going back finds the routine or the workout as it was.
@@ -240,7 +240,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - "−" and "+" move a held set by 5 seconds. A set without a load reads "10 reps", never "0 kg".
 - "Per hand" can be chosen only for what has two loads, such as dumbbells: not for a bar, a machine, a cable or a band.
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
-  asks how it went.
+  asks how it went. The answers given (energy, pain, reps left) stand there once the questions are closed.
 - In it each exercise has a small table, one row per set: number, load, reps, in the same columns under every exercise.
   The unit stands once above the column ("kg per hand"). Warm-ups come first under their own title, in grey with their number
   in the warm-up colour; drop sets and sets to failure are named in full. A tap anywhere on an exercise opens its trend.
@@ -327,6 +327,8 @@ percentages and VO2max are the same in both.
   by `web/src/lib/units.ts` only, and never written back because it was shown: changing the choice changes no workout.
 - Pounds have quarters when the load is one of them (47.5), else one decimal: 60 kg reads 132.3 lb. A number typed in
   pounds comes back as typed. If the gym has a load that reads the same, that load is meant.
+- The English instructions of the catalog are written in pounds and inches: with metric units `web/src/lib/wording.ts` turns their
+  measures into round metric ones ("about 30 cm"). The catalog itself does not change.
 - The volume of several weeks is shortened from 10,000 on: tonnes (86.4 t) or thousands of pounds (86.4k lb, 190k lb).
 - Steps where the gym's loads are not known: 2.5 kg or 5 lb.
 - New gym equipment starts from the usual sizes of the unit: a bar of 20 kg or 45 lb.

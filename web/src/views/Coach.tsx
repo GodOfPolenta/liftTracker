@@ -215,15 +215,26 @@ export function WorkoutComments(props: { id: string }) {
   );
 }
 
-/** How it went, for the coach: only what the person answered. */
+/** How it went, in the summary and for the coach: only what the person answered. */
 export function FeedbackShown(props: { workout: Workout }) {
   const t = useT();
+  const { exercises } = useStore();
+  const naming = useNameLocale();
   const f = props.workout.feedback;
-  const lines = [
-    f?.energy != null && `${t("feedback.energy")}: ${f.energy}`,
-    f?.pain != null && `${t("feedback.pain")}: ${f.pain}${f.pain_where ? ` (${f.pain_where})` : ""}`,
+  const felt = [
+    f?.energy != null && `${t("feedback.energy")} ${f.energy}/5`,
+    f?.pain != null && (f.pain === 0 ? t("feedback.noPain") : `${t("feedback.pain")} ${f.pain}/10${f.pain_where ? ` (${f.pain_where})` : ""}`),
   ].filter(Boolean);
-  return lines.length > 0 ? <p className="muted">{lines.join(" · ")}</p> : null;
+  const left = props.workout.exercises.flatMap((e) => {
+    const rir = lastWorkingSet(e)?.rir;
+    return rir == null ? [] : `${loggedName(e.exercise, exercises, naming)} ${rir}${rir >= RIR.at(-1)! ? "+" : ""}`;
+  });
+  return (
+    <>
+      {felt.length > 0 && <p className="muted">{felt.join(" · ")}</p>}
+      {left.length > 0 && <p className="muted">{`${t("feedback.rirShort")}: ${left.join(" · ")}`}</p>}
+    </>
+  );
 }
 
 /** One question answered with a tap; tapping the chosen answer again takes it back. */
@@ -261,6 +272,7 @@ export function WorkoutFeedbackCard(props: { workout: Workout }) {
       <>
         {/* While the questions are open the notes are in their field. */}
         {w.notes && <p>{w.notes}</p>}
+        <FeedbackShown workout={w} />
         <button className="banner" onClick={() => setOpen(true)}>
           {t(answered(w) ? "feedback.edit" : "feedback.title")}
           <Icon name="next" size={20} />
