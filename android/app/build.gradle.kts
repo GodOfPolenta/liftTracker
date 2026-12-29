@@ -91,6 +91,13 @@ android {
         compose = true
     }
 
+    // Google Play would leave out the texts of the languages the phone does not use.
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
