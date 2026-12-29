@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.13** · Status: draft
+Contract version: **0.14** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -58,7 +58,7 @@ JSON, always complete: a new one replaces the previous one.
 | `sets[].label` | Position to show, for example `2/4` or `Warm-up` |
 | `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |
 | `load`, `reps` | Numbers to show, or `null`. `load` is in the unit of `load_label`: kg as stored, or pounds for who reads imperial units (`design.md`, "Units") |
-| `sets[].reps_follow` | `true` when the planned reps are a range: a corrected number goes down to the later sets (below). Absent: `false` |
+| `sets[].reps_follow` | `true`: a corrected number of reps goes down to the later sets (below). The web app sends it for every set that is not a warm-up. Absent: `false` |
 | `sets[].goal_s` | Only for a timed exercise: the seconds to hold, or `null` without a goal |
 | `sets[].started_ms` | Only for a timed exercise: when the time of the set starts or started (Unix time, ms; it can be a few seconds ahead), or `null` when it is not running. Only the set to do can have it, and `rest_end_ms` is then `null` |
 | `sets[].recording` | `true` while a session of a treadmill or another machine is being recorded for this set (`treadmill.md`, `cardio-machines.md`): confirming it would end that session, so the watch asks first (below). Absent: `false` |
@@ -247,3 +247,4 @@ workout" in the watch's More, on by default).
 | 0.11 | Loads are in the unit the person reads, kg or pounds; the watch app is unchanged |
 | 0.12 | `sets[].recording`: the watch asks before confirming a set being recorded on a machine |
 | 0.13 | `rest_beep`: the watch beeps too at the end of a rest |
+| 0.14 | `reps_follow` also with a fixed number of reps; the watch apps are unchanged |

@@ -615,7 +615,7 @@ export function SetTypeSelect(props: { type: SetType; position: number; onChange
   const t = useT();
   return (
     <span className={`set-type ${props.type}`}>
-      <span aria-hidden="true">{props.type === "normal" ? props.position : t(`set.${props.type}`).slice(0, 1)}</span>
+      <span aria-hidden="true">{props.type === "normal" ? props.position : `${t(`set.${props.type}`).slice(0, 1)}${props.type === "warmup" ? props.position : ""}`}</span>
       <select aria-label={t("set.type")} value={props.type} onChange={(e) => props.onChange(e.target.value as SetType)}>
         {SET_TYPES.map((type) => (
           <option key={type} value={type}>

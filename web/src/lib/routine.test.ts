@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { addRoutineExercise, removeRoutineExercise, arrangeRoutine, changeRoutineExercise, nextKey, normalizeContent, repsText } from "./routine";
+import { addRoutineExercise, removeRoutineExercise, arrangeRoutine, changeRoutineExercise, nextKey, normalizeContent, repsText, routineFollowers } from "./routine";
 import type { Exercise, RoutineContent } from "./types";
 
 const curl: Exercise = {
@@ -68,4 +68,15 @@ test("planned reps read as a range or a single number", () => {
   expect(repsText({ reps_min: 5, reps_max: 5 })).toBe("5");
   expect(repsText({ reps_max: 12 })).toBe("12");
   expect(repsText(null)).toBe("");
+});
+
+test("a number changed in a routine goes down to the sets that had the same one", () => {
+  const set = (reps_min: number, set_type: "normal" | "warmup" = "normal") => ({ set_type, reps_min, reps_max: 8, load_kg: null });
+  const sets = [set(6, "warmup"), set(6), set(6), set(5), set(6)];
+  expect(routineFollowers(sets, 1, "reps_min")).toEqual([2, 4]);
+  expect(routineFollowers(sets, 0, "reps_min")).toEqual([]);
+  expect(routineFollowers(sets, 2, "load_kg")).toEqual([3, 4]);
+  // While 6 becomes 5 on the way to 50, the set that had its own 5 stays out.
+  const typing = sets.map((s, i) => ([1, 2, 4].includes(i) ? { ...s, reps_min: 5 } : s));
+  expect(routineFollowers(typing, 1, "reps_min", [2, 4])).toEqual([2, 4]);
 });

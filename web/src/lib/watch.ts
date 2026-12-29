@@ -11,7 +11,7 @@ import { isHeld } from "./tracking";
 import { measuresSpeed, pushesOf } from "./push";
 import type { Units } from "./units";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { blockOf, hasRange, nextSet, restAfter, restState, setsInOrder, sided, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
+import { blockOf, nextSet, restAfter, restState, setsInOrder, sided, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
 
 export type Acks = Record<string, number>;
 
@@ -108,7 +108,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       target: set.set_type === "warmup" ? null : targetOf(set),
       load: set.load_kg === null ? null : u.shownLoad(set.load_kg),
       reps: set.reps,
-      reps_follow: hasRange(set.planned),
+      reps_follow: set.set_type !== "warmup",
       rest_s: restAfter(w, exercise, set),
       done: set.completed,
       ...(set.id === c.recording && !set.completed ? { recording: true } : {}),
