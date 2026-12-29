@@ -16,14 +16,22 @@ run() { # name wait args
   echo "=== $(basename "$log")"; grep -E "^(trial (page|start|commit|finish|fail|native|variant)|host)" "$log" | cut -c1-330 | uniq | head -30
 }
 xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
-for build in "$@"; do
-  echo "######## $build"
-  curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 || start
-  xcrun simctl uninstall "$udid" $app; xcrun simctl install "$udid" "$build"
-  run up 25
-  pkill -9 -f 'uvicorn lifttracker_backend'
-  run A 16 -variant A
-  xcrun simctl spawn "$udid" log show --last 20s --style compact --predicate '(process CONTAINS "WebContent" OR (process == "LiftTracker" AND subsystem == "com.apple.WebKit")) AND messageType != debug' 2>/dev/null | cut -c1-260 | tail -60 | sed 's/^/oslog /'
-  [[ $build == build/sim/* ]] && for v in B C D E F G H; do run $v 16 -variant $v; done
+new=$1 old=$2
+curl -fsS http://127.0.0.1:8000/healthz >/dev/null 2>&1 || start
+xcrun simctl install "$udid" "$new"; run up 25 >/dev/null
+pkill -9 -f 'uvicorn lifttracker_backend'
+sleep 20
+# Mixed, so that the order does not decide.
+for round in 1 2 3 4 5 6; do
+  for v in $(python3 -c "import random; v=['new-A','old-A','new-D','new-E','new-G']; random.seed($round); random.shuffle(v); print(*v)"); do
+    if [[ $v == old-* ]]; then app_path=$old; else app_path=$new; fi
+    [[ ${installed:-$new} == "$app_path" ]] || xcrun simctl install "$udid" "$app_path"
+    installed=$app_path
+    rm -f "build/trial/$v-$round.log"
+    run "$v-$round" 11 -variant "${v#*-}" >/dev/null
+    log=build/trial/$v-$round.log
+    if grep -q "host ownTabs" "$log"; then how=OK; elif grep -q "trial commit" "$log"; then how=HANGS; else how="NO COMMIT"; fi
+    echo "RESULT $(date +%T) round=$round $v $how saved=$(grep -c 'host saved page' "$log")"
+  done
 done
 true
