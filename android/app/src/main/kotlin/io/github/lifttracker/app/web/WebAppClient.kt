@@ -30,14 +30,14 @@ class WebAppClient(
     private val serverUrl: String,
     /** Set when the page is the one inside the app. */
     private val phonePage: PhonePageFiles?,
-    private val onFailed: () -> Unit,
+    onFailed: () -> Unit,
     /** The page is there, also after [onFailed]. */
-    private val onLoaded: () -> Unit,
+    onLoaded: () -> Unit,
     private val onHistory: (canGoBack: Boolean) -> Unit,
     private val onRendererGone: () -> Unit,
     private val onPageStarted: () -> Unit,
 ) : WebViewClient() {
-    private var trouble = false
+    private val check = PageCheck(onFailed, onLoaded)
 
     override fun onPageStarted(
         view: WebView,
@@ -48,7 +48,7 @@ class WebAppClient(
     override fun onPageFinished(
         view: WebView,
         url: String?,
-    ) = look(view)
+    ) = check.look(view)
 
     override fun shouldInterceptRequest(
         view: WebView,
@@ -77,7 +77,7 @@ class WebAppClient(
         request: WebResourceRequest,
         error: WebResourceError,
     ) {
-        if (request.isForMainFrame) troubled(view)
+        if (request.isForMainFrame) check.troubled(view)
     }
 
     override fun onReceivedHttpError(
@@ -85,7 +85,7 @@ class WebAppClient(
         request: WebResourceRequest,
         errorResponse: WebResourceResponse,
     ) {
-        if (request.isForMainFrame && errorResponse.statusCode >= SERVER_ERROR_MIN) troubled(view)
+        if (request.isForMainFrame && errorResponse.statusCode >= SERVER_ERROR_MIN) check.troubled(view)
     }
 
     /** A bad certificate is never accepted. */
@@ -95,7 +95,7 @@ class WebAppClient(
         error: SslError,
     ) {
         handler.cancel()
-        if (WebOrigin.same(serverUrl, error.url)) troubled(view)
+        if (WebOrigin.same(serverUrl, error.url)) check.troubled(view)
     }
 
     override fun onRenderProcessGone(
@@ -105,14 +105,22 @@ class WebAppClient(
         onRendererGone()
         return true
     }
+}
+
+/** Looks whether the web app is on screen, whatever the web view reported. */
+private class PageCheck(
+    private val onFailed: () -> Unit,
+    private val onLoaded: () -> Unit,
+) {
+    private var trouble = false
 
     /** The page kept on the phone may still be on its way. */
-    private fun troubled(view: WebView) {
+    fun troubled(view: WebView) {
         trouble = true
         view.postDelayed({ look(view) }, TROUBLE_WAIT_MS)
     }
 
-    private fun look(view: WebView) =
+    fun look(view: WebView) =
         view.evaluateJavascript(PAGE_IS_THERE) { answer ->
             if (answer == "true") {
                 trouble = false
