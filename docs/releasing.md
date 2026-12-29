@@ -127,8 +127,9 @@ those who use the app without a server need a new app for them.
 Apple reviews the first build of every new version before people outside your team get it. After the upload Apple needs some minutes to
 process the build, then it appears in *App Store Connect → TestFlight*.
 
-GitHub has few Macs with Xcode 27: a run still queued after 15 minutes is cancelled. Run it again, or choose `macos-26-intel` under
-*GitHub's Mac*: it starts at once and builds with Xcode 26, which Apple accepts until April 2027.
+GitHub has few Macs with Xcode 27: a run still queued after 15 minutes is cancelled, and the workflow `Mac retry` starts it again,
+up to 7 times. In a hurry, choose `macos-26-intel` under *GitHub's Mac*: it starts at once and builds with Xcode 26, which Apple
+accepts until April 2027.
 
 - **Internal testers**, up to 100, are users of your App Store Connect team; they get a build at once.
 - **External testers**, up to 10,000, need an email address or a public link, and Apple's review of the first build.
