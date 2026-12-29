@@ -27,6 +27,7 @@ struct HostCallTests {
         #expect(parse("{\"m\":\"treadmillUndone\",\"a\":\(ids)}") == .treadmillUndone(workoutId: a, setId: b))
         #expect(parse(#"{"m":"ownTabs","a":[]}"#) == .ownTabs)
         #expect(parse(#"{"m":"settingsOpen"}"#) == .settingsOpen)
+        #expect(parse(#"{"m":"serverOpen","a":[]}"#) == .serverOpen)
         #expect(parse(#"{"m":"units","a":["imperial"]}"#) == .units(system: "imperial"))
         #expect(parse(#"{"m":"saveFile","a":["a.json","{}"]}"#) == .saveFile(name: "a.json", json: "{}"))
         #expect(parse(#"{"m":"copyKeep","a":["{}"]}"#) == .copyKeep(json: "{}"))
@@ -73,7 +74,7 @@ struct HostCallTests {
         let script = hostScript(for: page, values: HostValues(token: "", result: "", recording: "", copy: ""))
         for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
                        "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
-                       "ownTabs", "settingsOpen", "units", "unsent", "saveFile", "copyKeep", "copyRead"] {
+                       "ownTabs", "settingsOpen", "serverOpen", "units", "unsent", "saveFile", "copyKeep", "copyRead"] {
             #expect(script.contains("\n      \(method): "))
         }
     }

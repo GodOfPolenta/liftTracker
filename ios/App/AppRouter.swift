@@ -2,7 +2,7 @@
 import SwiftUI
 
 enum Route: Hashable {
-    /// `connect` is the server screen opened from the first screen.
+    /// `connect` is the server screen opened from the first screen or from the page inside the app.
     case settings, server, connect, health, treadmill, check
 }
 

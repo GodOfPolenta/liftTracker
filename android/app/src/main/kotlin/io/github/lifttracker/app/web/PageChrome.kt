@@ -15,6 +15,10 @@ class PageChrome {
     var settingsRequested by mutableStateOf(false)
         private set
 
+    /** Set by `serverOpen` until the server screen is shown. */
+    var serverRequested by mutableStateOf(false)
+        private set
+
     fun ownTabs() {
         hasTabs = true
     }
@@ -27,10 +31,19 @@ class PageChrome {
         settingsRequested = false
     }
 
+    fun serverOpen() {
+        serverRequested = true
+    }
+
+    fun serverShown() {
+        serverRequested = false
+    }
+
     /** Another page is loading, loading failed, or there is no page any more. */
     fun pageGone() {
         hasTabs = false
         settingsRequested = false
+        serverRequested = false
     }
 }
 

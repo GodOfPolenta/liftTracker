@@ -101,7 +101,12 @@ export function Begin() {
           navigate("/", { replace: true });
         }}
       />
-      {host()?.settingsOpen ? <AppSettings /> : <p className="muted">{t("local.server")}</p>}
+      {host()?.serverOpen ? (
+        <button className="banner" onClick={() => host()?.serverOpen?.()}>
+          {t("local.connect")}
+          <Icon name="next" size={20} />
+        </button>
+      ) : <p className="muted">{t("local.server")}</p>}
     </Frame>
   );
 }

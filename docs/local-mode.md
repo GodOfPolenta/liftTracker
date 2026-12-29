@@ -1,6 +1,6 @@
 # The app without a server
 
-Version 0.5. The web app built with `npm run build:local` keeps everything on the device and needs no server
+Version 0.6. The web app built with `npm run build:local` keeps everything on the device and needs no server
 (ADR 0027). It is the same app: same pages, same documents (`data-model.md`), same rules (`stats.md`).
 
 ## What works
@@ -20,6 +20,9 @@ treadmill page and go to a server if one is connected later.
 ## First start
 
 The first page explains where the data are and has two ways on: **begin**, or **load a backup**. A name is optional.
+Inside the phone apps there is a third, **connect a server** (`serverOpen` in `app-host.md`): the page is also what one sees after
+"Delete everything", when the app no longer asks where to keep the data. The same line is in Settings, so nothing has to be deleted
+first: the workouts of the phone stay there, and the backup file moves them. In a browser the page says to open the server's address.
 On an iPhone the page first says to add the app to the Home Screen: Safari keeps the data of a page and those of the
 app on the Home Screen apart, and may delete the data of a page not opened for some time.
 
@@ -107,3 +110,4 @@ One JSON file, `lifttracker-<date>.json`:
 | 0.1 | First version, in the browser: <https://polentalabs.github.io/liftTracker/app/> |
 | 0.2 | Inside the Android app; corrected animations noticed by one list |
 | 0.3 | Inside the iPhone app; a second copy kept by the apps |
+| 0.6 | "Connect a server" on the first page and in Settings of the phone apps |

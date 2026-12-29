@@ -51,6 +51,7 @@ export function More() {
   const gym = profile.default_gym_id ? state.gyms.get(profile.default_gym_id) : undefined;
   const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
   const openHost = host()?.settingsOpen ? () => host()?.settingsOpen?.() : null;
+  const openServer = LOCAL_BUILD && host()?.serverOpen ? () => host()?.serverOpen?.() : null;
   const { data: feedback, failed: noFeedback } = useFeedback(SERVER);
   // In its place from the start: a row that comes with the answer would push the others down under a finger.
   const reads = SERVER && (state.me?.role === "admin" || feedback !== null);
@@ -71,6 +72,7 @@ export function More() {
       <div className="rows">
         {row("more.training", gym && !gym.deleted_at ? `${gym.name} · ${rest}` : rest, () => navigate("/more/training"))}
         {row("more.look", `${locale === "it" ? "Italiano" : "English"} · ${t(`more.units.${profile.unit_system ?? "metric"}`)}`, () => navigate("/more/look"))}
+        {openServer && row("local.connect", t("local.connectHelp"), openServer)}
         {openHost && row("more.app", t("more.appHelp"), openHost)}
         {SERVER && row("devices.title", t("devices.help"), () => navigate("/more/devices"))}
         {SERVER && row("groups.title", t("groups.help"), () => navigate("/more/groups"))}

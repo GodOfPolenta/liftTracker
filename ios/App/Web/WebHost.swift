@@ -300,6 +300,9 @@ final class WebHost: NSObject, ObservableObject {
             chrome.settingsOpen()
             container.router.show(.settings)
             chrome.settingsShown()
+        case .serverOpen:
+            // As from the first screen: once connected, on to the server's page.
+            container.router.show(showsPhonePage ? .connect : .server)
         case let .units(system):
             TreadmillFormat.setUnits(system)
         case let .unsent(count):
@@ -350,6 +353,7 @@ private extension HostCall {
         case .treadmillUndone: "treadmillUndone"
         case .ownTabs: "ownTabs"
         case .settingsOpen: "settingsOpen"
+        case .serverOpen: "serverOpen"
         case .units: "units"
         case .unsent: "unsent"
         case .saveFile: "saveFile"
