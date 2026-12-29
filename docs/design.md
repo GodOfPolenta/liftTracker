@@ -147,6 +147,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Someone else's gym is a page to read, with the same **Edit** button as everywhere. Pressing it says whose it is and
   offers a copy to change, which becomes the gym in use. There is no other way to change it, and nothing is refused after it was typed.
 - A QR code gives a copy, to people outside the group too: whoever scans it sees what is in the gym, then takes it with one button.
+- Passing a gym to another owner is at the bottom of its page, beside deleting it. It asks first, then shows a code; nothing
+  changes until the other person accepts. The page of a shared gym tells its owner that they are the owner.
 - Only the owner sees with whom a gym is shared, and the box that lets the others change it.
 
 ## Looking at someone else
