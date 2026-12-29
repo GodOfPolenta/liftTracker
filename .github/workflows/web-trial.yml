@@ -1,0 +1,53 @@
+name: Web trial (temporary)
+on:
+  push:
+    branches: [claude/project-thread-y1mp1b]
+    paths: [".github/workflows/web-trial.yml", "ios/scripts/web-trial.sh"]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: ios
+jobs:
+  old:
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/install-xcodegen.sh
+      - run: xcodegen generate --quiet && xcodebuild -project LiftTracker.xcodeproj -scheme LiftTracker -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY="-" -quiet build
+      - run: tar -C build/sim/Build/Products/Debug-iphonesimulator -czf build/app.tgz LiftTracker.app
+      - uses: actions/upload-artifact@v5
+        with:
+          name: app-26
+          path: ios/build/app.tgz
+  new:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/install-xcodegen.sh
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: scripts/demo-server.sh
+      - run: xcodegen generate --quiet && xcodebuild -project LiftTracker.xcodeproj -scheme LiftTracker -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim CODE_SIGN_IDENTITY="-" -quiet build
+      - run: scripts/web-trial.sh build/sim/Build/Products/Debug-iphonesimulator/LiftTracker.app
+  old-on-new:
+    needs: old
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: actions/download-artifact@v5
+        with:
+          name: app-26
+          path: ios/build
+      - run: tar -C build -xzf build/app.tgz
+      - run: scripts/demo-server.sh
+      - run: scripts/web-trial.sh build/LiftTracker.app

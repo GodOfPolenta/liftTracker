@@ -34,14 +34,23 @@ extension WebHost: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        #if DEBUG
+        print("trial start"); fflush(stdout)
+        #endif
         loadStarted(navigation)
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        #if DEBUG
+        print("trial commit \(webView.url?.absoluteString ?? "nil")"); fflush(stdout)
+        #endif
         loadCommitted()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        #if DEBUG
+        print("trial finish"); fflush(stdout)
+        #endif
         pageReady(webView, navigation)
     }
 
@@ -61,6 +70,9 @@ extension WebHost: WKNavigationDelegate {
 
     private func failed(_ error: Error) {
         let error = error as NSError
+        #if DEBUG
+        print("trial fail \(error.domain) \(error.code) \(error.localizedDescription)"); fflush(stdout)
+        #endif
         if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
         if error.domain == "WebKitErrorDomain" && error.code == interruptedCode { return }
         pageFailed(error.localizedDescription)

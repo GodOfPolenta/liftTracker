@@ -220,6 +220,23 @@ final class WebHost: NSObject, ObservableObject {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.addUserScript(
             WKUserScript(source: hostScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #if DEBUG
+        configuration.userContentController.addUserScript(WKUserScript(source: #"""
+        (() => {
+          const say = (t) => { try { window.prompt("lifttracker-trial", t); } catch (e) {} };
+          addEventListener("error", (e) => say("error " + e.message + " " + (e.filename || "").slice(0, 60) + ":" + e.lineno + " " + (e.target && e.target.tagName)), true);
+          addEventListener("unhandledrejection", (e) => say("rejection " + e.reason));
+          addEventListener("securitypolicyviolation", (e) => say("csp " + e.violatedDirective + " " + String(e.blockedURI).slice(0, 80)));
+          say("start " + location.href + " origin=" + origin + " secure=" + isSecureContext);
+          const look = async (when) => {
+            let dbs = "?"; try { dbs = (await indexedDB.databases()).map((d) => d.name).join(","); } catch (e) { dbs = String(e); }
+            const root = document.querySelector("#root");
+            say(when + " ready=" + document.readyState + " scripts=" + document.scripts.length + " root=" + (root ? root.innerText.slice(0, 160).replace(/\n/g, "/") : "none") + " dbs=" + dbs);
+          };
+          setTimeout(() => look("3s"), 3000); setTimeout(() => look("10s"), 10000);
+        })();
+        """#, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        #endif
         if showsPhonePage {
             configuration.setURLSchemeHandler(phonePage, forURLScheme: PhonePage.scheme)
             #if DEBUG
