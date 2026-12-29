@@ -26,6 +26,9 @@ final class WebHost: NSObject, ObservableObject {
     private var savedNavigation: WKNavigation?
     private var serverWait: Task<Void, Never>?
     private static let serverWaitSeconds = 4.0
+    /// Tries once more when the saved page does not start.
+    private var savedWait: Task<Void, Never>?
+    private static let savedWaitSeconds = 8.0
     private let fileSaver = PageFileSaver()
 
     /// The page inside the app is the one loaded.
@@ -117,7 +120,7 @@ final class WebHost: NSObject, ObservableObject {
         // Later: WebKit is still ending the load that failed.
         Task { @MainActor [weak self, weak view] in
             guard let self, let view, view === self.webView else { return }
-            if !self.showSavedPage(view) { self.failed = true }
+            if !self.showSavedPage() { self.failed = true }
         }
     }
 
@@ -127,11 +130,12 @@ final class WebHost: NSObject, ObservableObject {
         serverWait?.cancel()
         if let savedNavigation, savedNavigation === navigation { return }
         savedNavigation = nil
+        savedWait?.cancel()
         guard !showsPhonePage else { return }
         serverWait = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(Self.serverWaitSeconds))
-            guard !Task.isCancelled, let self, let view = self.webView else { return }
-            _ = self.showSavedPage(view)
+            guard !Task.isCancelled, let self, self.webView != nil else { return }
+            _ = self.showSavedPage()
         }
     }
 
@@ -141,7 +145,8 @@ final class WebHost: NSObject, ObservableObject {
     }
 
     /// Shows the saved page under the server's address, where the page finds its data. False when there is none.
-    private func showSavedPage(_ view: WKWebView) -> Bool {
+    /// In a new web view: on the iOS 27 simulator the one whose load just failed sometimes took the page and never ran it.
+    private func showSavedPage(again: Bool = false) -> Bool {
         guard let loaded, let page = savedPage.read(server: loaded.url), let url = URL(string: loaded.url + "/") else { return false }
         let answer = page.answer(nonce: UUID().uuidString)
         guard let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: answer.headers)
@@ -151,49 +156,17 @@ final class WebHost: NSObject, ObservableObject {
         print("host saved page")
         fflush(stdout)
         #endif
-        view.stopLoading()
-        #if DEBUG
-        let all = ProcessInfo.processInfo.arguments
-        let variant = all.firstIndex(of: "-variant").map { all[$0 + 1] } ?? "A"
-        print("trial variant \(variant) bytes=\(answer.body.count)")
-        Task { @MainActor [weak self] in
-            for second in [2, 6, 10] {
-                try? await Task.sleep(for: .seconds(second == 2 ? 2 : 4))
-                self?.webView?.evaluateJavaScript("document.readyState + ' ' + document.scripts.length + ' ' + (document.querySelector('#root')||{innerText:'none'}).innerText.slice(0,80)") { r, e in
-                    print("trial native \(second)s \(String(describing: r).replacingOccurrences(of: "\n", with: "/")) \(e.map { ($0 as NSError).userInfo.description.prefix(200).description } ?? "")")
-                    fflush(stdout)
-                }
-            }
-        }
-        let small = Data("<!doctype html><html><body><div id=root>small</div></body></html>".utf8)
-        switch variant {
-        case "B": // a small page, same headers
-            savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8"])!, responseData: small)
-            return true
-        case "C":
-            savedNavigation = view.loadHTMLString(String(decoding: answer.body, as: UTF8.self), baseURL: url)
-            return true
-        case "D": // a web view of its own
-            view.navigationDelegate = nil
-            let fresh = makeWebView()
-            webView = fresh
-            savedNavigation = fresh.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: answer.body)
-            return true
-        case "E": // without the lengths and the policy
-            savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8"])!, responseData: answer.body)
-            return true
-        case "F":
-            savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), responseHTML: String(decoding: answer.body, as: UTF8.self))
-            return true
-        case "G":
-            savedNavigation = view.load(answer.body, mimeType: "text/html", characterEncodingName: "utf-8", baseURL: url)
-            return true
-        case "H": // the first web view, without the scripts at the start of the page
-            view.configuration.userContentController.removeAllUserScripts()
-        default: break
-        }
-        #endif
+        discard()
+        let view = makeWebView()
+        webView = view
         savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: answer.body)
+        guard !again else { return true }
+        savedWait = Task { @MainActor [weak self, weak view] in
+            try? await Task.sleep(for: .seconds(Self.savedWaitSeconds))
+            guard !Task.isCancelled, let self, let view, view === self.webView else { return }
+            self.container.log.error(where: "web", message: "saved page did not start, once more")
+            _ = self.showSavedPage(again: true)
+        }
         return true
     }
 
@@ -226,6 +199,7 @@ final class WebHost: NSObject, ObservableObject {
     /// Hands what waits to the page.
     func pageReady(_ view: WKWebView, _ navigation: WKNavigation?) {
         failed = false
+        savedWait?.cancel()
         guard isOwnPage(view) else { return }
         if savedNavigation == nil || savedNavigation !== navigation { keepServerPage() }
         container.phone.link.deliver = { [weak self, weak view] message, done in
@@ -245,6 +219,7 @@ final class WebHost: NSObject, ObservableObject {
     private func discard() {
         pageGone()
         serverWait?.cancel()
+        savedWait?.cancel()
         savedNavigation = nil
         webView?.navigationDelegate = nil
         webView?.uiDelegate = nil
@@ -261,23 +236,6 @@ final class WebHost: NSObject, ObservableObject {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         configuration.userContentController.addUserScript(
             WKUserScript(source: hostScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        #if DEBUG
-        configuration.userContentController.addUserScript(WKUserScript(source: #"""
-        (() => {
-          const say = (t) => { try { window.prompt("lifttracker-trial", t); } catch (e) {} };
-          addEventListener("error", (e) => say("error " + e.message + " " + (e.filename || "").slice(0, 60) + ":" + e.lineno + " " + (e.target && e.target.tagName)), true);
-          addEventListener("unhandledrejection", (e) => say("rejection " + e.reason));
-          addEventListener("securitypolicyviolation", (e) => say("csp " + e.violatedDirective + " " + String(e.blockedURI).slice(0, 80)));
-          say("start " + location.href + " origin=" + origin + " secure=" + isSecureContext);
-          const look = async (when) => {
-            let dbs = "?"; try { dbs = (await indexedDB.databases()).map((d) => d.name).join(","); } catch (e) { dbs = String(e); }
-            const root = document.querySelector("#root");
-            say(when + " ready=" + document.readyState + " scripts=" + document.scripts.length + " root=" + (root ? root.innerText.slice(0, 160).replace(/\n/g, "/") : "none") + " dbs=" + dbs);
-          };
-          setTimeout(() => look("3s"), 3000); setTimeout(() => look("10s"), 10000);
-        })();
-        """#, injectionTime: .atDocumentStart, forMainFrameOnly: true))
-        #endif
         if showsPhonePage {
             configuration.setURLSchemeHandler(phonePage, forURLScheme: PhonePage.scheme)
             #if DEBUG

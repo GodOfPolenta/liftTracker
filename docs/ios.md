@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.7** · Status: draft
+Contract version: **0.8** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
@@ -30,6 +30,8 @@ A signing tool may change the identifiers, so no code relies on their value.
   each load from the server it downloads the page again when its script has another name, and puts script, style and the pictures of `assets/`
   into one file. No personal data are in it: those are in the page's own storage. When the server gives no page within 4 s, fails or answers
   `5xx`, the app shows the copy **under the server's address**, so the page finds its data, and sends to the server when it answers.
+  The copy gets a new web view, and one more if it has not started after 8 s: on the iOS 27 simulator the web view whose load had just failed
+  sometimes took the copy without running it.
   The copy has the same Content Security Policy as the server's, except that its own script and style are allowed by a nonce. Exercise icons and animations are not in it:
   without the server only those WebKit still has are shown.
 - iOS suspends the page in the background. What the page has to receive (watch messages, treadmill result) is kept and
@@ -143,3 +145,4 @@ server reachable.
 | 0.5 | Speed of the pushes on the watch, `motion` files |
 | 0.6 | Installation with TestFlight |
 | 0.7 | The server's page opens also when the server is out of reach |
+| 0.8 | The kept page opens in a new web view, with one more try |
