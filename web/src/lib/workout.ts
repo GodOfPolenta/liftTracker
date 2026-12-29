@@ -589,12 +589,12 @@ export function cancelTimer(w: Workout, now = Date.now()): Workout {
 /** A set ticked again this soon was not done again. */
 const SECOND_THOUGHT_MS = 15_000;
 /** The times of the sets unticked since the page was opened, for a tick that only puts them back. */
-const unticked = new Map<string, Pick<WorkoutSet, "started_at" | "ended_at" | "rest_planned_s"> & { at: number }>();
+const unticked = new Map<string, Pick<WorkoutSet, "started_at" | "ended_at" | "rest_planned_s"> & { at: number; past: boolean }>();
 
 /**
  * Ticks or unticks a set. Ticking stores when it ended: rests are derived from these times. A set
- * unticked and ticked again at once, or after others were done, was only corrected: it takes back its
- * times and no rest begins. In a workout that is over (`live` false) a set newly ticked has no time.
+ * unticked and ticked again at once, or that already had others done after it, was only corrected: it
+ * takes back its times and no rest begins. In a workout that is over (`live` false) a set newly ticked has no time.
  */
 export function toggleSet(w: Workout, exerciseId: string, setId: string, now = Date.now(), live = true): Workout {
   const set = w.exercises.find((e) => e.id === exerciseId)?.sets.find((s) => s.id === setId);
@@ -603,13 +603,14 @@ export function toggleSet(w: Workout, exerciseId: string, setId: string, now = D
   let change: Partial<WorkoutSet> = { completed: true, ended_at: live ? nowIso(now) : null };
   const before = unticked.get(setId);
   if (set.completed) {
-    unticked.set(setId, { started_at, ended_at, rest_planned_s, at: now });
+    // Seen now: a set ticked too early, then done after another one, has a time of its own.
+    const past = !ended_at || lastCompleted(w)!.set.ended_at! > ended_at;
+    unticked.set(setId, { started_at, ended_at, rest_planned_s, at: now, past });
     change = { completed: false, started_at: null, ended_at: null };
   } else if (before) {
     unticked.delete(setId);
-    const last = lastCompleted(w)?.set.ended_at;
-    if (!live || !before.ended_at || now - before.at < SECOND_THOUGHT_MS || (last && last > before.ended_at)) {
-      const { at: _, ...times } = before;
+    const { at, past, ...times } = before;
+    if (!live || past || now - at < SECOND_THOUGHT_MS) {
       change = { completed: true, ...times };
     }
   }

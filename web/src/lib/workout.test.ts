@@ -587,6 +587,13 @@ test("a set unticked and ticked again keeps its time, unless it was done again",
   w = toggleSet(toggleSet(w, sq!.id, b!, min(9)), sq!.id, b!, min(10));
   expect(restState(w, min(10))?.since).toBe(min(10));
 
+  // Ticked too early, before the one that comes first: when it is really done, its rest begins.
+  let early = toggleSet(start(), sq!.id, b!, min(1));
+  early = toggleSet(early, sq!.id, b!, min(1) + 3_000);
+  early = toggleSet(early, sq!.id, a!, min(2));
+  early = toggleSet(early, sq!.id, b!, min(5));
+  expect(restState(early, min(5))?.since).toBe(min(5));
+
   // Correcting the numbers of a set that is done moves nothing.
   const fixed = updateSet(w, sq!.id, a!, { reps: 3, load_kg: 50 }, "total", min(11));
   expect(set(fixed, a!)).toMatchObject({ completed: true, reps: 3, load_kg: 50, ended_at: first.ended_at });

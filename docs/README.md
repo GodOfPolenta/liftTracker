@@ -26,4 +26,5 @@ Contracts are written before the code that implements them.
 | [`test-mode.md`](test-mode.md) | Draft 0.6 |
 | [`ios.md`](ios.md) | Draft 0.5, iPhone and Apple Watch apps |
 | [`garmin.md`](garmin.md) | Draft 0.1, the workout on a Garmin watch, on trial |
+| [`privacy.md`](privacy.md) | What the apps keep, where, and who sees it, also in [Italian](privacy.it.md). The stores link to it: update it with any new data or recipient |
 | [`releasing.md`](releasing.md) | How to sign and publish a release |

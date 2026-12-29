@@ -104,7 +104,7 @@ One menu for everything: the phone app has no second list, its subjects stand am
 | People and assistant | Friends and coach; AI assistant |
 | Your data | Connect a server (phone app without one) or Devices; Data and copies |
 | Who runs the server (administrator) | People on this server; Feedback on the app |
-| no title, last | About: version, source code, licences, and the phone app's own page with its version and test mode |
+| no title, last | About: version, privacy, source code, licences, and the phone app's own page with its version and test mode |
 
 "Disconnect this device", in the phone app "Disconnect from the server", closes the list, because it must work without the server too. A new setting goes into one of these pages, never
 loose in the list, which has no switches and no icons. The second line of a row says how it is set, or what is inside when the
@@ -243,7 +243,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A superset stays still: going from one of its exercises to the other scrolls only if the set to do is out
   of view.
 - A set to do has an empty circle, a set that is done a green tick.
-- A tap on the green tick takes it away, without asking; the values stay. Ticked again within 15 seconds, or after other sets were done,
+- A tap on the green tick takes it away, without asking; the values stay. Ticked again within 15 seconds, or when others had been done after it,
   the set takes back the time it had and the rest that runs goes on: it was a correction, not a new set. Load and reps of a set that is
   done are corrected without touching its tick, and never start a rest.
 - A corrected load also changes the later sets not yet done that had the same one. Corrected reps stay
