@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { host } from "./lib/host";
 import { LOCAL_BUILD } from "./lib/local";
 import { other } from "./lib/other";
@@ -42,6 +42,7 @@ const TABS = [
 export function App() {
   const state = useStore();
   const route = useRoute();
+  const cameFrom = useRef("routines");
   const locale = useLocale();
   const t = useT();
   useEffect(() => {
@@ -85,7 +86,9 @@ export function App() {
   if (section === "welcome") return <Welcome />;
 
   const seen = other();
-  const tab = seen && section === "" ? "routines" : section === "assistant" ? "routines" : section === "cardio" ? "history" : section === "exercise" ? "progress" : section;
+  // The chat opens from many pages, and goes back there.
+  const tab = seen && section === "" ? "routines" : section === "assistant" ? cameFrom.current : section === "cardio" ? "history" : section === "exercise" ? "progress" : section === "workout" ? "" : section;
+  if (section !== "assistant" && TABS.some(([path]) => path === tab)) cameFrom.current = tab;
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
   if (seen && ["", "workout", "more", "assistant", "gym"].includes(section)) view = <Routines />;

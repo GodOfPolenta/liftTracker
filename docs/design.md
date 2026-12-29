@@ -178,7 +178,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 
 ## The assistant in the app
 
-- It opens from Routines ("Ask the assistant", "Chiedi all'assistente"). Where the server has none, nothing of it is shown.
+- It opens from the button "Assistant" ("Assistente") at the top right of the four main pages, always the same and with an empty field. Where the server has none, or
+  the person is not enabled, nothing of it is shown. With no routine yet, "Ask the assistant" ("Chiedi all'assistente") is also under the button that creates one.
+  On narrow screens the button is the word alone, so that the longest day fits beside it.
 - The first time, one page says what is sent and to whom, what stays off (health data) and that it can be wrong, then has the button.
 - The person's messages are bubbles on the right, the answers plain text as wide as the column, with bold and lists only.
 - A proposal stands under the answer that made it, with what changes and its two buttons. Once decided it is one line that opens the routine.
@@ -190,8 +192,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Feedback on the app is a card with its text and two buttons; once decided, the same text in a plain box.
 - With two or more gyms, a line above the field says for which one it writes ("Gym", "Palestra"), and a tap chooses another. With one there is nothing to choose
   and nothing is shown. A message for a gym that is not the person's own says so under its text. After six hours the chat goes back to their own.
-- The assistant has no tab of its own: what it makes are routines, and it is reached where the need comes up. "Personal trainer" would sound like a
-  person, as "Coach" is.
+- The assistant has no tab of its own: the tabs are the same for everybody and are hidden during a workout, while it is optional, needs the network, and is most useful where it knows
+  the subject. In the chat the tab of the page it was opened from stays lit. "Personal trainer" would sound like a person, as "Coach" is.
 - The page of a gym ("Ask for a routine for this gym", "Chiedi una routine per questa palestra") and that of a routine lead to it too. This opens the same chat with the first words in the field, never sent by
   themselves, and with that gym chosen. What was already written there stays.
 - A change to a gym is a card too: what is added, corrected and removed, one line each, with the weight. For the gym of someone else it says that the change goes in
@@ -200,6 +202,10 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   ("I failed a set", "Ho fallito una serie"), which the person completes; they go after the first message of that workout. The bar with the rest stays in sight and leads back.
 - A change to a workout is a card with one line per set, the old value struck through and the new one; sets in a row that change in the same way are one line.
   "Apply" ("Applica") changes the workout at once and goes back to it; in the chat the card becomes one line. For a finished workout the chat stays open.
+- The reason of a change to today's workout is on the card under "In the notes of the workout" ("Nelle note dell'allenamento"), where it goes once applied.
+- A change from the assistant that the person connected waits as one line above the bar of the workout, "Proposed for today" ("Proposta per oggi"): the buttons of the
+  bar do not move. A tap opens it over the page, with "Apply" and "Reject" large, one under the other. A newer one never takes its place by itself under the finger. For a
+  moment after the choice the bar takes no tap.
 - A finished workout has "Ask about this workout" ("Chiedi di questo allenamento") at the end of its page.
 - A problem says what happened and who can solve it, with "Try again" ("Riprova") only where it may help.
 - "The assistant you connect" ("L'assistente che colleghi") is always the one from outside, with its own permissions.

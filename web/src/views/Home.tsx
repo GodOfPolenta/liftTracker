@@ -16,6 +16,7 @@ import { exerciseCount, Icon, navigate, Page, setsText, useLocale, useStore, use
 import { MainFigure } from "./BodyMap";
 import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
+import { AssistantButton } from "./Chat";
 import { newCoaches, useAround } from "./Groups";
 import { RoutineRow } from "./RoutineRow";
 import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
@@ -131,9 +132,12 @@ export function Home() {
     <Page
       title={`${capital(new Date().toLocaleDateString(dates(locale), { weekday: "long" }))} ${new Date().getDate()}`}
       actions={
-        <button className="ghost narrow-only" aria-label={t("more.title")} onClick={() => navigate("/more")}>
-          <Icon name="settings" />
-        </button>
+        <>
+          <AssistantButton />
+          <button className="ghost narrow-only" aria-label={t("more.title")} onClick={() => navigate("/more")}>
+            <Icon name="settings" />
+          </button>
+        </>
       }
     >
       {DEMO && <p className="muted">{t("demo.note")}</p>}

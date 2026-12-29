@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.28. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.29. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -655,6 +655,28 @@ configured; the answer does not wait for the webhook, whose failures are only lo
 read-write token of the user (`403` for an assistant's). `400 invalid_document` for an unknown
 name. Clients send once and ignore any failure.
 
+## Workout in progress
+
+The workout in progress is on the device that logs it (`data-model.md`). While the person has an assistant of their own connected
+(`mcp.md`), the app keeps a copy of it on the server, so that the assistant can read it and propose a change for today. Without such an
+assistant nothing is kept. Only a device of the person, with a read-write token: `403` for an assistant, a coach or a friend.
+
+- `GET /api/v1/workout-in-progress/{workout_id}` answers `{"wanted": <bool>, "change": <change or null>}`. `wanted` says
+  whether an assistant is connected; when it is not, the copy is deleted.
+- `PUT` of the same path, with the workout document, stores the copy and answers in the same way. The app leaves out heart rate, bar speed, recordings and the
+  answers on how the person feels, and the server drops them too. `400 invalid_document` for what is not a workout or is over 200 kB.
+- `DELETE` of the same path ends it: at the end of the workout or when it is discarded. The copy goes away with what was proposed for it. One
+  that nobody refreshed for 12 hours, or of a workout already saved, is no longer shown.
+- `change` is the one waiting: `{"id", "at", "workout_id", "change"}`. `change` inside it has `sets` (values by id of the set), `remove_sets`, `add_sets`,
+  `add_exercises`, `remove`, `done` (the sets done when it was written) and `note`.
+- `PUT /api/v1/workout-changes/{change_id}` with `{"approve": <bool>}`, after the app has applied it or the person has refused it. `404` when another took its place,
+  `409 already_decided` when it was decided differently.
+
+This is all in the web app, which the Android and iPhone apps show, so they need no change of their own. It asks when the workout begins, when its page is in sight again and every 15 seconds, and sends the copy two seconds after a change.
+
+**Sets done in the meantime are safe.** A set completed when the change is applied and not in `done` stays exactly as it was logged, whatever the change says,
+and so does its exercise. The app applies a change only after the person has seen what it does to the workout of that moment.
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
@@ -685,3 +707,4 @@ name. Clients send once and ignore any failure.
 - 0.26 (2026-12-28): a finished workout ends the routine made only for it.
 - 0.27 (2026-12-28): a copy of a gym with a code.
 - 0.28 (2026-12-29): a gym passes to another owner with a code.
+- 0.29 (2026-12-29): the workout in progress for a connected assistant, and the changes it proposes.

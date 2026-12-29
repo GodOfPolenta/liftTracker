@@ -50,6 +50,7 @@ import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/tr
 import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, setsText, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { AskDuring } from "./Chat";
+import { ProposedChange } from "./ProposedChange";
 import { ExercisePicker } from "./ExercisePicker";
 import { setText } from "./setText";
 
@@ -167,6 +168,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
     const goal = running.set.duration_s ? t("workout.goal", { reps: clock(running.set.duration_s) }) : "";
     return (
       <div className="dock resting">
+        <ProposedChange workout={w} onChosen={() => (tickedAt.current = Date.now())} />
         <div className="dock-info">
           <div className="grow" role="timer">
             <span className="count">
@@ -195,6 +197,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   if (!next) label = t(w.exercises.length ? "workout.allDone" : "workout.noExercises");
   return (
     <div className={`dock ${resting ? "resting" : ""} ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
+      <ProposedChange workout={w} onChosen={() => (tickedAt.current = Date.now())} />
       <div className="dock-info">
         <div className="grow">
           {resting ? (

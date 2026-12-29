@@ -253,6 +253,12 @@ CREATE TABLE IF NOT EXISTS workout_changes (
     change TEXT NOT NULL,
     status TEXT NOT NULL
 );
+-- The workout in progress of a person who connected an assistant, as the app last sent it (docs/api.md).
+CREATE TABLE IF NOT EXISTS workouts_in_progress (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    at TEXT NOT NULL,
+    workout TEXT NOT NULL
+);
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -278,6 +284,7 @@ MIGRATIONS = (
     ("assistant_messages", "gym_id", "TEXT"),
     ("assistant_messages", "workout", "TEXT"),
     ("gym_codes", "owner", "INTEGER NOT NULL DEFAULT 0"),
+    ("workout_changes", "outside", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)

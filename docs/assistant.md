@@ -1,6 +1,6 @@
 # The assistant inside the app
 
-Version 0.6. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
+Version 0.7. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
 voice (ADR 0031). It is optional: without a key on the server nothing of it is shown.
 
 It is one of two ways to have an AI. Each person can use either, both or none:
@@ -101,10 +101,16 @@ have what is left changed. The same holds for a finished workout.
    distance is refused, and so is a new load for a set still to do that the gym cannot make. What was already lifted is written as it was.
 3. The app shows what would change in the workout **as it is now** on that device, worked out from the workout before and after. Nothing changes until the person
    approves. A new change for the same workout takes the place of the one still waiting.
-4. On approval the app applies it to the workout of that moment, so a set ticked in the meantime stays; what is no longer there is left out. Applied twice it
+4. On approval the app applies it to the workout of that moment, so a set done in the meantime stays exactly as it was logged, whatever the change says; what is no longer there is left out. Applied twice it
    changes nothing more. Then it tells the server only what was chosen. On another device the card says that the workout is not there.
 5. A set marked done afterwards has no `ended_at`: nobody knows when it was. The exception is the set to do, when it is the only one told: it was done when the
    person wrote, and its rest runs from there. A finished workout keeps its start and end, and never gets sets still to do.
+
+6. When what is left changes, the assistant writes a `note`: in one line, what was changed and the reason the person gave. It is on the card, and on approval
+   it is added to the notes of the workout, where whoever reviews the routines later finds it. How to adapt is in `routine_guide.md`,
+   "Changing today's workout".
+
+An assistant that the person connected can do the same from its own chat (`mcp.md`, "Implemented in backend 0.58"). Its change is shown in the workout.
 
 Only that workout changes. For the next times the assistant proposes a change to the routine, if the person wants it.
 

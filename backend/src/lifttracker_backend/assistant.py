@@ -8,7 +8,6 @@ import json
 import logging
 import re
 import sqlite3
-import unicodedata
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -28,6 +27,7 @@ from .gym_changes import PROPOSE_GYM_CHANGE, GymChanges, Refused
 from .mcp_server import PRINCIPAL_KEY, ROUTINE_GUIDE
 from .pictures import received
 from .store import Store
+from .text import clean
 from .workout_changes import PROPOSE_WORKOUT_CHANGE, WorkoutChanges
 from .workout_changes import received as received_workout
 
@@ -161,8 +161,8 @@ routines.
 - When the person tells you what they did, write that and nothing else: never fill in reps or loads they did not say,
   unless they say that it went as planned. If one thing is missing, ask only that.
 - After a failed set say in a sentence or two what you would change in the sets left and why, and propose it at once:
-  they are resting. Change as little as is needed, never a set already done. Loads must be ones the gym can make.
-  With pain, "Health comes first": do not adapt around it.
+  they are resting. The same when they are tired or do not want an exercise: follow "Changing today's workout", and
+  write the note. With pain, "Health comes first": do not adapt around it.
 - The app shows the change under your answer and the person approves it or not. Never say that it is done. This changes
   only that workout: for the next times propose a change to the routine, and only if they want it.
 
@@ -258,16 +258,6 @@ def worst_cost(model: str, sent: Any, pictures: int = 0) -> int:
     price = LONG_PRICES.get(model, PRICES[model])
     tokens = len(json.dumps(sent, ensure_ascii=False)) / 2 + pictures * PICTURE_TOKENS
     return int(tokens * price.cache_write + MAX_TOKENS * price.output)
-
-
-def clean(text: str) -> str:
-    """Without the characters nobody sees, where orders for an AI can hide."""
-    return "".join(
-        ch
-        for ch in text
-        if ch in "\n\t"
-        or (unicodedata.category(ch) not in ("Cc", "Cf", "Co", "Cs") and not 0xE0100 <= ord(ch) <= 0xE01EF)
-    )
 
 
 def short(value: Any) -> Any:

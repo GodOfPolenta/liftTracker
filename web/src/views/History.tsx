@@ -17,7 +17,7 @@ import type { WorkoutHeart } from "../lib/heart";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
 import { partLine, useCardio } from "./Cardio";
-import { AskAbout } from "./Chat";
+import { AskAbout, AssistantButton } from "./Chat";
 import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
@@ -79,7 +79,7 @@ export function History() {
   const spent = ofWeek.reduce((sum, e) => sum + seconds(e), 0);
   const weekday = (iso: string) => capital(new Date(iso).toLocaleDateString(dates(locale), { weekday: "short", day: "numeric" }));
   return (
-    <Page title={t("nav.history")}>
+    <Page title={t("nav.history")} actions={<AssistantButton />}>
       {(entries.length > 0 || filter !== "all") && (
         <div className="chips">
           {FILTERS.map((f) => (

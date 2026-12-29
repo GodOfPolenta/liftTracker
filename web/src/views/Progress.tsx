@@ -17,6 +17,7 @@ import type { ExerciseRef, LoadMode, Workout, WorkoutSet } from "../lib/types";
 import type { Units } from "../lib/units";
 import { ExerciseTile, hasHowTo, HowToButton, Icon, Instructions, Media, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits, useWide } from "../ui";
 import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar";
+import { AssistantButton } from "./Chat";
 import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
 import { StrengthLevel } from "./StrengthLevel";
@@ -402,7 +403,7 @@ export function Progress() {
       </div>
   );
   return (
-    <Page title={t("nav.progress")}>
+    <Page title={t("nav.progress")} actions={<AssistantButton />}>
       {failed && <p className="muted">{t(data ? "progress.stale" : "progress.offline")}</p>}
       {data && weeks.length === 0 && <p className="muted">{t(other() ? "history.emptyOther" : "history.empty")}</p>}
       {weeks.length === 0 && (

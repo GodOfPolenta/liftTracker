@@ -11,6 +11,7 @@ from typing import Any
 from .db import Database, now_iso
 from .gym_changes import Refused
 from .store import Store
+from .text import clean
 from .validation import LOAD_MODES, SET_TYPES
 
 Doc = dict[str, Any]
@@ -19,6 +20,8 @@ MAX_EXERCISES = 60
 MAX_SETS = 40
 MAX_ITEMS = 100
 MAX_BYTES = 200_000
+MAX_NOTE = 300
+MAX_NEW_SETS = 100
 #: What the assistant gets of the workout in progress: no heart rate, sensor data or answers on how the person feels.
 _WORKOUT = ("id", "name", "started_at", "time_zone", "notes", "routine_id")
 _EXERCISE = ("id", "planned_key", "superset_group", "notes")
@@ -65,6 +68,13 @@ PROPOSE_WORKOUT_CHANGE: Doc = {
         "type": "object",
         "properties": {
             "workout_id": {"type": "string"},
+            "note": {
+                "type": "string",
+                "description": "needed when what is left of the workout in progress changes: one short line in the "
+                "person's language with what was changed and the reason they gave. No loads, no numbers of sets: the "
+                "workout shows them. Once they approve it is added to the notes of the workout, for who reviews the "
+                "routines later",
+            },
             "sets": {
                 "type": "array",
                 "description": "sets that are there: only the fields that change",
@@ -159,6 +169,13 @@ def _list(doc: Doc, part: str, kind: type) -> list[Any]:
     return found
 
 
+def _note(raw: Any) -> str | None:
+    note = " ".join(clean(raw).split()) if isinstance(raw, str) else ""
+    if len(note) > MAX_NOTE:
+        raise Refused(f"note must be at most {MAX_NOTE} characters")
+    return note or None
+
+
 def _values(raw: Doc) -> Doc:
     kept: Doc = {}
     for key, v in raw.items():
@@ -192,8 +209,12 @@ class WorkoutChanges:
             ).fetchone()
         return json.loads(row["document"]) if row else None
 
-    def propose(self, user_id: str, doc: Doc, open_one: Doc | None, gym_id: str | None) -> dict[str, str]:
-        """Keeps the change as a draft. `open_one` is the workout in progress; raises Refused with the reason."""
+    def propose(
+        self, user_id: str, doc: Doc, open_one: Doc | None, gym_id: str | None, outside: bool = False
+    ) -> dict[str, str]:
+        """Keeps the change as a draft. `open_one` is the workout in progress; raises Refused with the reason.
+
+        `outside` is for an assistant that the person connected: its change is shown in the workout, not in the chat."""
         workout_id = str(doc.get("workout_id") or "").lower()
         finished = open_one is None or open_one["id"] != workout_id
         workout = self._finished(user_id, workout_id) if finished else open_one
@@ -258,6 +279,8 @@ class WorkoutChanges:
                     raise Refused("in_place_of already takes that exercise away: name it once")
             made = new_sets(exercise_id, raw.get("sets"))
             new.append({"id": str(uuid.uuid4()), "exercise_id": exercise_id, "in_place_of": old, "sets": made})
+        if sum(len(a["sets"]) for a in (*add, *new)) > MAX_NEW_SETS:
+            raise Refused(f"at most {MAX_NEW_SETS} new sets")
         if not (changed or remove_sets or add or new or remove):
             raise Refused("nothing changes")
         gone = {s.get("id") for i in remove for s in exercises[i].get("sets") or []} | set(remove_sets)
@@ -268,18 +291,35 @@ class WorkoutChanges:
         errors = [e for e in found["errors"] if e["code"] == "load_not_achievable"]
         if errors:
             raise Refused("; ".join(f"{e['message']}, nearest: {e['suggested_load_kg']}" for e in errors))
+        #: Done when this was written: one that the person does in the meantime stays as they logged it.
+        done = [i for i, (_, s) in sets.items() if s.get("completed")]
+        note = _note(doc.get("note"))
+        plan = (
+            any(i not in done and not fields.get("completed") for i, fields in changed.items())
+            or any(i not in done for i in gone)
+            or any(not s["completed"] for a in (*add, *new) for s in a["sets"])
+        )
+        if plan and not finished and note is None:
+            raise Refused("what is left of the workout changes: write in note what changes and why")
         kept = {"sets": changed, "remove_sets": remove_sets, "add_sets": add, "add_exercises": new, "remove": remove}
+        kept |= {"done": done, "note": note}
         change_id = str(uuid.uuid4())
         with self._db.connect() as c:
+            # One in the chat stays there as a line; one from outside is shown nowhere else.
+            c.execute(
+                "DELETE FROM workout_changes "
+                "WHERE user_id = ? AND workout_id = ? AND status = 'pending' AND outside = 1",
+                (user_id, workout_id),
+            )
             c.execute(
                 "UPDATE workout_changes SET status = 'dismissed' "
                 "WHERE user_id = ? AND workout_id = ? AND status = 'pending'",
                 (user_id, workout_id),
             )
             c.execute(
-                "INSERT INTO workout_changes (id, user_id, at, workout_id, change, status) "
-                "VALUES (?, ?, ?, ?, ?, 'pending')",
-                (change_id, user_id, now_iso(), workout_id, json.dumps(kept, ensure_ascii=False)),
+                "INSERT INTO workout_changes (id, user_id, at, workout_id, change, status, outside) "
+                "VALUES (?, ?, ?, ?, ?, 'pending', ?)",
+                (change_id, user_id, now_iso(), workout_id, json.dumps(kept, ensure_ascii=False), int(outside)),
             )
         return {"id": change_id, "name": str(workout.get("name") or "")}
 
