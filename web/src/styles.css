@@ -498,6 +498,10 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .proposal .banner { margin: 0 var(--gutter) 12px; width: calc(100% - 2 * var(--gutter)); }
 main.workout:has(+ .dock .proposed button) { padding-bottom: calc(14.5rem + env(safe-area-inset-bottom)); }
 main.workout:has(+ .dock.resting .proposed button) { padding-bottom: calc(19.5rem + env(safe-area-inset-bottom)); }
+/* Offered after a set under its goal; it goes by itself with the next one. */
+.lighter { display: flex; align-items: center; gap: 10px; padding: 10px 0 0 8px; color: var(--muted); }
+.lighter button { color: var(--text); }
+main.workout:has(+ .dock .lighter) { padding-bottom: calc(310px + env(safe-area-inset-bottom)); }
 .dock .big { min-height: 60px; border-radius: 18px; font-size: 1.18rem; }
 .dock .big .icon { stroke-width: 2.8; }
 
@@ -677,7 +681,7 @@ button.trend { margin: 12px 0 0; }
   .dock { padding: 10px 0; }
   .dock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: center; padding-inline: max(16px, calc((100vw - var(--rail) - 1120px) / 2 + 16px)); }
   .dock > * { max-width: none; width: 100%; margin: 0; }
-  .dock .proposed { grid-column: 1 / -1; }
+  .dock :is(.proposed, .lighter) { grid-column: 1 / -1; }
   .dock.resting .dock-info { padding: 0; }
   .dock.resting .count b { font-size: 3rem; }
   main.workout:has(+ .dock.resting) { padding-bottom: 150px; }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { barbellTotals, dumbbellLoads, platesPerSide, stepLoad } from "./plates";
-import type { Gym } from "./types";
+import { barbellTotals, dumbbellLoads, machineStep, platesPerSide, stepLoad } from "./plates";
+import type { Exercise, Gym } from "./types";
 
 const gym: Gym = {
   id: "g",
@@ -44,4 +44,15 @@ test("stepping moves to the next achievable load", () => {
   expect(stepLoad(totals, null, 1)).toBe(20);
   expect(stepLoad([], 40, 1)).toBe(42.5);
   expect(stepLoad([], 1, -1)).toBe(0);
+});
+
+test("the step of a machine, only when the gym says a single one", () => {
+  const stack = (increment_kg?: number) => ({ id: "c", kind: "cable_stack", name: "Cable", quantity: 1, attributes: { increment_kg } });
+  const row = { equipment_kinds: ["cable_stack"] } as Exercise;
+  const withStacks = (...steps: (number | undefined)[]) => ({ ...gym, equipment: [...gym.equipment, ...steps.map(stack)] });
+  expect(machineStep(withStacks(5), row)).toBe(5);
+  expect(machineStep(withStacks(5, 2.5), row)).toBeNull();
+  expect(machineStep(withStacks(undefined), row)).toBeNull();
+  expect(machineStep(withStacks(5), { equipment_kinds: ["barbell"] } as Exercise)).toBeNull();
+  expect(machineStep(undefined, row)).toBeNull();
 });

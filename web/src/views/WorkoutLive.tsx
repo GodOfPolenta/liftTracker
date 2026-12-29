@@ -3,7 +3,7 @@ import { canLink, groupKind } from "../lib/groups";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { clock, minutes } from "../lib/format";
-import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
+import { barbells, loadsFor, machineStep, platesPerSide, stepLoad } from "../lib/plates";
 import { reportRest } from "../lib/host";
 import { pausedSince, trainedS } from "../lib/pause";
 import { repsText } from "../lib/routine";
@@ -27,6 +27,8 @@ import {
   type Followers,
   followersOf,
   lastCompleted,
+  type Lighter,
+  lighterLoad,
   lastPerformance,
   moveExercise,
   type NextSet,
@@ -44,10 +46,12 @@ import {
   startTimer,
   stopTimer,
   sided,
+  takeLighter,
   toggleSet,
   totalLoadKg,
   leaveSuperset,
   linkNext,
+  undoLighter,
   updateSet,
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
@@ -116,7 +120,7 @@ function missingLoad(set: WorkoutSet, exercise: Exercise | undefined): boolean {
 }
 
 /** The one place to look during a workout: the rest that is running, the set to do next, one button to tick it. */
-function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
+function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void; gym: Gym | undefined }) {
   const t = useT();
   const u = useUnits();
   const naming = useNameLocale();
@@ -146,6 +150,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   }, [nextId, turn]);
   // The button keeps its place while its set changes: a double tap must not tick two.
   const tickedAt = useRef(0);
+  const [accepted, setAccepted] = useState<Lighter | null>(null);
   const tick = (item: NextSet) => {
     if (Date.now() - tickedAt.current < 700) return;
     if (missingLoad(item.set, exercises.get(item.exercise.exercise.id))) return focusField(item.set.id, "load");
@@ -217,6 +222,18 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
     );
   }
   const resting = rest !== null && !rest.changeover && next !== null;
+  const last = resting ? lastCompleted(w) : null;
+  const lifted = last ? exercises.get(last.exercise.exercise.id) : undefined;
+  const lighter = last && lighterLoad(w, loadsFor(props.gym, lifted), machineStep(props.gym, lifted) ?? u.stepKg);
+  // Taken, it stays with the way back until the next set, and the bar keeps its height under the finger.
+  const taken = !lighter && accepted && last?.set.id === accepted.set.id && last.exercise.sets.some((s) => !s.completed && s.load_kg === accepted.load_kg) ? accepted : null;
+  const shown = lighter ?? taken;
+  const lighten = (offer: Lighter) => {
+    if (Date.now() - tickedAt.current < 700) return;
+    tickedAt.current = Date.now();
+    setAccepted(taken ? null : offer);
+    props.apply(taken ? undoLighter(w, offer) : takeLighter(w, offer));
+  };
   const newExercise = next !== null && next.exercise.id !== lastCompleted(w)?.exercise.id;
   const warmup = next?.set.set_type === "warmup";
   let label = t("workout.ready");
@@ -226,6 +243,15 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   return (
     <div className={`dock ${resting ? "resting" : ""} ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
       <ProposedChange workout={w} onChosen={() => (tickedAt.current = Date.now())} />
+      {shown && (
+        <div className="lighter" role="status">
+          <span className="grow">
+            {taken ? `${t("workout.setsLeft")} ${setText({ ...shown.set, load_kg: shown.load_kg, reps: shown.asked }, u, t, exercises.get(shown.exercise.exercise.id))}` : t("workout.under", { done: shown.done, goal: repsText(shown.set.planned) })}
+            {newExercise && ` · ${loggedName(shown.exercise.exercise, exercises, naming)}`}
+          </span>
+          <button onClick={() => lighten(shown)}>{taken ? t("common.undo") : t("workout.lighter", { load: u.load(shown.load_kg) })}</button>
+        </div>
+      )}
       <div className="dock-info">
         <div className="grow">
           {resting ? (
@@ -887,7 +913,7 @@ export function WorkoutLive() {
           </button>
         </div>
       </main>
-      <Dock workout={w} turn={turn} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
+      <Dock gym={gym} workout={w} turn={turn} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
       {replacing && (
         <ExercisePicker
           onClose={() => setReplacing(null)}
