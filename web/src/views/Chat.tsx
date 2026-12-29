@@ -692,20 +692,6 @@ export function AskAbout(props: { words: string; label?: string; gym?: string })
   );
 }
 
-/** On a new routine, still empty: the assistant can write it. Who has none finds here how to connect one. */
-export function WriteForMe() {
-  const t = useT();
-  const [state] = useChat();
-  if (state === null || other()) return null;
-  if (state.state !== "off") return <AskAbout label={t("chat.writeRoutine")} words={t("chat.aboutNewRoutine")} />;
-  return (
-    <button className="banner" onClick={() => navigate("/more/assistant")}>
-      {t("chat.connectForRoutine")}
-      <Icon name="next" size={20} />
-    </button>
-  );
-}
-
 /** Opens the chat from the workout in progress, which goes with every message. */
 export function AskDuring(props: { big?: boolean }) {
   const t = useT();

@@ -12,7 +12,7 @@ import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/track
 import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, setsText, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
-import { AskAbout, WriteForMe } from "./Chat";
+import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
 import { RoutineVersions } from "./RoutineChanges";
@@ -208,7 +208,7 @@ export function RoutineEdit(props: { id: string }) {
       <button className="big" onClick={() => setPicking(true)}>
         <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>
-      {!stored && content.exercises.length === 0 && <WriteForMe />}
+      {!stored && content.exercises.length === 0 && <AskAbout label={t("chat.writeRoutine")} words={t("chat.aboutNewRoutine")} />}
       {stored && !active && !other() && (
         <div className="stays">
           <button
