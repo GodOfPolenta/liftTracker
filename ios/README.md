@@ -49,7 +49,7 @@ Apple Account, its password or a certificate in this repository or in GitHub Act
 
 ## Build it yourself
 
-On a Mac with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
+On a Mac with Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`):
 
 ```bash
 # The web app inside the app, for use without a server (Node.js 22 or later). Again after every change in web/
