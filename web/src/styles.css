@@ -118,6 +118,7 @@ input, select, textarea { background: var(--panel); border: 0; border-radius: 14
 select { border-right: 10px solid transparent; }
 input[type="checkbox"] { flex: none; width: 22px; min-height: 22px; height: 22px; accent-color: var(--action); }
 textarea { min-height: 76px; }
+:is(.notes, .routine-note) textarea { field-sizing: content; max-height: 34vh; }
 input.num { width: 4.6rem; text-align: center; padding: 10px 4px; flex: 1 1 3.4rem; min-width: 3.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button[aria-pressed="true"] { background: var(--action); color: var(--action-text); }
@@ -443,7 +444,8 @@ button.show + button.row { padding-left: 14px; }
 .fold-head [aria-expanded="true"] .turn { transform: rotate(90deg); }
 .fold-body { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 4px; }
 .fold-body > .tools { padding: 8px; }
-main:not(.workout) .fold-body > textarea { width: auto; margin: 4px 12px 4px 0; }
+.routine-note { display: flex; flex-direction: column; gap: 4px; margin: 4px 12px 4px 0; color: var(--muted); }
+.routine-note textarea { min-height: 48px; color: var(--text); }
 /* On a page its lines start where the page does; only the frames of the workout's sets are wider.
    On the right the cross that removes a set stands under the arrow that closes the exercise. */
 @media (max-width: 899px) {
@@ -487,7 +489,11 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .bar button.end { padding: 8px 14px; }
 .stepper button[aria-disabled="true"] { opacity: 0.45; }
 .exercise-actions button { min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; font-variant-numeric: tabular-nums; }
-.exercise-notes { margin: 0 8px 6px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; text-align: left; font-weight: 400; overflow-wrap: anywhere; white-space: pre-line; }
+.exercise-notes { margin: 0 8px 6px; padding: 10px 14px; display: flex; align-items: center; gap: 8px; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
+.exercise-notes .icon { color: var(--muted); }
+.exercise-notes .grow { min-width: 0; }
+.exercise-notes .grow > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.exercise-notes .grow > span + span { margin-top: 4px; }
 .exercise-notes small { color: var(--muted); margin-right: 4px; }
 .session-note { margin: 0; padding: 0 var(--gutter) 6px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-line; }
 .notes { display: flex; flex-direction: column; gap: 18px; }

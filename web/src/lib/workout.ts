@@ -749,7 +749,9 @@ export function toggleSet(w: Workout, exerciseId: string, setId: string, now = D
 }
 
 /** Ends the workout with the sets that were done. One reopened to be corrected keeps the end it had. */
-export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | null = null): Workout {
+export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | null = null, nameOf = (e: WorkoutExercise) => e.exercise.name): Workout {
+  // An exercise that was skipped goes, not what was written about it: that is often the reason.
+  const skipped = w.exercises.filter((e) => e.session_notes && !e.sets.some((s) => s.completed)).map((e) => `${nameOf(e)}: ${e.session_notes}`);
   const exercises = keep(w.exercises, (e) => e.sets.some((s) => s.completed)).map(({ before_group: _, ...e }) => ({
     ...e,
     sets: e.sets.filter((s) => s.completed).map((s, i) => ({ ...s, position: i + 1 })),
@@ -759,6 +761,7 @@ export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | nu
   const paused = pausedSince(w);
   const since = paused === null ? null : Math.max(paused, Date.parse(lastCompleted(w)?.set.ended_at ?? w.started_at));
   if (since !== null) rest.pauses = w.pauses!.slice(0, -1);
+  if (skipped.length > 0) rest.notes = [w.notes?.trimEnd(), ...skipped].filter(Boolean).join("\n");
   return { ...touch(rest, exercises, now), ended_at: endedAt ?? nowIso(since ?? now) };
 }
 

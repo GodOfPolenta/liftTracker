@@ -191,13 +191,10 @@ export function RoutineEdit(props: { id: string }) {
             >
               <Icon name="plus" size={20} />{t("workout.addSet")}
             </button>
-            <textarea
-              rows={1}
-              aria-label={t("workout.noteRoutine")}
-              placeholder={t("workout.noteRoutine")}
-              value={item.notes ?? ""}
-              onChange={(ev) => change(changeRoutineExercise(content, item.key, (e) => ({ ...e, notes: ev.target.value })))}
-            />
+            <label className="routine-note">
+              {t("workout.noteRoutine")}
+              <textarea rows={1} value={item.notes ?? ""} onChange={(ev) => change(changeRoutineExercise(content, item.key, (e) => ({ ...e, notes: ev.target.value })))} />
+            </label>
             <div className="tools">
               <label className="line">
                 {restLabel}{" "}

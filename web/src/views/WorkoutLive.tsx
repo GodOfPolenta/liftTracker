@@ -980,16 +980,19 @@ function ExerciseCard(props: {
       </div>
       {(item.notes || item.session_notes) && (
         <button className="exercise-notes" aria-label={`${t("workout.exerciseNotes")}: ${[item.notes, item.session_notes].filter(Boolean).join(". ")}`} onClick={() => props.onOptions("notes")}>
-          {item.notes && (
-            <span>
-              <small>{t("workout.noteRoutineShort")}</small> {item.notes}
-            </span>
-          )}
-          {item.session_notes && (
-            <span>
-              <small>{t("workout.noteSessionShort")}</small> {item.session_notes}
-            </span>
-          )}
+          <span className="grow">
+            {item.notes && (
+              <span>
+                <small>{t("workout.noteRoutineShort")}</small> {item.notes}
+              </span>
+            )}
+            {item.session_notes && (
+              <span>
+                <small>{t("workout.noteSessionShort")}</small> {item.session_notes}
+              </span>
+            )}
+          </span>
+          <Icon name="next" size={20} />
         </button>
       )}
       {machineSet && (
@@ -1138,6 +1141,7 @@ function useTight() {
 export function WorkoutLive() {
   const state = useStore();
   const t = useT();
+  const naming = useNameLocale();
   const [picking, setPicking] = useState(false);
   const [replacing, setReplacing] = useState<string | null>(null);
   const [options, setOptions] = useState<{ item: WorkoutExercise; page: Page } | null>(null);
@@ -1179,7 +1183,7 @@ export function WorkoutLive() {
     // The watch may have ticked a set while the question was open.
     const now = activeWorkout();
     if (now?.id !== w.id) return;
-    const done = finishWorkout(closeRecording(now), Date.now(), reopened?.ended_at);
+    const done = finishWorkout(closeRecording(now), Date.now(), reopened?.ended_at, (e) => loggedName(e.exercise, state.exercises, naming));
     if (reopened) closeReopened();
     leaving.current = true;
     reportRest(null);
