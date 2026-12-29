@@ -44,8 +44,9 @@ jobs:
   # One job on a Mac, not one per product: GitHub has few of these runners and cancels a job that waits 15 minutes.
   mac:
     name: App and simulator
-    # The image with Xcode 27: from April 2027 Apple takes no app made with an older SDK. Apple silicon only.
-    runs-on: xcode-27
+    # The image with Xcode 27: from April 2027 Apple takes no app made with an older SDK. Apple silicon only,
+    # and often all taken: a pull request uses the Intel image (Xcode 26), slower but free at once.
+    runs-on: ${{ github.event_name == 'pull_request' && 'macos-26-intel' || 'xcode-27' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
