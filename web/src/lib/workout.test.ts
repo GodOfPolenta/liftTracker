@@ -235,12 +235,12 @@ test("a correction to a set follows down the sets still to do, not the ones alre
   expect(w.exercises[0]!.sets.map((s) => s.load_kg)).toEqual([60, 105, 105]);
 });
 
-test("corrected reps stay on their set, the first ones typed fill the sets that have none", () => {
+test("corrected reps go down to the sets that had the same, the first ones typed fill the sets that have none", () => {
   let w = start();
   const id = w.exercises[0]!.id;
   const [, a, b] = w.exercises[0]!.sets.map((s) => s.id);
   w = updateSet(w, id, a!, { reps: 4 }, "total", min(1));
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 4, 5]);
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 4, 4]);
   w = updateSet(w, id, b!, { reps: null }, "total", min(2));
   w = updateSet(w, id, a!, { reps: null }, "total", min(2));
   // Typed one digit at a time.
@@ -251,7 +251,25 @@ test("corrected reps stay on their set, the first ones typed fill the sets that 
   }
   expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 12, 12]);
   w = updateSet(w, id, a!, { reps: 10 }, "total", min(4));
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 10, 12]);
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 10, 10]);
+});
+
+test("the last set done passes on its correction, a warm-up and a set with others done after it do not", () => {
+  const reps = (x: Workout) => x.exercises[0]!.sets.map((s) => s.reps);
+  let w = start();
+  const { id, sets } = w.exercises[0]!;
+  const [a, b, c] = sets.map((s) => s.id);
+  w = updateSet(w, id, a!, { set_type: "warmup" }, "total", min(1));
+  expect(reps(updateSet(w, id, a!, { reps: 3 }, "total", min(1)))).toEqual([3, 5, 5]);
+  w = toggleSet(toggleSet(w, id, a!, min(1)), id, b!, min(3));
+  // Ticked first, corrected after: the goal of the plan stays.
+  w = updateSet(w, id, b!, { reps: 4 }, "total", min(4));
+  expect(reps(w)).toEqual([5, 4, 4]);
+  expect(w.exercises[0]!.sets[2]!.planned).toEqual(sets[2]!.planned);
+  // The next was corrected by hand: it no longer follows.
+  expect(reps(updateSet(updateSet(w, id, c!, { reps: 6 }, "total", min(5)), id, b!, { reps: 3 }, "total", min(6)))).toEqual([5, 3, 6]);
+  w = addSet(toggleSet(w, id, c!, min(7)), id, min(8));
+  expect(reps(updateSet(w, id, b!, { reps: 2 }, "total", min(9)))).toEqual([5, 2, 4, 4]);
 });
 
 test("a value that passes by another set's own value does not attach that set", () => {

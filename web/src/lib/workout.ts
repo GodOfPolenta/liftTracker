@@ -318,9 +318,9 @@ export interface Followers {
 
 /**
  * The sets still to do after this one that take its correction: a load goes down to the sets that
- * hold the same one. Reps planned as a range go down to the sets with the same load and reps; fixed
- * ones say how this set went and stay on it. The first number typed also fills the sets that have
- * none. `among` keeps only sets that already followed when the correction began, so that a value
+ * hold the same one, reps to those that hold the same load and reps. The plan of each set keeps its
+ * goal. Those of a warm-up stay on it. The first number typed also fills the sets that have none. A
+ * set already done passes on its correction only while it is the last one done. `among` keeps only sets that already followed when the correction began, so that a value
  * passing by another set's own value does not attach that set.
  */
 export function followersOf(w: Workout, exerciseId: string, setId: string, among?: Followers): Followers {
@@ -328,7 +328,7 @@ export function followersOf(w: Workout, exerciseId: string, setId: string, among
   const index = sets.findIndex((s) => s.id === setId);
   const edited = sets[index];
   const same = (key: "load_kg" | "reps"): string[] =>
-    !edited || edited.completed
+    !edited || (edited.completed && sets.some((s, i) => i > index && s.completed))
       ? []
       : sets
           .filter((s, i) => i > index && !s.completed && s.set_type === edited.set_type && s[key] === edited[key] && (!among || among[key].includes(s.id)))
@@ -336,7 +336,7 @@ export function followersOf(w: Workout, exerciseId: string, setId: string, among
   const load = same("load_kg");
   const reps = same("reps");
   if (among || edited?.reps === null) return { load_kg: load, reps };
-  return { load_kg: load, reps: hasRange(edited?.planned) ? reps.filter((id) => load.includes(id)) : [] };
+  return { load_kg: load, reps: edited && !isWarmup(edited) ? reps.filter((id) => load.includes(id)) : [] };
 }
 
 export function updateSet(

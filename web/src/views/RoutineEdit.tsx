@@ -3,13 +3,13 @@ import { useRef, useState } from "react";
 import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
-import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText } from "../lib/routine";
+import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText, routineFollowers } from "../lib/routine";
 import { exerciseName } from "../lib/search";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
-import type { Routine, RoutineContent, RoutineSet } from "../lib/types";
+import type { Routine, RoutineContent, RoutineExercise, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, setsText, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { AskAbout } from "./Chat";
@@ -54,6 +54,8 @@ export function RoutineEdit(props: { id: string }) {
     const doc = build(name.trim());
     if (dirty) {
       save("routine", doc);
+      // As it was saved: a range typed the wrong way round is now in order.
+      setContent(doc.content);
       setDirty(false);
     }
     return doc;
@@ -73,6 +75,14 @@ export function RoutineEdit(props: { id: string }) {
         sets: patch === null ? e.sets.filter((_, i) => i !== index) : e.sets.map((s, i) => (i === index ? { ...s, ...patch } : s)),
       })),
     );
+  // Which later sets take the same number is decided when its field is chosen, so that a digit on the way does not attach others.
+  const following = useRef<number[] | undefined>(undefined);
+  const setNumberOf = (item: RoutineExercise, index: number, patch: Partial<Pick<RoutineSet, "load_kg" | "reps_min" | "reps_max" | "duration_s">>) => {
+    const key = Object.keys(patch)[0] as keyof typeof patch;
+    const also = routineFollowers(item.sets, index, key, following.current);
+    following.current = also;
+    change(changeRoutineExercise(content, item.key, (e) => ({ ...e, sets: e.sets.map((s, i) => (i === index || also.includes(i) ? { ...s, ...patch } : s)) })));
+  };
   return (
     <Page
       title={stored ? stored.name : t("routines.new")}
@@ -141,19 +151,19 @@ export function RoutineEdit(props: { id: string }) {
               <Heads first="type" between={fields.weight ? "×–" : "–"} of={[...(fields.weight ? [u.mass] : []), t("routine.repsMin"), t("routine.repsMax")]} />
             )}
             {item.sets.map((s, i) => (
-              <div key={i} className="set-line">
+              <div key={i} className="set-line" onFocus={() => (following.current = undefined)}>
                   <SetTypeSelect type={s.set_type} position={item.sets.slice(0, i + 1).filter((x) => (x.set_type === "warmup") === (s.set_type === "warmup")).length} onChange={(set_type) => setSet(item.key, i, { set_type })} />
                   {fields.weight && (
                     <>
-                      <LoadField value={s.load_kg} placeholder={u.mass} onChange={(v) => setSet(item.key, i, { load_kg: v })} />
+                      <LoadField value={s.load_kg} placeholder={u.mass} onChange={(v) => setNumberOf(item, i, { load_kg: v })} />
                       <span className="x">×</span>
                     </>
                   )}
                   {fields.reps && (
                     <>
-                      <NumberField integer value={s.reps_min ?? null} label={t("routine.repsMin")} placeholder={t("set.reps")} onChange={(v) => setSet(item.key, i, { reps_min: v })} />
+                      <NumberField integer value={s.reps_min ?? null} label={t("routine.repsMin")} placeholder={t("set.reps")} onChange={(v) => setNumberOf(item, i, { reps_min: v })} />
                       <span className="x">–</span>
-                      <NumberField integer value={s.reps_max ?? null} label={t("routine.repsMax")} placeholder={t("set.reps")} onChange={(v) => setSet(item.key, i, { reps_max: v })} />
+                      <NumberField integer value={s.reps_max ?? null} label={t("routine.repsMax")} placeholder={t("set.reps")} onChange={(v) => setNumberOf(item, i, { reps_max: v })} />
                     </>
                   )}
                   {fields.duration && (
@@ -162,7 +172,7 @@ export function RoutineEdit(props: { id: string }) {
                         value={shownDuration(s.duration_s, fields.duration)}
                         label={t(`set.${fields.duration}`)}
                         placeholder={t(`set.${fields.duration}`)}
-                        onChange={(v) => setSet(item.key, i, { duration_s: storedDuration(v, fields.duration!) })}
+                        onChange={(v) => setNumberOf(item, i, { duration_s: storedDuration(v, fields.duration!) })}
                       />
                       <span className="x">{t(`set.${fields.duration}`)}</span>
                     </>
