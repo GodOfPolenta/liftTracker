@@ -107,6 +107,11 @@ people are and the body weight used. What is missing, sex or body weight, is ask
 No page or feature exists only on one width of the web app. Native Android screens keep the header
 and margins of the web pages they are opened from.
 
+On a phone the app is always upright: the Android and iPhone apps, and the web app installed from an Android browser (`orientation` in its
+manifest). Turned on its side, a large phone would be wide enough for the PC layout and far too low for it. Tablets
+turn freely from Android 16, which ignores the lock on large screens; on older ones the Android app stays upright. A
+page open in the browser follows the phone's own setting.
+
 ### Keyboard of a phone
 
 One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `styles.css`):
