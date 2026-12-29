@@ -21,8 +21,11 @@ import kotlin.math.roundToInt
 
 private const val TIMER_CHANNEL = "rest_timer"
 private const val OVER_CHANNEL = "rest_over"
+
+/** The same without sound: the app plays the beep itself. */
+private const val BEEP_CHANNEL = "rest_over_beep"
 internal const val TIMER_ID = 20
-private const val OVER_ID = 21
+internal const val OVER_ID = 21
 private const val EXTRA_TITLE = "title"
 private const val EXTRA_TEXT = "text"
 
@@ -59,6 +62,8 @@ class RestNotifications(
     override fun cancel() {
         RestRedraw.end(context)
         alarms.cancel(signal(null))
+        // Before the notification goes: that of a foreground service is not removed by cancel().
+        RestBeepService.stop()
         manager.cancel(TIMER_ID)
         manager.cancel(OVER_ID)
     }
@@ -75,7 +80,10 @@ class RestNotifications(
     }
 }
 
-/** The end of a rest: the countdown is replaced by a heads-up notification with sound and vibration. */
+/**
+ * The end of a rest: the countdown is replaced by a heads-up notification with sound and vibration, or, with the
+ * beep on, by one without sound that [RestBeepService] posts while it beeps.
+ */
 class RestOverReceiver : BroadcastReceiver() {
     override fun onReceive(
         context: Context,
@@ -89,20 +97,30 @@ class RestOverReceiver : BroadcastReceiver() {
         val manager = context.getSystemService(NotificationManager::class.java)
         RestRedraw.end(context)
         manager.cancel(TIMER_ID)
+        val container = (context.applicationContext as LiftTrackerApplication).container
         // With the watch connected it vibrates by itself: this must not be mirrored to it as well.
-        val onWatch = (context.applicationContext as LiftTrackerApplication).container.watch.isConnected
-        manager.notify(
-            OVER_ID,
-            builder(context, OVER_CHANNEL, context.getString(R.string.rest_over_title), next)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setCategory(NotificationCompat.CATEGORY_REMINDER)
-                .setDefaults(NotificationCompat.DEFAULT_ALL)
-                .setAutoCancel(true)
-                .setLocalOnly(onWatch)
-                .build(),
-        )
+        val onWatch = container.watch.isConnected
+        if (container.restBeep.on && RestBeepService.start(context, next, onWatch)) return
+        manager.notify(OVER_ID, restOver(context, next, onWatch, beep = false))
     }
 }
+
+/** The end of a rest; with [beep] the notification has no sound of its own. */
+internal fun restOver(
+    context: Context,
+    next: String,
+    onWatch: Boolean,
+    beep: Boolean,
+): Notification =
+    builder(context, if (beep) BEEP_CHANNEL else OVER_CHANNEL, context.getString(R.string.rest_over_title), next)
+        .setPriority(NotificationCompat.PRIORITY_HIGH)
+        .setCategory(NotificationCompat.CATEGORY_REMINDER)
+        .setDefaults(if (beep) NotificationCompat.DEFAULT_VIBRATE else NotificationCompat.DEFAULT_ALL)
+        .setAutoCancel(true)
+        .setLocalOnly(onWatch)
+        // Without it a foreground service's notification may be shown seconds later.
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+        .build()
 
 /** The countdown as it looks at [nowEpochMs]. */
 internal fun countdown(
@@ -152,7 +170,16 @@ private fun createChannels(context: Context) {
             context.getString(R.string.rest_over_channel),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply { enableVibration(true) }
-    context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(timer, over))
+    val beep =
+        NotificationChannel(
+            BEEP_CHANNEL,
+            context.getString(R.string.rest_over_beep_channel),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            enableVibration(true)
+            setSound(null, null)
+        }
+    context.getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(timer, over, beep))
 }
 
 private fun builder(

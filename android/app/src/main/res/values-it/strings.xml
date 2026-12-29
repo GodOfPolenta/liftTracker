@@ -332,6 +332,7 @@
     <string name="local_network_settings">Impostazioni dell\'app</string>
     <string name="rest_channel">Timer di recupero</string>
     <string name="rest_over_channel">Recupero finito</string>
+    <string name="rest_over_beep_channel">Recupero finito con segnale acustico</string>
     <string name="rest_over_title">Recupero finito</string>
     <string name="watch_title">Usa l\'orologio durante gli allenamenti</string>
     <string name="watch_desc">Conferma le serie dall\'orologio Wear OS. L\'allenamento arriva dall\'app web.</string>

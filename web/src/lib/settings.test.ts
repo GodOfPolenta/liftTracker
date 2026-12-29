@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { PAGES, searchSettings, SETTINGS, type SettingId, shown, type Who } from "./settings";
 
-const base: Who = { local: false, server: true, demo: false, styles: 0, admin: false, reads: false, app: new Set(), oldApp: false, serverScreen: false, leaves: false, waits: false };
+const base: Who = { local: false, server: true, demo: false, styles: 0, admin: false, reads: false, app: new Set(), oldApp: false, beeps: false, serverScreen: false, leaves: false, waits: false };
 const browser = base;
 const phone: Who = { ...base, app: new Set(["watch", "machines", "health", "app"]), serverScreen: true };
 const alone: Who = { ...phone, local: true, server: false };
@@ -61,10 +61,16 @@ test("every setting the search knows has its mark in a page", () => {
 test("a new choice in the settings is in the search too", () => {
   const holders = ["More.tsx", "Animations.tsx", "Backup.tsx", "ImportHistory.tsx", "MyData.tsx", "Assistant.tsx", "Devices.tsx"];
   // Headings of what is already found by its parts, and the parts of a choice that is already there.
-  const known = ['{t("more.workout")}', "{t(`more.group.${group}`)}", "WithoutAsking", '{t("leave.type"', '{t("assistant.for")}', "checked={ahead}", "checked={profile.ai_can_apply"];
+  const known = ['{t("more.workout")}', "{t(`more.group.${group}`)}", "WithoutAsking", '{t("leave.type"', '{t("assistant.for")}', "checked={ahead}", "checked={profile.ai_can_apply", "checked={state.profile.rest_beep_"];
   const loose = views
     .filter(([file]) => holders.includes(file))
     .flatMap(([file, text]) => [...text.matchAll(/<(h2|label className="(field|check)")>[\s\S]{0,140}/g)].map((m) => `${file}: ${m[0].slice(0, 140)}`))
     .filter((found) => !known.some((k) => found.includes(k)));
   expect(loose).toEqual([]);
+});
+
+test("the beep is found only in an app that can make it", () => {
+  const has = (who: Who) => searchSettings("silenzioso", who).some((f) => f.setting === "beep");
+  expect(has(phone)).toBe(false);
+  expect(has({ ...phone, beeps: true })).toBe(true);
 });

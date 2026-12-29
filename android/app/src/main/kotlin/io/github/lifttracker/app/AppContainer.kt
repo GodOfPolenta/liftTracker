@@ -36,6 +36,7 @@ import io.github.lifttracker.app.units.UnitSettings
 import io.github.lifttracker.app.watch.WatchLink
 import io.github.lifttracker.app.web.PAGE_FOLDER
 import io.github.lifttracker.app.web.PageCopy
+import io.github.lifttracker.app.web.RestBeepSettings
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.PairingClaim
 import io.github.lifttracker.core.testlog.TestMode
@@ -65,6 +66,11 @@ class AppContainer(
     /** The units the person reads, as the page last said. */
     val units: UnitSettings by lazy {
         UnitSettings(PrefsKeyValues(appContext.getSharedPreferences("lifttracker", Context.MODE_PRIVATE)))
+    }
+
+    /** Whether the end of a rest also beeps, as the page last said. */
+    val restBeep: RestBeepSettings by lazy {
+        RestBeepSettings(PrefsKeyValues(appContext.getSharedPreferences("lifttracker", Context.MODE_PRIVATE)))
     }
 
     /** Sensor connection and recording, kept alive across screens. */

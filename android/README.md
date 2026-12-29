@@ -103,6 +103,9 @@ the screen off. Allow notifications when asked (Android 13 and later): without t
 gives no signal in the background. Sound and vibration can be changed per channel in the
 phone's notification settings.
 
+For a phone kept on vibrate or silent, the page's Settings, "Gym and rest", can turn on a beep:
+two short tones at the volume of the alarms, instead of the notification's sound (off at first).
+
 ## Log sets from the watch (optional)
 
 The workout of the **Workout** tab can be followed and ticked off on a Wear OS watch
@@ -116,7 +119,7 @@ watch app and Bluetooth on both; no pairing is needed for it.
 3. Start a workout on the phone. The watch shows the set to do: turn the crown or bezel to
    change the selected number (tap the other one to select it), then tap the check mark.
    For a few seconds the button undoes the confirmation. The watch vibrates when the rest
-   ends.
+   ends; on Wear OS it can also beep, on vibrate or silent too (Settings, "Gym and rest").
 
 In squat, bench press and overhead press with a barbell the watch also measures how fast each
 rep goes up (rules: [`docs/push-speed.md`](../docs/push-speed.md)). There is nothing to do or to

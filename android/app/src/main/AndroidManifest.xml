@@ -42,6 +42,8 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The beep at the end of a rest is played by a foreground service of a second (RestBeepService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- Health Connect, read only and optional: one permission per record type that is uploaded, plus
          the ones whose totals are added to an activity. -->
@@ -107,6 +109,11 @@
             android:name=".garmin.GarminLinkService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <service
+            android:name=".web.RestBeepService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
 
         <receiver
             android:name=".web.RestOverReceiver"

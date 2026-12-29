@@ -28,6 +28,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The beep at the end of a rest. Android 17 silences an app in the background unless its foreground service
+         was started from the screen, which the one started at boot was not, or it has this and plays as an alarm. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Waiting for the phone after a restart, and opening the screen when a workout starts on it. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
