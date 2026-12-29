@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "vitest";
+import type { Exercise, Workout, WorkoutSet } from "./types";
+import { nextSet, restState } from "./workout";
+import { applyChange, difference, forAssistant, type WorkoutChange } from "./workoutchange";
+
+const NOW = Date.parse("2026-12-29T18:00:00Z");
+const exercise = (id: string, mode: Exercise["default_load_mode"] = "total"): Exercise => ({
+  id,
+  source: "builtin",
+  name_en: id,
+  equipment_kinds: [],
+  primary_muscles: [],
+  secondary_muscles: [],
+  tracking_type: "weight_reps",
+  default_load_mode: mode,
+});
+const catalog = new Map([exercise("bench"), exercise("row"), exercise("curl", "per_hand")].map((e) => [e.id, e]));
+
+const set = (id: string, completed: boolean, more: Partial<WorkoutSet> = {}): WorkoutSet => ({
+  id,
+  position: 1,
+  set_type: "normal",
+  load_kg: 60,
+  load_mode: "total",
+  reps: 8,
+  completed,
+  started_at: null,
+  ended_at: completed ? "2026-12-29T17:55:00Z" : null,
+  origin: "manual",
+  rest_planned_s: 90,
+  ...more,
+});
+
+const workout = (more: Partial<Workout> = {}): Workout => ({
+  schema: "lifttracker.workout/1",
+  id: "w",
+  name: "Push",
+  started_at: "2026-12-29T17:30:00Z",
+  ended_at: null,
+  time_zone: "UTC",
+  notes: null,
+  source: "app",
+  app_version: "x",
+  exercises: [
+    { id: "e1", position: 1, exercise: { id: "bench", name: "bench", source: "builtin" }, notes: null, sets: [set("a", true), set("b", false), set("c", false)] },
+    { id: "e2", position: 2, exercise: { id: "row", name: "row", source: "builtin" }, notes: null, sets: [set("d", false), set("e", false)] },
+  ],
+  recordings: [],
+  updated_at: "2026-12-29T17:55:00Z",
+  ...more,
+});
+
+const change = (more: Partial<WorkoutChange>): WorkoutChange => ({ sets: {}, remove_sets: [], add_sets: [], add_exercises: [], remove: [], ...more });
+const apply = (w: Workout, c: WorkoutChange) => applyChange(w, c, catalog, 120, NOW);
+const text = (s: WorkoutSet) => `${s.load_kg}x${s.reps}${s.completed ? "!" : ""}`;
+const shape = (w: Workout) => w.exercises.map((e) => `${e.exercise.id}: ${e.sets.map(text).join(" ")}`);
+
+test("a failed set and lighter ones after it", () => {
+  const w = workout();
+  const c = change({ sets: { b: { reps: 5, completed: true }, c: { load_kg: 55 }, d: { load_kg: 50 }, e: { load_kg: 50 } } });
+  const after = apply(w, c);
+  expect(shape(after)).toEqual(["bench: 60x8! 60x5! 55x8", "row: 50x8 50x8"]);
+  expect(nextSet(after)?.set.id).toBe("c");
+  expect(difference(w, after, text).map((e) => e.sets)).toEqual([
+    [
+      { numbers: [2], warmup: false, before: "60x8", after: "60x5!" },
+      { numbers: [3], warmup: false, before: "60x8", after: "55x8" },
+    ],
+    [{ numbers: [1, 2], warmup: false, before: "60x8", after: "50x8" }],
+  ]);
+  expect(shape(w)[0]).toBe("bench: 60x8! 60x8 60x8");
+});
+
+test("a set ticked afterwards has no time, so the rest that runs is still the one of the last set", () => {
+  const after = apply(workout(), change({ sets: { b: { completed: true } } }));
+  expect(after.exercises[0]!.sets[1]!.ended_at).toBeNull();
+  expect(restState(after, NOW)?.since).toBe(Date.parse("2026-12-29T17:55:00Z"));
+  expect(apply(after, change({ sets: { a: { completed: false } } })).exercises[0]!.sets[0]!.ended_at).toBeNull();
+});
+
+test("the set to do, when it is the only one told, was done when the person said so", () => {
+  const said = "2026-12-29T17:59:00Z";
+  const during = (c: WorkoutChange) => applyChange(workout(), c, catalog, 120, NOW, said);
+  const after = during(change({ sets: { b: { reps: 5, completed: true }, c: { load_kg: 55 } } }));
+  expect(restState(after, NOW)).toMatchObject({ since: Date.parse(said), remainingS: 30 });
+  expect(applyChange(after, change({ sets: { b: { reps: 5, completed: true } } }), catalog, 120, NOW, "2026-12-29T17:59:30Z")).toEqual(after);
+  const many = during(change({ sets: { b: { completed: true }, c: { completed: true } } }));
+  expect(many.exercises[0]!.sets.map((s) => s.ended_at)).toEqual(["2026-12-29T17:55:00Z", null, null]);
+  expect(during(change({ sets: { d: { completed: true } } })).exercises[1]!.sets[0]!.ended_at).toBeNull();
+});
+
+test("the same change twice gives the same workout, and what was ticked in the meantime stays", () => {
+  const c = change({
+    sets: { c: { load_kg: 55 } },
+    remove_sets: ["e"],
+    add_sets: [{ exercise: "e1", sets: [{ id: "n", completed: true, reps: 6, load_kg: 60 }] }],
+    add_exercises: [{ id: "x", exercise_id: "curl", in_place_of: null, sets: [{ id: "y", completed: false, reps: 10, load_kg: 12 }] }],
+  });
+  const ticked = workout();
+  ticked.exercises[0]!.sets[1] = set("b", true);
+  const once = apply(ticked, c);
+  expect(shape(once)).toEqual(["bench: 60x8! 60x8! 60x6! 55x8", "row: 60x8", "curl: 12x10"]);
+  expect(once.exercises[2]!.sets[0]!.load_mode).toBe("per_hand");
+  expect(apply(once, c)).toEqual(once);
+  expect(difference(once, apply(once, c), text)).toEqual([]);
+});
+
+test("an exercise in the place of another one keeps the sets already done", () => {
+  const w = workout();
+  const c = change({ add_exercises: [{ id: "x", exercise_id: "curl", in_place_of: "e1", sets: [{ id: "y", completed: false, reps: 10, load_kg: 12 }] }] });
+  const after = apply(w, c);
+  expect(shape(after)).toEqual(["bench: 60x8!", "curl: 12x10", "row: 60x8 60x8"]);
+  expect(after.exercises[1]!.sets[0]!.rest_planned_s).toBe(90);
+  expect(apply(after, c)).toEqual(after);
+  expect(difference(w, after, text).map((e) => [e.exercise.exercise.id, e.is])).toEqual([["bench", "there"], ["curl", "new"]]);
+});
+
+test("sets keep the number the person sees now", () => {
+  const w = workout();
+  const after = apply(w, change({ remove_sets: ["b"], sets: { c: { load_kg: 55 } } }));
+  expect(difference(w, after, text)[0]!.sets.map((s) => [s.numbers, s.after])).toEqual([[[2], null], [[3], "55x8"]]);
+});
+
+test("an exercise taken away, or left without sets, goes", () => {
+  const w = workout();
+  expect(shape(apply(w, change({ remove: ["e2"] })))).toEqual(["bench: 60x8! 60x8 60x8"]);
+  const after = apply(w, change({ remove_sets: ["d", "e"] }));
+  expect(shape(after)).toHaveLength(1);
+  expect(difference(w, after, text)).toMatchObject([{ is: "gone", sets: [{ numbers: [1, 2], before: "60x8", after: null }] }]);
+});
+
+test("a finished workout never gets sets still to do, and keeps its end", () => {
+  const done = workout({ ended_at: "2026-12-29T18:30:00Z", exercises: [{ ...workout().exercises[0]!, sets: [set("a", true)] }] });
+  const after = apply(
+    done,
+    change({
+      sets: { gone: { reps: 1 } },
+      add_sets: [{ exercise: "e1", sets: [{ id: "n", completed: false, reps: 6 }, { id: "m", completed: true, reps: 7, load_kg: 60 }] }],
+      add_exercises: [{ id: "x", exercise_id: "curl", in_place_of: null, sets: [{ id: "y", completed: false }] }],
+    }),
+  );
+  expect(shape(after)).toEqual(["bench: 60x8! 60x7!"]);
+  expect(after.ended_at).toBe(done.ended_at);
+});
+
+test("reps of a set logged per side go on both sides, warm-ups go first", () => {
+  const w = workout();
+  w.exercises[1]!.sets[0] = set("d", false, { reps_left: 8, reps_right: 8 });
+  const after = apply(w, change({ sets: { d: { reps: 6 } }, add_sets: [{ exercise: "e1", sets: [{ id: "n", set_type: "warmup", completed: false, reps: 5, load_kg: 40 }] }] }));
+  expect(after.exercises[1]!.sets[0]).toMatchObject({ reps: 6, reps_left: 6, reps_right: 6 });
+  expect(shape(after)[0]).toBe("bench: 40x5 60x8! 60x8 60x8");
+});
+
+test("heart rate, speed and answers on how it went are not sent", () => {
+  const w = workout({ heart_rate: { source: "watch", started_at: "x", t_s: [0], bpm: [99] }, feedback: { pain: 7 } });
+  w.exercises[0]!.sets[0]!.pushes = [];
+  const sent = JSON.stringify(forAssistant(w));
+  expect(sent).not.toMatch(/heart_rate|feedback|pushes/);
+  expect(sent).toContain('"id":"a"');
+});

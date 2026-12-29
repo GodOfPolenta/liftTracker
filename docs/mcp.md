@@ -449,7 +449,8 @@ Predefined prompts for recurring flows:
 
 Optional tools to read the workout in progress and propose adjustments to the
 remaining sets (e.g. lower the load after high velocity loss). Proposals are notified
-in the app and on the watch and applied only if the user confirms.
+in the app and on the watch and applied only if the user confirms. The assistant inside the app
+already does this from the phone (`assistant.md`, "A workout").
 
 ## Change log
 

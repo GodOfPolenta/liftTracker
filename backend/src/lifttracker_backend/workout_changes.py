@@ -1,0 +1,310 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Changes to a workout written in the chat, for the person to approve (docs/assistant.md, "A workout").
+
+The workout in progress is only on the device of the person. So the server checks a change and keeps it, and the app
+shows what it does to the workout as it is there, and applies it (web/src/lib/workoutchange.ts)."""
+
+import json
+import uuid
+from typing import Any
+
+from .db import Database, now_iso
+from .gym_changes import Refused
+from .store import Store
+from .validation import LOAD_MODES, SET_TYPES
+
+Doc = dict[str, Any]
+
+MAX_EXERCISES = 60
+MAX_SETS = 40
+MAX_ITEMS = 100
+MAX_BYTES = 200_000
+#: What the assistant gets of the workout in progress: no heart rate, sensor data or answers on how the person feels.
+_WORKOUT = ("id", "name", "started_at", "time_zone", "notes", "routine_id")
+_EXERCISE = ("id", "planned_key", "superset_group", "notes")
+_REF = ("id", "name", "name_it", "source")
+_SET = (
+    "id",
+    "set_type",
+    "load_kg",
+    "load_mode",
+    "reps",
+    "reps_left",
+    "reps_right",
+    "duration_s",
+    "distance_m",
+    "rir",
+    "completed",
+    "ended_at",
+)
+_PLANNED = ("reps_min", "reps_max", "load_kg", "load_mode", "duration_s", "distance_m", "rir")
+#: Most that each number can be; all start from 0.
+_NUMBERS = {"load_kg": 1000, "reps": 1000, "duration_s": 86_400, "distance_m": 1_000_000, "rir": 10}
+_WHOLE = ("reps", "duration_s", "rir")
+
+_VALUES: Doc = {
+    "set_type": {"type": "string", "enum": list(SET_TYPES)},
+    "load_kg": {"type": ["number", "null"]},
+    "load_mode": {"type": "string", "enum": list(LOAD_MODES)},
+    "reps": {"type": "integer", "description": "of one side, for a set logged per side"},
+    "duration_s": {"type": "integer"},
+    "distance_m": {"type": "number"},
+    "rir": {"type": "integer"},
+    "done": {"type": "boolean", "description": "true for a set the person has done, false for one still to do"},
+}
+_NEW_SETS: Doc = {
+    "type": "array",
+    "items": {"type": "object", "properties": _VALUES, "required": ["done"]},
+}
+PROPOSE_WORKOUT_CHANGE: Doc = {
+    "name": "propose_workout_change",
+    "description": "Writes down a change to the workout in progress or to a finished one: sets logged wrong or "
+    "forgotten, or what is left of it. The app shows it to the person, who approves it or not. Put everything in one "
+    "call: it takes the place of the one still waiting for the same workout. Ids are those of get_workout.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "workout_id": {"type": "string"},
+            "sets": {
+                "type": "array",
+                "description": "sets that are there: only the fields that change",
+                "items": {
+                    "type": "object",
+                    "properties": {"id": {"type": "string"}} | _VALUES,
+                    "required": ["id"],
+                },
+            },
+            "remove_sets": {"type": "array", "items": {"type": "string"}, "description": "ids of sets"},
+            "add_sets": {
+                "type": "array",
+                "description": "more sets of an exercise that is there",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "exercise": {"type": "string", "description": "id of the exercise in the workout"},
+                        "sets": _NEW_SETS,
+                    },
+                    "required": ["exercise", "sets"],
+                },
+            },
+            "add_exercises": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "exercise_id": {"type": "string", "description": "of the catalog, from search_exercises"},
+                        "in_place_of": {
+                            "type": "string",
+                            "description": "id of the exercise in the workout it replaces; the sets already done of "
+                            "that one stay. Without it the new one goes at the end",
+                        },
+                        "sets": _NEW_SETS,
+                    },
+                    "required": ["exercise_id", "sets"],
+                },
+            },
+            "remove_exercises": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "ids of exercises in the workout, removed with all their sets, done ones too",
+            },
+        },
+        "required": ["workout_id"],
+    },
+}
+
+
+def _some(doc: Any, keys: tuple[str, ...]) -> Doc:
+    return {k: doc[k] for k in keys if doc.get(k) is not None}
+
+
+def _objects(value: Any, most: int) -> list[Doc]:
+    if not isinstance(value, list) or len(value) > most or not all(isinstance(v, dict) for v in value):
+        raise ValueError("workout is not valid")
+    return value
+
+
+def received(raw: Any) -> Doc | None:
+    """The workout in progress as the app sent it, with only what is needed; ValueError when it is not one."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        raise ValueError("workout must be an object")
+    exercises = []
+    for e in _objects(raw.get("exercises"), MAX_EXERCISES):
+        if not isinstance(e.get("exercise"), dict):
+            raise ValueError("workout has an exercise that is not valid")
+        sets = []
+        for s in _objects(e.get("sets"), MAX_SETS):
+            planned = s.get("planned")
+            sets.append(
+                _some(s, _SET)
+                | {"completed": s.get("completed") is True}
+                | ({"planned": _some(planned, _PLANNED)} if isinstance(planned, dict) else {})
+            )
+        exercises.append(_some(e, _EXERCISE) | {"exercise": _some(e["exercise"], _REF), "sets": sets})
+    doc = _some(raw, _WORKOUT) | {"exercises": exercises}
+    ids = [doc.get("id")]
+    ids += [i for e in exercises for i in (e.get("id"), e["exercise"].get("id"), *(s.get("id") for s in e["sets"]))]
+    if not all(isinstance(i, str) and i for i in ids) or len(json.dumps(doc)) > MAX_BYTES:
+        raise ValueError("workout is not valid")
+    doc["id"] = doc["id"].lower()
+    return doc
+
+
+def _list(doc: Doc, part: str, kind: type) -> list[Any]:
+    found = doc.get(part) or []
+    if not isinstance(found, list) or len(found) > MAX_ITEMS or not all(isinstance(i, kind) for i in found):
+        raise Refused(f"{part} must be a list of at most {MAX_ITEMS}")
+    return found
+
+
+def _values(raw: Doc) -> Doc:
+    kept: Doc = {}
+    for key, v in raw.items():
+        if key == "id":
+            continue
+        if key not in _VALUES:
+            raise Refused(f"a set has no {key}")
+        if key == "set_type" and v not in SET_TYPES:
+            raise Refused(f"set_type must be one of {', '.join(SET_TYPES)}")
+        if key == "load_mode" and v not in LOAD_MODES:
+            raise Refused(f"load_mode must be one of {', '.join(LOAD_MODES)}")
+        if key == "done" and not isinstance(v, bool):
+            raise Refused("done must be true or false")
+        if key in _NUMBERS and not (key == "load_kg" and v is None):
+            number = isinstance(v, int if key in _WHOLE else int | float) and not isinstance(v, bool)
+            if not number or not 0 <= v <= _NUMBERS[key]:
+                raise Refused(f"{key} must be a {'whole ' if key in _WHOLE else ''}number, 0 to {_NUMBERS[key]}")
+        kept["completed" if key == "done" else key] = v
+    return kept
+
+
+class WorkoutChanges:
+    def __init__(self, db: Database) -> None:
+        self._db = db
+        self._store = Store(db)
+
+    def _finished(self, user_id: str, workout_id: str) -> Doc | None:
+        with self._db.connect() as c:
+            row = c.execute(
+                "SELECT document FROM live_workouts WHERE id = ? AND user_id = ?", (workout_id, user_id)
+            ).fetchone()
+        return json.loads(row["document"]) if row else None
+
+    def propose(self, user_id: str, doc: Doc, open_one: Doc | None, gym_id: str | None) -> dict[str, str]:
+        """Keeps the change as a draft. `open_one` is the workout in progress; raises Refused with the reason."""
+        workout_id = str(doc.get("workout_id") or "").lower()
+        finished = open_one is None or open_one["id"] != workout_id
+        workout = self._finished(user_id, workout_id) if finished else open_one
+        if workout is None:
+            raise Refused("workout not found")
+        exercises = {e.get("id"): e for e in workout.get("exercises") or []}
+        sets = {s.get("id"): (e, s) for e in exercises.values() for s in e.get("sets") or []}
+        catalog = self._store.exercises(user_id)
+        #: What is still to do gets the checks of a routine: loads that the gym cannot make are refused.
+        to_do: list[Doc] = []
+
+        def check(exercise_id: Any, one: Doc, changed: Doc) -> None:
+            if not one.get("completed"):
+                if finished:
+                    raise Refused("a finished workout has only sets that were done: remove the set instead")
+                if "load_kg" in changed or "load_mode" in changed:
+                    kind = catalog.get(str(exercise_id).lower()) or {}
+                    mode = one.get("load_mode") or kind.get("default_load_mode") or "total"
+                    planned = {"set_type": one.get("set_type"), "load_kg": one.get("load_kg"), "load_mode": mode}
+                    to_do.append({"key": f"{len(to_do)}", "exercise_id": exercise_id, "sets": [planned]})
+            elif not any(one.get(k) is not None for k in ("reps", "duration_s", "distance_m")):
+                raise Refused("a set that was done needs its reps, or its time or distance: ask the person")
+
+        def new_sets(exercise_id: Any, raw: Any) -> list[Doc]:
+            if not isinstance(raw, list) or not 1 <= len(raw) <= MAX_SETS or not all(isinstance(s, dict) for s in raw):
+                raise Refused(f"sets must be a list of 1 to {MAX_SETS}")
+            made = []
+            for s in raw:
+                one = {"id": str(uuid.uuid4()), "set_type": "normal", "completed": finished} | _values(s)
+                check(exercise_id, one, one)
+                made.append(one)
+            return made
+
+        def there(found: dict[Any, Any], wanted: Any, what: str) -> str:
+            if not isinstance(wanted, str) or wanted not in found:
+                raise Refused(f"{what} has an id that is not in this workout: read get_workout again")
+            return wanted
+
+        remove = [there(exercises, i, "remove_exercises") for i in _list(doc, "remove_exercises", str)]
+        remove_sets = [there(sets, i, "remove_sets") for i in _list(doc, "remove_sets", str)]
+        changed: Doc = {}
+        for raw in _list(doc, "sets", dict):
+            exercise, one = sets[there(sets, raw.get("id"), "sets")]
+            fields = _values(raw)
+            check((exercise.get("exercise") or {}).get("id"), one | fields, fields)
+            if any(one.get(k) != v for k, v in fields.items()):
+                changed[raw["id"]] = fields
+        add = []
+        for raw in _list(doc, "add_sets", dict):
+            exercise = exercises[there(exercises, raw.get("exercise"), "add_sets")]
+            made = new_sets((exercise.get("exercise") or {}).get("id"), raw.get("sets"))
+            add.append({"exercise": raw["exercise"], "sets": made})
+        new = []
+        for raw in _list(doc, "add_exercises", dict):
+            exercise_id = str(raw.get("exercise_id") or "").lower()
+            if exercise_id not in catalog:
+                raise Refused("exercise_id is not in the catalog: look for it with search_exercises")
+            old = raw.get("in_place_of")
+            if old is not None:
+                there(exercises, old, "in_place_of")
+                if old in remove or any(n["in_place_of"] == old for n in new):
+                    raise Refused("in_place_of already takes that exercise away: name it once")
+            made = new_sets(exercise_id, raw.get("sets"))
+            new.append({"id": str(uuid.uuid4()), "exercise_id": exercise_id, "in_place_of": old, "sets": made})
+        if not (changed or remove_sets or add or new or remove):
+            raise Refused("nothing changes")
+        gone = {s.get("id") for i in remove for s in exercises[i].get("sets") or []} | set(remove_sets)
+        if finished and not (add or new) and gone >= set(sets):
+            raise Refused("nothing would be left: the person can delete the whole workout in its page")
+        found = self._store.validate(user_id, {"exercises": to_do}, gym_id)
+        # An exercise known only from an import is no reason to refuse.
+        errors = [e for e in found["errors"] if e["code"] == "load_not_achievable"]
+        if errors:
+            raise Refused("; ".join(f"{e['message']}, nearest: {e['suggested_load_kg']}" for e in errors))
+        kept = {"sets": changed, "remove_sets": remove_sets, "add_sets": add, "add_exercises": new, "remove": remove}
+        change_id = str(uuid.uuid4())
+        with self._db.connect() as c:
+            c.execute(
+                "UPDATE workout_changes SET status = 'dismissed' "
+                "WHERE user_id = ? AND workout_id = ? AND status = 'pending'",
+                (user_id, workout_id),
+            )
+            c.execute(
+                "INSERT INTO workout_changes (id, user_id, at, workout_id, change, status) "
+                "VALUES (?, ?, ?, ?, ?, 'pending')",
+                (change_id, user_id, now_iso(), workout_id, json.dumps(kept, ensure_ascii=False)),
+            )
+        return {"id": change_id, "name": str(workout.get("name") or "")}
+
+    def shown(self, user_id: str) -> dict[str, Doc]:
+        """By id, how each one stands. One still to decide comes with the change itself."""
+        with self._db.connect() as c:
+            rows = c.execute("SELECT * FROM workout_changes WHERE user_id = ?", (user_id,)).fetchall()
+        return {
+            r["id"]: {"status": r["status"], "workout_id": r["workout_id"]}
+            | ({"change": json.loads(r["change"])} if r["status"] == "pending" else {})
+            for r in rows
+        }
+
+    def decide(self, user_id: str, change_id: str, approve: bool) -> str | None:
+        """Notes what the person chose: the app has already applied it. Returns the status, None when there is none."""
+        status = "approved" if approve else "dismissed"
+        with self._db.connect() as c:
+            c.execute(
+                "UPDATE workout_changes SET status = ? WHERE id = ? AND user_id = ? AND status = 'pending'",
+                (status, change_id, user_id),
+            )
+            row = c.execute("SELECT status FROM workout_changes WHERE id = ? AND user_id = ?", (change_id, user_id))
+            found = row.fetchone()
+        return found["status"] if found else None
+
+    @staticmethod
+    def forget(c: Any, user_id: str) -> None:
+        c.execute("DELETE FROM workout_changes WHERE user_id = ?", (user_id,))
