@@ -146,6 +146,7 @@ Rules:
 | `docs/assistant.md` | The assistant inside the app: who can use it, what it may do, protections, spending limits |
 | `docs/automations.md` | Events for home automations: one webhook, example with a smart plug |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
+| `docs/privacy.md` | What the apps keep, where, and who sees it; the stores link to it. Update it with any new data, permission or recipient |
 | `docs/garmin.md` | Garmin watches: how they reach the Android app, form of the messages, what differs from the other watches |
 
 Files listed here may not exist yet; they are created by the PR that introduces them.
