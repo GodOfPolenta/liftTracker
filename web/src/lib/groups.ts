@@ -74,6 +74,28 @@ export function link<T extends Grouped>(list: T[], item: T): T[] {
   return fromBlocks(blocks);
 }
 
+/** Holds these exercises together, in the order they have, where the highest of them is; the others keep their groups. */
+export function gather<T extends Grouped>(list: T[], members: T[]): T[] {
+  const chosen = list.filter((e) => members.includes(e));
+  const first = chosen[0];
+  if (!first || chosen.length < 2) return list;
+  const blocks = blocksOf(list).flatMap((b) => {
+    if (!b.includes(first)) return [b.filter((e) => !chosen.includes(e))];
+    const at = b.indexOf(first);
+    return [b.slice(0, at), chosen, b.slice(at + 1).filter((e) => !chosen.includes(e))];
+  });
+  return fromBlocks(blocks.filter((b) => b.length > 0));
+}
+
+/** How each group is told from the others: a letter in the order they come, and the place inside it ("A1"). */
+export function groupTags<T extends Grouped>(list: T[]): Map<T, { index: number; letter: string; tag: string }> {
+  const groups = blocksOf(list).filter((b) => b.length > 1);
+  return new Map(groups.flatMap((b, index) => b.map((e, i) => {
+    const letter = String.fromCharCode(65 + (index % 26));
+    return [e, { index, letter, tag: `${letter}${i + 1}` }] as const;
+  })));
+}
+
 /** Takes an exercise out of its group; the others stay together, and one from the middle follows them. */
 export function unlink<T extends Grouped>(list: T[], item: T): T[] {
   const blocks = blocksOf(list);
@@ -113,10 +135,10 @@ export function settleRests<T extends Grouped, R>(
 }
 
 /** How many rounds a group has, and the one being done once it has begun. */
-export function roundsOf(block: { sets: { set_type: string; completed?: boolean }[] }[]): { n: number; now: number | null } {
-  const work = block.map((e) => e.sets.filter((s) => s.set_type !== "warmup"));
+export function roundsOf(block: { before_group?: number; sets: { set_type: string; completed?: boolean }[] }[]): { n: number; now: number | null } {
+  const work = block.map((e) => e.sets.filter((s) => s.set_type !== "warmup").slice(e.before_group ?? 0));
   const n = Math.max(0, ...work.map((sets) => sets.length));
-  const begun = block.some((e) => e.sets.some((s) => s.completed));
+  const begun = block.some((e, i) => (e.before_group ? work[i]! : e.sets).some((s) => s.completed));
   const open = Array.from({ length: n }, (_, i) => i).find((i) => work.some((sets) => sets[i] && !sets[i]!.completed));
   return { n, now: begun && open !== undefined ? open + 1 : null };
 }

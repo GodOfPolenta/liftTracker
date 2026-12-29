@@ -6,7 +6,7 @@ import { fetchMedia, type MediaView } from "./lib/api";
 import { figureModel, iconFor, type Named } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
-import { blocksOf, type Grouped, groupKind, roundsOf } from "./lib/groups";
+import { blocksOf, type Grouped, groupKind, groupTags, roundsOf } from "./lib/groups";
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
@@ -354,6 +354,12 @@ const ICONS = {
   plus: "M12 5v14M5 12h14",
   minus: "M5 12h14",
   close: "M6 6l12 12M18 6L6 18",
+  up: "M12 19V5M6 11l6-6 6 6",
+  down: "M12 5v14M6 13l6 6 6-6",
+  more: "M5.5 12h.01M12 12h.01M18.5 12h.01",
+  timer: "M12 6.5a7 7 0 1 0 .01 0M12 10v3.8M9.5 3h5",
+  turns: "M7 4L4 7l3 3M4 7h12a4 4 0 0 1 4 4M17 20l3-3-3-3M20 17H8a4 4 0 0 1-4-4",
+  swap: "M8 4L4.5 7.5 8 11M4.5 7.5h15M16 13l3.5 3.5L16 20M19.5 16.5h-15",
   play: "M8.5 5.5v13l10-6.5z",
   pause: "M8.5 6v12M15.5 6v12",
   microphone: "M12 3.5a2.8 2.8 0 0 1 2.8 2.8v5a2.8 2.8 0 0 1-5.6 0v-5A2.8 2.8 0 0 1 12 3.5M6 11.5a6 6 0 0 0 12 0M12 17.5V21",
@@ -532,6 +538,8 @@ export function Fold(props: {
   id?: string;
   exercise: Named;
   name: string;
+  /** Its place in a superset or circuit, "A1". */
+  tag?: string | undefined;
   info: ReactNode;
   open: boolean;
   onToggle: () => void;
@@ -552,7 +560,10 @@ export function Fold(props: {
         <button className="row" aria-expanded={props.open} onClick={props.onToggle}>
           {!picture && <ExerciseTile exercise={props.exercise} />}
           <span className="grow">
-            <b>{props.name}</b>
+            <b>
+              <GroupTag tag={props.tag} />
+              {props.name}
+            </b>
             <small>{props.info}</small>
           </span>
           {props.done && <Icon name="check" className="done" />}
@@ -575,35 +586,57 @@ export function Fold(props: {
   );
 }
 
+/** The place of an exercise in its group, in the colour of the group. */
+export function GroupTag(props: { tag: string | undefined }) {
+  return props.tag ? (
+    <>
+      <span className="group-tag">{props.tag}</span>{" "}
+    </>
+  ) : null;
+}
+
+/** So many colours, then they start again: the letter always tells the groups apart. */
+const GROUP_COLOURS = 4;
+export const groupColour = (index: number) => `g${index % GROUP_COLOURS}`;
+
 /**
- * A list of exercises with those done in turns held together: one title with the rounds, one bar beside
- * them all and space around, so that two groups in a row are read as two.
+ * A list of exercises with those done in turns held together: a letter and a colour for each group, one title
+ * with the rounds, one bar beside them all and space around, so that two groups in a row are read as two.
  */
 export function Groups<T extends Grouped & Parameters<typeof roundsOf>[0][number]>(props: {
   items: T[];
   keyOf: (item: T) => string;
   as?: "section" | "li";
-  children: (item: T, grouped: boolean) => ReactNode;
+  /** Beside the title of a group. */
+  action?: (block: T[]) => ReactNode;
+  /** During a workout a group that is finished has its tick. */
+  ticks?: boolean;
+  /** `tag` is the place in the group, for the ones that have it. */
+  children: (item: T, tag: string | undefined) => ReactNode;
 }) {
   const t = useT();
   const Tag = props.as ?? "section";
   const used = new Set<number>();
+  const tags = groupTags(props.items);
   return blocksOf(props.items).map((block) => {
     const first = block[0]!;
-    if (block.length === 1) return props.children(first, false);
+    if (block.length === 1) return props.children(first, undefined);
     // The number of the group keeps the place while its exercises change; imported lists may use one twice.
     const number = first.superset_group!;
     const key = used.has(number) ? props.keyOf(first) : `group${number}`;
     used.add(number);
     const { n, now } = roundsOf(block);
-    const name = t(`group.${groupKind(block.length)}`);
+    const { index, letter } = tags.get(first)!;
+    const name = `${t(`group.${groupKind(block.length)}`)} ${letter}`;
     const rounds = now !== null ? t("group.round", { now, n }) : n === 1 ? t("group.oneRound") : t("group.rounds", { n });
     return (
-      <Tag key={key} className="group" aria-label={name}>
+      <Tag key={key} className={`group ${groupColour(index)}`} aria-label={name}>
         <div className="group-head">
           <b>{name}</b> <small>{n > 0 && rounds}</small>
+          {props.ticks && block.every((e) => e.sets.every((s) => s.completed)) && <Icon name="check" size={20} className="done" />}
+          {props.action?.(block)}
         </div>
-        {block.map((item) => props.children(item, true))}
+        {block.map((item) => props.children(item, tags.get(item)!.tag))}
       </Tag>
     );
   });

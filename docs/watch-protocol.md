@@ -51,7 +51,7 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].count` | `false` for exercises without reps: the watch then shows no reps and confirms the set as it is. Otherwise absent: the watch confirms no set without reps. (`true` made watch apps before 0.6 count them) |
 | `exercises[].speed` | `true`: the watch measures the pushes of its sets (`push-speed.md`). Absent: `false` |
 | `exercises[].timed` | `true`: its sets are held for a time. The watch starts and stops them ("Timed sets" below). Absent: `false`. Always together with `count: false` |
-| `exercises[].group` | For an exercise done in turns with others: name of the group and place in it, ready to show ("Superset 1/2", "Circuit 2/3"). Absent for one on its own |
+| `exercises[].group` | For an exercise done in turns with others: name of the group, its letter and the place in it, ready to show ("Superset A1", "Circuit B3"). Absent for one on its own |
 | `load_label`, `reps_label` | Ready to show, in the user's language. `load_label` begins with the unit, `kg` or `lb` |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
 | `sets[].ex` | Index into `exercises` |

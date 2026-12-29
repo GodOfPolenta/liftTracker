@@ -3,11 +3,15 @@ import { expect, test } from "vitest";
 import type { Exercise, Routine, Workout } from "./types";
 import {
   addExercise,
+  setsInOrder,
+  setNumber,
   cancelTimer,
   addSet,
   addWarmups,
   leaveSuperset,
-  linkNext,
+  setRest,
+  plannedRest,
+  makeSuperset,
   doNow,
   replaceExercise,
   adjustRest,
@@ -366,7 +370,7 @@ test("a superset is done round by round and rests only after the round", () => {
   const [sq, cu] = w.exercises;
   w = addSet(w, cu!.id, min(0));
   expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 1 } });
-  w = linkNext(w, sq!.id, min(0));
+  w = makeSuperset(w, w.exercises.slice(0, 2).map((e) => e.id), min(0));
   expect(w.exercises.map((e) => e.superset_group)).toEqual([1, 1]);
   // The warm-up comes before the rounds, with its own rest.
   w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(0));
@@ -407,6 +411,44 @@ function restsOf(w: Workout): [number, boolean][] {
   }
   return rests;
 }
+
+test("a superset made half way goes in rounds with the sets left", () => {
+  let w = pair(0, 90, 4, 3);
+  const [a, b] = w.exercises.map((e) => e.id) as [string, string];
+  w = leaveSuperset(w, a, min(0));
+  for (let m = 1; m <= 3; m++) w = toggleSet(w, a, nextSet(w)!.set.id, min(m));
+  w = makeSuperset(w, [a, b], min(4));
+  const left = (x: Workout) => setsInOrder(x).filter((n) => !n.set.completed).map((n) => `${n.exercise.id === a ? "a" : "b"}${setNumber(n.exercise, n.set)}`);
+  expect(left(w)).toEqual(["a3", "b1", "a4", "b2", "b3"]);
+  w = toggleSet(w, a, nextSet(w)!.set.id, min(5));
+  expect(restState(w, min(5))!.changeover).toBe(true);
+  expect(left(w)).toEqual(["b1", "a4", "b2", "b3"]);
+  // Half way through a round, a third one joins it.
+  let c = addExercise(w, curl, [], 60, min(5));
+  const third = c.exercises.at(-1)!.id;
+  c = makeSuperset(c, [a, b, third], min(6));
+  expect(nextSet(c)!.exercise.id).toBe(b);
+  expect(setsInOrder(c).filter((n) => !n.set.completed)[1]!.exercise.id).toBe(third);
+  // Alone again it has no memory of it, nor has the finished workout.
+  expect(leaveSuperset(w, b, min(6)).exercises.some((e) => "before_group" in e)).toBe(false);
+  expect(finishWorkout(w, min(7)).exercises.some((e) => "before_group" in e)).toBe(false);
+});
+
+test("the rest of an exercise is changed for the sets left and for the one that runs", () => {
+  let w = pair(0, 90, 3, 3);
+  const [a, b] = w.exercises.map((e) => e.id) as [string, string];
+  // The round: the warm-up before it is rested as long.
+  w = setRest(w, b, 150, false, min(0));
+  expect(restsOf(w).slice(0, 3)).toEqual([[150, false], [0, true], [150, false]]);
+  for (let m = 1; m <= 3; m++) w = toggleSet(w, nextSet(w)!.exercise.id, nextSet(w)!.set.id, min(m));
+  w = setRest(w, b, 60, false, min(3));
+  expect(restState(w, min(3))!.plannedS).toBe(60);
+  // One that is over is history.
+  const over = setRest(w, a, 30, false, min(9));
+  expect(over.exercises[0]!.sets.map((s) => s.rest_planned_s)).toEqual([150, 0, 30, 30]);
+  expect(plannedRest(over.exercises[0]!)).toBe(30);
+  expect(plannedRest(over.exercises[0]!, true)).toBeNull();
+});
 
 test("a rest planned inside a superset is taken, and the warm-up has the full one", () => {
   expect(restsOf(pair(75, 120))).toEqual([[120, false], [75, false], [120, false], [75, false], [120, false]]);
