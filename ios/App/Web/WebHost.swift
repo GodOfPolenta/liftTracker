@@ -152,6 +152,47 @@ final class WebHost: NSObject, ObservableObject {
         fflush(stdout)
         #endif
         view.stopLoading()
+        #if DEBUG
+        let all = ProcessInfo.processInfo.arguments
+        let variant = all.firstIndex(of: "-variant").map { all[$0 + 1] } ?? "A"
+        print("trial variant \(variant) bytes=\(answer.body.count)")
+        Task { @MainActor [weak self] in
+            for second in [2, 6, 10] {
+                try? await Task.sleep(for: .seconds(second == 2 ? 2 : 4))
+                self?.webView?.evaluateJavaScript("document.readyState + ' ' + document.scripts.length + ' ' + (document.querySelector('#root')||{innerText:'none'}).innerText.slice(0,80)") { r, e in
+                    print("trial native \(second)s \(String(describing: r).replacingOccurrences(of: "\n", with: "/")) \(e.map { ($0 as NSError).userInfo.description.prefix(200).description } ?? "")")
+                    fflush(stdout)
+                }
+            }
+        }
+        let small = Data("<!doctype html><html><body><div id=root>small</div></body></html>".utf8)
+        switch variant {
+        case "B": // a small page, same headers
+            savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8"])!, responseData: small)
+            return true
+        case "C":
+            savedNavigation = view.loadHTMLString(String(decoding: answer.body, as: UTF8.self), baseURL: url)
+            return true
+        case "D": // a web view of its own
+            view.navigationDelegate = nil
+            let fresh = makeWebView()
+            webView = fresh
+            savedNavigation = fresh.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: answer.body)
+            return true
+        case "E": // without the lengths and the policy
+            savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "text/html; charset=utf-8"])!, responseData: answer.body)
+            return true
+        case "F":
+            savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), responseHTML: String(decoding: answer.body, as: UTF8.self))
+            return true
+        case "G":
+            savedNavigation = view.load(answer.body, mimeType: "text/html", characterEncodingName: "utf-8", baseURL: url)
+            return true
+        case "H": // the first web view, without the scripts at the start of the page
+            view.configuration.userContentController.removeAllUserScripts()
+        default: break
+        }
+        #endif
         savedNavigation = view.loadSimulatedRequest(URLRequest(url: url), response: response, responseData: answer.body)
         return true
     }
