@@ -335,7 +335,8 @@ history, and stored on the workout when it starts.
 | `position` | int | |
 | `planned_key` | text? | `key` of the routine exercise it came from |
 | `superset_group` | int? | |
-| `notes` | text? | |
+| `notes` | text? | Those of the routine exercise when the workout started, or as corrected from the workout, which changes the routine too; of an imported workout, what was written that day |
+| `session_notes` | text? | Written by the person for this workout only: the next one starts without them. Absent when there are none |
 
 ### `workout_set`
 
@@ -593,3 +594,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.36 | Backend table `workout_changes`; `workout` of the messages of the assistant |
 | 0.37 | Backend table `workouts_in_progress`; `outside` in `workout_changes` |
 | 0.38 | `pauses` of a workout |
+| 0.39 | `session_notes` of a workout exercise |

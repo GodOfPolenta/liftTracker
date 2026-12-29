@@ -303,6 +303,21 @@ export function doNow(w: Workout, exerciseId: string, now = Date.now()): Workout
   return oneTimer({ ...w, now_id: exerciseId, updated_at: nowIso(now) });
 }
 
+/** The note of an exercise for this workout only, or the one of its routine as this workout shows it. */
+export function setNote(w: Workout, exerciseId: string, which: "notes" | "session_notes", text: string, now = Date.now()): Workout {
+  const note = text.trim();
+  return mapExercise(
+    w,
+    exerciseId,
+    (e) => {
+      if (which === "notes") return { ...e, notes: note || null };
+      const { session_notes: _, ...rest } = e;
+      return note ? { ...rest, session_notes: note } : rest;
+    },
+    now,
+  );
+}
+
 export function moveExercise(w: Workout, exerciseId: string, by: 1 | -1, now = Date.now()): Workout {
   const item = w.exercises.find((e) => e.id === exerciseId);
   return item ? rearrange(w, move(w.exercises, item, by), now) : w;

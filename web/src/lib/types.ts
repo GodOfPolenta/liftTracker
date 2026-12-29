@@ -122,6 +122,8 @@ export interface WorkoutExercise {
   /** Working sets done before its group was made, during the workout only: the rounds begin after them. */
   before_group?: number;
   notes: string | null;
+  /** For this workout only; `notes` are those of the routine. */
+  session_notes?: string;
   sets: WorkoutSet[];
 }
 

@@ -146,6 +146,13 @@ def test_compare_with_plan_tells_skipped_partial_and_added():
     assert [a["done"][0]["reps"] for a in result["added"]] == [10]
 
 
+def test_session_notes_are_told_with_their_exercise():
+    done = session("2026-12-20", [8])
+    assert coach.session_notes(done) == []
+    done["exercises"][0] |= {"notes": "Seat at 4", "session_notes": "Shoulder stiff"}
+    assert [n["note"] for n in coach.session_notes(done)] == ["Shoulder stiff"]
+
+
 def test_progression_without_history_or_target():
     assert status([])["status"] == "no_history"
     plank = {"set_type": "normal", "duration_s": 60}

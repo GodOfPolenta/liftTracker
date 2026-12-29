@@ -24,7 +24,7 @@ MAX_NOTE = 300
 MAX_NEW_SETS = 100
 #: What the assistant gets of the workout in progress: no heart rate, sensor data or answers on how the person feels.
 _WORKOUT = ("id", "name", "started_at", "time_zone", "notes", "routine_id")
-_EXERCISE = ("id", "planned_key", "superset_group", "notes")
+_EXERCISE = ("id", "planned_key", "superset_group", "notes", "session_notes")
 _REF = ("id", "name", "name_it", "source")
 _SET = (
     "id",
