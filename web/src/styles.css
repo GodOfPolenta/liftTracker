@@ -431,28 +431,33 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .cols .stage { margin: 0 calc(-1 * var(--gutter)) 6px; }
 .fold-head + .fold-body .stage { margin: 0 -12px 6px; }
 .stage:empty { display: none; }
-.set-table { container-type: inline-size; font-variant-numeric: tabular-nums; margin: 0 calc(12px - var(--gutter)); }
-.set-row { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 2px; border: 2px solid transparent; border-radius: 16px; }
-.set-row > .n { width: 44px; min-height: 48px; flex: none; padding: 0; background: none; display: grid; place-items: center; font-weight: 600; }
-.set-row > .n span { min-width: 34px; height: 34px; border-radius: 10px; background: var(--panel); display: grid; place-items: center; }
-.set-row > .n.warmup { color: var(--warm); }
-.set-row > .last { flex: 1; min-width: 0; font-size: 0.88rem; color: var(--muted); padding-left: 6px; }
-.set-row > :is(.load, .reps, .time, .distance) { flex: none; text-align: center; }
-.set-row > .load { width: 5.2rem; }
-.set-row > .reps { width: 3.8rem; }
-.set-row > :is(.time, .distance) { width: 4.6rem; }
-.set-row input.num { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 0; border-radius: 12px; background: none; text-align: center; font: 600 1.2rem/1 var(--display); color: var(--text); }
-.set-row input.num::placeholder { font-weight: 400; }
-.set-row input.num:focus { background: var(--panel); }
-.set-row.current { border-color: var(--text); min-height: 60px; }
-.set-row.current input.num { min-height: 50px; background: var(--panel); font-size: 1.8rem; font-weight: 700; }
-.set-row.current input.num::placeholder { font-size: 1.2rem; }
-.set-row.heads { min-height: 0; align-items: flex-end; font-size: 0.82rem; line-height: 1.15; color: var(--muted); padding-block: 4px; }
-.set-row.heads::after { content: ""; width: 48px; flex: none; }
-.set-row.heads > .n { min-height: 0; display: block; text-align: center; font-weight: 400; }
-.set-row.heads > .last { font-size: inherit; }
-/* Large text or a very small phone: the last time stays in the bar over the keyboard. */
-@container (max-width: 19em) { .set-row > .last { visibility: hidden; flex: 1 1 0; padding: 0; width: 0; overflow: hidden; white-space: nowrap; } }
+/* One set per line; the open one has a frame, large digits and its own button. */
+.sets { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.set-row { border: 2px solid transparent; border-radius: 18px; margin: 0 -8px; }
+.set-row.open { border-color: var(--line); margin-block: 4px; }
+.set-row.open.current { border-color: var(--text); }
+.set-head { width: 100%; min-height: 48px; padding: 0 8px; display: flex; align-items: center; gap: 10px; background: none; text-align: left; border-radius: 16px; }
+.set-head b { font-weight: 600; }
+.open > .set-head b { font-size: 1.12rem; font-weight: 700; }
+.set-head .n { min-width: 26px; color: var(--muted); font-weight: 600; }
+.set-head .n.warmup { color: var(--warm); }
+.set-row.current:not(.open) > .set-head :is(b, .n) { font-weight: 700; color: var(--text); }
+.set-head .is-done { display: flex; align-items: center; gap: 4px; color: var(--ok); font-weight: 600; font-size: 0.94rem; }
+.set-head .is-done .icon { stroke-width: 2.8; }
+.set-head .turn { color: var(--muted); flex: none; transform: rotate(90deg); transition: transform 0.15s; }
+.set-head[aria-expanded="true"] .turn { transform: rotate(-90deg); }
+.set-body { padding: 0 8px 8px; display: flex; flex-direction: column; gap: 10px; }
+.set-info { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: -10px; color: var(--muted); font-size: 0.94rem; }
+.set-info button { min-height: 44px; padding: 0; background: none; font-weight: 600; font-size: inherit; color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stepper > button { width: 68px; height: 60px; padding: 0; border-radius: 16px; flex: none; display: grid; place-items: center; }
+.stepper label { flex: 1; min-width: 0; text-align: center; font-size: 0.88rem; line-height: 1.15; color: var(--muted); }
+.stepper input.num { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 0; border-radius: 12px; background: none; text-align: center; font: 700 2.5rem/1 var(--display); color: var(--text); }
+.stepper label > span { display: block; margin-top: 4px; }
+.stepper input.num::placeholder { font-size: 1.7rem; font-weight: 400; }
+.set-body > .big { min-height: 56px; border-radius: 16px; font-size: 1.1rem; }
+.set-body > .big .icon { stroke-width: 2.8; }
+.set-body > .mark { margin-top: 10px; }
 /* Over the keyboard of a phone, whose number keys often have neither arrows nor "next". */
 .keys { display: none; }
 [data-keyboard] .keys { position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--keyboard, 0px); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg); border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
@@ -461,17 +466,11 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 [data-keyboard] main .set-row input { scroll-margin-block: 72px 96px; }
 .set-options h2 { margin: 12px 0 8px; font-size: 1rem; }
 .set-options .big { margin-top: 20px; }
-button.tick { width: 48px; min-height: 48px; padding: 0; flex: none; display: grid; place-items: center; background: none; color: color-mix(in srgb, var(--muted) 80%, transparent); }
-/* Still to do: an empty circle. Done: a green tick. */
-button.tick:not(.on) .icon { display: none; }
-button.tick:not(.on)::before { content: ""; width: 24px; height: 24px; border: 2px solid currentColor; border-radius: 50%; }
-button.tick.on { color: var(--ok); }
-button.tick .icon { stroke-width: 2.8; }
 .set-type { position: relative; flex: none; width: 44px; height: 44px; border-radius: 14px; background: var(--panel); display: grid; place-items: center; font-weight: 600; }
 .set-type.warmup { color: var(--warm); }
 .set-type select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; }
 .set-type:focus-within { outline: 3px solid color-mix(in srgb, var(--text) 45%, transparent); }
-.set-row { scroll-margin: 80px 0 250px; }
+.set-row { scroll-margin: 80px 0 calc(190px + env(safe-area-inset-bottom)); }
 .workout-end { padding: 16px var(--gutter); display: flex; flex-direction: column; gap: 12px; }
 .pad { padding: 0 var(--gutter); }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -488,8 +487,12 @@ button.tick .icon { stroke-width: 2.8; }
 .dock.resting .count { flex-wrap: wrap; gap: 0 10px; }
 .dock.resting .count b { font-size: 4rem; line-height: 0.95; }
 .coming { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
+.dock-info button.coming { display: block; width: auto; min-height: 44px; margin: 0 -8px; padding: 4px 8px; background: none; text-align: left; }
+.dock.slim:not(.resting) .dock-info { padding-top: 8px; }
+.dock:not(.resting) button.coming { font-size: 1.05rem; }
+.coming .icon { display: inline; vertical-align: -3px; color: var(--muted); }
 .nowrap { white-space: nowrap; }
-main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-inset-bottom)); }
+main.workout:has(+ .dock.resting) { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
 /* A change that a connected assistant proposes: over the bar, whose buttons keep their place. */
 .proposed button { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 10px; text-align: left; font-weight: 400; }
 .for-today { display: flex; flex-direction: column; gap: 10px; padding: 0 var(--gutter); }
