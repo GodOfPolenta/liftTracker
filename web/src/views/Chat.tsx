@@ -12,17 +12,21 @@ import { MAX_PICTURES, type Picture, pictureOf } from "../lib/pictures";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import type { Gym } from "../lib/types";
-import { getState, sync } from "../lib/store";
+import { activeWorkout, getState, sync } from "../lib/store";
 import { canListen, joined, listen } from "../lib/voice";
+import { forAssistant } from "../lib/workoutchange";
 import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { type GymAnswer, GymChangeCard } from "./GymChangeCard";
 import { ProposalCard } from "./Routines";
+import { WorkoutChangeCard } from "./WorkoutChangeCard";
 
 const POLL_MS = 1500;
 const MAX_CHARS = 4000;
 /** From here on the page says how much of the month is used. */
 const NEARLY = 80;
 const POSSIBLE = !LOCAL_BUILD && import.meta.env.MODE !== "demo";
+/** Ways to begin about the workout in progress: the person completes them. */
+const BEGINNINGS = ["chat.workout.failed", "chat.workout.wrong", "chat.workout.forgot"] as const satisfies readonly MessageKey[];
 const IDEAS = ["chat.idea1", "chat.idea2", "chat.idea3"] as const satisfies readonly MessageKey[];
 
 /** The last state seen, so that a page opens as it was left, and what is written and not sent. */
@@ -156,8 +160,10 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const files = useRef<HTMLInputElement>(null);
   const shot = useRef<HTMLInputElement>(null);
   const { gyms, own, chosen: gym, choose } = useGym(messages);
+  const store = useStore();
   /** They arrive after the answer and make the page longer. */
-  const proposals = useStore().proposals.length;
+  const proposals = store.proposals.length;
+  const during = activeWorkout(store);
   const here = gyms.length > 1 ? gyms.find((g) => g.id === gym) : undefined;
   const lastQuestion = messages.findLastIndex((m) => m.role === "user");
   // The proposals of an answer come with the other data of the server.
@@ -183,8 +189,10 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
     const before = again ? messages.find((m) => m.id === again)?.gym_id : null;
     const about = again ? (gyms.some((g) => g.id === before) ? before : null) : gym;
     const id = unsure?.text === text && unsure.pictures === pictures ? unsure.id : uuidv7();
+    // It is only on this device, so it goes with every message, as it is now.
+    const workout = activeWorkout();
     try {
-      set(await call("POST", "/messages", { id, text, ...(about && { gym_id: about }), ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
+      set(await call("POST", "/messages", { id, text, ...(workout && { workout: forAssistant(workout) }), ...(about && { gym_id: about }), ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
       const shown = again ? sent.get(again) : pictures;
       if (shown?.length) sent.set(id, shown);
       unsure = null;
@@ -212,7 +220,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
         {messages.length === 0 && (
           <>
             <p className="muted">{t("chat.empty")}</p>
-            {!state.limit && (
+            {!state.limit && !during && (
               <div className="chips">
                 <button disabled={working !== null} onClick={() => attached.length < MAX_PICTURES && (cameraApart() ? shot : files).current?.click()}>
                   {t("chat.ideaPicture")}
@@ -240,7 +248,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
               {forGym(i) && <small className="muted">{t("chat.forGym", { name: forGym(i)! })}</small>}
             </div>
           ) : (
-            <Answer key={m.id} message={m} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text, [], messages[i - 1]!.id) : undefined} />
+            <Answer key={m.id} message={m} askedAt={messages[i - 1]?.at ?? null} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text, [], messages[i - 1]!.id) : undefined} />
           ),
         )}
         {working && <p className="muted thinking">{t(`chat.${working}`)}</p>}
@@ -248,7 +256,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
       {state.limit ? (
         <p className="composer muted">{t(`chat.limit.${state.limit}`)}</p>
       ) : (
-        <Composer gyms={gyms} gym={gym} onGym={choose} files={files} shot={shot} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
+        <Composer gyms={gyms} gym={gym} onGym={choose} files={files} shot={shot} begin={during !== undefined && !messages.some((m) => m.at > during.started_at)} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
       )}
     </>
   );
@@ -273,7 +281,7 @@ function Text(props: { words: Words[] }) {
   return props.words.map((w, i) => (w.bold ? <b key={i}>{w.text}</b> : w.text));
 }
 
-function Answer(props: { message: ChatMessage; onDecided: () => void; onRetry?: () => void }) {
+function Answer(props: { message: ChatMessage; askedAt: string | null; onDecided: () => void; onRetry?: () => void }) {
   const t = useT();
   const { text, done = [], problem } = props.message;
   return (
@@ -295,7 +303,7 @@ function Answer(props: { message: ChatMessage; onDecided: () => void; onRetry?: 
         ),
       )}
       {done.map((d) => (
-        d.kind === "feedback" ? <FeedbackCard key={d.id} done={d} onDecided={props.onDecided} /> : d.kind === "gym" ? <GymChangeCard key={d.id} done={d} decide={decideGym} reload={props.onDecided} /> : <Left key={d.id} done={d} onDecided={props.onDecided} />
+        d.kind === "feedback" ? <FeedbackCard key={d.id} done={d} onDecided={props.onDecided} /> : d.kind === "gym" ? <GymChangeCard key={d.id} done={d} decide={decideGym} reload={props.onDecided} /> : d.kind === "workout" ? <WorkoutChangeCard key={d.id} done={d} askedAt={props.askedAt} decide={decideWorkout} reload={props.onDecided} /> : <Left key={d.id} done={d} onDecided={props.onDecided} />
       ))}
       {problem && <p className="error">{t(`chat.problem.${problem}`)}</p>}
       {props.onRetry && <button onClick={props.onRetry}>{t("chat.retry")}</button>}
@@ -310,6 +318,10 @@ async function decideGym(id: string, answer: GymAnswer): Promise<string | null> 
   const gym = (made?.kind === "gym" && made.gym_id) || null;
   if (answer.approve && gym) chosenGym = { id: gym, at: Date.now() };
   return gym;
+}
+
+async function decideWorkout(id: string, approve: boolean): Promise<void> {
+  await call("PUT", `/workout-changes/${id}`, { approve });
 }
 
 /** A proposal still to decide is decided here, where its reasons are; then it becomes a line. */
@@ -406,7 +418,7 @@ function FeedbackCard(props: { done: Told; onDecided: () => void }) {
   );
 }
 
-function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) => void; files: RefObject<HTMLInputElement | null>; shot: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
+function Composer(props: { /** Offers ways to begin about the workout in progress. */ begin: boolean; gyms: Gym[]; gym: string | null; onGym: (id: string) => void; files: RefObject<HTMLInputElement | null>; shot: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
   const t = useT();
   const locale = useLocale();
   const [text, setText] = useState(draft);
@@ -598,6 +610,22 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
           </button>
         </div>
       )}
+      {props.begin && text === "" && pictures.length === 0 && !choosing && !listening && (
+        <div className="chips" onMouseDown={keepKeyboard}>
+          {BEGINNINGS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => {
+                write(`${t(k)}: `);
+                field.current?.focus({ preventScroll: true });
+              }}
+            >
+              {t(k)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="composer-line" onMouseDown={keepKeyboard}>
         {!listening && (
           <button ref={camera} type="button" className="ghost" aria-label={t("chat.picture.add")} aria-expanded={apart ? choosing : undefined} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => (apart ? setChoosing(!choosing) : files.current?.click())}>
@@ -660,6 +688,18 @@ export function AskAbout(props: { words: string; label?: string; gym?: string })
     <button className="banner" onClick={open}>
       {props.label ?? t("chat.open")}
       <Icon name="next" size={20} />
+    </button>
+  );
+}
+
+/** Opens the chat from the workout in progress, which goes with every message. */
+export function AskDuring() {
+  const t = useT();
+  const [state] = useChat();
+  if (state === null || state.state === "off") return null;
+  return (
+    <button className="ghost" aria-label={t("chat.open")} onClick={() => navigate("/assistant")}>
+      <Icon name="chat" />
     </button>
   );
 }

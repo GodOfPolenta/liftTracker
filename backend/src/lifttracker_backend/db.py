@@ -244,6 +244,15 @@ CREATE TABLE IF NOT EXISTS gym_changes (
     change TEXT NOT NULL,
     status TEXT NOT NULL
 );
+-- Changes to a workout written in the chat; the app applies them, and the server keeps what was chosen.
+CREATE TABLE IF NOT EXISTS workout_changes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    at TEXT NOT NULL,
+    workout_id TEXT NOT NULL,
+    change TEXT NOT NULL,
+    status TEXT NOT NULL
+);
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -267,6 +276,7 @@ MIGRATIONS = (
     ("tokens", "health", "INTEGER NOT NULL DEFAULT 1"),
     ("assistant_messages", "pictures", "INTEGER NOT NULL DEFAULT 0"),
     ("assistant_messages", "gym_id", "TEXT"),
+    ("assistant_messages", "workout", "TEXT"),
     ("gym_codes", "owner", "INTEGER NOT NULL DEFAULT 0"),
 )
 

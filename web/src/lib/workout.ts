@@ -24,7 +24,7 @@ export function exerciseRef(e: Exercise): ExerciseRef {
   return { id: e.id, name: e.name_en, name_it: e.name_it ?? null, source: e.source, source_ref: e.source_ref ?? null };
 }
 
-function newSet(position: number, template: Partial<WorkoutSet>, now: number): WorkoutSet {
+export function newSet(position: number, template: Partial<WorkoutSet>, now: number): WorkoutSet {
   return {
     id: uuidv7(now),
     position,
@@ -184,7 +184,7 @@ export function startWorkout(o: StartOptions): Workout {
   };
 }
 
-function touch(w: Workout, exercises: WorkoutExercise[], now: number): Workout {
+export function touch(w: Workout, exercises: WorkoutExercise[], now: number): Workout {
   return oneTimer({ ...w, exercises: exercises.map((e, i) => ({ ...e, position: i + 1 })), updated_at: nowIso(now) });
 }
 
@@ -258,15 +258,13 @@ export function replaceExercise(w: Workout, exerciseId: string, e: Exercise, his
     const plan: RoutineSet = { set_type: s.set_type, reps_min: s.planned?.reps_min ?? null, reps_max: s.planned?.reps_max ?? null };
     return newSet(i + 1, { ...fromPlan(plan, last[i] ?? last.at(-1), e, last), duration_s: last[i]?.duration_s ?? null, rest_planned_s: s.rest_planned_s }, now + i);
   });
-  const item: WorkoutExercise = {
-    id: uuidv7(now),
-    position: old.position,
-    exercise: exerciseRef(e),
-    planned_key: null,
-    superset_group: old.superset_group ?? null,
-    notes: null,
-    sets,
-  };
+  return inPlaceOf(w, old, { id: uuidv7(now), exercise: exerciseRef(e), sets }, now);
+}
+
+/** Puts an exercise where another one is, in its superset too. The sets already done of the first one stay. */
+export function inPlaceOf(w: Workout, old: WorkoutExercise, by: Pick<WorkoutExercise, "id" | "exercise" | "sets">, now: number): Workout {
+  const exerciseId = old.id;
+  const item: WorkoutExercise = { ...by, position: old.position, planned_key: null, superset_group: old.superset_group ?? null, notes: null };
   const list = w.exercises.map((x) => (x.id === exerciseId ? item : x));
   const done = old.sets.filter((s) => s.completed);
   // The sets done stand on their own, before the new exercise and the superset it may be in.

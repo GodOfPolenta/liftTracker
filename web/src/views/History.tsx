@@ -17,6 +17,7 @@ import type { WorkoutHeart } from "../lib/heart";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
 import { partLine, useCardio } from "./Cardio";
+import { AskAbout } from "./Chat";
 import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
@@ -297,6 +298,7 @@ export function WorkoutDetail(props: { id: string }) {
         </section>
       )}
       </div>
+      {correctable && synced && <AskAbout label={t("chat.openWorkout")} words={t("chat.aboutWorkout", { name: w.name, day: day(w.started_at, locale, w.time_zone) })} />}
       {correctable && (
         <div className="tools">
           <button

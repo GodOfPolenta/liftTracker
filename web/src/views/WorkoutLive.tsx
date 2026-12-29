@@ -47,10 +47,11 @@ import {
   updateSet,
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
-import type { Units } from "../lib/units";
 import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, setsText, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
+import { AskDuring } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
+import { setText } from "./setText";
 
 /** Nothing of it is held one in each hand, so "per hand" would mean nothing. */
 function wholeLoad(exercise: Exercise): boolean {
@@ -60,16 +61,6 @@ function wholeLoad(exercise: Exercise): boolean {
 
 function modeFor(exercise: Exercise | undefined): LoadMode {
   return exercise?.default_load_mode ?? "total";
-}
-
-function setText(s: WorkoutSet, u: Units, t: ReturnType<typeof useT>, exercise: Exercise | undefined): string {
-  const mode = s.load_mode && s.load_mode !== "total" ? ` ${t(`mode.${s.load_mode}`)}` : "";
-  const load = s.load_kg !== null ? `${u.load(s.load_kg)}${mode} × ` : "";
-  const timed = timedText(s, u);
-  if (timed && s.reps === null) return `${load}${timed}`;
-  if (s.reps === null && !fieldsOf(exercise).reps) return `${load}–`;
-  // Without a load the number alone would not say what it counts.
-  return `${load}${s.reps ?? "–"}${sided(s) ? ` ${t("set.eachSide")}` : load ? "" : ` ${t("set.reps")}`}`;
 }
 
 /** Keeps the screen on while the workout is open, where the browser allows it. */
@@ -690,6 +681,7 @@ export function WorkoutLive() {
         <input {...closesOnEnter} className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
         {!reopened && <Elapsed since={w.started_at} />}
         <div className="actions">
+          <AskDuring />
           <button className="text" onClick={finish}>
             {t(reopened ? "routine.save" : "workout.finish")}
           </button>

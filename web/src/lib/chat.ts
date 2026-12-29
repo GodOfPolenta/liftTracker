@@ -2,6 +2,7 @@
 // The chat with the assistant of the server (docs/assistant.md): what it says, as text only.
 
 import type { Equipment } from "./types";
+import type { WorkoutChange } from "./workoutchange";
 
 export type Problem = "unreachable" | "busy" | "key" | "credit" | "refused" | "too_long" | "limit" | "interrupted" | "failed";
 
@@ -47,6 +48,18 @@ export interface GymDone {
   };
 }
 
+/** A change to a workout, in progress or finished, which the person approves or not. The app applies it. */
+export interface WorkoutDone {
+  kind: "workout";
+  id: string;
+  /** Of the workout. */
+  name: string;
+  workout_id: string;
+  status?: "pending" | "approved" | "dismissed";
+  /** Only while it is still to decide. */
+  change?: WorkoutChange;
+}
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -57,7 +70,7 @@ export interface ChatMessage {
   gym_id?: string | null;
   /** How many came with a message of the person. */
   pictures?: number;
-  done?: (Done | Told | GymDone)[];
+  done?: (Done | Told | GymDone | WorkoutDone)[];
 }
 
 export type ChatState =
