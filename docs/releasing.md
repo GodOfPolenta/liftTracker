@@ -1,6 +1,6 @@
 # Releasing
 
-Android and Wear OS first; [iPhone and Apple Watch](#iphone-and-apple-watch-testflight) are at the end.
+Android and Wear OS first, with [Google Play](#google-play-internal-test) for testers; [iPhone and Apple Watch](#iphone-and-apple-watch-testflight) are at the end.
 
 A release is created by pushing a tag `vX.Y.Z` (or `vX.Y.Z-suffix` for a test build).
 The `Release` workflow builds the APKs signed with the project's release key, creates
@@ -79,6 +79,48 @@ Then watch the `Release` workflow under the repository's Actions tab.
 
 Debug builds (from CI artifacts or a developer) use the application id
 `io.github.lifttracker.app.debug`, so they install next to the released app.
+
+## Google Play (internal test)
+
+Up to 100 people, invited by the address of their Google Account, install the phone app from the Play Store and get its updates there
+(ADR 0035). GitHub releases go on as before, with the same signature. The watch app is not there yet.
+
+### One-time setup of the account
+
+1. A [Play Console](https://play.google.com/console/signup) account: 25 USD, once. Google shows the legal name, the country and the
+   developer's email of a personal account; the address too if the app earns money.
+2. *Create app*: name `liftTracker`, an app, free.
+3. **Signature, before the first upload.** Under *Play app signing* choose *Change key* and give Google a copy of the release key, following
+   the instructions of that page: it encrypts the `.jks` file on your PC first. With a key made by Google, whoever has the app from GitHub would have to
+   remove it, and lose the data on the phone, before installing the one of the Play Store.
+4. *Testing → Internal testing*: a list with the testers' addresses, and an email address for their remarks. Copy the link for the testers.
+
+### Sending a bundle
+
+The `Release` workflow leaves the bundle `google-play-X.Y.Z` among the artifacts of its run. Unzip it and upload `app-release.aab` in
+*Internal testing → Create new release*. Google takes each version code only once, so every upload needs a new release tag.
+
+### Answers for Google's forms
+
+Google asks for some of these already in the internal test, for others only later. When the app changes, change them too.
+
+| Question | Answer |
+| --- | --- |
+| Privacy policy | `https://github.com/PolentaLabs/liftTracker/blob/main/docs/privacy.md` |
+| Ads | No |
+| Category, age | Health and fitness; adults |
+| Access to the app | Everything opens without an account: the first page offers to begin. A server of one's own is optional |
+| Health features | Activity and fitness. Not a medical device, no diagnosis |
+| Health Connect, body measurements | Weight, height, fat, lean, bone and water mass: the person's trend next to the loads lifted |
+| Health Connect, heart | Heart rate, at rest, its variability, VO₂ max: how hard a workout was and how the person recovers |
+| Health Connect, activity | Steps, exercise, distance, elevation, speed, energy: days with sport outside the gym |
+| Health Connect, sleep | Recovery, next to the training of the day before |
+| Foreground service `connectedDevice` | Keeps the Bluetooth link to a treadmill or a watch during a workout with the screen off. Started by the person; stopping it would lose the recording |
+| Foreground service `mediaPlayback` | Plays a beep of a second at the end of a rest, if the person turned it on |
+| Exact alarms | The app is a rest timer: the end of a rest has to be signalled on the second with the screen off |
+
+Google wants a short video for each kind of foreground service: connecting a treadmill or a watch in the app, and a rest that ends with the beep.
+Its description of `mediaPlayback` speaks of music and video started by the person, so that answer may be refused.
 
 ## iPhone and Apple Watch (TestFlight)
 

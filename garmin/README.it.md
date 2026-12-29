@@ -2,7 +2,7 @@
 
 L'allenamento in corso su un orologio Garmin, con l'app Android o, su iPhone, con un server: serie, carico, ripetizioni e recupero, un tasto per confermare, battiti salvati con
 l'allenamento. Scritta in Monkey C per Connect IQ 3.2 o successivo. Come parla con il telefono è in [`docs/garmin.md`](../docs/garmin.md), il perché in
-[ADR 0033](../docs/adr/0033-garmin-watches-through-a-local-address.md) e [ADR 0035](../docs/adr/0035-garmin-watches-with-an-iphone.md) (in inglese). *[English](README.md)*
+[ADR 0033](../docs/adr/0033-garmin-watches-through-a-local-address.md) e [ADR 0036](../docs/adr/0036-garmin-watches-with-an-iphone.md) (in inglese). *[English](README.md)*
 
 **Stato:** in prova, potrebbe essere tolta. La logica è provata qui. **Mai provata su un orologio vero.**
 

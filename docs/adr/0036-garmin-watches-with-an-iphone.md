@@ -1,4 +1,4 @@
-# 0035. Garmin watches with an iPhone, through the server
+# 0036. Garmin watches with an iPhone, through the server
 
 Date: 2026-12-29 · Status: Accepted, on trial
 

@@ -344,6 +344,12 @@ export function About() {
           <Line title={t("about.phone")} about={t("about.phoneHelp")} onOpen={() => host()?.settingsShow?.("app")} />
         </div>
       )}
+      <h2 {...at("privacy")}>{t("about.privacy")}</h2>
+      <p>
+        <a href={t("about.privacyUrl")} target="_blank" rel="noreferrer">
+          {t("about.privacyLink")}
+        </a>
+      </p>
       <h2 {...at("licences")}>{t("about.licences")}</h2>
       <p>
         <a href="https://github.com/PolentaLabs/liftTracker" target="_blank" rel="noreferrer">

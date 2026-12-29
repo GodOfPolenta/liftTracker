@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""The workout in progress on a Garmin watch, through the server (docs/garmin.md, "Through the server"; ADR 0035).
+"""The workout in progress on a Garmin watch, through the server (docs/garmin.md, "Through the server"; ADR 0036).
 
 The page owns the workout. This keeps its last snapshot for the watch, and what the watch sends for the page, and
 translates between the two forms: the same as `android/core`, package `garmin`, tested on the same example files."""
