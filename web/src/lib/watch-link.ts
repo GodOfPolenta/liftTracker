@@ -59,6 +59,7 @@ function update(): void {
       acks,
       heartAcks,
       recording,
+      beep: state.profile.rest_beep_watch,
     }),
   );
   if (json === published) return;

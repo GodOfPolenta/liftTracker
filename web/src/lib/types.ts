@@ -225,6 +225,9 @@ export interface Profile {
   default_gym_id?: string | null;
   ai_can_apply?: boolean;
   default_rest_s?: number;
+  /** The end of a rest beeps even on vibrate or silent; absent means no. */
+  rest_beep_phone?: boolean;
+  rest_beep_watch?: boolean;
   animation_style?: AnimationStyle;
   animation_gear?: AnimationGear;
   /** Body of the muscle map; the rendered one unless told otherwise. */

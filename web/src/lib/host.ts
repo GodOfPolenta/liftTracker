@@ -8,6 +8,8 @@ export interface Host {
   restSince?: (startEpochMs: number) => void;
   restStart?: (endEpochMs: number, title: string, text: string) => void;
   restStop?: () => void;
+  /** "yes": the end of a rest beeps on vibrate or silent too. An app that has it also has a watch app that can. */
+  restBeep?: (on: string) => void;
   watchPublish?: (json: string) => void;
   treadmillOpen?: (workoutId: string, setId: string) => void;
   machineOpen?: (workoutId: string, setId: string, kind: string) => void;

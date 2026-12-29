@@ -116,7 +116,7 @@ reps make room for a larger countdown. Confirming vibrates once, undoing twice, 
 
 ## Not here
 
-Opening by itself, a dimmed screen of its own, the speed of pushes, the iPhone, black-and-white watches, and the watches that give an
+The beep at the end of a rest (`rest_beep`), opening by itself, a dimmed screen of its own, the speed of pushes, the iPhone, black-and-white watches, and the watches that give an
 app 128 KB or less.
 
 ## Change log

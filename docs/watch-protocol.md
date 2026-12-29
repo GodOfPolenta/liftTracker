@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.12** · Status: draft
+Contract version: **0.13** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -44,6 +44,7 @@ JSON, always complete: a new one replaces the previous one.
 | `heart_acks` | Per watch id, the time (Unix time, s) of the last heart rate sample already stored. The watch drops the samples up to it. May be absent |
 | `workout` | `null` when no workout is in progress |
 | `rest_end_ms` | End of the running rest (Unix time, ms), or `null` |
+| `rest_beep` | `true`: at the end of a rest the watch also beeps, as an alarm, so on vibrate or silent too. Absent: it only vibrates. Only the Wear OS app reads it |
 | `loads` | Lists of loads the gym can make, in the unit of `load_label`, ascending, shared by the exercises that use the same one |
 | `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5, in the unit of `load_label` |
 | `exercises[].weighted` | `false`: no load is shown |
@@ -245,3 +246,4 @@ workout" in the watch's More, on by default).
 | 0.10 | Timed sets: `timed`, `goal_s`, `started_ms`, the event `start`, `duration_s` in `done` |
 | 0.11 | Loads are in the unit the person reads, kg or pounds; the watch app is unchanged |
 | 0.12 | `sets[].recording`: the watch asks before confirming a set being recorded on a machine |
+| 0.13 | `rest_beep`: the watch beeps too at the end of a rest |

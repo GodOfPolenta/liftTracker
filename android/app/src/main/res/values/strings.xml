@@ -333,6 +333,7 @@
     <string name="local_network_settings">App settings</string>
     <string name="rest_channel">Rest timer</string>
     <string name="rest_over_channel">Rest over</string>
+    <string name="rest_over_beep_channel">Rest over with beep</string>
     <string name="rest_over_title">Rest over</string>
     <string name="watch_title">Use the watch during workouts</string>
     <string name="watch_desc">Confirm sets from the Wear OS watch. The workout comes from the web app.</string>

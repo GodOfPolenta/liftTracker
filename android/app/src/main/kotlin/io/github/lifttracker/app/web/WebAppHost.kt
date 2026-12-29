@@ -334,6 +334,7 @@ class WebAppHost(
             settingsShow = chrome::settingsShow,
             serverOpen = chrome::serverOpen,
             units = container.units::choose,
+            restBeep = container.restBeep::choose,
             unsent = sync::keepUnsent,
         )
 

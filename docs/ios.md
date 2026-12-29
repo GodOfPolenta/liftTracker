@@ -63,6 +63,9 @@ With the watch option on and the watch app reachable at `restStart`, the watch t
 notification is then `passive` and without sound (a passive one does not alert on the watch). With the app in
 front the phone still rings, with a sound the app plays itself.
 
+There is no `restBeep` here, so the page does not offer the beep: iOS lets a notification sound on silent only with a permission
+Apple gives to few apps (critical alerts).
+
 ## Workout on the watch
 
 Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConnectivity instead of Bluetooth.

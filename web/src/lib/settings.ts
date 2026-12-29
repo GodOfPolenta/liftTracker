@@ -19,6 +19,8 @@ export interface Who {
   styles: number;
   /** Subjects of the phone app around the page (docs/app-host.md, `settingsSubjects`). */
   app: ReadonlySet<string>;
+  /** The phone app can beep on vibrate or silent. */
+  beeps: boolean;
   /** An older phone app: all its settings are behind one line. */
   oldApp: boolean;
   /** The phone app has a screen for the address of the server. */
@@ -78,6 +80,7 @@ const settings = {
   gym: { page: "training", title: "more.gym", words: "equipment attrezzi bars bilancieri plates dischi dumbbells manubri owner proprietario share condividi" },
   gymCode: { page: "training", title: "gym.have", words: "qr gym palestra scan inquadra", when: onServer },
   rest: { page: "training", title: "more.defaultRest", words: "timer pause pausa seconds secondi riposo" },
+  beep: { page: "training", title: "more.beep", words: "sound suono suoneria ring volume vibrate vibrazione silent silenzioso alarm sveglia timer riposo watch orologio", when: (who) => who.beeps },
   language: { page: "words", title: "more.language", words: "english inglese italiano italian translation traduzione" },
   names: { page: "words", title: "more.exerciseNames", words: "english inglese italiano italian" },
   units: { page: "words", title: "more.units", words: "kg lb pounds libbre miles miglia km metric metrico imperial imperiale weight peso distance distanza" },

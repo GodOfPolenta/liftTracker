@@ -61,6 +61,7 @@ function useWho(readable: boolean): Who {
     app,
     oldApp: app.size === 0 && Boolean(around?.settingsOpen),
     serverScreen: Boolean(around?.serverOpen),
+    beeps: Boolean(around?.restBeep),
     leaves: canLeave(),
     waits: phoneWaits(),
   };
@@ -229,6 +230,20 @@ export function Training() {
           onChange={(v) => v !== null && setProfile({ default_rest_s: v })}
         />
       </label>
+      {host()?.restBeep && (
+        <div role="group" aria-labelledby="beep">
+          <h2 id="beep" {...at("beep")}>{t("more.beep")}</h2>
+          <label className="check">
+            <input type="checkbox" checked={state.profile.rest_beep_phone ?? false} onChange={(e) => setProfile({ rest_beep_phone: e.target.checked })} />
+            {t("more.beepPhone")}
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={state.profile.rest_beep_watch ?? false} onChange={(e) => setProfile({ rest_beep_watch: e.target.checked })} />
+            {t("more.beepWatch")}
+          </label>
+          <p className="muted">{t("more.beepHelp")}</p>
+        </div>
+      )}
     </Page>
   );
 }

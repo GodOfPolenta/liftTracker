@@ -477,7 +477,7 @@ class WorkoutService :
         WorkoutStatus.update { it.copy(view = view) }
         updateHeart()
         motion.update(view?.workout?.id, WatchWorkout.setToMeasure(view))
-        buzzer.schedule(view?.restEndMs)
+        buzzer.schedule(view?.restEndMs, view?.workout?.restBeep == true)
         val timed = WatchWorkout.running(view)
         buzzer.time(timed?.startedMs, timed?.goalS)
         showNotification()
