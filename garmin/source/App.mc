@@ -48,7 +48,7 @@ class LiftTrackerApp extends Application.AppBase {
         }
         link = new Link(key, method(:onAnswer));
         var server = Application.Storage.getValue("server");
-        if (server != null) {
+        if (server instanceof Lang.Dictionary) {
             link.follow(server["address"], server["key"], System.getTimer());
         }
         // Also what the phone sent while the app was closed.
