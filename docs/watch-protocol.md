@@ -43,7 +43,7 @@ JSON, always complete: a new one replaces the previous one.
 | `acks` | Per watch id, the last event `seq` already applied. The watch drops those events |
 | `heart_acks` | Per watch id, the time (Unix time, s) of the last heart rate sample already stored. The watch drops the samples up to it. May be absent |
 | `workout` | `null` when no workout is in progress |
-| `rest_end_ms` | End of the running rest (Unix time, ms), or `null` |
+| `rest_end_ms` | End of the running rest (Unix time, ms), or `null`. Also `null` while the workout is on hold on the phone: the watch goes on showing the set to do, and a `done` or `start` resumes the workout |
 | `rest_beep` | `true`: at the end of a rest the watch also beeps, as an alarm, so on vibrate or silent too. Absent: it only vibrates. Only the Wear OS app reads it |
 | `loads` | Lists of loads the gym can make, in the unit of `load_label`, ascending, shared by the exercises that use the same one |
 | `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5, in the unit of `load_label` |

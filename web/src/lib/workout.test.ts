@@ -12,6 +12,8 @@ import {
   replaceExercise,
   adjustRest,
   nextSet,
+  pauseWorkout,
+  resumeWorkout,
   warmupRamp,
   e1rm,
   finishWorkout,
@@ -504,4 +506,59 @@ test("a set held for a time is started and stopped, and the rest waits meanwhile
   const done = finishWorkout(w, T0 + 90_000);
   const later = addExercise({ ...start(), exercises: [] }, plank, [done], 60, min(60));
   expect(later.exercises[0]!.sets[0]!.duration_s).toBe(41);
+});
+
+test("a pause stops the time, hides the rest and ends with resume", () => {
+  let w = start();
+  const [sq] = w.exercises;
+  w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(3));
+  w = pauseWorkout(w, min(4));
+  expect(pauseWorkout(w, min(5))).toBe(w);
+  expect(restState(w, min(4))).toBeNull();
+  // A short pause: what is left of the three minutes goes on.
+  expect(restState(resumeWorkout(w, min(5)), min(5))?.remainingS).toBe(60);
+  w = resumeWorkout(w, min(34));
+  expect(w.pauses).toHaveLength(1);
+  // A long one: the rest is over, and nobody is told by how much.
+  expect(restState(w, min(34))).toBeNull();
+  w = toggleSet(w, sq!.id, sq!.sets[1]!.id, min(36));
+  expect(restState(w, min(41))?.remainingS).toBe(-120);
+  const done = finishWorkout(w, min(40));
+  expect(summarize(done).durationS).toBe(10 * 60);
+  expect(timeline(done).map((r) => r.sincePreviousS)).toEqual([180, 180]);
+});
+
+test("a set done ends the pause, one done before it does not", () => {
+  let w = start();
+  const [sq] = w.exercises;
+  const [a, b] = sq!.sets;
+  w = pauseWorkout(w, min(5));
+  const late = updateSet(w, sq!.id, a!.id, { completed: true, ended_at: new Date(min(4)).toISOString() }, "total", min(6));
+  expect(late.pauses!.at(-1)!.ended_at).toBeNull();
+  const after = toggleSet(late, sq!.id, b!.id, min(20));
+  expect(after.pauses).toEqual([{ started_at: new Date(min(5)).toISOString(), ended_at: new Date(min(20)).toISOString() }]);
+  // A set with its own start ends the pause there; one that ran across its beginning takes the pause away.
+  const timed = (from: number) => updateSet(w, sq!.id, a!.id, { completed: true, started_at: new Date(min(from)).toISOString(), ended_at: new Date(min(20)).toISOString() }, "total", min(20));
+  expect(timed(12).pauses!.at(-1)!.ended_at).toBe(new Date(min(12)).toISOString());
+  expect(timed(2).pauses).toEqual([]);
+  // Correcting a number is not training.
+  expect(updateSet(w, sq!.id, b!.id, { reps: 4 }, "total", min(7)).pauses!.at(-1)!.ended_at).toBeNull();
+});
+
+test("pauses never overlap, whatever the clock and the timers say", () => {
+  const w = start();
+  const [sq] = w.exercises;
+  const first = sq!.sets[0]!.id;
+  // The timer of the set begins 5 s ahead, and a new pause comes before that.
+  const timed = startTimer(pauseWorkout(w, min(5)), sq!.id, first, min(10) + 5000, min(10));
+  const again = pauseWorkout(timed, min(10) + 2000);
+  expect(again.pauses!.map((p) => p.ended_at)).toEqual([new Date(min(10)).toISOString(), null]);
+  const back = pauseWorkout(resumeWorkout(pauseWorkout(w, min(5)), min(8)), min(6));
+  expect(back.pauses!.at(-1)!.started_at).toBe(new Date(min(8)).toISOString());
+});
+
+test("a workout finished during a pause ended when the pause began", () => {
+  const w = finishWorkout(pauseWorkout(doAll(start()), min(18)), min(900));
+  expect([w.ended_at, w.pauses]).toEqual([new Date(min(18)).toISOString(), []]);
+  expect(pauseWorkout(w, min(901))).toBe(w);
 });

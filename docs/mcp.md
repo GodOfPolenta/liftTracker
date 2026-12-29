@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.28** (draft) · Status: under review · Implementation: the
+Contract version: **0.29** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -405,7 +405,7 @@ Static or slow-changing context, readable without a tool call.
 | `get_equipment` | Inventory, stations, achievable loads |
 | `search_exercises` | By name (IT/EN), muscle, equipment available to the user, `vbt_capable` |
 | `list_workouts` | Filter by date range, exercise, routine, program; summary per workout |
-| `get_workout` | Full workout: exercises, sets (type, `load_kg` + `load_mode`, reps or reps per side, RPE/RIR, notes, origin, start/end), per-rep sensor metrics, rest actual vs planned, changeover times, duration actual vs planned |
+| `get_workout` | Full workout: exercises, sets (type, `load_kg` + `load_mode`, reps or reps per side, RPE/RIR, notes, origin, start/end), per-rep sensor metrics, rest actual vs planned, changeover times, duration actual vs planned, `pauses` (`data-model.md`) when it was put on hold |
 | `get_exercise_history` | All sets of one exercise over time, with e1RM per session |
 | `get_stats` | Ready-made aggregates: e1RM trend, load-velocity profile, velocity loss per set, weekly volume per muscle, personal records, adherence (planned vs done), readiness indicators (velocity at a known load) |
 | `list_routines`, `get_routine` | Routines and folders; a routine's current revision, or a given one |
@@ -493,3 +493,4 @@ Predefined prompts for recurring flows:
 | 0.26 | Backend 0.51: routines for a chosen gym (`gyms`, `in_use`, `as_new`, `routine_id` in `validate_routine`) and for one workout (`once`) |
 | 0.27 | Backend 0.55: `brief` in `get_coach_context` |
 | 0.28 | Backend 0.58: `get_workout_in_progress` and `propose_workout_change`, in place of the "Live session" planned |
+| 0.29 | Backend 0.59: `pauses` in `get_workout`, `paused_s` in the statistics of a workout |

@@ -222,3 +222,15 @@ def test_the_summary_is_served_over_rest_and_mcp_and_is_private(env):  # noqa: F
     assert [d["body_fat_percent"] for d in typed if d["body_fat_percent"]] == [20]
     assert client.get(url).status_code == 401
     assert client.get(url + "?days=0", headers=h["alice"]).status_code == 422
+
+
+def test_a_workout_on_hold_lasts_and_beats_without_its_pause():
+    lift = session("2026-06-30T10:00:00", "2026-06-30T10:30:00")
+    lift["pauses"] = [{"started_at": "2026-06-30T10:10:00+02:00", "ended_at": "2026-06-30T10:20:00+02:00"}]
+    got = summary([pulse("2026-06-30T10:00:00", [*[120] * 10, *[180] * 10, *[120] * 10])], [lift])["workouts"][0]
+    assert got["duration_min"] == 20
+    assert (got["heart_rate"]["avg_bpm"], got["heart_rate"]["max_bpm"], got["heart_rate"]["coverage"]) == (
+        120,
+        120,
+        1.0,
+    )

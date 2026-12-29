@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { clock } from "../lib/format";
 import { host } from "../lib/host";
+import { pausedSince } from "../lib/pause";
 import { activeWorkout } from "../lib/store";
 import { nextSet, restState, runningSet } from "../lib/workout";
 import { Icon, navigate, useNow, useStore, useT } from "../ui";
@@ -83,6 +84,7 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
   return (
     <button className="primary restbar" onClick={() => navigate("/workout")}>
       <span className="grow">{state.reopened?.id === w.id ? t("history.correcting", { name: w.name }) : w.name}</span>
+      {pausedSince(w) !== null && <span>{t("workout.paused")}</span>}
       {begins !== null && (
         <span>
           {t(now < begins ? "workout.getReady" : "workout.holding")} <b>{now < begins ? Math.ceil((begins - now) / 1000) : clock(Math.floor((now - begins) / 1000))}</b>

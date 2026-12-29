@@ -512,7 +512,7 @@ nothing is stored. The answer is the report:
 Read-only aggregates computed by the backend with the rules of `stats.md`.
 
 - `GET /api/v1/stats/workouts/{workout_id}`: `{"workout_id", "name", "started_at",
-  "duration_s", "exercises", "sets", "reps", "volume_kg", "cardio": {"only", "duration_s",
+  "duration_s", "paused_s", "exercises", "sets", "reps", "volume_kg", "cardio": {"only", "duration_s",
   "distance_m"} | null, "records": [...],
   "first_time": [<exercise names>], "timing": {...} | null, "previous_same_routine":
   {<the same summary fields>} | null}`. A record is `{"exercise_id", "exercise",
@@ -708,3 +708,4 @@ and so does its exercise. The app applies a change only after the person has see
 - 0.27 (2026-12-28): a copy of a gym with a code.
 - 0.28 (2026-12-29): a gym passes to another owner with a code.
 - 0.29 (2026-12-29): the workout in progress for a connected assistant, and the changes it proposes.
+- 0.30 (2026-12-29): `paused_s` of a workout; `pauses` is checked when a workout is stored.

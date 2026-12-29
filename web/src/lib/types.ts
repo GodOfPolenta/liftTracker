@@ -155,6 +155,8 @@ export interface Workout {
   recordings: unknown[];
   /** Exercise brought before its turn. Only while the workout is in progress on this device, never sent. */
   now_id?: string | null;
+  /** Times it was put on hold, in order; `ended_at` null on the last one while it is. Absent when it never was. */
+  pauses?: { started_at: string; ended_at: string | null }[];
   heart_rate?: HeartRate | null;
   updated_at: string;
   deleted_at?: string | null;

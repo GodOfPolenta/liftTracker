@@ -128,7 +128,8 @@ h1.long { white-space: normal; display: -webkit-box; -webkit-box-orient: vertica
   .ask { padding-inline: 10px; }
   .ask .icon { display: none; }
 }
-.bar input.title { flex: 1; min-width: 0; font-weight: 700; background: none; padding: 6px 4px; }
+.bar input.title { flex: 1; min-width: 0; font-weight: 700; background: none; padding: 6px 4px; text-overflow: ellipsis; }
+.bar .elapsed { display: flex; align-items: center; gap: 6px; flex: none; padding: 8px 14px 8px 10px; font-variant-numeric: tabular-nums; }
 .tabs { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
 .tabs button { border-radius: 0; background: none; color: var(--muted); min-height: 68px; padding: 8px 2px; font-size: min(0.82rem, 16px); font-weight: 400; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
 .tabs button.on { color: var(--text); font-weight: 700; }

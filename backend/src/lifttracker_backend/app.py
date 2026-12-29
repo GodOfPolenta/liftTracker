@@ -36,6 +36,7 @@ from .heart import problem as heart_problem
 from .hub import add_hub_routes
 from .in_progress import InProgress, add_in_progress_routes
 from .mcp_server import AuthMiddleware, create_mcp
+from .stats import pauses_problem
 from .store import Store, check_numbers
 from .web import add_web_routes
 
@@ -193,7 +194,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if doc.id.lower() != workout_id:
             raise ApiError(400, "id_mismatch", "the document id differs from the path")
         check_numbers(raw)
-        wrong = heart_problem(raw.get("heart_rate"))
+        wrong = heart_problem(raw.get("heart_rate")) or pauses_problem(raw.get("pauses"))
         if wrong:
             raise ApiError(400, "invalid_document", wrong)
         updated_at = doc.updated_at.isoformat()

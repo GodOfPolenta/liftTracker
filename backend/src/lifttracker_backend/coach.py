@@ -711,7 +711,7 @@ def _implausible(workouts: list[Doc], cardio: list[Doc]) -> list[str]:
     found = []
     for w in workouts:
         start, end = stats._instant(w.get("started_at")), stats._instant(w.get("ended_at"))
-        if start and end and not timedelta(0) <= end - start <= MAX_WORKOUT:
+        if start and end and not (end >= start and (stats._duration(w) or 0) <= MAX_WORKOUT.total_seconds()):
             found.append(f"{str(w.get('started_at'))[:10]} {w.get('name')}: duration")
     for c in cardio:
         speed = (c.get("summary") or {}).get("max_speed_mps") or (c.get("summary") or {}).get("avg_speed_mps")

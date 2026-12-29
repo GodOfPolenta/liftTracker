@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { clock, minutes } from "../lib/format";
 import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
 import { reportRest } from "../lib/host";
+import { pausedSince, trainedS } from "../lib/pause";
 import { repsText } from "../lib/routine";
 import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
@@ -28,10 +29,12 @@ import {
   moveExercise,
   type NextSet,
   nextSet,
+  pauseWorkout,
   removeExercise,
   removeSet,
   replaceExercise,
   restState,
+  resumeWorkout,
   runningSet,
   setLoadMode,
   setNumber,
@@ -184,6 +187,30 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
         </div>
         <button className={`${ms < 0 ? "" : "primary "}big`} onClick={stop}>
           {t(ms < 0 ? "workout.cancelTimer" : "workout.stopTimer")}
+        </button>
+      </div>
+    );
+  }
+  const since = pausedSince(w);
+  if (since !== null) {
+    return (
+      <div className="dock">
+        <ProposedChange workout={w} onChosen={() => (tickedAt.current = Date.now())} />
+        <div className="dock-info">
+          <div className="grow">
+            <span className="count">
+              {t("workout.pausedFor")} <b>{minutes((now - since) / 1000)}</b>
+            </span>
+            {next && (
+              <small>
+                {nextText} · {nextTitle}
+              </small>
+            )}
+          </div>
+        </div>
+        <button className="primary big" onClick={() => props.apply(resumeWorkout(w))}>
+          <Icon name="play" size={26} />
+          {t("workout.resume")}
         </button>
       </div>
     );
@@ -537,7 +564,11 @@ function ExerciseCard(props: {
     >
       {item.notes && <p className="muted">{item.notes}</p>}
       {machineSet && (
-        <button className="big" onClick={() => openRecorder?.(w.id, machineSet.id)}>
+        <button className="big" onClick={() => {
+            // The session is training: it does not wait for its end to resume the workout.
+            if (pausedSince(w) !== null) props.apply(resumeWorkout(w));
+            openRecorder?.(w.id, machineSet.id);
+          }}>
           {t(machine === "treadmill" ? "workout.treadmill" : "workout.machine")}
         </button>
       )}
@@ -613,10 +644,24 @@ function ExerciseCard(props: {
   );
 }
 
-/** Minutes since the start, in the header. */
-function Elapsed(props: { since: string }) {
+/** Minutes trained so far, in the header: a tap puts the workout on hold. The bar at the bottom starts it again. */
+function Elapsed(props: { workout: Workout; apply: (next: Workout) => void }) {
+  const t = useT();
   const now = useNow();
-  return <span className="muted">{minutes(Math.max(0, now - Date.parse(props.since)) / 1000)}</span>;
+  const { workout: w } = props;
+  const time = minutes(trainedS(w, now));
+  // A set held for a time has its own button to stop.
+  if (pausedSince(w) !== null || runningSet(w)) return <span className="muted">{time}</span>;
+  const pause = () => {
+    if (recordingSet(w.id)) void ask({ text: t("workout.pauseRecording") });
+    else props.apply(pauseWorkout(w));
+  };
+  return (
+    <button className="elapsed" aria-label={`${t("workout.pause")}, ${time}`} title={t("workout.pause")} onClick={pause}>
+      <Icon name="pause" size={20} />
+      {time}
+    </button>
+  );
 }
 
 export function WorkoutLive() {
@@ -683,7 +728,7 @@ export function WorkoutLive() {
           <Icon name="back" />
         </button>
         <input {...closesOnEnter} className="title" aria-label={t("common.name")} value={w.name} onChange={(e) => apply({ ...w, name: e.target.value })} />
-        {!reopened && <Elapsed since={w.started_at} />}
+        {!reopened && <Elapsed workout={w} apply={apply} />}
         <div className="actions">
           <button className="text" onClick={finish}>
             {t(reopened ? "routine.save" : "workout.finish")}

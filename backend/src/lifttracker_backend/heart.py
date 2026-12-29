@@ -9,7 +9,7 @@ from statistics import fmean, median
 from typing import Any
 
 from .db import Database
-from .stats import _instant, _r, cardio_part, separate_sessions
+from .stats import _instant, _paused_s, _r, cardio_part, pauses, separate_sessions
 
 MAX_ROWS = 20000
 MIN_READINGS = 12
@@ -69,7 +69,15 @@ def own_series(w: dict[str, Any]) -> Series | None:
         return None
     start = _instant(heart["started_at"]).timestamp()
     series = Series(heart["source"], [(start + t, b) for t, b in zip(heart["t_s"], heart["bpm"], strict=True)])
+    series = without_pauses(w, series)
     return series if len(series.t) >= MIN_READINGS else None
+
+
+def without_pauses(w: dict[str, Any], series: Series) -> Series:
+    """The readings of the training: those taken while the workout was on hold are of something else."""
+    held = [(a.timestamp(), b.timestamp()) for a, b in pauses(w)]
+    kept = [(t, b) for t, b in zip(series.t, series.bpm, strict=True) if not any(x < t < y for x, y in held)]
+    return Series(series.source, kept)
 
 
 def health_series(w: dict[str, Any], readings: Series) -> Series | None:
@@ -79,9 +87,9 @@ def health_series(w: dict[str, Any], readings: Series) -> Series | None:
         return None
     lo, hi = start.timestamp(), end.timestamp()
     a, b = bisect_left(readings.t, lo), bisect_right(readings.t, hi)
-    if b - a < max(MIN_READINGS, (hi - lo) / HEALTH_MAX_GAP_S):
-        return None
-    return Series("health", list(zip(readings.t[a:b], readings.bpm[a:b], strict=True)))
+    inside = without_pauses(w, Series("health", list(zip(readings.t[a:b], readings.bpm[a:b], strict=True))))
+    trained = hi - lo - _paused_s(w, start, end)
+    return inside if len(inside.t) >= max(MIN_READINGS, trained / HEALTH_MAX_GAP_S) else None
 
 
 def _chart(series: Series, start: float) -> dict[str, list[Any]]:
@@ -106,13 +114,19 @@ def _set_start(s: dict[str, Any], end: float) -> float:
     return min(end - WINDOW_BEFORE_S, known)
 
 
-def _coverage(series: Series, start: float, end: float) -> float | None:
-    """Share of the workout with readings: a pause of the sensor over LOST_AFTER_S counts as lost, all of it."""
+def _coverage(series: Series, start: float, end: float, w: dict[str, Any]) -> float | None:
+    """Share of the workout with readings: a gap of the sensor over LOST_AFTER_S counts as lost, all of it. The
+    time on hold is neither read nor lost."""
     if series.source == "health" or end <= start:
         return None
+    held = [(a.timestamp(), b.timestamp()) for a, b in pauses(w)]
+
+    def trained(a: float, b: float) -> float:
+        return b - a - sum(max(0.0, min(b, y) - max(a, x)) for x, y in held)
+
     times = [start, *(t for t in series.t if start < t < end), end]
-    lost = sum(b - a for a, b in pairwise(times) if b - a > LOST_AFTER_S)
-    return round(1 - lost / (end - start), 2)
+    lost = sum(trained(a, b) for a, b in pairwise(times) if trained(a, b) > LOST_AFTER_S)
+    return round(1 - lost / trained(start, end), 2) if trained(start, end) > 0 else None
 
 
 def workout_heart(w: dict[str, Any], series: Series | None) -> dict[str, Any] | None:
@@ -160,7 +174,7 @@ def workout_heart(w: dict[str, Any], series: Series | None) -> dict[str, Any] | 
         group["recoveries"].append(recovery)
     recoveries = [s["recovery_bpm"] for s in sets if s["recovery_bpm"] is not None]
     ended = _instant(w.get("ended_at"))
-    coverage = _coverage(series, start.timestamp(), ended.timestamp() if ended else series.t[-1])
+    coverage = _coverage(series, start.timestamp(), ended.timestamp() if ended else series.t[-1], w)
     enough = coverage is None or coverage >= MIN_COVERAGE
     return {
         "source": series.source,
