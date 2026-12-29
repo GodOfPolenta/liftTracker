@@ -15,6 +15,7 @@ struct RootView: View {
                         .background(SwipeBack())
                 }
         }
+        .modifier(PhoneQuestionAlert(host: container.web))
     }
 
     @ViewBuilder private var root: some View {

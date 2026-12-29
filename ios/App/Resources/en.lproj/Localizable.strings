@@ -96,7 +96,7 @@
 "more_check_desc" = "Signature, watch, Apple Health and server";
 "more_health_desc" = "Copy Apple Health data to your server";
 "more_server_desc" = "Backup and analysis on your own server";
-"more_server_phone_desc" = "The workouts on this phone are moved to a server with the backup file.";
+"more_server_phone_desc" = "The workouts of this phone can be uploaded to the server.";
 "more_treadmill_desc" = "Record a cardio session over Bluetooth";
 "more_version" = "Version %1$@";
 "open_settings" = "Open Settings";
@@ -104,6 +104,15 @@
 "pair_server_too_old" = "This server does not accept codes. Check the address, or update the server.";
 "pair_too_many" = "Too many wrong codes. Wait a minute and try again.";
 "pair_wrong_code" = "This code is wrong, already used or expired. Get a new one.";
+"phone_leave_text" = "Workouts, routines, gym and body weights stay on this phone and you go on from here. Health data, cardio sessions and notes stay on the server.";
+"phone_leave_text_incomplete" = "The server does not answer: what is only on the server will not reach this phone. To have everything, try again when it answers. Health data, cardio sessions and notes stay on the server in any case.";
+"phone_leave_title" = "Disconnect from %1$@?";
+"phone_leave_unsent" = "Changes that did not reach the server: %1$@. They stay on this phone.";
+"phone_leave_yes" = "Disconnect";
+"phone_upload_no" = "Not now";
+"phone_upload_text" = "Workouts: %1$@ · Routines: %2$@\n\nThey are added to the profile of %3$@. No data are deleted from this phone. You can also do it later: Settings, Data and copies.";
+"phone_upload_title" = "Upload the data of this phone to %1$@?";
+"phone_upload_yes" = "Upload";
 "rest_over_title" = "Rest over";
 "server_cleartext_warning" = "This address is not on your local network and does not use HTTPS: the token and your data would travel unencrypted, and iOS may block it. Use an https:// address.";
 "server_code" = "Code";
@@ -111,10 +120,10 @@
 "server_code_missing" = "Enter the code (8 characters) or an lt_ token";
 "server_intro" = "Workouts, treadmill sessions and Apple Health data stay on your own liftTracker server. Whoever runs the server gives you the address and a code.";
 "server_local_network" = "Check that the server is on and the iPhone is on the same network. If you did not allow liftTracker to find devices on the local network, allow it in Settings > Privacy & Security > Local Network.";
-"server_phone_stays" = "The workouts on this phone stay here and are not sent. To move them, save a backup first (from the app's Settings), then load it on the server. Removing the server brings them back.";
+"server_phone_stays" = "Once connected, the app asks whether to upload the data of this phone to the server.";
 "server_remove" = "Remove";
 "server_remove_phone" = "The app goes back to the workouts kept on this phone.";
-"server_remove_q" = "Remove the server? The address and the token are deleted from this iPhone, the web app closes and nothing more is sent. Data already on the server stays there: to go on with them on this phone alone, first save a backup from the web app’s Settings.";
+"server_remove_q" = "Remove the server? Nothing more is sent from here, and the workouts recorded on the server do not come to this phone. To bring them here use “Disconnect from the server” in Settings.";
 "server_saved" = "Saved.";
 "server_test" = "Test connection";
 "server_test_ok" = "Connection OK.";

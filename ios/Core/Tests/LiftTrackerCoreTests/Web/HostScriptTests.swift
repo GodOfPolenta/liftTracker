@@ -54,6 +54,26 @@ struct HostScriptTests {
         #expect(HostCall.parse(try #require(text(context, "sent[0]"))) == .copyKeep(json: "{}"))
     }
 
+    @Test func theCopyComesWithAYes() throws {
+        let context = try open(HostValues(token: "lt_1", result: "", recording: "", copy: "", phone: "data"))
+        context.evaluateScript("var heard = ''; window.LiftTrackerPhone = { answered: function (a) { heard += a; } };")
+        #expect(text(context, "LiftTrackerHost.phoneState()") == "data")
+        context.evaluateScript(phoneAnsweredScript(copy: nil))
+        #expect(text(context, "heard + LiftTrackerHost.copyRead()") == "no")
+        context.evaluateScript(phoneAnsweredScript(copy: values.copy))
+        #expect(text(context, "heard") == "noyes")
+        #expect(text(context, "LiftTrackerHost.copyRead()") == values.copy)
+        context.evaluateScript("LiftTrackerHost.copyTaken()")
+        #expect(text(context, "LiftTrackerHost.phoneState()") == "empty")
+    }
+
+    @Test func whatAServerLeftIsReadUntilItIsStored() throws {
+        let context = try open(HostValues(token: "", result: "", recording: "", copy: "", hand: "{}"))
+        #expect(text(context, "LiftTrackerHost.phoneState() + LiftTrackerHost.handRead()") == "{}")
+        context.evaluateScript("LiftTrackerHost.handDone()")
+        #expect(text(context, "LiftTrackerHost.handRead()") == "")
+    }
+
     @Test func anotherOriginFindsNothing() throws {
         for (scheme, host) in [("http:", "gym.example.org"), ("https:", "example.org")] {
             let context = try open(values, protocol: scheme, host: host)

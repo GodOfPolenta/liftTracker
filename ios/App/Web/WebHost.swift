@@ -13,6 +13,10 @@ final class WebHost: NSObject, ObservableObject {
     /// The page's own tabs and its request for the app's settings.
     @Published private(set) var chrome = PageChrome()
 
+    /// The question on the screen, one at a time (WebHostPhone.swift).
+    @Published var question: PhoneQuestion?
+    var onAnswer: (@MainActor (Bool) -> Void)?
+
     unowned let container: AppContainer
     /// The page's address and token; the page inside the app has no token.
     private(set) var loaded: ServerConfig?
@@ -44,6 +48,7 @@ final class WebHost: NSObject, ObservableObject {
         if let loaded, !WebOrigin.same(loaded.url, page.url) {
             container.phone.link.forgetSnapshot()
             container.rest.stop()
+            if let webView, showsPhonePage { tellLeaving(webView) }
         }
         discard()
         loaded = page
@@ -102,6 +107,8 @@ final class WebHost: NSObject, ObservableObject {
     /// Another page is loading: nothing of the one before is heard or told.
     func pageGone() {
         chrome.pageGone()
+        question = nil
+        onAnswer = nil
         container.phone.link.deliver = nil
     }
 
@@ -253,7 +260,9 @@ final class WebHost: NSObject, ObservableObject {
         let values = HostValues(
             token: loaded.token, result: container.handoff.result,
             recording: recordedSetJson(container.treadmill.recordedSet()),
-            copy: showsPhonePage ? container.pageCopy.read() : "")
+            copy: showsPhonePage ? container.pageCopy.read() : "",
+            phone: showsPhonePage ? "" : phoneState(),
+            hand: showsPhonePage && container.settings.handReady ? container.pageHand.read() : "")
         controller.removeAllUserScripts()
         controller.addUserScript(WKUserScript(
             source: hostScript(for: origin, values: values), injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -333,6 +342,14 @@ final class WebHost: NSObject, ObservableObject {
             } catch {
                 container.log.error(where: "copy", message: error.localizedDescription)
             }
+        case let .phoneAsk(name, again):
+            if !showsPhonePage { askPhone(name: name, again: again) }
+        case .copyTaken:
+            if !showsPhonePage { try? container.settings.markPhoneMoved() }
+        case let .leaveServer(json, complete):
+            if !showsPhonePage { askLeave(backup: json, complete: complete) }
+        case .handDone:
+            if showsPhonePage { handDone() }
         }
     }
 
@@ -371,6 +388,10 @@ private extension HostCall {
         case .unsent: "unsent"
         case .saveFile: "saveFile"
         case .copyKeep: "copyKeep"
+        case .phoneAsk: "phoneAsk"
+        case .copyTaken: "copyTaken"
+        case .leaveServer: "leaveServer"
+        case .handDone: "handDone"
         }
     }
 }
