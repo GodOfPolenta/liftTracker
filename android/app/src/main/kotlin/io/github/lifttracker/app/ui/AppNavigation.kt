@@ -99,7 +99,8 @@ fun AppNavigation(
     var showOld by rememberSaveable { mutableStateOf(false) }
     var fromWelcome by rememberSaveable { mutableStateOf(false) }
 
-    OnWorkoutRequest(openWorkout) {
+    // Also after a server was left: the phone's page is on the Workout tab.
+    OnWorkoutRequest(openWorkout, leftServer = webApp.phonePageRequested) {
         showProfiles = false
         showTreadmill = false
         showProbe = false
@@ -111,6 +112,7 @@ fun AppNavigation(
         showOld = false
         tab = Tab.WORKOUT.ordinal
         onWorkoutOpened()
+        webApp.phonePageShown()
     }
 
     OnTreadmillRequest(webApp) {
@@ -286,14 +288,15 @@ private fun ProfilesPage(
     )
 }
 
-/** A tap on a notification, or a pairing that succeeded, asked for the Workout tab. */
+/** A tap on a notification, a pairing that succeeded or a server left asked for the Workout tab. */
 @Composable
 private fun OnWorkoutRequest(
     requested: Boolean,
+    leftServer: Boolean,
     open: () -> Unit,
 ) {
-    LaunchedEffect(requested) {
-        if (requested) open()
+    LaunchedEffect(requested, leftServer) {
+        if (requested || leftServer) open()
     }
 }
 

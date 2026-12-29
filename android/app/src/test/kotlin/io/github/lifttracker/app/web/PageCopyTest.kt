@@ -52,7 +52,9 @@ class PageCopyTest {
         copy.read()
         // The temporary file cannot be written where a folder is.
         folder.newFolder("copy.json.tmp").resolve("inside").writeText("x")
-        copy.keep("new")
+        var written: Boolean? = null
+        copy.keep("new") { written = it }
         assertEquals("kept", copy.read())
+        assertEquals(false, written)
     }
 }

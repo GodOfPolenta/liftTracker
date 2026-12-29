@@ -127,7 +127,7 @@
     <string name="server_token_toggle">Mostra o nascondi il token</string>
     <string name="server_test">Prova la connessione</string>
     <string name="server_remove">Rimuovi</string>
-    <string name="server_remove_q">Rimuovere il server? Indirizzo e token vengono cancellati da questo telefono, l\'app web si chiude e non viene inviato più nulla. I dati già sul server restano lì: per continuare con quei dati solo su questo telefono, prima salva una copia dalle Impostazioni dell\'app web.</string>
+    <string name="server_remove_q">Rimuovere il server? Da qui non viene inviato più nulla e gli allenamenti registrati sul server non arrivano su questo telefono. Per portarli qui usa “Scollega dal server” nelle Impostazioni.</string>
     <string name="server_saved">Salvato.</string>
     <string name="server_testing">Prova in corso…</string>
     <string name="server_test_ok">Connessione riuscita.</string>
@@ -372,12 +372,12 @@
     <string name="welcome_server_text">Con un tuo server liftTracker hai gli stessi dati su tutti i tuoi dispositivi.</string>
     <string name="more_phone_page">Usa la nuova app su questo telefono</string>
     <string name="more_phone_page_desc">Gli allenamenti registrati finora non vengono spostati lì: restano in “Allenamenti registrati prima”.</string>
-    <string name="more_server_phone_desc">Gli allenamenti di questo telefono si spostano su un server con il file della copia.</string>
+    <string name="more_server_phone_desc">Gli allenamenti di questo telefono si possono caricare sul server.</string>
     <string name="web_error_phone">La pagina si è interrotta. I tuoi dati sono ancora su questo telefono.</string>
     <string name="old_workouts_title">Allenamenti registrati prima</string>
     <string name="old_workouts_desc">Quelli delle vecchie pagine, su questo telefono</string>
     <string name="old_workouts_resume">Riprendi l\'allenamento</string>
-    <string name="server_phone_stays">Gli allenamenti di questo telefono restano qui e non vengono inviati. Per spostarli salva prima una copia (dalle Impostazioni dell\'app), poi caricala sul server. Rimuovendo il server li ritrovi.</string>
+    <string name="server_phone_stays">Dopo il collegamento l\'app chiede se caricare sul server i dati di questo telefono.</string>
     <string name="server_remove_phone">L\'app torna agli allenamenti tenuti su questo telefono.</string>
     <string name="file_saved">File salvato.</string>
     <string name="file_not_saved">File non salvato.</string>
@@ -390,4 +390,13 @@
         <item quantity="one">%1$d modifica non è ancora arrivata al server. Resta su questo telefono con questo indirizzo e non viene inviata finché il server è rimosso. Meglio aprire l\'app a casa finché è tutto inviato, poi rimuoverlo.</item>
         <item quantity="other">%1$d modifiche non sono ancora arrivate al server. Restano su questo telefono con questo indirizzo e non vengono inviate finché il server è rimosso. Meglio aprire l\'app a casa finché è tutto inviato, poi rimuoverlo.</item>
     </plurals>
+    <string name="phone_upload_title">Caricare su %1$s i dati di questo telefono?</string>
+    <string name="phone_upload_text">Allenamenti: %1$d · Routine: %2$d\n\nSi aggiungono al profilo di %3$s. Su questo telefono non viene cancellato nessun dato. Puoi farlo anche dopo: Impostazioni, Dati e copie.</string>
+    <string name="phone_upload_no">Non ora</string>
+    <string name="phone_upload_yes">Carica</string>
+    <string name="phone_leave_title">Scollegarsi da %1$s?</string>
+    <string name="phone_leave_text">Allenamenti, routine, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.</string>
+    <string name="phone_leave_text_incomplete">Il server non risponde: quello che è solo sul server non arriva su questo telefono. Per avere tutto, riprova quando risponde. Dati di salute, sessioni cardio e note restano comunque sul server.</string>
+    <string name="phone_leave_unsent">Modifiche non arrivate al server: %1$d. Restano su questo telefono.</string>
+    <string name="phone_leave_yes">Scollega</string>
 </resources>

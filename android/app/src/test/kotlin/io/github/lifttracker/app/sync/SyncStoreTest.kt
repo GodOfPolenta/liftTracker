@@ -8,7 +8,7 @@ import org.junit.Test
 
 /** Preferences in memory: what the store reads and writes. */
 @Suppress("TooManyFunctions")
-private class MemoryPreferences : SharedPreferences {
+internal class MemoryPreferences : SharedPreferences {
     private val values = mutableMapOf<String, Any?>()
 
     override fun getAll(): Map<String, *> = values

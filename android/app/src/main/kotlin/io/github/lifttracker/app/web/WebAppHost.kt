@@ -7,6 +7,8 @@ import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.ServiceWorkerClient
 import android.webkit.ServiceWorkerController
@@ -26,13 +28,19 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.sync.PHONE_PAGE_URL
 import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.treadmill.recordedSetJson
 import io.github.lifttracker.app.watch.eventsScript
 import io.github.lifttracker.core.ftms.MachineKind
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 private const val TREADMILL_CHANGED =
     "window.LiftTrackerTreadmill && window.LiftTrackerTreadmill.changed && window.LiftTrackerTreadmill.changed()"
@@ -85,6 +93,22 @@ class WebAppHost(
     /** The page's own tabs and its request for the app's settings. */
     val chrome = PageChrome()
 
+    /** Set when a server was left, until the phone's page is shown. */
+    var phonePageRequested by mutableStateOf(false)
+        private set
+
+    /** Moving between the phone and a server (docs/app-host.md), with its dialog. */
+    val phone by lazy {
+        val main = Handler(Looper.getMainLooper())
+        PhoneMove(
+            sync = sync,
+            copy = container.pageCopy,
+            hand = container.pageHand,
+            toMain = { main.post(it) },
+            onLeft = { phonePageRequested = true },
+        )
+    }
+
     private val filePicker =
         activity.registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             answerFile(uri?.let { arrayOf(it) })
@@ -111,9 +135,32 @@ class WebAppHost(
         // The activity has no cache folder yet while its fields are built.
         activity.lifecycle.addObserver(
             object : DefaultLifecycleObserver {
-                override fun onCreate(owner: LifecycleOwner) = camera.deleteLeftovers()
+                override fun onCreate(owner: LifecycleOwner) {
+                    camera.deleteLeftovers()
+                    owner.lifecycleScope.launch { followServer() }
+                }
             },
         )
+    }
+
+    /**
+     * A server saved, by the server screen or a pairing link, ends what the page before had asked. The phone's
+     * page is told first that it is about to be replaced, without waiting for it.
+     */
+    private suspend fun followServer() {
+        sync.snapshot
+            .map { it.config }
+            .distinctUntilChanged()
+            .drop(1)
+            .collect { config ->
+                phone.pageGone()
+                val view = webView
+                if (config != null && loaded == PHONE_PAGE_URL) view?.evaluateJavascript(LEAVING_SCRIPT, null)
+            }
+    }
+
+    fun phonePageShown() {
+        phonePageRequested = false
     }
 
     /** Loads the page at [pageUrl], the server's or the phone's; does nothing when it is already there. */
@@ -185,6 +232,7 @@ class WebAppHost(
 
     fun destroy() {
         chrome.pageGone()
+        phone.pageGone()
         answerFile(null)
         webView?.let {
             if (container.watch.page === watchEvents) container.watch.page = null
@@ -259,7 +307,7 @@ class WebAppHost(
                     ),
                 frame = frameBridge(),
                 save = { name, json -> fileSaver.save(name, json) { saved(view, trusted, it) } },
-                copy = CopyBridge(inApp = { sync.snapshot.value.showsPhonePage }, store = container.pageCopy),
+                copy = copyBridge(view, trusted),
                 speech = { language ->
                     listener.listen(language) { result, text -> heard(view, trusted, result, text) }
                 },
@@ -269,6 +317,15 @@ class WebAppHost(
         )
         return view
     }
+
+    private fun copyBridge(
+        view: WebView,
+        trusted: () -> Boolean,
+    ) = CopyBridge(
+        inApp = { sync.snapshot.value.showsPhonePage },
+        move = phone,
+        tell = { if (trusted()) view.evaluateJavascript(it, null) },
+    )
 
     private fun frameBridge() =
         FrameBridge(
@@ -297,7 +354,10 @@ class WebAppHost(
                 destroy()
                 failed = true
             },
-            onPageStarted = chrome::pageGone,
+            onPageStarted = {
+                chrome.pageGone()
+                phone.pageGone()
+            },
         )
     }
 

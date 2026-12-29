@@ -54,6 +54,7 @@ data class SyncSnapshot(
  * Private SharedPreferences with the server settings and the per-workout upload state. Kept out of Room on
  * purpose (no schema change); the file is excluded from backups by the data extraction rules.
  */
+@Suppress("TooManyFunctions")
 class SyncStore(
     private val prefs: SharedPreferences,
     /** False for an app built without the page: the phone page cannot be chosen. */
@@ -71,8 +72,10 @@ class SyncStore(
     ) {
         // The count belongs to the address: only the same origin keeps it.
         val unsent = if (WebOrigin.same(config?.url, url)) flow.value.unsent else 0
-        prefs
-            .edit()
+        val editor = prefs.edit()
+        // What was asked and moved belongs to one connection.
+        if (config != ServerConfig(url, token)) editor.forgetMove()
+        editor
             .putString(KEY_URL, url)
             .putString(KEY_TOKEN, token)
             .putInt(KEY_UNSENT, unsent)
@@ -86,9 +89,61 @@ class SyncStore(
             .remove(KEY_URL)
             .remove(KEY_TOKEN)
             .remove(KEY_UNSENT)
+            .forgetMove()
             .apply()
         flow.update { it.copy(config = null, unsent = 0) }
     }
+
+    /**
+     * Leaving a server (docs/app-host.md): it is forgotten and the phone's page chosen in one step, so there is
+     * always a page to show. What was written for the phone's page is now to be read.
+     */
+    fun leaveForPhone() {
+        if (!hasPage) return
+        prefs
+            .edit()
+            .remove(KEY_URL)
+            .remove(KEY_TOKEN)
+            .remove(KEY_UNSENT)
+            .forgetMove()
+            .putBoolean(KEY_PHONE_ONLY, true)
+            .putBoolean(KEY_HAND, true)
+            .apply()
+        flow.update { it.copy(config = null, unsent = 0, phoneOnly = true) }
+    }
+
+    /** `leaveServer` went to the end and the phone's page has not yet said it stored what it was left. */
+    val handReady: Boolean get() = prefs.getBoolean(KEY_HAND, false)
+
+    fun dropHand() {
+        prefs.edit().remove(KEY_HAND).apply()
+    }
+
+    /** The question whether to upload the phone's data was answered on this connection. */
+    val phoneAsked: Boolean get() = prefs.getBoolean(KEY_ASKED, false)
+
+    /** The data of the phone are all on this server. */
+    val phoneMoved: Boolean get() = prefs.getBoolean(KEY_MOVED, false)
+
+    fun answerPhone(yes: Boolean) {
+        if (config == null) return
+        val editor = prefs.edit().putBoolean(KEY_ASKED, true)
+        // A later "not now" does not stop an upload already agreed to.
+        if (yes) editor.putBoolean(KEY_ACCEPTED, true)
+        editor.apply()
+    }
+
+    /** `copyTaken`: believed only after a yes on this connection. */
+    fun markPhoneMoved() {
+        if (config == null || !prefs.getBoolean(KEY_ACCEPTED, false)) return
+        prefs.edit().putBoolean(KEY_MOVED, true).apply()
+    }
+
+    fun markPhoneChanged() {
+        prefs.edit().remove(KEY_MOVED).apply()
+    }
+
+    private fun SharedPreferences.Editor.forgetMove() = remove(KEY_ASKED).remove(KEY_ACCEPTED).remove(KEY_MOVED)
 
     /** What the server's page says is still to be sent; ignored without a server, as on the phone page. */
     fun keepUnsent(count: Int) {
@@ -187,6 +242,10 @@ class SyncStore(
 
     private companion object {
         const val KEY_PHONE_ONLY = "phone_only"
+        const val KEY_ASKED = "phone_asked"
+        const val KEY_ACCEPTED = "phone_accepted"
+        const val KEY_MOVED = "phone_moved"
+        const val KEY_HAND = "hand_ready"
         const val KEY_URL = "server_url"
         const val KEY_TOKEN = "server_token"
         const val KEY_UNSENT = "unsent"

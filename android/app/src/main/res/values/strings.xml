@@ -128,7 +128,7 @@
     <string name="server_token_toggle">Show or hide the token</string>
     <string name="server_test">Test connection</string>
     <string name="server_remove">Remove</string>
-    <string name="server_remove_q">Remove the server? The address and the token are deleted from this phone, the web app closes and nothing more is sent. Data already on the server stays there: to go on with them on this phone alone, first save a backup from the web app\'s Settings.</string>
+    <string name="server_remove_q">Remove the server? Nothing more is sent from here, and the workouts recorded on the server do not come to this phone. To bring them here use “Disconnect from the server” in Settings.</string>
     <string name="server_saved">Saved.</string>
     <string name="server_testing">Testing…</string>
     <string name="server_test_ok">Connection OK.</string>
@@ -373,12 +373,12 @@
     <string name="welcome_server_text">With your own liftTracker server the same data are on all your devices.</string>
     <string name="more_phone_page">Use the new app on this phone</string>
     <string name="more_phone_page_desc">Workouts recorded until now are not moved into it: they stay under “Workouts recorded before”.</string>
-    <string name="more_server_phone_desc">The workouts on this phone are moved to a server with the backup file.</string>
+    <string name="more_server_phone_desc">The workouts of this phone can be uploaded to the server.</string>
     <string name="web_error_phone">The page stopped working. Your data are still on this phone.</string>
     <string name="old_workouts_title">Workouts recorded before</string>
     <string name="old_workouts_desc">Those of the old pages, on this phone</string>
     <string name="old_workouts_resume">Resume workout</string>
-    <string name="server_phone_stays">The workouts on this phone stay here and are not sent. To move them, save a backup first (from the app\'s Settings), then load it on the server. Removing the server brings them back.</string>
+    <string name="server_phone_stays">Once connected, the app asks whether to upload the data of this phone to the server.</string>
     <string name="server_remove_phone">The app goes back to the workouts kept on this phone.</string>
     <string name="file_saved">File saved.</string>
     <string name="file_not_saved">File not saved.</string>
@@ -391,4 +391,13 @@
         <item quantity="one">%1$d change has not reached the server yet. It stays on this phone under this address and is not sent while the server is removed. It is better to open the app at home until everything is sent, then remove it.</item>
         <item quantity="other">%1$d changes have not reached the server yet. They stay on this phone under this address and are not sent while the server is removed. It is better to open the app at home until everything is sent, then remove it.</item>
     </plurals>
+    <string name="phone_upload_title">Upload the data of this phone to %1$s?</string>
+    <string name="phone_upload_text">Workouts: %1$d · Routines: %2$d\n\nThey are added to the profile of %3$s. No data are deleted from this phone. You can also do it later: Settings, Data and copies.</string>
+    <string name="phone_upload_no">Not now</string>
+    <string name="phone_upload_yes">Upload</string>
+    <string name="phone_leave_title">Disconnect from %1$s?</string>
+    <string name="phone_leave_text">Workouts, routines, gym and body weights stay on this phone and you go on from here. Health data, cardio sessions and notes stay on the server.</string>
+    <string name="phone_leave_text_incomplete">The server does not answer: what is only on the server will not reach this phone. To have everything, try again when it answers. Health data, cardio sessions and notes stay on the server in any case.</string>
+    <string name="phone_leave_unsent">Changes that did not reach the server: %1$d. They stay on this phone.</string>
+    <string name="phone_leave_yes">Disconnect</string>
 </resources>
