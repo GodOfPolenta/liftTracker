@@ -180,6 +180,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 
 - It opens from the button "Assistant" ("Assistente") at the top right of the four main pages, always the same and with an empty field. Where the server has none, or
   the person is not enabled, nothing of it is shown. With no routine yet, "Ask the assistant" ("Chiedi all'assistente") is also under the button that creates one.
+  A new routine, while empty, has "Have the assistant write it" ("Falla scrivere all'assistente") under "Add exercise".
   On narrow screens the button is the word alone, so that the longest day fits beside it.
 - The first time, one page says what is sent and to whom, what stays off (health data) and that it can be wrong, then has the button.
 - The person's messages are bubbles on the right, the answers plain text as wide as the column, with bold and lists only.
