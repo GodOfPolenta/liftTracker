@@ -10,6 +10,7 @@ import { blocksOf, type Grouped, groupKind, roundsOf } from "./lib/groups";
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
+import { metricText } from "./lib/wording";
 import type { Exercise, Routine, SetType, Profile } from "./lib/types";
 import { nameLocale } from "./lib/search";
 import { type Units, unitsOf } from "./lib/units";
@@ -322,7 +323,7 @@ export function Instructions(props: { exercise: Parameters<typeof howTo>[0]; kno
   const text = own || props.known?.instructions_en;
   const full = text && (
     <ol className="muted" lang={locale === "it" && !own ? "en" : undefined}>
-      {text.split("\n").map((step, i) => (
+      {(profile.unit_system === "imperial" ? text : metricText(text)).split("\n").map((step, i) => (
         <li key={i}>{step.replace(/^\d+\. /, "")}</li>
       ))}
     </ol>
@@ -443,7 +444,7 @@ export function HowToButton(props: { exercise: Named; name: string; exerciseId: 
         <span className="picture">
           <ExerciseTile exercise={props.exercise} />
           <span className="play">
-            <Icon name="play" size={14} />
+            {iconFor(props.exercise, false) || known?.media_ref ? <Icon name="play" size={14} /> : <Icon name="info" size={18} className="words" />}
           </span>
         </span>
         {props.label}

@@ -110,7 +110,7 @@ decisioni prese finora. La documentazione tecnica è in inglese.
 | File di progetto hardware in [`hardware/`](hardware/) (case, cablaggio) | [CERN-OHL-S v2](hardware/LICENSE) |
 | Dati degli esercizi da `free-exercise-db`, più alcuni esercizi nostri | Pubblico dominio (Unlicense) |
 | Livelli di forza in [`web/src/lib/level.ts`](web/src/lib/level.ts), tabella per sesso e peso corporeo, riordinata | [GymStreak Training Data Study 2026](https://www.gymstreak.com/research/strength-standards), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Carattere Barlow in [`web/src/assets/fonts/`](web/src/assets/fonts/) e `res/font` in `android/` | [SIL Open Font License 1.1](web/public/licenses/barlow-OFL.txt), The Barlow Project Authors, disegni invariati |
+| Carattere Barlow in [`web/src/assets/fonts/`](web/src/assets/fonts/) e `res/font` in `android/` | [SIL Open Font License 1.1](web/src/assets/fonts/barlow-OFL.txt), The Barlow Project Authors, disegni invariati |
 
 In breve: puoi usare, studiare, modificare e installare liftTracker liberamente. Se lo
 distribuisci, o fai usare ad altri una versione modificata tramite rete, devi condividere

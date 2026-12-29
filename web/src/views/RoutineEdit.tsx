@@ -185,20 +185,21 @@ export function RoutineEdit(props: { id: string }) {
                 {restLabel}{" "}
                 <NumberField
                   integer
-                  label={restLabel}
+                  label={`${restLabel}, ${t("set.s")}`}
                   value={item.rest_s ?? null}
                   onChange={(v) => change(changeRoutineExercise(content, item.key, (e) => ({ ...e, rest_s: v })))}
                 />
+                <span>s</span>
               </label>
               <button onClick={() => change(arrangeRoutine(content, item.key, "up"))}>{t("workout.moveUp")}</button>
               <button onClick={() => change(arrangeRoutine(content, item.key, "down"))}>{t("workout.moveDown")}</button>
-              {canLink(content.exercises, item) && <button onClick={() => change(arrangeRoutine(content, item.key, "link"))}>{t("workout.linkNext")}</button>}
-              {together > 1 && <button onClick={() => change(arrangeRoutine(content, item.key, "unlink"))}>{t(`workout.unlink.${groupKind(together)}`)}</button>}
               <button className="danger" onClick={async () => {
                   if (await ask({ text: t("routine.removeConfirm", { name: title }), action: t("workout.removeExercise"), danger: true })) change(removeRoutineExercise(content, item.key));
                 }}>
-                {t("workout.removeExercise")}
+                {t("routine.remove")}
               </button>
+              {canLink(content.exercises, item) && <button onClick={() => change(arrangeRoutine(content, item.key, "link"))}>{t("workout.linkNext")}</button>}
+              {together > 1 && <button onClick={() => change(arrangeRoutine(content, item.key, "unlink"))}>{t(`workout.unlink.${groupKind(together)}`)}</button>}
             </div>
           </Fold>
         );

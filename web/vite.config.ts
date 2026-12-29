@@ -78,9 +78,16 @@ const demo = {
 /** The page of a server: one script, because the iPhone app keeps the page as one file (docs/ios.md). */
 const served = { build: { rolldownOptions: { output: { codeSplitting: false } } } };
 
-export default defineConfig(({ mode }) => ({
-  ...(mode === "demo" ? demo : mode === "serverless" ? local() : served),
-  plugins: mode === "demo" ? [react()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
-  server: { proxy: { "/api": "http://127.0.0.1:8000" } },
-  test: { include: ["src/**/*.test.ts"] },
-}));
+/** Shown in the settings, under "About". */
+const version = { "import.meta.env.VITE_VERSION": JSON.stringify(JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8")).version) };
+
+export default defineConfig(({ mode }) => {
+  const kind = mode === "demo" ? demo : mode === "serverless" ? local() : served;
+  return {
+    ...kind,
+    define: { ...("define" in kind ? kind.define : {}), ...version },
+    plugins: mode === "demo" ? [react()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
+    server: { proxy: { "/api": "http://127.0.0.1:8000" } },
+    test: { include: ["src/**/*.test.ts"] },
+  };
+});
