@@ -650,17 +650,25 @@ test("a lighter load is offered after a set well under its goal, and taken by th
   const loads = [60, 62.5, 65, 67.5, 70, 72.5, 75];
   const offered = (x: Workout, from = loads) => lighterLoad(x, from)?.load_kg ?? null;
   expect(offered(w)).toBeNull();
-  expect([6, 5, 4, 3, 1].map((reps) => offered(did(w, a!, reps, 1)))).toEqual([null, null, 70, 65, 65]);
+  expect([6, 5, 4, 3, 1].map((reps) => offered(did(w, a!, reps, 1)))).toEqual([null, null, 67.5, 67.5, 62.5]);
   // One rep under, twice in a row.
   expect(offered(did(did(w, a!, 5, 1), b!, 5, 4))).toBe(70);
-  // One step at least, however large; without a gym, steps of 2.5.
-  expect(offered(did(w, a!, 4, 1), [50, 72.5])).toBe(50);
-  expect(offered(did(w, a!, 4, 1), [])).toBe(70);
+  // One step at least; nothing when the next load is far too light; without a gym, steps of 2.5.
+  expect(offered(did(w, a!, 4, 1), [60, 72.5])).toBe(60);
+  expect(offered(did(w, a!, 4, 1), [50, 72.5])).toBeNull();
+  expect(offered(did(w, a!, 4, 1), [])).toBe(67.5);
+  // The same set in a gym with other plates.
+  expect(offered(did(w, a!, 4, 1), [62.5, 65, 70, 72.5])).toBe(70);
+  // Never more than a fifth less, however many reps were missing.
+  const long = startWorkout({ routine: { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, sets: sets.map((s) => ({ ...s, reps_min: 20, reps_max: 20, load_kg: 50 })) }] } }, exercises: catalog, history: [], timeZone: "Europe/Rome", name: "x", now: T0 });
+  const f = long.exercises[0]!;
+  const few = toggleSet(updateSet(long, f.id, f.sets[0]!.id, { reps: 2 }, "total", min(1)), f.id, f.sets[0]!.id, min(1));
+  expect(offered(few, [30, 35, 40, 45, 50])).toBe(40);
   expect(offered(did(w, a!, 4, 1), [72.5])).toBeNull();
 
   const low = did(w, a!, 4, 1);
   const taken = takeLighter(low, lighterLoad(low, loads)!, min(2));
-  expect(taken.exercises[0]!.sets.map((s) => [s.load_kg, s.reps])).toEqual([[72.5, 4], [70, 6], [70, 6]]);
+  expect(taken.exercises[0]!.sets.map((s) => [s.load_kg, s.reps])).toEqual([[72.5, 4], [67.5, 6], [67.5, 6]]);
   expect(taken.exercises[0]!.sets[1]!.planned).toEqual(sets[1]);
   expect(offered(taken)).toBeNull();
   const back = undoLighter(taken, lighterLoad(low, loads)!, min(3));

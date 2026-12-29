@@ -568,8 +568,9 @@ const missing = (s: WorkoutSet | undefined): number => Math.max(0, (s?.planned?.
 
 /**
  * A lighter load to offer for the sets left of an exercise, after the last set done was 2 reps or more
- * under its goal, or the last two were both under it: about 5% less, 10% when 3 or more were missing,
- * one step of the gym at least (docs/stats.md, "Lighter load during a workout"). Null when there is nothing to offer.
+ * under its goal, or the last two were both under it. The reps done say how much could be lifted for the reps asked;
+ * the gym's load nearest to that, one step lower at least (docs/stats.md, "Lighter load during a workout").
+ * Null when there is nothing to offer.
  */
 export function lighterLoad(w: Workout, loads: number[], stepKg = 2.5): Lighter | null {
   const last = lastCompleted(w);
@@ -580,14 +581,15 @@ export function lighterLoad(w: Workout, loads: number[], stepKg = 2.5): Lighter 
   const before = same[same.indexOf(set) - 1];
   const short = missing(set);
   if (!same.includes(set) || !set.load_kg || short === 0 || (short === 1 && missing(before) === 0) || same.every((s) => s.completed)) return null;
-  const target = set.load_kg * (short >= 3 ? 0.9 : 0.95);
+  const asked = set.planned!.reps_min ?? set.planned!.reps_max!;
+  const target = set.load_kg * Math.max(0.8, (30 + set.reps!) / (30 + asked));
   let load = stepLoad(loads, set.load_kg, -1, stepKg);
   for (let next = load; load > target; load = next) {
     next = stepLoad(loads, load, -1, stepKg);
     if (next === load || Math.abs(next - target) >= Math.abs(load - target)) break;
   }
-  if (load <= 0 || load >= set.load_kg) return null;
-  return { ...last, done: set.reps!, asked: set.planned!.reps_min ?? set.planned!.reps_max!, load_kg: load };
+  if (load < 0.75 * set.load_kg || load >= set.load_kg) return null;
+  return { ...last, done: set.reps!, asked, load_kg: load };
 }
 
 /** The sets left at the load that was too heavy take the lighter one, from the fewest reps of their plan. */

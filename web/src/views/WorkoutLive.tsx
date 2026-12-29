@@ -3,7 +3,7 @@ import { canLink, groupKind } from "../lib/groups";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { clock, minutes } from "../lib/format";
-import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
+import { barbells, loadsFor, machineStep, platesPerSide, stepLoad } from "../lib/plates";
 import { reportRest } from "../lib/host";
 import { pausedSince, trainedS } from "../lib/pause";
 import { repsText } from "../lib/routine";
@@ -223,7 +223,8 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   }
   const resting = rest !== null && !rest.changeover && next !== null;
   const last = resting ? lastCompleted(w) : null;
-  const lighter = last && lighterLoad(w, loadsFor(props.gym, exercises.get(last.exercise.exercise.id)), u.stepKg);
+  const lifted = last ? exercises.get(last.exercise.exercise.id) : undefined;
+  const lighter = last && lighterLoad(w, loadsFor(props.gym, lifted), machineStep(props.gym, lifted) ?? u.stepKg);
   // Taken, it stays with the way back until the next set, and the bar keeps its height under the finger.
   const taken = !lighter && accepted && last?.set.id === accepted.set.id && last.exercise.sets.some((s) => !s.completed && s.load_kg === accepted.load_kg) ? accepted : null;
   const shown = lighter ?? taken;

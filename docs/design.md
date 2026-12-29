@@ -257,8 +257,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   reps: who did 6 instead of 8 finds 6 on the next ones, on the phone and on the watch, with a range or a fixed number. The number
   is what the next set starts from; the goal of the plan stays in sight and never changes. Warm-ups keep their reps to themselves. The first number
   typed always fills the later sets that have none. The last set done passes on its correction too, one with others done after it does not.
-- After a set well under its goal (`stats.md`, "Lighter load during a workout") a line above the rest says "4 reps, goal 6–8" with "Go down to 70 kg"
-  ("Scendi a 70 kg"). Taken, it stays with "Undo" until the next set, so that nothing moves under the finger. Left alone, it goes by itself.
+- After a set well under its goal (`stats.md`, "Lighter load during a workout") a line above the rest says "4 reps, goal 6–8" with "Go down to 67.5 kg"
+  ("Scendi a 67,5 kg"). Taken, it stays with "Undo" until the next set, so that nothing moves under the finger. Left alone, it goes by itself.
 - A set planned as a range starts from the first working set of the last time with the same load, kept
   inside the range; with a new load, from the top of the range.
 - The minutes trained stand in the header as a button with the pause sign: a tap puts the workout on hold. It is the only place, because it is
