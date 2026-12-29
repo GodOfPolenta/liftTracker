@@ -30,6 +30,10 @@ export interface WorkoutChange {
   add_exercises: { id: string; exercise_id: string; in_place_of: string | null; sets: NewSet[] }[];
   /** Exercises, by their id in the workout. */
   remove: string[];
+  /** Sets that were done when the change was written. */
+  done?: string[];
+  /** What changes and why, for the notes of the workout. */
+  note?: string | null;
 }
 
 function changed(s: WorkoutSet, values: SetValues, mode: LoadMode): WorkoutSet {
@@ -68,7 +72,13 @@ function justDone(w: Workout, change: WorkoutChange, saidAt: string | null, now:
   return at > Date.parse(last ?? w.started_at) ? { id: next, at: nowIso(at) } : null;
 }
 
-/** The workout with the change. What is no longer there is left out; a finished workout keeps only sets that were done. */
+/** The notes with one more line, once. */
+function withNote(notes: string | null | undefined, note: string | null | undefined): string | null {
+  if (!note || notes?.split("\n").includes(note)) return notes ?? null;
+  return notes?.trim() ? `${notes.trimEnd()}\n${note}` : note;
+}
+
+/** The workout with the change. A set done after the change was written stays as it was logged. What is no longer there is left out; a finished workout keeps only sets that were done. */
 export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<string, Exercise>, restS = DEFAULT_REST_S, now = Date.now(), saidAt: string | null = null): Workout {
   const just = justDone(w, change, saidAt, now);
   const modeOf = (id: string): LoadMode => exercises.get(id)?.default_load_mode ?? "total";
@@ -78,19 +88,26 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
       const base = newSet(i + 1, { id: values.id, rest_planned_s: rest, ...(like && sided(like) && { reps_left: 0, reps_right: 0 }) }, now);
       return changed(base, values, like?.load_mode ?? mode);
     });
-  const gone = new Set(change.remove_sets);
+  const since = new Set(w.exercises.flatMap((e) => e.sets).filter((s) => s.completed && change.done !== undefined && !change.done.includes(s.id)).map((s) => s.id));
+  const gone = new Set(change.remove_sets.filter((id) => !since.has(id)));
+  const valuesOf = (id: string) => (since.has(id) ? undefined : change.sets[id]);
   let next: Workout = {
     ...w,
+    notes: withNote(w.notes, change.note),
     exercises: w.exercises.map((e) => {
       const mode = modeOf(e.exercise.id);
-      const sets = e.sets.filter((s) => !gone.has(s.id)).map((s) => (change.sets[s.id] ? { ...changed(s, change.sets[s.id]!, mode), ...(just?.id === s.id && { ended_at: just.at }) } : s));
+      const sets = e.sets.filter((s) => !gone.has(s.id)).map((s) => (valuesOf(s.id) ? { ...changed(s, valuesOf(s.id)!, mode), ...(just?.id === s.id && { ended_at: just.at }) } : s));
       for (const s of made(change.add_sets.filter((a) => a.exercise === e.id).flatMap((a) => a.sets), mode, restOf(e), e.sets.findLast((x) => x.set_type !== "warmup"))) {
         if (!sets.some((x) => x.id === s.id)) sets.splice(placeFor(sets, s), 0, s);
       }
       return { ...e, sets: numbered(sets) };
     }),
   };
-  for (const id of change.remove) if (next.exercises.some((e) => e.id === id)) next = removeExercise(next, id, now);
+  for (const id of change.remove) {
+    const kept = next.exercises.find((e) => e.id === id)?.sets.filter((s) => since.has(s.id));
+    if (kept?.length) next = { ...next, exercises: next.exercises.map((e) => (e.id === id ? { ...e, sets: numbered(kept) } : e)) };
+    else if (kept) next = removeExercise(next, id, now);
+  }
   for (const a of change.add_exercises) {
     const exercise = exercises.get(a.exercise_id);
     if (!exercise || next.exercises.some((e) => e.id === a.id)) continue;

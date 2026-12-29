@@ -8,7 +8,7 @@ import type { Proposal } from "../lib/types";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
 import { ask } from "../lib/question";
-import { ChatEntry } from "./Chat";
+import { AssistantButton, ChatEntry } from "./Chat";
 import { useWhen } from "./Home";
 import { RoutineRow } from "./RoutineRow";
 
@@ -80,13 +80,17 @@ export function Routines() {
   return (
     <Page
       title={t("nav.routines")}
-      actions={other()?.level !== "friend" &&
-        <button className="ghost" aria-label={t("routines.new")} onClick={() => navigate(`/routines/${uuidv7()}`)}>
-          <Icon name="plus" size={26} />
-        </button>
+      actions={
+        <>
+          <AssistantButton />
+          {other()?.level !== "friend" && (
+            <button className="ghost" aria-label={t("routines.new")} onClick={() => navigate(`/routines/${uuidv7()}`)}>
+              <Icon name="plus" size={26} />
+            </button>
+          )}
+        </>
       }
     >
-      <ChatEntry />
       {state.proposals.length > 0 && <h2>{t("routines.proposals")}</h2>}
       {state.proposals.map((p) => (
         <ProposalCard key={p.id} proposal={p} />
@@ -97,6 +101,7 @@ export function Routines() {
           {t(other() ? "routines.new" : "home.createFirst")}
         </button>
       )}
+      {routines.length === 0 && <ChatEntry />}
       <div className="rows many">
         {routines.map((r) => (
           <RoutineRow key={r.id} routine={r} note={when(lastOf(r, done))} />

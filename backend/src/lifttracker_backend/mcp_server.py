@@ -23,10 +23,13 @@ from .config import Settings
 from .copying import Unreachable
 from .db import ACCESS_PREFIX, COACH, OWN, Database, Principal, now_iso
 from .feedback import Feedback
+from .gym_changes import Refused
 from .health import HealthStore
 from .heart import HeartReader
+from .in_progress import InProgress
 from .order import sets_in_order
 from .store import Store, StoreError, can_edit_gym
+from .workout_changes import PROPOSE_WORKOUT_CHANGE
 
 PRINCIPAL_KEY = "lifttracker_principal"
 READ_ONLY = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
@@ -55,6 +58,8 @@ when it is there, never ask for it.
 Units are SI (load_kg, seconds); times are ISO 8601 UTC unless a field says otherwise.
 A workout done elsewhere is added with import_workouts (CSV text, dry run first); a mistake in a logged one is
 fixed with save_workout_correction. Both are kept in the change log (list_changes).
+When the person is training now and is tired, failed a set or wants something else, read get_workout_in_progress and
+write propose_workout_change: only today's workout changes, once they approve it in the app.
 """
 #: Rules for whoever writes routines, served by get_routine_guide (docs/mcp.md, "Implemented in backend 0.39").
 ROUTINE_GUIDE = Path(__file__).with_name("routine_guide.md").read_text(encoding="utf-8")
@@ -65,6 +70,20 @@ DateArg = Annotated[
 ]
 GymArg = Annotated[str | None, Field(description="the gym it is for, when it is not the one in use")]
 OnceArg = Annotated[bool, Field(description="for one workout only: the routine goes away when that is finished")]
+
+
+_CHANGE = PROPOSE_WORKOUT_CHANGE["input_schema"]["properties"]
+NOTE_HELP = _CHANGE["note"]["description"]
+
+
+def _described(part: dict[str, Any]) -> str:
+    """The form of a list, for a tool whose arguments are described in words."""
+    items = part["items"]
+    form = "" if items["type"] == "string" else f". JSON schema of an item: {json.dumps(items, ensure_ascii=False)}"
+    return part.get("description", "exercises to add") + form
+
+
+CHANGE_HELP = {k: _described(v) for k, v in _CHANGE.items() if v["type"] == "array"}
 
 
 class AuthMiddleware:
@@ -267,6 +286,7 @@ def create_mcp(
     save_workout: Callable[[str, str, Any], dict[str, str]],
     api_error: type[Exception],
     feedback: Feedback,
+    in_progress: InProgress,
 ) -> MCPServer:
     mcp = GuardedServer("liftTracker", instructions=INSTRUCTIONS, version=__version__)
 
@@ -828,6 +848,41 @@ def create_mcp(
             raise ToolError(f"{getattr(e, 'code', 'invalid_document')}: {getattr(e, 'message', e)}") from e
         change = db.log_change(principal, "save_workout_correction", "workout", workout_id, note, json.loads(row[0]))
         return saved | {"change_id": change}
+
+    # The workout in progress: the app sends a copy, and applies what the person approves.
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_workout_in_progress(ctx: Context) -> dict[str, Any]:
+        """The workout the person is doing now, as their app last sent it (`updated_at`): `completed` says which sets
+        were done, `planned` what was foreseen. Read it again before each answer: it changes. `last_change` is the last
+        one you proposed for it, and whether it was approved. `workout` is null when none is in progress, or when the
+        app could not send it: it does so while it is open and online."""
+        return in_progress.for_assistant(principal_in(ctx).user_id)
+
+    @mcp.tool(annotations=WRITES)
+    def propose_workout_change(
+        ctx: Context,
+        workout_id: Annotated[str, Field(description="id of the workout in progress")],
+        note: Annotated[str | None, Field(description=NOTE_HELP)] = None,
+        sets: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["sets"])] = None,
+        remove_sets: Annotated[list[str] | None, Field(description=CHANGE_HELP["remove_sets"])] = None,
+        add_sets: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["add_sets"])] = None,
+        add_exercises: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["add_exercises"])] = None,
+        remove_exercises: Annotated[list[str] | None, Field(description=CHANGE_HELP["remove_exercises"])] = None,
+        gym_id: GymArg = None,
+    ) -> dict[str, Any]:
+        """Change the workout in progress, for today only: loads, sets or exercises still to do, or sets logged wrong or
+        forgotten. Put everything in one call: it takes the place of the one still waiting. The app shows it in the
+        workout and the person approves it there, always, whatever `ai_can_apply` says: never say that it is done. Read
+        get_workout_in_progress first, and "Changing today's workout" in get_routine_guide. The routine does not
+        change. For a finished workout there is save_workout_correction."""
+        principal = writer_of(ctx)
+        doc = {"note": note, "sets": sets, "remove_sets": remove_sets, "add_sets": add_sets}
+        doc |= {"workout_id": workout_id, "add_exercises": add_exercises, "remove_exercises": remove_exercises}
+        try:
+            return in_progress.propose(principal.user_id, doc, gym_id)
+        except Refused as e:
+            raise ToolError(f"invalid: {e}") from e
 
     @mcp.tool(annotations=CORRECTS)
     def correct_loads_to_per_hand(

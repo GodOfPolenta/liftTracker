@@ -159,3 +159,39 @@ test("heart rate, speed and answers on how it went are not sent", () => {
   expect(sent).not.toMatch(/heart_rate|feedback|pushes/);
   expect(sent).toContain('"id":"a"');
 });
+
+test("what was done while the change waited stays as it was logged", () => {
+  const w = workout();
+  const all = w.exercises.flatMap((e) => e.sets);
+  const [first, second] = w.exercises;
+  const change: WorkoutChange = {
+    sets: Object.fromEntries(all.filter((s) => !s.completed).map((s) => [s.id, { load_kg: 40 }])),
+    remove_sets: [],
+    add_sets: [],
+    add_exercises: [],
+    remove: [second!.id],
+    done: all.filter((s) => s.completed).map((s) => s.id),
+    note: "Bench at 40 kg: tired",
+  };
+  // Meanwhile the next set of the first exercise and one of the second were ticked.
+  const ticked = new Set([first!.sets.find((s) => !s.completed)!.id, second!.sets.find((s) => !s.completed)!.id]);
+  const meanwhile = { ...w, exercises: w.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => (ticked.has(s.id) ? { ...s, completed: true, load_kg: 62.5 } : s)) })) };
+  const after = applyChange(meanwhile, change, catalog, 90, NOW);
+  const loads = after.exercises.flatMap((e) => e.sets).filter((s) => ticked.has(s.id));
+  expect(loads.map((s) => [s.completed, s.load_kg])).toEqual([[true, 62.5], [true, 62.5]]);
+  expect(after.exercises.find((e) => e.id === second!.id)!.sets.every((s) => s.completed)).toBe(true);
+  // Also when the change says that they were done in another way, and for a set the person added.
+  const told = { ...change, remove: [], sets: Object.fromEntries([...ticked].map((id) => [id, { reps: 1, completed: true }])) };
+  expect(applyChange(meanwhile, told, catalog, 90, NOW).exercises.flatMap((e) => e.sets).filter((s) => ticked.has(s.id)).map((s) => s.reps)).toEqual([8, 8]);
+  const added = { ...meanwhile, exercises: meanwhile.exercises.map((e) => (e.id === second!.id ? { ...e, sets: [...e.sets, set("mine", true)] } : e)) };
+  expect(applyChange(added, change, catalog, 90, NOW).exercises.some((e) => e.sets.some((s) => s.id === "mine"))).toBe(true);
+  expect(applyChange({ ...meanwhile }, { ...change, remove_sets: [...ticked] }, catalog, 90, NOW).exercises[0]!.sets.some((s) => ticked.has(s.id))).toBe(true);
+});
+
+test("the reason goes into the notes once, after what the person wrote", () => {
+  const change: WorkoutChange = { sets: {}, remove_sets: [], add_sets: [], add_exercises: [], remove: [], note: "Bench at 55 kg: tired" };
+  const once = applyChange(workout({ notes: "Slept badly" }), change, catalog, 90, NOW);
+  expect(once.notes).toBe("Slept badly\nBench at 55 kg: tired");
+  expect(applyChange(once, change, catalog, 90, NOW).notes).toBe(once.notes);
+  expect(applyChange(workout({ notes: null }), change, catalog, 90, NOW).notes).toBe(change.note);
+});

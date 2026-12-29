@@ -9,6 +9,7 @@ import { loggedName } from "../lib/search";
 import { getState, save } from "../lib/store";
 import type { Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import { applyChange, difference, type ExerciseLines, type SetLine, type WorkoutChange } from "../lib/workoutchange";
+import { runningSet } from "../lib/workout";
 import { Icon, navigate, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { setText } from "./setText";
 
@@ -26,7 +27,7 @@ function workoutOf(state: Store, id: string): Workout | undefined {
 const applied = (state: Store, w: Workout, change: WorkoutChange, askedAt: string | null) =>
   applyChange(w, change, state.exercises, state.profile.default_rest_s, Date.now(), state.reopened?.id === w.id ? null : askedAt);
 
-export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the person wrote the message it answers. */ askedAt: string | null; decide: (id: string, approve: boolean) => Promise<void>; reload: () => void }) {
+export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the person wrote the message it answers. */ askedAt: string | null; decide: (id: string, approve: boolean) => Promise<void>; reload: () => void; /** Over the page of the workout: called once the person has chosen. */ onChosen?: (approve: boolean) => void; /** Something newer waits: this one can only be read. */ old?: boolean }) {
   const t = useT();
   const u = useUnits();
   const naming = useNameLocale();
@@ -67,10 +68,14 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
       // The watch may have ticked a set since the card was drawn.
       const now = getState();
       const here = workoutOf(now, done.workout_id);
-      if (!here) return;
+      if (!here || runningSet(here)) return;
       save("workout", applied(now, here, change, props.askedAt), { local: !here.ended_at });
       // Back to the set to do, with the change in sight.
-      if (!here.ended_at) navigate("/workout", { replace: true });
+      if (!here.ended_at && !props.onChosen) navigate("/workout", { replace: true });
+    }
+    if (props.onChosen) {
+      void props.decide(done.id, approve);
+      return props.onChosen(approve);
     }
     pressed.current = true;
     chosen.set(done.id, approve);
@@ -94,10 +99,16 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
       .filter(Boolean)
       .join(", ");
   const lines = w && after ? difference(w, after, text) : [];
+  // Its time would be lost with a set that goes away or is no longer the next one.
+  const holding = w !== undefined && runningSet(w) !== null;
   return (
-    <section className="panel">
-      <b>{w?.name ?? done.name}</b>
-      <small className="muted">{t("chat.workoutChange.title")}</small>
+    <section className={props.onChosen ? "for-today" : "panel"}>
+      {!props.onChosen && (
+        <>
+          <b>{w?.name ?? done.name}</b>
+          <small className="muted">{t("chat.workoutChange.title")}</small>
+        </>
+      )}
       {!w && <p>{t("chat.workoutChange.away")}</p>}
       {w && lines.length === 0 && <p className="muted">{t("chat.workoutChange.nothing")}</p>}
       <div className="changes">
@@ -113,12 +124,20 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
           </div>
         ))}
       </div>
+      {w && change.note && lines.length > 0 && (
+        <p>
+          <small className="muted">{t("chat.workoutChange.note")}</small>
+          <br />
+          {change.note}
+        </p>
+      )}
       {w && !w.ended_at && <small className="muted">{t("chat.workoutChange.only")}</small>}
+      {holding && <p>{t("chat.workoutChange.holding")}</p>}
       <div className="tools">
-        <button className="primary" disabled={lines.length === 0} onClick={() => decide(true)}>
+        <button className="primary" disabled={lines.length === 0 || holding || props.old} onClick={() => decide(true)}>
           {t("chat.workoutChange.approve")}
         </button>
-        <button onClick={() => decide(false)}>{t("routines.reject")}</button>
+        <button disabled={props.old} onClick={() => decide(false)}>{t("routines.reject")}</button>
       </div>
     </section>
   );

@@ -932,6 +932,7 @@ def workout_change(state: dict) -> dict:
 def test_the_workout_in_progress_comes_with_the_question_and_stays_on_the_phone(chat: Chat):
     chat.start("carla")
     change = {"workout_id": OPEN, "sets": [{"id": "s2", "reps": 5, "done": True}, {"id": "s3", "load_kg": 55}]}
+    change["note"] = "Lighter\U000e0041:\n failed at 5 reps"
     state = chat.write(
         "carla",
         "I failed",
@@ -949,6 +950,8 @@ def test_the_workout_in_progress_comes_with_the_question_and_stays_on_the_phone(
     card = workout_change(state)
     assert (card["name"], card["status"], card["workout_id"]) == ("Push", "pending", OPEN)
     assert card["change"]["sets"] == {"s2": {"reps": 5, "completed": True}, "s3": {"load_kg": 55}}
+    assert card["change"]["note"] == "Lighter: failed at 5 reps"
+    assert card["change"]["done"] == ["s1"]
     # The server has no such workout: the app applies the change.
     assert chat.ask("GET", f"/workouts/{OPEN}", "carla").status_code == 404
     path = f"/assistant/workout-changes/{card['id']}"
@@ -1006,6 +1009,9 @@ def test_what_a_change_to_a_workout_cannot_be(chat: Chat):
         ({"sets": [{"id": "s2", "ended_at": "x"}]}, "has no ended_at"),
         ({"sets": [{"id": "s2", "load_kg": 57}]}, "cannot be made"),
         ({"remove_exercises": ["s1"]}, "not in this workout"),
+        ({"sets": [{"id": "s2", "load_kg": 20}]}, "write in note"),
+        ({"remove_sets": ["s2"]}, "write in note"),
+        ({"sets": [{"id": "s2", "load_kg": 20}], "note": "x" * 301}, "at most 300"),
         ({"add_sets": [{"exercise": "e1", "sets": []}]}, "sets must be"),
         ({"add_sets": [{"exercise": "e1", "sets": [{"done": True}]}]}, "ask the person"),
         ({"add_exercises": [{"exercise_id": "nothing", "sets": [one]}]}, "not in the catalog"),

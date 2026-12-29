@@ -704,11 +704,42 @@ export function AskDuring(props: { big?: boolean }) {
   );
 }
 
-/** Opens the chat from the routines, where there is one. */
+/** Whether this person has the assistant. Asked once: the whole chat is not read again at every page. */
+function useHasChat(): boolean {
+  const [state, setState] = useState(seen);
+  useEffect(() => {
+    if (!POSSIBLE || other() || (seen && seen.state !== "off")) return;
+    let gone = false;
+    call("GET").then(
+      (next) => {
+        seen = next;
+        if (!gone) setState(next);
+      },
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return state !== null && state.state !== "off" && !other();
+}
+
+/** The same button at the top of the main pages, for who has the assistant. */
+export function AssistantButton() {
+  const t = useT();
+  if (!useHasChat()) return null;
+  return (
+    <button className="ask" onClick={() => navigate("/assistant")}>
+      <Icon name="chat" size={20} />
+      {t("chat.title")}
+    </button>
+  );
+}
+
+/** Opens the chat from the page of the routines when there is none yet. */
 export function ChatEntry() {
   const t = useT();
-  const [state] = useChat();
-  if (state === null || state.state === "off") return null;
+  if (!useHasChat()) return null;
   return (
     <button className="banner" onClick={() => navigate("/assistant")}>
       {t("chat.open")}

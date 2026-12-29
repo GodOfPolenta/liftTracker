@@ -89,6 +89,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
     assert {t["name"] for t in tools} == {
         "list_workouts",
         "get_workout",
+        "get_workout_in_progress",
         "get_exercise_history",
         "get_stats",
         "list_cardio_sessions",
@@ -108,6 +109,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "list_proposals",
         "withdraw_proposal",
         "save_workout_correction",
+        "propose_workout_change",
         "save_gym",
         "correct_loads_to_per_hand",
         "import_workouts",
@@ -128,6 +130,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "propose_routine",
         "withdraw_proposal",
         "save_workout_correction",
+        "propose_workout_change",
         "save_gym",
         "correct_loads_to_per_hand",
         "import_workouts",

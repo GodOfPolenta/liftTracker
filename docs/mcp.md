@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.25** (draft) · Status: under review · Implementation: the
+Contract version: **0.28** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -292,6 +292,22 @@ A routine does not record the gym it was written for: its name says it. Warm-ups
 | --- | --- |
 | `get_coach_context` | `brief`: without `exercises`, and without the exercises of each routine. For a question that is not about loads or progress |
 
+## Implemented in backend 0.58
+
+The workout in progress, for today only (`api.md`, "Workout in progress").
+
+| Tool | What it does |
+| --- | --- |
+| `get_workout_in_progress` | The workout the person is doing now, as the app last sent it (`updated_at`), with `completed` and `planned` for each set, and `last_change`: the last change proposed for it and whether it was approved. `workout` is null when there is none |
+| `propose_workout_change` | `workout_id`, `note`, `sets`, `remove_sets`, `add_sets`, `add_exercises`, `remove_exercises`, `gym_id`: a change to that workout, in the form of the assistant of the app (`assistant.md`, "A workout") |
+| `get_routine_guide` | "Changing today's workout" |
+
+- The change waits in the page of the workout, and only the person applies it there, also when `ai_can_apply` is on: the workout is on their device.
+- `note` is needed when what is left changes: what was changed and the reason given. It is added to the notes of the workout, so whoever reviews
+  the routines later finds it with `get_workout`.
+- The routine does not change. For a finished workout there is `save_workout_correction`.
+- Only for one's own person: a coach's assistant cannot use them.
+
 ## Connecting with a sign-in
 
 Since backend 0.45 (ADR 0030). For assistants that run on the internet, such as the chats of Claude and ChatGPT. The person
@@ -445,13 +461,6 @@ Predefined prompts for recurring flows:
 | `end_of_block_review` | Evaluate a finished block against its goals |
 | `new_block` | Design the next block from goals, history, equipment and coach memory |
 
-## Live session (later phase)
-
-Optional tools to read the workout in progress and propose adjustments to the
-remaining sets (e.g. lower the load after high velocity loss). Proposals are notified
-in the app and on the watch and applied only if the user confirms. The assistant inside the app
-already does this from the phone (`assistant.md`, "A workout").
-
 ## Change log
 
 | Version | Change |
@@ -483,3 +492,4 @@ already does this from the phone (`assistant.md`, "A workout").
 | 0.25 | Backend 0.50: `can_edit` in `get_equipment`, `copy` in `save_gym` |
 | 0.26 | Backend 0.51: routines for a chosen gym (`gyms`, `in_use`, `as_new`, `routine_id` in `validate_routine`) and for one workout (`once`) |
 | 0.27 | Backend 0.55: `brief` in `get_coach_context` |
+| 0.28 | Backend 0.58: `get_workout_in_progress` and `propose_workout_change`, in place of the "Live session" planned |

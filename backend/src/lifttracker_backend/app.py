@@ -34,6 +34,7 @@ from .guard import GuardMiddleware
 from .health import add_health_routes
 from .heart import problem as heart_problem
 from .hub import add_hub_routes
+from .in_progress import InProgress, add_in_progress_routes
 from .mcp_server import AuthMiddleware, create_mcp
 from .store import Store, check_numbers
 from .web import add_web_routes
@@ -106,7 +107,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     copier = Copier(db, settings.copy_url) if settings.copy_url else None
     feedback = Feedback(db, copier)
-    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError, feedback)
+    in_progress = InProgress(db)
+    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError, feedback, in_progress)
     # Stateless JSON responses: no session state to keep; Host checks are off because the
     # bearer token (checked by AuthMiddleware) is what protects the endpoint.
     mcp_app = mcp.streamable_http_app(
@@ -240,6 +242,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     add_hub_routes(app, db, settings, current_principal, ApiError, save_workout)
     add_health_routes(app, db, current_principal, ApiError)
     add_event_routes(app, settings, current_principal, ApiError)
+    add_in_progress_routes(app, in_progress, current_principal, ApiError)
 
     @app.get("/healthz")
     def health() -> dict[str, str]:
