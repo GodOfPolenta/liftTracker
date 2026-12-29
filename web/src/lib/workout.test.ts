@@ -19,6 +19,7 @@ import {
   finishWorkout,
   followersOf,
   lastPerformance,
+  lighterLoad,
   restState,
   runningSet,
   setLoadMode,
@@ -30,9 +31,11 @@ import {
   stopTimer,
   summarize,
   timeline,
+  takeLighter,
   toggleSet,
   totalLoadKg,
   totalReps,
+  undoLighter,
   updateSet,
 } from "./workout";
 import { exerciseSessions } from "./stats";
@@ -235,12 +238,12 @@ test("a correction to a set follows down the sets still to do, not the ones alre
   expect(w.exercises[0]!.sets.map((s) => s.load_kg)).toEqual([60, 105, 105]);
 });
 
-test("corrected reps stay on their set, the first ones typed fill the sets that have none", () => {
+test("corrected reps go down to the sets that had the same, the first ones typed fill the sets that have none", () => {
   let w = start();
   const id = w.exercises[0]!.id;
   const [, a, b] = w.exercises[0]!.sets.map((s) => s.id);
   w = updateSet(w, id, a!, { reps: 4 }, "total", min(1));
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 4, 5]);
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 4, 4]);
   w = updateSet(w, id, b!, { reps: null }, "total", min(2));
   w = updateSet(w, id, a!, { reps: null }, "total", min(2));
   // Typed one digit at a time.
@@ -251,7 +254,25 @@ test("corrected reps stay on their set, the first ones typed fill the sets that 
   }
   expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 12, 12]);
   w = updateSet(w, id, a!, { reps: 10 }, "total", min(4));
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 10, 12]);
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 10, 10]);
+});
+
+test("the last set done passes on its correction, a warm-up and a set with others done after it do not", () => {
+  const reps = (x: Workout) => x.exercises[0]!.sets.map((s) => s.reps);
+  let w = start();
+  const { id, sets } = w.exercises[0]!;
+  const [a, b, c] = sets.map((s) => s.id);
+  w = updateSet(w, id, a!, { set_type: "warmup" }, "total", min(1));
+  expect(reps(updateSet(w, id, a!, { reps: 3 }, "total", min(1)))).toEqual([3, 5, 5]);
+  w = toggleSet(toggleSet(w, id, a!, min(1)), id, b!, min(3));
+  // Ticked first, corrected after: the goal of the plan stays.
+  w = updateSet(w, id, b!, { reps: 4 }, "total", min(4));
+  expect(reps(w)).toEqual([5, 4, 4]);
+  expect(w.exercises[0]!.sets[2]!.planned).toEqual(sets[2]!.planned);
+  // The next was corrected by hand: it no longer follows.
+  expect(reps(updateSet(updateSet(w, id, c!, { reps: 6 }, "total", min(5)), id, b!, { reps: 3 }, "total", min(6)))).toEqual([5, 3, 6]);
+  w = addSet(toggleSet(w, id, c!, min(7)), id, min(8));
+  expect(reps(updateSet(w, id, b!, { reps: 2 }, "total", min(9)))).toEqual([5, 2, 4, 4]);
 });
 
 test("a value that passes by another set's own value does not attach that set", () => {
@@ -617,4 +638,43 @@ test("ticking in a workout that is over says no time, and a pause survives a cor
   const paused = pauseWorkout(done, min(4));
   const back = toggleSet(toggleSet(paused, sq!.id, a!, min(5)), sq!.id, a!, min(5) + 2_000);
   expect(back.pauses).toEqual(paused.pauses);
+});
+
+test("a lighter load is offered after a set well under its goal, and taken by the sets left", () => {
+  const sets = [1, 2, 3].map(() => ({ set_type: "normal" as const, reps_min: 6, reps_max: 8, load_kg: 72.5, load_mode: "total" as const }));
+  const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, sets }] } };
+  const w = startWorkout({ routine: plan, exercises: catalog, history: [], timeZone: "Europe/Rome", name: "x", now: T0 });
+  const e = w.exercises[0]!;
+  const [a, b, c] = e.sets.map((s) => s.id);
+  const did = (x: Workout, id: string, reps: number, m: number) => toggleSet(updateSet(x, e.id, id, { reps }, "total", min(m)), e.id, id, min(m));
+  const loads = [60, 62.5, 65, 67.5, 70, 72.5, 75];
+  const offered = (x: Workout, from = loads) => lighterLoad(x, from)?.load_kg ?? null;
+  expect(offered(w)).toBeNull();
+  expect([6, 5, 4, 3, 1].map((reps) => offered(did(w, a!, reps, 1)))).toEqual([null, null, 67.5, 67.5, 62.5]);
+  // One rep under, twice in a row.
+  expect(offered(did(did(w, a!, 5, 1), b!, 5, 4))).toBe(70);
+  // One step at least; nothing when the next load is far too light; without a gym, steps of 2.5.
+  expect(offered(did(w, a!, 4, 1), [60, 72.5])).toBe(60);
+  expect(offered(did(w, a!, 4, 1), [50, 72.5])).toBeNull();
+  expect(offered(did(w, a!, 4, 1), [])).toBe(67.5);
+  // The same set in a gym with other plates.
+  expect(offered(did(w, a!, 4, 1), [62.5, 65, 70, 72.5])).toBe(70);
+  // Never more than a fifth less, however many reps were missing.
+  const long = startWorkout({ routine: { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, sets: sets.map((s) => ({ ...s, reps_min: 20, reps_max: 20, load_kg: 50 })) }] } }, exercises: catalog, history: [], timeZone: "Europe/Rome", name: "x", now: T0 });
+  const f = long.exercises[0]!;
+  const few = toggleSet(updateSet(long, f.id, f.sets[0]!.id, { reps: 2 }, "total", min(1)), f.id, f.sets[0]!.id, min(1));
+  expect(offered(few, [30, 35, 40, 45, 50])).toBe(40);
+  expect(offered(did(w, a!, 4, 1), [72.5])).toBeNull();
+
+  const low = did(w, a!, 4, 1);
+  const taken = takeLighter(low, lighterLoad(low, loads)!, min(2));
+  expect(taken.exercises[0]!.sets.map((s) => [s.load_kg, s.reps])).toEqual([[72.5, 4], [67.5, 6], [67.5, 6]]);
+  expect(taken.exercises[0]!.sets[1]!.planned).toEqual(sets[1]);
+  expect(offered(taken)).toBeNull();
+  const back = undoLighter(taken, lighterLoad(low, loads)!, min(3));
+  expect(back.exercises).toEqual(low.exercises);
+  expect(offered(did(did(did(w, a!, 8, 1), b!, 8, 4), c!, 3, 7))).toBeNull();
+  // The help of a machine works the other way round.
+  const helped = { ...low, exercises: [{ ...low.exercises[0]!, exercise: { ...low.exercises[0]!.exercise, name: "Assisted dip" } }] };
+  expect(offered(helped)).toBeNull();
 });

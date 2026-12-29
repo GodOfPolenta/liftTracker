@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { canLink, groupKind } from "../lib/groups";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { clock, minutes } from "../lib/format";
-import { barbells, loadsFor, platesPerSide, stepLoad } from "../lib/plates";
+import { barbells, loadsFor, machineStep, platesPerSide, stepLoad } from "../lib/plates";
 import { reportRest } from "../lib/host";
 import { pausedSince, trainedS } from "../lib/pause";
 import { repsText } from "../lib/routine";
@@ -11,7 +12,8 @@ import { loggedName } from "../lib/search";
 import { type Fields, fieldsOf, hasRecording, isHeld, machineOf, namesMachine, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
 import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
-import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
+import type { MessageKey } from "../lib/messages";
+import type { Exercise, Gym, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import {
   addExercise,
   addSet,
@@ -25,6 +27,8 @@ import {
   type Followers,
   followersOf,
   lastCompleted,
+  type Lighter,
+  lighterLoad,
   lastPerformance,
   moveExercise,
   type NextSet,
@@ -42,15 +46,16 @@ import {
   startTimer,
   stopTimer,
   sided,
+  takeLighter,
   toggleSet,
   totalLoadKg,
-  totalReps,
   leaveSuperset,
   linkNext,
+  undoLighter,
   updateSet,
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
-import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SetTypeSelect, setsText, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, goBack, Groups, Icon, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
@@ -93,9 +98,9 @@ function missingReps(set: WorkoutSet, exercise: Exercise | undefined): boolean {
   return !set.completed && fieldsOf(exercise).reps && set.reps === null && !set.duration_s && !set.distance_m;
 }
 
-function focusField(setId: string, field: "load" | "reps" | "time"): void {
+function focusField(setId: string, field: Column): void {
   // After the row has been drawn with its fields.
-  setTimeout(() => document.querySelector<HTMLInputElement>(`#set-${setId} .${field} input`)?.focus());
+  setTimeout(() => document.querySelector<HTMLInputElement>(`#set-${setId} > .${field} input`)?.focus());
 }
 
 const focusReps = (setId: string) => focusField(setId, "reps");
@@ -115,7 +120,7 @@ function missingLoad(set: WorkoutSet, exercise: Exercise | undefined): boolean {
 }
 
 /** The one place to look during a workout: the rest that is running, the set to do next, one button to tick it. */
-function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void }) {
+function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) => void; onFinish: () => void; onAdd: () => void; gym: Gym | undefined }) {
   const t = useT();
   const u = useUnits();
   const naming = useNameLocale();
@@ -145,6 +150,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   }, [nextId, turn]);
   // The button keeps its place while its set changes: a double tap must not tick two.
   const tickedAt = useRef(0);
+  const [accepted, setAccepted] = useState<Lighter | null>(null);
   const tick = (item: NextSet) => {
     if (Date.now() - tickedAt.current < 700) return;
     if (missingLoad(item.set, exercises.get(item.exercise.exercise.id))) return focusField(item.set.id, "load");
@@ -216,6 +222,18 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
     );
   }
   const resting = rest !== null && !rest.changeover && next !== null;
+  const last = resting ? lastCompleted(w) : null;
+  const lifted = last ? exercises.get(last.exercise.exercise.id) : undefined;
+  const lighter = last && lighterLoad(w, loadsFor(props.gym, lifted), machineStep(props.gym, lifted) ?? u.stepKg);
+  // Taken, it stays with the way back until the next set, and the bar keeps its height under the finger.
+  const taken = !lighter && accepted && last?.set.id === accepted.set.id && last.exercise.sets.some((s) => !s.completed && s.load_kg === accepted.load_kg) ? accepted : null;
+  const shown = lighter ?? taken;
+  const lighten = (offer: Lighter) => {
+    if (Date.now() - tickedAt.current < 700) return;
+    tickedAt.current = Date.now();
+    setAccepted(taken ? null : offer);
+    props.apply(taken ? undoLighter(w, offer) : takeLighter(w, offer));
+  };
   const newExercise = next !== null && next.exercise.id !== lastCompleted(w)?.exercise.id;
   const warmup = next?.set.set_type === "warmup";
   let label = t("workout.ready");
@@ -225,6 +243,15 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   return (
     <div className={`dock ${resting ? "resting" : ""} ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
       <ProposedChange workout={w} onChosen={() => (tickedAt.current = Date.now())} />
+      {shown && (
+        <div className="lighter" role="status">
+          <span className="grow">
+            {taken ? `${t("workout.setsLeft")} ${setText({ ...shown.set, load_kg: shown.load_kg, reps: shown.asked }, u, t, exercises.get(shown.exercise.exercise.id))}` : t("workout.under", { done: shown.done, goal: repsText(shown.set.planned) })}
+            {newExercise && ` · ${loggedName(shown.exercise.exercise, exercises, naming)}`}
+          </span>
+          <button onClick={() => lighten(shown)}>{taken ? t("common.undo") : t("workout.lighter", { load: u.load(shown.load_kg) })}</button>
+        </div>
+      )}
       <div className="dock-info">
         <div className="grow">
           {resting ? (
@@ -286,188 +313,257 @@ function setLabel(s: WorkoutSet, number: number, t: ReturnType<typeof useT>): st
   return s.set_type === "normal" ? String(number) : `${t(`set.${s.set_type}`).slice(0, 1)}${s.set_type === "warmup" ? number : ""}`;
 }
 
-/** One set: a line to read, or large controls when it is the next one or the user is correcting it. */
+type Column = "load" | "reps" | "time" | "distance";
+
+function columnsOf(fields: Fields): Column[] {
+  return [fields.weight && "load", fields.reps && "reps", fields.duration && "time", fields.distance && "distance"].filter((c) => c !== false && c !== null) as Column[];
+}
+
+/** What the columns of the sets are, once for the whole exercise. */
+function SetHeads(props: { columns: Column[]; names: Record<Column, string> }) {
+  const t = useT();
+  return (
+    <div className="set-row heads" aria-hidden="true">
+      <span className="n">{t("workout.set")}</span>
+      <span className="last">{t("workout.previous")}</span>
+      {props.columns.map((c) => (
+        <span key={c} className={c}>
+          {props.names[c]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** The arrow keys of a field, for a thumb: the field keeps the keyboard. */
+function step(by: 1 | -1): void {
+  const field = document.activeElement;
+  if (!(field instanceof HTMLInputElement)) return;
+  field.dispatchEvent(new KeyboardEvent("keydown", { key: by === 1 ? "ArrowUp" : "ArrowDown", bubbles: true, cancelable: true }));
+  // What is typed next takes the place of the number, as when the field was chosen.
+  setTimeout(() => field === document.activeElement && field.select());
+}
+
+/** One set on one line, the same for all: its numbers are changed where they stand, also when it is done. */
 function SetRow(props: {
   set: WorkoutSet;
   number: number;
   previous: WorkoutSet | undefined;
   loads: number[];
-  mode: LoadMode;
   exercise: Exercise | undefined;
   fields: Fields;
+  columns: Column[];
+  names: Record<Column, string>;
   current: boolean;
-  editing: boolean;
-  /** It has a timer, not running now: it can also be ticked without. */
-  timer: boolean;
-  /** A bar, a machine or a cable: the load can only be the whole one. */
-  plates: boolean;
-  onEdit: () => void;
   onChange: (change: Partial<WorkoutSet>) => void;
   onToggle: () => void;
-  onRemove: () => void;
-  onMode: (mode: LoadMode) => void;
-  onClose: () => void;
+  onOptions: () => void;
 }) {
-  const { set: s, fields } = props;
+  const { set: s, fields, columns, onChange } = props;
   const t = useT();
   const u = useUnits();
-  const { onChange } = props;
-  const previous = props.previous && `${t("workout.previous")} ${props.previous.load_kg !== null ? `${u.number(u.shownLoad(props.previous.load_kg))} × ` : ""}${props.previous.reps ?? timedText(props.previous, u)}`;
-  const same = props.previous && setText(props.previous, u, t, props.exercise) === setText(s, u, t, props.exercise);
-  const unit = fields.duration;
-  const label = setLabel(s, props.number, t);
-  if (!props.current && !props.editing) {
-    return (
-      <div id={`set-${s.id}`} className="set-row">
-        <span className="n">{label}</span>
-        <button className="value" aria-label={t("workout.editSet", { n: props.number })} onClick={props.onEdit}>
-          <b>{setText(s, u, t, props.exercise)}</b>
-          {!s.completed && previous && !same && <small>{previous}</small>}
-        </button>
-        <button className={`tick ${s.completed ? "on" : ""}`} aria-label={t("workout.done")} aria-pressed={s.completed} onClick={props.onToggle}>
-          <Icon name="check" />
-        </button>
-      </div>
-    );
-  }
+  /** The field being written in. */
+  const [typing, setTyping] = useState<Column | null>(null);
+  const p = props.previous;
+  const load = p && p.load_kg !== null && fields.weight ? `${u.number(u.shownLoad(p.load_kg))} × ` : "";
+  const previous = p && `${load}${p.reps ?? (timedText(p, u) || "–")}`;
+  const numbered = t(s.set_type === "warmup" ? "workout.warmupN" : "workout.setN", { n: props.number });
+  const name = s.set_type === "drop" || s.set_type === "failure" ? `${numbered}, ${t(`set.${s.set_type}`)}` : numbered;
+  const next = typing && columns[columns.indexOf(typing) + 1];
+  const ahead = (field: HTMLInputElement) => {
+    const following = columns[columns.findIndex((c) => field.closest(`.${c}`)) + 1];
+    if (following) return focusField(s.id, following);
+    field.blur();
+    if (props.current) props.onToggle();
+  };
+  const minutes = fields.duration === "min";
+  const cell: Record<Column, () => ReactNode> = {
+    load: () => (
+      <LoadField
+        value={s.load_kg}
+        makes={props.loads}
+        label={`${props.names.load}, ${name}`}
+        placeholder="–"
+        onChange={(v) => onChange({ load_kg: v })}
+        onEnter={ahead}
+        onStep={(by) => onChange({ load_kg: stepLoad(props.loads, s.load_kg, by, u.stepKg) })}
+      />
+    ),
+    reps: () => (
+      <NumberField
+        value={s.reps}
+        integer
+        label={`${props.names.reps}, ${name}`}
+        placeholder={repsText(s.planned) || "–"}
+        onChange={(v) => onChange({ reps: v })}
+        onEnter={ahead}
+        onStep={(by) => onChange({ reps: Math.max(0, (s.reps ?? 0) + by) })}
+      />
+    ),
+    time: () => (
+      <NumberField
+        value={shownDuration(s.duration_s, fields.duration ?? "s")}
+        integer={!minutes}
+        label={`${props.names.time}, ${name}`}
+        placeholder="–"
+        onChange={(v) => onChange({ duration_s: storedDuration(v, fields.duration ?? "s") })}
+        onEnter={ahead}
+        onStep={(by) => onChange({ duration_s: Math.max(0, (s.duration_s ?? 0) + (minutes ? 60 : 5) * by) || null })}
+      />
+    ),
+    distance: () => (
+      <NumberField
+        value={s.distance_m == null ? null : u.shownDistance(s.distance_m)}
+        label={`${props.names.distance}, ${name}`}
+        placeholder="–"
+        onChange={(v) => onChange({ distance_m: v === null ? null : u.storedDistance(v) })}
+        onEnter={ahead}
+      />
+    ),
+  };
+  const less: Record<Column, MessageKey> = { load: "a11y.less", reps: "a11y.fewer", time: minutes ? "a11y.minuteLess" : "a11y.fewerSeconds", distance: "a11y.less" };
+  const more: Record<Column, MessageKey> = { load: "a11y.more", reps: "a11y.moreReps", time: minutes ? "a11y.minuteMore" : "a11y.moreSeconds", distance: "a11y.more" };
   return (
-    <div id={`set-${s.id}`} className={`set-now ${props.current ? "current" : ""}`}>
-      <div className="steppers">
-        {fields.weight && (
-          <div className="stepper load">
-            <button aria-label={t("a11y.less")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, -1, u.stepKg) })}>
-              <Icon name="minus" size={22} />
-            </button>
-            <label>
-              <LoadField
-                value={s.load_kg}
-                makes={props.loads}
-                placeholder="–"
-                onChange={(v) => onChange({ load_kg: v })}
-                onEnter={() => focusReps(s.id)}
-                onStep={(by) => onChange({ load_kg: stepLoad(props.loads, s.load_kg, by, u.stepKg) })}
-              />
-              {u.mass}
-            </label>
-            <button aria-label={t("a11y.more")} onClick={() => onChange({ load_kg: stepLoad(props.loads, s.load_kg, 1, u.stepKg) })}>
-              <Icon name="plus" size={22} />
-            </button>
-          </div>
-        )}
-        {fields.reps && (
-          <div className="stepper reps">
-            <button aria-label={t("a11y.fewer")} onClick={() => onChange({ reps: Math.max(0, (s.reps ?? 1) - 1) })}>
-              <Icon name="minus" size={22} />
-            </button>
-            <label>
-              <NumberField
-                value={s.reps}
-                integer
-                label={t("set.reps")}
-                placeholder={repsText(s.planned) || "–"}
-                onChange={(v) => onChange({ reps: v })}
-                onEnter={(field) => {
-                  field.blur();
-                  if (props.current) props.onToggle();
-                  else props.onClose();
-                }}
-                onStep={(by) => onChange({ reps: Math.max(0, (s.reps ?? 0) + by) })}
-              />
-              {t("set.reps")}
-            </label>
-            <button aria-label={t("a11y.moreReps")} onClick={() => onChange({ reps: (s.reps ?? 0) + 1 })}>
-              <Icon name="plus" size={22} />
-            </button>
-          </div>
-        )}
-        {unit === "s" && (
-          <div className="stepper time">
-            <button aria-label={t("a11y.fewerSeconds")} onClick={() => onChange({ duration_s: Math.max(0, (s.duration_s ?? 0) - 5) || null })}>
-              <Icon name="minus" size={22} />
-            </button>
-            <label>
-              <NumberField
-                integer
-                value={shownDuration(s.duration_s, unit)}
-                label={t(`set.${unit}`)}
-                placeholder="–"
-                onChange={(v) => onChange({ duration_s: storedDuration(v, unit) })}
-                onStep={(by) => onChange({ duration_s: Math.max(0, (s.duration_s ?? 0) + 5 * by) || null })}
-              />
-              {t(`set.${unit}`)}
-            </label>
-            <button aria-label={t("a11y.moreSeconds")} onClick={() => onChange({ duration_s: (s.duration_s ?? 0) + 5 })}>
-              <Icon name="plus" size={22} />
-            </button>
-          </div>
-        )}
-        {unit === "min" && (
-          <label className="big-field time">
-            <NumberField
-              value={shownDuration(s.duration_s, unit)}
-              label={t(`set.${unit}`)}
-              placeholder="–"
-              onChange={(v) => onChange({ duration_s: storedDuration(v, unit) })}
-            />
-            {t(`set.${unit}`)}
-          </label>
-        )}
-        {fields.distance && (
-          <label className="big-field">
-            <NumberField
-              value={s.distance_m == null ? null : u.shownDistance(s.distance_m)}
-              label={u.distance}
-              placeholder="–"
-              onChange={(v) => onChange({ distance_m: v === null ? null : u.storedDistance(v) })}
-            />
-            {u.distance}
-          </label>
-        )}
-      </div>
-      <div className="set-hint">
-        <SetTypeSelect type={s.set_type} position={props.number} onChange={(set_type) => onChange({ set_type })} />
-        {hasRecording(s) && <span>{t("workout.fromMachine")}</span>}
-        {fields.weight && s.load_kg !== null && <LoadHint set={s} mode={s.load_mode ?? props.mode} fixed={props.plates} onMode={props.onMode} />}
-        {sided(s) && s.reps !== null && (
-          <span>
-            {s.reps} {t("set.eachSide")} = {totalReps(s)} {t("set.inAll")}
+    <div
+      id={`set-${s.id}`}
+      role="group"
+      aria-label={name}
+      aria-current={props.current ? "step" : undefined}
+      className={`set-row ${props.current ? "current" : ""} ${s.completed ? "done" : ""}`}
+      onFocus={() => setTyping(columns.find((c) => document.activeElement?.closest(`.${c}`)) ?? null)}
+      onBlur={() => setTyping(null)}
+    >
+      <button className={`n ${s.set_type}`} aria-label={`${name}, ${t("workout.setOptions")}`} onClick={props.onOptions}>
+        <span>{setLabel(s, props.number, t)}</span>
+      </button>
+      <span className="last">
+        {previous && <span className="sr-only">{t("workout.previous")} </span>}
+        {previous}
+      </span>
+      {columns.map((c) => (
+        <label key={c} className={c}>
+          {cell[c]()}
+        </label>
+      ))}
+      <button className={`tick ${s.completed ? "on" : ""}`} aria-label={`${name}, ${t("workout.done")}`} aria-pressed={s.completed} onClick={props.onToggle}>
+        <Icon name="check" />
+      </button>
+      {/* Outside the table, whose columns depend on its width: in some browsers nothing in it can stand on the edge of the page. */}
+      {typing && createPortal(
+        <div
+          className="keys"
+          // Pressing a button must not close the keyboard.
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          {typing !== "distance" && (
+            <>
+              <button aria-label={t(less[typing])} onClick={() => step(-1)}>
+                <Icon name="minus" size={22} />
+              </button>
+              <button aria-label={t(more[typing])} onClick={() => step(1)}>
+                <Icon name="plus" size={22} />
+              </button>
+            </>
+          )}
+          <span className="grow">
+            {previous && (
+              <>
+                {t("workout.previous")} <b>{previous}</b>
+              </>
+            )}
           </span>
-        )}
-        {previous && <span>{previous}</span>}
-        {props.current && props.timer && <button onClick={props.onToggle}>{t("workout.withoutTimer")}</button>}
-        {props.editing && !props.current && (
-          <button className="danger" onClick={props.onRemove}>
-            {t("workout.removeSet")}
-          </button>
-        )}
-        {props.editing && (
-          <button onClick={props.onClose}>
-            {t("workout.editDone")}
-          </button>
-        )}
-      </div>
+          <button onClick={() => (next ? focusField(s.id, next) : (document.activeElement as HTMLElement | null)?.blur())}>{t(next ? "workout.nextField" : "common.ok")}</button>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }
 
-/** What the number typed as load means, and the whole load it gives. A tap switches between the two readings. */
-function LoadHint(props: { set: WorkoutSet; mode: LoadMode; fixed: boolean; onMode: (mode: LoadMode) => void }) {
+/** What is rarely changed in a set, over the page: its kind, how the load is meant, taking it away. The phone's back closes it. */
+function SetOptions(props: {
+  set: WorkoutSet;
+  title: string;
+  mode: LoadMode;
+  /** A bar, a machine or a cable: the load can only be the whole one. */
+  plates: boolean;
+  weight: boolean;
+  onType: (type: SetType) => void;
+  onMode: (mode: LoadMode) => void;
+  onRemove: () => void;
+  onClosed: () => void;
+}) {
   const t = useT();
   const u = useUnits();
-  const { set: s, mode } = props;
-  const whole = totalLoadKg({ ...s, load_mode: mode });
-  if (mode === "total" && props.fixed) return null;
+  const { set: s, mode, onClosed } = props;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const after = useRef<(() => void) | null>(null);
+  useFocusBack();
+  useEffect(() => {
+    dialog.current?.showModal();
+    history.pushState(history.state, "");
+    const back = () => {
+      onClosed();
+      after.current?.();
+    };
+    addEventListener("popstate", back);
+    return () => removeEventListener("popstate", back);
+  }, []);
+  const close = (then?: () => void) => {
+    after.current = then ?? null;
+    history.back();
+  };
+  const whole = mode === "total" ? null : totalLoadKg({ ...s, load_mode: mode });
   return (
-    <span>
-      {mode === "per_side" || props.fixed ? (
-        t(`mode.${mode}`)
-      ) : (
-        <button onClick={() => props.onMode(mode === "total" ? "per_hand" : "total")}>
-          {t(`mode.${mode}`)} ⇄
+    <dialog
+      ref={dialog}
+      className="sheet peek set-options"
+      aria-label={props.title}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => e.target === dialog.current && close()}
+    >
+      <header className="bar">
+        <h1>{props.title}</h1>
+        <div className="actions">
+          <button className="ghost" aria-label={t("common.close")} onClick={() => close()}>
+            <Icon name="close" />
+          </button>
+        </div>
+      </header>
+      <div className="list pad">
+        {hasRecording(s) && <p className="muted">{t("workout.fromMachine")}</p>}
+        <h2>{t("set.type")}</h2>
+        <div className="chips">
+          {SET_TYPES.map((type) => (
+            <button key={type} aria-pressed={s.set_type === type} onClick={() => close(() => props.onType(type))}>
+              {t(`set.${type}`)}
+            </button>
+          ))}
+        </div>
+        {props.weight && !props.plates && mode !== "per_side" && (
+          <>
+            <h2>{t("workout.loadIs")}</h2>
+            <div className="chips">
+              {(["per_hand", "total"] as const).map((m) => (
+                <button key={m} aria-pressed={mode === m} onClick={() => props.onMode(m)}>
+                  {t(`mode.${m}`)}
+                </button>
+              ))}
+            </div>
+            <p className="muted">
+              {t("workout.loadIsAll")}
+              {whole !== null && ` ${u.load(whole)} ${t("set.inAll")}.`}
+            </p>
+          </>
+        )}
+        <button className="big danger" onClick={() => close(props.onRemove)}>
+          {t("workout.removeSet")}
         </button>
-      )}
-      {mode !== "total" && whole !== null && ` = ${u.load(whole)} ${t("set.inAll")}`}
-    </span>
+      </div>
+    </dialog>
   );
 }
 
@@ -488,7 +584,8 @@ function ExerciseCard(props: {
   const u = useUnits();
   const naming = useNameLocale();
   const [options, setOptions] = useState(false);
-  const [editing, setEditing] = useState<string | null>(null);
+  /** The set whose kind, or whose place, is being changed. */
+  const [chosen, setChosen] = useState<WorkoutSet | null>(null);
   const { workout: w, item } = props;
   const exercise = state.exercises.get(item.exercise.id);
   const mode = modeFor(exercise);
@@ -510,7 +607,6 @@ function ExerciseCard(props: {
     following.current = { set: setId, sets };
     props.apply(updateSet(w, item.id, setId, change, mode, Date.now(), sets));
   };
-  useEffect(() => setEditing(null), [props.currentSetId]);
   const previous = lastPerformance([...state.workouts.values()], item.exercise.id, w.started_at).filter((s) => s.set_type !== "warmup");
   const bar = props.gym && exercise?.equipment_kinds.includes("barbell") ? barbells(props.gym)[0] : undefined;
   const whole = exercise !== undefined && wholeLoad(exercise);
@@ -533,7 +629,6 @@ function ExerciseCard(props: {
     setOptions(false);
     props.apply(next);
   };
-  const currentSet = item.sets.find((s) => s.id === props.currentSetId);
   const place = w.exercises.findIndex((e) => e.id === item.id);
   const together = blockOf(w, item.id).length;
   const shown = item.sets.find((s) => !s.completed) ?? item.sets.at(-1);
@@ -545,6 +640,18 @@ function ExerciseCard(props: {
         .filter(Boolean)
         .join(" · ");
   const openText = [goal && t("workout.goal", { reps: goal }), plateText(shown)].filter(Boolean).join(" · ");
+  const columns = columnsOf(fields);
+  // Should the watch take it away meanwhile, the box stays until it is closed.
+  const chosenSet = chosen && (item.sets.find((s) => s.id === chosen.id) ?? chosen);
+  const modeOf = (s: WorkoutSet) => s.load_mode ?? mode;
+  const currentSet = item.sets.find((s) => s.id === props.currentSetId);
+  const loadMode = item.sets[0] ? modeOf(item.sets[0]) : mode;
+  const names: Record<Column, string> = {
+    load: loadMode === "total" ? u.mass : `${u.mass} ${t(loadMode === "per_side" ? "workout.sideShort" : `mode.${loadMode}`)}`,
+    reps: item.sets.some(sided) ? `${t("set.reps")} ${t("set.eachSide")}` : t("set.reps"),
+    time: t(fields.duration === "min" ? "set.min" : "set.s"),
+    distance: u.distance,
+  };
   let workIndex = 0;
   return (
     <Fold
@@ -572,42 +679,52 @@ function ExerciseCard(props: {
           {t(machine === "treadmill" ? "workout.treadmill" : "workout.machine")}
         </button>
       )}
-      {item.sets.map((s) => (
-        <SetRow
-          key={s.id}
-          exercise={exercise}
-          number={setNumber(item, s)}
-          current={s.id === props.currentSetId}
-          editing={editing === s.id}
-          onEdit={() => setEditing(s.id)}
-          set={s}
-          previous={s.set_type === "warmup" ? undefined : (previous[workIndex++] ?? previous.at(-1))}
-          loads={loads}
-          mode={mode}
-          fields={fields}
-          timer={isHeld(exercise) && state.reopened?.id !== w.id && !s.started_at}
-          plates={whole && (s.load_mode ?? mode) === "total"}
-          onChange={(change) => correct(s.id, change)}
-          onToggle={() => {
-            if (missingLoad(s, exercise)) {
-              setEditing(s.id);
-              focusField(s.id, "load");
-            } else if (missingReps(s, exercise)) {
-              setEditing(s.id);
-              focusReps(s.id);
-            } else if (missingTime(s, exercise)) {
-              setEditing(s.id);
-              focusField(s.id, "time");
-            } else {
-              props.apply(toggleSet(w, item.id, s.id, Date.now(), state.reopened?.id !== w.id));
-              reportTick(w.id, s.id, !s.completed);
-            }
-          }}
-          onRemove={() => remove(s)}
-          onClose={() => setEditing(null)}
+      {item.sets.length > 0 && (
+        <div className="set-table">
+          <SetHeads columns={columns} names={names} />
+          {item.sets.map((s) => (
+            <SetRow
+              key={s.id}
+              exercise={exercise}
+              number={setNumber(item, s)}
+              current={s.id === props.currentSetId}
+              set={s}
+              previous={s.set_type === "warmup" ? undefined : (previous[workIndex++] ?? previous.at(-1))}
+              loads={loads}
+              fields={fields}
+              columns={columns}
+              names={names}
+              onChange={(change) => correct(s.id, change)}
+              onToggle={() => {
+                if (missingLoad(s, exercise)) focusField(s.id, "load");
+                else if (missingReps(s, exercise)) focusReps(s.id);
+                else if (missingTime(s, exercise)) focusField(s.id, "time");
+                else if (s.started_at && !s.completed && state.reopened?.id !== w.id) props.apply(stopTimer(w));
+                else {
+                  // Safari leaves the keyboard open when a button is pressed.
+                  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+                  props.apply(toggleSet(w, item.id, s.id, Date.now(), state.reopened?.id !== w.id));
+                  reportTick(w.id, s.id, !s.completed);
+                }
+              }}
+              onOptions={() => setChosen(s)}
+            />
+          ))}
+        </div>
+      )}
+      {chosenSet && (
+        <SetOptions
+          set={chosenSet}
+          title={t(chosenSet.set_type === "warmup" ? "workout.warmupN" : "workout.setN", { n: setNumber(item, chosenSet) })}
+          mode={modeOf(chosenSet)}
+          plates={whole && modeOf(chosenSet) === "total"}
+          weight={fields.weight && chosenSet.load_kg !== null}
+          onType={(set_type) => correct(chosenSet.id, { set_type })}
           onMode={(next) => props.apply(setLoadMode(w, item.id, next))}
+          onRemove={() => remove(chosenSet)}
+          onClosed={() => setChosen(null)}
         />
-      ))}
+      )}
       <div className="tools">
         {props.waiting && !finished && item.sets.length > 0 && <button onClick={() => props.apply(doNow(w, item.id))}>{t("workout.doNow")}</button>}
         <button onClick={() => props.apply(addSet(w, item.id))}>{t("workout.addSet")}</button>
@@ -796,7 +913,7 @@ export function WorkoutLive() {
           </button>
         </div>
       </main>
-      <Dock workout={w} turn={turn} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
+      <Dock gym={gym} workout={w} turn={turn} apply={apply} onFinish={finish} onAdd={() => setPicking(true)} />
       {replacing && (
         <ExercisePicker
           onClose={() => setReplacing(null)}

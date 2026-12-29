@@ -219,8 +219,13 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   While another workout is in progress the routine says which one, with the way back to it.
 - The exercise to do is open, the others closed; a tap opens or closes any of them. When the last set
   of an exercise is done, the next one opens and comes into view.
-- The current set has large controls; the others are one line: number, load × reps, tick, and the last time
-  only where it differs.
+- Every set is one line, in the same columns under one line of names: set, last time, load, reps, tick. "kg per hand" and "reps each side"
+  are said there. Other exercises have the columns they need: only reps, seconds, minutes and km. The set to do has the frame, larger
+  digits and grey under the numbers. Nothing opens or moves under the finger.
+- A number is changed where it stands, also on a set that is done. Over the keyboard of a phone a bar has "−" and "+", the last time and
+  "Next" ("Avanti"), then "OK"; with a real keyboard the arrows do the same.
+- A tap on the number of a set opens what is rarely changed: its kind, per hand or total, "Remove set". Large text or a very small phone
+  hide the column of the last time, which stays in the bar over the keyboard.
 - The picture of an exercise has a small play mark, or an "i" when it has instructions but no animation: a tap shows how it is done, animation and instructions,
   over the page. The rest keeps running, and the phone's back closes it. Nothing opens by itself.
 - Under the animation, "How it is going" ("Come sta andando") opens the records and charts of that exercise, if it was ever
@@ -235,6 +240,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   same, with the rounds: "3 rounds", then "round 2 of 3" once begun. During the workout it stays in sight. No colour or letter per group.
 - Going from one exercise of a group to the next without a rest, the bar at the bottom says "No rest, go to"
   with the exercise as large as during a rest. With a rest planned there, it counts down like any other.
+- In the routine a number changed on a set goes down to the later sets of the same kind that had the same one. Sets are called as in the
+  workout (R1, 1, 2) and a tap on that name changes the kind in both. A range typed the wrong way round is put in order when it is saved.
 - In the routine the rest of an exercise in a group is called by its place: "Rest before the next exercise"
   ("Recupero prima del prossimo esercizio"), or "Rest after the round" ("Recupero a fine giro") on the last one.
   Rests stay with the place when exercises swap; an exercise put before another goes on without a rest.
@@ -246,9 +253,12 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A tap on the green tick takes it away, without asking; the values stay. Ticked again within 15 seconds, or when others had been done after it,
   the set takes back the time it had and the rest that runs goes on: it was a correction, not a new set. Load and reps of a set that is
   done are corrected without touching its tick, and never start a rest.
-- A corrected load also changes the later sets not yet done that had the same one. Corrected reps stay
-  on their set when the plan says one number. When it gives a range they also change the later sets with
-  the same load and reps. The first number typed always fills the later sets that have none.
+- A corrected load also changes the later sets not yet done that had the same one, and corrected reps those with the same load and
+  reps: who did 6 instead of 8 finds 6 on the next ones, on the phone and on the watch, with a range or a fixed number. The number
+  is what the next set starts from; the goal of the plan stays in sight and never changes. Warm-ups keep their reps to themselves. The first number
+  typed always fills the later sets that have none. The last set done passes on its correction too, one with others done after it does not.
+- After a set well under its goal (`stats.md`, "Lighter load during a workout") a line above the rest says "4 reps, goal 6–8" with "Go down to 67.5 kg"
+  ("Scendi a 67,5 kg"). Taken, it stays with "Undo" until the next set, so that nothing moves under the finger. Left alone, it goes by itself.
 - A set planned as a range starts from the first working set of the last time with the same load, kept
   inside the range; with a new load, from the top of the range.
 - The minutes trained stand in the header as a button with the pause sign: a tap puts the workout on hold. It is the only place, because it is
@@ -262,14 +272,14 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A set held for a time, such as a plank, has "Start set 2" ("Avvia serie 2") in the place of the button that ticks it. Five seconds
   to get into position count down, with "Cancel", then the time counts up, as large as a rest, and the button is "Stop"
   ("Ferma"): it ticks the set with the time held. It rings at the start and at the goal, and never stops by itself. Phone and
-  watch show the same time and either can stop it. "Done without the timer", in small under the set, takes the seconds typed.
+  watch show the same time and either can stop it. The circle of its line ticks it without the timer, with the
+  seconds typed; while the time runs it stops it like the button.
 - A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.
   Phone and watch always vibrate. In "Gym and rest" each can also be told to beep on vibrate or silent; both are off at first,
   because in a gym with other people a phone on silent must stay silent.
 - A set done by reps is not ticked without its reps: the field opens instead. The same happens once for
   a missing load; a second tap ticks the set without it.
-- The set to do is removed from the options of its exercise, any other from its own controls. No red button
-  beside what is pressed at every set.
+- A set is removed from its own options; the one to do also from those of the exercise, for who does not know that its number can be tapped. No red button beside what is pressed at every set.
 - An exercise whose turn is later has "Do this now": it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
 - A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,

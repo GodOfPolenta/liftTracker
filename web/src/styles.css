@@ -391,7 +391,7 @@ form.add button { flex: 1 0 auto; display: flex; align-items: center; justify-co
 .group-head small { margin-left: 6px; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
 /* During the workout the title, with the round, stays in sight while its exercises scroll. */
 main.workout .group-head { position: sticky; z-index: 1; top: calc(64px + env(safe-area-inset-top)); background: var(--bg); }
-.group :is(.set-row, .set-now) { scroll-margin-top: 110px; }
+.group .set-row { scroll-margin-top: 110px; }
 .group > .fold:last-child { border-bottom: 0; }
 /* The page scrolls to the first exercise of the group: its title stays in view. */
 .group-head + .fold { scroll-margin-top: calc(104px + env(safe-area-inset-top)); }
@@ -431,11 +431,36 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .cols .stage { margin: 0 calc(-1 * var(--gutter)) 6px; }
 .fold-head + .fold-body .stage { margin: 0 -12px 6px; }
 .stage:empty { display: none; }
-.set-row { display: flex; align-items: center; gap: 6px; min-height: 48px; padding-left: 10px; font-variant-numeric: tabular-nums; }
-.set-row .n { width: 26px; flex: none; color: var(--muted); }
-.set-row .value { flex: 1; min-width: 0; background: none; padding: 6px 0; text-align: left; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 14px; font-weight: 400; }
-.set-row .value b { min-width: 104px; font-weight: 600; }
-.set-row .value small { color: var(--muted); }
+.set-table { container-type: inline-size; font-variant-numeric: tabular-nums; margin: 0 calc(12px - var(--gutter)); }
+.set-row { display: flex; align-items: center; gap: 4px; min-height: 48px; padding: 0 2px; border: 2px solid transparent; border-radius: 16px; }
+.set-row > .n { width: 44px; min-height: 48px; flex: none; padding: 0; background: none; display: grid; place-items: center; font-weight: 600; }
+.set-row > .n span { min-width: 34px; height: 34px; border-radius: 10px; background: var(--panel); display: grid; place-items: center; }
+.set-row > .n.warmup { color: var(--warm); }
+.set-row > .last { flex: 1; min-width: 0; font-size: 0.88rem; color: var(--muted); padding-left: 6px; }
+.set-row > :is(.load, .reps, .time, .distance) { flex: none; text-align: center; }
+.set-row > .load { width: 5.2rem; }
+.set-row > .reps { width: 3.8rem; }
+.set-row > :is(.time, .distance) { width: 4.6rem; }
+.set-row input.num { display: block; width: 100%; min-width: 0; min-height: 44px; padding: 0; border-radius: 12px; background: none; text-align: center; font: 600 1.2rem/1 var(--display); color: var(--text); }
+.set-row input.num::placeholder { font-weight: 400; }
+.set-row input.num:focus { background: var(--panel); }
+.set-row.current { border-color: var(--text); min-height: 60px; }
+.set-row.current input.num { min-height: 50px; background: var(--panel); font-size: 1.8rem; font-weight: 700; }
+.set-row.current input.num::placeholder { font-size: 1.2rem; }
+.set-row.heads { min-height: 0; align-items: flex-end; font-size: 0.82rem; line-height: 1.15; color: var(--muted); padding-block: 4px; }
+.set-row.heads::after { content: ""; width: 48px; flex: none; }
+.set-row.heads > .n { min-height: 0; display: block; text-align: center; font-weight: 400; }
+.set-row.heads > .last { font-size: inherit; }
+/* Large text or a very small phone: the last time stays in the bar over the keyboard. */
+@container (max-width: 19em) { .set-row > .last { visibility: hidden; flex: 1 1 0; padding: 0; width: 0; overflow: hidden; white-space: nowrap; } }
+/* Over the keyboard of a phone, whose number keys often have neither arrows nor "next". */
+.keys { display: none; }
+[data-keyboard] .keys { position: fixed; z-index: 7; left: 0; right: 0; bottom: var(--keyboard, 0px); display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg); border-top: 1px solid var(--line); font-size: 0.88rem; color: var(--muted); }
+.keys button { min-width: 64px; min-height: 48px; display: grid; place-items: center; font-size: 1rem; color: var(--text); }
+.keys b { color: var(--text); }
+[data-keyboard] main .set-row input { scroll-margin-block: 72px 96px; }
+.set-options h2 { margin: 12px 0 8px; font-size: 1rem; }
+.set-options .big { margin-top: 20px; }
 button.tick { width: 48px; min-height: 48px; padding: 0; flex: none; display: grid; place-items: center; background: none; color: color-mix(in srgb, var(--muted) 80%, transparent); }
 /* Still to do: an empty circle. Done: a green tick. */
 button.tick:not(.on) .icon { display: none; }
@@ -446,28 +471,7 @@ button.tick .icon { stroke-width: 2.8; }
 .set-type.warmup { color: var(--warm); }
 .set-type select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; }
 .set-type:focus-within { outline: 3px solid color-mix(in srgb, var(--text) 45%, transparent); }
-.set-row, .set-now { scroll-margin: 80px 0 250px; }
-.set-now { border: 2px solid var(--line); border-radius: 20px; padding: 10px; margin: 4px 0; display: flex; flex-direction: column; gap: 6px; }
-.set-now.current { border-color: var(--text); }
-/* Load and reps side by side while their digits fit, in two rows with large text. */
-.steppers { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
-.stepper { display: flex; align-items: center; gap: 2px; min-width: 0; }
-.stepper.load { flex: 0 1 auto; }
-.stepper.load label { flex: 1 0 4.6rem; width: 4.6rem; }
-.stepper:only-child { margin: 0 auto; }
-.stepper button { width: 44px; height: 52px; padding: 0; border-radius: 16px; display: grid; place-items: center; flex: none; }
-.stepper label { width: 78px; min-width: 0; text-align: center; font-size: 0.82rem; color: var(--muted); line-height: 1.2; }
-.stepper input.num { display: block; background: none; width: 100%; min-width: 0; min-height: 40px; padding: 0; font: 700 2.3rem/1 var(--display); color: var(--text); }
-.stepper input.num:focus-visible { outline-width: 2px; outline-offset: 0; border-radius: 10px; }
-.stepper.reps label { width: 2.7rem; flex: none; }
-.stepper.time label { width: 5rem; }
-.stepper input.num::placeholder { font-size: 1.5rem; font-weight: 400; }
-.big-field { flex: 1; min-width: 0; text-align: center; font-size: 0.82rem; color: var(--muted); }
-.big-field input.num { display: block; width: 100%; min-height: 52px; font: 700 2rem/1 var(--display); color: var(--text); }
-.set-hint { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 0.88rem; align-items: center; color: var(--muted); padding: 0 4px; }
-.set-hint button { min-height: 44px; padding: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.set-hint button.danger { margin-left: auto; }
-.set-hint select { width: auto; min-height: 40px; padding: 4px 10px; }
+.set-row { scroll-margin: 80px 0 250px; }
 .workout-end { padding: 16px var(--gutter); display: flex; flex-direction: column; gap: 12px; }
 .pad { padding: 0 var(--gutter); }
 .dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; padding: 0 12px calc(12px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -494,6 +498,10 @@ main.workout:has(+ .dock.resting) { padding-bottom: calc(250px + env(safe-area-i
 .proposal .banner { margin: 0 var(--gutter) 12px; width: calc(100% - 2 * var(--gutter)); }
 main.workout:has(+ .dock .proposed button) { padding-bottom: calc(14.5rem + env(safe-area-inset-bottom)); }
 main.workout:has(+ .dock.resting .proposed button) { padding-bottom: calc(19.5rem + env(safe-area-inset-bottom)); }
+/* Offered after a set under its goal; it goes by itself with the next one. */
+.lighter { display: flex; align-items: center; gap: 10px; padding: 10px 0 0 8px; color: var(--muted); }
+.lighter button { color: var(--text); }
+main.workout:has(+ .dock .lighter) { padding-bottom: calc(310px + env(safe-area-inset-bottom)); }
 .dock .big { min-height: 60px; border-radius: 18px; font-size: 1.18rem; }
 .dock .big .icon { stroke-width: 2.8; }
 
@@ -602,11 +610,8 @@ button.trend { margin: 12px 0 0; }
 @media (max-width: 379px) {
   .hero .figure { right: 12px; }
   .facts b { font-size: 1.5rem; }
-  .steppers { justify-content: center; }
-  .stepper button { width: 40px; }
   .set-line { gap: 3px; }
   .set-line input.num { padding-inline: 2px; }
-  .stepper input.num { font-size: 2rem; }
 }
 /* Tablet upright: panels keep to the column instead of the edges of the screen. */
 @media (min-width: 680px) {
@@ -676,7 +681,7 @@ button.trend { margin: 12px 0 0; }
   .dock { padding: 10px 0; }
   .dock { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-items: center; padding-inline: max(16px, calc((100vw - var(--rail) - 1120px) / 2 + 16px)); }
   .dock > * { max-width: none; width: 100%; margin: 0; }
-  .dock .proposed { grid-column: 1 / -1; }
+  .dock :is(.proposed, .lighter) { grid-column: 1 / -1; }
   .dock.resting .dock-info { padding: 0; }
   .dock.resting .count b { font-size: 3rem; }
   main.workout:has(+ .dock.resting) { padding-bottom: 150px; }

@@ -273,6 +273,21 @@ did not reach `increase`: 2 means the same load was missed twice. `increases_in_
 counts the latest sessions that each used more load than the one before: a lift that
 goes up every time, without a pause, deserves a second look even when every set was done.
 
+### Lighter load during a workout
+
+`lighterLoad` in `web/src/lib/workout.ts`. During the rest the app offers less load for the sets left of the exercise when the last
+normal set was 2 reps or more under `reps_min` (else `reps_max`), or when it and the one before it, at the same load, were both under it.
+
+- **How much**: the reps done say what could be lifted for the reps asked, with Epley as in the e1RM: `load × (30 + done) / (30 + asked)`,
+  never under 80% of the load. 72.5 kg for 4 reps instead of 6 gives 68.5 kg.
+- **Rounded** to the nearest load that the gym in use (`default_gym_id`) can make with its bars, plates and dumbbells, or with the
+  `increment_kg` of its machines, one step lower at least. A gym that does not say: steps of 2.5 kg or 5 lb. A workout and a routine belong to no gym.
+- Nothing is offered when the nearest lighter load is more than a quarter lighter.
+
+The sets left at the old load take it, with the reps of their minimum. It is only an offer. Never for warm-ups, drop sets and sets to
+failure, without a load, or on machines that help ("assisted"), where the number is the help. Load added to the body counts alone, so there
+the step is small. The plan does not change: a session with a lowered load is never an `increase`.
+
 ## Later
 
 Velocity records and load-velocity profiles (with sensor data), adherence to a

@@ -106,6 +106,14 @@ export function stepLoad(loads: number[], current: number | null, direction: 1 |
   return [...loads].reverse().find((l) => l < value - SAME_KG) ?? value;
 }
 
+/** The step of the machine or cable an exercise uses, when the gym says one; null otherwise. */
+export function machineStep(gym: Gym | undefined, exercise: Exercise | undefined): number | null {
+  const kinds = ["cable_stack", "machine"].filter((k) => exercise?.equipment_kinds.includes(k));
+  const steps = new Set(gym?.equipment.filter((e) => kinds.includes(e.kind)).map((e) => num(e.attributes.increment_kg)));
+  const step = steps.size === 1 ? [...steps][0]! : null;
+  return step !== null && step > 0 ? step : null;
+}
+
 const DUMBBELL = ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"];
 
 /** The loads the gym can make for an exercise, in the exercise's own load mode; empty when unknown. */

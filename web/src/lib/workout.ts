@@ -6,6 +6,7 @@ import { blocksOf, keep, link, move, settleRests, unlink } from "./groups";
 import { fieldsOf, isHeld } from "./tracking";
 import { nowIso, uuidv7 } from "./ids";
 import { pausedMs, pausedSince, trainedS } from "./pause";
+import { stepLoad } from "./plates";
 import type {
   Exercise,
   ExerciseRef,
@@ -318,9 +319,9 @@ export interface Followers {
 
 /**
  * The sets still to do after this one that take its correction: a load goes down to the sets that
- * hold the same one. Reps planned as a range go down to the sets with the same load and reps; fixed
- * ones say how this set went and stay on it. The first number typed also fills the sets that have
- * none. `among` keeps only sets that already followed when the correction began, so that a value
+ * hold the same one, reps to those that hold the same load and reps. The plan of each set keeps its
+ * goal. Those of a warm-up stay on it. The first number typed also fills the sets that have none. A
+ * set already done passes on its correction only while it is the last one done. `among` keeps only sets that already followed when the correction began, so that a value
  * passing by another set's own value does not attach that set.
  */
 export function followersOf(w: Workout, exerciseId: string, setId: string, among?: Followers): Followers {
@@ -328,7 +329,7 @@ export function followersOf(w: Workout, exerciseId: string, setId: string, among
   const index = sets.findIndex((s) => s.id === setId);
   const edited = sets[index];
   const same = (key: "load_kg" | "reps"): string[] =>
-    !edited || edited.completed
+    !edited || (edited.completed && sets.some((s, i) => i > index && s.completed))
       ? []
       : sets
           .filter((s, i) => i > index && !s.completed && s.set_type === edited.set_type && s[key] === edited[key] && (!among || among[key].includes(s.id)))
@@ -336,7 +337,7 @@ export function followersOf(w: Workout, exerciseId: string, setId: string, among
   const load = same("load_kg");
   const reps = same("reps");
   if (among || edited?.reps === null) return { load_kg: load, reps };
-  return { load_kg: load, reps: hasRange(edited?.planned) ? reps.filter((id) => load.includes(id)) : [] };
+  return { load_kg: load, reps: edited && !isWarmup(edited) ? reps.filter((id) => load.includes(id)) : [] };
 }
 
 export function updateSet(
@@ -553,6 +554,66 @@ export function lastCompleted(w: Workout): NextSet | null {
     }
   }
   return last;
+}
+
+export interface Lighter extends NextSet {
+  /** Reps done, and the fewest the plan asked for. */
+  done: number;
+  asked: number;
+  load_kg: number;
+}
+
+/** Fewer than the plan asked for: 0 when enough, or when nothing was asked. */
+const missing = (s: WorkoutSet | undefined): number => Math.max(0, (s?.planned?.reps_min ?? s?.planned?.reps_max ?? 0) - (s?.reps ?? Infinity));
+
+/**
+ * A lighter load to offer for the sets left of an exercise, after the last set done was 2 reps or more
+ * under its goal, or the last two were both under it. The reps done say how much could be lifted for the reps asked;
+ * the gym's load nearest to that, one step lower at least (docs/stats.md, "Lighter load during a workout").
+ * Null when there is nothing to offer.
+ */
+export function lighterLoad(w: Workout, loads: number[], stepKg = 2.5): Lighter | null {
+  const last = lastCompleted(w);
+  // The number of a machine that helps is the help: less of it is harder.
+  if (!last || [last.exercise.exercise.name, last.exercise.exercise.name_it].some((n) => /assist/i.test(n ?? ""))) return null;
+  const { exercise, set } = last;
+  const same = exercise.sets.filter((s) => s.set_type === "normal" && s.load_kg === set.load_kg);
+  const before = same[same.indexOf(set) - 1];
+  const short = missing(set);
+  if (!same.includes(set) || !set.load_kg || short === 0 || (short === 1 && missing(before) === 0) || same.every((s) => s.completed)) return null;
+  const asked = set.planned!.reps_min ?? set.planned!.reps_max!;
+  const target = set.load_kg * Math.max(0.8, (30 + set.reps!) / (30 + asked));
+  let load = stepLoad(loads, set.load_kg, -1, stepKg);
+  for (let next = load; load > target; load = next) {
+    next = stepLoad(loads, load, -1, stepKg);
+    if (next === load || Math.abs(next - target) >= Math.abs(load - target)) break;
+  }
+  if (load < 0.75 * set.load_kg || load >= set.load_kg) return null;
+  return { ...last, done: set.reps!, asked, load_kg: load };
+}
+
+/** The sets left at the load that was too heavy take the lighter one, from the fewest reps of their plan. */
+export function takeLighter(w: Workout, offer: Lighter, now = Date.now()): Workout {
+  return mapExercise(
+    w,
+    offer.exercise.id,
+    (e) => ({
+      ...e,
+      sets: e.sets.map((s) => {
+        if (s.completed || s.set_type !== "normal" || s.load_kg !== offer.set.load_kg) return s;
+        const reps = s.planned?.reps_min ?? s.planned?.reps_max ?? s.reps;
+        return { ...s, load_kg: offer.load_kg, reps, ...sides(s, reps) };
+      }),
+    }),
+    now,
+  );
+}
+
+/** Second thoughts: the sets that took the lighter load go back to what they had. */
+export function undoLighter(w: Workout, offer: Lighter, now = Date.now()): Workout {
+  const had = new Map(offer.exercise.sets.map((s) => [s.id, s]));
+  const sets = (e: WorkoutExercise) => e.sets.map((s) => (s.completed || s.load_kg !== offer.load_kg || had.get(s.id)?.load_kg !== offer.set.load_kg ? s : had.get(s.id)!));
+  return mapExercise(w, offer.exercise.id, (e) => ({ ...e, sets: sets(e) }), now);
 }
 
 /** Time to get into position between the tap and the start of a timer. */
