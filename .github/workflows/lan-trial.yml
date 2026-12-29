@@ -1,0 +1,57 @@
+# Temporary: the local network question on Android 17. Removed before merging.
+name: Local network trial
+on:
+  push:
+    branches: [claude/project-thread-3ov8ia]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - uses: astral-sh/setup-uv@v7
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Build
+        run: |
+          (cd web && npm ci --no-audit --no-fund && npm run build:local && npx vite build && mv dist /tmp/new)
+          (cd android && ./gradlew :app:assembleDebug -q && cp app/build/outputs/apk/debug/app-debug.apk /tmp/new.apk)
+      - name: Server
+        working-directory: backend
+        run: |
+          git show 6bb8845:tools/keyboard-trial/server.py > /tmp/server.py
+          sed -i "s/log_level='warning'/log_level='info'/" /tmp/server.py
+          uv sync --frozen
+          IDS='["ef16a443-7590-5c10-96da-5162424ed4bd","b9a84ecc-683f-574c-86dd-84617f34c6a2","5793ccee-f071-5a9a-87d0-d09416ca1d2d","7af91668-6d67-52f1-84e4-70b96a7ccb58","69384efe-f42d-5800-a658-6fa7e9c292e4"]'
+          nohup uv run python /tmp/server.py 8765 "$IDS" /tmp/new > /tmp/8765.log 2>&1 &
+          sleep 12; curl -sf http://127.0.0.1:8765/healthz
+      - name: Phone
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_AVD_HOME=/tmp/avd; mkdir -p $ANDROID_AVD_HOME
+          IMG="system-images;android-37.2;google_apis;x86_64"
+          yes | sdkmanager "$IMG" emulator platform-tools > /tmp/sdk.log 2>&1 || tail -5 /tmp/sdk.log
+          echo no | avdmanager create avd -n p -k "$IMG" -d pixel_6
+          echo "hw.keyboard=no" >> /tmp/avd/p.avd/config.ini
+          nohup emulator -avd p -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-metrics -memory 4096 > /tmp/emu.log 2>&1 &
+          timeout 420 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          which convert || sudo apt-get install -y -qq imagemagick > /dev/null
+          sleep 30; bash tools/lan-trial/run.sh
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: lan
+          path: /tmp/out
