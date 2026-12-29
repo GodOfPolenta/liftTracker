@@ -6,15 +6,16 @@ import { clock, minutes } from "../lib/format";
 import { barbells, loadsFor, machineStep, platesPerSide, stepLoad } from "../lib/plates";
 import { reportRest } from "../lib/host";
 import { pausedSince, trainedS } from "../lib/pause";
-import { repsText } from "../lib/routine";
+import { changeRoutineExercise, repsText } from "../lib/routine";
 import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
 import { type Fields, fieldsOf, hasRecording, isHeld, machineOf, namesMachine, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
 import { markedIn } from "../lib/units";
-import { activeWorkout, closeReopened, discardLocalWorkout, save, setActiveWorkout } from "../lib/store";
+import { activeWorkout, closeReopened, discardLocalWorkout, getState, save, setActiveWorkout } from "../lib/store";
+import { nowIso } from "../lib/ids";
 import type { MessageKey } from "../lib/messages";
-import type { Exercise, Gym, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
+import type { Exercise, Gym, LoadMode, Routine, SetType, Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
 import {
   addExercise,
   addSet,
@@ -41,6 +42,7 @@ import {
   resumeWorkout,
   runningSet,
   setLoadMode,
+  setNote,
   setNumber,
   setSided,
   startTimer,
@@ -611,9 +613,60 @@ function SetOptions(props: {
   );
 }
 
-type Page = "options" | "rest" | "superset";
+type Page = "options" | "rest" | "superset" | "notes";
 
 const REST_STEP_S = 15;
+
+/** The routine this exercise was planned in, while it still has it: its note can be changed from here. */
+function plannedIn(w: Workout, item: WorkoutExercise, routines: ReadonlyMap<string, Routine>): Routine | undefined {
+  const routine = w.routine_id && item.planned_key ? routines.get(w.routine_id) : undefined;
+  return routine && !routine.deleted_at && routine.content.exercises.some((e) => e.key === item.planned_key) ? routine : undefined;
+}
+
+/** The two notes of an exercise: the routine's, found again every time, and the one of this workout. `keep` saves them, when the panel closes. */
+function Notes(props: { workout: Workout; item: WorkoutExercise; change: (f: (now: Workout) => Workout) => void; keep: { current: () => void } }) {
+  const t = useT();
+  const state = useStore();
+  const { workout: w, item } = props;
+  const routine = state.reopened?.id === w.id ? undefined : plannedIn(w, item, state.routines);
+  const planned = routine?.content.exercises.find((e) => e.key === item.planned_key)?.notes ?? "";
+  const [always, setAlways] = useState(planned);
+  const [today, setToday] = useState(item.session_notes ?? "");
+  const saved = useRef({ always: planned, today });
+  props.keep.current = () => {
+    const now = { always, today };
+    if (now.today !== saved.current.today) props.change((x) => setNote(x, item.id, "session_notes", now.today));
+    const current = routine && getState().routines.get(routine.id);
+    if (current && now.always !== saved.current.always) {
+      const content = changeRoutineExercise(current.content, item.planned_key!, (e) => ({ ...e, notes: now.always.trim() }));
+      save("routine", { ...current, content, comment: null, updated_at: nowIso() });
+      props.change((x) => setNote(x, item.id, "notes", now.always));
+    }
+    saved.current = now;
+  };
+  // Whoever leaves the app with the panel open loses nothing.
+  useEffect(() => {
+    const hidden = () => document.visibilityState === "hidden" && props.keep.current();
+    addEventListener("visibilitychange", hidden);
+    return () => removeEventListener("visibilitychange", hidden);
+  }, []);
+  return (
+    <div className="notes">
+      {routine && (
+        <label>
+          <b>{t("workout.noteRoutine")}</b>
+          <textarea rows={2} value={always} onChange={(e) => setAlways(e.target.value)} />
+          <small className="muted">{t("workout.noteRoutineHelp")}</small>
+        </label>
+      )}
+      <label>
+        <b>{t("workout.noteSession")}</b>
+        <textarea rows={2} value={today} onChange={(e) => setToday(e.target.value)} />
+        <small className="muted">{t("workout.noteSessionHelp")}</small>
+      </label>
+    </div>
+  );
+}
 
 /** What is rarely changed in an exercise, its rests, and which exercises are done in turns with it. */
 function ExerciseOptions(props: {
@@ -631,6 +684,7 @@ function ExerciseOptions(props: {
   const { exercises } = useStore();
   const { workout: w } = props;
   const [page, setPage] = useState(props.page);
+  const keepNotes = useRef(() => {});
   /** Who is done in turns: chosen here, it changes the workout when the panel closes, so that nothing moves meanwhile. */
   const [group, setGroup] = useState(() => blockOf(w, props.item.id).map((e) => e.id));
   const list = w.exercises.filter((e) => e.id === props.item.id || blockOf(w, props.item.id).includes(e) || e.sets.some((s) => !s.completed));
@@ -671,6 +725,20 @@ function ExerciseOptions(props: {
             <p className="muted">{t("workout.restHelp")}</p>
           </div>
         )}
+      </Sheet>
+    );
+  }
+  if (page === "notes") {
+    return (
+      <Sheet
+        title={t("workout.exerciseNotes")}
+        page={page}
+        onClosed={() => {
+          keepNotes.current();
+          props.onClosed();
+        }}
+      >
+        {() => <Notes workout={w} item={item} change={change} keep={keepNotes} />}
       </Sheet>
     );
   }
@@ -723,6 +791,11 @@ function ExerciseOptions(props: {
                 <Icon name="next" size={20} />
               </button>
             )}
+            <button className="big" onClick={() => setPage("notes")}>
+              <Icon name="note" size={22} />
+              <span className="grow">{t("workout.exerciseNotes")}</span>
+              <Icon name="next" size={20} />
+            </button>
             {canWarm && (
               <button className="big" onClick={() => act((now) => addWarmups(now, item.id, props.loads, Date.now(), u.stepKg))}>
                 <Icon name="plus" size={22} />
@@ -905,7 +978,23 @@ function ExerciseCard(props: {
           <Icon name="more" size={24} />
         </button>
       </div>
-      {item.notes && <p className="muted">{item.notes}</p>}
+      {(item.notes || item.session_notes) && (
+        <button className="exercise-notes" aria-label={`${t("workout.exerciseNotes")}: ${[item.notes, item.session_notes].filter(Boolean).join(". ")}`} onClick={() => props.onOptions("notes")}>
+          <span className="grow">
+            {item.notes && (
+              <span>
+                <small>{t("workout.noteRoutineShort")}</small> {item.notes}
+              </span>
+            )}
+            {item.session_notes && (
+              <span>
+                <small>{t("workout.noteSessionShort")}</small> {item.session_notes}
+              </span>
+            )}
+          </span>
+          <Icon name="next" size={20} />
+        </button>
+      )}
       {machineSet && (
         <button className="big" onClick={() => {
             // The session is training: it does not wait for its end to resume the workout.
@@ -1052,6 +1141,7 @@ function useTight() {
 export function WorkoutLive() {
   const state = useStore();
   const t = useT();
+  const naming = useNameLocale();
   const [picking, setPicking] = useState(false);
   const [replacing, setReplacing] = useState<string | null>(null);
   const [options, setOptions] = useState<{ item: WorkoutExercise; page: Page } | null>(null);
@@ -1093,7 +1183,7 @@ export function WorkoutLive() {
     // The watch may have ticked a set while the question was open.
     const now = activeWorkout();
     if (now?.id !== w.id) return;
-    const done = finishWorkout(closeRecording(now), Date.now(), reopened?.ended_at);
+    const done = finishWorkout(closeRecording(now), Date.now(), reopened?.ended_at, (e) => loggedName(e.exercise, state.exercises, naming));
     if (reopened) closeReopened();
     leaving.current = true;
     reportRest(null);

@@ -494,3 +494,4 @@ Predefined prompts for recurring flows:
 | 0.27 | Backend 0.55: `brief` in `get_coach_context` |
 | 0.28 | Backend 0.58: `get_workout_in_progress` and `propose_workout_change`, in place of the "Live session" planned |
 | 0.29 | Backend 0.59: `pauses` in `get_workout`, `paused_s` in the statistics of a workout |
+| 0.30 | Backend 0.62: `session_notes` of the exercises in `get_workout`, `get_workout_in_progress`, `get_coach_context` and `compare_with_plan` |

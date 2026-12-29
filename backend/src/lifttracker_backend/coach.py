@@ -391,6 +391,15 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
 # Notes, comments and the context.
 
 
+def session_notes(workout: Doc) -> list[Doc]:
+    """What the person wrote about single exercises for that workout only."""
+    return [
+        {"exercise": (e.get("exercise") or {}).get("name"), "note": e["session_notes"]}
+        for e in sorted(workout.get("exercises") or [], key=lambda e: e.get("position", 0))
+        if e.get("session_notes")
+    ]
+
+
 class CoachStore:
     def __init__(self, db: Database) -> None:
         self.db = db
@@ -557,6 +566,7 @@ class CoachStore:
             "routine": routine.get("name"),
             "revision": number,
             "notes": workout.get("notes"),
+            "session_notes": session_notes(workout),
             "feedback": workout.get("feedback"),
             **compare_with_plan(workout, revision["content"], self.store.exercises(user_id)),
         }
@@ -587,6 +597,7 @@ class CoachStore:
                 **stats.summary(w, exercises),
                 "routine_id": w.get("routine_id"),
                 "notes": w.get("notes"),
+                "session_notes": session_notes(w),
                 "feedback": w.get("feedback"),
                 "records": [
                     {k: e.get(k) for k in ("exercise", "kind", "value", "previous")}

@@ -244,7 +244,10 @@ def what_was_done(doc: dict[str, Any]) -> dict[str, Any]:
             for s in sets
             if s.get("completed")
         ]
-        exercise = {"name": (item.get("exercise") or {}).get("name"), **kept(item, "superset_group", "notes")}
+        exercise = {
+            "name": (item.get("exercise") or {}).get("name"),
+            **kept(item, "superset_group", "notes", "session_notes"),
+        }
         exercises.append({**exercise, "sets": done, "sets_not_done": len(sets) - len(done)})
     about = kept(
         doc, "id", "name", "started_at", "ended_at", "time_zone", "source", "routine_id", "routine_revision", "notes"

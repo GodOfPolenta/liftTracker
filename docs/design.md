@@ -232,13 +232,17 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   says, or 2.5 kg.
 - Everything that can be pressed has the grey or the dark ground of a button, never a word with only a line under it. "…" always means the options of what it
   stands beside: a set, an exercise, a superset. They open in a panel from the bottom, made of the same buttons.
-- Options of a set: its kind, per hand or total, "Remove set". Options of an exercise: superset, warm-ups, replace, move, reps in all or each side, remove.
+- Options of a set: its kind, per hand or total, "Remove set". Options of an exercise: superset, notes, warm-ups, replace, move, reps in all or each side, remove.
   "+ Set" ("+ Serie") stands under the sets.
 - Plates per side, and a dumbbell, that are marked in the other unit are written as they are marked ("per side 45 lb + 25 lb"). In the bar at the bottom the next exercise
   has its place in the superset before its name.
 - Under the name of an exercise a button with a stopwatch says its rest, in a superset the one after the round. It opens "Rest" ("Recupero"), with "−" and "+" of 15
   seconds for the rest between sets, or after each exercise and after the round, and for the one between warm-ups while some are left. It changes the sets still to do and the rest that runs,
   in this workout only: the routine stays as it is. "−15" and "+15" in the bar at the bottom change only the rest that runs.
+- An exercise has two notes, "Notes" ("Note") in its options: the routine note ("Nota della routine"), kept in the routine and found again every time, and the
+  session note ("Nota della sessione"), which stays in this workout. Those written stand under the name of the exercise, each with a small "Routine" or
+  "Session" before it; at most two lines each: a tap opens them whole. The
+  session note of an exercise that was skipped goes, with its name, into the note of the workout. The routine note is also in the routine, the session note in the finished workout. Without a routine there is only the second.
 - "Superset or circuit" lists the exercises left: those chosen are done in turns, wherever they are in the workout, and come together where the highest of them is when the panel
   closes. One that would leave another group shows its place there. The same list, from the "…" beside the title of the group, takes them out. Sets already done stay before the first round: with two of four done, the
   third is done in turns with the first of the other exercise.

@@ -126,6 +126,8 @@ round: two hard lifts done in turns often have one, two small ones usually do no
 - During the workout the person sees the `notes` of the exercise, not the `rir` of a set nor the notes of the whole
   routine. What they need while training (effort, tempo, grip, setup) goes in the notes of the exercise, short and in
   their language. Never leave there a rest or a load that contradicts the fields.
+- The person can edit those notes too, from the workout: keep what they wrote. `session_notes` of an exercise in a workout are
+  theirs for that day only ("shoulder stiff"): read them when reviewing, never copy them into the routine by yourself.
 - A drop set follows without a rest: put `rest_s` 0 on the set before it.
 
 ## Changing a routine

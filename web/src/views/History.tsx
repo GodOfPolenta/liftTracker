@@ -258,6 +258,7 @@ export function WorkoutDetail(props: { id: string }) {
                 </span>
                 <Icon name="next" size={20} />
               </button>
+              {(e.session_notes || (!e.planned_key && e.notes)) && <p className="session-note">{e.session_notes || e.notes}</p>}
               <SetTable item={e} name={name} />
             </div>
           );

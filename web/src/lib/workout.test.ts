@@ -10,6 +10,7 @@ import {
   addWarmups,
   leaveSuperset,
   setRest,
+  setNote,
   plannedRest,
   makeSuperset,
   doNow,
@@ -719,4 +720,20 @@ test("a lighter load is offered after a set well under its goal, and taken by th
   // The help of a machine works the other way round.
   const helped = { ...low, exercises: [{ ...low.exercises[0]!, exercise: { ...low.exercises[0]!.exercise, name: "Assisted dip" } }] };
   expect(offered(helped)).toBeNull();
+});
+
+test("the note of the session stays in its workout, the one of the routine comes back", () => {
+  let w = pair(0, 90);
+  const id = w.exercises[0]!.id;
+  w = setNote(setNote(w, id, "notes", "Seat at 4 "), id, "session_notes", "Shoulder stiff");
+  expect(w.exercises[0]).toMatchObject({ notes: "Seat at 4", session_notes: "Shoulder stiff" });
+  for (let m = 1; m <= 3; m++) w = toggleSet(w, nextSet(w)!.exercise.id, nextSet(w)!.set.id, min(m));
+  expect(finishWorkout(w, min(9)).exercises[0]!.session_notes).toBe("Shoulder stiff");
+  // Of one that was skipped the reason stays.
+  const skipped = finishWorkout({ ...setNote(w, w.exercises[1]!.id, "session_notes", "Machine taken"), exercises: setNote(w, w.exercises[1]!.id, "session_notes", "Machine taken").exercises.map((e, i) => (i === 1 ? { ...e, sets: e.sets.map((s) => ({ ...s, completed: false })) } : e)) }, min(9));
+  expect(skipped.notes).toBe("Curl: Machine taken");
+  const next = startWorkout({ routine: { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, notes: "Seat at 4", sets: [{ set_type: "normal" }] }] } }, exercises: catalog, history: [w], timeZone: "UTC", name: "x", now: T0 });
+  expect(next.exercises[0]!.notes).toBe("Seat at 4");
+  expect(next.exercises[0]).not.toHaveProperty("session_notes");
+  expect(setNote(w, id, "session_notes", " ").exercises[0]).not.toHaveProperty("session_notes");
 });
