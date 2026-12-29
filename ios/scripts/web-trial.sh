@@ -16,25 +16,26 @@ run() { # name way limit
   for i in $(seq "$3"); do grep -q "trial ownTabs" "$log" 2>/dev/null && break; sleep 1; done
   how=OK; grep -q "trial ownTabs" "$log" || how=HANGS
   echo "RESULT $1 $how load=$(uptime | sed 's/.*averages*: //') $(awk -v t="$t0" '/^trial/{printf "%s+%.1f ", $2, ($3-t)/1000}' "$log")"
-  if [[ $how == HANGS && $2 != R ]]; then
-    ps -Ao pid,%cpu,state,etime,comm | grep -E "WebContent|WebKit.Networking|LiftTracker" | grep -v grep
-    for pid in $(pgrep -f "WebContent" | tail -2) $(pgrep -f "WebKit.Networking" | tail -1); do
-      echo "SAMPLE $pid"; sample "$pid" 2 -mayDie 2>/dev/null | sed -n '/Call graph/,/Total number/p' | head -60 | cut -c1-200
-    done
+  [[ $how == HANGS || $1 == *-stop ]] || return 0
+  if [[ $how == HANGS ]]; then
+    app_pid=$(xcrun simctl spawn "$udid" launchctl list | awk -v a="$app" 'index($3, a) {print $1; exit}')
+    echo "SAMPLE app $app_pid"; sample "$app_pid" 2 -mayDie 2>/dev/null | sed -n '/Call graph/,/Total number/p' | head -70 | cut -c1-230
   fi
+  echo "LOG $1"
+  xcrun simctl spawn "$udid" log show --last 90s --info --debug --style compact --predicate '(process == "LiftTracker" OR process CONTAINS "WebContent") AND (subsystem BEGINSWITH "com.apple.WebKit" OR category CONTAINS[c] "keyboard" OR eventMessage CONTAINS[c] "javascript")' 2>/dev/null |
+    grep -viE "ResourceLoad|SubresourceLoader|memory|font|image" | cut -c1-260 | awk '!seen[substr($0,25,120)]++' | head -260
 }
 for round in 1 2; do
-  for way in P N R; do
+  for way in P N; do
     xcrun simctl shutdown "$udid" 2>/dev/null; xcrun simctl erase "$udid"
     xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b >/dev/null
     start; xcrun simctl install "$udid" "$1"
     run "$round-$way-up" $way 90
     sleep 8 # the page is being kept
     pkill -STOP -f 'uvicorn lifttracker_backend'
-    run "$round-$way-stop" $way 75
+    run "$round-$way-stop" $way 50
     pkill -KILL -f 'uvicorn lifttracker_backend'
     run "$round-$way-kill" $way 75
-    run "$round-$way-kill2" $way 45
   done
 done
 true

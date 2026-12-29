@@ -9,6 +9,7 @@ extension WebHost: WKUIDelegate {
         _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?,
         initiatedByFrame frame: WKFrameInfo
     ) async -> String? {
+        trial("asked")
         let origin = frame.securityOrigin
         guard webView === self.webView, frame.isMainFrame, let wanted = WebOrigin.ofPage(loaded?.url),
               WebOrigin.ofFrame(scheme: origin.protocol, host: origin.host, port: origin.port) == wanted
