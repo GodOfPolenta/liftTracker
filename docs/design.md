@@ -243,6 +243,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A superset stays still: going from one of its exercises to the other scrolls only if the set to do is out
   of view.
 - A set to do has an empty circle, a set that is done a green tick.
+- A tap on the green tick takes it away, without asking; the values stay. Ticked again within 15 seconds, or when others had been done after it,
+  the set takes back the time it had and the rest that runs goes on: it was a correction, not a new set. Load and reps of a set that is
+  done are corrected without touching its tick, and never start a rest.
 - A corrected load also changes the later sets not yet done that had the same one. Corrected reps stay
   on their set when the plan says one number. When it gives a range they also change the later sets with
   the same load and reps. The first number typed always fills the later sets that have none.
