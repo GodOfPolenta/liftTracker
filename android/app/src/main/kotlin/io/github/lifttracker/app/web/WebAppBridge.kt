@@ -27,6 +27,7 @@ class TreadmillBridge(
 class FrameBridge(
     val ownTabs: () -> Unit,
     val settingsOpen: () -> Unit,
+    val settingsShow: (String?) -> Unit,
     val serverOpen: () -> Unit,
     val units: (String?) -> Unit,
     val unsent: (Int) -> Unit,
@@ -151,6 +152,14 @@ class WebAppBridge(
     @JavascriptInterface
     fun settingsOpen() {
         main.post { if (trusted()) frame.settingsOpen() }
+    }
+
+    @JavascriptInterface
+    fun settingsSubjects(): String = ask { SettingsSubject.ids }
+
+    @JavascriptInterface
+    fun settingsShow(subject: String?) {
+        main.post { if (trusted()) frame.settingsShow(subject) }
     }
 
     @JavascriptInterface

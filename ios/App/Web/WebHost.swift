@@ -300,6 +300,18 @@ final class WebHost: NSObject, ObservableObject {
             chrome.settingsOpen()
             container.router.show(.settings)
             chrome.settingsShown()
+        case let .settingsShow(subject):
+            switch subject {
+            case .watch: container.router.show(.watch)
+            case .app: container.router.show(.phone)
+            case .health: container.router.show(.health)
+            case .machines:
+                // Opened by hand: no set of the workout is waiting, and any machine will do.
+                container.handoff.clearPending()
+                container.treadmillModel.request(nil)
+                container.router.show(.treadmill)
+            case nil: container.router.show(.settings)
+            }
         case .serverOpen:
             // As from the first screen: once connected, on to the server's page.
             container.router.show(showsPhonePage ? .connect : .server)
@@ -353,6 +365,7 @@ private extension HostCall {
         case .treadmillUndone: "treadmillUndone"
         case .ownTabs: "ownTabs"
         case .settingsOpen: "settingsOpen"
+        case .settingsShow: "settingsShow"
         case .serverOpen: "serverOpen"
         case .units: "units"
         case .unsent: "unsent"

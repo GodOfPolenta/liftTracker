@@ -18,6 +18,8 @@ public enum HostCall: Equatable, Sendable {
     case treadmillUndone(workoutId: String, setId: String)
     case ownTabs
     case settingsOpen
+    /// One subject of the settings; nil, for an id this version does not know, is the whole page.
+    case settingsShow(SettingsSubject?)
     /// The page inside the app asks for the server screen.
     case serverOpen
     /// `metric` or `imperial`; any other text means metric.
@@ -69,6 +71,7 @@ public enum HostCall: Equatable, Sendable {
         case "treadmillUndone": return ids().map { .treadmillUndone(workoutId: $0.0, setId: $0.1) }
         case "ownTabs": return .ownTabs
         case "settingsOpen": return .settingsOpen
+        case "settingsShow": return .settingsShow(text(0).flatMap(SettingsSubject.init(rawValue:)))
         case "serverOpen": return .serverOpen
         case "units": return .units(system: text(0) ?? "")
         case "unsent":

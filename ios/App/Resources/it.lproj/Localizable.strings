@@ -34,7 +34,7 @@
 "check_reachable_advice" = "Apri liftTracker sull’orologio e tienilo vicino all’iPhone.";
 "check_renew_advice" = "Rinnova la firma dal computer prima della scadenza: collega l’iPhone e reinstalla l’app.";
 "check_server" = "Server";
-"check_server_advice" = "Controlla indirizzo e token in Impostazioni > Server e che il server sia acceso.";
+"check_server_advice" = "Controlla indirizzo e token del server nelle impostazioni e che il server sia acceso.";
 "check_server_none" = "non configurato";
 "check_server_phone" = "non serve: gli allenamenti restano su questo iPhone";
 "check_sign_ok" = "A posto";
@@ -53,7 +53,7 @@
 "health_intro" = "Legge composizione corporea, battiti, sonno, passi, energia e attività da Apple Salute e li invia al tuo server. Facoltativo: l’app funziona anche senza.";
 "health_last_sync" = "Ultima sincronizzazione: %1$@, record inviati: %2$@";
 "health_never_synced" = "Mai sincronizzato.";
-"health_no_server" = "Configura prima il tuo server (Impostazioni > Server).";
+"health_no_server" = "Prima collega un server, dalle impostazioni.";
 "health_permissions_asked" = "Accesso richiesto. iOS non dice che cosa è consentito: qui sotto c’è quello che è stato inviato.";
 "health_permissions_needed" = "Servono i permessi.";
 "health_request_failed" = "La richiesta non è riuscita: forse questa installazione non include Apple Salute. Vedi «Controlla l’installazione».";
@@ -107,7 +107,7 @@
 "rest_over_title" = "Recupero finito";
 "server_cleartext_warning" = "Questo indirizzo non è nella tua rete locale e non usa HTTPS: il token e i tuoi dati viaggerebbero senza cifratura e iOS potrebbe bloccarlo. Usa un indirizzo https://.";
 "server_code" = "Codice";
-"server_code_hint" = "Nell’app web apri Impostazioni, Dispositivi e persone, “Collega un dispositivo”. Va bene anche un token lt_.";
+"server_code_hint" = "Nell’app web apri Impostazioni, Dispositivi, “Collega un dispositivo”. Va bene anche un token lt_.";
 "server_code_missing" = "Inserisci il codice (8 caratteri) o un token lt_";
 "server_intro" = "Gli allenamenti, le sessioni sul tapis roulant e i dati di Apple Salute restano sul tuo server liftTracker. Indirizzo e codice te li dà chi gestisce il server.";
 "server_local_network" = "Controlla che il server sia acceso e che l’iPhone sia sulla stessa rete. Se non hai consentito a liftTracker di trovare i dispositivi nella rete locale, consentilo in Impostazioni > Privacy e sicurezza > Rete locale.";
@@ -128,6 +128,8 @@
 "server_url_hint" = "Per esempio http://192.168.1.10:8000";
 "server_url_invalid" = "Inserisci un indirizzo http:// o https://";
 "server_welcome" = "Benvenuto. Collega l’app al tuo server per cominciare ad allenarti.";
+"settings_phone_title" = "App del telefono";
+"settings_watch_title" = "Orologio";
 "settings_app_title" = "Orologio, attrezzi cardio e iPhone";
 "settings_title" = "Impostazioni";
 "test_mode_delete" = "Elimina i dati del test";

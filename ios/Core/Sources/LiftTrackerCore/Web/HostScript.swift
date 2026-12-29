@@ -32,6 +32,7 @@ public func hostScript(for page: WebOrigin, values: HostValues) -> String {
     hostScriptBody
         .replacingOccurrences(of: "HOST_ORIGIN", with: literal(["\(page.scheme):", page.host, String(page.port)]))
         .replacingOccurrences(of: "HOST_HANDLER", with: literal(HostCall.handlerName))
+        .replacingOccurrences(of: "SETTINGS_SUBJECTS", with: literal(SettingsSubject.ids))
         // Last: it holds text of the page, which may hold anything.
         .replacingOccurrences(of: "HOST_VALUES", with: literal(values))
 }
@@ -142,6 +143,12 @@ private let hostScriptBody = #"""
       treadmillUndone: ids("treadmillUndone"),
       ownTabs: plain("ownTabs"),
       settingsOpen: plain("settingsOpen"),
+      settingsSubjects: function () {
+        return SETTINGS_SUBJECTS;
+      },
+      settingsShow: function (subject) {
+        call("settingsShow", [text(subject)]);
+      },
       serverOpen: plain("serverOpen"),
       units: function (system) {
         call("units", [text(system)]);

@@ -274,6 +274,7 @@ class WebAppHost(
         FrameBridge(
             ownTabs = chrome::ownTabs,
             settingsOpen = chrome::settingsOpen,
+            settingsShow = chrome::settingsShow,
             serverOpen = chrome::serverOpen,
             units = container.units::choose,
             unsent = sync::keepUnsent,

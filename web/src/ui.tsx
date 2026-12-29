@@ -56,6 +56,10 @@ interface Place {
   inside?: boolean;
   /** Where the page was scrolled when it was left. */
   y?: number;
+  /** The setting to show on arrival (lib/settings.ts), until it has been shown. */
+  to?: string;
+  /** What was typed in the search of the page. */
+  find?: string;
 }
 
 const place = (): Place => (history.state as Place | null) ?? {};
@@ -67,13 +71,13 @@ export function openTab(path: string): void {
 }
 
 /** Opens a page. `replace` leaves no way back to the current one (it ended, or was deleted). */
-export function navigate(path: string, options: { replace?: boolean } = {}): void {
+export function navigate(path: string, options: { replace?: boolean; to?: string } = {}): void {
   if (location.hash === `#${path}`) return;
   const { inside } = place();
   if (options.replace) history.replaceState({ inside }, "", `#${path}`);
   else {
     history.replaceState({ ...place(), y: scrollY }, "");
-    history.pushState({ inside: true }, "", `#${path}`);
+    history.pushState({ inside: true, ...(options.to && { to: options.to }) }, "", `#${path}`);
   }
   dispatchEvent(new HashChangeEvent("hashchange"));
 }
@@ -89,6 +93,60 @@ export function useScrollPlace(route: string): void {
   useLayoutEffect(() => {
     history.scrollRestoration = "manual";
     scrollTo(0, place().y ?? 0);
+  }, [route]);
+}
+
+/** What was typed in a search field of the page: kept with the page, so going back finds it again. */
+export function useFind(): [string, (find: string) => void] {
+  const [find, setFind] = useState(() => place().find ?? "");
+  return [
+    find,
+    (next) => {
+      history.replaceState({ ...place(), find: next }, "");
+      setFind(next);
+    },
+  ];
+}
+
+/** How long a page may take to bring the setting looked for, and how long this stays marked. */
+const ARRIVAL_MS = 3000;
+const MARK_MS = 2000;
+
+/** Scrolls to a setting and marks it. What comes late, or moves it, does not matter until the person touches the page. */
+export function showSetting(id: string): () => void {
+  let marked: Element | null = null;
+  const show = () => {
+    const target = document.querySelector<HTMLElement>(`[data-setting="${id}"]`);
+    if (!target) return;
+    target.closest("details")?.setAttribute("open", "");
+    target.scrollIntoView({ block: "start" });
+    if (marked === target) return;
+    marked = target;
+    target.classList.add("arrived");
+    target.focus({ preventScroll: true });
+    setTimeout(() => target.classList.remove("arrived"), MARK_MS);
+  };
+  const watch = new MutationObserver(show);
+  const touched = ["pointerdown", "wheel", "keydown"] as const;
+  const stop = () => {
+    watch.disconnect();
+    clearTimeout(timer);
+    for (const e of touched) removeEventListener(e, stop);
+  };
+  const timer = setTimeout(stop, ARRIVAL_MS);
+  for (const e of touched) addEventListener(e, stop, { passive: true });
+  watch.observe(document.body, { childList: true, subtree: true });
+  show();
+  return stop;
+}
+
+/** The setting the search was after, once the page is there. */
+export function useArrival(route: string): void {
+  useEffect(() => {
+    const { to, ...rest } = place();
+    if (!to) return;
+    history.replaceState(rest, "");
+    return showSetting(to);
   }, [route]);
 }
 

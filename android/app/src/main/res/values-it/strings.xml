@@ -113,7 +113,7 @@
     <string name="server_url_invalid">Inserisci un indirizzo http:// o https://</string>
     <string name="server_cleartext_warning">Questo indirizzo non è nella tua rete locale e non usa HTTPS: il token e i tuoi dati viaggerebbero senza cifratura. Usa un indirizzo https://.</string>
     <string name="server_code">Codice</string>
-    <string name="server_code_hint">Nell\'app web apri Impostazioni, Dispositivi e persone, \"Collega un dispositivo\". Va bene anche un token lt_.</string>
+    <string name="server_code_hint">Nell\'app web apri Impostazioni, Dispositivi, \"Collega un dispositivo\". Va bene anche un token lt_.</string>
     <string name="server_code_missing">Inserisci il codice (8 caratteri) o un token lt_</string>
     <string name="server_qr_hint">Inquadrando il codice QR con la fotocamera del telefono si fa tutto questo da sé.</string>
     <string name="pair_title">Collegarsi a questo server?</string>
@@ -199,7 +199,7 @@
     <string name="health_permissions_all">Tutti i tipi di dati consentiti.</string>
     <string name="health_grant">Concedi i permessi</string>
     <string name="health_grant_hint">Se la richiesta non compare, consenti liftTracker nelle impostazioni di Health Connect.</string>
-    <string name="health_no_server">Configura prima il tuo server (Altro → Server).</string>
+    <string name="health_no_server">Prima collega un server, dalle impostazioni.</string>
     <string name="health_sync_now">Sincronizza ora</string>
     <string name="health_syncing">Sincronizzazione…</string>
     <string name="health_never_synced">Mai sincronizzato.</string>
@@ -354,6 +354,8 @@
     <string name="garmin_connect">Collega</string>
     <string name="garmin_back">Non collegare</string>
     <string name="settings_app_title">Orologio, attrezzi cardio e telefono</string>
+    <string name="settings_watch_title">Orologio</string>
+    <string name="settings_phone_title">App del telefono</string>
     <string name="workout_set_done">Serie fatta</string>
     <string name="test_mode_title">Modalità test</string>
     <string name="test_mode_desc">Registra movimenti, battito e messaggi Bluetooth in un file su questo telefono, per trovare i problemi.</string>

@@ -66,7 +66,7 @@ Write your name and tap **Begin**. That is all: you are in, and you are the admi
 
 ## 3. Connect your phone
 
-1. On the PC: **Settings → Devices and people → Connect a device**. A QR code appears.
+1. On the PC: **Settings → Devices → Connect a device**. A QR code appears.
 2. Point the phone's camera at it and open the link.
 3. **Android**: tap **Open in the app** and confirm. If you do not have the app, the button opens the
    [download page](https://github.com/PolentaLabs/liftTracker/releases): take the `.apk` file without `wear` in its
@@ -88,7 +88,7 @@ Then tap **Train**, choose a routine and tick each set when you finish it.
 
 ## 5. Other people, groups and a coach
 
-In **Settings → Devices and people**, write the name of the person and tap **Add**. Their phone scans the QR code,
+In **Settings → People on this server**, write the name of the person and tap **Add**. Their phone scans the QR code,
 which works for 24 hours. Everyone has their own workouts and sees only those. To use the same gym, open it and turn
 on sharing: the others can use it as it is or make a copy to change, unless you let them change yours too.
 For someone registered here but in no group with you, **Share a copy with a QR code** on the same page.
@@ -111,10 +111,10 @@ Everyone can connect their own AI assistant from the same page.
   backend README.
 - **Backup:** `docker compose cp backend:/data ./backup` copies everything into the folder `backup`. Keep a copy on
   another disk.
-- **Lost phone:** disconnect it from **Settings → Devices and people**.
+- **Lost phone:** disconnect it from **Settings → Devices**.
 - **Your data:** **Settings → Data and copies** makes a ZIP file with everything the server holds about you. From there a
-  person can also delete their own profile; whoever manages the server can delete another person from **Devices and
-  people**. Your backups keep the deleted data until you delete them too.
+  person can also delete their own profile; whoever manages the server can delete another person from **People on
+  this server**. Your backups keep the deleted data until you delete them too.
 - **Away from home:** the page needs the server. To install it as an app that also works with no network, and to
   reach it safely from outside, see "HTTPS" in the [backend README](../backend/README.md). Never open the port on
   your router.

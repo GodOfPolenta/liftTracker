@@ -5,7 +5,7 @@ import { LOCAL_BUILD } from "./lib/local";
 import { other } from "./lib/other";
 import { getState, leaveOther, sync, unsent } from "./lib/store";
 import { ask } from "./lib/question";
-import { Icon, navigate, openTab, useLocale, useRoute, useScrollPlace, useStore, useT } from "./ui";
+import { Icon, navigate, openTab, useLocale, useArrival, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { Assistant } from "./views/Assistant";
 import { Chat } from "./views/Chat";
@@ -20,7 +20,8 @@ import { Health } from "./views/Health";
 import { HeartPage } from "./views/Heart";
 import { History, WorkoutDetail } from "./views/History";
 import { Home } from "./views/Home";
-import { About, Data, Look, More, Training } from "./views/More";
+import { About, Data, Look, More, Pictures, Training } from "./views/More";
+import { PeoplePage } from "./views/People";
 import { ExerciseProgress, Progress } from "./views/Progress";
 import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
@@ -48,6 +49,7 @@ export function App() {
   }, [locale]);
 
   useScrollPlace(route.join("/"));
+  useArrival(route.join("/"));
 
   const signedIn = state.ready && state.token !== null;
   useEffect(() => {
@@ -102,11 +104,13 @@ export function App() {
   else if (section === "more" && id === "training") view = <Training />;
   else if (section === "more" && id === "about") view = <About />;
   else if (section === "more" && id === "look") view = <Look />;
+  else if (section === "more" && id === "pictures") view = <Pictures />;
   else if (section === "more" && (id === "data" || id === "import")) view = <Data at={id} />;
   else if (section === "more" && id === "feedback") view = <Feedback />;
   else if (section === "more" && id === "assistant") view = <Assistant />;
   else if (section === "more" && id === "copy") view = <Copy />;
   else if (section === "more" && id === "devices") view = <Devices />;
+  else if (section === "more" && id === "people") view = <PeoplePage />;
   else if (section === "more") view = <More />;
   else view = <Home />;
 

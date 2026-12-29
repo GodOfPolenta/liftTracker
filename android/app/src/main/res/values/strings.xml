@@ -114,7 +114,7 @@
     <string name="server_url_invalid">Enter an http:// or https:// address</string>
     <string name="server_cleartext_warning">This address is not on your local network and does not use HTTPS: the token and your data would travel unencrypted. Use an https:// address.</string>
     <string name="server_code">Code</string>
-    <string name="server_code_hint">In the web app open Settings, Devices and people, \"Connect a device\". An lt_ token works too.</string>
+    <string name="server_code_hint">In the web app open Settings, Devices, \"Connect a device\". An lt_ token works too.</string>
     <string name="server_code_missing">Enter the code (8 characters) or an lt_ token</string>
     <string name="server_qr_hint">Scanning the QR code with the phone\'s camera does all this for you.</string>
     <string name="pair_title">Connect to this server?</string>
@@ -200,7 +200,7 @@
     <string name="health_permissions_all">All data types allowed.</string>
     <string name="health_grant">Grant permissions</string>
     <string name="health_grant_hint">If no permission request appears, allow liftTracker in the Health Connect settings.</string>
-    <string name="health_no_server">Set up your server first (More → Server).</string>
+    <string name="health_no_server">Connect a server first, from the settings.</string>
     <string name="health_sync_now">Sync now</string>
     <string name="health_syncing">Syncing…</string>
     <string name="health_never_synced">Never synced.</string>
@@ -355,6 +355,8 @@
     <string name="garmin_connect">Connect</string>
     <string name="garmin_back">Do not connect</string>
     <string name="settings_app_title">Watch, cardio machines and phone</string>
+    <string name="settings_watch_title">Watch</string>
+    <string name="settings_phone_title">Phone app</string>
     <string name="workout_set_done">Set done</string>
     <string name="test_mode_title">Test mode</string>
     <string name="test_mode_desc">Records movements, heart rate and Bluetooth messages in a file on this phone, to find problems.</string>

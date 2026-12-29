@@ -17,7 +17,7 @@ light or dark theme of the device.
 
 Phone and PC run the same app: on a wide screen the tabs move to the left, pages use two
 columns and the picture of an exercise stands beside its sets. If the server ships two
-styles of exercise animations, **Settings → Language and look** lets you choose one. The language, Italian or English, is there too.
+styles of exercise animations, **Settings → Exercise pictures** lets you choose one. The language, Italian or English, is under Language and units.
 
 A workout is one page with all its exercises folded: the one in progress is open, the
 next one opens by itself, and a tap opens or closes any of them.
@@ -42,7 +42,7 @@ Where the server has its own assistant, **Routines → Ask the assistant** opens
 1. Install or update the backend (version 0.4 or later): see
    [`backend/README.md`](../backend/README.md).
 2. Open `http://<server address>:8000/`. On a new server it asks your name and creates the first profile;
-   on any other it asks for the code shown by a device already connected (**Settings → Devices and people →
+   on any other it asks for the code shown by a device already connected (**Settings → Devices →
    Connect a device**).
 3. In **Settings** (the icon at the top right of **Train**), under **Gym and rest**, enter your bars, plates and dumbbells once. People
    on the same server can share one gym.

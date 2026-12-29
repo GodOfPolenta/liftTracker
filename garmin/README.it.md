@@ -22,7 +22,7 @@ Con `-Simulate` l'app si apre anche nel simulatore di Garmin.
 ## Installare e collegare
 
 1. Collega l'orologio al PC con il suo cavo. In Esplora file aprilo e copia il file `.prg` in `GARMIN\Apps`. Stacca il cavo.
-2. Sul telefono servono Garmin Connect, collegata all'orologio, e liftTracker. Nelle impostazioni di liftTracker, *Orologio, attrezzi cardio e telefono*, attiva
+2. Sul telefono servono Garmin Connect, collegata all'orologio, e liftTracker. Nelle impostazioni di liftTracker, *Orologio*, attiva
    **Usa un orologio Garmin**.
 3. Apri liftTracker sull'orologio, dall'elenco di attività e app. Mostra un codice di quattro cifre: controlla che il telefono mostri lo stesso e tocca **Collega**. Una volta sola.
 

@@ -28,7 +28,7 @@ With `-Simulate` the app also opens in Garmin's simulator.
 ## Install and connect
 
 1. Connect the watch to the PC with its cable. In File Explorer open it and copy the `.prg` file into `GARMIN\Apps`. Unplug the cable.
-2. On the phone there must be Garmin Connect, connected to the watch, and liftTracker. In the settings of liftTracker, *Watch, cardio machines and phone*, turn on
+2. On the phone there must be Garmin Connect, connected to the watch, and liftTracker. In the settings of liftTracker, *Watch*, turn on
    **Use a Garmin watch**.
 3. Open liftTracker on the watch, from the list of activities and apps. It shows a code of four digits: check that the phone shows the same one and tap **Connect**. Once only.
 

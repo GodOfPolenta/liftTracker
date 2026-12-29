@@ -69,7 +69,7 @@ Taken from the site one file at a time, about 1 MB for each exercise and side, a
 - **When opened:** any other exercise, and the other side when it is asked for. From then on they work with no network.
 - **Corrected ones** are noticed by `versions.json`, a mark for each file, read once after each start; a file kept with another
   mark is taken again and shown the next time.
-- Settings show how much space they take and can free it. Icons are part of the app.
+- Settings, Exercise pictures, show how much space they take and can free it. Icons are part of the app.
 
 The address is `ANIMATIONS_URL` when the app is built; by default `../animations/`, next to the app. The phone apps use the
 public site.

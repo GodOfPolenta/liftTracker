@@ -34,7 +34,7 @@
 "check_reachable_advice" = "Open liftTracker on the watch and keep it near the iPhone.";
 "check_renew_advice" = "Renew the signature from the computer before it expires: connect the iPhone and install the app again.";
 "check_server" = "Server";
-"check_server_advice" = "Check the address and the token in Settings > Server, and that the server is on.";
+"check_server_advice" = "Check the address and the token of the server in the settings, and that the server is on.";
 "check_server_none" = "not set up";
 "check_server_phone" = "not needed: the workouts stay on this iPhone";
 "check_sign_ok" = "OK";
@@ -53,7 +53,7 @@
 "health_intro" = "Reads body composition, heart rate, sleep, steps, energy and activities from Apple Health and sends them to your own server. Optional: the app works without it.";
 "health_last_sync" = "Last sync: %1$@, records sent: %2$@";
 "health_never_synced" = "Never synced.";
-"health_no_server" = "Set up your server first (Settings > Server).";
+"health_no_server" = "Connect a server first, from the settings.";
 "health_permissions_asked" = "Access requested. iOS does not say what is allowed: below is what has been sent.";
 "health_permissions_needed" = "Permissions needed.";
 "health_request_failed" = "The request did not work: this installation may not include Apple Health. See \"Check the installation\".";
@@ -107,7 +107,7 @@
 "rest_over_title" = "Rest over";
 "server_cleartext_warning" = "This address is not on your local network and does not use HTTPS: the token and your data would travel unencrypted, and iOS may block it. Use an https:// address.";
 "server_code" = "Code";
-"server_code_hint" = "In the web app open Settings, Devices and people, “Connect a device”. An lt_ token works too.";
+"server_code_hint" = "In the web app open Settings, Devices, “Connect a device”. An lt_ token works too.";
 "server_code_missing" = "Enter the code (8 characters) or an lt_ token";
 "server_intro" = "Workouts, treadmill sessions and Apple Health data stay on your own liftTracker server. Whoever runs the server gives you the address and a code.";
 "server_local_network" = "Check that the server is on and the iPhone is on the same network. If you did not allow liftTracker to find devices on the local network, allow it in Settings > Privacy & Security > Local Network.";
@@ -128,6 +128,8 @@
 "server_url_hint" = "For example http://192.168.1.10:8000";
 "server_url_invalid" = "Enter an http:// or https:// address";
 "server_welcome" = "Welcome. Connect the app to your own server to start training.";
+"settings_phone_title" = "Phone app";
+"settings_watch_title" = "Watch";
 "settings_app_title" = "Watch, cardio machines and iPhone";
 "settings_title" = "Settings";
 "test_mode_delete" = "Delete the test data";

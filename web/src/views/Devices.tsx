@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
-import { host } from "../lib/host";
+import { host, settingsSubjects } from "../lib/host";
 import { day } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { appLink, onlyHere, pairAddress, platformOf } from "../lib/pairing";
 import { qrCode, qrPath } from "../lib/qr";
 import { ask } from "../lib/question";
+import { at } from "../lib/settings";
 import { getState, signOut } from "../lib/store";
-import { People } from "./People";
-import { Page, useLocale, useNow, useT } from "../ui";
+import { Icon, Page, useLocale, useNow, useT } from "../ui";
 
 interface Device {
   id: string;
@@ -63,14 +63,12 @@ export function Devices() {
   const t = useT();
   const locale = useLocale();
   const [devices, setDevices] = useState<Device[] | null>(null);
-  const [admin, setAdmin] = useState(false);
   const [shown, setShown] = useState<Code | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
 
   const read = useCallback(async () => {
     try {
       setDevices((await call<{ devices: Device[] }>("GET", "/devices")).devices);
-      setAdmin((await call<{ role?: string }>("GET", "/me")).role === "admin");
     } catch (e) {
       setError(e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
     }
@@ -105,7 +103,7 @@ export function Devices() {
   return (
     <Page title={t("devices.title")} back="/more" narrow>
       {error && <p className="error" role="alert">{t(error)}</p>}
-      <button className="primary big" onClick={() => void run(async () => setShown(await call<Code>("POST", "/pairings")))}>
+      <button {...at("connectDevice")} tabIndex={0} className="primary big" onClick={() => void run(async () => setShown(await call<Code>("POST", "/pairings")))}>
         {t("devices.connect")}
       </button>
       {shown && <ShownCode key={shown.code} made={shown} />}
@@ -125,7 +123,17 @@ export function Devices() {
           </div>
         ))}
       </div>
-      {admin && <People />}
+      {host()?.serverOpen && settingsSubjects().size > 0 && (
+        <div {...at("address")} className="rows">
+          <button className="row" onClick={() => host()?.serverOpen?.()}>
+            <span className="grow">
+              <b>{t("devices.address")}</b>
+              <small>{location.host}</small>
+            </span>
+            <Icon name="next" size={20} />
+          </button>
+        </div>
+      )}
     </Page>
   );
 }

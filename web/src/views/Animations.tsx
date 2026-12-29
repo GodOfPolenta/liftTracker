@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { aheadOn, freeSpace, setAhead, spaceUsed } from "../local/media";
+import { at } from "../lib/settings";
 import { useT } from "../ui";
 
 /** What the animations take on this device, for the app without a server. */
@@ -12,7 +13,7 @@ export function AnimationsCard() {
   useEffect(() => void spaceUsed().then(setUsed, () => undefined), [freed]);
   return (
     <>
-      <h2>{t("space.title")}</h2>
+      <h2 {...at("space")}>{t("space.title")}</h2>
       <label className="check">
         <input
           type="checkbox"

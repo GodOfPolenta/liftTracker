@@ -51,6 +51,7 @@ import io.github.lifttracker.app.ui.web.WebAppScreen
 import io.github.lifttracker.app.ui.welcome.WelcomeScreen
 import io.github.lifttracker.app.ui.workout.WorkoutScreen
 import io.github.lifttracker.app.ui.workout.WorkoutViewModel
+import io.github.lifttracker.app.web.SettingsSubject
 import io.github.lifttracker.app.web.WebAppHost
 import io.github.lifttracker.app.web.showsBottomBar
 import io.github.lifttracker.core.model.User
@@ -93,7 +94,8 @@ fun AppNavigation(
     var showServer by rememberSaveable { mutableStateOf(false) }
     var showWorkout by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
-    var showSettings by rememberSaveable { mutableStateOf(false) }
+    // The settings over the web app: the whole page or a part of it; null when not open.
+    var settingsPart by rememberSaveable { mutableStateOf<SettingsSubject?>(null) }
     var showOld by rememberSaveable { mutableStateOf(false) }
     var fromWelcome by rememberSaveable { mutableStateOf(false) }
 
@@ -105,7 +107,7 @@ fun AppNavigation(
         showServer = false
         showWorkout = false
         showHealth = false
-        showSettings = false
+        settingsPart = null
         showOld = false
         tab = Tab.WORKOUT.ordinal
         onWorkoutOpened()
@@ -118,12 +120,10 @@ fun AppNavigation(
         showServer = false
         showWorkout = false
         showHealth = false
-        showSettings = false
+        settingsPart = null
         showOld = false
         showTreadmill = true
     }
-
-    OnSettingsRequest(webApp) { showSettings = true }
 
     // Asked by the first screen or by the page: once connected, back lands on the server's page.
     val openServerForPage = {
@@ -136,10 +136,16 @@ fun AppNavigation(
         webApp.treadmillOpenedByHand()
         showTreadmill = true
     }
+    OnSettingsRequest(
+        webApp = webApp,
+        onMachines = openTreadmill,
+        onHealth = { showHealth = true },
+        onSettings = { settingsPart = it },
+    )
 
     val usePhonePage = {
         onUsePhonePage()
-        showSettings = false
+        settingsPart = null
         tab = Tab.WORKOUT.ordinal
     }
 
@@ -165,6 +171,7 @@ fun AppNavigation(
         )
         return
     }
+    val part = settingsPart
     when {
         showServer ->
             ServerSettingsScreen(
@@ -195,17 +202,18 @@ fun AppNavigation(
                 onOpenProbe = { showProbe = true },
                 onSavedForWorkout = {
                     showTreadmill = false
-                    showSettings = false
+                    settingsPart = null
                     tab = Tab.WORKOUT.ordinal
                     webApp.treadmillChanged()
                 },
             )
         showOld ->
             OldWorkoutsScreen(vm = viewModel(), onBack = { showOld = false }, onResume = { showWorkout = true })
-        showSettings -> {
+        part != null -> {
             // Opened from the web page; the screens opened from here come back to it.
-            BackHandler { showSettings = false }
+            BackHandler { settingsPart = null }
             MoreScreen(
+                part = part,
                 onOpenProfiles = { showProfiles = true },
                 onOpenSensors = { showSensors = true },
                 onOpenServer = { showServer = true },
@@ -213,7 +221,7 @@ fun AppNavigation(
                 onOpenHealth = { showHealth = true },
                 onUsePhonePage = usePhonePage,
                 onOpenOldWorkouts = { showOld = true },
-                onBack = { showSettings = false },
+                onBack = { settingsPart = null },
             )
         }
         // Null only for a moment, while the first profile is made.
@@ -303,15 +311,24 @@ private fun OnTreadmillRequest(
     }
 }
 
-/** The page asked for the app's settings (docs/app-host.md). */
+/**
+ * The page asked for the app's settings, all or one subject (docs/app-host.md). Machines and health have a screen
+ * of their own, and back goes from it to the web page.
+ */
 @Composable
 private fun OnSettingsRequest(
     webApp: WebAppHost,
-    open: () -> Unit,
+    onMachines: () -> Unit,
+    onHealth: () -> Unit,
+    onSettings: (SettingsSubject) -> Unit,
 ) {
     LaunchedEffect(webApp.chrome.settingsRequested) {
-        if (webApp.chrome.settingsRequested) {
-            open()
+        webApp.chrome.settingsRequested?.let { subject ->
+            when (subject) {
+                SettingsSubject.MACHINES -> onMachines()
+                SettingsSubject.HEALTH -> onHealth()
+                SettingsSubject.ALL, SettingsSubject.WATCH, SettingsSubject.APP -> onSettings(subject)
+            }
             webApp.chrome.settingsShown()
         }
     }

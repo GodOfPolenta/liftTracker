@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.app.web
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,7 +24,7 @@ class PageChromeTest {
         chrome.serverOpen()
         chrome.pageGone()
         assertFalse(chrome.hasTabs)
-        assertFalse(chrome.settingsRequested)
+        assertNull(chrome.settingsRequested)
         assertFalse(chrome.serverRequested)
     }
 
@@ -30,9 +32,34 @@ class PageChromeTest {
     fun `a request for the settings lasts until they are shown`() {
         val chrome = PageChrome()
         chrome.settingsOpen()
-        assertTrue(chrome.settingsRequested)
+        assertEquals(SettingsSubject.ALL, chrome.settingsRequested)
         chrome.settingsShown()
-        assertFalse(chrome.settingsRequested)
+        assertNull(chrome.settingsRequested)
+    }
+
+    @Test
+    fun `the page can ask for one subject of the settings`() {
+        val chrome = PageChrome()
+        chrome.settingsShow("machines")
+        assertEquals(SettingsSubject.MACHINES, chrome.settingsRequested)
+        chrome.pageGone()
+        assertNull(chrome.settingsRequested)
+    }
+
+    @Test
+    fun `the subjects are those of the contract, each opening its own`() {
+        assertEquals("watch machines health app", SettingsSubject.ids)
+        assertEquals(
+            listOf(SettingsSubject.WATCH, SettingsSubject.MACHINES, SettingsSubject.HEALTH, SettingsSubject.APP),
+            SettingsSubject.ids.split(" ").map(SettingsSubject::of),
+        )
+    }
+
+    @Test
+    fun `any other text asks for the whole page`() {
+        listOf(null, "", "server", "all", "Watch", "watch app").forEach {
+            assertEquals(SettingsSubject.ALL, SettingsSubject.of(it))
+        }
     }
 
     @Test
@@ -40,7 +67,7 @@ class PageChromeTest {
         val chrome = PageChrome()
         chrome.serverOpen()
         assertTrue(chrome.serverRequested)
-        assertFalse(chrome.settingsRequested)
+        assertNull(chrome.settingsRequested)
         chrome.serverShown()
         assertFalse(chrome.serverRequested)
     }

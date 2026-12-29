@@ -17,7 +17,10 @@ export interface Host {
   treadmillUndone?: (workoutId: string, setId: string) => void;
   ownTabs?: () => void;
   settingsOpen?: () => void;
-  /** Only for the page inside the app: where a server's address and code are typed. */
+  /** Ids with a space between; without it the app's settings are one line. */
+  settingsSubjects?: () => string;
+  settingsShow?: (subject: string) => void;
+  /** Where a server's address and code are typed. */
   serverOpen?: () => void;
   saveFile?: (name: string, json: string) => void;
   copyKeep?: (json: string) => void;
@@ -47,6 +50,16 @@ export function reportRest(rest: { startMs: number; endMs: number; title: string
     } else h?.restStop?.();
   } catch {
     // The page keeps its own countdown.
+  }
+}
+
+/** The subjects of the app's settings that go among those of the page. Empty in a browser and in an older app. */
+export function settingsSubjects(): ReadonlySet<string> {
+  try {
+    const app = host();
+    return new Set(app?.settingsShow ? (app.settingsSubjects?.() ?? "").split(" ").filter(Boolean) : []);
+  } catch {
+    return new Set();
   }
 }
 
