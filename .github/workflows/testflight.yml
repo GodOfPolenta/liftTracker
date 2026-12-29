@@ -9,6 +9,12 @@ on:
         required: true
         default: "1.0.0"
         type: string
+      mac:
+        description: "GitHub's Mac. macos-26-intel (Xcode 26) only when xcode-27 stays queued, and only until April 2027"
+        required: true
+        default: xcode-27
+        type: choice
+        options: [xcode-27, macos-26-intel]
 
 permissions:
   contents: read
@@ -25,8 +31,9 @@ jobs:
   upload:
     name: Sign and upload
     if: github.ref == 'refs/heads/main'
-    # The image with Xcode 27: from April 2027 Apple takes no app made with an older SDK. Apple silicon only.
-    runs-on: xcode-27
+    # The image with Xcode 27: from April 2027 Apple takes no app made with an older SDK. Apple silicon only,
+    # and often all taken: the Intel image starts at once.
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 90
     environment: testflight
     steps:
