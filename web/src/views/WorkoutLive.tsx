@@ -59,7 +59,7 @@ import {
   updateSet,
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
-import { closesOnEnter, Fold, goBack, groupColour, Groups, GroupTag, Icon, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, ExerciseTile, Fold, goBack, groupColour, Groups, GroupTag, Icon, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
@@ -152,6 +152,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const { turn } = props;
   const scrolledIn = useRef<string | undefined>(undefined);
   const inside = useRef<string | undefined>(undefined);
+  const bottom = useRef<HTMLDivElement>(null);
   const restStart = rest && !rest.changeover && next ? rest.since : null;
   const restEnd = rest && restStart !== null ? restStart + rest.plannedS * 1000 : null;
   const exercises = useStore().exercises;
@@ -174,7 +175,15 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
     const card = row?.closest(".fold");
     const other = card?.id !== inside.current;
     inside.current = card?.id;
-    if (!row || moved) return;
+    if (!row) return;
+    if (moved) {
+      // With large letters or long notes the button that ticks the set may be left under the bar.
+      const later = setTimeout(() => {
+        const bar = bottom.current?.getBoundingClientRect().top ?? innerHeight;
+        if (row.getBoundingClientRect().bottom > bar) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }, 600);
+      return () => clearTimeout(later);
+    }
     // Back on another exercise of the superset its name must be in view too, if both fit.
     const space = innerHeight - 330;
     const named = card && other && card.getBoundingClientRect().top < 110 && row.getBoundingClientRect().bottom - card.getBoundingClientRect().top < space;
@@ -254,8 +263,9 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const changeover = rest?.changeover === true && next !== null;
   if (changeover) label = t("workout.nowSuperset");
   if (!next) label = t(w.exercises.length ? "workout.allDone" : "workout.noExercises");
+  const late = resting && rest.remainingS <= 0;
   return (
-    <div className={`dock ${next ? "slim" : ""} ${resting ? "resting" : ""} ${resting && rest.remainingS <= 0 ? "over" : ""}`}>
+    <div ref={bottom} className={`dock ${next ? "slim" : ""} ${resting ? "resting" : ""}`}>
       <ProposedChange workout={w} onChosen={() => (tickedAt = Date.now())} />
       {shown && (
         <div className="lighter" role="status">
@@ -266,47 +276,46 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
           <button onClick={() => lighten(shown)}>{taken ? t("common.undo") : t("workout.lighter", { load: u.load(shown.load_kg) })}</button>
         </div>
       )}
-      <div className="dock-info">
-        <div className="grow">
-          {resting ? (
-            <span className="count">
-              {rest.remainingS > 0 ? <span className="sr-only">{t("workout.rest")}</span> : t("workout.restOver")} <b>{clock(Math.abs(rest.remainingS))}</b>
-            </span>
-          ) : (
-            <span className="muted">{label}</span>
-          )}
-          {next && (resting || changeover) && (
-            <button className="coming" onClick={() => goToSet(next.exercise.id, next.set.id)}>
-              {resting && !newExercise && `${t("workout.coming")} `}
-              {newExercise && nextTag}
-              {newExercise && `${nextTitle} · `}
-              <span className="nowrap">
-                {nextText}
-                <Icon name="next" size={18} />
+      {(resting || changeover || !next) && (
+        <div className="dock-info">
+          <div className="grow">
+            {resting ? (
+              <span className={`count${late ? " ended" : ""}`}>
+                {late ? <b className="late">{t("workout.restOver")}</b> : <span className="sr-only">{t("workout.rest")}</span>}
+                {late ? <span className="by">+{clock(-rest.remainingS)}</span> : <b>{clock(rest.remainingS)}</b>}
               </span>
-            </button>
-          )}
-          {next && !resting && !changeover && (
-            <button className="coming" onClick={() => goToSet(next.exercise.id, next.set.id)}>
-              {nextTag}
-              {nextTitle} · <span className="nowrap">
-                {nextText}
-                <Icon name="next" size={18} />
-              </span>
-            </button>
+            ) : (
+              <span className="muted">{label}</span>
+            )}
+          </div>
+          {resting && (
+            <div className="rest-change">
+              <small aria-hidden="true">{t("workout.rest")}</small>
+              <button aria-label={t("a11y.restLess")} disabled={late} onClick={() => props.apply(adjustRest(w, -15))}>
+                −15 s
+              </button>
+              <button aria-label={t("a11y.restMore")} onClick={() => props.apply(adjustRest(w, 15))}>
+                +15 s
+              </button>
+            </div>
           )}
         </div>
-        {resting && (
-          <>
-            <button aria-label={t("a11y.restLess")} onClick={() => props.apply(adjustRest(w, -15))}>
-              −15
-            </button>
-            <button aria-label={t("a11y.restMore")} onClick={() => props.apply(adjustRest(w, 15))}>
-              +15
-            </button>
-          </>
-        )}
-      </div>
+      )}
+      {next && (
+        <button className="to-set" onClick={() => goToSet(next.exercise.id, next.set.id)}>
+          <ExerciseTile exercise={next.exercise.exercise} small />
+          <span className="grow">
+            <b className="name">
+              {nextTag}
+              {nextTitle}
+            </b>
+            <span>
+              {t("workout.ready")} <b className="nowrap">{nextText}</b>
+            </span>
+          </span>
+          <Icon name="next" size={20} />
+        </button>
+      )}
       {next ? null : w.exercises.length ? (
         <button className="primary big" onClick={props.onFinish}>
           {t(reopened ? "workout.saveChanges" : "workout.finish")}
