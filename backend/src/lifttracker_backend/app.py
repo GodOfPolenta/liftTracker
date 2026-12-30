@@ -23,6 +23,7 @@ from starlette.routing import Route
 
 from . import __version__
 from .access import add_access_routes
+from .animations import keep_updated
 from .assistant import Assistant
 from .coaching import PERSON_HEADER, acting, allowed, shown_workout
 from .config import Settings, load_settings
@@ -125,8 +126,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cleaning = asyncio.create_task(app.state.assistant.keep_clean())
         if copier is not None:
             threading.Thread(target=copier.run, name="copies", daemon=True).start()
+        stop = threading.Event()
+        if settings.animations_manifest is not None:
+            threading.Thread(target=keep_updated, args=(settings, stop), name="animations", daemon=True).start()
         async with mcp.session_manager.run():
             yield
+        stop.set()
         cleaning.cancel()
         if copier is not None:
             copier.stop()

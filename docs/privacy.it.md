@@ -30,6 +30,7 @@ Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito
 ## Quando qualcosa va ad altri
 
 - **Animazioni.** Senza server l'app le scarica da GitHub, che vede il tuo indirizzo di rete, come per qualsiasi pagina web.
+  Un server le scarica una volta per tutti, e GitHub vede l'indirizzo del server.
 - **L'assistente,** dove un server lo offre e solo dopo il tuo consenso: i tuoi messaggi, le tue foto e i dati di allenamento che servono per
   rispondere vanno ad Anthropic, che gestisce l'IA. Il tuo nome no. I dati di salute solo con un secondo sì.
 - **Il tuo coach.** Chi accetti come coach vede i tuoi allenamenti e i tuoi dati di salute, scrive le tue schede e può far leggere questi dati a un assistente. Lo leggi prima

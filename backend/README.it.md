@@ -84,11 +84,12 @@ container → Terminale → Crea → `bash` e togli `docker compose exec backend
    rotto aggiungi una **Replication Task** verso un altro.
 
 **Aggiornamento:** `docker compose pull && docker compose up -d` (Container Manager:
-Progetto → Azione → Compila / Aggiorna immagine).
+Progetto → Azione → Compila / Aggiorna immagine). Le animazioni degli esercizi non fanno parte dell'immagine: il server le scarica da GitHub
+in `/data/animations`, circa 1 GB la prima volta e poi solo quelle nuove o cambiate, mentre è già in funzione.
 
 **Backup:** i dati sono nel volume Docker `lifttracker_lifttracker-data`. Includi nel
 backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
-`docker compose cp backend:/data ./backup`.
+`docker compose cp backend:/data ./backup`. La cartella `animations` si può escludere: il server la scarica di nuovo.
 
 ## Assistente dentro l'app
 

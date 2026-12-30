@@ -373,8 +373,11 @@ exercise with `PUT /api/v1/exercises/{exercise_id}/media` (raw body, image or vi
 at most 50 MB); it is private to that user and wins over the installed set.
 
 When neither exists, an exercise id falls back to the **shipped animations**: the
-project's own drawings, a folder inside the image (`LIFTTRACKER_ANIMATIONS_DIR`,
-default `/app/animations`) with `<animation>-front.webp`, `<animation>-back.webp` and
+project's own drawings. The image holds only their index and the list of files, `manifest.json`
+(`{"source": "<address>", "files": {"<path>": "<sha256>"}}`): at every start the server downloads the missing and
+changed ones from the project's public repository into `/data/animations` and deletes those no longer listed
+(ADR 0039). Until one has arrived, that exercise has no animation. A folder without `manifest.json` in
+`LIFTTRACKER_ANIMATIONS_DIR` (default `/app/animations`) is used as it is, with nothing downloaded. It holds `<animation>-front.webp`, `<animation>-back.webp` and
 an `index.json` of `{"<animation>": {"main": "front" | "back", "free_exercise_db": [...],
 "exercise_ids": [...], "names": [...]}}`. A catalog exercise is matched by its
 `source_ref` in `free_exercise_db`, by the name of the entry when that is its `source_ref` (the exercises of our own), or by its id in `exercise_ids` (either list may be
