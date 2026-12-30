@@ -21,7 +21,7 @@ import { Leave, UploadPhone } from "./Leave";
 import { ImportHistory } from "./ImportHistory";
 import { MyData } from "./MyData";
 import { useStats } from "./Progress";
-import { closesOnEnter, Icon, navigate, NumberField, Page, showSetting, useFind, useLocale, useStore, useT } from "../ui";
+import { closesOnEnter, Icon, Lines, navigate, NumberField, Page, showSetting, useFind, useLocale, useStore, useT } from "../ui";
 import { countOf, useFeedback } from "./Feedback";
 
 const DEMO = import.meta.env.MODE === "demo";
@@ -243,7 +243,7 @@ export function Training() {
             <input type="checkbox" checked={state.profile.rest_beep_watch ?? false} onChange={(e) => setProfile({ rest_beep_watch: e.target.checked })} />
             {t("more.beepWatch")}
           </label>
-          <p id="beep-help" className="muted">{t("more.beepHelp")}</p>
+          <div id="beep-help"><Lines text={t("more.beepHelp")} muted /></div>
         </div>
       )}
     </Page>

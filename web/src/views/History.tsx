@@ -24,7 +24,7 @@ import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
 import { SetTable, showsSpeed } from "./SetTable";
 import { WeekMap, weekTitle } from "./WeekMap";
-import { ExerciseTile, Groups, GroupTag, Icon, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, Groups, GroupTag, Icon, Lines, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
@@ -265,7 +265,15 @@ export function WorkoutDetail(props: { id: string }) {
         }}
         </Groups>
       </div>
-      {w.exercises.some(showsSpeed) && <p className="muted">{t("history.pushHelp")}</p>}
+      {w.exercises.some(showsSpeed) && (
+        <div>
+          <p className="muted">{t("history.push")}</p>
+          <details>
+            <summary>{t("history.pushHow")}</summary>
+            <Lines text={t("history.pushHelp")} />
+          </details>
+        </div>
+      )}
       {recordings.map((x) => (
         <button key={x.id} className="banner" onClick={() => navigate(`/cardio/${x.cardio_session_id}`)}>
           {t("history.recording")} · {timedText(x, u)}

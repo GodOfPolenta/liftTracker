@@ -588,6 +588,17 @@ export function Fold(props: {
   );
 }
 
+/** A longer explanation, one short paragraph for each line of the text. */
+export function Lines(props: { text: string; muted?: boolean }) {
+  return (
+    <div className={props.muted ? "lines muted" : "lines"}>
+      {props.text.split("\n").map((line) => (
+        <p key={line}>{line}</p>
+      ))}
+    </div>
+  );
+}
+
 /** The place of an exercise in its group, in the colour of the group. */
 export function GroupTag(props: { tag: string | undefined }) {
   return props.tag ? (

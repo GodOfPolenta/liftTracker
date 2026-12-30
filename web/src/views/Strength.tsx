@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { dates, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { loggedName } from "../lib/search";
-import { ExerciseTile, navigate, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, Lines, navigate, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { BodyMap } from "./BodyMap";
 import { timeZone } from "./Calendar";
 import { Chart, useStats } from "./Progress";
@@ -189,7 +189,10 @@ export function Strength() {
                 );
               })}
             </div>
-            <small className="muted">{t("strength.help")}</small>
+            <details>
+              <summary>{t("fitness.how")}</summary>
+              <Lines text={t("strength.help")} />
+            </details>
         </div>
       )}
     </>

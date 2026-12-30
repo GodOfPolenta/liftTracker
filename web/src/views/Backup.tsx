@@ -9,7 +9,7 @@ import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
 import { at } from "../lib/settings";
 import { backupMade, getState, restoreBackup, signOut, sync } from "../lib/store";
-import { useStore, useT } from "../ui";
+import { Lines, useStore, useT } from "../ui";
 import { share } from "./MyData";
 
 /** Chooses a backup file and hands over what is in it. */
@@ -91,7 +91,7 @@ export function BackupCard() {
   return (
     <>
       <h2 {...at("backup")}>{t("backup.title")}</h2>
-      <p className="muted">{t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")}</p>
+      <Lines text={t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")} muted />
       <div className="stack">
         {file ? (
             <a
