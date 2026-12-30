@@ -92,7 +92,7 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
       )}
       {running && (
         <span>
-          {running.remainingS > 0 ? t("workout.rest") : t("workout.restOver")} <b>{clock(Math.abs(running.remainingS))}</b>
+          {running.remainingS > 0 ? t("workout.rest") : t("workout.restOver")} <b>{running.remainingS > 0 ? "" : "+"}{clock(Math.abs(running.remainingS))}</b>
         </span>
       )}
       <Icon name="next" size={20} />

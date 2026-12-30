@@ -385,6 +385,10 @@ test("a superset is done round by round and rests only after the round", () => {
   expect(restState(w, min(2))).toMatchObject({ changeover: false, plannedS: 120 });
   w = adjustRest(w, 15, min(2));
   expect(restState(w, min(2))!.plannedS).toBe(135);
+  // Over by 3 s it gives 12 more; over by much more it still gives 15 from now.
+  const over = (s: number) => min(2) + (135 + s) * 1000;
+  expect(restState(adjustRest(w, 15, over(3)), over(3))!.remainingS).toBe(12);
+  expect(restState(adjustRest(w, 15, over(40)), over(40))!.remainingS).toBe(15);
   w = leaveSuperset(w, sq!.id, min(3));
   // Nobody is left in a superset alone.
   expect(w.exercises.map((e) => e.superset_group)).toEqual([null, null]);
