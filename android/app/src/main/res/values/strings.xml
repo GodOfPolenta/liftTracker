@@ -192,7 +192,7 @@
     <string name="workout_load_step_plus">+2.5</string>
     <string name="health_title">Health data</string>
     <string name="more_health_desc">Copy Health Connect data to your server</string>
-    <string name="health_intro">The app reads weight, body fat, height, heart rate, sleep, steps and activities from Health Connect and sends them to your own server. It is optional: the app works without it.</string>
+    <string name="health_intro">The app reads weight, body fat, heart rate, sleep, steps and activities from Health Connect and sends them to your own server. It is optional: the app works without it.</string>
     <string name="health_unavailable">Health Connect is not available on this phone.</string>
     <string name="health_update_required">Health Connect must be installed or updated from the app store.</string>
     <string name="health_permissions_needed">Permissions needed.</string>
@@ -208,7 +208,7 @@
     <string name="health_skipped">Records that could not be sent: %1$d</string>
     <string name="health_error">Last attempt failed: %1$s</string>
     <string name="health_error_read">could not read Health Connect</string>
-    <string name="health_rationale">liftTracker reads the data you allow (weight, body fat, height, heart rate and its variability, VO₂ max, sleep, steps, activities, distance, elevation gain and maximum speed) only to copy it to the server that you configured. It is never sent anywhere else, and activity routes are not read. You can withdraw the permissions at any time in Health Connect.</string>
+    <string name="health_rationale">liftTracker reads the data you allow (weight, body fat, heart rate and its variability, VO₂ max, sleep, steps, activities, distance, elevation gain and maximum speed) only to copy it to the server that you configured. It is never sent anywhere else, and activity routes are not read. You can withdraw the permissions at any time in Health Connect.</string>
     <string name="treadmill_record_title">Treadmill</string>
     <string name="treadmill_record_intro">The treadmill connects by itself and recording starts when the belt moves. You can start the belt from here, but the speed is set on the console. Keep the safety key attached.</string>
     <string name="treadmill_open_probe">Cardio machine test</string>

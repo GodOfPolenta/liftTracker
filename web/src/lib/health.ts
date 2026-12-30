@@ -17,6 +17,7 @@ export interface HealthDay {
   resting_hr_bpm: number | null;
   hrv_ms: number | null;
   body_mass_kg: number | null;
+  body_fat_percent?: number | null;
 }
 
 export interface Activity {
