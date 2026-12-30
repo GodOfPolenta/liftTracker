@@ -56,7 +56,7 @@ Start the workout on the phone, then open the app on the watch: it cannot open b
 | --- | --- |
 | START | What the button at the bottom says: confirm the set, "Undo" for a few seconds after it, start and stop a timed set |
 | UP, DOWN | Change the number in the frame |
-| BACK | Choose the other number, load or reps. Without a workout it closes the app |
+| BACK | Choose the other number, load or reps. Without a workout it goes back or closes the app |
 | Hold UP | Menu: undo the last set, connect, close the app |
 
 On a touch screen the same can be done with taps. Without the phone the sets stay on the watch and are sent later.

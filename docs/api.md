@@ -100,14 +100,20 @@ none. Being in a group shows nothing of a person by itself: not their data, and 
 | `PATCH /groups/{id}` | administrator | `{"name"?, "coach_id"?}`: the coach is anyone of the server, `null` for none. Returns the group |
 | `DELETE /groups/{id}` | administrator | Only an empty one (`409` `not_empty`) |
 | `PUT`, `DELETE /groups/{id}/members/{user id}` | administrator | A person joins or leaves. Who leaves takes along the gyms they had shared with that group; copies stay on the devices that already had them |
-| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends": [{"id", "name", "last"}], "coaches": [{"id", "name", "accepted"}], "athletes": [{"id", "name", "accepted", "last"}]}` |
+| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends_see": {"heart_rate", "routine_notes", "session_notes"}, "friends": [{"id", "name", "last"}], "coaches": [{"id", "name", "accepted"}], "athletes": [{"id", "name", "accepted", "last"}]}` |
 | `PUT /me/groups/{id}` | the user | `{"friends": bool}`: shares as a friend with that group, or stops. Answers like `GET /me/groups` |
+| `PUT /me/friends-see` | the user | `{"heart_rate"?, "routine_notes"?, "session_notes"?}`, each true or false: what friends see besides workouts and routines (below). Answers like `GET /me/groups` |
 | `PUT /me/coaches/{user id}` | the user | `{"accepted": bool}`: the answer to the coach of a group of theirs, which can be changed at any time. Answers like `GET /me/groups` |
 
 There are two levels of sharing, both off until the person turns them on.
 
 - **Friends** see each other: two people who both share as friends with the same group. Who does not share does not
   see the others either, so everyone sees who can look at them.
+  Each person chooses, for all their friends, three things more. What is off is taken out by the server from every answer:
+  - `heart_rate` (on at first): heart rate of workouts and cardio sessions, with the range that was held.
+  - `routine_notes` (on at first): notes of a routine and of its exercises, also in the workouts done with it.
+  - `session_notes` (off at first): notes of a workout, of its sets and of a cardio session, `session_notes` of an exercise, and
+    `notes` of an exercise that comes from no routine.
 - **Coach.** A group has at most one. The coach sees a person of the group who has accepted, and writes their
   routines. The answer holds as long as the two have a group in common with that coach; afterwards the person is
   asked again. `athletes` are the people the user is the coach of.
@@ -123,7 +129,8 @@ whose id and name `GET /me` returns, within these limits; the rest is `403` `for
 
 | | Friend | Coach |
 | --- | --- | --- |
-| Workouts, with heart rate and notes; cardio sessions; statistics | read | read |
+| Workouts, cardio sessions, statistics | read | read |
+| Their heart rate, notes of the routines, notes of the session | what the person chose (above) | read |
 | Feedback of a workout (effort, energy, pain) | no | read |
 | Routines, folders, own exercises | read | read and write |
 | Gyms, exercise catalog and media | read | read |

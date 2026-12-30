@@ -23,7 +23,7 @@
     <string id="go_on">Go on</string>
     <string id="rest_over">Go</string>
     <string id="close">Close</string>
-    <string id="close_desc">The workout goes on</string>
+    <string id="close_desc">The workout stays</string>
     <string id="connected_server">Watch connected</string>
     <string id="no_phone_desc">Open Garmin Connect on the phone</string>
     <string id="no_server">The server doesn't answer</string>
@@ -31,6 +31,9 @@
     <string id="iphone">Use an iPhone</string>
     <string id="sign_in">Continue on the phone</string>
     <string id="sign_in_desc">Tap Garmin Connect's notification</string>
+    <string id="again">Try again</string>
+    <string id="not_connected">Not connected</string>
+    <string id="not_connected_desc">In liftTracker tap Copy the line, then try again</string>
     <string id="ended">Connect again</string>
     <string id="ended_desc">First copy the line in liftTracker: Settings, Devices</string>
     <string id="ended_short">Reconnect</string>

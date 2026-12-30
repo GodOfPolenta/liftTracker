@@ -186,8 +186,13 @@ class WorkoutView extends WatchUi.View {
     private function noWorkout(dc) {
         var state = _app.link.state;
         var server = _app.link.server != null;
-        if (_app.signingIn()) {
-            message(dc, text(Rez.Strings.sign_in), text(Rez.Strings.sign_in_desc), 53);
+        if (_app.signingIn() || _app.signInFailed) {
+            var failed = !_app.signingIn();
+            message(dc, text(failed ? Rez.Strings.not_connected : Rez.Strings.sign_in), text(failed ? Rez.Strings.not_connected_desc : Rez.Strings.sign_in_desc), 46);
+            if (_app.offersSignIn()) {
+                button(dc, DO_CONNECT);
+                startMark(dc);
+            }
             return;
         }
         if (state == LINK_NOT_ALLOWED && !server) {
@@ -465,7 +470,7 @@ class WorkoutView extends WatchUi.View {
         } else if (action == DO_GO_ON) {
             words = Rez.Strings.go_on;
         } else if (action == DO_CONNECT) {
-            words = _app.link.server == null ? Rez.Strings.iphone : Rez.Strings.connect;
+            words = _app.signingIn() || _app.signInFailed ? Rez.Strings.again : _app.link.server == null ? Rez.Strings.iphone : Rez.Strings.connect;
         }
         var label = text(words);
         var font = fitting(dc, label, [Graphics.FONT_TINY, Graphics.FONT_XTINY], room(dc, y, Graphics.FONT_TINY));

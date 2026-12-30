@@ -308,6 +308,10 @@ MIGRATIONS = (
     ("assistant_messages", "workout", "TEXT"),
     ("gym_codes", "owner", "INTEGER NOT NULL DEFAULT 0"),
     ("workout_changes", "outside", "INTEGER NOT NULL DEFAULT 0"),
+    # What friends see besides workouts and routines (docs/api.md, "Groups").
+    ("users", "friends_heart_rate", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "friends_routine_notes", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "friends_session_notes", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
@@ -331,6 +335,8 @@ class Principal:
     level: str = OWN
     #: An assistant the person did not allow to read health data: heart rate, sleep, body mass (docs/mcp.md).
     health: bool = True
+    #: What a friend sees besides workouts and routines, of `coaching.CHOICES`.
+    sees: frozenset[str] = frozenset()
     #: False for the assistant inside the app: what it writes always waits for the person (docs/assistant.md).
     direct: bool = True
 
