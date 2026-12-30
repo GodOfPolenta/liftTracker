@@ -100,14 +100,14 @@ condivisa.
 Un server può ospitare più **gruppi** che non sanno nulla l'uno dell'altro, per esempio la famiglia e alcuni amici. Si
 creano nella stessa pagina; una persona può stare in più gruppi, e una palestra si condivide con i gruppi che scegli.
 
-Nessuno vede gli altri finché non lo decide, in **Impostazioni → Amici e coach**:
+Nessuno vede gli altri finché non lo decide, nella voce **Persone** in basso, che compare a chi è in un gruppo:
 
 - Gli **amici** dello stesso gruppo che attivano entrambi la condivisione vedono gli uni degli altri gli allenamenti,
   con battito e note, e le routine. Mai il peso o i dati di salute.
 - Il **coach** è la persona che scegli per un gruppo. Chi accetta gli lascia vedere allenamenti e dati di salute,
   scrivere le routine e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
 
-Ognuno può collegare il proprio assistente AI dalla stessa pagina.
+Ognuno può collegare il proprio assistente AI in **Impostazioni → Assistente AI**.
 
 ## Tenerla in ordine
 

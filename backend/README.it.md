@@ -252,12 +252,12 @@ tuo, che quindi resta chiuso.
 1. Sul tuo server imposta `LIFTTRACKER_COPY_URL` con l'indirizzo dell'altro, per esempio `https://lift.example.org`, e
    riavvialo.
 2. Sull'altro server, nel tuo profilo: **Impostazioni → Dispositivi → Collega un dispositivo**. Annota il
-   codice. In **Impostazioni → Amici e coach** attiva la condivisione con il gruppo.
-3. Sul tuo server: **Impostazioni → Amici e coach → Copia su un altro server**, e scrivi lì il codice.
+   codice. In **Persone** attiva la condivisione con il gruppo.
+3. Sul tuo server: **Persone → Copia su un altro server**, e scrivi lì il codice.
 
 Si copiano gli allenamenti finiti con battito e note, le sessioni sul tapis roulant, le routine, i tuoi esercizi e la
 tua palestra. Mai il peso, le misure, il sonno e gli altri dati di salute, né come ti sei sentito. Ogni persona del tuo
-server decide per sé. I tuoi amici compaiono in **Amici e coach** del tuo server. Per smettere usa la stessa pagina; quello che è già stato copiato si elimina sull'altro server.
+server decide per sé. I tuoi amici compaiono in **Persone** del tuo server. Per smettere usa la stessa pagina; quello che è già stato copiato si elimina sull'altro server.
 
 ## HTTPS (per installare la web app e usarla senza rete)
 

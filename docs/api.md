@@ -100,7 +100,7 @@ none. Being in a group shows nothing of a person by itself: not their data, and 
 | `PATCH /groups/{id}` | administrator | `{"name"?, "coach_id"?}`: the coach is anyone of the server, `null` for none. Returns the group |
 | `DELETE /groups/{id}` | administrator | Only an empty one (`409` `not_empty`) |
 | `PUT`, `DELETE /groups/{id}/members/{user id}` | administrator | A person joins or leaves. Who leaves takes along the gyms they had shared with that group; copies stay on the devices that already had them |
-| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends": [{"id", "name"}], "coaches": [{"id", "name", "accepted"}], "athletes": [{"id", "name", "accepted"}]}` |
+| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends": [{"id", "name", "last"}], "coaches": [{"id", "name", "accepted"}], "athletes": [{"id", "name", "accepted", "last"}]}` |
 | `PUT /me/groups/{id}` | the user | `{"friends": bool}`: shares as a friend with that group, or stops. Answers like `GET /me/groups` |
 | `PUT /me/coaches/{user id}` | the user | `{"accepted": bool}`: the answer to the coach of a group of theirs, which can be changed at any time. Answers like `GET /me/groups` |
 
@@ -111,6 +111,10 @@ There are two levels of sharing, both off until the person turns them on.
 - **Coach.** A group has at most one. The coach sees a person of the group who has accepted, and writes their
   routines. The answer holds as long as the two have a group in common with that coach; afterwards the person is
   asked again. `athletes` are the people the user is the coach of.
+
+`last` is what the person did last, a finished workout or a cardio session recorded on its own: `{"name", "started_at", "kind",
+"sets_per_muscle", "exercise"}`, null when there is nothing or the person has not accepted. `kind` is the machine of a cardio session,
+else null. `exercise` (`name`, `name_it`, `source_ref`) is there when the workout had one exercise only, or no known muscles.
 
 ### Seeing someone else
 
@@ -144,7 +148,7 @@ setting and never learns the address of the first one from it.
 | --- | --- |
 | `GET /me/copy` | `{"server": url or null, "connected": null or {"name", "copied_at", "problem"}}`; `name` is the profile over there |
 | `PUT /me/copy` | `{"code", "label"}`: uses a pairing code of the other server and starts from the whole history. Errors: `409` `copy_off`, `404` `wrong_code`, `429` `too_many_attempts`, `502` `unreachable` |
-| `GET /me/copy/friends` | `{"friends": [{"id", "name"}]}` who shares with that profile over there; empty without a connection. `502` `unreachable` |
+| `GET /me/copy/friends` | `{"friends": [{"id", "name", "last"}]}` who shares with that profile over there; empty without a connection. `last` is null while that server is older than 0.64. `502` `unreachable` |
 | `DELETE /me/copy` | Stops and forgets the key. What was copied stays over there |
 
 - Within about a minute of a change the server sends, with the ordinary `PUT` of each document: finished workouts

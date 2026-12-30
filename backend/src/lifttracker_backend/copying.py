@@ -20,6 +20,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .coaching import PERSON_HEADER, allowed, shown_workout
 from .db import FRIEND, OWN, Database, Principal, now_iso
+from .store import StoreError, parse_time
 
 #: Marks a copy, so that a profile that sends copies never takes any: two servers would never stop.
 COPY_HEADER = "x-copy"
@@ -47,6 +48,30 @@ PATHS = {
 LOCAL = {"routine": {"revision"}, "gym": {"shared", "others_can_edit", "group_ids", "owner_user_id"}}
 
 log = logging.getLogger("uvicorn.error")
+
+
+def _last(value: Any) -> dict[str, Any] | None:
+    """What a friend did last, as the other server says it: only what our pages know how to show."""
+    if not isinstance(value, dict) or not isinstance(value.get("name"), str):
+        return None
+    try:
+        parse_time(value.get("started_at"))
+    except StoreError:
+        return None
+    sets, exercise, kind = value.get("sets_per_muscle"), value.get("exercise"), value.get("kind")
+    shown = exercise if isinstance(exercise, dict) and isinstance(exercise.get("name"), str) else None
+    return {
+        "name": value["name"][:200],
+        "started_at": value["started_at"],
+        "kind": kind[:40] if isinstance(kind, str) else None,
+        "sets_per_muscle": {
+            k[:40]: v
+            for k, v in (sets if isinstance(sets, dict) else {}).items()
+            if isinstance(v, int | float) and not isinstance(v, bool)
+        },
+        "exercise": shown
+        and {k: v[:200] if isinstance(v := shown.get(k), str) else None for k in ("name", "name_it", "source_ref")},
+    }
 
 
 class Unreachable(Exception):
@@ -191,11 +216,11 @@ class Copier:
         # Refused there is not refused here: a 401 would tell the app that its own token is wrong.
         return NOT_SHARED if answer.status == 401 else answer
 
-    def friends(self, user_id: str) -> list[dict[str, str]]:
+    def friends(self, user_id: str) -> list[dict[str, Any]]:
         answer = self.read(user_id, "/me/groups")
         found = answer.body.get("friends") if answer.status == 200 else None
         return [
-            {"id": AWAY + f["id"], "name": f["name"][:60]}
+            {"id": AWAY + f["id"], "name": f["name"][:60], "last": _last(f.get("last"))}
             for f in (found if isinstance(found, list) else [])
             if isinstance(f, dict)
             and isinstance(f.get("name"), str)

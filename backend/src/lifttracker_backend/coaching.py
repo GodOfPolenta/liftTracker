@@ -11,6 +11,8 @@ from typing import Annotated, Any
 from fastapi import Depends, FastAPI, Request
 
 from .db import COACH, FRIEND, Database, Principal, next_seq, now_iso
+from .stats import counted, is_cardio, separate_sessions
+from .store import Store, of_deleted_workouts, parse_time
 
 PERSON_HEADER = "x-person"
 _ID = r"[^/]+"
@@ -120,6 +122,50 @@ def friends(c: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
     return [dict(r) for r in rows]
 
 
+def _picture(workout: dict[str, Any], exercises: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """The muscles of a workout or, with one exercise or no muscles, the exercise its picture is taken from."""
+    sets: dict[str, float] = {}
+    entries = workout.get("exercises") or []
+    for entry in entries:
+        known = exercises.get(str((entry.get("exercise") or {}).get("id", "")).lower()) or {}
+        done = sum(1 for s in entry.get("sets") or [] if counted(s))
+        if done == 0 or is_cardio(entry, exercises):
+            continue
+        for field, share in (("primary_muscles", 1), ("secondary_muscles", 0.5)):
+            for muscle in known.get(field) or []:
+                sets[muscle] = sets.get(muscle, 0) + done * share
+    first = (entries[0].get("exercise") or {}) if entries and (len(entries) == 1 or not sets) else None
+    shown = first and {k: first.get(k) for k in ("name", "name_it", "source_ref")}
+    return {"sets_per_muscle": sets, "exercise": shown or None}
+
+
+def last_done(store: Store, user_id: str) -> dict[str, Any] | None:
+    """The last thing a person did, a workout or a cardio session recorded on its own."""
+    with store.db.connect() as c:
+        gone = of_deleted_workouts(c, user_id)
+        workouts, cardio = (
+            [json.loads(r["document"]) for r in c.execute(query, (user_id,)).fetchall()]
+            for query in (
+                "SELECT document FROM live_workouts WHERE user_id = ? AND ended_at IS NOT NULL "
+                "ORDER BY julianday(started_at) DESC LIMIT 5",
+                "SELECT document FROM docs WHERE kind = 'cardio' AND user_id = ? AND deleted = 0 "
+                "ORDER BY julianday(json_extract(document, '$.started_at')) DESC LIMIT 5",
+            )
+        )
+    if not workouts and not cardio:
+        return None
+    exercises = store.exercises(user_id)
+    kept = [d for d in cardio if str(d.get("id", "")).lower() not in gone]
+    alone = separate_sessions(workouts, kept, exercises)[:1]
+    last = max([*workouts[:1], *alone], key=lambda d: parse_time(d.get("started_at")), default=None)
+    if last is None:
+        return None
+    shown = {"name": last.get("name") or "", "started_at": last["started_at"]}
+    if alone and last is alone[0]:
+        return {**shown, "kind": last.get("kind"), "sets_per_muscle": {}, "exercise": None}
+    return {**shown, "kind": None, **_picture(last, exercises)}
+
+
 def end_old_answers(c: sqlite3.Connection) -> None:
     """A yes ends with the last group that has both: later, even with the same coach, the person is asked again."""
     c.execute(f"DELETE FROM coaching WHERE (user_id, coach_id) NOT IN {COACHED}")  # noqa: S608 (a constant)
@@ -153,6 +199,7 @@ def add_coaching_routes(
 ) -> None:
     Own = Annotated[Principal, Depends(own)]
     Admin = Annotated[Principal, Depends(admin)]
+    store = Store(db)
 
     def group_row(c: sqlite3.Connection, group_id: str) -> sqlite3.Row:
         row = c.execute("SELECT id, name, coach_id FROM groups WHERE id = ?", (group_id,)).fetchone()
@@ -259,10 +306,20 @@ def add_coaching_routes(
             "athletes": athletes(c, user_id),
         }
 
+    def with_last(answer: dict[str, Any]) -> dict[str, Any]:
+        """What each person in sight did last; nothing of who has not said yes to their coach."""
+        found: dict[str, Any] = {}
+        for person in (*answer["friends"], *answer["athletes"]):
+            if person.get("accepted", True) and person["id"] not in found:
+                found[person["id"]] = last_done(store, person["id"])
+            person["last"] = found.get(person["id"]) if person.get("accepted", True) else None
+        return answer
+
     @app.get("/api/v1/me/groups")
     def my_groups(who: Own) -> dict[str, Any]:
         with db.connect() as c:
-            return around(c, who.user_id)
+            answer = around(c, who.user_id)
+        return with_last(answer)
 
     @app.put("/api/v1/me/groups/{group_id}")
     async def share_as_friend(group_id: str, request: Request, who: Own) -> dict[str, Any]:
@@ -274,7 +331,8 @@ def add_coaching_routes(
             ).rowcount
             if not changed:
                 raise api_error(404, "not_found", "this is not a group of yours")
-            return around(c, who.user_id)
+            answer = around(c, who.user_id)
+        return with_last(answer)
 
     @app.put("/api/v1/me/coaches/{coach_id}")
     async def answer_coach(coach_id: str, request: Request, who: Own) -> dict[str, Any]:
@@ -288,4 +346,5 @@ def add_coaching_routes(
                     "INSERT INTO coaching (user_id, coach_id, accepted_at) VALUES (?, ?, ?)",
                     (who.user_id, coach_id, now_iso()),
                 )
-            return around(c, who.user_id)
+            answer = around(c, who.user_id)
+        return with_last(answer)

@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { expect, test } from "vitest";
+import { type Around, byLast, hasPeople } from "./around";
+
+const nobody: Around = { groups: [], friends: [], coaches: [], athletes: [] };
+const last = (started_at: string) => ({ name: "x", started_at, kind: null, sets_per_muscle: {}, exercise: null });
+
+test("the page is there for who has a group, a coach, someone to coach or another server", () => {
+  expect(hasPeople(nobody, false)).toBe(false);
+  expect(hasPeople(nobody, true)).toBe(true);
+  // Also before anybody shares: the choice to share is made there.
+  expect(hasPeople({ ...nobody, groups: [{ id: "g", name: "", friends: false }] }, false)).toBe(true);
+  expect(hasPeople({ ...nobody, coaches: [{ id: "c", name: "C", accepted: false }] }, false)).toBe(true);
+  expect(hasPeople({ ...nobody, athletes: [{ id: "a", name: "A", accepted: false }] }, false)).toBe(true);
+});
+
+test("who trained last comes first, who never did comes last", () => {
+  const people = [
+    { id: "1", name: "Zoe" },
+    { id: "2", name: "Ada", last: null },
+    { id: "3", name: "Bea", last: last("2026-12-01T10:00:00Z") },
+    { id: "4", name: "Cleo", last: last("2026-12-02T10:00:00Z") },
+  ];
+  expect(byLast(people).map((p) => p.name)).toEqual(["Cleo", "Bea", "Ada", "Zoe"]);
+});

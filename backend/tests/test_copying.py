@@ -13,7 +13,7 @@ from test_api import workout
 
 from lifttracker_backend.app import create_app
 from lifttracker_backend.config import Settings, load_settings
-from lifttracker_backend.copying import PATHS, outgoing
+from lifttracker_backend.copying import PATHS, _last, outgoing
 from lifttracker_backend.db import Database
 
 NOW = "2026-12-20T10:00:00Z"
@@ -261,6 +261,14 @@ def test_off_unless_the_server_says_where(tmp_path, monkeypatch):
             load_settings()
 
 
+def test_what_a_friend_there_did_last_is_checked():
+    good = {"name": "Legs", "started_at": NOW, "sets_per_muscle": {"quads": 3, "x": "y"}, "exercise": "no", "more": 1}
+    shown = {"name": "Legs", "started_at": NOW, "kind": None, "sets_per_muscle": {"quads": 3}, "exercise": None}
+    assert _last(good) == shown
+    for wrong in (None, [], {**good, "name": 1}, {**good, "started_at": "soon"}):
+        assert _last(wrong) is None
+
+
 def test_what_goes_out():
     assert outgoing("workout", {"id": "1", "ended_at": None}) is None
     assert outgoing("gym", {"id": "1", "shared": True, "group_ids": ["g"], "owner_user_id": "u"}) == {"id": "1"}
@@ -292,6 +300,7 @@ def test_friends_there_are_seen_from_here(pair):
     connect(home, away)
     (friend,) = home.ok("GET", "/me/copy/friends")["friends"]
     assert friend["name"] == "bruno"
+    assert (friend["last"]["name"], friend["last"]["exercise"]["name"]) == ("Workout 2026-12-01", "Bench press")
 
     seen = look(home, friend["id"], "GET", f"/workouts/{new_id(90)}")
     assert seen.status_code == 200
