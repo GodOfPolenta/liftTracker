@@ -67,7 +67,7 @@ gives a value. The file covers the sets whose speed is measured (`push-speed.md`
 ## Getting the files
 
 - Phone: More → Test mode → Share.
-- Watch: `adb pull /sdcard/Android/data/io.github.lifttracker.wear/files/test-log`.
+- Watch: `adb pull /sdcard/Android/data/io.github.lifttracker.app/files/test-log`.
 
 Turning the switch off keeps the files; Delete in the phone app and uninstalling remove them.
 

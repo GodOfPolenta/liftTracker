@@ -3,6 +3,7 @@ package io.github.lifttracker.wear
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +78,14 @@ private fun OpenWithWorkoutSwitch() {
         label = { Text(stringResource(R.string.open_with_workout_title)) },
     )
     Text(
-        stringResource(R.string.open_with_workout_desc),
+        // Only adb can allow it on Wear OS 4 and later. Without it a notification calls.
+        stringResource(
+            if (Settings.canDrawOverlays(context)) {
+                R.string.open_with_workout_desc
+            } else {
+                R.string.open_with_workout_notice_desc
+            },
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

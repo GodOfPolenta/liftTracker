@@ -63,9 +63,9 @@ jobs:
           ./gradlew :app:assembleDebug :wear:assembleDebug
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q assets/web/catalog.json
       # What the release workflow sends to Google Play, here without a signature.
-      - name: Build the bundle for Google Play
+      - name: Build the bundles for Google Play
         run: |
-          ./gradlew :app:bundleRelease
+          ./gradlew :app:bundleRelease :wear:bundleRelease
           unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q assets/web/catalog.json
       - name: Check Room schema is committed
         run: test -z "$(git status --porcelain -- app/schemas)" || { git status --porcelain -- app/schemas; echo "Commit the generated Room schema"; exit 1; }

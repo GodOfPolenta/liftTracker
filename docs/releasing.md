@@ -82,8 +82,8 @@ Debug builds (from CI artifacts or a developer) use the application id
 
 ## Google Play (internal test)
 
-Up to 100 people, invited by the address of their Google Account, install the phone app from the Play Store and get its updates there
-(ADR 0035). GitHub releases go on as before, with their own signature. The watch app is not there yet.
+Up to 100 people, invited by the address of their Google Account, install the phone and watch apps from the Play Store and get their updates there
+(ADR 0035). GitHub releases go on as before, with their own signature.
 
 ### One-time setup of the account
 
@@ -96,8 +96,13 @@ Up to 100 people, invited by the address of their Google Account, install the ph
 
 ### Sending a bundle
 
-The `Release` workflow leaves the bundle `google-play-X.Y.Z` among the artifacts of its run. Unzip it and upload `app-release.aab` in
-*Internal testing → Create new release*. Google takes each version code only once, so every upload needs a new release tag.
+The `Release` workflow leaves `google-play-X.Y.Z` among the artifacts of its run. Unzip it: `phone-X.Y.Z.aab` goes in *Internal testing → Create new
+release* with the phones chosen at the top of the page, `watch-X.Y.Z.aab` in the same place with *Wear OS only*. Google takes each version code only
+once, so every upload needs a new release tag. The code of the watch app is the one of the phone plus 100,000,000.
+
+The first time, add the watch in *Test and release → Advanced settings → Form factors → Add form factor → Wear OS*
+([Google's guide](https://support.google.com/googleplay/android-developer/answer/13295490)). Publishing for everybody needs a screenshot of the
+watch and Google's review of its quality rules too.
 
 ### Answers for Google's forms
 
