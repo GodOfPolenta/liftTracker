@@ -67,7 +67,14 @@ export function ShareCode(props: { id: string; before: () => void; owner?: boole
           <p className="code">{made.code}</p>
           <p className="muted">{t(props.owner ? "gym.ownerLasts" : "gym.codeLasts", { n: left })}</p>
           {onlyHere(location.hostname) && <p className="error">{t("devices.onlyHere")}</p>}
-          <button onClick={() => void call("DELETE")}>{t("gym.codeStop")}</button>
+          <button
+            className="big danger"
+            onClick={async () => {
+              if (await ask({ text: t("gym.codeStopConfirm"), action: t("gym.codeStop"), danger: true })) void call("DELETE");
+            }}
+          >
+            {t("gym.codeStop")}
+          </button>
         </section>
       ) : (
         <button className={props.owner ? "link" : undefined} onClick={() => void call("POST")}>{t(props.owner ? "gym.owner" : "gym.code")}</button>
