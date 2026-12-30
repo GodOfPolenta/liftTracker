@@ -100,6 +100,7 @@ class Waiting:
 class Code(AuthorizationCode):
     write: bool
     health: bool
+    coached: bool
     label: str
 
 
@@ -188,7 +189,16 @@ class Connections(OAuthAuthorizationServerProvider[Code, Refresh, Access]):
             "says": said[:60] if said.isprintable() and said else None,
         }
 
-    def answer(self, request_id: str, asked: Waiting, who: Principal, allow: bool, write: bool, health: bool) -> str:
+    def answer(
+        self,
+        request_id: str,
+        asked: Waiting,
+        who: Principal,
+        allow: bool,
+        write: bool,
+        health: bool,
+        coached: bool,
+    ) -> str:
         """Uses the question up. Returns where the browser goes back to."""
         self.waiting.pop(request_id, None)
         uri, state = str(asked.params.redirect_uri), asked.params.state
@@ -207,6 +217,7 @@ class Connections(OAuthAuthorizationServerProvider[Code, Refresh, Access]):
             subject=who.user_id,
             write=write,
             health=health,
+            coached=coached,
             label=about["name"] or (about["says"] or "MCP" if about["on_this_computer"] else about["host"][:60]),
         )
         _keep(self.codes, code.code, code)
@@ -234,6 +245,7 @@ class Connections(OAuthAuthorizationServerProvider[Code, Refresh, Access]):
                 "read_write" if authorization_code.write else "read",
                 "ai",
                 authorization_code.health,
+                authorization_code.coached,
             )
             return self._issue(c, hash_token(named), user_id, client.client_id)
 
@@ -346,9 +358,10 @@ def add_oauth_routes(
     @app.post("/api/v1/connections/requests/{request_id}")
     async def answer(request_id: str, request: Request, who: Own) -> dict[str, str]:
         doc = await body(request)
-        choices = [doc.get(name) for name in ("allow", "write", "health")]
+        # A page opened before `coached` existed does not send it.
+        choices = [doc.get(name) for name in ("allow", "write", "health")] + [doc.get("coached", False)]
         if not all(isinstance(choice, bool) for choice in choices):
-            raise api_error(400, "invalid_document", "allow, write and health must be true or false")
+            raise api_error(400, "invalid_document", "allow, write, health and coached must be true or false")
         return {"redirect": connections.answer(request_id, question(request_id), who, *choices)}
 
     url = connections.url
