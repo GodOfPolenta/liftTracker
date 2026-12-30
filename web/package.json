@@ -10,7 +10,9 @@
     "build:demo": "tsc --noEmit && vite build --mode demo",
     "build:local": "tsc --noEmit && vite build --mode serverless",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "walk": "vitest run --config walk/vitest.config.ts",
+    "screens": "node walk/screens.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -21,6 +23,7 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "playwright-core": "^1.63.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"

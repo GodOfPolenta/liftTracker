@@ -64,7 +64,9 @@ struct TestModeRows: View {
         }
         if model.hasFiles {
             SettingsRow(L("test_mode_share"), description: L("test_mode_share_desc"), action: { model.share() })
-            SettingsRow(L("test_mode_delete"), description: L("test_mode_delete_desc"), action: { confirmDelete = true })
+            SecondaryButton(L("test_mode_delete"), danger: true) { confirmDelete = true }
+                .padding(.horizontal, pageMargin)
+                .padding(.vertical, 10)
         }
     }
 }

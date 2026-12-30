@@ -36,12 +36,13 @@ import io.github.lifttracker.app.R
 import io.github.lifttracker.app.network.LocalNetworkAccess
 import io.github.lifttracker.app.sync.DownloadResult
 import io.github.lifttracker.app.ui.components.AppTextField
+import io.github.lifttracker.app.ui.components.DestroyButton
+import io.github.lifttracker.app.ui.components.DialogBackButton
 import io.github.lifttracker.app.ui.components.LocalNetworkNotice
 import io.github.lifttracker.app.ui.components.PageMargin
 import io.github.lifttracker.app.ui.components.PageScaffold
 import io.github.lifttracker.app.ui.components.PrimaryButton
 import io.github.lifttracker.app.ui.components.SecondaryButton
-import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.app.ui.components.rememberAskFirst
 import io.github.lifttracker.app.ui.components.rememberBlocked
 import io.github.lifttracker.app.ui.pairing.claimFailureText
@@ -119,7 +120,7 @@ fun ServerSettingsScreen(
                     // A code cannot be tested without spending it.
                     enabled = !state.testing && (Credential.isToken(state.token) || state.saved),
                 )
-                TextAction(stringResource(R.string.server_remove), onClick = { askRemove = true }, danger = true)
+                SecondaryButton(stringResource(R.string.server_remove), onClick = { askRemove = true }, danger = true)
             }
             if (state.saved) Text(stringResource(R.string.server_saved))
             if (state.testing) Text(stringResource(R.string.server_testing))
@@ -211,12 +212,12 @@ private fun RemoveDialog(
             Text(question + phone + waiting, modifier = Modifier.verticalScroll(rememberScrollState()))
         },
         confirmButton = {
-            TextAction(stringResource(R.string.server_remove), danger = true, onClick = {
+            DestroyButton(stringResource(R.string.server_remove), onClick = {
                 onRemove()
                 onDismiss()
             })
         },
-        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = onDismiss) },
+        dismissButton = { DialogBackButton(onClick = onDismiss) },
     )
 }
 
@@ -234,9 +235,9 @@ private fun MoveDialog(
             )
         },
         confirmButton = {
-            TextAction(stringResource(R.string.server_change_anyway), danger = true, onClick = { onAnswer(true) })
+            DestroyButton(stringResource(R.string.server_change_anyway), onClick = { onAnswer(true) })
         },
-        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = { onAnswer(false) }) },
+        dismissButton = { DialogBackButton(onClick = { onAnswer(false) }) },
     )
 }
 

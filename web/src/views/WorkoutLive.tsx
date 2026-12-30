@@ -1323,7 +1323,7 @@ export function WorkoutLive() {
             value={w.notes ?? ""}
             onChange={(e) => apply({ ...w, notes: e.target.value || null })}
           />
-          <button className="link danger" onClick={discard}>
+          <button className="big danger" onClick={discard}>
             {t(reopened ? "workout.undoChanges" : "workout.discard")}
           </button>
         </div>

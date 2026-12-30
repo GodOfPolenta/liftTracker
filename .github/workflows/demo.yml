@@ -65,6 +65,10 @@ jobs:
           mv ../web/dist-local ../web/dist-demo/app
           test -s ../web/dist-demo/app/catalog.json
           test -s ../web/dist-demo/data.it.json && test -s ../web/dist-demo/data.en.json
+      # Every page and the way back, in the Chrome of the runner (docs/checks.md).
+      - name: Walk through the app
+        run: npm run walk
+        working-directory: web
       # Until Pages is turned on in the settings of the repository there is nowhere to publish.
       - id: pages
         if: github.ref == 'refs/heads/main'

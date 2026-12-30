@@ -174,7 +174,7 @@ export function More() {
           {!LOCAL_BUILD && canLeave() && <Leave />}
           {!LOCAL_BUILD && !canLeave() && (
             <button
-              className="link danger"
+              className="big danger"
               onClick={async () => {
                 if (await ask({ text: t("more.signOutConfirm"), action: t("more.signOut"), danger: true })) void signOut();
               }}

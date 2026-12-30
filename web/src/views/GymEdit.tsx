@@ -381,7 +381,7 @@ function GymEdit(props: { id?: string }) {
       <p className="muted">{t("gym.accessoriesHelp")}</p>
       <div className="chips" role="group" aria-label={t("gym.accessories")}>{[...GEAR.filter((g) => g.common), ...seen.current.values()].map(chip)}</div>
       {SERVER && stored && mine && form.shared && <ShareCode owner id={id} before={() => dirty && store()} />}
-      {stored && mine && <button className="link danger" onClick={() => void remove()}>{t("gym.delete")}</button>}
+      {stored && mine && <button className="big danger" onClick={() => void remove()}>{t("gym.delete")}</button>}
     </Page>
   );
 }

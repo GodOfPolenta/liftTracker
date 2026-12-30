@@ -368,7 +368,6 @@
     <string name="test_mode_share">Condividi i dati del test</string>
     <string name="test_mode_share_desc">Tutti i file del test in un unico ZIP.</string>
     <string name="test_mode_delete">Elimina i dati del test</string>
-    <string name="test_mode_delete_desc">Rimuove i file del test da questo telefono.</string>
     <string name="test_mode_delete_confirm">I file del test su questo telefono saranno eliminati. Non si può annullare.</string>
     <string name="test_mode_share_failed">Impossibile preparare i dati del test.</string>
     <string name="profiles_default_name">Io</string>

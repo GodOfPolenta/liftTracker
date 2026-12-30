@@ -216,7 +216,7 @@ function StopCoaching() {
   return (
     <>
       {failed && <p className="error" role="alert">{t("setup.failed")}</p>}
-      <button className="small danger" onClick={() => void stop()}>
+      <button className="big danger" onClick={() => void stop()}>
         {t("athlete.stop")}
       </button>
     </>

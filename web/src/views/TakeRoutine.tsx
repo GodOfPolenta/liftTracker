@@ -108,7 +108,7 @@ function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void
             {t("received.assistant")}
           </button>
         )}
-        <button className="small" onClick={props.onDecline}>
+        <button className={props.onTaken ? "big danger" : "big"} onClick={props.onDecline}>
           {t(props.onTaken ? "received.decline" : "received.no")}
         </button>
       </div>
@@ -135,7 +135,7 @@ export function TakeReceived(props: { id: string }) {
     return (
       <Page title={found.name} back="/">
         <p>{t("shared.unreadable")}</p>
-        <button onClick={() => void decline()}>{t("received.decline")}</button>
+        <button className="big danger" onClick={() => void decline()}>{t("received.decline")}</button>
       </Page>
     );
   }

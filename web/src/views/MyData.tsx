@@ -35,7 +35,7 @@ export function DeletePerson(props: { name: string; help: string; action: string
   };
   if (!open) {
     return (
-      <button className="link danger" onClick={() => setOpen(true)}>
+      <button className="big danger" onClick={() => setOpen(true)}>
         {props.action}
       </button>
     );

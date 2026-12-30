@@ -65,6 +65,8 @@ import io.github.lifttracker.app.treadmill.blePermissions
 import io.github.lifttracker.app.treadmill.machineName
 import io.github.lifttracker.app.ui.components.AppSwitch
 import io.github.lifttracker.app.ui.components.Busy
+import io.github.lifttracker.app.ui.components.DestroyButton
+import io.github.lifttracker.app.ui.components.DialogBackButton
 import io.github.lifttracker.app.ui.components.PageMargin
 import io.github.lifttracker.app.ui.components.PageScaffold
 import io.github.lifttracker.app.ui.components.Panel
@@ -242,12 +244,12 @@ private fun DeleteDialog(
         onDismissRequest = onDismiss,
         text = { Text(stringResource(R.string.treadmill_delete_q)) },
         confirmButton = {
-            TextAction(stringResource(R.string.treadmill_delete), danger = true, onClick = {
+            DestroyButton(stringResource(R.string.treadmill_delete), onClick = {
                 onDelete()
                 onDismiss()
             })
         },
-        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = onDismiss) },
+        dismissButton = { DialogBackButton(onClick = onDismiss) },
     )
 }
 
@@ -260,12 +262,12 @@ private fun DiscardDialog(
         onDismissRequest = onDismiss,
         text = { Text(stringResource(R.string.treadmill_discard_q)) },
         confirmButton = {
-            TextAction(stringResource(R.string.treadmill_discard), danger = true, onClick = {
+            DestroyButton(stringResource(R.string.treadmill_discard), onClick = {
                 onDiscard()
                 onDismiss()
             })
         },
-        dismissButton = { TextAction(stringResource(R.string.action_back), onClick = onDismiss) },
+        dismissButton = { DialogBackButton(onClick = onDismiss) },
     )
 }
 
@@ -720,7 +722,12 @@ private fun SummaryCard(
             MachineSummary(finished.summary, finished.kind, units)
         }
         PrimaryButton(stringResource(R.string.treadmill_confirm_save), onSave)
-        TextAction(stringResource(R.string.treadmill_discard), onClick = onDiscard, danger = true)
+        SecondaryButton(
+            stringResource(R.string.treadmill_discard),
+            onClick = onDiscard,
+            modifier = Modifier.fillMaxWidth(),
+            danger = true,
+        )
     }
 }
 

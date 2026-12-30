@@ -134,7 +134,7 @@ export function InvitePage() {
           {onlyHere(location.hostname) && <p className="error">{t("devices.onlyHere")}</p>}
           <LinkButton primary link={link} label="invite.link" text={t("invite.linkText")} help="invite.linkHelp" />
           <p className="muted">{t("invite.lasts", { day: wholeDay(made.expires_at, locale), server: location.host })}</p>
-          <button className="big" onClick={() => void cancel()}>
+          <button className="big danger" onClick={() => void cancel()}>
             {t("invite.cancel")}
           </button>
         </>
