@@ -10,16 +10,19 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -27,12 +30,13 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
+import androidx.wear.compose.foundation.BasicSwipeToDismissBox
 import io.github.lifttracker.core.watch.WatchWorkout
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.put
+import java.time.LocalDate
 import java.time.ZoneId
 
 private const val TICK_MS = 200L
@@ -61,7 +65,7 @@ class WorkoutActivity : ComponentActivity() {
         setContent {
             LiftTrackerWearTheme {
                 AskPermissionsOnce(::startService)
-                Content(ambient, ambientUpdates)
+                Content(ambient, ambientUpdates, onClose = ::close, onDismiss = ::finish)
             }
         }
     }
@@ -82,6 +86,8 @@ class WorkoutActivity : ComponentActivity() {
 
     override fun onStop() {
         WorkoutStatus.screenOpen = false
+        // What was said about a workout finished here is not said again at the next opening.
+        WorkoutStatus.update { it.copy(ended = null) }
         // Only for the launch that asked for it.
         showOverLock(false)
         super.onStop()
@@ -89,11 +95,21 @@ class WorkoutActivity : ComponentActivity() {
 
     /**
      * Finished or discarded on the phone: nothing is left to do here. Also while the screen is not in front, so that
-     * opening the app later does not close it. Opened without a workout, it stays.
+     * opening the app later does not close it. Opened without a workout, it stays. Finished here it closes when the
+     * phone has it ([closesScreen]).
      */
     private suspend fun closeAfterWorkout() {
-        WorkoutStatus.state.map { it.view != null }.first { it }
-        WorkoutStatus.state.map { it.view != null }.first { !it }
+        var before: String? = null
+        WorkoutStatus.state.first { state ->
+            val now = state.view?.workout?.id
+            val closes = closesScreen(before, now, state.ended)
+            before = now
+            closes
+        }
+        close()
+    }
+
+    private fun close() {
         // Before onStop comes: another workout may start at once, and has to open the screen again.
         WorkoutStatus.screenOpen = false
         // With its task: "More" may lie on top.
@@ -136,7 +152,12 @@ class WorkoutActivity : ComponentActivity() {
         }
 
     private fun startService() {
-        val ready = nearbyDevicesAllowed(this)
+        // With routines on the watch a workout can be kept without the phone: the `health` type of the service is
+        // enough, and needs no Bluetooth permission.
+        val ready =
+            nearbyDevicesAllowed(this) ||
+                WorkoutStore(this).hasRoutines &&
+                checkSelfPermission(heartRatePermission) == PackageManager.PERMISSION_GRANTED
         WorkoutStatus.update { it.copy(permissionMissing = !ready) }
         if (ready) WorkoutService.start(this)
     }
@@ -172,9 +193,84 @@ private fun AskPermissionsOnce(onAnswer: () -> Unit) {
 private fun Content(
     ambient: Boolean,
     ambientUpdates: Long,
+    onClose: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
     val status by WorkoutStatus.state.collectAsStateWithLifecycle()
+    val screen = drawnState(status, ambient, ambientUpdates)
+
+    var nav by remember { mutableStateOf(RoutineNav()) }
+    // A new list has new ids: what was picked from the old one is picked again, never replaced by another routine.
+    nav = nav.within(status.routines)
+    val routine = routineScreenState(status.routines, status.begun, LocalDate.now().toString(), nav)
+    var question by rememberFinishQuestion(status.view?.workout?.id, ambient)
+    val canFinish = screen.canFinish
+    // Another workout or its end: back to the first screen.
+    LaunchedEffect(screen.hasWorkout) { nav = RoutineNav() }
+    FinishHint(status.view?.workout?.id, canFinish && screen.set != null && !ambient)
+    val inLists = !screen.hasWorkout && screen.ended == EndedScreen.NONE && routine != null && nav.back() != null
+
+    val goBack = {
+        if (canFinish) {
+            question = if (question == null) FinishQuestion(SystemClock.elapsedRealtime()) else null
+            WorkoutStore(context).finishLearned = true
+        } else {
+            nav = nav.back() ?: nav
+        }
+    }
+    val intercepts = canFinish || inLists
+    // The swipe to the right: the system's own dismiss is off (themes.xml), so that it can be read here.
+    BackHandler(enabled = intercepts, onBack = goBack)
+    BasicSwipeToDismissBox(onDismissed = { if (intercepts) goBack() else onDismiss() }) { isBackground ->
+        if (isBackground) {
+            Blank()
+            return@BasicSwipeToDismissBox
+        }
+        val finishWorkout = {
+            status.view?.let { WorkoutService.endWorkout(context, it.workout.id) }
+            question = null
+        }
+        val asked = question
+        WatchScreenContent(
+            shown = watchScreen(ambient, screen, asked != null, routine?.let { nav }, status.loaded),
+            status = status,
+            screen = screen,
+            routine = routine,
+            question = asked,
+            actions =
+                ScreenActions(
+                    onMore = { context.startActivity(Intent(context, MoreActivity::class.java)) },
+                    onStart = { WorkoutService.beginWorkout(context, it) },
+                    onPick = { nav = nav.pick(it) },
+                    onOthers = { nav = nav.openList() },
+                    onFinish = finishWorkout,
+                    onGoOn = { question = null },
+                    onClose = onClose,
+                ),
+        )
+    }
+}
+
+/** The open question on finishing: over with another workout, and when the wrist goes down. */
+@Composable
+private fun rememberFinishQuestion(
+    workout: String?,
+    ambient: Boolean,
+): MutableState<FinishQuestion?> {
+    val question = remember(workout) { mutableStateOf<FinishQuestion?>(null) }
+    LaunchedEffect(ambient) { if (ambient) question.value = null }
+    return question
+}
+
+/** What the workout screen draws, kept up with the clock. */
+@Composable
+private fun drawnState(
+    status: WorkoutState,
+    ambient: Boolean,
+    ambientUpdates: Long,
+): WorkoutScreenState {
+    val context = LocalContext.current
     val latest by rememberUpdatedState(status)
     val view = LocalView.current
     // In ambient mode a new heart rate alone is not drawn: the screen changes once a minute, and once a second
@@ -195,34 +291,7 @@ private fun Content(
         }
     }
     SideEffect { view.keepScreenOn = screen.set?.timer?.keepScreenOn == true }
-    if (ambient) {
-        AmbientWorkoutScreen(screen)
-    } else {
-        WorkoutScreen(
-            state = screen,
-            onConfirm = { load, reps ->
-                screen.set?.let { WorkoutService.confirm(context, it.workoutId, it.setId, load, reps) }
-            },
-            onUndo = {
-                status.confirmation?.let { WorkoutService.undo(context, it.workoutId, it.setId) }
-            },
-            onStart = {
-                screen.set?.let { WorkoutService.startSet(context, it.workoutId, it.setId) }
-            },
-            onCancel = {
-                screen.set?.let { WorkoutService.undo(context, it.workoutId, it.setId) }
-            },
-            onRepsTurned = { turned ->
-                logTurn(turned.reps, null)
-                WorkoutStatus.update { it.copy(turned = turned) }
-            },
-            onLoadTurned = { turned ->
-                logTurn(null, turned.load)
-                WorkoutStatus.update { it.copy(turnedLoad = turned) }
-            },
-            onMore = { context.startActivity(Intent(context, MoreActivity::class.java)) },
-        )
-    }
+    return screen
 }
 
 /**
@@ -252,17 +321,6 @@ private suspend fun countInAmbient(
         }
     } finally {
         if (wakeLock.isHeld) wakeLock.release()
-    }
-}
-
-/** Only the value that was turned is set. */
-private fun logTurn(
-    reps: Int?,
-    load: Double?,
-) {
-    WearTestMode.log?.event("turn") {
-        put("reps", reps)
-        put("load", load)
     }
 }
 

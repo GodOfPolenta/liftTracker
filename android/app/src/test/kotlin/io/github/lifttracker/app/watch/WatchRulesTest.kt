@@ -62,4 +62,23 @@ class WatchRulesTest {
             script,
         )
     }
+
+    @Test
+    fun aWorkoutStartedOnTheWatchIsNotOpenedOnIt() {
+        assertEquals("w", workoutToOpen("""{"workout":{"id":"w"}}"""))
+        assertEquals("w", workoutToOpen("""{"workout":{"id":"w","begun_on":null}}"""))
+        assertNull(workoutToOpen("""{"workout":{"id":"w","begun_on":"4f1c2a9be07d"}}"""))
+        assertNull(workoutToOpen("""{"workout":null}"""))
+        assertNull(workoutToOpen("not json"))
+    }
+
+    @Test
+    fun onlyRoutinesAreTakenAsRoutines() {
+        val schema = "lifttracker.watch-routines/1"
+        assertEquals(2, routineCount("""{"schema":"$schema","routines":[{},{}]}"""))
+        assertEquals(0, routineCount("""{"schema":"$schema","routines":[]}"""))
+        assertNull(routineCount("""{"schema":"lifttracker.watch/1","routines":[]}"""))
+        assertNull(routineCount("""{"schema":"$schema"}"""))
+        assertNull(routineCount("not json"))
+    }
 }

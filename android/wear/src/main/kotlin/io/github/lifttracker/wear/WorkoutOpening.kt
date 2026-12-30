@@ -37,6 +37,8 @@ class WorkoutOpening(
                 lastShown = store.shownWorkout,
                 // Left in front with the display off or dimmed, nobody sees it: it still has to call.
                 screenOpen = WorkoutStatus.screenOpen && power.isInteractive,
+                begunOn = workout.begunOn,
+                watch = store.watchId.toHexString(),
             )
         store.shownWorkout = workout.id
         return open && open(workout.name)
