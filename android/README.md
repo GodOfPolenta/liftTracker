@@ -22,7 +22,10 @@ For a Garmin watch see [`garmin/`](../garmin/).
 
 ## Install the watch app (Wear OS 4 or later)
 
-The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
+Invited testers install it from the Play Store, on the watch or from the phone by choosing the watch, with no PC (`docs/releasing.md`).
+Then a workout started on the phone makes the watch vibrate and shows a notification to tap; step 6 below, with a PC, makes the workout open by itself.
+
+The app of the GitHub releases is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 
 1. Install the Android platform tools: `winget install Google.PlatformTools`, then
    reopen PowerShell.
@@ -35,9 +38,14 @@ The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
    PC: `adb connect IP:PORT`.
 5. `adb install -r liftTracker-wear-X.Y.Z.apk` (or the debug APK).
 6. Once only, so that the workout opens on the watch by itself when you start it on the phone:
-   `adb shell appops set io.github.lifttracker.wear SYSTEM_ALERT_WINDOW allow`. Without it the watch may only
+   `adb shell appops set io.github.lifttracker.app SYSTEM_ALERT_WINDOW allow`. Without it the watch may only
    show a notification to tap. (For the debug APK the name ends in `.debug`.) Then open liftTracker on the watch once.
+   Some watches also pause apps while the screen is off, and the workout then opens only when it lights up. Taking liftTracker out of the battery saving may help:
+   `adb shell dumpsys deviceidle whitelist +io.github.lifttracker.app`.
 7. Turn Wireless debugging off again to save battery.
+
+Up to version 0.9.0 the watch app had the id `io.github.lifttracker.wear`, so later ones do not update it: remove it first with
+`adb uninstall io.github.lifttracker.wear`, then install the new one and repeat step 6. The recordings of the test mode go away with it.
 
 The watch app adds one entry to the app list, **liftTracker**: the workout in progress on the
 phone, to confirm sets from the wrist (see below). When no workout is in progress, **More**
@@ -261,6 +269,5 @@ From PowerShell, inside `liftTracker\android`:
   (Italian).
 - The Room schema JSON in `app/schemas/` is committed; a schema change bumps the database
   version and adds a tested migration, never a destructive one.
-- Package and application ids: `io.github.lifttracker.app` (phone) and
-  `io.github.lifttracker.wear` (watch), fixed: changing them would stop updates of
-  installed apps. Debug builds add `.debug`.
+- Application id: `io.github.lifttracker.app` for phone and watch, as Google Play wants, fixed: changing it would stop updates of
+  installed apps. Debug builds add `.debug`. The code of the watch app stays in the package `io.github.lifttracker.wear`.

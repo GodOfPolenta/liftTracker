@@ -3,6 +3,7 @@ package io.github.lifttracker.wear
 
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -65,6 +66,10 @@ private fun OpenWithWorkoutSwitch() {
     val context = LocalContext.current
     val store = remember { WorkoutStore(context) }
     var on by remember { mutableStateOf(store.openWithWorkout) }
+    // Only adb can allow it on Wear OS 4 and later. Without it a notification calls.
+    val opensAlone = Settings.canDrawOverlays(context)
+    val title = if (opensAlone) R.string.open_with_workout_title else R.string.open_with_workout_notice_title
+    val description = if (opensAlone) R.string.open_with_workout_desc else R.string.open_with_workout_notice_desc
     SwitchButton(
         checked = on,
         onCheckedChange = {
@@ -74,10 +79,10 @@ private fun OpenWithWorkoutSwitch() {
             if (nearbyDevicesAllowed(context)) WorkoutService.start(context)
         },
         modifier = Modifier.fillMaxWidth(),
-        label = { Text(stringResource(R.string.open_with_workout_title)) },
+        label = { Text(stringResource(title)) },
     )
     Text(
-        stringResource(R.string.open_with_workout_desc),
+        stringResource(description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,

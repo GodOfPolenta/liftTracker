@@ -80,14 +80,14 @@ jobs:
             echo "Secret ANDROID_KEYSTORE_BASE64 is missing (see docs/releasing.md)"; exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-      - name: Build signed release APKs and the bundle for Google Play
+      - name: Build signed release APKs and the bundles for Google Play
         env:
           LIFTTRACKER_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           LIFTTRACKER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           LIFTTRACKER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           LIFTTRACKER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: >-
-          ./gradlew :app:assembleRelease :wear:assembleRelease :app:bundleRelease
+          ./gradlew :app:assembleRelease :wear:assembleRelease :app:bundleRelease :wear:bundleRelease
           -PappVersionCode=${{ steps.version.outputs.code }}
           -PappVersionName=${{ steps.version.outputs.name }}
       - name: Verify signature and collect assets
@@ -105,13 +105,16 @@ jobs:
             "$apksigner" verify --print-certs "$apk" | head -n 3
             (cd "$RUNNER_TEMP" && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
           done
+          mkdir "$RUNNER_TEMP/google-play"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/google-play/phone-$NAME.aab"
+          cp wear/build/outputs/bundle/release/wear-release.aab "$RUNNER_TEMP/google-play/watch-$NAME.aab"
           echo "phone=$phone" >> "$GITHUB_OUTPUT"
           echo "watch=$watch" >> "$GITHUB_OUTPUT"
-      # Google Play takes the bundle, nobody can install it: it stays out of the release page.
+      # Google Play takes the bundles, nobody can install them: they stay out of the release page.
       - uses: actions/upload-artifact@v7
         with:
           name: google-play-${{ steps.version.outputs.name }}
-          path: android/app/build/outputs/bundle/release/app-release.aab
+          path: ${{ runner.temp }}/google-play/*.aab
           if-no-files-found: error
       - name: Remove signing key
         if: always()
