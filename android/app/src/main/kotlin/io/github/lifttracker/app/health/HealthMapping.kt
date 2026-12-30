@@ -5,7 +5,6 @@ import androidx.health.connect.client.records.BodyFatRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
-import androidx.health.connect.client.records.HeightRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.RestingHeartRateRecord
 import androidx.health.connect.client.records.SleepSessionRecord
@@ -30,7 +29,6 @@ private fun Record.bodyRecord(): HealthRecord? =
     when (this) {
         is WeightRecord -> single(HealthType.BODY_MASS, metadata, time, zoneOffset, weight.inKilograms)
         is BodyFatRecord -> single(HealthType.BODY_FAT, metadata, time, zoneOffset, percentage.value)
-        is HeightRecord -> single(HealthType.HEIGHT, metadata, time, zoneOffset, height.inMeters)
         else -> null
     }
 

@@ -428,8 +428,10 @@ for d in range(60, -1, -1):
         wake,
     )
     rec("resting_heart_rate", at(d, 6, 45), {"bpm": round(61 - (60 - d) / 14 + rnd.uniform(-1.3, 1.3))})
+    rec("hrv_rmssd", at(d, 6, 45), {"ms": round(48 + 4 * math.sin(d / 3))})
     if d % 3 == 0:
         rec("body_mass", at(d, 7), {"kg": round(78.6 - (60 - d) * 0.026 + rnd.uniform(-0.25, 0.25), 1)})
+        rec("body_fat", at(d, 7), {"percent": round(18.4 - (60 - d) * 0.02, 1)})
     if d % 20 == 0:
         rec("vo2_max", at(d, 8), {"ml_per_kg_min": round(43 + (60 - d) / 25, 1)})
 for d, kind, h, mins, km, top, bpm in (
