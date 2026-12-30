@@ -1,1 +1,8 @@
 blank_issues_enabled: true
+contact_links:
+  - name: An exercise or a machine without an animation
+    url: https://github.com/PolentaLabs/exercise-animations/issues/new?template=animation_request.yml
+    about: The animations have their own project, ask for a new one there / Le animazioni hanno un loro progetto, chiedi lì quella che manca
+  - name: An animation that is wrong or unclear
+    url: https://github.com/PolentaLabs/exercise-animations/issues/new?template=animation_problem.yml
+    about: Report it in the project of the animations / Segnalalo nel progetto delle animazioni

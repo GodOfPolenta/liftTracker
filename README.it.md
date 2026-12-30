@@ -64,8 +64,8 @@ script che le creano, così anche altri progetti possono usarle.
 
 **La tua attrezzatura è diversa?** Sul tuo server puoi sostituire una singola animazione con una della tua macchina, senza
 toccare il codice: [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym) (in inglese).
-Puoi anche [chiedere un esercizio o una macchina](https://github.com/PolentaLabs/liftTracker/issues/new/choose) che
-manca.
+Puoi anche [chiedere l'animazione che manca](https://github.com/PolentaLabs/exercise-animations/issues/new?template=animation_request.yml),
+per un esercizio o una macchina.
 
 ## Adattala a te
 
