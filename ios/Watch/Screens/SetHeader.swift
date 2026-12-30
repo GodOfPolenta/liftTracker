@@ -41,10 +41,25 @@ struct SetHeader: View {
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
             }
-            Marquee(text: set.exercise, font: Metrics.title(metrics.name))
+            name
         }
         .padding(.horizontal, metrics.side)
         .accessibilityElement(children: .combine)
+    }
+
+    /// Cardio goes on for long: a name just too wide is made smaller rather than moved back and forth all the time.
+    @ViewBuilder
+    private var name: some View {
+        if set.cardio == nil {
+            Marquee(text: set.exercise, font: Metrics.title(metrics.name))
+        } else {
+            ViewThatFits(in: .horizontal) {
+                ForEach([CGFloat(0), 2, 3], id: \.self) { less in
+                    Text(set.exercise).font(Metrics.title(metrics.name - less)).lineLimit(1)
+                }
+                Marquee(text: set.exercise, font: Metrics.title(metrics.name))
+            }
+        }
     }
 
     private var status: Text? {
