@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.43** (draft) · Status: under review
+Contract version: **0.44** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -546,7 +546,8 @@ both versions.
 | `pairing` | Codes that connect a device: `user_id`, `code_hash`, `expires_at`; the row goes when the code is used (`api.md`, "Access") |
 | `group` | `id`, `name`, `coach_id` (a user), `created_at` (`api.md`, "Groups") |
 | `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
-| `coaching` | Consent of a user to the coach of a group of theirs: `user_id`, `coach_id`, `accepted_at` |
+| `coaching` | Consent of a user to a coach: `user_id`, `coach_id`, `accepted_at`, `invited` (accepted by invitation, needs no group) |
+| `coach_invitations` | Open invitations: `code_hash`, `user_id` (the coach), `expires_at`; the row goes when one is accepted (`api.md`, "Groups") |
 | `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
 | `assistant_people` | The assistant inside the app (`assistant.md`), per person: `user_id`, `enabled` (empty: on for the administrator only), `agreed_at`, `health` |
 | `assistant_messages` | Its conversation: `n`, `user_id`, `id`, `at`, `role`, `text`, `pictures` (how many came with it), `gym_id` (the gym a question is about), `done` (proposals, notes and feedback made), `problem`; `sent`, `api`, `tokens` and `key` say what the model still gets of it |
@@ -623,5 +624,6 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.39 | `session_notes` of a workout exercise |
 | 0.40 | `weekdays` in the routine content; which routine is next |
 | 0.41 | `received` of a routine; `estimated` in the routine content; `send_to` of a proposal; backend table `received_routines` |
-| 0.42 | `push_speed` on the user; a new person starts with gym machines also without a server |
-| 0.43 | `animation_gears`: the version shown is chosen on each exercise |
+| 0.42 | `invited` in the backend table `coaching`; table `coach_invitations` |
+| 0.43 | `push_speed` on the user; a new person starts with gym machines also without a server |
+| 0.44 | `animation_gears`: the version shown is chosen on each exercise |

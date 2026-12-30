@@ -14,6 +14,12 @@ class AppLinkTest {
     }
 
     @Test
+    fun anInvitationOfACoachGivesThePagesPath() {
+        val data = "7KQ4-M2XD-aHR0cHM6Ly9saWZ0LmV4YW1wbGUub3Jn"
+        assertEquals("/coach/$data", linkPath("lifttracker://coach/$data"))
+    }
+
+    @Test
     fun anythingElseIsIgnored() {
         val refused =
             listOf(
@@ -31,7 +37,7 @@ class AppLinkTest {
                 "lifttracker://routine/abcdefgh\n",
                 "lifttracker://routine/abcd%20efgh",
                 "lifttracker://routine:80/abcdefgh",
-                "lifttracker://coach/abcdefgh",
+                "lifttracker://gym/abcdefgh",
                 "lifttracker://pair?server=https://example.org&code=abcdefgh",
                 "https://routine/abcdefgh",
                 "routine/abcdefgh",

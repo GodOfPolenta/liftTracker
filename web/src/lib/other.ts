@@ -7,6 +7,8 @@ export interface Other {
   name: string;
   /** A friend only looks; a coach also sees health data and writes routines. */
   level: "friend" | "coach";
+  /** Coached by invitation: the coach can end it. */
+  invited?: boolean;
 }
 
 const KEY = "lifttracker.other";
@@ -14,7 +16,7 @@ const KEY = "lifttracker.other";
 export function parseOther(text: string | null): Other | null {
   try {
     const o = JSON.parse(text ?? "null") as Partial<Other> | null;
-    return typeof o?.id === "string" && typeof o.name === "string" ? { id: o.id, name: o.name, level: o.level === "coach" ? "coach" : "friend" } : null;
+    return typeof o?.id === "string" && typeof o.name === "string" ? { id: o.id, name: o.name, level: o.level === "coach" ? "coach" : "friend", ...(o.invited === true && { invited: true }) } : null;
   } catch {
     return null;
   }

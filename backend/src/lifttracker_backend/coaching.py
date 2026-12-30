@@ -5,12 +5,15 @@ import json
 import re
 import sqlite3
 import uuid
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Request
 
-from .db import COACH, FRIEND, Database, Principal, next_seq, now_iso
+from .codes import Attempts, clean_code, new_code
+from .db import COACH, FRIEND, Database, Principal, _iso, hash_token, next_seq, now_iso
 from .stats import counted, is_cardio, separate_sessions
 from .store import Store, of_deleted_workouts, parse_time
 
@@ -157,15 +160,32 @@ COACHED = (
     "JOIN memberships m ON m.group_id = g.id WHERE g.coach_id IS NOT NULL AND g.coach_id <> m.user_id)"
 )
 
+#: The same, with the coaches a person accepted by invitation, who need no group.
+COACHES = f"({COACHED[1:-1]} UNION SELECT user_id, coach_id FROM coaching WHERE invited = 1)"  # noqa: S608 (a constant)
+
+#: How long an invitation to be coached can be accepted: a link may be opened days after it was sent.
+INVITATION_LIFE = timedelta(days=7)
+#: Open invitations of one person; one more takes the place of the oldest.
+MAX_INVITATIONS = 20
+
 
 def _names(rows: list[sqlite3.Row]) -> list[dict[str, Any]]:
-    return [{"id": r["id"], "name": r["name"], "accepted": bool(r["accepted"])} for r in rows]
+    return [
+        {
+            "id": r["id"],
+            "name": r["name"],
+            "accepted": r["accepted_at"] is not None,
+            "accepted_at": r["accepted_at"],
+            "invited": bool(r["invited"]),
+        }
+        for r in rows
+    ]
 
 
 def coaches(c: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
-    """The coaches of a person's groups and what the person answered to each."""
+    """The coaches of a person: of their groups, with the answer to each, and those accepted by invitation."""
     query = (
-        f"SELECT u.id, u.name, k.user_id IS NOT NULL AS accepted FROM {COACHED} p JOIN users u ON u.id = p.coach_id "  # noqa: S608
+        f"SELECT u.id, u.name, k.accepted_at, k.invited FROM {COACHES} p JOIN users u ON u.id = p.coach_id "  # noqa: S608
         "LEFT JOIN coaching k ON k.user_id = p.user_id AND k.coach_id = p.coach_id WHERE p.user_id = ? ORDER BY u.name"
     )
     return _names(c.execute(query, (user_id,)).fetchall())
@@ -173,7 +193,7 @@ def coaches(c: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
 
 def athletes(c: sqlite3.Connection, coach_id: str) -> list[dict[str, Any]]:
     query = (
-        f"SELECT u.id, u.name, k.user_id IS NOT NULL AS accepted FROM {COACHED} p JOIN users u ON u.id = p.user_id "  # noqa: S608
+        f"SELECT u.id, u.name, k.accepted_at, k.invited FROM {COACHES} p JOIN users u ON u.id = p.user_id "  # noqa: S608
         "LEFT JOIN coaching k ON k.user_id = p.user_id AND k.coach_id = p.coach_id WHERE p.coach_id = ? ORDER BY u.name"
     )
     return _names(c.execute(query, (coach_id,)).fetchall())
@@ -235,8 +255,8 @@ def last_done(store: Store, user_id: str) -> dict[str, Any] | None:
 
 
 def end_old_answers(c: sqlite3.Connection) -> None:
-    """A yes ends with the last group that has both: later, even with the same coach, the person is asked again."""
-    c.execute(f"DELETE FROM coaching WHERE (user_id, coach_id) NOT IN {COACHED}")  # noqa: S608 (a constant)
+    """A yes to the coach of a group ends with the last group that has both: later the person is asked again."""
+    c.execute(f"DELETE FROM coaching WHERE invited = 0 AND (user_id, coach_id) NOT IN {COACHED}")  # noqa: S608 (a constant)
 
 
 def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
@@ -246,8 +266,7 @@ def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
         person = c.execute("SELECT id, name FROM users WHERE id = ?", (person_id,)).fetchone()
         if person is None:
             return None
-        yes = c.execute("SELECT 1 FROM coaching WHERE user_id = ? AND coach_id = ?", (person_id, who.user_id))
-        if yes.fetchone():
+        if any(coach["id"] == who.user_id and coach["accepted"] for coach in coaches(c, person_id)):
             actor = "coach" if who.actor == "user" else who.actor
             # What the assistant of a coach writes always waits for the coach, whatever the person allows their own.
             return Principal(person_id, person["name"], who.scope, actor, COACH, who.health, direct=actor != "ai")
@@ -375,6 +394,7 @@ def add_coaching_routes(
             "friends": friends(c, user_id),
             "coaches": coaches(c, user_id),
             "athletes": athletes(c, user_id),
+            "others": bool(c.execute("SELECT 1 FROM users WHERE id <> ? LIMIT 1", (user_id,)).fetchone()),
         }
 
     def with_last(answer: dict[str, Any]) -> dict[str, Any]:
@@ -419,13 +439,95 @@ def add_coaching_routes(
     async def answer_coach(coach_id: str, request: Request, who: Own) -> dict[str, Any]:
         accepted = yes_or_no(await body(request), "accepted")
         with db.connect() as c:
+            c.execute("BEGIN IMMEDIATE")
             if coach_id not in {coach["id"] for coach in coaches(c, who.user_id)}:
-                raise api_error(404, "not_found", "this is not the coach of a group of yours")
-            c.execute("DELETE FROM coaching WHERE user_id = ? AND coach_id = ?", (who.user_id, coach_id))
+                raise api_error(404, "not_found", "this is not a coach of yours")
             if accepted:
                 c.execute(
-                    "INSERT INTO coaching (user_id, coach_id, accepted_at) VALUES (?, ?, ?)",
+                    "INSERT OR IGNORE INTO coaching (user_id, coach_id, accepted_at) VALUES (?, ?, ?)",
                     (who.user_id, coach_id, now_iso()),
                 )
+            else:
+                c.execute("DELETE FROM coaching WHERE user_id = ? AND coach_id = ?", (who.user_id, coach_id))
+            answer = around(c, who.user_id)
+        return with_last(answer)
+
+    @app.delete("/api/v1/me/athletes/{user_id}")
+    def stop_coaching(user_id: str, who: Own) -> dict[str, Any]:
+        """Only for who accepted an invitation: the coach of a group is chosen by the administrator."""
+        with db.connect() as c:
+            ended = c.execute(
+                "DELETE FROM coaching WHERE user_id = ? AND coach_id = ? AND invited = 1", (user_id, who.user_id)
+            ).rowcount
+            if not ended:
+                raise api_error(404, "not_found", "this person has not accepted an invitation of yours")
+            answer = around(c, who.user_id)
+        return with_last(answer)
+
+    # Everybody has signed in: the wrong codes of one person stop nobody else.
+    attempts: defaultdict[str, Attempts] = defaultdict(Attempts)
+
+    @app.post("/api/v1/me/coach-invitations")
+    def invite(who: Own) -> dict[str, str]:
+        code, now = new_code(), datetime.now(UTC)
+        expires = _iso(now + INVITATION_LIFE)
+        with db.connect() as c:
+            c.execute("DELETE FROM coach_invitations WHERE expires_at <= ?", (_iso(now),))
+            c.execute(
+                "INSERT INTO coach_invitations (code_hash, user_id, expires_at) VALUES (?, ?, ?)",
+                (hash_token(clean_code(code)), who.user_id, expires),
+            )
+            c.execute(
+                "DELETE FROM coach_invitations WHERE user_id = ? AND rowid NOT IN "
+                "(SELECT rowid FROM coach_invitations WHERE user_id = ? ORDER BY expires_at DESC, rowid DESC LIMIT ?)",
+                (who.user_id, who.user_id, MAX_INVITATIONS),
+            )
+        return {"code": code, "expires_at": expires}
+
+    @app.delete("/api/v1/me/coach-invitations/{code}")
+    def cancel_invitation(code: str, who: Own) -> dict[str, bool]:
+        with db.connect() as c:
+            c.execute(
+                "DELETE FROM coach_invitations WHERE code_hash = ? AND user_id = ?",
+                (hash_token(clean_code(code)), who.user_id),
+            )
+        return {"cancelled": True}
+
+    async def invited_by(request: Request, who: Principal) -> tuple[str, str, str]:
+        """The hash of the code of a request, with the id and the name of who made the invitation."""
+        code = hash_token(clean_code((await body(request)).get("code")))
+        if attempts[who.user_id].blocked():
+            raise api_error(429, "too_many_attempts", "too many wrong codes, try again in a minute")
+        with db.connect() as c:
+            row = c.execute(
+                "SELECT u.id, u.name FROM coach_invitations i JOIN users u ON u.id = i.user_id "
+                "WHERE i.code_hash = ? AND i.expires_at > ?",
+                (code, now_iso()),
+            ).fetchone()
+        if row is None:
+            attempts[who.user_id].failed()
+            raise api_error(404, "wrong_code", "the code is wrong, already used or expired")
+        if row["id"] == who.user_id:
+            raise api_error(409, "own_invitation", "nobody can be their own coach")
+        return code, row["id"], row["name"]
+
+    @app.post("/api/v1/coach-invitations")
+    async def read_invitation(request: Request, who: Own) -> dict[str, Any]:
+        _, coach_id, name = await invited_by(request, who)
+        return {"coach": {"id": coach_id, "name": name}}
+
+    @app.post("/api/v1/coach-invitations/accept")
+    async def accept_invitation(request: Request, who: Own) -> dict[str, Any]:
+        code, coach_id, _ = await invited_by(request, who)
+        with db.connect() as c:
+            c.execute("BEGIN IMMEDIATE")
+            # Read again inside the transaction: an invitation works once.
+            if not c.execute("DELETE FROM coach_invitations WHERE code_hash = ?", (code,)).rowcount:
+                raise api_error(404, "wrong_code", "the code is wrong, already used or expired")
+            c.execute(
+                "INSERT INTO coaching (user_id, coach_id, accepted_at, invited) VALUES (?, ?, ?, 1) "
+                "ON CONFLICT (user_id, coach_id) DO UPDATE SET accepted_at = excluded.accepted_at, invited = 1",
+                (who.user_id, coach_id, now_iso()),
+            )
             answer = around(c, who.user_id)
         return with_last(answer)
