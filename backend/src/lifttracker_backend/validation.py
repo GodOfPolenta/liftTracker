@@ -77,7 +77,7 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
         message = f"{gym.get('name')} has no equipment written down: exercises and loads were not checked"
         warnings.append(_entry("equipment_unknown", None, None, message))
         gym = None
-    gym_kinds = {e.get("kind") for e in gym.get("equipment", [])} if gym else set()
+    gym_kinds = loads.kinds_in(gym) if gym else set()
     bar_totals = loads.barbell_totals(gym) if gym else []
     hand_loads = loads.dumbbell_loads(gym) if gym else []
     side_loads = loads.plate_side_loads(gym) if gym else []
@@ -96,8 +96,9 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             continue
         kinds = set(exercise.get("equipment_kinds") or [])
         name = exercise.get("name_en")
-        if gym and kinds and not kinds & gym_kinds:
-            warnings.append(_entry("equipment_missing", key, None, f"{name} needs {sorted(kinds)}, not in the gym"))
+        needed = loads.kinds_needed(exercise)
+        if gym and needed and not needed & gym_kinds:
+            warnings.append(_entry("equipment_missing", key, None, f"{name} needs {sorted(needed)}, not in the gym"))
         for field in sorted(set(item) - EXERCISE_FIELDS):
             warnings.append(
                 _entry("unknown_field", key, None, f"{field!r} is not a field of a routine exercise: ignored")

@@ -889,3 +889,7 @@ main:has(> .composer) .offer .decide { bottom: calc(max(var(--below), var(--keyb
 .offered > .written { color: var(--muted); }
 /* Reached by itself, under the header that stays. */
 .landing { scroll-margin-top: 76px; }
+
+/* The page of a gym: a piece written by name, with the button that takes it away. */
+.gym-kind { margin-top: 8px; }
+.gym-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }

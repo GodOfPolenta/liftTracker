@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { countPlates, fromForm, incomplete, inUnit, nextRange, type OtherKind, OTHER_KINDS, plateSizes, togglePlate, toForm } from "./gymform";
+import { countPlates, fromForm, hasGear, incomplete, inUnit, nextRange, takeAway, toggleGear, written, type OtherKind, OTHER_KINDS, plateSizes, togglePlate, toForm } from "./gymform";
+import { GEAR, searchGear } from "./gear";
 import { barbellTotals, dumbbellLoads } from "./plates";
 
+const gear = (en: string) => GEAR.find((g) => g.en === en)!;
 const load = (kg: number) => `${kg} kg`;
 const names = Object.fromEntries(OTHER_KINDS.map((k) => [k, k])) as Record<OtherKind, string>;
 
@@ -36,6 +38,72 @@ test("equipment the form does not know survives, and unticking removes only what
   edited.others = edited.others.filter((k) => k !== "cable_stack" && k !== "rack");
   gym = fromForm(edited, gym, "g", "t2", names, load);
   expect(gym.equipment.map((e) => e.name).sort()).toEqual(["Kettlebell", "Lat machine"]);
+});
+
+test("kettlebells and accessories: those of an assistant are there to change and take away too", () => {
+  let form = toForm(undefined);
+  form.name = "Home";
+  form.kettlebells.push({ id: "k24", kg: 24, count: 1 }, { id: "k16", kg: 16, count: 2 }, { id: "kx", kg: null, count: 1 });
+  expect(incomplete(form)).toEqual(["kettlebells"]);
+  form = toggleGear(undefined, form, gear("Rings"), "Rings");
+  let gym = fromForm(form, undefined, "g", "t1", names, load);
+  expect(gym.equipment.map((e) => [e.kind, e.name, e.quantity, e.attributes])).toEqual([
+    ["fixed_weight", "Kettlebell", 1, { mass_kg: 24, subkind: "kettlebell" }],
+    ["fixed_weight", "Kettlebell", 2, { mass_kg: 16, subkind: "kettlebell" }],
+    ["other", "Rings", 1, {}],
+  ]);
+  gym.equipment.push({ id: "w", kind: "other", name: "ruota per addominali", quantity: 1, attributes: { description: "x" } });
+  let back = toForm(gym);
+  expect(back.kettlebells.map((k) => k.kg)).toEqual([16, 24]);
+  expect(hasGear(gym, back, gear("Ab wheel"))).toBe(true);
+  expect(fromForm(back, gym, "g", "t2", names, load).equipment.find((e) => e.id === "w")!.attributes).toEqual({ description: "x" });
+  back = toggleGear(gym, toggleGear(gym, back, gear("Ab wheel"), "x"), gear("Rings"), "x");
+  back.kettlebells.pop();
+  gym = fromForm(back, gym, "g", "t2", names, load);
+  expect(gym.equipment.map((e) => e.id)).toEqual(["k16"]);
+});
+
+test("what was written one by one is shown by name and taken away one at a time", () => {
+  const form = toForm(undefined);
+  form.others.push("machine", "rack");
+  const gym = fromForm(form, undefined, "g", "t1", names, load);
+  expect(written(gym, form, "machine")).toEqual([]);
+  gym.equipment.push({ id: "p", kind: "machine", name: "Leg press", quantity: 1, attributes: {} }, { id: "d", kind: "fixed_weight", name: "Dumbbell", quantity: 2, attributes: { mass_kg: 10 } });
+  let back = toForm(gym);
+  expect(written(gym, back, "machine")).toHaveLength(2);
+  expect(written(gym, back, "dumbbells").map((e) => e.id)).toEqual(["d"]);
+  for (const e of written(gym, back, "machine")) back = takeAway(gym, back, e);
+  expect(back.others).toEqual(["rack"]);
+  expect(fromForm(back, gym, "g", "t2", names, load).equipment.map((e) => e.kind).sort()).toEqual(["fixed_weight", "rack"]);
+});
+
+test("the search finds equipment in both languages, by its start and by other words", () => {
+  const names = (q: string) => searchGear(q).map((g) => g.en);
+  for (const q of ["rings", "Anelli", "anel"]) expect(names(q)).toEqual(["Rings"]);
+  expect(names("sbarra")).toEqual(["Pull-up bar"]);
+  expect(names("pressa gambe")).toEqual(["Leg press"]);
+  expect(names("panca")[0]).toBe("Bench");
+  expect(names("ghiria")).toEqual(["Kettlebell"]);
+  expect(names(" - ")).toEqual([]);
+  expect(new Set(GEAR.map((g) => g.en)).size).toBe(GEAR.length);
+  expect(new Set(GEAR.map((g) => g.it)).size).toBe(GEAR.length);
+});
+
+test("a machine found takes the place of \"machines\", keeps the step, and goes away again", () => {
+  let form = toForm(undefined);
+  form.others.push("machine");
+  form.steps.machine.kg = 5;
+  let gym = fromForm(form, undefined, "g", "t1", names, load);
+  form = toggleGear(gym, form, gear("Leg press"), "Leg press");
+  expect(hasGear(gym, form, gear("Leg press"))).toBe(true);
+  gym = fromForm(form, gym, "g", "t2", names, load);
+  expect(gym.equipment.map((e) => [e.name, e.attributes])).toEqual([["Leg press", { increment_kg: 5 }]]);
+  // The page goes on with the same form after saving.
+  expect(written(gym, form, "machine")).toHaveLength(1);
+  expect(fromForm(form, gym, "g", "t3", names, load).equipment).toHaveLength(1);
+  form = toggleGear(gym, form, gear("Leg press"), "Leg press");
+  expect(form.others).toEqual([]);
+  expect(fromForm(form, gym, "g", "t4", names, load).equipment).toEqual([]);
 });
 
 test("a shared gym remembers the groups chosen for it", () => {
@@ -74,7 +142,7 @@ test("each part has its unit: written numbers are read in the new one, and found
   form = inUnit(form, "plates", "imperial");
   expect(form.plates[0]!.kg).toBe(20.41166);
   // What is empty follows, what is written stays.
-  expect(form.units).toEqual({ bars: "imperial", plates: "imperial", dumbbells: "metric", cable_stack: "imperial", machine: "imperial" });
+  expect(form.units).toEqual({ bars: "imperial", plates: "imperial", dumbbells: "metric", kettlebells: "imperial", cable_stack: "imperial", machine: "imperial" });
   expect(inUnit(form, "plates", "metric").plates[0]!.kg).toBe(45);
   const back = toForm(fromForm(form, undefined, "g", "t1", names, load));
   expect([back.units.plates, back.units.dumbbells]).toEqual(["imperial", "metric"]);

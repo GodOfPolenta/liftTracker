@@ -25,6 +25,22 @@ def _items(gym: Gym, kind: str) -> list[dict[str, Any]]:
     return [e for e in gym.get("equipment", []) if e.get("kind") == kind]
 
 
+def is_kettlebell(item: dict[str, Any]) -> bool:
+    return item.get("kind") == "fixed_weight" and (item.get("attributes") or {}).get("subkind") == "kettlebell"
+
+
+def kinds_in(gym: Gym) -> set[str]:
+    """Kinds of equipment in a gym, to compare with `kinds_needed`: kettlebells apart from dumbbells of one weight."""
+    return {"kettlebell" if is_kettlebell(e) else str(e.get("kind")) for e in gym.get("equipment", [])}
+
+
+def kinds_needed(exercise: dict[str, Any]) -> set[str]:
+    """Any of these is enough. An exercise with a kettlebell has `fixed_weight` alone, one with dumbbells all their
+    kinds."""
+    kinds = set(exercise.get("equipment_kinds") or [])
+    return {"kettlebell"} if kinds == {"fixed_weight"} else kinds
+
+
 def _number(value: Any) -> float | None:
     return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
 
@@ -125,6 +141,14 @@ def dumbbell_loads(gym: Gym) -> list[float]:
         for side in _pair_sums(gym, _number(attrs.get("sleeve_diameter_m")), limit / 2 if limit else None):
             loads.add(round(handle + 2 * side, DIGITS))
     return sorted(loads)
+
+
+def kettlebell_loads(gym: Gym) -> list[float]:
+    """The weight of each kettlebell there is."""
+    masses = (
+        _number((e.get("attributes") or {}).get("mass_kg")) for e in _items(gym, "fixed_weight") if is_kettlebell(e)
+    )
+    return sorted({round(m, DIGITS) for m in masses if m is not None})
 
 
 def brief(loads: list[float]) -> list[Any]:
