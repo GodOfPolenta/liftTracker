@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { countPlates, fromForm, hasGear, incomplete, inUnit, nextRange, takeAway, toggleGear, written, type OtherKind, OTHER_KINDS, plateSizes, togglePlate, toForm } from "./gymform";
-import { GEAR, searchGear } from "./gear";
+import { afterSaving, countPlates, fromForm, hasGear, incomplete, inUnit, nextRange, takeAway, toggleGear, written, type OtherKind, OTHER_KINDS, plateSizes, togglePlate, toForm } from "./gymform";
+import { GEAR, known, searchGear } from "./gear";
 import { barbellTotals, dumbbellLoads } from "./plates";
 
 const gear = (en: string) => GEAR.find((g) => g.en === en)!;
@@ -79,12 +79,16 @@ test("what was written one by one is shown by name and taken away one at a time"
 
 test("the search finds equipment in both languages, by its start and by other words", () => {
   const names = (q: string) => searchGear(q).map((g) => g.en);
-  for (const q of ["rings", "Anelli", "anel"]) expect(names(q)).toEqual(["Rings"]);
+  for (const q of ["rings", "ring", "Anelli", "anel"]) expect(names(q)).toEqual(["Rings"]);
   expect(names("sbarra")).toEqual(["Pull-up bar"]);
   expect(names("pressa gambe")).toEqual(["Leg press"]);
   expect(names("panca")[0]).toBe("Bench");
   expect(names("ghiria")).toEqual(["Kettlebell"]);
   expect(names(" - ")).toEqual([]);
+  const typos: Record<string, string> = { bilancere: "Barbell", dumbell: "Dumbbells", "kettle bell": "Kettlebell", "pullup bar": "Pull-up bar", tapirulan: "Treadmill", barbells: "Barbell", "leg curls": "Leg curl", "half rack": "Rack", "manubri regolabili": "Dumbbells" };
+  for (const [q, en] of Object.entries(typos)) expect(names(q), q).toContain(en);
+  expect(names("xyzxyz")).toEqual([]);
+  expect([known("manubrio"), known("pull up bar"), known("leg pr"), known("palla medica 5 kg")]).toEqual([true, true, false, false]);
   expect(new Set(GEAR.map((g) => g.en)).size).toBe(GEAR.length);
   expect(new Set(GEAR.map((g) => g.it)).size).toBe(GEAR.length);
 });
@@ -99,11 +103,36 @@ test("a machine found takes the place of \"machines\", keeps the step, and goes 
   gym = fromForm(form, gym, "g", "t2", names, load);
   expect(gym.equipment.map((e) => [e.name, e.attributes])).toEqual([["Leg press", { increment_kg: 5 }]]);
   // The page goes on with the same form after saving.
+  form = afterSaving(form, gym);
   expect(written(gym, form, "machine")).toHaveLength(1);
   expect(fromForm(form, gym, "g", "t3", names, load).equipment).toHaveLength(1);
   form = toggleGear(gym, form, gear("Leg press"), "Leg press");
   expect(form.others).toEqual([]);
   expect(fromForm(form, gym, "g", "t4", names, load).equipment).toEqual([]);
+});
+
+test("what somebody else writes while the page is open stays, also when it is not complete", () => {
+  const item = (id: string, kind: string, name: string, attributes = {}) => ({ id, kind, name, quantity: 1, attributes });
+  const bare = { ...item("k", "fixed_weight", "Kettlebell"), quantity: undefined as unknown as number };
+  const open = { ...fromForm({ ...toForm(undefined), name: "Home" }, undefined, "g", "t1", names, load), equipment: [item("a", "other", "Rings"), bare] };
+  let form = toForm(open);
+  const meanwhile = { ...open, equipment: [bare, item("b", "other", "Sled"), item("c", "fixed_weight", "", { mass_kg: 16, subkind: "kettlebell" }), item("d", "barbell", "Bar", { bar_kg: 20 })] };
+  let gym = fromForm(form, meanwhile, "g", "t2", names, load);
+  expect(gym.equipment.map((e) => e.id).sort()).toEqual(["b", "c", "d", "k"]);
+  form = toggleGear(gym, afterSaving(form, gym), gear("Jump box"), "Jump box");
+  gym = fromForm({ ...form, others: ["rack"] }, gym, "g", "t3", names, load);
+  form = afterSaving({ ...form, others: ["rack"] }, gym);
+  form = { ...toggleGear(gym, form, gear("Jump box"), "Jump box"), others: [] };
+  expect(fromForm(form, gym, "g", "t4", names, load).equipment.map((e) => e.id).sort()).toEqual(["b", "c", "d", "k"]);
+});
+
+test("a machine chosen and taken back leaves \"machines\" as it was", () => {
+  const form = toForm(undefined);
+  form.others.push("machine");
+  const gym = fromForm(form, undefined, "g", "t1", names, load);
+  let back = toggleGear(gym, toForm(gym), gear("Leg press"), "Leg press");
+  back = toggleGear(gym, back, gear("Leg press"), "Leg press");
+  expect(fromForm(back, gym, "g", "t2", names, load).equipment).toEqual(gym.equipment);
 });
 
 test("a shared gym remembers the groups chosen for it", () => {

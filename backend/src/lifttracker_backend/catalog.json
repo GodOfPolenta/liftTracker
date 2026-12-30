@@ -399,7 +399,8 @@
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
-"adjustable_dumbbell"
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "chest"
@@ -540,7 +541,8 @@
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
-"adjustable_dumbbell"
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "middle back"
@@ -7533,7 +7535,8 @@
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
-"adjustable_dumbbell"
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "forearms"
@@ -8460,7 +8463,8 @@
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
-"adjustable_dumbbell"
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "quadriceps"

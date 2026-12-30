@@ -79,7 +79,6 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
         gym = None
     gym_kinds = loads.kinds_in(gym) if gym else set()
     bar_totals = loads.barbell_totals(gym) if gym else []
-    hand_loads = loads.dumbbell_loads(gym) if gym else []
     side_loads = loads.plate_side_loads(gym) if gym else []
     seen: set[Any] = set()
     for item in content["exercises"]:
@@ -142,7 +141,7 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             if "barbell" in kinds and mode == "total":
                 options, what = bar_totals, "the gym's bars and plates"
             elif kinds & DUMBBELL_KINDS and mode == "per_hand":
-                options, what = hand_loads, "the gym's dumbbells"
+                options, what = loads.loads_in_hand(gym, exercise), "the gym's dumbbells and kettlebells"
             elif mode == "per_side":
                 options, what = side_loads, "the gym's plates"
             else:

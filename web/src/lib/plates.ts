@@ -25,7 +25,9 @@ export function isUnlimited(plate: Equipment): boolean {
 }
 
 export function isKettlebell(item: Equipment): boolean {
-  return item.kind === "fixed_weight" && item.attributes.subkind === "kettlebell";
+  if (item.kind !== "fixed_weight") return false;
+  // Some assistants write only the name.
+  return item.attributes.subkind ? item.attributes.subkind === "kettlebell" : /kettlebell/i.test(item.name ?? "");
 }
 
 /** Kinds of equipment in a gym, for `possibleWith`: kettlebells count apart from the dumbbells of one weight. */
@@ -33,7 +35,7 @@ export function kindsIn(gym: Gym): Set<string> {
   return new Set(gym.equipment.map((e) => (isKettlebell(e) ? "kettlebell" : e.kind)));
 }
 
-/** An exercise that needs a kettlebell has `fixed_weight` alone; one with dumbbells names all their kinds. */
+/** An exercise that needs a kettlebell has `fixed_weight` alone; one with dumbbells names all their kinds, and `kettlebell` when that does too. */
 const withKettlebell = (exercise: Exercise) => exercise.equipment_kinds.length === 1 && exercise.equipment_kinds[0] === "fixed_weight";
 
 /** Whether an exercise can be done with these kinds of equipment. */
@@ -122,7 +124,7 @@ export function dumbbellLoads(gym: Gym): number[] {
   const loads = new Set<number>();
   for (const d of items(gym, "fixed_weight")) {
     const mass = num(d.attributes.mass_kg);
-    if (mass !== null && (d.attributes.subkind ?? "dumbbell") === "dumbbell") loads.add(round(mass));
+    if (mass !== null && !isKettlebell(d)) loads.add(round(mass));
   }
   for (const d of items(gym, "adjustable_dumbbell")) {
     const low = num(d.attributes.min_kg);
@@ -204,6 +206,7 @@ export function loadsFor(gym: Gym | undefined, exercise: Exercise | undefined): 
   const mode = exercise.default_load_mode;
   if (mode === "total" && exercise.equipment_kinds.includes("barbell")) return barbellTotals(gym);
   if (mode === "total" && withKettlebell(exercise) && !TWO_KETTLEBELLS.test(exercise.source_ref ?? "")) return kettlebellLoads(gym);
+  if (mode === "per_hand" && withKettlebell(exercise) && gym.equipment.some(isKettlebell)) return kettlebellLoads(gym);
   if (mode === "per_hand" && exercise.equipment_kinds.some((k) => DUMBBELL.includes(k))) return dumbbellLoads(gym);
   if (mode === "per_side") return plateSideLoads(gym);
   return [];

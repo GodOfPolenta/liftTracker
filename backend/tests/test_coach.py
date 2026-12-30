@@ -185,6 +185,22 @@ def test_kettlebells_are_not_dumbbells():
     assert coach.next_load(bells, {**swing, "source_ref": "Double_Kettlebell_Jerk"}, 16, "total") is None
 
 
+def test_a_load_in_one_hand_can_be_a_kettlebell():
+    gym = {
+        "equipment": [
+            {"kind": "fixed_weight", "name": "Kettlebell 16", "attributes": {"mass_kg": 16}},
+            {"kind": "adjustable_dumbbell", "attributes": {"min_kg": 2, "max_kg": 10, "increment_kg": 2}},
+        ]
+    }
+    jerk = {"source_ref": "Double_Kettlebell_Jerk", "equipment_kinds": ["fixed_weight"]}
+    walk = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell", "kettlebell"]}
+    curl = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"]}
+    assert loads.loads_in_hand(gym, jerk) == [16]
+    assert loads.loads_in_hand(gym, walk) == [2, 4, 6, 8, 10, 16]
+    assert loads.loads_in_hand(gym, curl) == [2, 4, 6, 8, 10]
+    assert loads.kinds_needed(walk) & {"kettlebell"}
+
+
 def test_next_load_is_never_invented():
     cable = {"equipment_kinds": ["cable_stack"]}
     stack = {"kind": "cable_stack", "attributes": {"increment_kg": 5, "max_kg": 60}}

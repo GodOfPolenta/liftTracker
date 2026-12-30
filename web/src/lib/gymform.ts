@@ -37,6 +37,8 @@ export interface GymForm {
   kettlebells: { id: string; kg: number | null; count: number | null }[];
   accessories: { id: string; name: string }[];
   others: OtherKind[];
+  /** Ids of the equipment this page knows: what another device or an assistant adds meanwhile is not in it, and stays. */
+  seen: string[];
   /** Single pieces chosen in the page: a leg press, a treadmill. */
   added: Equipment[];
   /** Ids of equipment written one by one, by an assistant, that the person takes away. */
@@ -83,9 +85,10 @@ export function toForm(gym: (Pick<Gym, "name" | "equipment"> & Partial<Gym>) | u
       .map((e) => ({ id: e.id, from: num(e.attributes.min_kg), to: num(e.attributes.max_kg), step: num(e.attributes.increment_kg) })),
     kettlebells: eq
       .filter(isKettlebell)
-      .map((e) => ({ id: e.id, kg: num(e.attributes.mass_kg), count: e.quantity }))
+      .map((e) => ({ id: e.id, kg: num(e.attributes.mass_kg), count: e.quantity ?? 1 }))
       .sort((a, b) => (a.kg ?? 0) - (b.kg ?? 0)),
-    accessories: eq.filter((e) => e.kind === "other").map((e) => ({ id: e.id, name: e.name })),
+    accessories: eq.filter((e) => e.kind === "other").map((e) => ({ id: e.id, name: e.name || "?" })),
+    seen: eq.map((e) => e.id),
     added: [],
     removed: [],
     others: OTHER_KINDS.filter((k) => eq.some((e) => e.kind === k)),
@@ -119,8 +122,12 @@ export function written(gym: Gym | undefined, form: GymForm, part: OtherKind | "
 
 /** Takes one of those away; with the last one its kind is no longer there. */
 export function takeAway(gym: Gym | undefined, form: GymForm, item: Equipment): GymForm {
+  const old = gym?.equipment ?? [];
   const next = { ...form, removed: [...form.removed, item.id] };
-  const left = [...(gym?.equipment ?? []), ...form.added].some((e) => e.kind === item.kind && !next.removed.includes(e.id));
+  const left = [...old, ...form.added].some((e) => e.kind === item.kind && !next.removed.includes(e.id));
+  // Chosen and taken back before saving: the kind is as it was.
+  const unknown = old.some((e) => e.id === item.id) ? [] : old.filter((e) => e.kind === item.kind && e.attributes[FLAG] === true).map((e) => e.id);
+  if (!left && unknown.length > 0) return { ...next, removed: next.removed.filter((id) => !unknown.includes(id)) };
   return left ? next : { ...next, others: form.others.filter((k) => k !== item.kind) };
 }
 
@@ -215,14 +222,24 @@ export function togglePlate(form: GymForm, kg: number): GymForm {
   return { ...form, plates: there ? form.plates.filter((p) => p.kg !== kg) : [...form.plates, { id: uuidv7(), kg, count: 2, unlimited: true }] };
 }
 
+const inForm = (form: GymForm) => [form.bars, form.plates, form.dumbbells, form.kettlebells, form.accessories, form.added].flatMap((list) => list.map((x) => x.id));
+
+/** The form goes on after saving: what it has just written is its own from now on. */
+export function afterSaving(form: GymForm, saved: Gym): GymForm {
+  const boxes = saved.equipment.filter((e) => e.attributes[FLAG] === true && form.others.includes(e.kind as OtherKind)).map((e) => e.id);
+  return { ...form, seen: [...new Set([...form.seen, ...inForm(form), ...boxes])] };
+}
+
 export function fromForm(form: GymForm, previous: Gym | undefined, id: string, updatedAt: string, names: Record<OtherKind, string>, load: (kg: number) => string): Gym {
   const old = previous?.equipment ?? [];
   const byId = new Map(old.map((e) => [e.id, e]));
-  const keep = (e: Equipment) =>
-    !["barbell", "plate", "adjustable_dumbbell", "other"].includes(e.kind) &&
-    !isKettlebell(e) &&
-    !form.removed.includes(e.id) &&
-    !(e.attributes[FLAG] === true && !form.others.includes(e.kind as OtherKind));
+  const known = new Set([...form.seen, ...inForm(form)]);
+  const keep = (e: Equipment) => {
+    if (form.removed.includes(e.id)) return false;
+    if (!known.has(e.id)) return true;
+    if (["barbell", "plate", "adjustable_dumbbell", "other"].includes(e.kind) || isKettlebell(e)) return false;
+    return e.attributes[FLAG] !== true || form.others.includes(e.kind as OtherKind);
+  };
   const equipment: Equipment[] = old.filter(keep);
   equipment.push(...form.added.filter((e) => !byId.has(e.id) && !form.removed.includes(e.id)));
   for (const b of form.bars) {
@@ -249,12 +266,18 @@ export function fromForm(form: GymForm, previous: Gym | undefined, id: string, u
     });
   }
   for (const k of form.kettlebells) {
-    if (!goodKettlebell(k)) continue;
     const prev = byId.get(k.id);
+    if (!goodKettlebell(k)) {
+      // Written without its weight by somebody else: not ours to throw away.
+      if (prev) equipment.push(prev);
+      continue;
+    }
     equipment.push({ id: k.id, kind: "fixed_weight", name: prev?.name ?? "Kettlebell", quantity: k.count!, station_id: prev?.station_id ?? null, attributes: { ...prev?.attributes, mass_kg: k.kg, subkind: "kettlebell" } });
   }
   for (const a of form.accessories) {
     const prev = byId.get(a.id);
+    // Taken away meanwhile on another device.
+    if (!prev && form.seen.includes(a.id)) continue;
     equipment.push(prev ?? { id: a.id, kind: "other", name: a.name, quantity: 1, station_id: null, attributes: {} });
   }
   for (const kind of form.others) {

@@ -26,7 +26,11 @@ def _items(gym: Gym, kind: str) -> list[dict[str, Any]]:
 
 
 def is_kettlebell(item: dict[str, Any]) -> bool:
-    return item.get("kind") == "fixed_weight" and (item.get("attributes") or {}).get("subkind") == "kettlebell"
+    if item.get("kind") != "fixed_weight":
+        return False
+    subkind = (item.get("attributes") or {}).get("subkind")
+    # Some assistants write only the name.
+    return subkind == "kettlebell" if subkind else "kettlebell" in str(item.get("name") or "").lower()
 
 
 def kinds_in(gym: Gym) -> set[str]:
@@ -36,7 +40,7 @@ def kinds_in(gym: Gym) -> set[str]:
 
 def kinds_needed(exercise: dict[str, Any]) -> set[str]:
     """Any of these is enough. An exercise with a kettlebell has `fixed_weight` alone, one with dumbbells all their
-    kinds."""
+    kinds, and `kettlebell` when that does too."""
     kinds = set(exercise.get("equipment_kinds") or [])
     return {"kettlebell"} if kinds == {"fixed_weight"} else kinds
 
@@ -121,7 +125,7 @@ def dumbbell_loads(gym: Gym) -> list[float]:
     for item in _items(gym, "fixed_weight"):
         attrs = item.get("attributes") or {}
         mass = _number(attrs.get("mass_kg"))
-        if mass is not None and attrs.get("subkind", "dumbbell") == "dumbbell":
+        if mass is not None and not is_kettlebell(item):
             loads.add(round(mass, DIGITS))
     for item in _items(gym, "adjustable_dumbbell"):
         attrs = item.get("attributes") or {}
@@ -149,6 +153,15 @@ def kettlebell_loads(gym: Gym) -> list[float]:
         _number((e.get("attributes") or {}).get("mass_kg")) for e in _items(gym, "fixed_weight") if is_kettlebell(e)
     )
     return sorted({round(m, DIGITS) for m in masses if m is not None})
+
+
+def loads_in_hand(gym: Gym, exercise: dict[str, Any]) -> list[float]:
+    """What there is to hold in one hand for an exercise: dumbbells, kettlebells, or both."""
+    needed = kinds_needed(exercise)
+    bells = kettlebell_loads(gym) if "kettlebell" in needed else []
+    if bells and needed == {"kettlebell"}:
+        return bells
+    return sorted({*bells, *dumbbell_loads(gym)})
 
 
 def brief(loads: list[float]) -> list[Any]:

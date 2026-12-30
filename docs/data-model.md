@@ -142,7 +142,7 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 | `barbell` | `bar_kg`, `shaft_diameter_m`, `sleeve_diameter_m`, `sleeve_length_m` |
 | `plate` | `mass_kg`, `diameter_m`, `unlimited` (quantity = number of plates, both sides together) |
 | `dumbbell_handle` | `handle_kg`, `sleeve_diameter_m`, `max_plates_kg` (plate-loaded dumbbell) |
-| `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`; a dumbbell when it is missing) |
+| `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`; when it is missing, a kettlebell if the name says so, else a dumbbell) |
 | `adjustable_dumbbell` | `min_kg`, `max_kg`, `increment_kg` (selector-style) |
 | `cable_stack` | `min_kg`, `max_kg`, `increment_kg`, `ratio` (e.g. 1 for 1:1, 2 for 2:1), `addon_kg` list |
 | `machine` | `min_kg`, `max_kg`, `increment_kg`, `description` |
@@ -161,7 +161,7 @@ the unit: a weight that is not round to 0.01 kg and is a quarter of a pound is m
 the equipment in its own unit, whatever the person reads for the rest.
 
 **Kettlebells.** An exercise with `equipment_kinds` = `["fixed_weight"]` alone needs a kettlebell, and a fixed dumbbell does not do; an
-exercise with dumbbells names all three of their kinds, and a kettlebell does not do. Its loads are the kettlebells there are, except
+exercise with dumbbells names all three of their kinds, and adds `kettlebell` when that does too (goblet squat, farmer's walk). Its loads are the kettlebells there are, except
 with two of them, where the load may be written for both or for one.
 
 **Accessories.** The app offers the common ones with a tap and takes any other name. It knows them by name, in English or Italian, so
@@ -186,7 +186,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a 
 | `source` | enum | `builtin` \| `custom` |
 | `source_ref` | text? | Id in `free-exercise-db`; for the few exercises of our own (`OWN` in `backend/scripts/build_catalog.py`) the id of their animation |
 | `name_en`, `name_it` | text | |
-| `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of) |
+| `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of), or `kettlebell` |
 | `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
 | `category`, `mechanic`, `force` | text? | From the catalog. On the user's own `category` is `cardio` when logged by distance or timed and named after a cardio machine, else `strength` |
 | `tracking_type` | enum | |

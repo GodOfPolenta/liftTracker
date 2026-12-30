@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Fragment, useRef, useState } from "react";
-import { countPlates, type GymForm, fromForm, hasGear, incomplete, inUnit, nextRange, OTHER_KINDS, type OtherKind, type Part, plateSizes, takeAway, toggleGear, togglePlate, toForm, usualBar, written } from "../lib/gymform";
-import { GEAR, type Gear, type Lines, moreAccessories, isCalled, named, searchGear } from "../lib/gear";
+import { afterSaving, countPlates, type GymForm, fromForm, hasGear, incomplete, inUnit, nextRange, OTHER_KINDS, type OtherKind, type Part, plateSizes, takeAway, toggleGear, togglePlate, toForm, usualBar, written } from "../lib/gymform";
+import { GEAR, type Gear, type Lines, moreAccessories, isCalled, known, searchGear } from "../lib/gear";
 import { canEdit, chooseGym, type GymContents, isMine, itemText, saveCopy } from "../lib/gyms";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD, SERVER } from "../lib/local";
@@ -107,7 +107,7 @@ function GymEdit(props: { id?: string }) {
   const store = () => {
     save("gym", preview);
     if (isDefault && state.profile.default_gym_id !== id) save("profile", { ...state.profile, default_gym_id: id, updated_at: nowIso() });
-    setForm(form);
+    setForm(afterSaving(form, preview));
     setSize(null);
     setChecked(true);
     setSaved(incomplete(form).length === 0);
@@ -166,28 +166,36 @@ function GymEdit(props: { id?: string }) {
   // What has a weight gets its line, and the page goes there to have it written.
   const found = (g: Gear) => {
     const name = nameOf(g);
-    if (g.to === "bars") patch({ bars: [...form.bars, { id: uuidv7(), name, kg: null }] });
+    if (g.to === "bars") patch({ bars: [...form.bars, { id: uuidv7(), name, kg: g.en === "Barbell" ? usualBar(form.units.bars) : null }] });
     else if (g.to === "kettlebells") patch({ kettlebells: [...form.kettlebells, { id: uuidv7(), kg: null, count: 1 }] });
     else if (g.to === "dumbbells") patch({ dumbbells: [...form.dumbbells, nextRange(form)] });
-    else if (g.to !== "plates") return patch(toggleGear(stored, form, g, name));
+    else if (g.to === "plates") form.counted === null && patch(countPlates(form, false));
+    else return patch(toggleGear(stored, form, g, name));
     setQuery("");
-    const to = heads.current[g.to as Lines];
-    to?.focus({ preventScroll: true });
-    to?.scrollIntoView({ block: "center" });
+    // Once the new line is there.
+    requestAnimationFrame(() => {
+      const line = [...document.querySelectorAll<HTMLElement>(`[data-part="${g.to}"]`)].at(-1);
+      const to = line?.querySelector<HTMLElement>("input.num") ?? heads.current[g.to as Lines];
+      to?.focus({ preventScroll: true });
+      to?.scrollIntoView({ block: "center" });
+    });
   };
   const lines = (g: Gear) => ["bars", "plates", "dumbbells", "kettlebells"].includes(g.to);
   const chip = (g: Gear) =>
     lines(g) ? (
       <button key={g.en} onClick={() => found(g)}><Icon name="plus" size={20} />{nameOf(g)}</button>
     ) : (
-      // With pieces written by name, the whole kind is there because of them.
-      <button key={g.en} aria-pressed={hasGear(stored, form, g)} disabled={g.whole && written(stored, form, g.to as OtherKind).length > 0} onClick={() => found(g)}>{nameOf(g)}</button>
+      <button key={g.en} aria-pressed={hasGear(stored, form, g)} onClick={() => found(g)}>{nameOf(g)}</button>
     );
-  const results = searchGear(query).slice(0, 12);
+  // With pieces written by name, the whole kind is there because of them.
+  const results = searchGear(query).filter((g) => !g.whole || written(stored, form, g.to as OtherKind).length === 0).slice(0, 12);
   const accessory = (name: string): Gear => ({ to: "other", en: name, it: name });
   // One taken away stays in sight until the page is left, to be put back.
   const seen = useRef<Map<string, Gear>>(new Map());
-  for (const a of moreAccessories(form)) seen.current.set(a.name.trim().toLowerCase(), GEAR.find((g) => g.to === "other" && isCalled(g, a.name)) ?? accessory(a.name));
+  for (const a of moreAccessories(form)) {
+    const g = GEAR.find((x) => x.to === "other" && isCalled(x, a.name)) ?? accessory(a.name);
+    seen.current.set(g.en.trim().toLowerCase(), g);
+  }
   const totals = barbellTotals(preview);
   const wrong = (part: Part) => checked && incomplete(form).includes(part) && <p className="error" role="alert">{t("gym.incomplete")}</p>;
   // Where plates never run out the list goes on in the same way.
@@ -260,7 +268,7 @@ function GymEdit(props: { id?: string }) {
       {query.trim() ? (
         <div className="chips" role="group" aria-label={t("gym.search")}>
           {results.map(chip)}
-          {!named(query) && <button aria-pressed={hasGear(stored, form, accessory(query.trim()))} onClick={() => found(accessory(query.trim()))}>{t("gym.searchAdd", { name: query.trim() })}</button>}
+          {!known(query) && <button className={results.length > 0 ? "link" : undefined} aria-pressed={hasGear(stored, form, accessory(query.trim()))} onClick={() => found(accessory(query.trim()))}>{t("gym.searchAdd", { name: query.trim() })}</button>}
         </div>
       ) : (
         <p className="muted">{t("gym.searchHelp")}</p>
@@ -269,7 +277,7 @@ function GymEdit(props: { id?: string }) {
       {head("bars")}
       {form.bars.length > 0 && <Heads first="name" of={[t("common.name"), of.bars.mass]} />}
       {form.bars.map((b, i) => (
-        <div key={b.id} className="set-line">
+        <div key={b.id} className="set-line" data-part="bars">
           <input {...closesOnEnter} className="grow" aria-label={t("gym.bar")} placeholder={t("gym.bar")} value={b.name} onChange={(e) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
           <LoadField units={of.bars} value={b.kg} label={t("gym.barKg", { unit: of.bars.mass })} placeholder={of.bars.mass} onChange={(v) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
           <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ bars: form.bars.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
@@ -324,7 +332,7 @@ function GymEdit(props: { id?: string }) {
       {items("dumbbells")}
       {form.dumbbells.length > 0 && <Heads of={(["gym.from", "gym.to", "gym.step"] as const).map((k) => t(k, { unit: of.dumbbells.mass }))} />}
       {form.dumbbells.map((d, i) => (
-        <div key={d.id} className="set-line">
+        <div key={d.id} className="set-line" data-part="dumbbells">
           {(["from", "to", "step"] as const).map((k) => (
             <LoadField key={k} units={of.dumbbells} value={d[k]} label={t(`gym.${k}`, { unit: of.dumbbells.mass })} placeholder={t(`gym.${k}`, { unit: of.dumbbells.mass })} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, [k]: v } : x)) })} />
           ))}
@@ -338,7 +346,7 @@ function GymEdit(props: { id?: string }) {
       {head("kettlebells")}
       {form.kettlebells.length > 0 && <Heads between="×" of={[t("gym.kettlebellKg", { unit: of.kettlebells.mass }), t("gym.count")]} />}
       {form.kettlebells.map((k, i) => (
-        <div key={k.id} className="set-line">
+        <div key={k.id} className="set-line" data-part="kettlebells">
           <LoadField units={of.kettlebells} value={k.kg} label={t("gym.kettlebellKg", { unit: of.kettlebells.mass })} placeholder={of.kettlebells.mass} onChange={(kg) => patch({ kettlebells: form.kettlebells.map((x, j) => (j === i ? { ...x, kg } : x)) })} />
           <span className="x">×</span>
           <NumberField integer value={k.count} label={t("gym.count")} placeholder={t("gym.count")} onChange={(count) => patch({ kettlebells: form.kettlebells.map((x, j) => (j === i ? { ...x, count } : x)) })} />
