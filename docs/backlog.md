@@ -30,7 +30,7 @@ tests, and that a report from whoever has the device is very welcome:
 | Bikes, ellipticals, rowers and stair climbers ([`cardio-machines.md`](cardio-machines.md)) | Not tried on real hardware |
 | Starting and finishing a workout on the Wear OS watch, also without the phone ([ADR 0041](adr/0041-start-on-the-watch.md)) | A trial on a real watch. The Apple Watch can follow with the same messages |
 | iPhone and Apple Watch apps ([`ios.md`](ios.md)) | The Apple Watch app is not tried on real hardware |
-| Garmin watches, also starting and finishing a workout there without the phone ([`garmin.md`](garmin.md), [ADR 0042](adr/0042-routines-on-garmin-watches.md)) | Not tried on real watches |
+| Garmin watches, also starting and finishing a workout there without the phone ([`garmin.md`](garmin.md), [ADR 0043](adr/0043-routines-on-garmin-watches.md)) | Not tried on real watches |
 | Sending a routine to a friend or with a link | Use between real people |
 | Events for home automations ([`automations.md`](automations.md)) | Not tried with a real plug |
 | Speed of the pushes in squat, bench press and overhead press, from the watch ([`push-speed.md`](push-speed.md)) | A comparison with the reps in reserve. Off for new people; it is removed if it says nothing useful |

@@ -12,6 +12,11 @@ on:
         description: "New release tag, vX.Y.Z or vX.Y.Z-suffix"
         required: true
         type: string
+      notes:
+        description: "What is new, for the testers on Google Play (English, 500 characters)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -27,6 +32,8 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+    outputs:
+      name: ${{ steps.version.outputs.name }}
     defaults:
       run:
         working-directory: android
@@ -132,3 +139,19 @@ jobs:
           # --target only matters for workflow_dispatch, where the tag does not exist yet.
           gh release create "$TAG" "$PHONE" "$PHONE.sha256" "$WATCH" "$WATCH.sha256" "${flags[@]}" \
             --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+
+  # After the release: if Google refuses, the APKs are out anyway and this job can be repeated alone.
+  # Not for test builds (vX.Y.Z-suffix), which have the version code of the real one.
+  google-play:
+    name: Google Play
+    needs: android
+    if: vars.GOOGLE_PLAY_ACCOUNT != '' && !contains(needs.android.outputs.name, '-')
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/google-play.yml
+    with:
+      version: ${{ needs.android.outputs.name }}
+      run_id: ${{ github.run_id }}
+      notes: ${{ inputs.notes }}

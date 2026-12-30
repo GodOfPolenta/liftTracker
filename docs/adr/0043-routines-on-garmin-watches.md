@@ -1,4 +1,4 @@
-# 0042. Routines on Garmin watches
+# 0043. Routines on Garmin watches
 
 Date: 2026-12-30 · Status: Accepted, on trial
 
