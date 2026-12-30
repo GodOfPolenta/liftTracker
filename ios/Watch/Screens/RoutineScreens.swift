@@ -73,7 +73,7 @@ struct RoutineList: View {
     private func row(_ name: String, _ line: String?, action: @escaping @MainActor () -> Void) -> some View {
         Button(action: { SwipeGuard.tap(action) }) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(name).font(Metrics.title(metrics.name)).lineLimit(2)
+                Text(name).font(Metrics.title(metrics.name))
                 if let line {
                     Text(line)
                         .font(Metrics.text(metrics.label + 1))

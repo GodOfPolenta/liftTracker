@@ -11,9 +11,9 @@
 "workout_go_on" = "Continua";
 "workout_rest_over" = "Via";
 "workout_no_value" = "–";
-"workout_bpm" = "♥ %d";
+"workout_bpm" = "♥︎ %d";
 "workout_bpm_description" = "Battiti %d";
-"workout_bpm_missing" = "♥ --";
+"workout_bpm_missing" = "♥︎ --";
 "workout_bpm_missing_description" = "Battiti non rilevati: stringi il cinturino";
 "workout_more" = "Altro";
 "alert_rest_over" = "Recupero finito";
@@ -31,7 +31,7 @@
 "routines_choose" = "Scegli una scheda";
 "routines_start" = "Inizia";
 "routines_none" = "Nessuna scheda sull'orologio";
-"routines_none_text" = "Apri liftTracker sull'iPhone, con l'orologio vicino. Se non arrivano, attiva l'orologio nelle impostazioni dell'app.";
+"routines_none_text" = "Apri liftTracker sull'iPhone, con l'orologio vicino. Se le schede non arrivano, attiva l'orologio nelle impostazioni dell'app.";
 "finish_question" = "Terminare l'allenamento?";
 "finish_sets_done" = "%1$d serie fatte su %2$d";
 "finish_sets_done_one" = "%1$d serie fatta su %2$d";

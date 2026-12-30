@@ -13,12 +13,13 @@ struct DimmedView: View {
             if let set = state.set {
                 content(set)
             } else {
-                Text(title)
-                    .font(Metrics.title(metrics.name))
-                    .lineLimit(3)
+                // The same order as with the wrist up.
                 if !state.hasWorkout, state.ended == .none, let line = routine?.face.line {
                     Text(line).font(Metrics.text(metrics.status)).lineLimit(1).minimumScaleFactor(0.7)
                 }
+                Text(title)
+                    .font(Metrics.title(metrics.name))
+                    .lineLimit(3)
             }
         }
         .multilineTextAlignment(.center)

@@ -1,8 +1,8 @@
 # garmin
 
 L'allenamento in corso su un orologio Garmin, con l'app Android o, su iPhone, con un server: serie, carico, ripetizioni e recupero, un tasto per confermare, battiti salvati con
-l'allenamento. Scritta in Monkey C per Connect IQ 3.2 o successivo. Come parla con il telefono è in [`docs/garmin.md`](../docs/garmin.md), il perché in
-[ADR 0033](../docs/adr/0033-garmin-watches-through-a-local-address.md) e [ADR 0036](../docs/adr/0036-garmin-watches-with-an-iphone.md) (in inglese). *[English](README.md)*
+l'allenamento. L'orologio tiene anche le tue schede: avvia e termina un allenamento da solo, con o senza il telefono. Scritta in Monkey C per Connect IQ 3.2 o successivo. Come parla con il telefono è in [`docs/garmin.md`](../docs/garmin.md), il perché in
+[ADR 0033](../docs/adr/0033-garmin-watches-through-a-local-address.md) e [ADR 0036](../docs/adr/0036-garmin-watches-with-an-iphone.md) e, per le schede, [ADR 0043](../docs/adr/0043-routines-on-garmin-watches.md) (in inglese). *[English](README.md)*
 
 **Stato:** in prova, potrebbe essere tolta. La logica è provata qui. **Mai provata su un orologio vero.**
 
@@ -44,17 +44,25 @@ quando riapri liftTracker. Se l'orologio chiede di essere ricollegato, ripeti i 
 
 ## Usarla
 
-Avvia l'allenamento sul telefono, poi apri l'app sull'orologio: da sola non può aprirsi.
+Apri l'app sull'orologio: da sola non può aprirsi. Puoi iniziare in due modi:
+
+- **Dall'orologio.** Mostra la prossima scheda; con SU e GIÙ passi alle altre, con START la inizi. Le schede arrivano da sole la prima volta che l'app è aperta sia sull'orologio sia sul telefono. Da
+  lì in poi il telefono può restare lontano.
+- **Dal telefono,** come sempre: l'orologio mostra l'allenamento in corso.
+
+Per finire premi START su **Termina** quando hai fatto tutte le serie, oppure tieni premuto SU e scegli **Termina l'allenamento**. Senza telefono vicino l'allenamento resta sull'orologio: arriva sul
+telefono la prossima volta che liftTracker è aperta su tutti e due.
 
 | Tasto | Che cosa fa |
 | --- | --- |
 | START | Quello che dice il pulsante in basso: conferma la serie, "Annulla" per qualche secondo dopo, avvia e ferma una serie a tempo |
-| SU, GIÙ | Cambiano il numero nella cornice |
+| SU, GIÙ | Cambiano il numero nella cornice. Senza allenamento, passano alla scheda prima o dopo |
 | BACK | Sceglie l'altro numero, carico o ripetizioni. Senza allenamento torna indietro o chiude l'app |
-| SU a lungo | Menu: annulla l'ultima serie, collega, chiudi l'app |
+| SU a lungo | Menu: annulla l'ultima serie, termina l'allenamento, collega, chiudi l'app |
 
 Sugli schermi a tocco si può fare lo stesso toccando. Senza telefono le serie restano sull'orologio e partono dopo.
 
 ## Prove
 
 Le prove della logica e i disegni delle schermate sono spiegati nel [README in inglese](README.md#test).
+npm run phone     # un telefono finto con due schede, per il simulatore di Garmin

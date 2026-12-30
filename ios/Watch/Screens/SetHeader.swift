@@ -31,6 +31,8 @@ struct SetHeader: View {
                 .font(Metrics.text(metrics.status))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                // Smaller only for want of width: the stack would squeeze it for want of height too.
+                .fixedSize(horizontal: false, vertical: true)
             if let group = set.group {
                 Text(group)
                     .font(Metrics.text(metrics.group))

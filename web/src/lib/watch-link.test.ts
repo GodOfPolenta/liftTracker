@@ -114,6 +114,20 @@ test("the workout started last goes on, the other is closed with what was done",
   expect([...store.getState().workouts.keys()]).toEqual(["old", "new", "late"]);
 });
 
+test("a workout closed for a later one still gets the sets that come in another message", async () => {
+  const { store, out, send } = await page();
+  const from = out.routines[0].routines[0].workout.id;
+  send([begin(1, "new", from, NOW - 5 * MIN)]);
+  send([begin(2, "old", from, NOW - 60 * MIN)]);
+  expect(store.getState().workouts.has("old")).toBe(false);
+  send([done(3, "old", 1, NOW - 50 * MIN)]);
+  send([done(4, "old", 2, NOW - 45 * MIN), end(5, "old", NOW - 40 * MIN)]);
+  const old = store.getState().workouts.get("old")!;
+  expect(old.exercises[0]!.sets.map((x) => x.completed)).toEqual([true, true]);
+  expect(old.ended_at).toBe(new Date(NOW - 40 * MIN).toISOString());
+  expect(store.getState().activeWorkoutId).toBe("new");
+});
+
 test("after a new start of the page a workout can still begin from the list the watch holds", async () => {
   const first = await page();
   const list = first.out.routines[0];
@@ -156,4 +170,35 @@ test("when the storage cannot be read nothing is said to the watch, which keeps 
   const { out } = await page();
   expect(out.snapshots).toEqual([]);
   expect((globalThis as any).LiftTrackerWatch).toBeUndefined();
+});
+
+test("on an iPhone a workout begun on a Garmin watch comes through the server, also from a list of another page", async () => {
+  vi.resetModules();
+  delete (globalThis as any).LiftTrackerHost;
+  vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Safari", maxTouchPoints: 5, languages: ["en"] });
+  Object.assign(globalThis, { document: { addEventListener: () => undefined, visibilityState: "visible" } });
+  const calls: { method: string; path: string; body: any }[] = [];
+  let mail: object = { messages: [], prepared: [] };
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    calls.push({ method: init.method!, path, body: init.body ? JSON.parse(init.body as string) : null });
+    if (path.endsWith("/watch-routines")) return new Response(null, { status: 204 });
+    return new Response(JSON.stringify({ connected: true, routines: null, ...mail }), { headers: { "Content-Type": "application/json" } });
+  });
+  const store = await import("./store");
+  store.getState().token = "t";
+  store.getState().exercises.set("press", press);
+  store.getState().routines.set("r", routine);
+  await (await import("./watch-link")).startWatch();
+  await vi.advanceTimersByTimeAsync(5_000);
+  const given = calls.find((c) => c.path.endsWith("/watch-routines"))!.body;
+  expect(calls[0]!.path).toBe("/api/v1/watch-workout/none?begun=true");
+  expect(given.list.routines[0].workout.id).toBe(given.workouts[0].id);
+  // As if another page of the person had prepared it.
+  const other = { ...given.workouts[0], id: "elsewhere" };
+  mail = { prepared: [other], messages: [{ schema: "lifttracker.watch-events/1", watch: "gg", events: [begin(1, "w", "elsewhere", Date.now()), done(2, "w", 1, Date.now())] }] };
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(store.getState().activeWorkoutId).toBe("w");
+  expect(store.getState().workouts.get("w")!.exercises[0]!.sets.map((x) => x.completed)).toEqual([true, false]);
+  expect(calls.findLast((c) => c.method === "PUT")).toMatchObject({ path: "/api/v1/watch-workout/w?begun=true", body: { acks: { gg: 2 }, workout: { id: "w", can_end: true } } });
+  vi.unstubAllGlobals();
 });
