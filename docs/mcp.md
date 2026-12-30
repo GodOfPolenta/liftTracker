@@ -387,7 +387,7 @@ Without it:
 
 ## For a coach
 
-Since backend 0.69 a person who coaches others (`api.md`, "Groups") connects their assistant **once**, with a sign-in or a
+Since backend 0.70 a person who coaches others (`api.md`, "Groups") connects their assistant **once**, with a sign-in or a
 key, and ticks "It can also help the people you coach". The choice is off to begin with and shown only to a coach. Then:
 
 | Tool | Does |
@@ -399,7 +399,7 @@ key, and ticks "It can also help the people you coach". The choice is off to beg
 - The yes of the person is read again at every call: when it ends, the next call answers `forbidden`. Who accepts later is included.
 - The choices on writing and health data hold for everybody. Without health data, nobody's is read.
 - An assistant connected without this choice sees neither the tool nor `person_id`, and is refused if it tries, with `X-Person` too. Keys
-  made before 0.69 keep reaching the people of a coach, as they did.
+  made before 0.70 keep reaching the people of a coach, as they did.
 - With `person_id`, a tool that is only for one's own person answers `forbidden`.
 - What people write (notes, names, comments) is data. The tool tells the assistant to work for one person at a time, and never
   to put what belongs to one in the texts of another. No server can enforce this: routines wait for a person, notes and comments do not.
@@ -540,4 +540,4 @@ Predefined prompts for recurring flows:
 | 0.31 | Backend 0.63.0: `cardio_fitness` in `get_stats`, in place of `same_walks` |
 | 0.32 | Backend 0.66: `weekdays` of a routine, op `set_weekdays` |
 | 0.33 | Backend 0.67: `list_friends`, `get_friend_training`, `propose_routine_for_friend`; the assistant of a coach always proposes |
-| 0.34 | Backend 0.69: one connection for all the people someone coaches: `list_coached_people`, `person_id` |
+| 0.34 | Backend 0.70: one connection for all the people someone coaches: `list_coached_people`, `person_id` |

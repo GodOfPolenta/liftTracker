@@ -68,7 +68,16 @@ COACH_TOOLS = frozenset(
 
 #: The only part of a profile a friend gets: what the app needs to show the pages.
 FRIEND_PROFILE = frozenset(
-    {"id", "updated_at", "default_gym_id", "default_rest_s", "animation_style", "animation_gear", "figure_style"}
+    {
+        "id",
+        "updated_at",
+        "default_gym_id",
+        "default_rest_s",
+        "animation_style",
+        "animation_gear",
+        "animation_gears",
+        "figure_style",
+    }
 )
 
 

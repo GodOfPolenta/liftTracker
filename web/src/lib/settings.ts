@@ -89,7 +89,6 @@ const settings = {
   figure: { page: "pictures", title: "more.figure", words: "3d drawn disegnata muscles muscoli icons" },
   model: { page: "pictures", title: "more.model", words: "man uomo woman donna female male" },
   animations: { page: "pictures", title: "more.animations", words: "video gif 3d drawn disegnate", when: (who) => who.styles > 1 },
-  gear: { page: "pictures", title: "more.gear", words: "machines macchine home casa", when: (who) => who.styles > 0 },
   space: { page: "pictures", title: "space.title", words: "download scarica video offline space spazio memory memoria storage free libera", when: (who) => who.local },
   notes: { page: "assistant", title: "coach.notes", words: "goals obiettivi limitations limitazioni injury infortunio memory memoria notes note" },
   connectAi: { page: "assistant", title: "assistant.connect", words: "claude chatgpt mcp key chiave api permissions permessi", when: onServer },

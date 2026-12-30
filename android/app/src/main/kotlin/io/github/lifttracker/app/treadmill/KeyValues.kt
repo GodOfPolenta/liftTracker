@@ -46,7 +46,7 @@ data class RememberedTreadmill(
     val name: String?,
 )
 
-/** The last machine of each kind connected to, what it refused and the last heart rate range set. */
+/** The last machine of each kind connected to, what it refused and the heart rate range chosen. */
 class TreadmillMemory(
     private val values: KeyValues,
 ) {
@@ -99,10 +99,30 @@ class TreadmillMemory(
                 .withHigh(high)
         }
         set(value) {
-            values.set(KEY_LOW, value.lowBpm.toString())
-            values.set(KEY_HIGH, value.highBpm.toString())
+            val before = range
+            // The highest incline alone does not choose the range.
+            if (rangeChosen || value.lowBpm != before.lowBpm || value.highBpm != before.highBpm) keepBounds(value)
             values.set(KEY_INCLINE, value.maxInclinePercent.toString())
         }
+
+    /**
+     * The person changed or confirmed the low and high values, which until then are only a starting
+     * point, the same for everybody. Older versions stored them with every change, so those count too.
+     */
+    val rangeChosen: Boolean
+        get() = values.get(KEY_LOW) != null || values.get(KEY_HIGH) != null
+
+    /** The person said the range shown is right for them. */
+    fun confirmRange() {
+        val shown = range
+        keepBounds(shown)
+        values.set(KEY_INCLINE, shown.maxInclinePercent.toString())
+    }
+
+    private fun keepBounds(range: HeartRange) {
+        values.set(KEY_LOW, range.lowBpm.toString())
+        values.set(KEY_HIGH, range.highBpm.toString())
+    }
 
     private companion object {
         const val KEY_LAST_KIND = "last_kind"

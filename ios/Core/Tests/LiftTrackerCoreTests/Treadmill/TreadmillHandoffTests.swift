@@ -76,6 +76,24 @@ struct TreadmillHandoffTests {
         #expect(TreadmillMemory(values).treadmill == RememberedTreadmill(id: "id", name: nil))
     }
 
+    @Test func theRangeIsChosenByChangingOrConfirmingItsValues() {
+        let memory = TreadmillMemory(values)
+        #expect(!memory.rangeChosen)
+        memory.range = memory.range.withMaxIncline(5, machineMaxPercent: 15)
+        #expect(!memory.rangeChosen)
+        #expect(memory.range.maxInclinePercent == 5)
+        memory.confirmRange()
+        #expect(TreadmillMemory(values).rangeChosen)
+        #expect(memory.range == HeartRange(maxInclinePercent: 5))
+    }
+
+    @Test func changingTheRangeChoosesIt() {
+        let memory = TreadmillMemory(values)
+        memory.range = memory.range.withLow(120)
+        #expect(memory.rangeChosen)
+        #expect(memory.range.lowBpm == 120)
+    }
+
     @Test func theDevicesOfAScanPutFitnessMachinesFirst() {
         var found = FoundDevices()
         let isNew = [

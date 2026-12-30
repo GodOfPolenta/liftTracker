@@ -1,6 +1,6 @@
 # Speed of the pushes, from the wrist
 
-Contract version: **0.3**
+Contract version: **0.4**
 
 How the watch measures how fast the bar goes up in a barbell set (ADR 0020). Implemented
 three times, with the same results: Python (`tools/src/lifttracker_tools/push_speed.py`, the
@@ -9,7 +9,8 @@ reference), Kotlin (`android/core`, `push/PushMeter.kt`, used by the Wear OS wat
 from `algorithm.md`, which measures with a sensor on the implement.
 
 It is a trial. Nothing is shown or asked during the workout, no set depends on it, and it is
-made to be taken out again (see the end).
+made to be taken out again (see the end). It goes on only for the people who had it before: someone new starts with
+`push_speed` false in their profile (`data-model.md`) and nothing is measured.
 
 ## When
 
@@ -95,7 +96,7 @@ Two sets of ours must differ by about 17 points to be told apart, and a set with
 
 ## Taking it out
 
-Everything hangs on one flag and one field: `speed` in the snapshot, and `pushes` in the `done` event and
+Everything hangs on one flag and one field: `speed` in the snapshot (false when the profile's `push_speed` is), and `pushes` in the `done` event and
 on the set. Remove them, `PushMeter`, `WorkoutMotion`, `WatchMotionSensing` with what uses it, the line in the finished workout, this document, the
 Python reference and its samples. Workouts already stored stay valid: an unknown field is ignored.
 
@@ -111,3 +112,4 @@ the same files. Tolerance: 1e-6 on every number.
 | 0.1 | First version. Takes the place of the rep counting (`rep-counting.md`, removed) |
 | 0.2 | `min_stroke` from 0.15 to 0.08 m and `max_cost` from 0.6 to 0.7: heavy bench press sets racked straight after the last rep gave nothing. Only the first and the last push can be left out of the slowdown |
 | 0.3 | Also on the Apple Watch, same rules |
+| 0.4 | Off for new people |

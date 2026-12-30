@@ -153,8 +153,9 @@ const ICON_BY_REF: Record<string, string> = {
   "kettlebell-press": "kettlebell-press",
 };
 
-/** The machine of a gym for the exercises that `ICON_BY_REF` shows on home equipment (profile `animation_gear`). */
-const GYM_BY_REF: Record<string, string> = {
+/** The machine of a gym for the exercises that `ICON_BY_REF` shows on home equipment (`versions.ts`); null when it is not drawn yet. */
+const GYM_BY_REF: Record<string, string | null> = {
+  Leverage_Incline_Chest_Press: null,
   Leg_Press: "leg-press-45",
   Leverage_Chest_Press: "machine-chest-press",
   Leverage_Shoulder_Press: "machine-shoulder-press",
@@ -163,6 +164,12 @@ const GYM_BY_REF: Record<string, string> = {
   Leg_Extensions: "machine-leg-extension",
   Lying_Leg_Curls: "machine-lying-leg-curl",
   Walking_Treadmill: "treadmill-walk",
+};
+
+/** The same for the user's own exercises, by name. */
+const GYM_BY_NAME: Record<string, string> = {
+  "converging chest press machine": "machine-chest-press",
+  "chest press convergente macchina": "machine-chest-press",
 };
 
 /** For the user's own exercises: icon by name, lower case, letters and digits only. */
@@ -174,6 +181,16 @@ const ICON_BY_NAME: Record<string, string> = {
   "one arm cable lateral raise": "cable-lateral-raise",
   "cable lateral raise": "cable-lateral-raise",
   "crunch ai cavi": "cable-crunch",
+  "chest press con jammer arms": "jammer-chest-press",
+  "jammer arm chest press": "jammer-chest-press",
+  "spinta inclinata con jammer arms": "jammer-incline-press",
+  "incline press with jammer arms": "jammer-incline-press",
+  "leg press con jammer arms": "jammer-leg-press",
+  "jammer arm leg press": "jammer-leg-press",
+  "rematore con jammer arms": "jammer-row",
+  "jammer arm row": "jammer-row",
+  "shoulder press con jammer arms": "jammer-shoulder-press",
+  "jammer arm shoulder press": "jammer-shoulder-press",
   "converging chest press machine": "jammer-chest-press",
   "chest press convergente macchina": "jammer-chest-press",
   "plank laterale": "side-plank",
@@ -434,7 +451,8 @@ function find(exercise: Named, byRef: Record<string, string>, byName: Record<str
 
 /** Name of the icon and animation of an exercise, for what is written about it (howto.ts). */
 export function iconSlug(exercise: Named, gym = false): string | undefined {
-  return (gym && exercise.source_ref && GYM_BY_REF[exercise.source_ref]) || find(exercise, ICON_BY_REF, ICON_BY_NAME);
+  if (gym && exercise.source_ref && exercise.source_ref in GYM_BY_REF) return GYM_BY_REF[exercise.source_ref] ?? undefined;
+  return (gym && find(exercise, {}, GYM_BY_NAME)) || find(exercise, ICON_BY_REF, ICON_BY_NAME);
 }
 
 /** Who shows the exercises: chosen in the profile, else by its sex. */
@@ -448,4 +466,4 @@ export function iconFor(exercise: Named, drawn = false, gym = false, woman = fal
   return slug ? `${import.meta.env.BASE_URL}exercise-icons/${drawn ? "drawn/" : woman ? "woman/" : ""}${slug}.webp` : null;
 }
 
-export const ICON_FILES: string[] = [...new Set([...Object.values(ICON_BY_REF), ...Object.values(GYM_BY_REF), ...Object.values(ICON_BY_NAME)])].sort();
+export const ICON_FILES: string[] = [...new Set([...Object.values(ICON_BY_REF), ...Object.values(GYM_BY_REF).filter((slug) => slug !== null), ...Object.values(GYM_BY_NAME), ...Object.values(ICON_BY_NAME)])].sort();

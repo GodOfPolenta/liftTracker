@@ -5,9 +5,9 @@ public struct HeartRange: Equatable, Sendable {
     public static let minBpm = 80
     public static let maxBpm = 200
     public static let minWidth = 5
-    public static let defaultLow = 115
-    public static let defaultHigh = 135
-    public static let defaultMaxIncline = 6.0
+    public static let defaultLow = 100
+    public static let defaultHigh = 115
+    public static let defaultMaxIncline = 3.0
 
     public var lowBpm: Int
     public var highBpm: Int

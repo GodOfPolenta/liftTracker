@@ -244,6 +244,10 @@ export interface Profile {
   rest_beep_watch?: boolean;
   animation_style?: AnimationStyle;
   animation_gear?: AnimationGear;
+  /** Chosen for single exercises, by `source_ref`. */
+  animation_gears?: Record<string, AnimationGear>;
+  /** The watch measures the speed of barbell pushes (docs/push-speed.md, on trial); absent means yes. */
+  push_speed?: boolean;
   /** Body of the muscle map; the rendered one unless told otherwise. */
   figure_style?: AnimationStyle;
   /** Absent: the woman when `sex` is female, else the man. */

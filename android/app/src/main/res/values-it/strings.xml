@@ -14,7 +14,7 @@
     <string name="home_coming_soon">Allenamenti, schede e storico arrivano nelle prossime versioni.</string>
     <string name="action_back">Indietro</string>
     <string name="home_treadmill">Prova tapis roulant (Bluetooth)</string>
-    <string name="treadmill_title">Prova tapis roulant</string>
+    <string name="treadmill_title">Prova degli attrezzi cardio</string>
     <string name="treadmill_intro">Cerca gli attrezzi Bluetooth, mostra cosa espongono (standard FTMS) e i loro dati in diretta. Usa il pulsante di condivisione per inviare i risultati.</string>
     <string name="treadmill_scan">Cerca</string>
     <string name="treadmill_stop">Ferma ricerca</string>
@@ -49,7 +49,7 @@
     <string name="treadmill_speed_test_hint">Con il nastro in movimento, prova il comando di velocità in vari modi (circa 25 s) e scrive i risultati nel log. Il nastro cambia al massimo di 0,1 km/h.</string>
     <string name="home_sensors">Sensori e orologio (Bluetooth)</string>
     <string name="sensors_title">Sensori</string>
-    <string name="sensors_intro">Collega un sensore liftTracker o l\'orologio (sull\'orologio apri l\'app Sensore e tocca Avvia sensore), poi registra. Segna inizio e fine di ogni serie: i segni servono a mettere a punto il conteggio delle ripetizioni.</string>
+    <string name="sensors_intro">Collega un sensore liftTracker o l\'orologio (sull\'orologio apri liftTracker, tocca Altro, accendi Modalità test, poi tocca Sensore e Avvia sensore), poi registra. Segna inizio e fine di ogni serie: i segni servono a mettere a punto il conteggio delle ripetizioni.</string>
     <string name="sensors_kind_watch">Orologio</string>
     <string name="sensors_kind_esp32">Sensore liftTracker</string>
     <string name="sensors_battery">Batteria: %1$d mV</string>
@@ -161,8 +161,8 @@
     <string name="tab_more">Altro</string>
     <string name="more_title">Altro</string>
     <string name="more_profiles_desc">Chi si allena con questo dispositivo</string>
-    <string name="more_sensors">Sensori e orologio</string>
-    <string name="more_sensors_desc">Sensore e orologio Bluetooth, registrazioni</string>
+    <string name="more_sensors">Sensori di movimento (prova)</string>
+    <string name="more_sensors_desc">Registra i movimenti grezzi dell\'orologio o di un sensore.</string>
     <string name="more_server_desc">Copia di sicurezza e analisi sul tuo server</string>
     <string name="more_treadmill_desc">Registra una sessione cardio via Bluetooth</string>
     <string name="more_version">Versione %1$s</string>
@@ -210,7 +210,8 @@
     <string name="health_rationale">liftTracker legge i dati che consenti (composizione corporea, altezza, battiti e loro variabilità, VO₂ max, sonno, passi, energia, attività, distanza, dislivello positivo e velocità massima) solo per copiarli sul server che hai configurato. Non li invia altrove e non legge i percorsi delle attività. Puoi revocare i permessi in qualsiasi momento da Health Connect.</string>
     <string name="treadmill_record_title">Tapis roulant</string>
     <string name="treadmill_record_intro">Il tapis roulant si collega da solo e la registrazione parte quando il nastro si muove. Puoi avviare il nastro da qui, ma la velocità si regola dalla console. Tieni agganciata la chiave di sicurezza.</string>
-    <string name="treadmill_open_probe">Prova Bluetooth</string>
+    <string name="treadmill_open_probe">Prova degli attrezzi cardio</string>
+    <string name="treadmill_open_probe_desc">Mostra i dati che un attrezzo invia via Bluetooth e permette di provare i comandi.</string>
     <string name="treadmill_connecting">Connessione a %1$s…</string>
     <string name="treadmill_connected">Connesso a %1$s</string>
     <string name="treadmill_record_start">Avvia registrazione</string>
@@ -266,6 +267,10 @@
     <string name="treadmill_more">Aumenta: %1$s</string>
     <string name="treadmill_range_off">Spenta. Accendila e l\'app cambia solo la pendenza per tenere i battiti in questa fascia.</string>
     <string name="treadmill_range_later">Puoi accenderla quando la registrazione è partita.</string>
+    <string name="treadmill_range_ask_title">Questa fascia va bene per te?</string>
+    <string name="treadmill_range_ask_text">%1$d–%2$d battiti al minuto è un punto di partenza, uguale per tutti. Mentre cammini devi riuscire a parlare senza fatica. Se non ci riesci, rallenta e scegli una fascia più bassa. Per cambiare la fascia, regola Minimo e Massimo in questa pagina, poi accendila di nuovo. Se hai un problema di cuore o prendi medicine che influiscono sui battiti, chiedi prima al medico.</string>
+    <string name="treadmill_range_ask_use">Usa questa fascia</string>
+    <string name="treadmill_range_ask_change">Modifica</string>
     <string name="treadmill_range_holding">Accesa: la pendenza resta così.</string>
     <string name="treadmill_range_raising">Accesa: sto alzando la pendenza.</string>
     <string name="treadmill_range_lowering">Accesa: sto abbassando la pendenza.</string>
@@ -359,7 +364,7 @@
     <string name="settings_phone_title">App del telefono</string>
     <string name="workout_set_done">Serie fatta</string>
     <string name="test_mode_title">Modalità test</string>
-    <string name="test_mode_desc">Registra movimenti, battito e messaggi Bluetooth in un file su questo telefono, per trovare i problemi.</string>
+    <string name="test_mode_desc">Registra movimenti, battito e messaggi Bluetooth in un file su questo telefono, per trovare i problemi. Mostra anche le pagine usate per le prove.</string>
     <string name="test_mode_share">Condividi i dati del test</string>
     <string name="test_mode_share_desc">Tutti i file del test in un unico ZIP.</string>
     <string name="test_mode_delete">Elimina i dati del test</string>

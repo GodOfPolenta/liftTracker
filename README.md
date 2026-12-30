@@ -2,85 +2,107 @@
 
 *[Leggi in italiano](README.it.md)*
 
-liftTracker is an open-source, self-hostable strength-training logger for Android.
-You log workouts by hand, like any other gym logger. Optionally, small ESP32 + IMU
-sensors clipped to the barbell or dumbbells measure the speed and quality of every
-rep, count reps and detect the start and end of each set on their own.
+liftTracker is an open-source app to plan and log your workouts: weights, bodyweight and cardio. It runs in the
+browser on any phone or computer, and as an app on Android. You choose where your data live: only on your phone, or on
+a server of your own.
+
+It is a non-profit project. Nothing is sold, there are no ads and no paid features, and the project does not collect your data.
 
 **[Try the demo](https://polentalabs.github.io/liftTracker/)** (invented data, nothing to install) ·
-**[Use it without a server](https://polentalabs.github.io/liftTracker/app/)** (your data stay on your device) ·
-**[Getting started](docs/getting-started.md)** (from zero to the first workout)
+**[Start using it](https://polentalabs.github.io/liftTracker/app/)** (no account, your data stay on your device) ·
+**[Getting started](docs/getting-started.md)** (with your own server, step by step)
 
-> **Status: early development.** The web logger, the backend and the Android app can be
-> installed and are being tried in one home gym; the ESP32 sensors do not exist yet.
-> Follow the progress in [`docs/backlog.md`](docs/backlog.md).
+| Your next workout | What you did | How it is going |
+| --- | --- | --- |
+| ![Home page with the next routine and the muscles it trains](docs/images/home.en.webp) | ![History with the muscles trained in the week](docs/images/history.en.webp) | ![Progress with the calendar of the year and the sets per week](docs/images/progress.en.webp) |
 
-## Built for one home gym, open to yours
+## Goals
 
-liftTracker is made for the maintainer's own home gym, and shared because someone else
-may want the same thing for theirs. It is a personal, non-profit project: nothing is
-sold, and there are no ads, no paid tier and no company behind it. Everything is open, so
-take it, change it and grow your own version around your own equipment.
+- **Logging a set takes a few seconds**, also with no network, and the app stays out of the way while you train.
+- **Your data are yours.** You can export them at any time and move between phone and server.
+- **It fits your equipment**, in a commercial gym or at home: loads, exercises and animations follow what you have.
+- **Everything is optional.** Watch, treadmill, health data and AI assistant add something for those who want them.
+  Logging by hand is always enough.
+- **It stays open.** Anyone can use it, study it, change it and share the result.
 
-The gym it is built around has:
+## What it does today
 
-- a power rack with safeties, a pull-up bar and jammer arms (two independent lever arms);
-- a plate-loaded lat pulldown with a high and a low pulley;
-- an adjustable bench with a leg extension / leg curl and a preacher curl attachment;
-- a back extension bench, a dip station, gymnastic rings, bands and a dip belt;
-- an Olympic barbell, an EZ bar, a landmine and plate-loaded dumbbells;
-- a treadmill with Bluetooth (FTMS) and a rower.
+- **Workouts**: routines, live workout with rest timer, supersets, timed sets, warm-ups and the plates to load.
+- **Exercises**: about 900 from a public catalog, plus your own. The most common ones have an animation.
+- **Progress**: records, volume, muscles trained, estimated strength level, calendar of the year.
+- **Cardio**: treadmills, bikes, ellipticals, rowers and stair climbers
+  [connected over Bluetooth](docs/cardio-machines.md), from the phone apps. Apart from the
+  treadmill, the other machines are still to be tried in a real gym.
+- **Watches**: confirm the sets from the wrist on Wear OS. The apps for Apple Watch and
+  [Garmin](docs/garmin.md) are on trial.
+- **Together**: on a server, friends who see each other's workouts and a coach who follows other people.
+- **AI assistant**, if you want one: it reads your workouts and proposes routines, which you approve or reject. See
+  [how it works](docs/assistant.md) and [how to connect your own](docs/mcp.md).
+- **Home automations**: events for your smart home, for example to [turn on a treadmill's plug](docs/automations.md).
 
-You need none of it in particular. To make liftTracker yours:
+The app is in Italian and English, in kg or pounds.
 
-1. **Describe your gym.** Enter your bars, plates, dumbbells and machines in the web app:
-   the loads it works out, and the routines an AI assistant proposes, follow what you own.
-2. **Use your own exercises.** Add custom exercises next to the built-in catalog,
-   through the [REST API](docs/api.md).
-3. **Make the animations match.** The bundled ones show the equipment above. If your
-   machine has another shape, replace just that one: see
-   [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym).
-   You can also [open an issue](https://github.com/PolentaLabs/liftTracker/issues/new/choose)
-   to ask for another exercise or piece of equipment: it may be added.
-4. **Leave out what you do not have.** Sensors, watch and treadmill are all optional.
+**How mature is it?** It is young and changes often. People train with it, but in few gyms so far, and many combinations
+of watch and machine have never been tried. The [roadmap](docs/backlog.md) says what works and
+what is on trial.
 
-## What it will do
+## The animations
 
-| Feature | Phase |
+| Hip thrust | Pull-up | Chest press on a machine |
+| --- | --- | --- |
+| ![Hip thrust](https://raw.githubusercontent.com/PolentaLabs/exercise-animations/main/animations/3d-woman/hip-thrust-front.webp) | ![Pull-up](https://raw.githubusercontent.com/PolentaLabs/exercise-animations/main/animations/3d/pull-up-back.webp) | ![Chest press on a machine](https://raw.githubusercontent.com/PolentaLabs/exercise-animations/main/animations/3d/machine-chest-press-front.webp) |
+
+Most free exercise animations cannot be redistributed, so the project makes its own. They show the movement from the
+front and from the back, with the working muscles in colour, and a man or a woman performs it. Each one is
+checked for technique before it is added.
+
+They have a repository of their own, [exercise-animations](https://github.com/PolentaLabs/exercise-animations), together
+with the scripts that make them, so that other projects can use them too.
+
+**Is your equipment different?** You can replace a single animation with one of your own machine, on your server and
+without touching the code: [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym).
+You can also [ask for an exercise or a machine](https://github.com/PolentaLabs/liftTracker/issues/new/choose) that is
+missing.
+
+## Make it yours
+
+1. **Describe your gym** in the settings: bars, plates, dumbbells and machines. The app then works out loads you can
+   really make, and an assistant takes your equipment into account.
+2. **Add your exercises** when the catalog does not have them, directly from the search.
+3. **Leave out the rest.** You do not need to connect or turn on anything else.
+
+As an example, [this is the home gym the project started from](docs/example-home-gym.md), with what each piece is
+used for in the app.
+
+## Install
+
+| Where | How |
 | --- | --- |
-| Manual workout logger: exercise catalog, routines and folders, live workout with rest timer, history and charts, backup and export | 0–1 |
-| Per-user equipment inventory (plates, increments, cable stacks, stations) | 0–1 |
-| Optional ESP32 + IMU sensors: rep counting, velocity-based training metrics, automatic set detection, one or two sensors | 0–2 |
-| Optional real-time feedback "game" (tempo / velocity target band) | 3 |
-| Self-hosted backend with offline-first sync, web dashboard and an MCP server so an AI coach can read your data and propose routines | 4 |
-| Treadmill, bike, elliptical, rower and stair climber sessions [over Bluetooth](docs/cardio-machines.md) (FTMS, cycling sensors), heart rate from BLE chest straps or Wear OS | 5 |
-| Events for your home automations (workout started, treadmill about to be used, belt still), with a [smart plug example](docs/automations.md) | 5 |
+| Any phone or computer, without a server | Open the [app](https://polentalabs.github.io/liftTracker/app/) and add it to the home screen |
+| Android, also with a server | The signed APK from the [releases](https://github.com/PolentaLabs/liftTracker/releases), updated with [Obtainium](https://github.com/ImranR98/Obtainium) |
+| iPhone and Apple Watch | The web app now; the native app is in testing, see [`ios/`](ios/) |
+| Your own server | Docker on a NAS, a small server or a Windows PC: [getting started](docs/getting-started.md) |
 
-Sensors are **optional**: the app is fully usable with manual logging only.
+What the apps keep and who sees it: [privacy](docs/privacy.md).
 
 ## Repository layout
 
 | Folder | Content |
 | --- | --- |
-| [`android/`](android/) | Kotlin + Jetpack Compose app (`:core` pure Kotlin, `:app` phone/tablet, later `:wear`) |
-| [`ios/`](ios/) | Swift + SwiftUI apps for iPhone and Apple Watch, installed with TestFlight or with a free Apple Account |
-| [`garmin/`](garmin/) | Monkey C app for Garmin watches, with the Android app or, on an iPhone, with a server; on trial |
-| [`firmware/`](firmware/) | PlatformIO firmware for the ESP32 + MPU-6050 sensor |
-| [`hardware/`](hardware/) | Wiring, bill of materials, parametric 3D-printable case (build123d) |
-| [`tools/`](tools/) | Python reference algorithm, sensor dump analysis, golden tests |
-| [`backend/`](backend/) | FastAPI backend: the hub for all data, and the MCP server for an AI coach |
-| [`web/`](web/) | The logger as an installable web app, served by the backend (Android, iPhone, PC) |
-| [`deploy/`](deploy/) | Docker Compose and self-hosting guides |
-| [`docs/`](docs/) | Contracts between components, architecture decision records, user guides |
+| [`web/`](web/) | The app itself, in TypeScript and React |
+| [`backend/`](backend/) | The server, in Python with FastAPI, and the MCP server for AI assistants |
+| [`android/`](android/) | Android and Wear OS apps, in Kotlin |
+| [`ios/`](ios/) | iPhone and Apple Watch apps, in Swift |
+| [`garmin/`](garmin/) | App for Garmin watches, in Monkey C, on trial |
+| [`docs/`](docs/) | User guides, contracts between the parts, decisions taken |
+| [`firmware/`](firmware/), [`hardware/`](hardware/), [`tools/`](tools/) | An experiment, paused: small sensors for the barbell, their case and the analysis of their data |
 
-## Self-hosting
+## Contributing
 
-New to this? [Getting started](docs/getting-started.md) goes step by step, on a Windows PC or a NAS.
-
-Every release will ship a signed Android APK (installable and updatable with
-[Obtainium](https://github.com/ImranR98/Obtainium)), the sensor firmware binary,
-the case STL/3MF files and a backend Docker image on GHCR. Configuration is done
-only through environment variables; see [`.env.example`](.env.example).
+Ideas, problems and requests are welcome as [issues](https://github.com/PolentaLabs/liftTracker/issues/new/choose).
+The code is written with AI agents and reviewed by a person, who also tries it in the gym. Before changing it read
+[`CLAUDE.md`](CLAUDE.md), which has the conventions for agents and people alike, and [`docs/adr/`](docs/adr/) for the
+decisions taken so far.
 
 ## Exercise data and media
 
@@ -89,13 +111,7 @@ The bundled exercise catalog comes from
 The exercise animations are the project's own and live in a repository of their own,
 [exercise-animations](https://github.com/PolentaLabs/exercise-animations), with the scripts that make
 them, under the same licence: you may change and share them. Third-party exercise animations are **never** included in this repository or in the
-Docker images; an optional installer step can download them onto your own instance
-for personal use under their owner's terms.
-
-## Contributing
-
-Read [`CLAUDE.md`](CLAUDE.md) for the conventions (it is written for AI agents but
-applies to humans too) and [`docs/adr/`](docs/adr/) for the decisions taken so far.
+Docker images.
 
 ## License
 

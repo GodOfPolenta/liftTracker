@@ -200,15 +200,22 @@ def add_hub_routes(
             doc = store.exercises(user_id).get(exercise_id) or store.exercise_in_workouts(user_id, exercise_id) or {}
             names = {str(doc[k]).strip().lower() for k in ("name_en", "name", "name_it") if doc.get(k)}
         profile = store.profile(user_id)
-        wanted = gear or profile.get("animation_gear") or "home"
+        chosen = profile.get("animation_gears")
+        wanted = gear or (chosen.get(source_ref) if isinstance(chosen, dict) else None)
+        wanted = wanted or profile.get("animation_gear") or "home"
         model = model or profile.get("figure_model") or ("woman" if profile.get("sex") == "female" else "man")
         # A stable sort: with the same exercise at home and in a gym, the one for this profile comes first.
         for key, entry in sorted(animations().items(), key=lambda e: e[1].get("gear", "home") != wanted):
             if not (
-                exercise_id in entry.get("exercise_ids", [])
+                key == source_ref
+                or exercise_id in entry.get("exercise_ids", [])
                 or source_ref in entry.get("free_exercise_db", [])
                 or names & set(entry.get("names", []))
             ):
+                continue
+            # Marked "home", it is not the machine: nothing is better than the wrong equipment. An own exercise
+            # named after that equipment means it.
+            if wanted == "gym" and source_ref and entry.get("gear") == "home":
                 continue
             if not MEDIA_RE.match(key):
                 return None

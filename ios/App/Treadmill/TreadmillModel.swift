@@ -11,6 +11,8 @@ final class TreadmillModel: ObservableObject {
     @Published private(set) var scanning = false
     @Published private(set) var devices: [FoundDevice] = []
     @Published private(set) var scanFailed = false
+    /// Whether to ask if the range is right for the person, once, before it is used.
+    @Published var askRange = false
     @Published private(set) var sessions: CardioList
 
     /// A set was filled by one press: the screen goes back to the page.
@@ -180,9 +182,17 @@ final class TreadmillModel: ObservableObject {
     func stopBelt() { recording.stopBelt() }
     func changeResistance(up: Bool) { recording.changeResistance(up: up) }
     func discard() { recording.discard() }
-    func setHolding(_ on: Bool) { recording.setHolding(on) }
     func setRange(_ range: HeartRange) { recording.setRange(range) }
 
+    /// Someone who never chose the range is asked before it moves the incline.
+    func setHolding(_ on: Bool) {
+        if on && !memory.rangeChosen { askRange = true } else { recording.setHolding(on) }
+    }
+
+    func useRange() {
+        memory.confirmRange()
+        recording.setHolding(true)
+    }
     func save() {
         let forWorkout = recording.save()
         cardio.refresh()

@@ -377,7 +377,7 @@ project's own drawings, a folder inside the image (`LIFTTRACKER_ANIMATIONS_DIR`,
 default `/app/animations`) with `<animation>-front.webp`, `<animation>-back.webp` and
 an `index.json` of `{"<animation>": {"main": "front" | "back", "free_exercise_db": [...],
 "exercise_ids": [...], "names": [...]}}`. A catalog exercise is matched by its
-`source_ref` in `free_exercise_db` or by its id in `exercise_ids` (either list may be
+`source_ref` in `free_exercise_db`, by the name of the entry when that is its `source_ref` (the exercises of our own), or by its id in `exercise_ids` (either list may be
 missing), a custom one by its name in lower case, taken from the user's workouts when the
 exercise itself is not stored (imported history). The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
 sides that exist); `?view=front|back` asks for one side, otherwise `main` is sent.
@@ -390,8 +390,8 @@ The subfolder `3d-woman/` holds the `3d` style with the female figure, same name
 drawn style has only the man.
 Some exercises exist twice, on the equipment of a gym at home and on the machine of a commercial
 gym (a walk on the treadmill is uphill at home, flat in the gym): the entry of the second has `"gear": "gym"` in the index. `?gear=home|gym` asks for one;
-without it the profile's `animation_gear` decides. An exercise that exists once is sent whatever
-is asked.
+without it the profile's `animation_gears` for that exercise decides, then its `animation_gear`. An exercise that exists once is sent whatever
+is asked, unless its entry says `"gear": "home"`: a built-in exercise is then not sent to who asks for the machine.
 Without the folder the fallback is simply absent.
 
 ## Gyms

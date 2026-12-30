@@ -58,9 +58,28 @@ public final class TreadmillMemory {
             return range.withLow(low).withHigh(high)
         }
         set {
-            values.set("low_bpm", String(newValue.lowBpm))
-            values.set("high_bpm", String(newValue.highBpm))
+            let before = range
+            // The highest incline alone does not choose the range.
+            if rangeChosen || newValue.lowBpm != before.lowBpm || newValue.highBpm != before.highBpm {
+                keepBounds(newValue)
+            }
             values.set("max_incline_percent", String(newValue.maxInclinePercent))
         }
+    }
+
+    /// The person changed or confirmed the low and high values, which until then are only a starting point, the
+    /// same for everybody. Older versions stored them with every change, so those count too.
+    public var rangeChosen: Bool { values.string("low_bpm") != nil || values.string("high_bpm") != nil }
+
+    /// The person said the range shown is right for them.
+    public func confirmRange() {
+        let shown = range
+        keepBounds(shown)
+        values.set("max_incline_percent", String(shown.maxInclinePercent))
+    }
+
+    private func keepBounds(_ range: HeartRange) {
+        values.set("low_bpm", String(range.lowBpm))
+        values.set("high_bpm", String(range.highBpm))
     }
 }

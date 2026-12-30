@@ -201,7 +201,6 @@ fun AppNavigation(
                 vm = viewModel(),
                 kind = webApp.machineKind,
                 onBack = { showTreadmill = false },
-                onOpenProbe = { showProbe = true },
                 onSavedForWorkout = {
                     showTreadmill = false
                     settingsPart = null
@@ -218,6 +217,7 @@ fun AppNavigation(
                 part = part,
                 onOpenProfiles = { showProfiles = true },
                 onOpenSensors = { showSensors = true },
+                onOpenProbe = { showProbe = true },
                 onOpenServer = { showServer = true },
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
@@ -238,6 +238,7 @@ fun AppNavigation(
                 onOpenProfiles = { showProfiles = true },
                 onOpenWorkout = { showWorkout = true },
                 onOpenSensors = { showSensors = true },
+                onOpenProbe = { showProbe = true },
                 onOpenServer = { showServer = true },
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
@@ -362,6 +363,7 @@ private fun Tabs(
     onOpenProfiles: () -> Unit,
     onOpenWorkout: () -> Unit,
     onOpenSensors: () -> Unit,
+    onOpenProbe: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenTreadmill: () -> Unit,
     onOpenHealth: () -> Unit,
@@ -410,6 +412,7 @@ private fun Tabs(
                     MoreScreen(
                         onOpenProfiles = onOpenProfiles,
                         onOpenSensors = onOpenSensors,
+                        onOpenProbe = onOpenProbe,
                         onOpenServer = onOpenServer,
                         onOpenTreadmill = onOpenTreadmill,
                         onOpenHealth = onOpenHealth,

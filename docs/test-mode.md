@@ -1,11 +1,12 @@
 # Test mode
 
-Contract version: **0.6**
+Contract version: **0.7**
 
 A switch, off by default, in the phone app (More) and in the watch app (More). While it is
 on, the app writes down what it senses, decides and exchanges, to find out afterwards why a
-set was not measured, a message was lost or the incline moved. It changes nothing else: the
-app behaves the same with it on.
+set was not measured, a message was lost or the incline moved. It also shows the pages used
+for testing: movement sensors and cardio machine test on the phone, the sensor on the watch.
+Workouts behave the same with it on.
 
 The files hold training and health data. They stay on the device until the user shares or
 copies them, are never uploaded by the app and never belong in this repository.
@@ -80,3 +81,4 @@ Turning the switch off keeps the files; Delete in the phone app and uninstalling
 | 0.4 | `treadmill_command` also for starting the belt |
 | 0.5 | 100 files kept instead of 20 |
 | 0.6 | `machine`, and `resistance` among the commands |
+| 0.7 | The pages used for testing are shown only while it is on |

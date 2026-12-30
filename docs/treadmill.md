@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.7** · Status: draft
+Contract version: **0.8** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -93,9 +93,18 @@ The first one with a reading younger than 10 s, in this order:
 ## Holding a heart rate range
 
 Offered when the machine says it accepts a target incline. The user sets the range (low
-and high, 80 to 200 bpm, at least 5 apart) and the highest incline allowed (default 6 %,
+and high, 80 to 200 bpm, at least 5 apart) and the highest incline allowed (default 3 %,
 never above the machine's own maximum). It is off until turned on, and for each session
 again. **The speed is never changed.**
+
+The app proposes 100 to 115 bpm and at most 3 % at first, only to start from: it does not know the age, and the right range
+depends on age, fitness and goal. With the usual estimate of the highest heart rate (208 − 0.7 × age, which is off by about 10 bpm
+either way) that is light at 20 and, on average, at the top of moderate at 80; the 115 to 135 bpm of earlier versions was vigorous
+from about 50. A range too low only keeps the belt flat, one too high makes people climb.
+
+Whoever has never changed nor confirmed the two values is asked, the first time they turn it on, whether the range is right for
+them, with a way to tell: while walking they should be able to talk easily. "Change it" turns nothing on. Changing only the highest
+incline does not count as choosing. Values chosen before stay as they are.
 
 One decision per second, from the mean of the fresh readings of the last 15 s (`now`) and
 the same mean 30 s earlier (`trend` = difference). A step is 1 %, rounded to a multiple of
@@ -149,3 +158,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.5 | The incline is not raised on a heart rate that fell all at once or is far below the range |
 | 0.6 | Events for home automations |
 | 0.7 | The watch asks before ending the session |
+| 0.8 | The first time, the app asks whether the heart rate range is right for the person. It proposes 100 to 115 bpm and at most 3 % (they were 115 to 135 and 6 %) |

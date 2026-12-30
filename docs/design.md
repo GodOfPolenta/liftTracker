@@ -392,8 +392,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   time left, never as the time of day it ends at.
 - The watch opens on the workout by itself when one starts on the phone. A switch in its "More" ("Altro")
   turns this off. It closes by itself when the workout ends on the phone.
-- The watch app has one icon in the app list. Its two other uses, sensor and heart rate strap, open from
-  a small "More" ("Altro") button, shown only when there is no workout.
+- The watch app has one icon in the app list. The heart rate strap opens from a small "More" ("Altro")
+  button, shown only when there is no workout; the sensor is there only with the watch's test mode on.
 
 ## Words
 
@@ -528,8 +528,10 @@ A new or changed text is read by reviewers who did not write it, one for the tec
   by the figure with its muscles, never by a letter when its muscles are known. Its
   animation, on the light stage, shows the main side first, the other on request; until it is loaded the icon stands in its place. On a page less than 900 wide it
   opens from the picture, so the sets have the room; on a wider one it is always beside them.
-- Some exercises are shown both on home equipment and on a gym machine; which one is a choice of the profile, in
-  the settings ("Equipment in the animations"), never a button on the exercise.
+- A few exercises are done in two ways that look different, such as a lever press on its machine or on the jammer arms of a rack.
+  They stay one exercise: two buttons under the animation, named after the equipment and never "home" or "gym", choose the one shown, and
+  the choice is remembered for that exercise. Icon and points follow it, loads and records do not change. There is no setting for all.
+- A new built-in exercise is added only when the movement changes, not when only the equipment looks different.
 - The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
   it is the same on every device.
 - The 3D figure is a man or a woman, the same one everywhere: animations, icons, muscle map. The movement, the

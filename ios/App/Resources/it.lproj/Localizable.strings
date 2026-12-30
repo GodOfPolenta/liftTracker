@@ -199,6 +199,10 @@
 "treadmill_off_link" = "Si è spenta: il collegamento con il tapis roulant è caduto. La pendenza resta dov'è.";
 "treadmill_off_manual" = "Si è spenta: hai cambiato la pendenza dal tapis roulant.";
 "treadmill_pct" = "%1$@ %%";
+"treadmill_range_ask_change" = "Modifica";
+"treadmill_range_ask_text" = "%1$@–%2$@ battiti al minuto è un punto di partenza, uguale per tutti. Mentre cammini devi riuscire a parlare senza fatica. Se non ci riesci, rallenta e scegli una fascia più bassa. Per cambiare la fascia, regola Minimo e Massimo in questa pagina, poi accendila di nuovo. Se hai un problema di cuore o prendi medicine che influiscono sui battiti, chiedi prima al medico.";
+"treadmill_range_ask_title" = "Questa fascia va bene per te?";
+"treadmill_range_ask_use" = "Usa questa fascia";
 "treadmill_range_heart_fell" = "Accesa, ma la pendenza non sale perché i battiti letti sono scesi di colpo. Stringi l'orologio al polso. Per far ripartire la regolazione, spegnila e riaccendila.";
 "treadmill_range_heart_low" = "Accesa, ma la pendenza non sale perché i battiti sono molto sotto la fascia. Controlla l'orologio o aumenta la velocità.";
 "treadmill_range_high" = "Massimo";

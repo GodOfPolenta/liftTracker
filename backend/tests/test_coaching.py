@@ -334,6 +334,10 @@ def test_each_person_chooses_what_friends_see(server: Server):
         pages += ["/stats/progress", "/stats/lifts", "/stats/activity", "/me"]
         return json.dumps([server.ok("GET", p, who, athlete="carla") for p in pages])
 
+    def beats(text: str) -> list[str]:
+        """The heart rates in it, as whole numbers: a random id can contain the same digits."""
+        return re.findall(r"\b11[13]\b", text)
+
     # At first: heart rate and the notes of the routines, not those of the day.
     assert server.ok("GET", "/me/groups", "carla")["friends_see"] == {
         "heart_rate": True,
@@ -341,25 +345,25 @@ def test_each_person_chooses_what_friends_see(server: Server):
         "session_notes": False,
     }
     text = seen()
-    assert "111" in text and "plan note" in text and "plan all" in text and "secret" not in text
+    assert beats(text) and "plan note" in text and "plan all" in text and "secret" not in text
 
     server.ok("PUT", "/me/friends-see", "carla", {"heart_rate": False, "routine_notes": False})
     text = seen()
-    assert not any(word in text for word in ("111", "113", "strap", "plan ", "secret"))
+    assert not beats(text) and not any(word in text for word in ("strap", "plan ", "secret"))
 
     chosen = server.ok("PUT", "/me/friends-see", "carla", {"session_notes": True})["friends_see"]
     assert chosen == {"heart_rate": False, "routine_notes": False, "session_notes": True}
     text = seen()
     for word in ("secret day", "secret set", "secret, no routine", "secret now", "secret walk"):
         assert word in text
-    assert "plan " not in text and "111" not in text
+    assert "plan " not in text and not beats(text)
     assert server.ask("PUT", "/me/friends-see", "carla", {"heart_rate": "yes"}).status_code == 400
 
     # A coach sees it all, whatever friends see.
     server.ok("PUT", "/me/friends-see", "carla", {"session_notes": False})
     server.coached()
     text = seen()
-    assert all(word in text for word in ("111", "plan note", "secret day", "secret now"))
+    assert beats(text) and all(word in text for word in ("plan note", "secret day", "secret now"))
 
 
 def test_a_coach_needs_the_consent_of_each_person(server: Server):

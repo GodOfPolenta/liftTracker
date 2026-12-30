@@ -842,6 +842,12 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
   .bar:has(+ main > .chat) h1 { flex: 0 1 500px; }
 }
 
+/* The two ways an exercise is shown, under its animation. */
+.version { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.version p { margin: 0; font-size: 0.88rem; }
+.version .chips button { flex: 1 1 0; }
+.sheet.peek .version { padding: 0 var(--gutter); }
+
 /* A routine to read: what someone wrote keeps its lines. */
 .planned .row.person { align-items: flex-start; }
 .planned button.show { padding: 0; }

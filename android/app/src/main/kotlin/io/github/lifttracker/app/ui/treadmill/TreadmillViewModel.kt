@@ -40,6 +40,9 @@ class TreadmillViewModel(
 
     val scan: StateFlow<ScanState> = _scan.asStateFlow()
     val recording = container.treadmill
+
+    /** Knows whether the person ever chose the heart rate range. */
+    val memory = container.treadmillMemory
     val units = container.units.system
     val sessions = container.cardioSync.list
 
