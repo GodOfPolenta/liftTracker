@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from . import catalog
-from .db import Database, Principal, next_seq, now_iso
+from .db import OWN, Database, Principal, next_seq, now_iso
 from .validation import validate_routine
 
 KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio", "coach_note", "coach_comment")
@@ -320,7 +320,12 @@ class Store:
             item["send_to"] = json.loads(send_to)
         return item
 
-    def proposals(self, user_id: str, status: str | None = None) -> list[dict[str, Any]]:
+    def proposals(self, who: Principal, status: str | None = None) -> list[dict[str, Any]]:
+        """What the person has for a friend, with the message in it, is not for their coach."""
+        found = self._proposals(who.user_id, status)
+        return [p for p in found if who.level == OWN or not p.get("send_to")]
+
+    def _proposals(self, user_id: str, status: str | None = None) -> list[dict[str, Any]]:
         query, args = "SELECT * FROM proposals WHERE user_id = ?", [user_id]
         if status:
             query += " AND status = ?"
@@ -328,10 +333,12 @@ class Store:
         with self.db.connect() as c:
             return [self._proposal(r) for r in c.execute(query + " ORDER BY created_at DESC", args).fetchall()]
 
-    def proposal(self, proposal_id: str, user_id: str) -> dict[str, Any]:
+    def proposal(self, proposal_id: str, who: Principal) -> dict[str, Any]:
         with self.db.connect() as c:
-            row = c.execute("SELECT * FROM proposals WHERE id = ? AND user_id = ?", (proposal_id, user_id)).fetchone()
-        if row is None:
+            row = c.execute(
+                "SELECT * FROM proposals WHERE id = ? AND user_id = ?", (proposal_id, who.user_id)
+            ).fetchone()
+        if row is None or (row["send_to"] and who.level != OWN):
             raise StoreError("not_found", "proposal not found")
         return self._proposal(row)
 
@@ -446,7 +453,7 @@ class Store:
         status = {"approve": "approved", "reject": "rejected", "withdraw": "superseded"}.get(decision)
         if status is None:
             raise StoreError("validation_failed", "decision must be approve or reject")
-        proposal = self.proposal(proposal_id, principal.user_id)
+        proposal = self.proposal(proposal_id, principal)
         if proposal["status"] != "pending":
             raise StoreError("conflict", f"the proposal is already {proposal['status']}")
         result: dict[str, Any] = {}
@@ -472,4 +479,4 @@ class Store:
                 "WHERE id = ?",
                 (status, decided, result.get("routine_id"), next_seq(c), proposal_id),
             )
-        return {**self.proposal(proposal_id, principal.user_id), **result}
+        return {**self.proposal(proposal_id, principal), **result}

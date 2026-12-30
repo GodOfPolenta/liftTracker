@@ -22,7 +22,7 @@ export function coachAddress(origin: string, code: string): string {
 /** Opens the phone app on an invitation. It works on one server only, so the address of that goes with the code. */
 export function coachLink(platform: Platform, origin: string, code: string): string {
   const server = btoa(origin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  return pageLink(platform, `coach/${code}.${server}`);
+  return pageLink(platform, `coach/${code}-${server}`);
 }
 
 export interface Invitation {
@@ -35,8 +35,9 @@ export interface Invitation {
 export function invitationOf(text: string): Invitation {
   const link = /(https?:\/\/[^\s#]+)#\/coach\/([\w-]+)/.exec(text);
   if (link) return { code: codeIn(link[2]!), server: originOf(() => link[1]!) };
-  const [code = "", server = ""] = text.split(".");
-  return { code: codeIn(code), server: originOf(() => atob(server.trim().replace(/-/g, "+").replace(/_/g, "/"))) };
+  const given = /^\s*(\w{4}-\w{4})-([\w-]+)\s*$/.exec(text);
+  if (!given) return { code: codeIn(text), server: null };
+  return { code: given[1]!, server: originOf(() => atob(given[2]!.replace(/-/g, "+").replace(/_/g, "/"))) };
 }
 
 /** What cannot be a code is none: whoever writes a link must not choose words that the page then shows. */

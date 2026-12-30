@@ -869,7 +869,7 @@ def create_mcp(
     @mcp.tool(annotations=READ_ONLY)
     def list_proposals(ctx: Context, status: str | None = None) -> dict[str, Any]:
         """Routine proposals and their status (pending, approved, rejected, superseded)."""
-        return {"proposals": store.proposals(user_of(ctx), status)}
+        return {"proposals": store.proposals(principal_in(ctx), status)}
 
     @mcp.tool(annotations=WRITES)
     def withdraw_proposal(ctx: Context, proposal_id: str) -> dict[str, Any]:

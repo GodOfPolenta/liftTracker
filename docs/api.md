@@ -123,7 +123,7 @@ There are two levels of sharing, both off until the person turns them on.
   routines. The answer holds as long as the two have a group in common with that coach; afterwards the person is
   asked again. `athletes` are the people the user is the coach of.
 - **Coach by invitation** (ADR 0038). Anyone with a profile can invite someone, who accepts: the same level, with no group and no administrator. `invited` is true. It holds
-  until one of the two ends it. The link is `https://<server>/#/coach/<code>`. To a phone app it goes as `lifttracker://coach/<code>.<server>`, with the
+  until one of the two ends it. The link is `https://<server>/#/coach/<code>`. To a phone app it goes as `lifttracker://coach/<code>-<server>`, with the
   address of the server in base64url without padding.
 
 `others` says whether anybody else has a profile on this server.

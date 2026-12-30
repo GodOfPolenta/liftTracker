@@ -54,6 +54,10 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, it]
         LSRequiresIPhoneOS: true
+        # lifttracker://routine/… and lifttracker://coach/…, from the pages of a shared routine and of an invitation (docs/app-host.md).
+        CFBundleURLTypes:
+          - CFBundleURLName: $(LIFTTRACKER_ID)
+            CFBundleURLSchemes: [lifttracker]
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen:
           UIColorName: Background
