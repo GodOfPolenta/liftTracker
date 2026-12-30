@@ -12,7 +12,7 @@ maintainer reviews, tests in the gym and decides.
    by" line, no first names, no details about the people who use the maintainer's
    instance. Their gym equipment is described by type (rack, treadmill), without
    brands or models. Configuration
-   only through environment variables (`.env`, with `.env.example` committed).
+   only through environment variables (`backend/.env`, with `backend/.env.example` committed).
    Anonymous sensor sample dumps in `tools/samples/` are allowed.
 2. **No third-party protected media.** Only data and artwork that may be
    redistributed, kept with their licence and credit: the exercise data of
@@ -73,7 +73,7 @@ kept portable to Kotlin Multiplatform.
   GitHub Secrets, NAS setup), stop and write step-by-step instructions.
 - New decisions that are hard to reverse get a short ADR in `docs/adr/`.
 - Ideas and requests not yet scheduled become GitHub issues labelled `backlog` and a
-  priority (`priority-medium`, `priority-low`), summarised in `docs/backlog.md`.
+  priority (`priority-medium`, `priority-low`), linked from `docs/backlog.md`.
 
 ## Delegation and model choice ("Delega e scelta del modello")
 
@@ -125,7 +125,7 @@ Rules:
 | `.claude/agents/` | Subagents for delegated work (see above) |
 | `.claude/hooks/` | Hook scripts used by subagents |
 | `docs/adr/` | Architecture decision records |
-| `docs/backlog.md` | Roadmap by phase and backlog |
+| `docs/backlog.md` | Roadmap: what works, what is on trial, what may come |
 | `docs/data-model.md` | Data model contract (app DB, backend, MCP) |
 | `docs/mcp.md` | MCP server contract |
 | `backend/src/lifttracker_backend/routine_guide.md` | Rules for assistants that write routines, served by the MCP server. Update it when the app reads routines differently |

@@ -433,8 +433,8 @@ for d in range(60, -1, -1):
     if d % 20 == 0:
         rec("vo2_max", at(d, 8), {"ml_per_kg_min": round(43 + (60 - d) / 25, 1)})
 for d, kind, h, mins, km, top, bpm in (
-    (5, "snowboarding", 9, 290, 31.4, 17.2, 118),
-    (12, "snowboarding", 9, 255, 26.8, 15.8, 121),
+    (5, "running", 18, 42, 7.2, None, 148),
+    (12, "biking", 10, 95, 29.5, 13.1, 129),
     (18, "hiking", 10, 165, 9.3, None, 112),
     (25, "biking", 15, 80, 24.6, 12.4, 131),
 ):
@@ -498,10 +498,10 @@ for cat, title, body, days in (
     ),
     (
         "decision",
-        say("Gambe dopo la neve", "Legs after the snow"),
+        say("Gambe dopo la corsa", "Legs after a run"),
         say(
-            "Nei due giorni dopo una giornata di snowboard niente squat pesante.",
-            "No heavy squat in the two days after a day of snowboarding.",
+            "Il giorno dopo una corsa lunga niente squat pesante.",
+            "No heavy squat on the day after a long run.",
         ),
         11,
     ),

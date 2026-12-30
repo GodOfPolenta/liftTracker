@@ -2,102 +2,119 @@
 
 *[Read in English](README.md)*
 
-liftTracker è un'app Android open source e installabile in self-hosting per registrare
-gli allenamenti di forza. Gli allenamenti si registrano a mano, come in qualsiasi altro
-logger da palestra. In più, se vuoi, dei piccoli sensori ESP32 + IMU fissati al bilanciere
-o ai manubri misurano velocità e qualità di ogni ripetizione, contano le ripetizioni e
-riconoscono da soli inizio e fine di ogni serie.
+liftTracker è un'app open source per preparare e registrare gli allenamenti: pesi, corpo libero e cardio. Funziona nel
+browser di qualsiasi telefono o computer, e come app su Android. Sei tu a scegliere dove stanno i dati: solo sul
+telefono oppure su un tuo server.
+
+È un progetto senza scopo di lucro. Non si vende niente, non ci sono pubblicità né funzioni a pagamento, e il progetto non raccoglie
+i tuoi dati.
 
 **[Prova la demo](https://polentalabs.github.io/liftTracker/)** (dati inventati, niente da installare) ·
-**[Usala senza server](https://polentalabs.github.io/liftTracker/app/)** (i dati restano sul tuo dispositivo) ·
-**[Per iniziare](docs/getting-started.it.md)** (da zero al primo allenamento)
+**[Inizia a usarla](https://polentalabs.github.io/liftTracker/app/)** (senza account, i dati restano sul tuo dispositivo) ·
+**[Per iniziare](docs/getting-started.it.md)** (con un tuo server, passo per passo)
 
-> **Stato: sviluppo iniziale.** Il diario web, il backend e l'app Android si possono
-> installare e sono in prova in una home gym; i sensori ESP32 non esistono ancora.
-> L'avanzamento è in [`docs/backlog.md`](docs/backlog.md).
+| Il prossimo allenamento | Quello che hai fatto | Come sta andando |
+| --- | --- | --- |
+| ![Pagina iniziale con la prossima scheda e i muscoli che allena](docs/images/home.it.webp) | ![Storico con i muscoli allenati nella settimana](docs/images/history.it.webp) | ![Progressi con il calendario dell'anno e le serie per settimana](docs/images/progress.it.webp) |
 
-## Nato per una home gym, aperto alla tua
+## Obiettivi
 
-liftTracker è pensato per la home gym di chi lo mantiene, ed è condiviso perché qualcun
-altro potrebbe volere la stessa cosa per la propria. È un progetto personale e senza scopo
-di lucro: non si vende niente, non ci sono pubblicità, versioni a pagamento o aziende
-dietro. È tutto aperto: prendilo, modificalo e fanne la tua versione, attorno alla tua
-attrezzatura.
+- **Registrare una serie richiede pochi secondi**, anche senza rete, e l'app non ti distrae mentre ti alleni.
+- **I dati sono tuoi.** Puoi esportarli quando vuoi e spostarli tra telefono e server.
+- **Si adatta alla tua attrezzatura**, in palestra o a casa: carichi, esercizi e animazioni seguono quello che hai.
+- **Tutto è facoltativo.** Orologio, tapis roulant, dati sulla salute e assistente AI aggiungono qualcosa per chi li vuole.
+  Registrare a mano basta sempre.
+- **Resta aperta.** Chiunque può usarla, studiarla, modificarla e condividere il risultato.
 
-La palestra attorno a cui è costruito ha:
+## Cosa fa oggi
 
-- un power rack con fermi di sicurezza, sbarra per trazioni e jammer arms (due bracci a leva indipendenti);
-- una lat machine caricata a dischi, con carrucola alta e bassa;
-- una panca regolabile con leg extension / leg curl e panca Scott;
-- una panca per hyperextension, una stazione per dip, anelli, elastici e cintura per zavorra;
-- un bilanciere olimpico, un bilanciere EZ, una landmine e manubri caricabili;
-- un tapis roulant con Bluetooth (FTMS) e un vogatore.
+- **Allenamenti**: schede, allenamento in corso con il timer dei recuperi, superserie, serie a tempo, riscaldamento e
+  dischi da caricare.
+- **Esercizi**: circa 900 da un catalogo pubblico, più i tuoi. I più comuni hanno un'animazione.
+- **Progressi**: record, volume, muscoli allenati, livello di forza stimato, calendario dell'anno.
+- **Cardio**: tapis roulant, cyclette, ellittiche, vogatori e simulatori di scale
+  [collegati via Bluetooth](docs/cardio-machines.md) (in inglese), dalle app per telefono. A parte il
+  tapis roulant, gli altri attrezzi sono ancora da provare in una vera palestra.
+- **Orologi**: confermi le serie dal polso con Wear OS. Le app per Apple Watch e [Garmin](docs/garmin.md) sono
+  in prova.
+- **Insieme**: su un server, amici che vedono gli allenamenti l'uno dell'altro e un coach che segue altre persone.
+- **Assistente AI**, se lo vuoi: legge i tuoi allenamenti e propone schede, che tu approvi o rifiuti. Leggi
+  [come funziona](docs/assistant.md) e [come collegare il tuo](docs/mcp.md) (in inglese).
+- **Automazioni di casa**: eventi per la tua casa intelligente, per esempio per
+  [accendere la presa del tapis roulant](docs/automations.md) (in inglese).
 
-Non serve avere proprio queste cose. Per farlo diventare tuo:
+L'app è in italiano e in inglese, in kg o in libbre.
 
-1. **Descrivi la tua palestra.** Inserisci bilancieri, dischi, manubri e macchine nella web
-   app: i carichi calcolati, e le schede proposte da un assistente AI, seguono quello che hai.
-2. **Usa i tuoi esercizi.** Aggiungi esercizi personalizzati accanto a quelli del catalogo,
-   con la [REST API](docs/api.md) (in inglese).
-3. **Adatta le animazioni.** Quelle incluse mostrano l'attrezzatura qui sopra. Se la tua
-   macchina ha un'altra forma, sostituisci solo quella: vedi
-   [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym) (in inglese).
-   Puoi anche [aprire una issue](https://github.com/PolentaLabs/liftTracker/issues/new/choose)
-   per chiedere un altro esercizio o un altro attrezzo: potrebbe essere aggiunto.
-4. **Lascia fuori quello che non hai.** Sensori, orologio e tapis roulant sono opzionali.
+**A che punto è?** È giovane e cambia spesso. C'è chi la usa per allenarsi, ma finora in poche palestre, e molte
+combinazioni di orologi e attrezzi non sono mai state provate. La [roadmap](docs/backlog.md) (in inglese)
+indica che cosa funziona e che cosa è in prova.
 
-## Cosa farà
+## Le animazioni
 
-| Funzione | Fase |
+| Hip thrust | Trazioni | Chest press alla macchina |
+| --- | --- | --- |
+| ![Hip thrust](https://raw.githubusercontent.com/PolentaLabs/exercise-animations/main/animations/3d-woman/hip-thrust-front.webp) | ![Trazioni](https://raw.githubusercontent.com/PolentaLabs/exercise-animations/main/animations/3d/pull-up-back.webp) | ![Chest press alla macchina](https://raw.githubusercontent.com/PolentaLabs/exercise-animations/main/animations/3d/machine-chest-press-front.webp) |
+
+La maggior parte delle animazioni gratuite di esercizi non si può ridistribuire, quindi il progetto fa le proprie. Mostrano il
+movimento da davanti e da dietro, con i muscoli al lavoro colorati, eseguito da un uomo o da una donna. La tecnica di
+ognuna viene controllata prima di aggiungerla.
+
+Hanno un repository a parte, [exercise-animations](https://github.com/PolentaLabs/exercise-animations), insieme agli
+script che le creano, così anche altri progetti possono usarle.
+
+**La tua attrezzatura è diversa?** Sul tuo server puoi sostituire una singola animazione con una della tua macchina, senza
+toccare il codice: [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym) (in inglese).
+Puoi anche [chiedere un esercizio o una macchina](https://github.com/PolentaLabs/liftTracker/issues/new/choose) che
+manca.
+
+## Adattala a te
+
+1. **Descrivi la tua palestra** nelle impostazioni: bilancieri, dischi, manubri e macchine. L'app calcola così carichi che
+   puoi davvero comporre, e un assistente tiene conto della tua attrezzatura.
+2. **Aggiungi i tuoi esercizi** quando il catalogo non li ha, direttamente dalla ricerca.
+3. **Tralascia il resto.** Non serve collegare o attivare altro.
+
+Come esempio, [questa è la palestra in casa da cui è nato il progetto](docs/example-home-gym.it.md), con l'uso di ogni
+attrezzo nell'app.
+
+## Installazione
+
+| Dove | Come |
 | --- | --- |
-| Logger manuale: catalogo esercizi, schede e cartelle, allenamento live con timer di recupero, storico e grafici, backup ed export | 0–1 |
-| Inventario dell'attrezzatura per utente (dischi, incrementi, pacchi pesi, stazioni) | 0–1 |
-| Sensori ESP32 + IMU opzionali: conteggio ripetizioni, metriche di velocità (VBT), rilevamento automatico delle serie, uno o due sensori | 0–2 |
-| "Giochino" opzionale in tempo reale (banda bersaglio di tempo/velocità) | 3 |
-| Backend in self-hosting con sincronizzazione offline-first, dashboard web e server MCP per far leggere i dati e proporre schede a un coach AI | 4 |
-| Tapis roulant, cyclette, ellittica, vogatore e stepper [via Bluetooth](docs/cardio-machines.md) (FTMS, sensori da bici), frequenza cardiaca da fascia BLE o Wear OS | 5 |
-| Eventi per le automazioni di casa (allenamento iniziato, tapis roulant in uso, nastro fermo), con un [esempio di presa intelligente](docs/automations.md) | 5 |
+| Qualsiasi telefono o computer, senza server | Apri l'[app](https://polentalabs.github.io/liftTracker/app/) e aggiungila alla schermata Home |
+| Android, anche con un server | L'APK firmato dalle [release](https://github.com/PolentaLabs/liftTracker/releases), aggiornato con [Obtainium](https://github.com/ImranR98/Obtainium) |
+| iPhone e Apple Watch | Per ora l'app nel browser; quella nativa è in prova, vedi [`ios/`](ios/) |
+| Un tuo server | Docker su un NAS, un piccolo server o un PC Windows: [per iniziare](docs/getting-started.it.md) |
 
-I sensori sono **opzionali**: l'app si usa completamente anche solo con la registrazione manuale.
+Che cosa conservano le app e chi lo vede: [privacy](docs/privacy.it.md).
 
 ## Struttura del repository
 
 | Cartella | Contenuto |
 | --- | --- |
-| [`android/`](android/) | App Kotlin + Jetpack Compose (`:core` Kotlin puro, `:app` telefono/tablet, poi `:wear`) |
-| [`ios/`](ios/) | App Swift + SwiftUI per iPhone e Apple Watch, da installare con TestFlight o con un Apple Account gratuito |
-| [`garmin/`](garmin/) | App in Monkey C per orologi Garmin, con l'app Android o, su iPhone, con un server; in prova |
-| [`firmware/`](firmware/) | Firmware PlatformIO per il sensore ESP32 + MPU-6050 |
-| [`hardware/`](hardware/) | Cablaggio, distinta materiali, case parametrico stampabile in 3D (build123d) |
-| [`tools/`](tools/) | Algoritmo di riferimento in Python, analisi dei dump dei sensori, golden test |
-| [`backend/`](backend/) | Backend FastAPI: il punto unico per tutti i dati, e il server MCP per un coach AI |
-| [`web/`](web/) | Il diario di allenamento come web app installabile, servita dal backend (Android, iPhone, PC) |
-| [`deploy/`](deploy/) | Docker Compose e guide per il self-hosting |
-| [`docs/`](docs/) | Contratti tra componenti, decisioni architetturali (ADR), guide utente |
+| [`web/`](web/) | L'app vera e propria, in TypeScript e React |
+| [`backend/`](backend/) | Il server, in Python con FastAPI, e il server MCP per gli assistenti AI |
+| [`android/`](android/) | Le app per Android e Wear OS, in Kotlin |
+| [`ios/`](ios/) | Le app per iPhone e Apple Watch, in Swift |
+| [`garmin/`](garmin/) | L'app per gli orologi Garmin, in Monkey C, in prova |
+| [`docs/`](docs/) | Guide, contratti tra le parti, decisioni prese |
+| [`firmware/`](firmware/), [`hardware/`](hardware/), [`tools/`](tools/) | Un esperimento, in pausa: piccoli sensori per il bilanciere, la loro custodia e l'analisi dei dati |
 
-## Self-hosting
+## Contribuire
 
-Parti da zero? [Per iniziare](docs/getting-started.it.md) spiega ogni passo, su un PC Windows o su un NAS.
-
-Ogni release conterrà un APK Android firmato (installabile e aggiornabile con
-[Obtainium](https://github.com/ImranR98/Obtainium)), il firmware del sensore, i file
-STL/3MF del case e un'immagine Docker del backend su GHCR. La configurazione avviene solo
-tramite variabili d'ambiente; vedi [`.env.example`](.env.example).
+Idee, problemi e richieste sono benvenuti nelle [issue](https://github.com/PolentaLabs/liftTracker/issues/new/choose).
+Il codice è scritto con agenti AI e controllato da una persona, che lo prova anche in palestra. Prima di modificarlo leggi
+[`CLAUDE.md`](CLAUDE.md), che contiene le convenzioni per agenti e persone, e [`docs/adr/`](docs/adr/) per le decisioni
+prese finora (in inglese).
 
 ## Dati e media degli esercizi
 
 Il catalogo incluso viene da
 [yuhonas/free-exercise-db](https://github.com/yuhonas/free-exercise-db) (pubblico dominio).
-Le animazioni degli esercizi sono del progetto e hanno un repository tutto loro,
+Le animazioni degli esercizi sono del progetto e hanno un repository separato,
 [exercise-animations](https://github.com/PolentaLabs/exercise-animations), con gli script che le
 producono e la stessa licenza: puoi modificarle e condividerle. Le animazioni di terze parti **non** sono mai incluse nel repository né nelle immagini
-Docker; un passo opzionale dell'installazione può scaricarle sulla tua istanza per uso
-personale, secondo i termini del proprietario.
-
-## Contribuire
-
-Leggi [`CLAUDE.md`](CLAUDE.md) per le convenzioni e [`docs/adr/`](docs/adr/) per le
-decisioni prese finora. La documentazione tecnica è in inglese.
+Docker.
 
 ## Licenza
 
