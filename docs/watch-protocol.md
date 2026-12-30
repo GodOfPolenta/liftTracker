@@ -222,8 +222,8 @@ workout" in the watch's More, on by default).
   it back.
 - **Opening.** A snapshot with a workout other than the one shown last opens the workout screen and turns the
   display on, once per workout, unless the screen is already open with the display lit. Android lets an app in the
-  background do this only with "Display over other apps", which many watches offer only through `adb` (see
-  `android/README.md`). The watch also posts a notification with vibration and a full screen intent, which
+  background do this only with "Display over other apps", which Wear OS 4 and later offer only through `adb` (see
+  `android/README.md`); the switch in More says which of the two happens. The watch also posts a notification with vibration and a full screen intent, which
   the system may show as a card to tap; it goes away when the screen opens or the workout ends.
 - **Closing.** When the workout ends, finished or discarded on the phone, or is abandoned, the workout screen
   closes by itself and the watch face is back. The service goes on: it still sends what is left. Opened by hand
