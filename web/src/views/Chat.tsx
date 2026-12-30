@@ -175,6 +175,22 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
     question.current?.scrollIntoView({ block: "start" });
   }, [messages.length, proposals]);
 
+  // The buttons of a proposal stay in sight just above what is at the bottom, the field or the limit (styles.css, "decide").
+  const chat = useRef<HTMLDivElement>(null);
+  const limited = state.limit !== null;
+  useEffect(() => {
+    const bottom = chat.current?.nextElementSibling;
+    if (!(bottom instanceof HTMLElement)) return;
+    const page = document.documentElement;
+    const measured = new ResizeObserver(() => page.style.setProperty("--field", `${bottom.offsetHeight}px`));
+    // With its padding: the bar of the rest changes that alone.
+    measured.observe(bottom, { box: "border-box" });
+    return () => {
+      measured.disconnect();
+      page.style.removeProperty("--field");
+    };
+  }, [limited]);
+
   /** `again`: the message that failed, whose pictures the server still has. */
   const send = async (text: string, pictures: Picture[] = [], again?: string): Promise<boolean> => {
     setError(null);
@@ -216,7 +232,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
 
   return (
     <>
-      <div className="chat" role="log" onMouseDown={keepKeyboard}>
+      <div ref={chat} className="chat" role="log" onMouseDown={keepKeyboard}>
         {messages.length === 0 && (
           <>
             <p className="muted">{t("chat.empty")}</p>
@@ -510,11 +526,7 @@ function Composer(props: { /** Offers ways to begin about the workout in progres
     // Where the keyboard lies over the page, only the part in sight changes (lib/keyboard.ts).
     const part = window.visualViewport ?? window;
     part.addEventListener("resize", stay);
-    const grown = new ResizeObserver(() => {
-      // The buttons of a proposal stay in sight just above the field (styles.css, "decide").
-      page.style.setProperty("--field", `${form.current?.offsetHeight ?? 0}px`);
-      stay();
-    });
+    const grown = new ResizeObserver(stay);
     if (form.current) grown.observe(form.current);
     // An answer makes the page longer without moving it: whoever reads its beginning is not at the end.
     const longer = new ResizeObserver(look);
@@ -525,7 +537,6 @@ function Composer(props: { /** Offers ways to begin about the workout in progres
       part.removeEventListener("resize", stay);
       grown.disconnect();
       longer.disconnect();
-      page.style.removeProperty("--field");
     };
   }, []);
 

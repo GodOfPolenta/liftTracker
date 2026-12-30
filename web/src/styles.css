@@ -870,6 +870,8 @@ main.setup.read { padding-top: calc(24px + env(safe-area-inset-top)); }
 .offer { overflow: clip; }
 .offer .decide { --under: calc(68px + env(safe-area-inset-bottom)); position: sticky; z-index: 3; bottom: var(--under); margin: 0 -16px -16px; padding: 12px 16px 16px; background: var(--panel); border-top: 1px solid var(--line); }
 .offer .decide button { flex: 1 1 auto; }
+/* What gets the focus does not end under them. */
+.offer :is(button, summary) { scroll-margin-bottom: 220px; }
 .offer .decide .error { flex-basis: 100%; margin: 0; }
 .app:has(.restbar) .offer .decide { --under: calc(116px + env(safe-area-inset-bottom)); }
 main:has(> .composer) .offer .decide { bottom: calc(max(var(--below), var(--keyboard, 0px)) + var(--field, 64px)); }
