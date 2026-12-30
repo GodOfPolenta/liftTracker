@@ -5,7 +5,7 @@ Fanno quello che fanno le app Android e Wear OS: la web app sul telefono, con un
 delle spinte con il bilanciere, il tapis roulant che si registra da solo, Apple Salute copiata sul tuo server. Le differenze sono in
 [`docs/ios.md`](../docs/ios.md) (in inglese). *[English](README.md)*
 
-**Stato:** compilate e provate da GitHub Actions e nel simulatore. **Mai provate finora su iPhone, Apple Watch o tapis roulant veri.**
+**Stato:** compilate e provate da GitHub Actions e nel simulatore. Le usano poche persone, su iPhone veri e un Apple Watch. **Mai provate finora con un tapis roulant.**
 
 ## Installare con TestFlight
 
