@@ -4,7 +4,7 @@
 import { trainedS } from "./pause";
 import type { Routine, Workout, WorkoutSet } from "./types";
 import { fieldsOf, isHeld } from "./tracking";
-import { lastPerformance, restAfter, setsInOrder, type StartOptions, startWorkout, totalReps } from "./workout";
+import { lastPerformance, restAfter, setsInOrder, sidedTime, type StartOptions, startWorkout, totalReps } from "./workout";
 
 const REP_S = 4;
 /** Getting into position, putting the weight back and ticking the set. */
@@ -23,7 +23,7 @@ const THEORY_WEIGHT = 1;
 const PACE = [0.5, 2] as const;
 
 function workS(s: WorkoutSet): number {
-  if (s.duration_s) return s.duration_s;
+  if (s.duration_s) return sidedTime(s) ? (s.duration_right_s || s.duration_s) + (s.duration_left_s || s.duration_s) : s.duration_s;
   if (s.distance_m) return s.distance_m / WALK_MPS;
   return (totalReps(s) ?? USUAL_REPS) * REP_S;
 }

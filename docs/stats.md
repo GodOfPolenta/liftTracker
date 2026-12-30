@@ -18,7 +18,7 @@ Warm-ups move weight too, but they are written down on some days and not on othe
 harder: in totals and trends they would look like growth. The page of a workout shows their volume apart, beside that of the sets that count.
 
 - **Reps** are `reps`; for a set logged per side, the lower of `reps_left` and
-  `reps_right`.
+  `reps_right`. In the same way the time of a set held on each side is the lower of the two.
 - **Volume** of a set is `load_kg × reps`, doubled when `load_mode` is `per_hand` or
   `per_side` (the bar of a `per_side` load is unknown and left out). A set without a
   load has no volume. A set logged per side has done `reps_left + reps_right` reps, each
@@ -86,7 +86,7 @@ and are not missed in the coverage either.
 The home page says how long the next routine should take ("about 1 h 30"). It is computed in the web app only
 (`web/src/lib/estimate.ts`), in two steps:
 
-1. **Theory:** for every set 4 s per rep (its own time when it is held or done by time) and 30 s to get into position,
+1. **Theory:** for every set 4 s per rep (its own time when it is held or done by time, that of both sides when it has two) and 30 s to get into position,
    put the weight back and tick it; the planned rest after each set but the last; 2 min per exercise to set it up.
    Cardio planned without a time or a distance lasts as it did the last time; when it was never done, no length is shown.
 2. **How it really goes:** each of the last 4 times this routine was done (without pauses) is divided by the theory

@@ -21,6 +21,8 @@ export interface Exercise {
   primary_muscles: string[];
   secondary_muscles: string[];
   tracking_type: TrackingType;
+  /** Held for a time on one side and then on the other. Only in the catalog. */
+  unilateral?: boolean;
   category?: string | null;
   default_load_mode: LoadMode;
   instructions_en?: string | null;
@@ -104,6 +106,11 @@ export interface WorkoutSet {
   reps_left?: number | null;
   reps_right?: number | null;
   duration_s?: number | null;
+  /** Set only on a set held on each side, 0 where there is no time; `duration_s` then holds the lower of the two. */
+  duration_left_s?: number | null;
+  duration_right_s?: number | null;
+  /** When the time of the right side began, once that side is done. Only during the workout, never sent. */
+  right_since?: string;
   distance_m?: number | null;
   /** The session on a cardio machine the values come from. */
   cardio_session_id?: string | null;

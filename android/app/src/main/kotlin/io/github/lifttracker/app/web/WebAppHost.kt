@@ -318,6 +318,7 @@ class WebAppHost(
                 configuredToken = { sync.config?.token.orEmpty() },
                 rest = rest,
                 watch = container.watch::publish,
+                routines = container.watch::publishRoutines,
                 treadmill =
                     TreadmillBridge(
                         open = { ref, kind ->

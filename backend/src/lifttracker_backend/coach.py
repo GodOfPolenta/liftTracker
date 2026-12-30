@@ -202,6 +202,8 @@ def progression(content: Doc, routine_id: str, workouts: list[Doc], exercises: d
                                     "load_kg": s.get("load_kg"),
                                     "reps": stats.reps_of(s),
                                     "duration_s": s.get("duration_s"),
+                                    "duration_left_s": s.get("duration_left_s"),
+                                    "duration_right_s": s.get("duration_right_s"),
                                     "rpe": s.get("rpe"),
                                     "rir": s.get("rir"),
                                 }.items()
@@ -222,7 +224,7 @@ def compare_with_plan(workout: Doc, content: Doc, exercises: dict[str, Doc]) -> 
 
     def done_sets(entries: list[Doc]) -> list[Doc]:
         sets = [s for e in entries for s in _working(e.get("sets", []))]
-        keys = ("load_kg", "load_mode", "rpe", "rir", "duration_s", "notes")
+        keys = ("load_kg", "load_mode", "rpe", "rir", "duration_s", "duration_left_s", "duration_right_s", "notes")
         return [{"reps": stats.reps_of(s)} | {k: s[k] for k in keys if s.get(k) is not None} for s in sets]
 
     entries = sorted(workout.get("exercises", []), key=lambda e: e.get("position", 0))

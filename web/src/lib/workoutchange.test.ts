@@ -202,3 +202,13 @@ test("a set the person said they did ends the pause of the workout", () => {
   expect(applyChange(w, change, catalog, 90, NOW, "2026-12-29T17:58:00Z").pauses).toEqual([{ started_at: "2026-12-29T17:40:00.000Z", ended_at: "2026-12-29T17:58:00.000Z" }]);
   expect(applyChange(w, { ...change, sets: { a: { reps: 5 } } }, catalog, 90, NOW, "2026-12-29T17:58:00Z").pauses![0]!.ended_at).toBeNull();
 });
+
+test("a set held on each side: new ones have both, and a side already held keeps its time", () => {
+  const bridge: Exercise = { ...exercise("bridge"), tracking_type: "duration", unilateral: true };
+  const known = new Map([...catalog, ["bridge", bridge] as const]);
+  const added = applyChange(workout(), change({ add_exercises: [{ id: "x", exercise_id: "bridge", in_place_of: null, sets: [{ id: "n", duration_s: 40 }] }] }), known, 120, NOW);
+  const made = added.exercises.at(-1)!.sets[0]!;
+  expect(made).toMatchObject({ duration_s: 40, duration_right_s: 40, duration_left_s: 40 });
+  const half: Workout = { ...added, exercises: added.exercises.map((e) => (e.id === "x" ? { ...e, sets: [{ ...made, duration_right_s: 20, duration_s: 20, right_since: "2026-12-29T17:59:00.000Z" }] } : e)) };
+  expect(applyChange(half, change({ sets: { n: { duration_s: 45 } } }), known, 120, NOW).exercises.at(-1)!.sets[0]).toMatchObject({ duration_s: 20, duration_right_s: 20, duration_left_s: 45 });
+});

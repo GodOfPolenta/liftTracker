@@ -35,6 +35,12 @@ data class SnapshotWorkout(
     val sets: List<SnapshotSet>,
     /** At the end of a rest the watch also beeps (`rest_beep`). */
     val restBeep: Boolean = false,
+    /** When the workout began (`started_ms`), moved forward by its pauses. */
+    val startedMs: Long? = null,
+    /** The web app knows the event `end` (`can_end`), so the watch may offer to finish. */
+    val canEnd: Boolean = false,
+    /** Id of the watch it was started on (`begun_on`); null for one started on the phone. */
+    val begunOn: String? = null,
 )
 
 data class SnapshotExercise(
@@ -96,9 +102,10 @@ private fun numbers(
         .orEmpty()
 
 /** `name/1` and `name/1.2` are both `name/1`. */
-private fun majorOf(schema: String) = schema.substringBefore('/') to schema.substringAfter('/', "").substringBefore('.')
+internal fun majorOf(schema: String) =
+    schema.substringBefore('/') to schema.substringAfter('/', "").substringBefore('.')
 
-private fun workout(o: JsonObject): SnapshotWorkout {
+internal fun workout(o: JsonObject): SnapshotWorkout {
     val exercises = o.array("exercises").map { exercise(it.obj()) }
     val sets = o.array("sets").map { set(it.obj()) }
     require(sets.all { it.ex in exercises.indices }) { "ex" }
@@ -113,6 +120,9 @@ private fun workout(o: JsonObject): SnapshotWorkout {
         exercises = exercises,
         sets = sets,
         restBeep = o.flag("rest_beep") ?: false,
+        startedMs = o.number("started_ms")?.toLong(),
+        canEnd = o.flag("can_end") ?: false,
+        begunOn = o.text("begun_on"),
     )
 }
 

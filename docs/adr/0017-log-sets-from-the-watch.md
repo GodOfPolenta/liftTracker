@@ -40,7 +40,7 @@ Ways to connect the two that were considered:
 
 ## Consequences
 
-- A workout is started and finished on the phone; the watch covers what happens between.
+- A workout is started and finished on the phone; the watch covers what happens between. (From 2026-12-30 also on the watch: ADR 0041.)
 - While a workout runs with the watch turned on, the phone keeps a foreground service,
   so the page in the web view stays alive with the screen off.
 - If the system closes the page, sets logged on the watch arrive when it is opened again.

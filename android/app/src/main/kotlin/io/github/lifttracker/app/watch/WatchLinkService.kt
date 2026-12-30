@@ -26,8 +26,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * Runs while the watch option is on and a workout is in progress: keeps the Bluetooth link, and with it the
- * process and the page, alive with the screen off.
+ * Runs while the watch option is on and a workout is in progress: keeps the Bluetooth link of [WatchLink], and
+ * with it the process and the page, alive with the screen off.
  */
 class WatchLinkService : Service() {
     private val scope: CoroutineScope = MainScope()
@@ -52,23 +52,21 @@ class WatchLinkService : Service() {
             )
         } catch (_: SecurityException) {
             // The Bluetooth permission was taken away.
+            link.serviceStopped()
             stopSelf()
             return START_NOT_STICKY
         }
-        link.serviceRunning = true
+        link.serviceStarted()
         if (job?.isActive != true) job = scope.launch { run() }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
-        link.serviceRunning = false
-        // The connection unsubscribes and closes while it is cancelled.
         scope.cancel()
-        link.refresh()
+        link.serviceStopped()
     }
 
     private suspend fun run() {
-        val connection = scope.launch { WatchConnection(link).run() }
         val notifications =
             scope.launch {
                 link.state.collect {
@@ -87,10 +85,9 @@ class WatchLinkService : Service() {
                         delay(ANSWER_MS)
                     }
                 }
-                connection.cancel()
                 notifications.cancel()
-                link.serviceRunning = false
                 job?.cancel()
+                link.serviceStopped()
                 stopSelf()
             }
     }

@@ -36,10 +36,10 @@ export interface RoutineDiff {
 type Say = (key: MessageKey) => string;
 
 /** Everything of a set that the workout follows: what is not written here changes without anyone seeing it. */
-function setText(s: RoutineSet, u: Units, say: Say): string {
+function setText(s: RoutineSet, u: Units, say: Say, eachSide: boolean): string {
   const mode = s.load_mode && s.load_mode !== "total" ? ` ${say(`mode.${s.load_mode}`)}` : "";
   return [
-    repsText(s) || timedText(s, u) || "–",
+    repsText(s) || (eachSide && s.duration_s ? `${timedText(s, u)} ${say("set.eachSide")}` : timedText(s, u)) || "–",
     ...(s.load_kg != null ? [`${u.load(s.load_kg)}${mode}`] : []),
     ...(s.rir != null ? [`RIR ${s.rir}`] : []),
     ...(s.set_type === "drop" || s.set_type === "failure" ? [say(`set.${s.set_type}`)] : []),
@@ -47,11 +47,11 @@ function setText(s: RoutineSet, u: Units, say: Say): string {
   ].join(" · ");
 }
 
-/** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". */
-export function setsText(sets: RoutineSet[], u: Units, say: Say): string {
+/** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". `eachSide`: their time is of one side. */
+export function setsText(sets: RoutineSet[], u: Units, say: Say, eachSide = false): string {
   const groups: { text: string; n: number }[] = [];
   for (const s of sets) {
-    const text = setText(s, u, say);
+    const text = setText(s, u, say, eachSide);
     const last = groups.at(-1);
     if (last?.text === text) last.n++;
     else groups.push({ text, n: 1 });

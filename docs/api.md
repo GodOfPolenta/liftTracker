@@ -267,7 +267,7 @@ for one workout (`once`, `data-model.md`), the server deletes that routine. The 
 }
 ```
 
-- Set fields not listed above (`duration_s`, `distance_m`, `rir`, `notes`,
+- Set fields not listed above (`duration_s`, `duration_left_s`, `duration_right_s`, `distance_m`, `rir`, `notes`,
   `planned`, `rest_planned_s`) may be present with the meaning in `data-model.md`.
 - The exercise is embedded by value (id, name, source, catalog reference), so the
   server does not need the app's catalog. An optional `name_it` carries the Italian

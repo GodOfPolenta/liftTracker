@@ -336,6 +336,13 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   ("Ferma"): it ticks the set with the time held. It rings at the start and at the goal, and never stops by itself. Phone and
   watch show the same time and either can stop it. "Done" ticks it without the timer, with the
   seconds typed; it is not there while the time runs.
+- An exercise held on one side and then on the other, such as the side plank, has two times in each set, "seconds, right side" and "seconds, left side"
+  ("secondi, lato destro", "secondi, lato sinistro"). The button starts the right side ("Start the right side", "Avvia il lato destro"), and when that is
+  stopped, the left one; no rest runs in between, and the set is ticked when the left side is stopped. In the lines of the sets the two
+  times stand under "right / left" ("destro / sinistro"); elsewhere equal ones are written once ("0:45 each side", "0:45 per lato"), others as
+  "R 0:45 · L 0:40" ("dx", "sx"). The goal is that of one side. The catalog says which exercises are so; for the others,
+  and to go back to one time, "Time" ("Tempo") in the options of the exercise has "One for the set" and "One for each side"
+  ("Uno per la serie", "Uno per lato"). It is the same the next time.
 - A rest counts down, and rings once wherever the user is in the app. Then the phone says "Rest over" ("Recupero finito") in the colour of the accent, the "Go" of the watch, with how
   long ago in small ("+0:25"). "+15 s" still works: over by 3 seconds it gives 12, and never less than 10; then it rings again. "−15 s" waits, dimmed.
   Phone and watch always vibrate. In "Gym and rest" each can also be told to beep on vibrate or silent; both are off at first,
@@ -398,8 +405,14 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   time left, never as the time of day it ends at.
 - The watch opens on the workout by itself when one starts on the phone. A switch in its "More" ("Altro")
   turns this off. It closes by itself when the workout ends on the phone.
-- The watch app has one icon in the app list. The heart rate strap opens from a small "More" ("Altro")
-  button, shown only when there is no workout; the sensor is there only with the watch's test mode on.
+- Without a workout the watch shows the next routine, with the line of the home page on why, its length and "Start" ("Inizia") at the bottom. "Other
+  routines" ("Altre schede") above it opens the list; a tap there opens that routine, and starts nothing. Swiping right goes back.
+- During a workout a swipe to the right asks "Finish the workout?" ("Terminare l'allenamento?"), with "Finish and save" in the middle and "Go on" at the
+  bottom, as for a recording. Without a set done it offers to delete it. A line says so for 6 s at each workout, until the person has done it once. With all sets done "Finish" is the button at the bottom.
+- Finished without the phone, the watch says that the workout is saved there and arrives when the phone app is opened nearby.
+- The button at the bottom is always the small edge button of Wear OS, the same shape on every screen.
+- The watch app has one icon in the app list. The heart rate strap opens from "More" ("Altro"), only without
+  a workout: at the end of the list of routines, or on the first screen without a list; the sensor is there only with the watch's test mode on.
 
 ## Words
 

@@ -143,7 +143,8 @@ round: two hard lifts done in turns often have one, two small ones usually do no
 ## Sets, reps and notes
 
 - `reps_min` and `reps_max` are the range; the same number twice for a fixed goal. For a held exercise (plank) use
-  `duration_s`, not reps. `tracking_type` in `search_exercises` says which it is.
+  `duration_s`, not reps. `tracking_type` in `search_exercises` says which it is. With `unilateral` true (side plank) it is
+  the time of one side: the app times the right side and then the left one, inside the same set. Do not double the time or the sets.
 - Reps of one arm or one leg at a time are per side. A routine has no field for it: write "per side" in the notes.
 - During the workout the person sees the `notes` of the exercise, not the `rir` of a set nor the notes of the whole
   routine. What they need while training (effort, tempo, grip, setup) goes in the notes of the exercise, short and in
