@@ -1,6 +1,6 @@
 ## What
 
-<!-- What does this PR change and why? Link the issue or backlog step (e.g. L5). -->
+<!-- What does this PR change and why? Link the issue. -->
 
 ## Contracts
 

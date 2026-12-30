@@ -30,7 +30,7 @@ a frame of the drawn animation from its main side, half way through, cropped to 
 
 ## Animations for your own gym
 
-The bundled animations show the equipment of one home gym (see the main README). If yours
+The bundled animations show the equipment of one home gym ([the example](../../docs/example-home-gym.md)). If yours
 is different, for example a leg press of another shape, you can replace or add single
 exercises on your own server, without changing the code.
 

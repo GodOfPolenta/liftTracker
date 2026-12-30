@@ -17,7 +17,7 @@ Map of the repository:
 - `web/` - the web app (the logger): TypeScript, React, Vite; logic in `web/src/lib`.
 - `backend/` - FastAPI server in `backend/src/lifttracker_backend` (REST API, MCP
   server, serves the web app), tests in `backend/tests`.
-- `tools/`, `deploy/`, `firmware/`, `hardware/` - only READMEs for now.
+- `tools/`, `firmware/`, `hardware/` - only READMEs for now.
 - `.github/workflows/` - CI (`ci.yml`, `android.yml`, `release.yml`).
 
 How to work:

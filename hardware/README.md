@@ -50,7 +50,7 @@ lead before soldering (sellers differ), do not charge unattended or a swollen ce
 
 ## Shopping list (for two sensors)
 
-The final list with links is kept outside the repository. Any listing matching the
+Any listing matching the
 description works; no brand is required.
 
 | Qty | Item | Notes |
@@ -65,9 +65,9 @@ description works; no brand is required.
 | 4 | Hook-and-loop (velcro) straps, 20–25 mm wide, 30–40 cm long | Main way to fix the case on the bar |
 | — | M2 screws and nuts | To fix the GY-521 in the case (holes to be checked) |
 | — | PETG filament | For the case |
-| — | Neodymium disc magnets, 4 × 2 mm (already available) | Help only; they hold little |
+| — | Neodymium disc magnets, 4 × 2 mm | Help only; they hold little |
 
-A 30-pin ESP32 DevKit (already available) can be used for bench tests with the same
+A 30-pin ESP32 DevKit can be used for bench tests with the same
 GY-521: SDA GPIO21, SCL GPIO22, INT GPIO19, PlatformIO environment `esp32dev`.
 
 ## Power

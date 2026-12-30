@@ -494,7 +494,7 @@ user logs by hand: a body mass typed into the app stays a `body_measurement`.
 | `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "max_speed_mps", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
 
 The route of an outdoor session is not stored yet (it needs a consent per session on
-the phone; backlog step C9).
+the phone).
 
 ## Coaching
 
