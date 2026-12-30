@@ -510,7 +510,11 @@ function Composer(props: { /** Offers ways to begin about the workout in progres
     // Where the keyboard lies over the page, only the part in sight changes (lib/keyboard.ts).
     const part = window.visualViewport ?? window;
     part.addEventListener("resize", stay);
-    const grown = new ResizeObserver(stay);
+    const grown = new ResizeObserver(() => {
+      // The buttons of a proposal stay in sight just above the field (styles.css, "decide").
+      page.style.setProperty("--field", `${form.current?.offsetHeight ?? 0}px`);
+      stay();
+    });
     if (form.current) grown.observe(form.current);
     // An answer makes the page longer without moving it: whoever reads its beginning is not at the end.
     const longer = new ResizeObserver(look);
@@ -521,6 +525,7 @@ function Composer(props: { /** Offers ways to begin about the workout in progres
       part.removeEventListener("resize", stay);
       grown.disconnect();
       longer.disconnect();
+      page.style.removeProperty("--field");
     };
   }, []);
 

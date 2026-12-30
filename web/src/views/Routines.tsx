@@ -85,12 +85,20 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
     }
   };
   return (
-    <section className="panel">
+    <section className="panel offer">
       <b>{p.name}</b>
       <small className="muted">{p.send_to ? t("proposal.forFriend", { name: p.send_to.name }) : current ? t("routines.changes", { name: current.name }) : t(p.content.once ? "routines.newOnce" : "routines.newRoutine")}</small>
       {p.rationale && <p>{p.rationale}</p>}
       {invited && <p>{t("proposal.gym", { gym: invited })}</p>}
       {p.send_to?.message && <p>{t("proposal.message", { message: p.send_to.message })}</p>}
+      {/* Before the exercises: the buttons are in sight from the start. */}
+      {warnings.map((text) => (
+        <p key={text}>
+          ⚠ {text}
+        </p>
+      ))}
+      {!p.send_to && !p.content.once && <p className="muted">{current ? t("proposal.replaces", { name: current.name }) : t("proposal.adds")}</p>}
+      {p.send_to && <p className="muted">{t("proposal.loads", { name: p.send_to.name })}</p>}
       {current ? (
         <>
           {p.name !== current.name && (
@@ -110,16 +118,9 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
       ) : (
         <Whole content={p.content} />
       )}
-      {warnings.map((text) => (
-        <p key={text}>
-          ⚠ {text}
-        </p>
-      ))}
-      {!p.send_to && !p.content.once && <p className="muted">{current ? t("proposal.replaces", { name: current.name }) : t("proposal.adds")}</p>}
-      {p.send_to && <p className="muted">{t("proposal.loads", { name: p.send_to.name })}</p>}
-      {unsent && <p className="error" role="alert">{unsent}</p>}
-      {error && <p className="error">{t("routines.needsServer")}</p>}
-      <div className="tools">
+      <div className="tools decide">
+        {unsent && <p className="error" role="alert">{unsent}</p>}
+        {error && <p className="error" role="alert">{t("routines.needsServer")}</p>}
         <button className="primary" disabled={busy} onClick={() => void decide("approve")}>
           {p.send_to ? t("proposal.send", { name: p.send_to.name }) : t("routines.approve")}
         </button>
