@@ -30,6 +30,7 @@ PAGE = 50
 MAX_ANSWER = 64 * 1024
 MAX_READ = 20 * 1024 * 1024
 MAX_IDLE = 6
+MAX_RECEIVED = 30
 #: Friends of the other server are named with this before their id, which may look like one of ours.
 AWAY = "away:"
 _AWAY_ID = re.compile(r"away:([0-9a-f-]{36})")
@@ -45,7 +46,7 @@ PATHS = {
     "cardio": "cardio",
 }
 #: What the other server decides by itself.
-LOCAL = {"routine": {"revision"}, "gym": {"shared", "others_can_edit", "group_ids", "owner_user_id"}}
+LOCAL = {"routine": {"revision", "received"}, "gym": {"shared", "others_can_edit", "group_ids", "owner_user_id"}}
 
 log = logging.getLogger("uvicorn.error")
 
@@ -230,8 +231,52 @@ class Copier:
             and _AWAY_ID.fullmatch(AWAY + f["id"])
         ]
 
+    def _write(self, user_id: str, method: str, path: str, doc: Any) -> Answer:
+        """One of the few things written over there that are not copies: what the person does with their friends."""
+        with self._db.connect() as c:
+            row = c.execute("SELECT token, problem FROM copies WHERE user_id = ?", (user_id,)).fetchone()
+        if row is None or row["problem"] == "disconnected":
+            return NOT_SHARED
+        remote = Remote(self._url, row["token"])
+        try:
+            answer = remote.send(method, path, doc)
+        finally:
+            remote.close()
+        return NOT_SHARED if answer.status == 401 else answer
+
+    def send_routine(self, user_id: str, person: str, doc: dict[str, Any]) -> Answer:
+        named = _AWAY_ID.fullmatch(person)
+        return self._write(user_id, "POST", f"/friends/{named[1]}/routines", doc) if named else NOT_SHARED
+
+    def received(self, user_id: str) -> list[dict[str, Any]]:
+        """Routines that friends sent to the profile over there. The app reads their content with care."""
+        answer = self.read(user_id, "/me/received")
+        found = answer.body.get("routines") if answer.status == 200 else None
+        return [
+            {
+                "id": AWAY + r["id"],
+                "from": {"id": AWAY + sender["id"], "name": sender["name"][:60]},
+                "sent_at": r["sent_at"],
+                "routine": r["routine"],
+            }
+            for r in (found if isinstance(found, list) else [])[:MAX_RECEIVED]
+            if isinstance(r, dict)
+            and isinstance(r.get("routine"), dict)
+            and isinstance(r.get("sent_at"), str)
+            and isinstance(r.get("id"), str)
+            and _AWAY_ID.fullmatch(AWAY + r["id"])
+            and isinstance(sender := r.get("from"), dict)
+            and isinstance(sender.get("name"), str)
+            and isinstance(sender.get("id"), str)
+            and _AWAY_ID.fullmatch(AWAY + sender["id"])
+        ]
+
+    def received_done(self, user_id: str, sent_id: str) -> bool:
+        named = _AWAY_ID.fullmatch(sent_id)
+        return named is not None and self._write(user_id, "DELETE", f"/me/received/{named[1]}", {}).status == 200
+
     def feedback_done(self, user_id: str, feedback_id: str) -> bool:
-        """The only thing asked over there that is neither reading nor a copy: feedback off the list."""
+        """Takes feedback off the list over there."""
         named = _AWAY_ID.fullmatch(feedback_id)
         with self._db.connect() as c:
             row = c.execute("SELECT token FROM copies WHERE user_id = ?", (user_id,)).fetchone()

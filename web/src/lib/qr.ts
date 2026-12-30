@@ -1,13 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// QR codes (ISO/IEC 18004) for an address: bytes, error correction level M, versions 1 to 10. Written here
-// because the web app takes no other runtime dependency (ADR 0016).
+// QR codes (ISO/IEC 18004) for an address, all 40 versions, error correction level M or L. Bytes, and digits after
+// them, which take less room. Written here because the web app takes no other runtime dependency (ADR 0016).
 
-/** By version: error correction codewords per block, blocks, data codewords of the shorter blocks, blocks one longer. */
-const BLOCKS = [
-  [10, 1, 16, 0], [16, 1, 28, 0], [26, 1, 44, 0], [18, 2, 32, 0], [24, 2, 43, 0],
-  [16, 4, 27, 0], [18, 4, 31, 0], [22, 4, 38, 2], [22, 5, 36, 2], [26, 5, 43, 1],
-] as const;
-const ALIGNMENT = [[], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+export type Level = "L" | "M";
+/** By version: error correction codewords per block, and blocks. */
+const PER_BLOCK: Record<Level, number[]> = {
+  L: [7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  M: [10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+};
+const BLOCKS: Record<Level, number[]> = {
+  L: [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25],
+  M: [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49],
+};
+
+/** Codewords of a version, data and corrections together. */
+function codewordsOf(version: number): number {
+  const n = version > 1 ? Math.floor(version / 7) + 2 : 0;
+  const patterns = version > 1 ? (25 * n - 10) * n - 55 + (version > 6 ? 36 : 0) : 0;
+  return Math.floor(((16 * version + 128) * version + 64 - patterns) / 8);
+}
+
+const capacityOf = (version: number, level: Level) => codewordsOf(version) - PER_BLOCK[level][version - 1]! * BLOCKS[level][version - 1]!;
+
+function alignment(version: number): number[] {
+  if (version === 1) return [];
+  const count = Math.floor(version / 7) + 2;
+  const step = version === 32 ? 26 : Math.ceil((version * 4 + 4) / (count * 2 - 2)) * 2;
+  return [6, ...Array.from({ length: count - 1 }, (_, i) => version * 4 + 10 - (count - 2 - i) * step)];
+}
 
 /** Product in GF(256) with the polynomial of QR codes. */
 function times(a: number, b: number): number {
@@ -32,18 +52,38 @@ function corrections(data: number[], count: number): number[] {
   return rest;
 }
 
+/** The length of the bits before each part is by version: up to 9, up to 26, more. */
+const sizes = (version: number) => (version < 10 ? [8, 10] : version < 27 ? [16, 12] : [16, 14]);
+
+/** The version a text and the digits after it need; null when none is large enough. */
+export function qrVersion(text: string, digits = "", level: Level = "M"): number | null {
+  const bytes = new TextEncoder().encode(text).length;
+  for (let version = 1; version <= 40; version++) {
+    const [b, d] = sizes(version) as [number, number];
+    const bits = 4 + b + bytes * 8 + (digits ? 4 + d + Math.ceil((digits.length * 10) / 3) : 0);
+    if (bits <= capacityOf(version, level) * 8) return version;
+  }
+  return null;
+}
+
 /** The codewords in the order they are drawn, and the version they need. */
-function codewords(text: string): { version: number; bytes: number[] } {
+function codewords(text: string, digits: string, level: Level): { version: number; bytes: number[] } {
+  const version = qrVersion(text, digits, level);
+  if (version === null) throw new Error("too long for a QR code");
   const data = [...new TextEncoder().encode(text)];
-  const version = BLOCKS.findIndex(([, blocks, size, longer], i) => data.length + (i < 9 ? 2 : 3) <= blocks * size + longer) + 1;
-  if (version === 0) throw new Error("too long for a QR code");
-  const [ec, blocks, size, longer] = BLOCKS[version - 1]!;
-  const capacity = blocks * size + longer;
-  let bits = "0100" + data.length.toString(2).padStart(version < 10 ? 8 : 16, "0");
-  for (const b of data) bits += b.toString(2).padStart(8, "0");
+  const [ec, blocks, capacity] = [PER_BLOCK[level][version - 1]!, BLOCKS[level][version - 1]!, capacityOf(version, level)];
+  const size = Math.floor(capacity / blocks);
+  const longer = capacity % blocks;
+  const [b, d] = sizes(version) as [number, number];
+  let bits = "0100" + data.length.toString(2).padStart(b, "0");
+  for (const byte of data) bits += byte.toString(2).padStart(8, "0");
+  if (digits) {
+    bits += "0001" + digits.length.toString(2).padStart(d, "0");
+    for (const three of digits.match(/\d{1,3}/g)!) bits += Number(three).toString(2).padStart(three.length * 3 + 1, "0");
+  }
   bits += "0".repeat(Math.min(4, capacity * 8 - bits.length));
   bits += "0".repeat((8 - (bits.length % 8)) % 8);
-  const all = bits.match(/.{8}/g)!.map((b) => parseInt(b, 2));
+  const all = bits.match(/.{8}/g)!.map((x) => parseInt(x, 2));
   for (let pad = 0xec; all.length < capacity; pad ^= 0xec ^ 0x11) all.push(pad);
 
   const parts: number[][] = [];
@@ -90,8 +130,8 @@ function penalty(m: boolean[][]): number {
 }
 
 /** Rows of modules, true where dark, without the quiet zone of 4 modules around them. */
-export function qrCode(text: string): boolean[][] {
-  const { version, bytes } = codewords(text);
+export function qrCode(text: string, digits = "", level: Level = "M"): boolean[][] {
+  const { version, bytes } = codewords(text, digits, level);
   const n = version * 4 + 17;
   const m = Array.from({ length: n }, () => Array<boolean>(n).fill(false));
   const fixed = Array.from({ length: n }, () => Array<boolean>(n).fill(false));
@@ -112,7 +152,7 @@ export function qrCode(text: string): boolean[][] {
       }
     }
   }
-  const centres = ALIGNMENT[version - 1]!;
+  const centres = alignment(version);
   const last = centres.length - 1;
   centres.forEach((cy, i) =>
     centres.forEach((cx, j) => {
@@ -131,10 +171,10 @@ export function qrCode(text: string): boolean[][] {
     }
   }
   const format = (mask: number) => {
-    // Level M is 00, so the data are the mask alone.
-    let rest = mask;
+    const data = (level === "L" ? 8 : 0) | mask;
+    let rest = data;
     for (let i = 0; i < 10; i++) rest = (rest << 1) ^ ((rest >>> 9) * 0x537);
-    const bits = ((mask << 10) | rest) ^ 0x5412;
+    const bits = ((data << 10) | rest) ^ 0x5412;
     const bit = (i: number) => ((bits >>> i) & 1) === 1;
     for (let i = 0; i <= 5; i++) put(8, i, bit(i));
     put(8, 7, bit(6));

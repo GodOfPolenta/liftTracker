@@ -113,6 +113,9 @@ def shown_workout(who: Principal, doc: dict[str, Any]) -> dict[str, Any]:
 
 
 def shown_routine(who: Principal, doc: dict[str, Any]) -> dict[str, Any]:
+    if who.level == FRIEND:
+        # Who gave a routine to this person is between the two of them.
+        doc = _without(doc, "received")
     content = doc.get("content")
     if not _hidden(who, ROUTINE_NOTES) or not isinstance(content, dict):
         return doc

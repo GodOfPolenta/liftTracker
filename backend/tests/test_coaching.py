@@ -31,6 +31,7 @@ class Server:
 
     def __init__(self, client: TestClient, settings: Settings) -> None:
         self.client = client
+        self.settings = settings
         self.db = Database(settings.db_path)
         self.ids: dict[str, str] = {}
         self.tokens: dict[str, str] = {}

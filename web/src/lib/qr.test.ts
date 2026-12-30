@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { createHash } from "node:crypto";
 import { expect, test } from "vitest";
-import { qrCode, qrPath } from "./qr";
+import { qrCode, qrPath, qrVersion } from "./qr";
 
 const print = (m: boolean[][]) => m.map((r) => r.map((d) => (d ? "#" : ".")).join("")).join("\n");
 const mark = (text: string) => createHash("sha256").update(print(qrCode(text))).digest("hex").slice(0, 16);
@@ -17,9 +17,16 @@ test("codes that a reader has read", () => {
   `);
 });
 
-test("size grows with the text, up to version 10", () => {
+test("size grows with the text, up to version 40", () => {
   expect([1, 14, 15, 106, 107, 213].map((n) => qrCode("a".repeat(n)).length)).toEqual([21, 21, 25, 41, 45, 57]);
-  expect(() => qrCode("a".repeat(214))).toThrow("too long");
+  expect([qrVersion("a".repeat(2331)), qrVersion("a".repeat(2332)), qrVersion("a".repeat(2953), "", "L"), qrVersion("a".repeat(2954), "", "L")]).toEqual([40, null, 40, null]);
+  expect(() => qrCode("a".repeat(2332))).toThrow("too long");
+});
+
+// Read back with a reader too (zxing), with every version from 1 to 40 in both levels.
+test("digits after the text take less room", () => {
+  const digits = "0123456789".repeat(80);
+  expect([qrVersion("a".repeat(50) + digits), qrVersion("a".repeat(50), digits), qrVersion("a".repeat(50), digits, "L")]).toEqual([23, 15, 13]);
 });
 
 test("the path has a square per dark module, after the quiet zone", () => {

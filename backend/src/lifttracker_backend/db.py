@@ -65,6 +65,15 @@ CREATE TABLE IF NOT EXISTS copies (
     copied_at TEXT,
     problem TEXT
 );
+-- Routines sent by a friend that still wait for an answer (docs/shared-routine.md).
+CREATE TABLE IF NOT EXISTS received_routines (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    from_id TEXT NOT NULL REFERENCES users(id),
+    name TEXT NOT NULL,
+    document TEXT NOT NULL,
+    sent_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
