@@ -31,7 +31,7 @@ const asked = { request: "Two days a week", personal: false, locale: "it" as con
 test("the example of the instructions is an answer the app reads", () => {
   const answer = read(rules);
   expect(answer).toMatchObject({ unknown: [], routines: [{ name: "Upper body A", unknown: 0 }] });
-  const [a, b, c] = (answer as Exclude<typeof answer, "cut" | null>).routines[0]!.content.exercises;
+  const [a, b, c] = (answer as NonNullable<typeof answer>).routines[0]!.content.exercises;
   expect(a!.sets).toHaveLength(5);
   expect([b!.superset_group, c!.superset_group, b!.rest_s]).toEqual([1, 1, 0]);
   expect(b).toMatchObject({ estimated: true, sets: [{ load_kg: 8 }, {}, {}] });
@@ -68,24 +68,24 @@ test("blocks one after the other are put together, and the last of the same name
 });
 
 test("what is cut, empty or something else is told apart", () => {
-  expect(read(reply("Plank").slice(0, -20))).toBe("cut");
+  expect(read(reply("Plank").slice(0, -20))).toEqual({ routines: [], unknown: [], faulty: true });
   for (const no of ["", "ciao", "{}", '{"a":{"b":1}}', "x { y"]) expect(read(no)).toBeNull();
 });
 
 test("a name that is not in the app is told, never guessed", () => {
-  expect(read(reply("Panca magica"))).toEqual({ routines: [], unknown: ["Panca magica"] });
+  expect(read(reply("Panca magica"))).toEqual({ routines: [], unknown: ["Panca magica"], faulty: false });
   expect(read(reply("barbell squat [per side]"))).toMatchObject({ unknown: [] });
   expect(askAgain({ unknown: ["Panca magica"] })).toContain("Panca magica");
 });
 
 test("own exercises stay the person's, and loads are read in their unit", () => {
-  const answer = read(reply("Belt squat", ',"load":45'), lb) as Exclude<ReturnType<typeof read>, "cut" | null>;
+  const answer = read(reply("Belt squat", ',"load":45'), lb) as NonNullable<ReturnType<typeof read>>;
   expect([...answer.routines[0]!.own.keys()]).toEqual([own.id]);
   expect(answer.routines[0]!.content.exercises[0]!.sets[0]!.load_kg).toBeCloseTo(20.41, 2);
 });
 
 test("the load of an exercise already done comes from the workouts, whatever the AI wrote", () => {
-  const answer = read(reply(bench.name_en, ',"load":300')) as Exclude<ReturnType<typeof read>, "cut" | null>;
+  const answer = read(reply(bench.name_en, ',"load":300')) as NonNullable<ReturnType<typeof read>>;
   const { content } = fitted(answer.routines[0]!, { exercises, workouts: [workout], loadsFor: () => [], stepFor: () => 2.5, now: asked.now });
   expect(content.exercises[0]!.estimated).toBeUndefined();
   expect(content.exercises[0]!.sets[0]!.load_kg).toBeLessThan(85);
@@ -94,8 +94,48 @@ test("the load of an exercise already done comes from the workouts, whatever the
 test("values out of any limit are left out", () => {
   const answer = read(`{"name":"X","exercises":[{"exercise":"Plank","rest_s":-5,"notes":"a\\u202eb","sets":[{"times":9999,"set_type":"normal","duration_s":1e99},{"set_type":"evil","reps_min":3}]}]}`);
   expect(answer).toMatchObject({ routines: [{ content: { exercises: [{ notes: "ab" }] } }] });
-  const [item] = (answer as Exclude<typeof answer, "cut" | null>)!.routines[0]!.content.exercises;
+  const [item] = (answer as NonNullable<typeof answer>)!.routines[0]!.content.exercises;
   expect(item!.sets).toHaveLength(30);
   expect(item!.rest_s).toBeUndefined();
   expect(item!.sets[0]!.duration_s).toBeUndefined();
+});
+
+test("what is whole is kept, and what is not is told", () => {
+  const b = reply("Plank").replace('"A"', '"B"');
+  expect(read(`${reply("Pullups")}\n${b.slice(0, -30)}`)).toMatchObject({ faulty: true, routines: [{ name: "A" }] });
+  const two = `{"routines":[${reply("Pullups").slice(13, -2)},${b.slice(13, -9)}`;
+  expect(read(two)).toMatchObject({ faulty: true, routines: [{ name: "A" }] });
+  expect(read('{"name":"C","exercises":[{"exercise":"Plank","sets":[]},{"exercise":"Pullups","sets":3,"reps":"6-8"}]}')).toMatchObject({ faulty: true, routines: [{ content: { exercises: [{ sets: [{ reps_min: 6, reps_max: 8 }, {}, {}] }] } }] });
+});
+
+test("words, comments and new lines around and inside do no harm", () => {
+  const good = reply("Pullups", ',"reps":7');
+  for (const text of [
+    `Usa la parentesi { per iniziare, "così":\n${good}`,
+    `Note {5" di pausa}:\n${good}`,
+    good.replace('"rest_s":90', '"rest_s":90, // un minuto e mezzo\n"notes":"Pensa “spingi”, // poi\nrespira"').replace("}]}]}]}", "}]},]}]}"),
+    good.replace('"normal"', '"working"'),
+  ]) expect(read(text), text).toMatchObject({ faulty: false, routines: [{ content: { exercises: [{ sets: [{ set_type: "normal", reps_min: 6 }, {}, {}] }] } }] });
+});
+
+test("two routines with one name in the same block are two", () => {
+  const one = reply("Pullups").slice(13, -2);
+  expect(read(`{"routines":[${one},${one}]}`)!.routines).toHaveLength(2);
+});
+
+test("a superset that loses its last exercise keeps the rest of the round", () => {
+  const item = (name: string, rest: number) => `{"exercise":"${name}","superset_group":1,"rest_s":${rest},"sets":[{"reps_min":8,"reps_max":8}]}`;
+  expect(read(`{"name":"S","exercises":[${item("Pullups", 0)},${item("Magic", 90)}]}`)!.routines[0]!.content.exercises).toMatchObject([{ rest_s: 90, superset_group: null }]);
+});
+
+test("the English name wins over the Italian one of another exercise", () => {
+  for (const e of catalog) expect(read(reply(e.name_en))!.routines[0]!.content.exercises[0]!.exercise_id, e.name_en).toBe(e.id);
+});
+
+test("a set of one side at a time, or with the load written otherwise, is told as it was", () => {
+  const w = structuredClone(workout);
+  const curl = ref("Dumbbell_Bicep_Curl");
+  w.exercises[0]!.exercise = { id: curl.id, name: curl.name_en, source: "builtin" };
+  w.exercises[0]!.sets = [{ ...w.exercises[0]!.sets[0]!, reps: null, reps_left: 8, reps_right: 7, load_kg: 20 }];
+  expect(textFor({ ...state, workouts: new Map([["w", w]]) }, asked)).toContain("7 reps x 20 kg in all");
 });

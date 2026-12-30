@@ -135,7 +135,7 @@ export function App() {
     else view = <RoutinePage key={id} routine={routine} />;
   }
   else if (section === "routine") view = id ? <TakeLink key={id} data={id} copy={route[2] === "copy"} /> : <PasteLink />;
-  else if (section === "ownai") view = id === "answer" ? <OwnAiAnswer /> : <OwnAi />;
+  else if (section === "ownai") view = id === "answer" ? <OwnAiAnswer /> : <OwnAi key={id} paste={id === "paste"} />;
   else if (section === "received" && id) view = <TakeReceived key={id} id={id} />;
   else if (section === "routines") view = <Routines />;
   else if (section === "progress" && id === "health") view = <Health />;

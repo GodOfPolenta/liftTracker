@@ -5,12 +5,13 @@
 import rules from "../assets/own-ai.md?raw";
 import { gymInUse, itemText } from "./gyms";
 import type { Locale } from "./i18n";
+import { keep, settleRests } from "./groups";
 import { finished } from "./plan";
 import { fold } from "./search";
 import { cleanShared, line, MAX_EXERCISES, MAX_NAME, type Shared } from "./shared";
-import { counted, dayOf, isoDay, mondayOf, ordered } from "./stats";
+import { counted, dayOf, isoDay, mondayOf, ordered, repsOf } from "./stats";
 import type { State } from "./store";
-import type { Exercise, Gym, Routine, Workout, WorkoutSet } from "./types";
+import type { Exercise, Gym, LoadMode, Routine, Workout, WorkoutSet } from "./types";
 import { type Units, unitsOf } from "./units";
 
 export const MAX_REQUEST = 2000;
@@ -50,9 +51,14 @@ function names(list: Exercise[]): string {
   return [...byMuscle].sort(([a], [b]) => a.localeCompare(b)).map(([muscle, all]) => `${muscle}:\n${all.sort().map((n) => `- ${n}`).join("\n")}`).join("\n");
 }
 
-function setText(s: WorkoutSet, u: Units): string {
-  const what = s.duration_s && !s.reps ? `${s.duration_s} s` : `${s.reps ?? "?"} reps`;
-  return `${what}${s.load_kg ? ` x ${u.shownLoad(s.load_kg)} ${u.mass}` : ""}${s.rir != null ? ` (RIR ${s.rir})` : ""}`;
+const HOW: Record<LoadMode, string> = { total: "in all", per_hand: "per hand", per_side: "per side" };
+
+function setText(s: WorkoutSet, e: Exercise, u: Units): string {
+  const reps = repsOf(s);
+  const what = s.duration_s && !reps ? `${s.duration_s} s` : `${reps ?? "?"} reps`;
+  // Written otherwise than usual: read as usual it would be twice the load, or half.
+  const how = s.load_mode && s.load_mode !== e.default_load_mode ? ` ${HOW[s.load_mode]}` : "";
+  return `${what}${s.load_kg ? ` x ${u.shownLoad(s.load_kg)} ${u.mass}${how}` : ""}${s.rir != null ? ` (RIR ${s.rir})` : ""}`;
 }
 
 const together = (all: string[]): string => {
@@ -71,7 +77,7 @@ function done(past: Workout[], exercises: Map<string, Exercise>, u: Units): stri
       if (!exercises.has(id) || sets.length === 0) continue;
       const before = seen.get(id);
       if (before) before.times++;
-      else seen.set(id, { times: 1, day: w.started_at.slice(0, 10), sets: together(sets.map((s) => setText(s, u))) });
+      else seen.set(id, { times: 1, day: w.started_at.slice(0, 10), sets: together(sets.map((s) => setText(s, exercises.get(id)!, u))) });
     }
   }
   return [...seen].slice(0, MOST_DONE).map(([id, d]) => `- ${oneLine(exercises.get(id)!.name_en, MAX_NAME)}: ${d.times} times, last ${d.day}: ${d.sets}`);
@@ -140,94 +146,144 @@ export function textFor(state: Known, o: Asked): string {
   ].filter(Boolean).join("\n\n");
 }
 
-/** Every whole {...} of a text that is not inside another one, and whether the last was cut. */
-function objects(text: string): { found: string[]; cut: boolean } {
-  const found: string[] = [];
-  let [depth, from, quoted] = [0, 0, false];
-  for (let i = 0; i < text.length; i++) {
+/** Where a routine, or the list of them, may begin: braces in the words around it do not count. */
+const BEGINS = /\{\s*"(?:routines|name|notes|exercises)"\s*:/g;
+
+/** The {...} that begins at `from`, or null when it does not end. */
+function whole(text: string, from: number): string | null {
+  let [depth, quoted] = [0, false];
+  for (let i = from; i < text.length; i++) {
     const c = text[i];
     if (quoted) {
       if (c === "\\") i++;
       else if (c === '"') quoted = false;
-    } else if (c === '"') quoted = depth > 0;
-    else if (c === "{") {
-      if (depth++ === 0) from = i;
-    } else if (c === "}" && depth > 0 && --depth === 0) found.push(text.slice(from, i + 1));
+    } else if (c === '"') quoted = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return text.slice(from, i + 1);
   }
-  return { found, cut: depth > 0 };
+  return null;
 }
+
+/** Without what JSON does not allow and an AI may write: comments, commas too many, new lines inside a text. */
+const tidied = (json: string) =>
+  json
+    .replace(/"(?:[^"\\]|\\[^])*"|\/\/[^\n]*|\/\*[^]*?\*\//g, (part) => (part.startsWith('"') ? part.replace(/\n/g, "\\n").replace(/[\r\t]/g, " ") : ""))
+    .replace(/("(?:[^"\\]|\\[^])*")|,(?=\s*[}\]])/g, (_, text?: string) => text ?? "");
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function routinesIn(text: string): Record<string, unknown>[] {
-  return objects(text).found.flatMap((part) => {
+function parsed(json: string): unknown {
+  for (const text of [json, tidied(json)]) {
     try {
-      const v: unknown = JSON.parse(part);
-      const all = isObject(v) && Array.isArray(v.routines) ? v.routines : [v];
-      return all.filter((r): r is Record<string, unknown> => isObject(r) && typeof r.name === "string" && Array.isArray(r.exercises));
+      return JSON.parse(text);
     } catch {
-      return [];
+      // The next way to read it, if there is one.
     }
-  });
+  }
+  return null;
 }
 
-/** What a phone or a chat does to code on the way: curly quotes, special spaces; and commas too many. */
-const mended = (text: string) => text.replace(/[“”„‟«»]/g, '"').replace(/[\u00a0\u2007\u202f]/g, " ").replace(/,(\s*[}\]])/g, "$1");
+interface Block {
+  routines: Record<string, unknown>[];
+}
+
+/** The blocks with routines, and whether some could not be read: what is whole inside a broken one is kept. */
+function blocksIn(text: string): { blocks: Block[]; faulty: boolean } {
+  const blocks: Block[] = [];
+  let [end, faulty] = [0, false];
+  for (const { index } of text.matchAll(BEGINS)) {
+    if (index < end) continue;
+    const part = whole(text, index);
+    const v = part === null ? null : parsed(part);
+    if (!isObject(v)) {
+      faulty = true;
+      continue;
+    }
+    end = index + part!.length;
+    const all = Array.isArray(v.routines) ? v.routines : [v];
+    const routines = all.filter((r): r is Record<string, unknown> => isObject(r) && Array.isArray(r.exercises));
+    if (routines.length < all.length) faulty = true;
+    if (routines.length > 0) blocks.push({ routines });
+  }
+  return { blocks, faulty };
+}
 
 const plain = (name: string) => fold(name).replace(/[^a-z0-9]+/g, "");
 const unmarked = (name: string) => name.replace(/\s*\[(timed|per side)\]/gi, "");
 const count = (v: unknown): unknown => (typeof v === "string" && /^\d+([.,]\d+)?$/.test(v.trim()) ? Number(v.replace(",", ".")) : v);
 
+/** The sets of an exercise, also in the shorter ways an AI may write them: "sets": 3 beside the reps, "reps": "6-8". */
+function setsOf(item: Record<string, unknown>, u: Pick<Units, "storedLoad">): unknown[] {
+  const { sets, ...rest } = item;
+  const all = Array.isArray(sets) ? sets.filter(isObject) : typeof count(sets) === "number" ? [{ ...rest, rest_s: null, times: sets }] : [];
+  return all.flatMap((s) => {
+    const v = Object.fromEntries(Object.entries(s).map(([k, x]) => [k, count(x)]));
+    const range = /^\s*(\d+)\s*[-–—]\s*(\d+)\s*$/.exec(String(v.reps ?? v.reps_min ?? ""));
+    const [low, high] = range ? [Number(range[1]), Number(range[2])] : [v.reps_min ?? v.reps, v.reps_max ?? v.reps];
+    const type = typeof v.set_type === "string" ? v.set_type.toLowerCase() : "";
+    const set_type = /warm/.test(type) ? "warmup" : type === "drop" || type === "failure" ? type : "normal";
+    const load = typeof v.load === "number" && v.load > 0 ? u.storedLoad(v.load) : null;
+    const goal = [low, high, v.duration_s, v.distance_m].some((x) => typeof x === "number") || set_type === "failure";
+    const times = typeof v.times === "number" ? Math.min(30, Math.max(0, Math.round(v.times))) : 1;
+    return goal ? Array<unknown>(times).fill({ ...v, reps_min: low, reps_max: high, set_type, load_kg: load, load_mode: null }) : [];
+  });
+}
+
 export interface Answer {
   routines: Shared[];
   /** Names that are no exercise of the app, as the AI wrote them. */
   unknown: string[];
+  /** Something was cut or could not be read, and is not in `routines`. */
+  faulty: boolean;
 }
 
-/** The routines in what was pasted: the block alone or the whole message. "cut": it ends too early; null: there are none. */
-export function readAnswer(pasted: string, exercises: Map<string, Exercise>, u: Pick<Units, "storedLoad">): Answer | "cut" | null {
-  const text = pasted.slice(0, MAX_ANSWER);
-  let raw = routinesIn(text);
-  if (raw.length === 0) raw = routinesIn(mended(text));
-  if (raw.length === 0) return objects(mended(text)).cut && /"?(exercises|routines)"?/.test(text) ? "cut" : null;
+/** The routines in what was pasted: the block alone or the whole message; null when it holds none. */
+export function readAnswer(pasted: string, exercises: Map<string, Exercise>, u: Pick<Units, "storedLoad">): Answer | null {
+  // Special spaces, as some chats put in code.
+  const text = pasted.slice(0, MAX_ANSWER).replace(/[\u00a0\u2007\u202f]/g, " ");
+  let { blocks, faulty } = blocksIn(text);
+  // A phone may have turned the quotes into curly ones.
+  if (blocks.length === 0 && !faulty) ({ blocks, faulty } = blocksIn(text.replace(/[“”„‟«»]/g, '"')));
+  if (blocks.length === 0) return faulty ? { routines: [], unknown: [], faulty } : null;
 
   const byName = new Map<string, Exercise>();
-  // The person's own come last: with the same name it is theirs that is meant.
-  for (const e of [...exercises.values()].filter(usable).sort((a, b) => Number(a.source === "custom") - Number(b.source === "custom")))
-    for (const name of [e.name_it, e.name_en]) if (name) byName.set(plain(name), e);
+  // The last ones win: the English name, which is the one in the list, and the person's own.
+  const all = [...exercises.values()].filter(usable);
+  for (const source of ["builtin", "custom"])
+    for (const name of ["name_it", "name_en"] as const) for (const e of all) if (e.source === source && e[name]) byName.set(plain(e[name]), e);
 
   const unknown = new Set<string>();
   const routines = new Map<string, Shared>();
-  for (const r of raw) {
-    const own = new Map<string, Exercise>();
-    const items = (r.exercises as unknown[]).slice(0, MAX_EXERCISES).flatMap((item) => {
-      if (!isObject(item)) return [];
-      const name = oneLine(typeof item.exercise === "string" ? item.exercise : "", MAX_NAME);
-      const known = byName.get(plain(unmarked(name)));
-      if (!known) {
-        if (name) unknown.add(name);
-        return [];
-      }
-      if (known.source === "custom") own.set(known.id, known);
-      const sets = (Array.isArray(item.sets) ? item.sets : []).filter(isObject).flatMap((s) => {
-        const v = Object.fromEntries(Object.entries(s).map(([k, x]) => [k, count(x)]));
-        const load = typeof v.load === "number" && v.load > 0 ? u.storedLoad(v.load) : null;
-        const times = typeof v.times === "number" ? Math.min(30, Math.max(0, Math.round(v.times))) : 1;
-        return Array<unknown>(times).fill({ ...v, set_type: v.set_type ?? "normal", load_kg: load, load_mode: null });
+  for (const block of blocks) {
+    const names = new Map<string, number>();
+    for (const r of block.routines) {
+      const own = new Map<string, Exercise>();
+      const items = (r.exercises as unknown[]).slice(0, MAX_EXERCISES).filter(isObject).map((item, key) => {
+        const name = oneLine(typeof item.exercise === "string" ? item.exercise : typeof item.name === "string" ? item.name : "", MAX_NAME);
+        const known = byName.get(plain(unmarked(name)));
+        if (!known && name) unknown.add(name);
+        if (known?.source === "custom") own.set(known.id, known);
+        const sets = setsOf(item, u);
+        if (!name || sets.length === 0) faulty = true;
+        const [group, rest] = [count(item.superset_group), count(item.rest_s)];
+        return { key, exercise_id: known?.id, superset_group: typeof group === "number" ? group : null, rest_s: typeof rest === "number" ? rest : null, notes: item.notes, estimated: true, sets };
       });
-      return sets.length === 0 ? [] : [{ exercise_id: known.id, superset_group: count(item.superset_group), rest_s: count(item.rest_s), notes: item.notes, estimated: true, sets }];
-    });
-    const shared = cleanShared({ name: r.name, content: { notes: r.notes, exercises: items }, exercises: [...own.values()] }, exercises);
-    // The AI may have written a routine again further down: the last one counts.
-    if (shared) routines.set(plain(shared.name) || shared.name, shared);
+      // An exercise left out of a superset takes its rest along: the one after the round must stay.
+      const kept = settleRests(items, keep(items, (e) => e.exercise_id !== undefined && e.sets.length > 0), { id: (e) => e.key, rest: (e) => e.rest_s, none: 0, set: (e, rest_s) => ({ ...e, rest_s }) });
+      const title = oneLine(typeof r.name === "string" ? r.name : "", MAX_NAME) || "AI";
+      const shared = cleanShared({ name: title, content: { notes: r.notes, exercises: kept }, exercises: [...own.values()] }, exercises);
+      const nth = (names.get(title) ?? 0) + 1;
+      names.set(title, nth);
+      // The AI may have written a routine again further down: the last one counts.
+      if (shared) routines.set(`${title}#${nth}`, shared);
+    }
   }
-  if (routines.size === 0 && unknown.size === 0) return null;
-  return { routines: [...routines.values()].slice(0, MAX_ROUTINES), unknown: [...unknown] };
+  return { routines: [...routines.values()].slice(0, MAX_ROUTINES), unknown: [...unknown], faulty };
 }
 
 /** What to tell the AI when its answer cannot be used as it is. In its words, for the person to paste. */
 export function askAgain(problem: "cut" | "none" | { unknown: string[] }): string {
-  if (problem === "cut") return "The JSON block was cut before its end. Write the whole block again, complete, in one block of code. If it is too long, write one routine for each message.";
+  if (problem === "cut") return "A part of the JSON block is missing or is not valid JSON. Write the whole block again, complete, in one block of code. If it is too long, write one routine for each message. It must follow the form described under \"The answer\".";
   if (problem === "none") return "liftTracker found no routine in your answer. Write the whole JSON block again, exactly in the form described under \"The answer\".";
   return `These names are not in "Exercises you may use": ${problem.unknown.join("; ")}. Replace each with a name from that list, letter by letter, and write the whole JSON block again.`;
 }

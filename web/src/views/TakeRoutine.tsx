@@ -177,9 +177,11 @@ export function PasteLink() {
   const [wrong, setWrong] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // First: the last word of an answer may look like the data of a link.
+    if (takeAnswer(typed)) return;
     const data = dataOf(typed);
     if (data) navigate(`/routine/${inLetters(data)}`, { replace: true });
-    else if (!takeAnswer(typed)) setWrong(true);
+    else setWrong(true);
   };
   return (
     <Page narrow title={t("paste.title")} back="/routines">

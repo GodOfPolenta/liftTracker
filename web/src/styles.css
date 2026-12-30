@@ -881,3 +881,8 @@ main:has(> .composer) .offer .decide { bottom: calc(max(var(--below), var(--keyb
   .app:has(.restbar) .offer .decide { --under: 84px; }
   .offer .decide button { flex: 0 1 auto; }
 }
+/* Several routines one after the other, each with its own name above it. */
+.offered + .offered { border-top: 1px solid var(--line); padding-top: 12px; }
+.offered > .written { color: var(--muted); }
+/* Reached by itself, under the header that stays. */
+.landing { scroll-margin-top: 76px; }

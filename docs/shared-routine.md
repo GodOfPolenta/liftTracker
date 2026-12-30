@@ -111,9 +111,9 @@ and those already done. About 18,000 characters. Body weight, pain, energy and a
 **The answer** is one block of JSON: the routine content of `data-model.md`, with four differences for who writes by hand: `exercise` (a name) in place of
 `exercise_id`, `times` for equal sets, `load` in the unit of the person in place of `load_kg`, no `key`. One or more routines.
 
-- The block is found in whatever was pasted, prose included. Curly quotes and commas too many are mended. Of two routines with the same name the last one counts.
+- The block is found in whatever was pasted, prose included. Curly quotes, comments and commas too many are mended. Of two blocks with a routine of the same name the last one counts.
 - Every value then passes through `cleanShared`, as for a routine from a stranger. A name the app does not have is never guessed: the exercise is left out, the page names
-  it and gives a message to take back to the AI. The same for an answer that is cut or has no routine.
+  it and gives a message to take back to the AI. The same for an answer that is cut or cannot be read, wholly or in part: what is whole is kept, and the page says that something is missing.
 - Loads come from one's own history. The one written by the AI counts only for an exercise never done, and is shown as estimated.
 - The person reads the routines, leaves out those they do not want, and adds them. They are always new ones: none is replaced.
 
