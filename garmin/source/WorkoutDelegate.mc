@@ -137,7 +137,7 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
         if (!goes && server) {
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.with_android, null, :leave, null));
         }
-        menu.addItem(new WatchUi.MenuItem(Rez.Strings.close, goes ? Rez.Strings.close_desc : null, :close, null));
+        menu.addItem(new WatchUi.MenuItem(goes ? Rez.Strings.close_app : Rez.Strings.close, null, :close, null));
         WatchUi.pushView(menu, new WorkoutMenuDelegate(_app), WatchUi.SLIDE_IMMEDIATE);
         return true;
     }
