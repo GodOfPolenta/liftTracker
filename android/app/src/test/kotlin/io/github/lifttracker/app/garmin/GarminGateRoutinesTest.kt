@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GarminGateRoutinesTest {
-    private val key = "0123456789abcdef0123456789abcdef"
+    private val key = "0123456789abcdef".repeat(2)
 
     private val received = mutableListOf<String>()
     private var snapshot: String? = """{"schema":"lifttracker.watch/1","acks":{},"workout":null}"""
