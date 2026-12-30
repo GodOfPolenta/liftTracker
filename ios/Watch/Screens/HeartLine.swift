@@ -7,10 +7,12 @@ import SwiftUI
 struct HeartLine: View {
     let state: WorkoutScreenState
     let metrics: Metrics
+    /// Something else covers the large heart rate.
+    var coversLarge = false
 
     var body: some View {
         HStack(spacing: 4) {
-            if state.largeBpm == nil && (state.bpm != nil || state.heartMissing) {
+            if (coversLarge || state.largeBpm == nil) && (state.bpm != nil || state.heartMissing) {
                 Text(text)
                     .font(Metrics.text(metrics.status - 1))
                     .foregroundStyle(Palette.muted)

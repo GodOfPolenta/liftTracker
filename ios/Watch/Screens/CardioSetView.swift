@@ -15,6 +15,15 @@ struct CardioSetView: View {
     @State private var asking: String?
 
     var body: some View {
+        let open = cardio.running && asking == set.setId
+        ZStack(alignment: .topLeading) {
+            content
+            HeartLine(state: state, metrics: metrics, coversLarge: open)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         if cardio.running && asking == set.setId {
             StopQuestion(
                 metrics: metrics,

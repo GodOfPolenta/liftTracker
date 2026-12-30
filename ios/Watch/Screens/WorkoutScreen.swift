@@ -64,7 +64,10 @@ struct WorkoutScreen: View {
             } else {
                 screen(metrics)
             }
-            HeartLine(state: state, metrics: metrics)
+            // The screen of cardio draws its own: only it knows whether the question is open.
+            if dimmed || shown != .workout || state.set?.cardio == nil {
+                HeartLine(state: state, metrics: metrics, coversLarge: shown == .question)
+            }
             if canGoBack && !dimmed && (shown == .list || shown == .routine) {
                 BackButton(metrics: metrics, action: moves.back)
             }
