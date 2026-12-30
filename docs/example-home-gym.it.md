@@ -7,7 +7,7 @@ pezzo nell'app. Nessuno è indispensabile: ogni riga dice anche che cosa succede
 
 | Attrezzo | A che cosa serve nell'app | Senza |
 | --- | --- | --- |
-| Rack con fermi di sicurezza, sbarra per trazioni e jammer arms (due bracci a leva fissati al rack) | Gli esercizi a leva si possono vedere sui jammer arms invece che sulle macchine: Impostazioni, Immagini degli esercizi | Si vedono sulle macchine di una palestra |
+| Rack con fermi di sicurezza, sbarra per trazioni e jammer arms (due bracci a leva fissati al rack) | Gli esercizi a leva si possono vedere sui jammer arms invece che sulle macchine: due pulsanti sotto l'animazione di ognuno | Si vedono sulle macchine di una palestra |
 | Bilanciere olimpico, bilanciere EZ e una serie di dischi | L'app calcola quali carichi si possono comporre e quali dischi vanno su ogni lato | Si può scrivere qualsiasi carico |
 | Manubri da caricare con i dischi | Indichi il carico minimo, il massimo e lo scatto; i pulsanti + e − li seguono | Una rastrelliera di manubri fissi funziona allo stesso modo |
 | Lat machine a dischi, con carrucola alta e bassa | Indichi lo scatto più piccolo che puoi aggiungere con i tuoi dischi | Indica lo scatto del pacco pesi |
