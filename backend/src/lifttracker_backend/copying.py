@@ -18,7 +18,7 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .coaching import PERSON_HEADER, allowed, shown_workout
+from .coaching import CHOICES, PERSON_HEADER, allowed, shown_workout
 from .db import FRIEND, OWN, Database, Principal, now_iso
 from .store import StoreError, parse_time
 
@@ -143,7 +143,9 @@ def outgoing(kind: str, doc: dict[str, Any]) -> dict[str, Any] | None:
         return {**{k: doc[k] for k in kept if k in doc}, "name": "", "exercises": [], "heart_rate": None}
     if not doc.get("ended_at"):
         return None
-    return {**shown_workout(Principal("", "", "read", "friend", FRIEND), doc), "recordings": []}
+    # Whole, but for how the person felt: what friends see of it is chosen over there.
+    everything = Principal("", "", "read", "friend", FRIEND, sees=frozenset(CHOICES))
+    return {**shown_workout(everything, doc), "recordings": []}
 
 
 NOT_SHARED = Answer(403, {"error": "not_shared", "message": "this person does not share anything with you"})

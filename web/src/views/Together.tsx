@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
-import { type Around, answerLater, askingCoaches, byLast, type Friend, type Named, readAround, setAround, useAround } from "../lib/around";
+import { type Around, answerLater, askingCoaches, byLast, CHOICES, type Friend, type Named, readAround, setAround, useAround } from "../lib/around";
 import { capital, pastDay } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
@@ -81,6 +81,26 @@ export function Together() {
     </section>
   );
 
+  const choices = around?.friends_see && (
+    <div role="group" className="choices" aria-labelledby="friends-see">
+      <p id="friends-see">{t("groups.see")}</p>
+      {CHOICES.map((c) => (
+        <label key={c} className="check">
+          <input type="checkbox" checked={around.friends_see![c]} onChange={(e) => void put("/me/friends-see", { [c]: e.target.checked })} />
+          <span>
+            {t(`groups.see.${c}`)}
+            {c === "session_notes" && (
+              <>
+                <br />
+                <small className="muted">{t("groups.see.session_notes_help")}</small>
+              </>
+            )}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+
   return (
     <Page title={t("nav.people")} narrow actions={<AssistantButton />}>
       {(error || (failed && !around)) && <p className="error" role="alert">{t(error ?? "setup.offline")}</p>}
@@ -143,18 +163,26 @@ export function Together() {
         <section className="stack">
           <h2>{t("groups.sharing")}</h2>
           <p className="muted">{t("groups.friendsHelp")}</p>
-          {/* One group and nothing shared yet: the one thing to do here. */}
+          {/* One group and nothing shared yet: the one thing to do here, after what goes with it. */}
           {groups.length === 1 && !sharing ? (
-            <button className="primary big" onClick={() => shareWith(groups[0]!, true)}>
-              {share(groups[0]!)}
-            </button>
+            <>
+              {choices}
+              <button className="primary big" onClick={() => shareWith(groups[0]!, true)}>
+                {share(groups[0]!)}
+              </button>
+            </>
           ) : (
-            groups.map((g) => (
-              <label key={g.id} className="check">
-                <input type="checkbox" checked={g.friends} onChange={(e) => shareWith(g, e.target.checked)} />
-                {share(g)}
-              </label>
-            ))
+            <>
+              <div>
+                {groups.map((g) => (
+                  <label key={g.id} className="check">
+                    <input type="checkbox" checked={g.friends} onChange={(e) => shareWith(g, e.target.checked)} />
+                    {share(g)}
+                  </label>
+                ))}
+              </div>
+              {choices}
+            </>
           )}
         </section>
       )}

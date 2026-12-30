@@ -514,6 +514,7 @@ both versions.
 | Table | Purpose |
 | --- | --- |
 | `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `hash`, `last_used_at`, `revoked_at` |
+| `users` | People of the server. Among its columns, what their friends see (`api.md`, "Groups"): `friends_heart_rate` and `friends_routine_notes` (on at first), `friends_session_notes` (off at first) |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
 | `oauth_client` | Assistants that asked to connect with a sign-in (`mcp.md`): `id`, `document` (its registration), `created_at`, `used_at` |
 | `oauth_token` | Short-lived tokens of a connection: `hash`, `kind` (`access`, `refresh`), `connection` (an `api_token`), `user_id`, `client_id`, `expires_at`, `replaced_at` |

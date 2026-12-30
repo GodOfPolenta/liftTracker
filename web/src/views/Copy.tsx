@@ -56,6 +56,7 @@ export function Copy() {
         <>
           <p>{t("copy.help", { server })}</p>
           <p className="muted">{t("copy.what")}</p>
+          <p className="muted">{t("copy.see", { server })}</p>
           {error && <p className="error" role="alert">{t(error)}</p>}
           {on && (
             <section className="panel">

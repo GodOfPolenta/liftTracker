@@ -20,6 +20,8 @@ every right.
 3. **Two levels of sharing**, each turned on by the person whose data it is, and off again whenever they like.
    A *friend* sees workouts, their heart rate and routines. A *coach* also sees health data and writes the
    routines. Two levels everyone can name were preferred to a list of permissions.
+   (2026-12-30: each person also chooses whether friends see heart rate, routine notes and session notes; the last are
+   off at first. `../api.md`, "Groups".)
 4. **Friends see each other, or neither sees the other.** So nobody can look without being seen, and the list of
    one's friends is exactly the list of who is looking.
 5. **A group has at most one coach**, chosen by the administrator among the people of the server, also from
