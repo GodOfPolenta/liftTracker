@@ -52,7 +52,7 @@ struct SetHeader: View {
         return statusLine
     }
 
-    /// The goal reached, or the set and the rest or the time beside a distance; nil without anything to say.
+    /// The goal reached, or the set and the rest; nil without anything to say.
     private func cardioLine(_ cardio: CardioState) -> Text? {
         if cardio.reached { return Text(Strings.text("workout_goal_reached")).foregroundStyle(Palette.ok) }
         var parts: [Text] = []
@@ -63,8 +63,6 @@ struct SetHeader: View {
         if let rest = set.rest {
             parts.append(Text(Strings.text(rest.leftS > 0 ? "workout_rest" : "workout_rest_over"))
                 .foregroundStyle(rest.leftS > 0 ? Palette.text : Palette.accentText))
-        } else if cardio.goalS == nil, cardio.distanceM != nil, let time = cardio.elapsedS {
-            parts.append(Text(Strings.clock(time)).foregroundStyle(Palette.muted))
         }
         guard let first = parts.first else { return nil }
         return parts.dropFirst().reduce(first) { $0 + Text(verbatim: " · ") + $1 }

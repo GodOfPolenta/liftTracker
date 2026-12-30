@@ -594,9 +594,6 @@ class WorkoutView extends WatchUi.View {
         } else if (left == 0) {
             parts.add([text(Rez.Strings.rest_over), _over]);
         }
-        if (far && since >= 0 && !reached) {
-            parts.add([Core.clock(since), _muted]);
-        }
         if (parts.size() == 0 && !session.exercise()[X_GROUP].equals("")) {
             parts.add([session.exercise()[X_GROUP], _muted]);
         }
@@ -626,7 +623,8 @@ class WorkoutView extends WatchUi.View {
             return;
         }
         if (far) {
-            pair(dc, below, distance(set[S_METRES], 100), goal);
+            // The time after it, on the same line: above the name it would read as a second clock.
+            pair(dc, below, distance(set[S_METRES], 100), goal + (since >= 0 && bpm != null ? " · " + time : ""));
         } else if (goal.equals("") || set[S_GOAL] <= 0) {
             if (bpm != null) {
                 pair(dc, below, time, "");

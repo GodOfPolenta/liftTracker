@@ -31,7 +31,7 @@ struct CardioSetView: View {
                 }
                 VStack(spacing: 0) {
                     large
-                    if let under { under.font(Metrics.text(metrics.status)).lineLimit(1).minimumScaleFactor(0.8) }
+                    if let under { under.font(Metrics.text(metrics.status)).lineLimit(1).minimumScaleFactor(0.7) }
                 }
                 .padding(.horizontal, metrics.side)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -61,8 +61,11 @@ struct CardioSetView: View {
     private var under: Text? {
         if let rest = set.rest, rest.leftS > 0 { return nil }
         guard cardio.running else { return cardio.goalText.map { Text(Strings.format("workout_goal", $0)) } }
-        if let distance = cardio.distanceText, cardio.goalS == nil { return distance }
+        // Without a heart rate the time is the large number.
         let time = state.largeBpm == nil ? nil : cardio.elapsedS.map(Strings.clock)
+        if let distance = cardio.distanceText, cardio.goalS == nil {
+            return time.map { distance + Text(verbatim: " · \($0)").foregroundStyle(Palette.muted) } ?? distance
+        }
         guard let goal = cardio.goalText else { return time.map { Text($0) } }
         return time.map { outOf($0, goal) } ?? Text(Strings.format("workout_of_goal", goal)).foregroundStyle(Palette.muted)
     }

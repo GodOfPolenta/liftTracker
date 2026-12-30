@@ -100,8 +100,8 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
 - Without HealthKit or its permission the sets work the same. There is no session then, so the watch schedules a
   local notification for the end of a rest or of the goal in time of a timed or cardio set. It asks for the notification
   permission only once Health is unavailable, refused or failed, never while Health is still undecided.
-- **Cardio** (`watch-protocol.md`, "Cardio") as on Wear OS. The ring goes all around the display and starts at the middle of the top. The time beside a distance
-  stands above the name, for want of room. The phone app adds `distance_m` to the snapshot, as the Android app does.
+- **Cardio** (`watch-protocol.md`, "Cardio") as on Wear OS. The ring goes all around the display and starts at the middle of the top. The time stands
+  after a distance on the same line, for want of room. The phone app adds `distance_m` to the snapshot, as the Android app does.
 - **Speed of the pushes** (`push-speed.md`): measured as on Wear OS, from the accelerometer of Core Motion, while a set with
   `speed` is due. Only while the workout session runs: without it watchOS suspends the app with the wrist down. So without
   the Health permission nothing is measured.
