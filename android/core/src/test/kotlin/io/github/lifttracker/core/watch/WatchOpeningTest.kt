@@ -19,4 +19,12 @@ class WatchOpeningTest {
         assertFalse(WatchOpening.shouldOpen(true, "b", "a", screenOpen = true))
         assertFalse(WatchOpening.shouldOpen(false, "b", "a", screenOpen = false))
     }
+
+    @Test
+    fun `the phone asks once per workout`() {
+        assertTrue(WatchOpening.shouldAsk(workout = "b", lastAsked = null))
+        assertTrue(WatchOpening.shouldAsk(workout = "b", lastAsked = "a"))
+        assertFalse(WatchOpening.shouldAsk(workout = "b", lastAsked = "b"))
+        assertFalse(WatchOpening.shouldAsk(workout = null, lastAsked = "a"))
+    }
 }

@@ -51,6 +51,10 @@ class WorkoutActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null && askedByPhone(intent) && !WorkoutStore(this).openWithWorkout) {
+            finishAndRemoveTask()
+            return
+        }
         if (savedInstanceState == null) turnScreenOnIfAsked(intent)
         lifecycle.addObserver(AmbientLifecycleObserver(this, ambientCallback))
         lifecycleScope.launch { closeAfterWorkout() }
@@ -96,9 +100,15 @@ class WorkoutActivity : ComponentActivity() {
         finishAndRemoveTask()
     }
 
-    /** Only when the watch opened the screen by itself, not at every launch. */
+    /** Started by the phone for a new workout, not again from the recent apps. */
+    private fun askedByPhone(intent: Intent): Boolean =
+        intent.action == Intent.ACTION_VIEW && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+
+    /** Only when the watch or the phone opened the screen by itself, not at every launch. */
     private fun turnScreenOnIfAsked(intent: Intent) {
-        if (!intent.getBooleanExtra(EXTRA_TURN_SCREEN_ON, false)) return
+        val byPhone = askedByPhone(intent) && WorkoutStore(this).openWithWorkout
+        if (!byPhone && !intent.getBooleanExtra(EXTRA_TURN_SCREEN_ON, false)) return
+        if (byPhone) WearTestMode.log?.event("opening") { put("how", "phone") }
         intent.removeExtra(EXTRA_TURN_SCREEN_ON)
         // Off first: still on from an earlier opening, it would not turn the display on again.
         showOverLock(false)

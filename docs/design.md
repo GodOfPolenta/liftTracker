@@ -123,6 +123,9 @@ below; a tap opens the page at that setting and marks it for a moment. Going bac
 names come from the same texts as the pages, and a setting without its line in `web/src/lib/settings.ts` does not compile or fails a test. "Coach" always means a
 person, "assistant" the AI.
 
+Without a server, "Create routines with your own AI" (`shared-routine.md`) is a side function: one line at the end of Routines, the same with and
+without routines, and a result of the search of the settings, where people look for "AI". It has no button on the home page and no line in the settings.
+
 The heart and health pages open from the first part of Progress, right under the last four weeks. The list of the
 exercises stands under Strength, what is done as cardio under Effort.
 

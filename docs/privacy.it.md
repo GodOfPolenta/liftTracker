@@ -1,6 +1,6 @@
 # Privacy
 
-*[English](privacy.md)* · In vigore dal 29 dicembre 2026
+*[English](privacy.md)* · In vigore dal 30 dicembre 2026
 
 Questa pagina riguarda le app di liftTracker: telefono, orologio e pagina web. Lo sviluppatore è quello indicato nella pagina dell'app nello store.
 Il codice è [pubblico](https://github.com/PolentaLabs/liftTracker), quindi tutto quello che c'è scritto qui si può controllare.
@@ -44,6 +44,8 @@ Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito
   un secondo server.
 - **Un orologio Garmin,** solo se lo colleghi: l'app di Garmin sul telefono trasporta l'allenamento in corso e il battito fra orologio e liftTracker,
   secondo le regole di Garmin. Con un iPhone passano dal tuo server, e la pagina in cui colleghi l'orologio è su GitHub.
+- **Un orologio Wear OS.** Quando inizia un allenamento, i servizi Google Play del telefono trasmettono all'orologio la richiesta di aprire liftTracker. Non contiene nulla
+  su di te né sull'allenamento, che passa dal telefono all'orologio via Bluetooth.
 - **Lo store** da cui hai installato l'app può dare allo sviluppatore segnalazioni di errori e numeri di installazioni, secondo le sue regole.
 
 I dati di salute non sono mai usati per la pubblicità, mai venduti e mai mandati ad altri se non come scritto qui.

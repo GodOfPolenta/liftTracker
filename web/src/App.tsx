@@ -29,6 +29,7 @@ import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
 import { RoutineOnly, RoutinePage } from "./views/RoutinePage";
 import { RoutineQr, ShareRoutine } from "./views/ShareRoutine";
+import { OwnAi, OwnAiAnswer } from "./views/OwnAi";
 import { FromWorkout, PasteLink, RoutineForOthers, TakeLink, TakeReceived } from "./views/TakeRoutine";
 import { Routines } from "./views/Routines";
 import { Devices } from "./views/Devices";
@@ -110,7 +111,7 @@ export function App() {
   // Where friends and coach were before they had a tab: links and older pages still lead there.
   const people = section === "people" || section === "coach" || (section === "more" && (id === "groups" || id === "copy"));
   // The chat opens from many pages, and goes back there.
-  const tab = seen && section === "" ? "routines" : section === "assistant" ? cameFrom.current : section === "cardio" ? "history" : section === "exercise" ? "progress" : people ? "people" : section === "workout" || section === "received" ? "" : section === "routine" ? "routines" : section;
+  const tab = seen && section === "" ? "routines" : section === "assistant" ? cameFrom.current : section === "cardio" ? "history" : section === "exercise" ? "progress" : people ? "people" : section === "workout" || section === "received" ? "" : section === "routine" || (LOCAL_BUILD && section === "ownai") ? "routines" : section;
   if (section !== "assistant" && (tab === "people" || TABS.some(([path]) => path === tab))) cameFrom.current = tab;
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
@@ -134,6 +135,7 @@ export function App() {
     else view = <RoutinePage key={id} routine={routine} />;
   }
   else if (section === "routine") view = id ? <TakeLink key={id} data={id} copy={route[2] === "copy"} /> : <PasteLink />;
+  else if (LOCAL_BUILD && section === "ownai") view = id === "answer" ? <OwnAiAnswer /> : <OwnAi key={id} paste={id === "paste"} />;
   else if (section === "received" && id) view = <TakeReceived key={id} id={id} />;
   else if (section === "routines") view = <Routines />;
   else if (section === "progress" && id === "health") view = <Health />;

@@ -36,6 +36,8 @@ test("the search finds only what this person has", () => {
   expect(first("garmin", { ...browser, garmin: false })).toBeUndefined();
   expect(first("salute", alone)).toBeUndefined();
   expect(first("csv", alone)).toBeUndefined();
+  expect(first("chatgpt", alone)).toBe("ownai");
+  expect(searchSettings("chatgpt", browser).map((f) => f.page)).not.toContain("ownai");
   expect(searchSettings("animazioni", browser).map((f) => f.setting)).not.toContain("animations");
   expect(first("backup", { ...base, server: false, demo: true })).toBeUndefined();
   expect(first("groups", browser)).not.toBe("groups");
