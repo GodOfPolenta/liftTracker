@@ -107,7 +107,7 @@ test("the menu undoes the last set later", () => {
   watch.wait(30);
   assert.equal(watch.key("menu"), true);
   const [menu, delegate] = watch.views[0];
-  assert.deepEqual(menu.items.map((i) => i.label), ["undo_last", "close"]);
+  assert.deepEqual(menu.items.map((i) => i.label), ["undo_last", "close_app"]);
   delegate.onSelect(menu.items[0]);
   assert.equal(set(watch)[0], "b");
   assert.equal(watch.views.length, 0);

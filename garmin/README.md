@@ -43,7 +43,7 @@ It needs liftTracker with a server whose address starts with `https`, and that t
 
 1. On the iPhone, in liftTracker open *Settings, Devices*, tap **Connect a Garmin watch** and then **Copy the line**.
 2. On the watch open liftTracker and press START on **Use an iPhone**. If it is not there, hold UP: it is in the menu.
-3. On the iPhone tap the notification of Garmin Connect and paste the line.
+3. On the iPhone tap the notification of Garmin Connect and paste the line on the page that opens.
 
 Garmin Connect must stay open, at least in the background. With the iPhone locked the sets stay on the watch's screen and in the server, and enter the workout when
 liftTracker is opened again. If the watch asks to be connected again, repeat the three steps.
