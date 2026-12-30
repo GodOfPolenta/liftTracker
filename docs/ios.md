@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.9** · Status: draft
+Contract version: **0.10** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
