@@ -1,6 +1,6 @@
 # Treadmill in the Android app
 
-Contract version: **0.8** · Status: draft
+Contract version: **0.9** · Status: draft
 
 How the app connects to a treadmill with the Bluetooth fitness machine service (FTMS),
 records without buttons and holds a heart rate range with the incline (ADR 0018). The
@@ -22,6 +22,7 @@ The iPhone app follows the same rules, ported to `ios/Core` with the same tests 
 - The web app offers the recording on the catalog's treadmill exercises and on the user's own
   exercises that have "treadmill" or "tapis" in their name or are logged by distance without a
   load. The button is on the exercise, without opening a set, and fills in its next set.
+- While a set is being recorded the web app leads back to this screen from the bottom of its pages (`design.md`), always for that same set.
 
 - Opening the screen, the belt starting and the belt standing still at the end are also events for
   home automations (`automations.md`), for example to switch the treadmill's power. They only go
@@ -77,6 +78,8 @@ filled in and ticked as well (`app-host.md`).
   saved in any case. The link is kept until then, also when the screen has been left.
 - A smaller action on the screen ends only the recording, with the summary to confirm, and "Stop the belt" stops
   only the belt. A session that ends by itself still waits for the confirmation.
+- "Stop the belt" ignores taps in the first half second after it appears: it stands where the tap that opened the screen was, and a double
+  tap would stop a moving belt.
 
 ## Heart rate source
 
@@ -159,3 +162,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.6 | Events for home automations |
 | 0.7 | The watch asks before ending the session |
 | 0.8 | The first time, the app asks whether the heart rate range is right for the person. It proposes 100 to 115 bpm and at most 3 % (they were 115 to 135 and 6 %) |
+| 0.9 | The way back to a running session from the web app; "Stop the belt" ignores the second tap of a double one |

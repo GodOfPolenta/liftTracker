@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useRef } from "react";
+import { loggedName } from "../lib/search";
 import { clock } from "../lib/format";
 import { host } from "../lib/host";
 import { pausedSince } from "../lib/pause";
 import { activeWorkout } from "../lib/store";
 import { holdGoal, nextSet, restFrom, restState, runningSet, sideToHold } from "../lib/workout";
-import { Icon, navigate, useNow, useStore, useT } from "../ui";
+import { Icon, navigate, useNameLocale, useNow, useRecording, useStore, useT } from "../ui";
 
 let audio: AudioContext | null = null;
 
@@ -39,7 +40,8 @@ function beep(): void {
 
 /**
  * Rings at the end of a rest on every page, and on the pages other than the workout shows the way back to it.
- * The home page has its own way back, so there it is shown only with a time that runs.
+ * With a session recorded on a machine it leads into that. The home page has its own way back to the workout, so there it
+ * is shown only with a time or a recording that runs.
  */
 export function RestBar(props: { hidden: boolean; onlyRunning: boolean }) {
   const state = useStore();
@@ -52,6 +54,8 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
   const state = useStore();
   const w = state.workouts.get(props.workoutId)!;
   const timer = state.reopened?.id === w.id ? undefined : runningSet(w)?.set;
+  const recording = useRecording(w);
+  const naming = useNameLocale();
   const now = useNow(timer ? 200 : 1000, timer ? null : restFrom(w));
   const rest = state.reopened?.id === w.id ? null : restState(w, now);
   const running = rest && !rest.changeover && nextSet(w) ? rest : null;
@@ -81,19 +85,28 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
     addEventListener("click", readySound);
     return () => removeEventListener("click", readySound);
   }, []);
-  if (props.hidden || (props.onlyRunning && begins === null && !running)) return null;
+  // Who has begun the set that comes next is no longer resting.
+  const shown = running && recording?.set.id !== nextSet(w)?.set.id ? running : null;
+  const title = recording ? loggedName(recording.exercise.exercise, state.exercises, naming) : w.name;
+  if (props.hidden || (props.onlyRunning && begins === null && !running && !recording)) return null;
+  const open = () => {
+    // The page of the workout stays under the app's screen: back goes there first.
+    navigate("/workout");
+    recording?.open();
+  };
   return (
-    <button className="primary restbar" onClick={() => navigate("/workout")}>
-      <span className="grow">{state.reopened?.id === w.id ? t("history.correcting", { name: w.name }) : w.name}</span>
+    <button className="primary restbar" onClick={open}>
+      <span className="grow">{state.reopened?.id === w.id ? t("history.correcting", { name: w.name }) : recording && shown ? t("workout.recording") : title}</span>
+      {recording && !shown && <span>{t("workout.recording")}</span>}
       {pausedSince(w) !== null && <span>{t("workout.paused")}</span>}
       {begins !== null && (
         <span>
           {t(now < begins ? "workout.getReady" : side ? `workout.${side}` : "workout.holding")} <b>{now < begins ? Math.ceil((begins - now) / 1000) : clock(Math.floor((now - begins) / 1000))}</b>
         </span>
       )}
-      {running && (
+      {shown && (
         <span>
-          {running.remainingS > 0 ? t("workout.rest") : t("workout.restOver")} <b>{running.remainingS > 0 ? "" : "+"}{clock(Math.abs(running.remainingS))}</b>
+          {shown.remainingS > 0 ? t("workout.rest") : t("workout.restOver")} <b>{shown.remainingS > 0 ? "" : "+"}{clock(Math.abs(shown.remainingS))}</b>
         </span>
       )}
       <Icon name="next" size={20} />

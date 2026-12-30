@@ -276,6 +276,8 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
   another was being written is sent once, in its latest form.
 - With the option on, the phone looks for the watch while a workout is in progress and, for the routines and for what was done on the watch, while
   the app is on the screen: then for at most a minute after it was opened or the option was turned on, without a notification. A link without a workout ends when the app leaves the screen.
+- An update of the watch app replaces its service while the paired watch stays connected, and the
+  subscription is lost with it. When the service changes, the phone ends the session and connects again.
 - A subscription alone does not take a waiting watch out of its waiting ("Opening by itself"): only a snapshot with a workout does. It connects to the first watch found and remembers its id; from then on only to
   that one, until the option is turned off and on again.
 
