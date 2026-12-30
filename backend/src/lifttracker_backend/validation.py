@@ -68,6 +68,11 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
         }
     if not isinstance(content.get("once", False), bool):
         errors.append(_entry("invalid_content", None, None, "content.once must be true or false"))
+    days = content.get("weekdays", [])
+    if not isinstance(days, list) or any(type(d) is not int or not 1 <= d <= 7 for d in days):
+        errors.append(_entry("invalid_content", None, None, "content.weekdays must be a list of 1 (Monday) to 7"))
+    elif days and content.get("once") is True:
+        errors.append(_entry("invalid_content", None, None, "a routine for one workout has no weekdays"))
     if gym and not gym.get("equipment"):
         message = f"{gym.get('name')} has no equipment written down: exercises and loads were not checked"
         warnings.append(_entry("equipment_unknown", None, None, message))

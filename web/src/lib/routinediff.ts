@@ -3,6 +3,7 @@
 
 import { blocksOf } from "./groups";
 import { clock } from "./format";
+import { weekdaysOf } from "./plan";
 import { repsText } from "./routine";
 import { timedText } from "./tracking";
 import type { MessageKey } from "./messages";
@@ -28,6 +29,8 @@ export interface RoutineDiff {
   regrouped: boolean;
   /** Notes of the whole routine, when they differ. */
   notes?: { before: string; after: string };
+  /** Fixed days, when they differ. */
+  days?: { before: number[]; after: number[] };
 }
 
 type Say = (key: MessageKey) => string;
@@ -108,5 +111,6 @@ export function diffRoutine(before: RoutineContent, after: RoutineContent, u: Un
   const place = (e: RoutineExercise) => (pairs.has(e) ? before.exercises.indexOf(pairs.get(e)!) : before.exercises.length + after.exercises.indexOf(e));
   const regrouped = groups(before.exercises, (e) => before.exercises.indexOf(e)) !== groups(after.exercises, place);
   const notes = { before: before.notes ?? "", after: after.notes ?? "" };
-  return { ...(notes.before !== notes.after && { notes }), changes, same, regrouped, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
+  const days = { before: weekdaysOf(before), after: weekdaysOf(after) };
+  return { ...(days.before.join() !== days.after.join() && { days }), ...(notes.before !== notes.after && { notes }), changes, same, regrouped, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
 }

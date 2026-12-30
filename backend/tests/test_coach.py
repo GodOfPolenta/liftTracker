@@ -120,8 +120,9 @@ def test_increases_in_a_row():
 def test_next_routine_skips_the_ones_out_of_use():
     now = datetime(2026, 12, 23, tzinfo=UTC)
     dates = {"old": "2026-10-01T18:00:00Z", "a": "2026-12-20T18:00:00Z", "b": "2026-12-22T18:00:00Z", "new": None}
-    assert coach._next_routine([{"id": k, "last_done_at": v} for k, v in dates.items()], now) == "a"
-    assert coach._next_routine([{"id": "new", "last_done_at": None}], now) is None
+    plans = [{"id": k, "last_done_at": v, "weekdays": [], "once": False} for k, v in dates.items()]
+    assert coach._next_routine(plans, {}, "UTC", now) == "a"
+    assert coach._next_routine(plans[-1:], {}, "UTC", now) is None
 
 
 def test_implausible_sessions_are_named():
@@ -305,6 +306,68 @@ def test_context_brings_everything_together(hub):
     assert context["exercises"][0]["held"]["lines"][0]["best"]["load_kg"] == 60
     assert context["weeks"][-1]["aerobic_min"] == 0
     assert {g["code"] for g in context["gaps"]} == {"no_limitations", "no_effort"}
+
+
+def test_next_routine_follows_the_fixed_days():
+    now = datetime(2026, 12, 23, 23, 30, tzinfo=UTC)  # already Thursday in Rome
+    old = "2026-12-01T12:00:00Z"
+
+    def plan(name: str, days: list[int], done: str | None) -> dict:
+        return {"id": name, "weekdays": days, "last_done_at": done, "once": False}
+
+    def following(*plans: dict, updated: str = old) -> str | None:
+        return coach._next_routine(
+            list(plans),
+            {p["id"]: {"updated_at": updated, "position": -i} for i, p in enumerate(plans)},
+            "Europe/Rome",
+            now,
+        )
+
+    monday, thursday = plan("mon", [1], None), plan("thu", [4], None)
+    saturday = plan("sat", [6], "2026-12-19T10:00:00Z")
+    free = plan("free", [], "2026-12-20T18:00:00Z")
+    assert following(free, monday, thursday, saturday) == "thu"
+    assert following(free, monday, saturday) == "mon"
+    assert following(free, monday, saturday, updated="2026-12-22T12:00:00Z") == "free"
+    assert following(saturday, plan("mon", [1], "2026-12-22T18:00:00Z")) == "sat"
+    assert following(plan("a", [4], None), plan("b", [4], None)) == "b"  # by position, as in the app
+    assert following(plan("never", [], None)) is None
+
+
+def test_an_assistant_sets_the_days_and_does_not_lose_them(hub):
+    client, _, ai, _ = hub
+    days = [{"op": "set_weekdays", "weekdays": [1, 4]}]
+    patch = ok(client, ai, "propose_routine_patch", routine_id=RT, rationale="Twice a week", changes=days)
+    assert patch["content"]["weekdays"] == [1, 4] and patch["content"]["exercises"]
+    ok(client, ai, "withdraw_proposal", proposal_id=patch["id"])
+    assert (
+        coach.apply_changes(content() | {"weekdays": [1]}, [{"op": "set_weekdays", "weekdays": []}])["weekdays"] == []
+    )
+    bad = ok(client, ai, "validate_routine", content=content() | {"weekdays": [0]})
+    assert not bad["ok"] and "weekdays" in bad["errors"][0]["message"]
+    assert not ok(client, ai, "validate_routine", content=content() | {"weekdays": [1], "once": True})["ok"]
+
+
+def test_a_new_version_keeps_the_days_and_a_variant_does_not_take_them(hub):
+    client, me, ai, _ = hub
+    doc = {"name": "Upper", "content": content() | {"weekdays": [1, 4]}, "updated_at": "2026-12-29T08:00:00Z"}
+    assert client.put(f"/api/v1/routines/{RT}", json=doc | {"id": RT}, headers=me).status_code == 200
+    assert ok(client, ai, "list_routines")["routines"][0]["weekdays"] == [1, 4]
+    assert ok(client, ai, "get_coach_context")["routines"][0]["weekdays"] == [1, 4]
+    whole = ok(client, ai, "propose_routine", name="Upper", routine_id=RT, content=content())
+    assert whole["content"]["weekdays"] == [1, 4]
+    # Days chosen while a proposal that does not speak of them waits are kept by approving it.
+    client.put(f"/api/v1/routines/{RT}", json=doc | {"id": RT, "content": content()}, headers=me)
+    whole = ok(client, ai, "propose_routine", name="Upper", routine_id=RT, content=content())
+    client.put(f"/api/v1/routines/{RT}", json=doc | {"id": RT, "updated_at": "2026-12-29T09:00:00Z"}, headers=me)
+    approve = client.post(f"/api/v1/proposals/{whole['id']}/decision", json={"decision": "approve"}, headers=me)
+    assert approve.status_code == 200
+    assert client.get(f"/api/v1/routines/{RT}", headers=me).json()["content"]["weekdays"] == [1, 4]
+    change = [{"op": "set_load", "key": "e1", "load_kg": 62.5}]
+    other = ok(
+        client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=change, as_new=True, name="Travel"
+    )
+    assert "weekdays" not in other["content"]
 
 
 def test_compare_uses_the_revision_that_was_trained(hub):

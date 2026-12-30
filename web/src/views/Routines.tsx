@@ -40,7 +40,7 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
       {p.rationale && <p>{p.rationale}</p>}
       {current ? (
         <>
-          <RoutineChanges before={current.content} after={p.content} />
+          <RoutineChanges before={current.content} after={{ weekdays: current.content.weekdays, ...p.content }} />
           <details>
             <summary>{t("changes.whole")}</summary>
             <RoutineSummary content={p.content} />
