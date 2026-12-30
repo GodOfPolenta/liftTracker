@@ -17,6 +17,7 @@ private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSe
     var own: String?
     var begunRoutines: [String: Int64] = [:]
     var finishLearned = false
+    var goalSignalled: String?
     var appends = true
 
     var isReachable = true
@@ -382,6 +383,71 @@ struct WatchWorkoutControllerTests {
         #expect(watch.begun.isEmpty)
         later.receive(snapshot: snapshot(done: 1, acks: 1), version: 2)
         #expect(later.screenState().hasWorkout)
+    }
+
+    private func cardio(_ set: String, acks: Int64 = 0) -> String {
+        #"{"schema":"lifttracker.watch/1","acks":{"4f1c2a9be07d":\#(acks)},"workout":{"id":"w","exercises":["#
+            + #"{"name":"Run","weighted":false,"count":false,"cardio":true}],"sets":[{"id":"a","ex":0,\#(set)},{"id":"b","ex":0}]}}"#
+    }
+
+    private func running(cardio set: String) -> WatchWorkoutController {
+        let controller = controller()
+        controller.receive(snapshot: cardio(set), version: 1)
+        controller.sessionStarted()
+        watch.signals = []
+        return controller
+    }
+
+    @Test func aCardioSetStartsAtTheTapAndSignalsOnlyItsGoal() {
+        let controller = running(cardio: #""goal_s":2400"#)
+        controller.confirm(load: nil, reps: nil)
+        #expect(watch.queue.events.isEmpty)
+        controller.start()
+        #expect(watch.queue.events.last?.atMs == time.nowMs)
+        #expect(watch.signals == [.confirm])
+        time.advance(2_399_000)
+        #expect(watch.signals == [.confirm])
+        time.advance(1_000)
+        #expect(watch.signals == [.confirm, .goalReached])
+        time.advance(5_500)
+        controller.confirm(load: nil, reps: nil)
+        #expect(watch.queue.events.last?.type == .done)
+        #expect(watch.queue.events.last?.durationS == 2_405)
+    }
+
+    @Test func aCardioSetStoppedAtOnceIsNoSet() {
+        let controller = running(cardio: #""goal_s":60"#)
+        controller.start()
+        time.advance(900)
+        controller.confirm(load: nil, reps: nil)
+        #expect(watch.queue.events.map(\.type) == [.start, .undo])
+    }
+
+    @Test func aRecordedCardioSetSendsNoDuration() {
+        let controller = running(cardio: #""recording":true,"started_ms":\#(time.nowMs - 60_000)"#)
+        controller.start()
+        #expect(watch.queue.events.isEmpty)
+        controller.confirm(load: nil, reps: nil)
+        #expect(watch.queue.events.map(\.type) == [.done])
+        #expect(watch.queue.events.last?.durationS == nil)
+    }
+
+    @Test func aRecordingWithoutItsStartCanBeStopped() {
+        let controller = running(cardio: #""recording":true"#)
+        #expect(controller.screenState().set?.cardio?.running == true)
+        controller.confirm(load: nil, reps: nil)
+        #expect(watch.queue.events.map(\.type) == [.done])
+    }
+
+    @Test func aDistanceGoalIsSignalledOnceAlsoAfterARestart() {
+        let controller = running(cardio: #""recording":true,"goal_m":3000,"distance_m":2990"#)
+        #expect(watch.signals.isEmpty)
+        let there = cardio(#""recording":true,"goal_m":3000,"distance_m":3010"#)
+        controller.receive(snapshot: there, version: 2)
+        controller.receive(snapshot: there, version: 3)
+        #expect(watch.signals == [.goalReached])
+        self.controller().receive(snapshot: there, version: 4)
+        #expect(watch.signals.filter { $0 == .goalReached }.count == 1)
     }
 
     @Test func aDoubleTapOnCancelDoesNotStartAgain() {

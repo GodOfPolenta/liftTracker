@@ -409,12 +409,19 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   The screen stays on while the time runs, for 10 minutes at most.
 - On the watch a set being recorded on a treadmill or another machine is not closed by one tap: it asks "Stop the recording?", with
   "Stop" in the middle and "Go on" at the bottom, where the check mark was. Ordinary sets keep the one tap.
+- **Cardio on the watch** has no numbers to choose, so the heart rate stands large in the middle with a grey heart beside it, and under it the time
+  or the distance with the goal in grey ("12:40 / 30:00", "1.9 / 3 km"). The ring along the edge, white on the line colour, **fills up** to the goal and
+  turns green when it is reached, with "Goal reached" above the name and one vibration; the time goes on. Green stays the colour of what is done. No goal, no ring.
+  The ring of a rest is told apart because it empties, with "Rest" ("Recupero") above the name and the time left large in the middle in place of the heart rate.
+  Without a heart rate the time takes its large place. The button says "Start" and "Stop", and stopping always asks first, as for a recording.
+  The only set of an exercise has no "1/1". With the wrist down the same in grey, with whole minutes ("12 / 30 min").
 - For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset A1" or
-  "Circuit B3", as on the phone. No bar and no colour beside it: the edge is for the rest.
+  "Circuit B3", as on the phone. No bar and no colour beside it: the edge is for the rest and the goal of cardio.
 - The watch shows the heart rate and the time of day small and grey at the very top, on every screen of the
   workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
   has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows
-  "♥ --" there: the sensor cannot read the wrist. With the wrist down a missing reading is left out, except during a rest.
+  "♥ --" there, also on cardio: the sensor cannot read the wrist. With the wrist down a missing reading is left out, except during a rest. On cardio the heart rate is
+  not repeated there while it stands large.
 - Speed measured by the watch is never shown during the workout, only in the table of the finished one:
   the fastest rep, a small grey bar per rep and how much slower the last one was. From 30% on, in a working set, the last bar
   and its number are in the text colour, with no word about effort. A rep that was not measured whole leaves a gap; when it is the last, there is no number.

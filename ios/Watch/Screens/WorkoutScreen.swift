@@ -54,14 +54,20 @@ struct WorkoutScreen: View {
     private func content(_ metrics: Metrics) -> some View {
         ZStack(alignment: .topLeading) {
             if let rest = state.set?.rest, rest.leftS > 0 {
-                RestEdge(fraction: rest.fraction, cornerRadius: metrics.cornerRadius, dimmed: dimmed)
+                EdgeRing(fraction: rest.fraction, cornerRadius: metrics.cornerRadius, dimmed: dimmed)
+            } else if let cardio = state.set?.cardio, let ring = cardio.ring, shown == .workout {
+                EdgeRing(fraction: ring, cornerRadius: metrics.cornerRadius, dimmed: dimmed,
+                         color: cardio.reached ? Palette.ok : Palette.text)
             }
             if dimmed {
                 DimmedView(state: state, routine: routine, metrics: metrics)
             } else {
                 screen(metrics)
             }
-            HeartLine(state: state, metrics: metrics)
+            // The screen of cardio draws its own: only it knows whether the question is open.
+            if dimmed || shown != .workout || state.set?.cardio == nil {
+                HeartLine(state: state, metrics: metrics, coversLarge: shown == .question)
+            }
             if canGoBack && !dimmed && (shown == .list || shown == .routine) {
                 BackButton(metrics: metrics, action: moves.back)
             }
@@ -96,7 +102,9 @@ struct WorkoutScreen: View {
     @ViewBuilder
     private func workout(_ metrics: Metrics) -> some View {
         if let set = state.set {
-            if set.timed {
+            if let cardio = set.cardio {
+                CardioSetView(state: state, set: set, cardio: cardio, metrics: metrics, actions: actions)
+            } else if set.timed {
                 TimedSetView(state: state, set: set, metrics: metrics, actions: actions)
             } else {
                 SetView(state: state, set: set, metrics: metrics, actions: actions)

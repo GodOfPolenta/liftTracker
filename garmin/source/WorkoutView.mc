@@ -26,6 +26,7 @@ class WorkoutView extends WatchUi.View {
     private var _warm = 0xFFAA00;
     private var _danger = 0xFFFFFF;
     private var _lost = 0xFF5555;
+    private var _ok = 0x55AA55;
     // Behind white words.
     private var _remove = 0xAA0000;
     // The set on the screen, and since when: a long name begins with its beginning.
@@ -33,6 +34,8 @@ class WorkoutView extends WatchUi.View {
     private var _shownSince = 0;
     private var _workout = "";
     private var _workoutSince = 0;
+    // The heart rate stands large in the middle, so not at the top.
+    private var _largeHeart = false;
 
     function initialize(app) {
         View.initialize();
@@ -49,6 +52,7 @@ class WorkoutView extends WatchUi.View {
             _warm = 0xE0B341;
             _danger = 0xFF8A80;
             _lost = 0xFF8A80;
+            _ok = 0x4CC38A;
         }
     }
 
@@ -66,12 +70,16 @@ class WorkoutView extends WatchUi.View {
         var session = _app.session;
         var now = Clock.now();
         var ticks = System.getTimer();
+        _largeHeart = false;
         if (session.workout() == null) {
             noWorkout(dc);
         } else if (session.asking(ticks)) {
             question(dc);
         } else if (session.current() == null) {
             complete(dc, now);
+            button(dc, session.action(now, ticks));
+        } else if (session.cardio()) {
+            cardio(dc, now);
             button(dc, session.action(now, ticks));
         } else {
             rest(dc, session.restLeft(now));
@@ -391,23 +399,28 @@ class WorkoutView extends WatchUi.View {
         if (total < left) {
             total = left;
         }
+        ring(dc, left == 0 ? _over : _line, total > 0 ? left * 1000 / total : 0, _text);
+    }
+
+    // Along the edge from the left of the button to its right, `full` thousandths of it in `colour`.
+    private function ring(dc, track, full, colour) {
         var pen = width / 52 + 1;
         dc.setPenWidth(pen);
         if (!_round) {
-            dc.setColor(left == 0 ? _over : _line, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(track, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(0, 0, width, pen);
-            if (left > 0) {
-                dc.setColor(_text, Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(0, 0, width * left / total, pen);
+            if (full > 0) {
+                dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(0, 0, width * full / 1000, pen);
             }
             return;
         }
         var r = width / 2 - pen;
-        dc.setColor(left == 0 ? _over : _line, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(track, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(width / 2, _height / 2, r, Graphics.ARC_CLOCKWISE, 214, 326);
-        var sweep = total > 0 ? 248 * left / total : 0;
+        var sweep = 248 * full / 1000;
         if (sweep > 0) {
-            dc.setColor(_text, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(width / 2, _height / 2, r, Graphics.ARC_CLOCKWISE, 214, (574 - sweep) % 360);
         }
     }
@@ -439,13 +452,17 @@ class WorkoutView extends WatchUi.View {
         if (!group.equals("")) {
             lineOf(dc, _height * 265 / 1000, group, [Graphics.FONT_XTINY], _muted);
         }
-        y = _height * (group.equals("") ? 315 : 345) / 1000;
+        name(dc, _height * (group.equals("") ? 315 : 345) / 1000, now);
+    }
+
+    private function name(dc, y, now) {
+        var set = _app.session.current();
         if (!_shown.equals(set[S_ID])) {
             _shown = set[S_ID];
             _shownSince = now;
         }
         var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
-        lineOf(dc, y, turning(dc, x[X_NAME], room(dc, y, Graphics.FONT_XTINY), now - _shownSince), fonts, _text);
+        lineOf(dc, y, turning(dc, _app.session.exercise()[X_NAME], room(dc, y, Graphics.FONT_XTINY), now - _shownSince), fonts, _text);
     }
 
     // A name longer than its line shows its beginning for 4 s and its last words for 2.
@@ -547,6 +564,124 @@ class WorkoutView extends WatchUi.View {
         dc.fillPolygon([[x - size * 3 / 2, y - tip / 2], [x + size * 3 / 2, y - tip / 2], [x, y + tip]]);
     }
 
+    // Cardio (docs/watch-protocol.md): the heart rate large, how long or how far below it, and the ring that fills up to the goal.
+    private function cardio(dc, now) {
+        var session = _app.session;
+        var set = session.current();
+        var left = session.restLeft(now);
+        var running = session.running();
+        var reached = session.reached(now);
+        var full = session.progress(now);
+        var since = running ? session.elapsed(now) : -1;
+        var bpm = _app.freshBpm();
+        if (left >= 0) {
+            rest(dc, left);
+        } else if (full >= 0) {
+            ring(dc, _line, full, reached ? _ok : _text);
+        } else {
+            startMark(dc);
+        }
+
+        var far = running && set[S_GOAL] <= 0 && set[S_GOAL_M] > 0 && set[S_METRES] >= 0;
+        var parts = [];
+        if (!set[S_LABEL].equals("1/1")) {
+            parts.add([set[S_LABEL], set[S_TYPE].equals("warmup") ? _warm : _text]);
+        }
+        if (reached) {
+            parts = [[text(Rez.Strings.goal_reached), _ok]];
+        } else if (left > 0) {
+            parts.add([text(Rez.Strings.rest), _text]);
+        } else if (left == 0) {
+            parts.add([text(Rez.Strings.rest_over), _over]);
+        }
+        if (parts.size() == 0 && !session.exercise()[X_GROUP].equals("")) {
+            parts.add([session.exercise()[X_GROUP], _muted]);
+        }
+        if (parts.size() > 0) {
+            colours(dc, _height * 200 / 1000, parts, Graphics.FONT_TINY);
+        }
+        name(dc, _height * 305 / 1000, now);
+
+        var y = _height * 50 / 100;
+        var below = _height * 69 / 100;
+        var time = since < 0 ? "" : Core.clock(since);
+        var goal = goalText(set);
+        if (left > 0) {
+            large(dc, y, Core.clock(left), false);
+            return;
+        }
+        if (bpm != null) {
+            _largeHeart = true;
+            large(dc, y, bpm.toString(), true);
+        } else {
+            large(dc, y, time.equals("") ? "0:00" : time, false);
+        }
+        if (!running) {
+            if (!goal.equals("")) {
+                lineOf(dc, below, Lang.format(text(Rez.Strings.goal), [goal]), [Graphics.FONT_TINY, Graphics.FONT_XTINY], _text);
+            }
+            return;
+        }
+        if (far) {
+            // The time after it, on the same line: above the name it would read as a second clock.
+            pair(dc, below, distance(set[S_METRES], 100), goal + (since >= 0 && bpm != null ? " · " + time : ""));
+        } else if (goal.equals("") || set[S_GOAL] <= 0) {
+            if (bpm != null) {
+                pair(dc, below, time, "");
+            }
+        } else if (bpm != null && !time.equals("")) {
+            pair(dc, below, time, goal);
+        } else {
+            lineOf(dc, below, Lang.format(text(Rez.Strings.of_goal), [goal]), [Graphics.FONT_TINY, Graphics.FONT_XTINY], _muted);
+        }
+    }
+
+    // "30:00", "3 km", or "" without a goal.
+    private function goalText(set) {
+        if (set[S_GOAL] > 0) {
+            return Core.clock(set[S_GOAL]);
+        }
+        return set[S_GOAL_M] > 0 ? distance(set[S_GOAL_M], 10) + " " + _app.session.exercise()[X_FAR_LABEL] : "";
+    }
+
+    // Metres in the unit of the exercise, cut to `step` thousandths of it. A goal is rounded, what is covered never says more than it is.
+    private function distance(metres, step) {
+        var unit = _app.session.exercise()[X_FAR_M];
+        var thousandths = metres * 1000 / (unit > 0 ? unit : 1000);
+        if (step == 10) {
+            thousandths += 5;
+        }
+        return Core.loadText(thousandths / step * step, text(Rez.Strings.decimal_mark));
+    }
+
+    // What is done, and in grey what is aimed at.
+    private function pair(dc, y, done, goal) {
+        var rest = goal.equals("") ? "" : " / " + goal;
+        var font = fitting(dc, done + rest, [Graphics.FONT_TINY, Graphics.FONT_XTINY], room(dc, y, Graphics.FONT_XTINY));
+        var x = part(dc, (width - dc.getTextWidthInPixels(done + rest, font)) / 2, y, font, done, _text);
+        part(dc, x, y, font, rest, _muted);
+    }
+
+    // The number in the middle, with a heart beside it when it is the heart rate.
+    private function large(dc, y, words, heart) {
+        var size = heart ? width / 20 : 0;
+        var gap = heart ? width / 40 : 0;
+        var font = fitting(dc, words, [Graphics.FONT_NUMBER_HOT, Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD], width * 80 / 100 - size * 2 - gap);
+        var x = (width - dc.getTextWidthInPixels(words, font) - size * 2 - gap) / 2;
+        if (heart) {
+            heartShape(dc, x, y, size);
+        }
+        part(dc, x + size * 2 + gap, y, font, words, _text);
+    }
+
+    // `size` is half of its width; `y` its middle.
+    private function heartShape(dc, x, y, size) {
+        dc.setColor(_muted, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x + size / 2, y - size / 3, size * 6 / 10);
+        dc.fillCircle(x + size * 3 / 2, y - size / 3, size * 6 / 10);
+        dc.fillPolygon([[x - size / 10, y], [x + size * 21 / 10, y], [x + size, y + size]]);
+    }
+
     // The goal, the seconds to get into position, then the time counting up.
     private function time(dc, now) {
         var session = _app.session;
@@ -629,6 +764,9 @@ class WorkoutView extends WatchUi.View {
         var time = hour.format("%d") + ":" + clock.min.format("%02d");
         var bpm = _app.freshBpm();
         var heart = bpm != null ? bpm.toString() : _app.heartMissing() ? "--" : "";
+        if (_largeHeart) {
+            heart = "";
+        }
         var workout = _app.session.workout();
         if (workout != null && !workout["i"].equals(_workout)) {
             _workout = workout["i"];
@@ -663,10 +801,7 @@ class WorkoutView extends WatchUi.View {
             x += size * 2 + gap;
         }
         if (!heart.equals("")) {
-            dc.setColor(_muted, Graphics.COLOR_TRANSPARENT);
-            dc.fillCircle(x + size / 2, y - size / 3, size * 6 / 10);
-            dc.fillCircle(x + size * 3 / 2, y - size / 3, size * 6 / 10);
-            dc.fillPolygon([[x - size / 10, y], [x + size * 21 / 10, y], [x + size, y + size]]);
+            heartShape(dc, x, y, size);
             x = part(dc, x + size * 2 + gap, y, font, heart, _muted) + gap;
         }
         part(dc, x, y, font, time, _muted);

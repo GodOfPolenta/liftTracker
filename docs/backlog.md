@@ -30,6 +30,7 @@ tests, and that a report from whoever has the device is very welcome:
 | Bikes, ellipticals, rowers and stair climbers ([`cardio-machines.md`](cardio-machines.md)) | Not tried on real hardware |
 | Starting and finishing a workout on the Wear OS watch and on the Apple Watch, also without the phone ([ADR 0041](adr/0041-start-on-the-watch.md)) | A trial on a real watch, for both |
 | iPhone and Apple Watch apps ([`ios.md`](ios.md)) | The Apple Watch app is not tried on real hardware |
+| Cardio on the watches: large heart rate and a ring that fills up to the goal ([`watch-protocol.md`](watch-protocol.md)) | A trial on real watches, one with a distance goal on a real machine, and what the vibration at the goal costs of a Wear OS battery |
 | Garmin watches, also starting and finishing a workout there without the phone ([`garmin.md`](garmin.md), [ADR 0043](adr/0043-routines-on-garmin-watches.md)) | Not tried on real watches |
 | Sending a routine to a friend or with a link | Use between real people |
 | Events for home automations ([`automations.md`](automations.md)) | Not tried with a real plug |

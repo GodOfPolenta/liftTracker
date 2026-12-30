@@ -90,12 +90,15 @@ fun WorkoutScreen(
         val side = maxWidth
         val set = state.set
         when {
+            set?.cardio != null ->
+                CardioContent(state, set, set.cardio, side, onConfirm, onUndo, onStart)
             set?.timed == true -> TimedContent(state, set, side, onConfirm, onUndo, onStart, onCancel, onLoadTurned)
             set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned, onLoadTurned)
             state.hasWorkout && state.canFinish -> CompleteContent(state, side, onUndo, onFinish)
             else -> MessageContent(state, side, onUndo, onMore)
         }
-        TopLine(state, side)
+        // A cardio set draws its own: what it says depends on what is large below it.
+        if (set?.cardio == null) TopLine(state, side)
     }
 }
 
@@ -228,7 +231,7 @@ private fun BoxScope.TimedContent(
     val timer = set.timer
     when {
         timer == null -> {
-            val goal = set.goalS?.let { clock(it.toLong()) } ?: stringResource(R.string.workout_no_value)
+            val goal = set.goalS?.let { clockText(it.toLong()) } ?: stringResource(R.string.workout_no_value)
             if (set.weighted) {
                 LoadAndTime(set, goal, side, onLoadTurned)
             } else {
@@ -242,7 +245,7 @@ private fun BoxScope.TimedContent(
                 style = MaterialTheme.typography.numeralExtraLarge,
                 maxLines = 1,
             )
-        else -> BigTime(clock(timer.heldS), Modifier.align(Alignment.Center))
+        else -> BigTime(clockText(timer.heldS), Modifier.align(Alignment.Center))
     }
 
     when {
@@ -310,7 +313,7 @@ private fun BoxScope.LoadAndTime(
 
 /** Start, Cancel (grey, as undo) or Stop. */
 @Composable
-private fun BoxScope.TimerButton(
+internal fun BoxScope.TimerButton(
     label: Int,
     quiet: Boolean,
     onClick: () -> Unit,
@@ -334,7 +337,7 @@ internal fun quietButtonColors() =
 
 /** Which exercise of a superset or circuit this is; nothing for one on its own. */
 @Composable
-private fun GroupLine(set: SetToDo) {
+internal fun GroupLine(set: SetToDo) {
     set.group?.let {
         Text(
             it,
@@ -348,14 +351,23 @@ private fun GroupLine(set: SetToDo) {
 
 /** Empties along the edge as the rest goes by. */
 @Composable
-private fun RestRing(
+internal fun RestRing(
     rest: RestCountdown,
+    startAngle: Float,
+    endAngle: Float,
+    color: Color,
+) = EdgeRing(rest.fraction, startAngle, endAngle, color)
+
+/** A ring along the edge, filled clockwise from [startAngle]. */
+@Composable
+internal fun EdgeRing(
+    fraction: Float,
     startAngle: Float,
     endAngle: Float,
     color: Color,
 ) {
     CircularProgressIndicator(
-        progress = { rest.fraction },
+        progress = { fraction },
         modifier = Modifier.fillMaxSize().padding(2.dp),
         startAngle = startAngle,
         endAngle = endAngle,
@@ -619,10 +631,14 @@ private fun targetText(
     when {
         !set.timed -> set.target
         atRest -> null
-        else -> set.goalS?.let { clock(it.toLong()) }
+        else -> set.goalS?.let { clockText(it.toLong()) }
     }
 
-private fun clock(seconds: Long): String = "%d:%02d".format(seconds / SECONDS_PER_MINUTE, seconds % SECONDS_PER_MINUTE)
+internal fun clockText(seconds: Long): String =
+    "%d:%02d".format(
+        seconds / SECONDS_PER_MINUTE,
+        seconds % SECONDS_PER_MINUTE,
+    )
 
 /** Set, target and the countdown, on one line. */
 @Composable
@@ -651,7 +667,7 @@ private fun restText(rest: RestCountdown): String =
     if (rest.leftS == 0L) {
         stringResource(R.string.workout_rest_over)
     } else {
-        clock(rest.leftS)
+        clockText(rest.leftS)
     }
 
 /** Load and reps on one line, or null for an exercise with neither. */
@@ -673,6 +689,10 @@ private fun ambientValues(set: SetToDo): String? {
 @Composable
 fun AmbientWorkoutScreen(state: WorkoutScreenState) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        state.set?.takeIf(::hasAmbientCardio)?.let {
+            AmbientCardioContent(state, it, maxWidth)
+            return@BoxWithConstraints
+        }
         // Drawn once a minute outside a rest: a missing heart rate may be back by then.
         TopLine(state.copy(heartMissing = false), maxWidth)
         val set = state.set
@@ -713,7 +733,7 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
             ambientValues(set)?.let { Text(it, color = Color.White, style = MaterialTheme.typography.numeralSmall) }
             set.timer?.let {
                 Text(
-                    if (it.leadS > 0) it.leadS.toString() else clock(it.heldS),
+                    if (it.leadS > 0) it.leadS.toString() else clockText(it.heldS),
                     color = Color.White,
                     style = MaterialTheme.typography.numeralMedium,
                 )

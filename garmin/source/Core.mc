@@ -5,10 +5,10 @@ import Toybox.Lang;
 // times come in as arguments, so the tests can run all of it. "None" is -1.
 
 // Columns of a set.
-enum { S_ID, S_EX, S_LABEL, S_TYPE, S_TARGET, S_LOAD, S_REPS, S_REST, S_DONE, S_FLAGS, S_GOAL, S_START }
+enum { S_ID, S_EX, S_LABEL, S_TYPE, S_TARGET, S_LOAD, S_REPS, S_REST, S_DONE, S_FLAGS, S_GOAL, S_START, S_GOAL_M, S_METRES }
 
 // Columns of an exercise.
-enum { X_NAME, X_FLAGS, X_LOAD_LABEL, X_REPS_LABEL, X_LOADS, X_GROUP }
+enum { X_NAME, X_FLAGS, X_LOAD_LABEL, X_REPS_LABEL, X_LOADS, X_GROUP, X_FAR_LABEL, X_FAR_M }
 
 // Columns of an event.
 enum { E_SEQ, E_TYPE, E_WORKOUT, E_SET, E_AT, E_LOAD, E_REPS, E_HELD, E_SETS }
@@ -17,6 +17,8 @@ module Core {
     const X_WEIGHTED = 1;
     const X_NO_REPS = 2;
     const X_TIMED = 4;
+    // Only its rows have the last two values of both lists.
+    const X_CARDIO = 8;
     const S_FOLLOW = 1;
     const S_RECORDING = 2;
 

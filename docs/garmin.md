@@ -92,8 +92,8 @@ The phone turns `e` into one `lifttracker.watch-events/1`, `h` into one `lifttra
 | `w.e` | `1` when the watch may finish the workout (`can_end`); absent otherwise |
 | `w.r` | End of the rest, or `-1` |
 | `w.l` | Lists of loads |
-| `w.x` | Exercises: name, flags (1 weighted, 2 no reps, 4 timed), load label, reps label, index into `l` or `-1`, group or `""` |
-| `w.s` | Sets: id, index into `x`, label, type, target or `""`, load, reps, rest, done (0 or 1), flags (1 `reps_follow`, 2 `recording`), goal, start |
+| `w.x` | Exercises: name, flags (1 weighted, 2 no reps, 4 timed, 8 cardio), load label, reps label, index into `l` or `-1`, group or `""`; only for cardio also the distance label and its metres (whole, `1609` for a mile) |
+| `w.s` | Sets: id, index into `x`, label, type, target or `""`, load, reps, rest, done (0 or 1), flags (1 `reps_follow`, 2 `recording`), goal, start; only for cardio also the goal in metres and the metres covered, `-1` when there is none |
 
 Dashes in the texts become `-`, which every font of these watches has. `speed` is left out: the speed of the pushes is not measured here.
 
@@ -239,3 +239,4 @@ app 128 KB or less.
 | 0.1 | First version |
 | 0.2 | Through the server, for the iPhone: `q`, `t`, connecting with a page |
 | 0.3 | Routines on the watch: `r`, `u`, `g`, `begin` and `end`, `w.b`, `w.e`; `watch-routines` and `begun` for the page. A watch or a phone of before goes on as it did |
+| 0.4 | Cardio: flag 8, two more values in its exercises and sets. A watch of before does not read them |

@@ -119,6 +119,8 @@ data class SetToDo(
     val timer: HeldTimer? = null,
     /** A machine session is being recorded for it. */
     val recording: Boolean = false,
+    /** Of a set of a cardio exercise, which has its own screen. */
+    val cardio: CardioState? = null,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 
@@ -189,8 +191,8 @@ fun undoButton(
     nowElapsedMs: Long,
 ): UndoButton {
     if (confirmation == null || view == null || confirmation.workoutId != view.workout.id) return UndoButton.NONE
-    // While a time runs the button stops it.
-    if (WatchWorkout.running(view) != null) return UndoButton.NONE
+    // While a time runs the button stops it, as while a cardio set is recorded.
+    if (WatchWorkout.running(view) != null || cardioRecorded(view)) return UndoButton.NONE
     // The phone or an earlier tap may have unticked it already.
     if (view.workout.sets.none { it.id == confirmation.setId && it.done }) return UndoButton.NONE
     val since = nowElapsedMs - confirmation.atElapsedMs
@@ -283,11 +285,12 @@ private fun setToDo(
         rest = rest,
         shownReps = if (handReps != null) handReps.reps else set.reps,
         shownLoad = if (handLoad != null) handLoad.load else set.load,
-        noReps = exercise.noReps || exercise.timed,
+        noReps = exercise.noReps || exercise.timed || exercise.cardio,
         group = exercise.group,
         timed = exercise.timed,
         goalS = set.goalS,
         timer = set.startedMs?.takeIf { exercise.timed }?.let { heldTimer(it, nowMs) },
         recording = set.recording,
+        cardio = if (exercise.cardio) cardioState(set, exercise, nowMs) else null,
     )
 }

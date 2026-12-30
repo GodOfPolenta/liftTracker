@@ -7,7 +7,7 @@ import { nowIso } from "./ids";
 import type { MessageKey } from "./messages";
 import { loadsFor } from "./plates";
 import { loggedName } from "./search";
-import { isHeld } from "./tracking";
+import { fieldsOf, isHeld } from "./tracking";
 import { pausedMs, pausedSince } from "./pause";
 import { measuresSpeed, pushesOf } from "./push";
 import type { Units } from "./units";
@@ -54,6 +54,8 @@ export interface SnapshotContext {
   heartAcks?: Acks;
   /** The set being recorded on a machine: the watch asks before confirming it. */
   recording?: string | null;
+  /** When that session began, Unix ms; null when the app does not say. */
+  recordingSince?: number | null;
   /** The watch beeps at the end of a rest. */
   beep?: boolean;
   /** The watch measures the speed of barbell pushes; absent means yes. */
@@ -75,6 +77,22 @@ function timeOf(set: WorkoutSet): object {
     goal_s: (set.completed ? set.planned?.duration_s : set.duration_s) ?? null,
     started_ms: set.started_at && !set.completed ? Date.parse(set.started_at) : null,
   };
+}
+
+/** What is aimed at in a set of cardio, and since when it goes on: a session on a machine says it by itself. */
+function cardioOf(set: WorkoutSet, recordingSince: number | null): object {
+  const aim = set.completed ? set.planned : set;
+  return {
+    goal_s: aim?.duration_s || null,
+    goal_m: aim?.distance_m || null,
+    started_ms: set.completed ? null : (recordingSince ?? (set.started_at ? Date.parse(set.started_at) : null)),
+  };
+}
+
+/** Its sets are shown with the heart rate and the time. With a load or reps they stay as they are, with their wheels. */
+function goesOnTime(exercise: Exercise | undefined): boolean {
+  const { weight, reps, duration } = fieldsOf(exercise);
+  return !weight && !reps && duration === "min";
 }
 
 /** A set held on each side is two for the watch, one after the other: it needs to know nothing of sides. */
@@ -135,13 +153,16 @@ export function shownWorkout(w: Workout, c: Omit<SnapshotContext, "acks">) {
       loads: mode === normal ? loadsIndex(loadsFor(c.gym, exercise)) : null,
       ...(exercise && !exercise.tracking_type.includes("reps") ? { count: false } : {}),
       ...(isHeld(exercise) ? { timed: true } : {}),
+      ...(goesOnTime(exercise) ? { cardio: true, distance_label: u.distance, distance_unit_m: u.storedDistance(1) } : {}),
       speed: c.pushSpeed !== false && measuresSpeed(e.exercise),
       ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${tags.get(e)!.tag}` } : {}),
     };
   });
   const sets = setsInOrder(w).flatMap(({ exercise, set }) => {
     const work = exercise.sets.filter((s) => s.set_type !== "warmup");
-    const timed = isHeld(c.exercises.get(exercise.exercise.id));
+    const known = c.exercises.get(exercise.exercise.id);
+    const timed = isHeld(known);
+    const cardio = goesOnTime(known);
     const entry = {
       id: set.id,
       ex: w.exercises.indexOf(exercise),
@@ -156,6 +177,7 @@ export function shownWorkout(w: Workout, c: Omit<SnapshotContext, "acks">) {
       done: set.completed,
       ...(set.id === c.recording && !set.completed ? { recording: true } : {}),
       ...(timed ? timeOf(set) : {}),
+      ...(cardio ? cardioOf(set, set.id === c.recording ? (c.recordingSince ?? null) : null) : {}),
     };
     return timed && sidedTime(set) ? sideEntries(entry, set, t) : [entry];
   });

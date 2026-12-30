@@ -27,6 +27,7 @@ object GarminAnswer {
     private const val WEIGHTED = 1
     private const val NO_REPS = 2
     private const val TIMED = 4
+    private const val CARDIO = 8
     private const val REPS_FOLLOW = 1
     private const val RECORDING = 2
 
@@ -94,7 +95,11 @@ object GarminAnswer {
                 w.loads.forEach { list -> addJsonArray { list.forEach { add(thousandths(it)) } } }
             }
             putJsonArray("x") { w.exercises.forEach { add(exercise(it, w.loads.indices)) } }
-            putJsonArray("s") { w.sets.forEachIndexed { index, set -> add(set(set, setIds[index])) } }
+            putJsonArray("s") {
+                w.sets.forEachIndexed { index, set ->
+                    add(set(set, setIds[index], cardio = w.exercises[set.ex].cardio))
+                }
+            }
         }
 
     private fun exercise(
@@ -103,16 +108,22 @@ object GarminAnswer {
     ): JsonArray =
         buildJsonArray {
             add(plain(e.name))
-            add(flags(e.weighted to WEIGHTED, e.noReps to NO_REPS, e.timed to TIMED))
+            add(flags(e.weighted to WEIGHTED, e.noReps to NO_REPS, e.timed to TIMED, e.cardio to CARDIO))
             add(plain(e.loadLabel))
             add(plain(e.repsLabel))
             add(e.loads?.takeIf { it in lists } ?: NONE)
             add(plain(e.group.orEmpty()))
+            // Only for cardio, so that the rows of the others stay as they were.
+            if (e.cardio) {
+                add(plain(e.distanceLabel.orEmpty()))
+                add(e.distanceUnitM?.roundToLong() ?: NONE.toLong())
+            }
         }
 
     private fun set(
         s: SnapshotSet,
         id: String,
+        cardio: Boolean,
     ): JsonArray =
         buildJsonArray {
             add(id)
@@ -127,6 +138,10 @@ object GarminAnswer {
             add(flags(s.repsFollow to REPS_FOLLOW, s.recording to RECORDING))
             add(s.goalS ?: NONE)
             add(s.startedMs?.let(::seconds) ?: NONE.toLong())
+            if (cardio) {
+                add(s.goalM?.roundToLong() ?: NONE.toLong())
+                add(s.distanceM?.roundToLong() ?: NONE.toLong())
+            }
         }
 
     private fun flags(vararg flags: Pair<Boolean, Int>): Int = flags.sumOf { (on, bit) -> if (on) bit else 0 }

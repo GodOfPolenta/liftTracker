@@ -117,6 +117,9 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
         } else if (done == DO_STOP) {
             _app.tick();
             _app.pressed();
+        } else if (done == DO_CANCEL) {
+            _app.undone();
+            _app.pressed();
         }
     }
 

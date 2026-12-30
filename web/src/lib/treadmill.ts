@@ -67,22 +67,27 @@ export function reportTick(workoutId: string, setId: string, done: boolean): voi
 interface Recorded {
   workout: string;
   set: string;
+  /** When the session began (Unix time, ms), if the app says it. */
+  since?: number;
 }
 
 function askRecorded(): Recorded | null {
   try {
-    const r = JSON.parse(host()?.treadmillRecording?.() || "null") as Partial<Recorded> | null;
-    return typeof r?.workout === "string" && typeof r.set === "string" ? { workout: r.workout, set: r.set } : null;
+    const r = JSON.parse(host()?.treadmillRecording?.() || "null") as { workout?: unknown; set?: unknown; started_ms?: unknown } | null;
+    if (typeof r?.workout !== "string" || typeof r.set !== "string") return null;
+    return { workout: r.workout, set: r.set, since: Number.isFinite(r.started_ms) ? (r.started_ms as number) : undefined };
   } catch {
     return null;
   }
 }
 
-/** The set of this workout being recorded on a machine; null when there is none. */
-export function recordingSet(workoutId: string): string | null {
+/** The set of this workout being recorded on a machine, and since when; null when there is none. */
+export function recordedIn(workoutId: string): Recorded | null {
   const r = askRecorded();
-  return r?.workout === workoutId ? r.set : null;
+  return r?.workout === workoutId ? r : null;
 }
+
+export const recordingSet = (workoutId: string): string | null => recordedIn(workoutId)?.set ?? null;
 
 /** The last answer of the app, for what is drawn: asking it at every change of the page would be slow. */
 let recorded: Recorded | null = null;

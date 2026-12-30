@@ -59,6 +59,8 @@ public final class WatchPhoneLink {
     private var generation = 0
     /// The last snapshot of the page, also while the option is off.
     private var page: String?
+    /// What goes into it while a set is recorded.
+    private var distance: RecordedDistance?
     /// The workout the watch app was last asked to open for.
     private var attempted: String?
     /// The version of the last snapshot made here to end a workout: it stays to be sent.
@@ -100,6 +102,19 @@ public final class WatchPhoneLink {
         if enabled { send(json, running: running) }
     }
 
+    /// The metres covered for the set being recorded, or nil. They go out with the latest snapshot, only when that
+    /// changes it; without a distance nothing is sent, the next snapshot of the page has none.
+    public func tellDistance(_ recorded: RecordedDistance?) {
+        distance = recorded
+        guard recorded != nil, enabled, let page, let last = published, last.running else { return }
+        if withDistance(page) != last.json { send(page, running: true) }
+    }
+
+    private func withDistance(_ json: String) -> String {
+        guard let distance else { return json }
+        return WatchCardio.withDistance(json, ref: distance.ref, metres: distance.metres)
+    }
+
     /// There is no page any more that the snapshot would belong to: the watch is told that the workout is over.
     public func forgetSnapshot() {
         page = nil
@@ -114,7 +129,8 @@ public final class WatchPhoneLink {
         open(published, again: true)
     }
 
-    private func send(_ json: String, running: Bool) {
+    private func send(_ page: String, running: Bool) {
+        let json = withDistance(page)
         let next = PublishedSnapshot(version: nextVersion(), json: json, running: running)
         published = next
         values.set(Self.endKey, running ? withoutWorkout(json) ?? "" : "")

@@ -116,6 +116,31 @@ def test_every_field_of_a_set_and_an_exercise():
     assert body["v"] == zlib.crc32(rest.encode()) & 0x7FFFFFFF
 
 
+def test_only_the_rows_of_cardio_are_longer():
+    page = snapshot()
+    names = {"load_label": "", "reps_label": ""}
+    row = {"label": "1/1", "type": "normal", "target": None, "load": None, "reps": None, "rest_s": 0, "done": False}
+    run = {"name": "Run", "count": False, "cardio": True, "distance_label": "mi", "distance_unit_m": 1609}
+    page["workout"] = {
+        "id": W1,
+        "name": "Run",
+        "loads": [],
+        "exercises": [{**run, **names}, {"name": "Press", "weighted": True, **names}],
+        "sets": [
+            {"id": "a", "ex": 0, **row, "goal_s": 1800, "goal_m": 3000, "distance_m": 1234.5},
+            {"id": "b", "ex": 0, **row},
+            {"id": "c", "ex": 1, **row},
+        ],
+    }
+    w = json.loads(garmin.answer(page, "x", 0))["w"]
+    assert w["x"] == [["Run", 10, "", "", -1, "", "mi", 1609], ["Press", 1, "", "", -1, ""]]
+    assert w["s"] == [
+        ["a", 0, "1/1", "normal", "", -1, -1, 0, 0, 0, 1800, -1, 3000, 1235],
+        ["b", 0, "1/1", "normal", "", -1, -1, 0, 0, 0, -1, -1, -1, -1],
+        ["c", 1, "1/1", "normal", "", -1, -1, 0, 0, 0, -1, -1],
+    ]
+
+
 def test_a_code_connects_a_watch_once(home):
     client, me = home
     key = watch_of(home)

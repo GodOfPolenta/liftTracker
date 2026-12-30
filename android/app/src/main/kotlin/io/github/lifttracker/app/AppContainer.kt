@@ -32,6 +32,8 @@ import io.github.lifttracker.app.treadmill.TreadmillOutputs
 import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.treadmill.WatchSetTicks
+import io.github.lifttracker.app.treadmill.feedDistance
+import io.github.lifttracker.app.treadmill.recordedDistance
 import io.github.lifttracker.app.units.UnitSettings
 import io.github.lifttracker.app.watch.WatchLink
 import io.github.lifttracker.app.watch.WatchOpener
@@ -207,7 +209,10 @@ class AppContainer(
                     // Also after a press that saved a result for a set: that set is recorded no more.
                     onRecordedSet = { treadmillPage?.invoke() },
                 ),
-        )
+        ).also { recording ->
+            // For the watch: the snapshot says how far the set being recorded has got.
+            scope.launch { feedDistance(recording.state, recording::recordedDistance, watch::tellDistance) }
+        }
     }
 
     /** Saved treadmill sessions and their upload. */

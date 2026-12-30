@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SwiftUI
 
-/// The rest along the rounded edge of the display, emptying as it goes by.
-struct RestEdge: View {
+/// A ring along the rounded edge of the display: the rest, emptying as it goes by, or the goal of cardio, filling up.
+struct EdgeRing: View {
     let fraction: Double
     let cornerRadius: CGFloat
     let dimmed: Bool
+    var color = Palette.text
 
     /// Any wider and it touches the time of day in the corner.
     private static let width: CGFloat = 3
@@ -16,7 +17,7 @@ struct RestEdge: View {
             edge.stroke(Palette.line, lineWidth: Self.width)
                 .opacity(dimmed ? 0.6 : 1)
             edge.trim(from: 0, to: min(max(fraction, 0), 1))
-                .stroke(dimmed ? Palette.muted.opacity(0.7) : Palette.text,
+                .stroke(dimmed ? Palette.muted.opacity(0.7) : color,
                         style: StrokeStyle(lineWidth: Self.width, lineCap: .round))
         }
         .padding(Self.width / 2)

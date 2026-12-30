@@ -58,6 +58,11 @@ data class SnapshotExercise(
     val group: String? = null,
     /** Its sets are held for a time: the watch starts and stops them. */
     val timed: Boolean = false,
+    /** Walking, running, a machine: the watch shows the heart rate large and starts and stops the time. */
+    val cardio: Boolean = false,
+    /** Of a cardio exercise: the unit a distance is shown in, ready to show, and how many metres it is. */
+    val distanceLabel: String? = null,
+    val distanceUnitM: Double? = null,
 )
 
 data class SnapshotSet(
@@ -72,12 +77,16 @@ data class SnapshotSet(
     val done: Boolean,
     /** The planned reps are a range (`reps_follow`): the confirmed ones carry to the later sets. */
     val repsFollow: Boolean = false,
-    /** Seconds to hold, of a timed set with a goal. */
+    /** Seconds to hold or to go on for, of a timed or cardio set with a goal. */
     val goalS: Int? = null,
-    /** When the time of a timed set starts or started (Unix time, ms); null when it is not running. */
+    /** When the time of a timed or cardio set starts or started (Unix time, ms); null when it is not running. */
     val startedMs: Long? = null,
     /** A machine session is being recorded for this set (`recording`): confirming it would end it. */
     val recording: Boolean = false,
+    /** Metres to cover, of a cardio set with a distance goal. */
+    val goalM: Double? = null,
+    /** Metres covered so far, known only while a machine is recorded for the set. */
+    val distanceM: Double? = null,
 )
 
 private fun read(root: JsonObject): WatchSnapshot {
@@ -137,6 +146,9 @@ private fun exercise(o: JsonObject) =
         speed = o.flag("speed") ?: false,
         group = o.text("group"),
         timed = o.flag("timed") ?: false,
+        cardio = o.flag("cardio") ?: false,
+        distanceLabel = o.text("distance_label"),
+        distanceUnitM = o.number("distance_unit_m"),
     )
 
 private fun set(o: JsonObject) =
@@ -154,4 +166,6 @@ private fun set(o: JsonObject) =
         goalS = o.number("goal_s")?.toInt(),
         startedMs = o.number("started_ms")?.toLong(),
         recording = o.flag("recording") ?: false,
+        goalM = o.number("goal_m"),
+        distanceM = o.number("distance_m"),
     )

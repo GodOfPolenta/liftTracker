@@ -48,6 +48,10 @@ final class AppContainer: ObservableObject {
     lazy var phone: PhoneLink = PhoneLink(scheduler: scheduler, testMode: testMode, log: log)
 
     lazy var treadmill: TreadmillRecording = makeTreadmill()
+    /// For the watch: the snapshot says how far the set being recorded has got.
+    private lazy var distanceFeed: DistanceFeed = DistanceFeed(
+        scheduler: scheduler, recorded: { [weak self] in self?.treadmill.recordedDistance() },
+        tell: { [weak self] in self?.phone.link.tellDistance($0) })
     private lazy var watchSetTicks: WatchSetTicks = WatchSetTicks(recording: treadmill, scheduler: scheduler)
 
     lazy var cardio: CardioSync = CardioSync(store: cardioStore) { [weak self] in
@@ -64,7 +68,10 @@ final class AppContainer: ObservableObject {
             self?.router.toRoot()
             self?.web.treadmillChanged()
         }
-        model.onStateChanged = { [weak self] state in self?.holdWhileEnding(state) }
+        model.onStateChanged = { [weak self] state in
+            self?.holdWhileEnding(state)
+            self?.distanceFeed.update(startedAtMs: state.startedAtMs)
+        }
         model.onSessionsChanged = { [weak self] in self?.syncCardio() }
         model.onOpened = { [weak self] in self?.sendEvent(BeltEvents.opened) }
         return model

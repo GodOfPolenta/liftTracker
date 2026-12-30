@@ -13,6 +13,8 @@ public final class WatchWorkoutController {
     private static let lateLimitMs: Int64 = 5_000
     private static let sameSignalMs: Int64 = 1_000
     private static let maxTimedMs: Int64 = 30 * 60 * 1_000
+    /// A walk can be far longer than a hold: as long as the heart rate is measured at most.
+    private static let maxCardioMs: Int64 = maxMeasureMs
     /// A workout left open is not measured for ever.
     private static let maxMeasureMs: Int64 = 4 * 60 * 60 * 1_000
     private static let motionCheckMs: Int64 = 2_000
@@ -83,7 +85,7 @@ public final class WatchWorkoutController {
     private var restTimer: Cancellable?
     private var restScheduled: Int64?
     private var restSignalled: Int64?
-    private var timer: (startedMs: Int64, goalS: Int?)?
+    private var timer: (startedMs: Int64, goalS: Int?, cardio: Bool)?
     private var timerDue: Cancellable?
     private var timerSignalled: Int64?
     private var alerts: [WatchAlert: Int64] = [:]
@@ -332,15 +334,18 @@ public final class WatchWorkoutController {
     public func confirm(load: Double?, reps: Int?, setId: String? = nil) {
         guard let (view, target) = tapped(setId) else { return }
         let exercise = view.workout.exercises[target.ex]
-        // A timed set is only ticked by stopping its time.
+        // A timed or cardio set is only ticked by stopping its time.
         if exercise.timed && target.startedMs == nil { return }
-        if !exercise.timed && !exercise.noReps && reps == nil { return }
+        if exercise.cardio && !WatchCardio.running(target) { return }
+        if !exercise.timed && !exercise.cardio && !exercise.noReps && reps == nil { return }
         if undoNow() != .none || lockedTimer(target) { return }
         used()
         let now = scheduler.nowMs
-        let durationS = target.startedMs.flatMap { WatchWorkout.heldSeconds(startedMs: $0, nowMs: now) }
+        // A recorded cardio set has its time from the machine.
+        let startedMs = exercise.cardio && target.recording ? nil : target.startedMs
+        let durationS = startedMs.flatMap { WatchWorkout.heldSeconds(startedMs: $0, nowMs: now) }
         // Stopped before a full second: no set.
-        if target.startedMs != nil && durationS == nil {
+        if startedMs != nil && durationS == nil {
             undoSet(view.workout.id, target)
             return
         }
@@ -366,10 +371,12 @@ public final class WatchWorkoutController {
         undoSet(view.workout.id, target)
     }
 
-    /// Starts the time of a timed set.
+    /// Starts the time of a timed or cardio set; only the first needs time to get into position.
     public func start(setId: String? = nil) {
-        guard let (view, target) = tapped(setId), view.workout.exercises[target.ex].timed,
-              target.startedMs == nil, undoNow() == .none else { return }
+        guard let (view, target) = tapped(setId), undoNow() == .none else { return }
+        let exercise = view.workout.exercises[target.ex]
+        guard exercise.timed || exercise.cardio, target.startedMs == nil,
+              !(exercise.cardio && target.recording) else { return }
         // The second tap of a double tap on Cancel.
         if let cancelledAt, scheduler.elapsedMs - cancelledAt < tapGuardMs { return }
         used()
@@ -377,7 +384,7 @@ public final class WatchWorkoutController {
         state.confirmation = nil
         redraw(after: [tapGuardMs])
         commit(queue.start(workout: view.workout.id, set: target.id,
-                           atMs: scheduler.nowMs + WatchWorkout.timerLeadMs))
+                           atMs: scheduler.nowMs + (exercise.timed ? WatchWorkout.timerLeadMs : 0)))
         buzzer.buzz(.confirm)
     }
 
@@ -678,7 +685,8 @@ public final class WatchWorkoutController {
         runTimers(state.view != nil)
         scheduleRest(state.view?.restEndMs)
         let timed = WatchWorkout.running(state.view)
-        time(timed?.startedMs, timed?.goalS)
+        time(timed?.startedMs, timed?.goalS, cardio: WatchWorkout.cardioRuns(state.view))
+        signalDistanceGoal()
         updateAlerts()
         onChange?()
     }
@@ -736,23 +744,31 @@ public final class WatchWorkoutController {
         buzzer.buzz(.restOver)
     }
 
-    /// The time of a timed set; nil `startedMs` when none runs. The same times again change nothing.
-    private func time(_ startedMs: Int64?, _ goalS: Int?) {
+    /// A distance goal comes with a snapshot, not at a time: signalled with the first one that has it.
+    private func signalDistanceGoal() {
+        guard WatchWorkout.cardioRuns(state.view), let set = state.view?.currentSet,
+              WatchCardio.distanceGoalDue(set, signalled: store.goalSignalled == set.id) else { return }
+        store.goalSignalled = set.id
+        buzzer.buzz(.goalReached)
+    }
+
+    /// The time of a timed or cardio set, the latter signalled only at its goal; nil `startedMs` when none runs. The same times again change nothing.
+    private func time(_ startedMs: Int64?, _ goalS: Int?, cardio: Bool) {
         if startedMs == timer?.startedMs && (startedMs == nil || goalS == timer?.goalS) { return }
         timerDue?.cancel()
         timerDue = nil
-        timer = startedMs.map { ($0, goalS) }
+        timer = startedMs.map { ($0, goalS, cardio) }
         armTimer()
     }
 
     private func armTimer() {
-        guard let (startedMs, goalS) = timer else { return }
+        guard let (startedMs, goalS, cardio) = timer else { return }
         let now = scheduler.nowMs
-        if let past = WatchWorkout.signalTimes(startedMs: startedMs, goalS: goalS).last(where: { $0 <= now }) {
+        if let past = WatchWorkout.signalTimes(startedMs: startedMs, goalS: goalS, atStart: !cardio).last(where: { $0 <= now }) {
             signalTimer(past)
         }
-        guard let next = WatchWorkout.nextSignalMs(startedMs: startedMs, goalS: goalS, nowMs: now),
-              next - now <= Self.maxTimedMs else { return }
+        guard let next = WatchWorkout.nextSignalMs(startedMs: startedMs, goalS: goalS, nowMs: now, atStart: !cardio),
+              next - now <= (cardio ? Self.maxCardioMs : Self.maxTimedMs) else { return }
         timerDue?.cancel()
         timerDue = scheduler.after(next - now) { [weak self] in
             self?.signalTimer(next)

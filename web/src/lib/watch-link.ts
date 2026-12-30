@@ -17,7 +17,7 @@ import { loadsFor } from "./plates";
 import { finished } from "./plan";
 import { loggedName, nameLocale } from "./search";
 import { closeReopened, discardLocalWorkout, getState, save, setActiveWorkout, type State, subscribe } from "./store";
-import { closeRecording, recordingSet } from "./treadmill";
+import { closeRecording, recordedIn } from "./treadmill";
 import type { Workout } from "./types";
 import { unitsOf } from "./units";
 import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, storedLoads, type WatchEvent, watchSnapshot } from "./watch";
@@ -27,10 +27,11 @@ let acks: Acks = {};
 let heartAcks: Acks = {};
 /** The last workout in progress as it was before it was finished. */
 let unfinished: Workout | null = null;
-let seen: { state: State; active: Workout | undefined; acks: Acks; heartAcks: Acks; recording: string | null } | null = null;
+let seen: { state: State; active: Workout | undefined; acks: Acks; heartAcks: Acks; recording: string | null; since: number | null } | null = null;
 let published = "";
 /** The set being recorded on a machine, asked only when it may have changed. */
 let recording: string | null = null;
+let recordingSince: number | null = null;
 let started = false;
 let mailbox: Mailbox | null = null;
 
@@ -148,11 +149,12 @@ function update(): void {
     seen.acks === acks &&
     seen.heartAcks === heartAcks &&
     seen.recording === recording &&
+    seen.since === recordingSince &&
     seen.state.gyms === state.gyms &&
     seen.state.exercises === state.exercises &&
     seen.state.reopened === state.reopened &&
     seen.state.profile === state.profile;
-  seen = { state, active: workout, acks, heartAcks, recording };
+  seen = { state, active: workout, acks, heartAcks, recording, since: recordingSince };
   if (same) return;
   const json = JSON.stringify(
     watchSnapshot(workout, {
@@ -160,6 +162,7 @@ function update(): void {
       acks,
       heartAcks,
       recording,
+      recordingSince,
       canEnd: workout !== undefined && state.reopened?.id !== workout.id,
       begunOn: begun && begun.workout === workout?.id ? begun.watch : null,
     }),
@@ -183,7 +186,9 @@ export function recordingChanged(): void {
 
 function askRecording(): void {
   const id = getState().activeWorkoutId;
-  recording = id ? recordingSet(id) : null;
+  const session = id ? recordedIn(id) : null;
+  recording = session?.set ?? null;
+  recordingSince = session?.since ?? null;
 }
 
 /** The watch has not seen the acknowledgement yet: sends it again. */

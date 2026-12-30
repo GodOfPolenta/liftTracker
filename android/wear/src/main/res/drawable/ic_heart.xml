@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="28dp"
+    android:height="26dp"
+    android:viewportWidth="28"
+    android:viewportHeight="26">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M14,25C6,19 0,14 0,8C0,3.5 3.4,0.5 7.4,0.5C10.2,0.5 12.7,2 14,4.6C15.3,2 17.8,0.5 20.6,0.5C24.6,0.5 28,3.5 28,8C28,14 22,19 14,25Z" />
+</vector>

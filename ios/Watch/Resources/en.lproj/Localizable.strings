@@ -15,6 +15,11 @@
 "workout_bpm_description" = "Heart rate %d";
 "workout_bpm_missing" = "♥︎ --";
 "workout_bpm_missing_description" = "No heart rate: tighten the watch strap";
+"workout_goal" = "Goal %@";
+"workout_of_goal" = "of %@";
+"workout_goal_reached" = "Goal reached";
+"workout_rest" = "Rest";
+"workout_minutes" = "%@ min";
 "workout_more" = "More";
 "alert_rest_over" = "Rest over";
 "alert_goal_reached" = "Goal reached";

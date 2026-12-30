@@ -18,6 +18,7 @@ import io.github.lifttracker.core.watch.EventQueue
 import io.github.lifttracker.core.watch.HeartSampler
 import io.github.lifttracker.core.watch.Outgoing
 import io.github.lifttracker.core.watch.SnapshotSet
+import io.github.lifttracker.core.watch.WatchCardio
 import io.github.lifttracker.core.watch.WatchLifetime
 import io.github.lifttracker.core.watch.WatchRoutines
 import io.github.lifttracker.core.watch.WatchSnapshot
@@ -341,25 +342,39 @@ class WorkoutService :
         val workout = current.workout.id
         val set = target.id
         val timed = current.workout.exercises[target.ex].timed
-        val running = target.startedMs != null
+        val cardio = current.workout.exercises[target.ex].cardio
+        val running = runs(target, cardio)
+        // A timed or cardio set is started first, and only ticked by stopping its time.
+        val held = timed || cardio
         when {
-            action == ACTION_START && !target.done && timed && !running -> start(current, set)
-            // A timed set is only ticked by stopping its time.
-            action == ACTION_CONFIRM && !target.done && (!timed || running) -> confirm(intent, workout, target)
-            action == ACTION_UNDO && (target.done || running) -> undo(workout, set)
+            // Without the time to get into position of a timed set.
+            action == ACTION_START && !target.done && held && !running -> start(current, set, leadMs(timed))
+            action == ACTION_CONFIRM && !target.done && (!held || running) ->
+                confirm(intent, workout, target, recorded = cardio && target.recording)
+            action == ACTION_UNDO && (target.done || target.startedMs != null) -> undo(workout, set)
         }
     }
+
+    /** A recorded cardio set runs too, also without its start. */
+    private fun runs(
+        set: SnapshotSet,
+        cardio: Boolean,
+    ): Boolean = if (cardio) WatchCardio.running(set) else set.startedMs != null
+
+    /** The time to get into position is only that of a timed set. */
+    private fun leadMs(timed: Boolean): Long = if (timed) WatchWorkout.TIMER_LEAD_MS else 0
 
     private fun start(
         current: WatchView,
         set: String,
+        leadMs: Long,
     ) {
         // Only the set to do can run.
         if (current.current?.let(current.workout.sets::get)?.id != set) return
         val workout = current.workout.id
         logTap("start", workout, set, null, null)
         WorkoutStatus.update { it.copy(confirmation = null) }
-        commit(queue.start(workout, set, System.currentTimeMillis() + WatchWorkout.TIMER_LEAD_MS))
+        commit(queue.start(workout, set, System.currentTimeMillis() + leadMs))
         buzzer.tick()
     }
 
@@ -367,12 +382,15 @@ class WorkoutService :
         intent: Intent,
         workout: String,
         target: SnapshotSet,
+        recorded: Boolean,
     ) {
         val set = target.id
         val now = System.currentTimeMillis()
-        val durationS = target.startedMs?.let { WatchWorkout.heldSeconds(it, now) }
+        // A recorded cardio set has its time from the machine.
+        val startedMs = target.startedMs.takeUnless { recorded }
+        val durationS = startedMs?.let { WatchWorkout.heldSeconds(it, now) }
         // Stopped before a full second: no set.
-        if (target.startedMs != null && durationS == null) {
+        if (startedMs != null && durationS == null) {
             undo(workout, set)
             return
         }
@@ -570,8 +588,27 @@ class WorkoutService :
         motion.update(view?.workout?.id, WatchWorkout.setToMeasure(view))
         buzzer.schedule(view?.restEndMs, view?.workout?.restBeep == true)
         val timed = WatchWorkout.running(view)
-        buzzer.time(timed?.startedMs, timed?.goalS)
+        val cardio =
+            timed != null &&
+                view
+                    ?.workout
+                    ?.exercises
+                    ?.get(timed.ex)
+                    ?.cardio == true
+        buzzer.time(timed?.startedMs, timed?.goalS, cardio)
+        signalDistanceGoal()
         showNotification()
+    }
+
+    /** A distance goal comes with a snapshot, not at a time: signalled with the first one that has it. */
+    private fun signalDistanceGoal() {
+        val current = view ?: return
+        val set = current.current?.let(current.workout.sets::get) ?: return
+        if (!current.workout.exercises[set.ex].cardio) return
+        val signalled = store.goalsSignalled
+        if (!WatchCardio.distanceGoalDue(set, set.id in signalled)) return
+        store.goalsSignalled = signalled + set.id
+        buzzer.goal()
     }
 
     private fun showNotification() {

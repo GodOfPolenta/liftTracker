@@ -108,6 +108,11 @@ public final class WatchFileStore: WatchStoring {
         }
     }
 
+    public var goalSignalled: String? {
+        get { meta["goal_signalled"] }
+        set { setMeta("goal_signalled", newValue) }
+    }
+
     public var finishLearned: Bool {
         get { meta["finish_learned"] == "true" }
         set { setMeta("finish_learned", newValue ? "true" : nil) }

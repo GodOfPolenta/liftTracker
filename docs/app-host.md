@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.25** · Status: draft
+Contract version: **0.26** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -57,7 +57,7 @@ numbers only.
 | `treadmillOpen(workoutId, setId)` | Opens the app's treadmill screen (`treadmill.md`) for a set of the workout in progress |
 | `machineOpen(workoutId, setId, kind)` | The same for the machine of `kind` (`cardio-machines.md`), the treadmill included. The result and the other `treadmill…` methods are the same for every machine. An older app does not have it |
 | `treadmillTake()` | The result of the last session saved after `treadmillOpen`, once: the next call returns an empty string. JSON: `{"workout", "set", "session", "duration_s", "distance_m", "ended_at"}`; `distance_m` may be null |
-| `treadmillRecording()` | The set the running treadmill session belongs to, as JSON `{"workout", "set"}`; an empty string when none is running or it belongs to no set |
+| `treadmillRecording()` | The set the running treadmill session belongs to, as JSON `{"workout", "set", "started_ms"}`; an empty string when none is running or it belongs to no set. `started_ms` is when the session began (Unix time, ms); an older app does not have it |
 | `treadmillDone(workoutId, setId)` | The set was ticked by hand. If the running session belongs to it, the app ends everything 5 s later (`treadmill.md`, "One press to end"); otherwise nothing happens |
 | `treadmillUndone(workoutId, setId)` | The set was unticked: within those 5 s the session goes on |
 | `ownTabs()` | The page shows its own tabs and a way to the app's settings. The app then hides its bottom bar, so there is only one, until another page is loaded or loading fails |
@@ -222,3 +222,4 @@ Tapping the notification brings the app back to the workout.
 | 0.23 | `shareText`; links that open the app on a shared routine |
 | 0.24 | The pages used for testing moved from `watch` to `app`, only with test mode on |
 | 0.25 | `watchRoutines`; the app also connects to the watch while it is on the screen without a workout |
+| 0.26 | `started_ms` in `treadmillRecording`; the app adds the distance covered to the snapshot for the watch |

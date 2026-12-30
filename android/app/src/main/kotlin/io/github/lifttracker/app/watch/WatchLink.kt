@@ -9,8 +9,10 @@ import android.os.PowerManager
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import io.github.lifttracker.app.treadmill.RecordedDistance
 import io.github.lifttracker.app.treadmill.blePermissions
 import io.github.lifttracker.core.testlog.TestLog
+import io.github.lifttracker.core.watch.WatchCardio
 import io.github.lifttracker.core.watch.WatchLive
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,6 +106,10 @@ class WatchLink(
 
     private var version = 0L
 
+    /** The snapshot as the page published it, and the distance that goes into it while a set is recorded. */
+    private var pageSnapshot: String? = null
+    private var distance: RecordedDistance? = null
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var connection: Job? = null
     private var runner: WatchConnection? = null
@@ -131,9 +137,28 @@ class WatchLink(
     fun publish(snapshot: String) {
         val running = workoutRunning(snapshot) ?: return
         testLog()?.event("snapshot") { put("json", snapshot) }
-        _published.value = Published(++version, snapshot, running)
+        pageSnapshot = snapshot
+        _published.value = Published(++version, withDistance(snapshot), running)
         ensureService()
         if (_enabled.value) openWatch(snapshot)
+    }
+
+    /**
+     * The metres covered for the set being recorded, or null. It goes out as a new version of the latest
+     * snapshot, only when that changes it; without a distance nothing is sent, the next snapshot of the page
+     * has none.
+     */
+    fun tellDistance(recorded: RecordedDistance?) {
+        distance = recorded
+        if (recorded == null) return
+        val last = _published.value ?: return
+        val json = withDistance(pageSnapshot ?: return)
+        if (json != last.json) _published.value = Published(++version, json, last.running)
+    }
+
+    private fun withDistance(snapshot: String): String {
+        val recorded = distance ?: return snapshot
+        return WatchCardio.withDistance(snapshot, recorded.ref.workoutId, recorded.ref.setId, recorded.metres)
     }
 
     fun publishRoutines(message: String) {
@@ -144,6 +169,7 @@ class WatchLink(
 
     /** There is no page any more that the snapshot would belong to. */
     fun forgetSnapshot() {
+        pageSnapshot = null
         _published.value = null
         _routines.value = null
         refresh()

@@ -25,6 +25,8 @@ struct Metrics {
     var label: CGFloat { compact ? 11 : 13 }
     var digits: CGFloat { compact ? 36 : 44 }
     var bigDigits: CGFloat { compact ? 56 : 68 }
+    /// With a line under it.
+    var cardioDigits: CGFloat { compact ? 48 : 60 }
 
     /// Corner radius of the screen, about; the system does not give it.
     var cornerRadius: CGFloat {

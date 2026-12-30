@@ -209,6 +209,31 @@ test("a plank is started and stopped on the watch", () => {
   expect(parseWatchEvents(json)!.events).toHaveLength(2);
 });
 
+test("cardio is started, aimed at and stopped, and a session on a machine says when it began", () => {
+  const walk: Exercise = { ...exercise("press", "total", []), tracking_type: "distance", category: "cardio" };
+  const carry: Exercise = { ...walk, tracking_type: "weight_distance" };
+  const base = workout();
+  const aim = { duration_s: 1800, distance_m: 3000 };
+  const w: Workout = { ...base, exercises: base.exercises.slice(0, 1).map((e) => ({ ...e, sets: [set("a1", 1, { load_kg: null, reps: null, ...aim, planned: { set_type: "normal", ...aim } })] })) };
+  const sent = (x: Workout, known = walk, more = {}): any => (watchSnapshot(x, { ...context, exercises: new Map([["press", known]]), ...more }) as any).workout;
+  const event = (type: WatchEvent["type"], ms: number, more: Partial<WatchEvent> = {}): WatchEvent => ({ seq: 1, workout: "w", set: "a1", type, at_ms: ms, ...more });
+
+  expect(sent(w).exercises[0]).toMatchObject({ cardio: true, count: false, weighted: false, distance_label: "km", distance_unit_m: 1000 });
+  expect(sent(w).exercises[0]).not.toHaveProperty("timed");
+  expect(sent(w).sets[0]).toMatchObject({ goal_s: 1800, goal_m: 3000, started_ms: null });
+  expect(sent(w, carry).exercises[0]).not.toHaveProperty("cardio");
+
+  const going = applyWatchEvent(w, event("start", at(1)), usual, at(1));
+  expect(sent(going).sets[0].started_ms).toBe(at(1));
+  expect(sent(going, walk, { recording: "a1", recordingSince: at(2) }).sets[0]).toMatchObject({ recording: true, started_ms: at(2) });
+  expect(sent(w, walk, { recording: "a1" }).sets[0]).toMatchObject({ recording: true, started_ms: null });
+
+  const stopped = applyWatchEvent(going, event("done", at(26), { duration_s: 1500 }), usual, at(26));
+  expect(stopped.exercises[0]!.sets[0]).toMatchObject({ completed: true, duration_s: 1500 });
+  expect(sent(stopped).sets[0]).toMatchObject({ done: true, goal_s: 1800, started_ms: null });
+  expect(sent(applyWatchEvent(stopped, event("undo", at(26)), usual, at(26))).sets[0]).toMatchObject({ done: false, goal_s: 1800 });
+});
+
 test("a set held on each side is two for the watch, one after the other", () => {
   const plank: Exercise = { ...exercise("press", "total", []), tracking_type: "duration", category: "strength" };
   const exercises = new Map([...catalog, ["press", plank] as const]);

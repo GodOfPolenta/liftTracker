@@ -255,6 +255,25 @@ struct WatchPhoneLinkTests {
         #expect(WatchPhoneLink(scheduler: time, values: values).enabled)
     }
 
+    @Test func theDistanceGoesOutWithTheLatestSnapshotAndEndsWithTheSession() throws {
+        let ref = try #require(setRef("0193f000-0000-7000-8000-000000000001", "0193f000-0000-7000-8000-000000000002"))
+        let page = #"{"schema":"lifttracker.watch/1","workout":{"id":"\#(ref.workoutId)","sets":[{"id":"\#(ref.setId)"}]}}"#
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var sent: [String] = []
+        link.onPublish = { sent.append($0.json) }
+        link.tellDistance(RecordedDistance(ref: ref, metres: 5))
+        #expect(sent.isEmpty)
+        link.publish(page)
+        link.tellDistance(RecordedDistance(ref: ref, metres: 5))
+        link.tellDistance(RecordedDistance(ref: ref, metres: 12))
+        #expect(sent.count == 2)
+        #expect(sent[0].contains(#""distance_m":5}"#) && sent[1].contains(#""distance_m":12}"#))
+        link.tellDistance(nil)
+        #expect(sent.count == 2)
+        link.publish(page)
+        #expect(sent.last == page)
+    }
+
     private func workout(of link: WatchPhoneLink) -> String? {
         link.published.flatMap { runningWorkoutId($0.json) }
     }
