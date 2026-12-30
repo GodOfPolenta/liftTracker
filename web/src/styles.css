@@ -506,8 +506,8 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .exercise-notes .grow { min-width: 0; }
 .exercise-notes .grow > span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .exercise-notes .grow > span + span { margin-top: 4px; }
-.exercise-notes small { color: var(--muted); margin-right: 4px; }
-.session-note { margin: 0; padding: 0 var(--gutter) 6px; color: var(--muted); overflow-wrap: anywhere; white-space: pre-line; }
+.exercise-notes small, .session-note small { color: var(--muted); margin-right: 4px; }
+.session-note { margin: 0; padding: 0 var(--gutter) 6px; overflow-wrap: anywhere; white-space: pre-line; }
 .notes { display: flex; flex-direction: column; gap: 18px; }
 .notes label { display: flex; flex-direction: column; gap: 6px; }
 .exercise-actions .more { width: 68px; }

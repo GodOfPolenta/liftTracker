@@ -258,7 +258,17 @@ export function WorkoutDetail(props: { id: string }) {
                 </span>
                 <Icon name="next" size={20} />
               </button>
-              {(e.session_notes || (!e.planned_key && e.notes)) && <p className="session-note">{e.session_notes || e.notes}</p>}
+              {/* Without a routine the note was written that day: it needs no name. */}
+              {e.notes && (
+                <p className="session-note">
+                  {e.planned_key && <small>{t("workout.noteRoutineShort")}</small>} {e.notes}
+                </p>
+              )}
+              {e.session_notes && (
+                <p className="session-note">
+                  <small>{t("workout.noteSessionShort")}</small> {e.session_notes}
+                </p>
+              )}
               <SetTable item={e} name={name} />
             </div>
           );

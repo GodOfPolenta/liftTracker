@@ -258,7 +258,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - An exercise has two notes, "Notes" ("Note") in its options: the routine note ("Nota della routine"), kept in the routine and found again every time, and the
   session note ("Nota della sessione"), which stays in this workout. Those written stand under the name of the exercise, each with a small "Routine" or
   "Session" before it; at most two lines each: a tap opens them whole. The
-  session note of an exercise that was skipped goes, with its name, into the note of the workout. The routine note is also in the routine, the session note in the finished workout. Without a routine there is only the second.
+  session note of an exercise that was skipped goes, with its name, into the note of the workout. The routine note is also in the routine. The finished workout shows both, whole and with the same two words: the routine note as it was that day. Without a routine there is only the second.
 - "Superset or circuit" lists the exercises left: those chosen are done in turns, wherever they are in the workout, and come together where the highest of them is when the panel
   closes. One that would leave another group shows its place there. The same list, from the "…" beside the title of the group, takes them out. Sets already done stay before the first round: with two of four done, the
   third is done in turns with the first of the other exercise.
