@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.45** (draft) · Status: under review
+Contract version: **0.46** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -182,7 +182,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a 
 | `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
 | `category`, `mechanic`, `force` | text? | From the catalog. On the user's own `category` is `cardio` when logged by distance or timed and named after a cardio machine, else `strength` |
 | `tracking_type` | enum | |
-| `unilateral` | bool | Reps are logged per side |
+| `unilateral` | bool | Held for a time on one side and then on the other (side plank): each side is timed on its own. In the catalog only on exercises counted in seconds; for reps the person chooses during the workout |
 | `default_load_mode` | enum | |
 | `vbt_capable` | bool | Sensor metrics make sense for this exercise |
 | `instructions_en`, `instructions_it` | text? | One step per line. Italian exists for the built-in exercises that have an animation; without it the English text is shown |
@@ -374,12 +374,13 @@ history, and stored on the workout when it starts.
 | `reps` | int? | Bilateral exercises |
 | `reps_left`, `reps_right` | int? | Set logged per side (one arm or leg at a time): reps **per side**. `reps` then holds the lower of the two, so a reader that knows only `reps` still sees the set |
 | `duration_s`, `distance_m` | real? | |
+| `duration_left_s`, `duration_right_s` | int? | Set held on each side: seconds **per side**, 0 for a side that was not held; null when one time for the whole set was chosen. `duration_s` then holds the lower of the times held, so a reader that knows only `duration_s` still sees the set |
 | `cardio_session_id` | uuid? | The cardio session this set was filled in from |
 | `rpe` | real? | 1–10, half steps |
 | `rir` | int? | |
 | `notes` | text? | |
 | `completed` | bool | |
-| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set held for a time, `started_at` is when its timer began (while not `completed`, the timer is running); on a set recorded by the treadmill, the end and the duration of its session |
+| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set held for a time, `started_at` is when its timer began (while not `completed`, the timer is running), with two sides that of the first one; on a set recorded by the treadmill, the end and the duration of its session |
 | `planned` | json? | Targets copied from the routine and the progression rule |
 | `rest_planned_s` | int? | |
 | `origin` | enum | `manual` by default. `auto_detected`: the reps are those a sensor counted; `auto_corrected`: a sensor counted, the user changed the number |
@@ -492,6 +493,10 @@ user logs by hand: a body mass typed into the app stays a `body_measurement`.
 | `active_energy`, `total_energy` | `{"kcal"}` over the interval |
 | `sleep` | `{"stages": [{"stage": "awake" \| "light" \| "deep" \| "rem" \| "sleeping" \| "out_of_bed" \| "unknown", "start_at", "end_at"}]}` |
 | `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "max_speed_mps", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
+
+The Android app no longer reads `lean_mass`, `bone_mass`, `body_water_mass`, `active_energy` and `total_energy`, nor the energy of an activity:
+no screen uses them, and Google Play wants a use for each kind of data. Records already sent stay; the iPhone app still sends lean mass and
+active energy.
 
 The route of an outdoor session is not stored yet (it needs a consent per session on
 the phone).
@@ -628,3 +633,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.43 | `push_speed` on the user; a new person starts with gym machines also without a server |
 | 0.44 | `animation_gears`: the version shown is chosen on each exercise |
 | 0.45 | `api_token.coached` |
+| 0.46 | `duration_left_s` and `duration_right_s` on a set held on each side; `unilateral` in the catalog |

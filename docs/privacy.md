@@ -12,10 +12,10 @@ analytics, nothing sold.
 
 - What you write: workouts, routines, gym, exercises, body weight, notes, a name if you want one.
 - What you connect: heart rate and wrist movement from the watch, sessions of treadmills and other cardio machines.
-- **Health data of the phone, only if you allow it.** On Android the app reads from Health Connect: weight and body composition,
-  height, heart rate, resting heart rate, heart rate variability, VO₂ max, steps, energy, sleep, activities, distance, elevation gain and
-  speed. It writes nothing there and does not read the routes of your activities. On iPhone the same rules hold for Apple Health, where a workout
-  done with the Apple Watch is also saved.
+- **Health data of the phone, only if you allow it.** On Android the app reads from Health Connect: weight, body fat,
+  height, heart rate, resting heart rate, heart rate variability, VO₂ max, steps, sleep, activities, distance, elevation gain and
+  speed. It writes nothing there and does not read the routes of your activities. On iPhone the same rules hold for Apple Health, from which the app
+  also reads lean mass and energy, and where a workout done with the Apple Watch is saved.
 
 They are used only to show your training to you, to record it, and to hold your heart rate on a machine when you ask for it.
 

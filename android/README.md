@@ -85,10 +85,10 @@ With a server configured (More → Server), the app can copy what other apps and
 store in [Health Connect](https://developer.android.com/health-and-fitness/health-connect)
 to your own server, read only:
 
-- body mass, lean, bone and body water mass, body fat, height;
+- body mass, body fat, height;
 - heart rate, resting heart rate, heart rate variability, VO₂ max;
-- sleep with its stages, steps, active and total energy;
-- activities (type, title and, when the recording app wrote them, energy, steps, distance,
+- sleep with its stages, steps;
+- activities (type, title and, when the recording app wrote them, steps, distance,
   elevation gain and maximum speed). Routes are not read.
 - distance, elevation gain and speed are read only as totals of an activity (for speed, only
   the maximum).
