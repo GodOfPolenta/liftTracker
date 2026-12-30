@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.10** · Status: draft
+Contract version: **0.11** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
@@ -98,8 +98,10 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
 - When the workout ends the session is saved in Apple Health if it lasted 5 minutes or more, otherwise thrown away.
   Abandoned (3 h without phone and taps): thrown away.
 - Without HealthKit or its permission the sets work the same. There is no session then, so the watch schedules a
-  local notification for the end of a rest or of the goal of a timed set. It asks for the notification
+  local notification for the end of a rest or of the goal in time of a timed or cardio set. It asks for the notification
   permission only once Health is unavailable, refused or failed, never while Health is still undecided.
+- **Cardio** (`watch-protocol.md`, "Cardio") as on Wear OS. The ring goes all around the display and starts at the middle of the top. The time beside a distance
+  stands above the name, for want of room. The phone app adds `distance_m` to the snapshot, as the Android app does.
 - **Speed of the pushes** (`push-speed.md`): measured as on Wear OS, from the accelerometer of Core Motion, while a set with
   `speed` is due. Only while the workout session runs: without it watchOS suspends the app with the wrist down. So without
   the Health permission nothing is measured.
@@ -159,3 +161,4 @@ server reachable.
 | 0.8 | The page no longer waits for the app: messages in place of `window.prompt` |
 | 0.9 | Links `lifttracker://routine/…` and `shareText` |
 | 0.10 | Starting and finishing a workout on the watch: `routines` |
+| 0.11 | Cardio on the watch: `distance_m` in the snapshot, `started_ms` in `treadmillRecording` |
