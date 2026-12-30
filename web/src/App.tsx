@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { askingCoaches, readAround, useAround, useHasPeople } from "./lib/around";
 import { host } from "./lib/host";
 import { LOCAL_BUILD } from "./lib/local";
 import { other } from "./lib/other";
+import { useReceived } from "./lib/received";
 import { getState, leaveOther, sync, unsent } from "./lib/store";
 import { ask } from "./lib/question";
 import { Icon, navigate, openTab, useLocale, useArrival, useRoute, useScrollPlace, useStore, useT } from "./ui";
@@ -25,7 +26,9 @@ import { PeoplePage } from "./views/People";
 import { ExerciseProgress, Progress } from "./views/Progress";
 import { Questions } from "./views/Questions";
 import { RoutineEdit } from "./views/RoutineEdit";
-import { RoutineOnly } from "./views/RoutineChanges";
+import { RoutineOnly, RoutinePage } from "./views/RoutinePage";
+import { RoutineQr, ShareRoutine } from "./views/ShareRoutine";
+import { FromWorkout, PasteLink, RoutineForOthers, TakeLink, TakeReceived } from "./views/TakeRoutine";
 import { Routines } from "./views/Routines";
 import { Devices } from "./views/Devices";
 import { Begin, Pair, Setup, Unreadable, Welcome } from "./views/Setup";
@@ -78,14 +81,21 @@ export function App() {
   // Asked at the start, and again on the home page: a coach may have come meanwhile.
   const home = section === "";
   useEffect(() => {
-    if (signedIn) void readAround();
+    if (!signedIn) return;
+    void readAround();
+    const again = () => document.visibilityState === "visible" && void readAround();
+    document.addEventListener("visibilitychange", again);
+    return () => document.removeEventListener("visibilitychange", again);
   }, [signedIn, home]);
   const hasPeople = useHasPeople(state.me?.id);
   const asked = askingCoaches(useAround().around).length > 0;
+  const received = useReceived().length > 0;
+  const [here, setHere] = useState(false);
 
   if (!state.ready) return null;
   const connected = state.token !== null && state.sync.status !== "unauthorized";
   if (LOCAL_BUILD && state.unreadable) return <Unreadable />;
+  if (LOCAL_BUILD && !connected && section === "routine" && id && !here) return <RoutineForOthers key={id} data={id} onHere={() => setHere(true)} />;
   if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
   if (section === "gym" && id && !connected) return <GymForOthers code={id} />;
@@ -98,22 +108,31 @@ export function App() {
   // Where friends and coach were before they had a tab: links and older pages still lead there.
   const people = section === "people" || (section === "more" && (id === "groups" || id === "copy"));
   // The chat opens from many pages, and goes back there.
-  const tab = seen && section === "" ? "routines" : section === "assistant" ? cameFrom.current : section === "cardio" ? "history" : section === "exercise" ? "progress" : people ? "people" : section === "workout" ? "" : section;
+  const tab = seen && section === "" ? "routines" : section === "assistant" ? cameFrom.current : section === "cardio" ? "history" : section === "exercise" ? "progress" : people ? "people" : section === "workout" || section === "received" ? "" : section === "routine" ? "routines" : section;
   if (section !== "assistant" && (tab === "people" || TABS.some(([path]) => path === tab))) cameFrom.current = tab;
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
-  if (seen && ["", "workout", "more", "assistant", "gym", "people"].includes(section)) view = <Routines />;
+  if (seen && ["", "workout", "more", "assistant", "gym", "people", "received", "routine"].includes(section)) view = <Routines />;
   else if (section === "workout") view = <WorkoutLive />;
   else if (section === "assistant") view = <Chat />;
   else if (people) view = id === "copy" ? <Copy /> : <Together />;
   else if (section === "routines" && id && seen?.level === "friend") view = <RoutineOnly id={id} />;
-  else if (section === "routines" && id) view = <RoutineEdit id={id} />;
+  else if (section === "routines" && id) {
+    const routine = state.routines.get(id);
+    if (!routine || routine.deleted_at || route[2] === "edit") view = <RoutineEdit key={id} id={id} />;
+    else if (route[2] === "share" && !seen) view = <ShareRoutine key={id} routine={routine} />;
+    else if (route[2] === "qr" && !seen) view = <RoutineQr key={id} routine={routine} />;
+    else view = <RoutinePage key={id} routine={routine} />;
+  }
+  else if (section === "routine") view = id ? <TakeLink key={id} data={id} /> : <PasteLink />;
+  else if (section === "received" && id) view = <TakeReceived key={id} id={id} />;
   else if (section === "routines") view = <Routines />;
   else if (section === "progress" && id === "health") view = <Health />;
   else if (section === "progress" && id === "heart") view = <HeartPage />;
   else if (section === "progress") view = <Progress />;
   else if (section === "cardio" && id) view = <CardioDetail id={id} />;
   else if (section === "exercise" && id) view = <ExerciseProgress id={id} />;
+  else if (section === "history" && id && route[2] === "routine" && !seen) view = <FromWorkout id={id} />;
   else if (section === "history" && id) view = <WorkoutDetail id={id} />;
   else if (section === "history") view = <History />;
   else if (section === "gym" && id) view = <TakeGym key={id} code={id} />;
@@ -152,11 +171,12 @@ export function App() {
           ))}
           {!seen && hasPeople && (
             <button className={tab === "people" ? "on" : ""} aria-current={tab === "people" ? "page" : undefined} onClick={() => openTab("/people")}>
-              <span className={asked ? "marked" : undefined}>
+              <span className={asked || received ? "marked" : undefined}>
                 <Icon name="people" />
               </span>
               {t("nav.people")}
               {asked && <span className="sr-only">{t("nav.peopleAsked")}</span>}
+              {received && <span className="sr-only">{t("nav.peopleReceived")}</span>}
             </button>
           )}
           {!seen && <button className={tab === "more" ? "wide-only on" : "wide-only"} aria-current={tab === "more" ? "page" : undefined} onClick={() => navigate("/more")}>

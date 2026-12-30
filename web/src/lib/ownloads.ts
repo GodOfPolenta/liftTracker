@@ -13,6 +13,8 @@ const DROP = 0.8;
 /** Over this many reps the formula promises too much when fewer are asked. */
 const MOST_REPS = 12;
 const EPS = 1e-6;
+/** Done with the body or with a band as a rule: no load to look for. */
+const WITHOUT_LOADS = ["other", "band"];
 
 export interface OwnLoadsOptions {
   exercises: Map<string, Exercise>;
@@ -56,7 +58,7 @@ export function ownLoads(content: RoutineContent, o: OwnLoadsOptions): { content
       .filter((x) => x.sets.length > 0);
     const last = sessions[0];
     if (!last) {
-      missing.add(exercise.id);
+      if (exercise.equipment_kinds.length === 0 || exercise.equipment_kinds.some((k) => !WITHOUT_LOADS.includes(k))) missing.add(exercise.id);
       return bare;
     }
     // The number of a machine that helps is the help, and body weight alone has no load to work out: as the last time.

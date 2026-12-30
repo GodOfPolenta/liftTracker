@@ -6,6 +6,7 @@ import { capped } from "./flate";
 import { fromBlocks, blocksOf, keep } from "./groups";
 import { nowIso, uuidv7 } from "./ids";
 import { ownLoads } from "./ownloads";
+import { type Level, qrVersion } from "./qr";
 import type { Exercise, LoadMode, Routine, RoutineContent, RoutineExercise, RoutineSet, SetType, TrackingType, Workout } from "./types";
 
 /** The public page that reads links: the app without a server, the same for everyone. */
@@ -258,6 +259,9 @@ export async function pack(doc: ReturnType<typeof toShare>, from: string | null)
   return { link: `${before}z${toBase64(bytes)}`, before, digits: toDigits(bytes) };
 }
 
+/** The same data in the letters of a link, which are fewer: a phone app is opened with an address. */
+export const inLetters = (data: string): string => (/^\d+$/.test(data) ? `z${toBase64(fromDigits(data))}` : data);
+
 /** The data in a link, or the data alone; null when there are none. */
 export function dataOf(pasted: string): string | null {
   const found = /(?:#?\/routine\/|routine[?/#])?(z[A-Za-z0-9_-]+|\d{8,})\s*$/.exec(pasted.trim());
@@ -360,4 +364,40 @@ export function fromWorkout(w: Workout, exercises: Map<string, Exercise>): Share
     };
   });
   return { name: w.name, from: null, message: null, gym: null, content: { notes: "", exercises: fromBlocks(blocksOf(items)) }, own: new Map(), unknown: done.length - known.length };
+}
+
+/** What is sent to a friend: with a gym, the loads it can make for each exercise, by position. */
+export function toSend(doc: ReturnType<typeof toShare>, o: { message: string; gym: { name: string; loadsFor: (e: Exercise | undefined) => number[] } | null; exercises: Map<string, Exercise> }) {
+  const { gym } = o;
+  const loads = gym ? doc.content.exercises.map((e) => gym.loadsFor(o.exercises.get(e.exercise_id)).slice(0, MAX_LOADS).map((l) => Math.round(l * 1000) / 1000)) : [];
+  const all = { ...doc, message: o.message || null, gym: gym && { name: line(gym.name, MAX_NAME), loads } };
+  // The server refuses more than 128 KB: the gym then goes without its loads.
+  return gym && JSON.stringify(all).length > 100_000 ? { ...all, gym: { name: all.gym!.name, loads: [] } } : all;
+}
+
+export interface Code {
+  before: string;
+  digits: string;
+  level: Level;
+  withoutNotes: boolean;
+}
+
+/** Up to these sizes a phone reads the code from a normal distance (docs/shared-routine.md, "QR code"). */
+const EASY = 20;
+const LARGEST = 27;
+
+/** The code to show: easier to read before anything, then without the notes; null when not even so it fits. */
+export function codeOf(packed: Packed, bare: Packed | null): Code | null {
+  const at = (p: Packed, level: Level, most: number, withoutNotes: boolean): Code | null =>
+    (qrVersion(p.before, p.digits, level) ?? Infinity) <= most ? { before: p.before, digits: p.digits, level, withoutNotes } : null;
+  return at(packed, "M", EASY, false) ?? at(packed, "L", LARGEST, false) ?? (bare && (at(bare, "M", EASY, true) ?? at(bare, "L", 40, true))) ?? (bare ? null : at(packed, "L", 40, false));
+}
+
+export const wasDone = (exerciseId: string, workouts: Iterable<Workout>): boolean =>
+  [...workouts].some((w) => !w.deleted_at && w.ended_at && w.exercises.some((e) => e.exercise.id === exerciseId && e.sets.some((s) => s.completed)));
+
+/** Exercises whose load is still to be chosen: never done, and with none in the routine. */
+export function toWeigh(content: RoutineContent, exercises: Map<string, Exercise>, workouts: Iterable<Workout>): string[] {
+  const { missing } = ownLoads(content, { exercises, workouts, loadsFor: () => [], stepFor: () => 1 });
+  return missing.filter((id) => content.exercises.some((e) => e.exercise_id === id && e.sets.every((s) => s.load_kg == null)));
 }

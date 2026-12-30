@@ -823,3 +823,13 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
   .app:has(.restbar) .composer { padding-bottom: 84px; }
   .bar:has(+ main > .chat) h1 { flex: 0 1 500px; }
 }
+
+/* A routine to read: what someone wrote keeps its lines. */
+.planned .row.person { align-items: flex-start; }
+.planned button.show { padding: 0; }
+.written { white-space: pre-wrap; overflow-wrap: anywhere; }
+button.small { align-self: center; }
+.pairing.large { padding: 12px; }
+.pairing.large .qr { width: min(440px, 100%); }
+main.setup.read { padding-top: calc(24px + env(safe-area-inset-top)); }
+.sent { color: var(--ok); }

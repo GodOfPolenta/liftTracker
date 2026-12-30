@@ -107,6 +107,12 @@ export function Routines() {
           <RoutineRow key={r.id} routine={r} note={when(lastOf(r, done))} />
         ))}
       </div>
+      {!other() && (
+        <button className="link" onClick={() => navigate("/routine")}>
+          {t("paste.title")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
     </Page>
   );
 }
