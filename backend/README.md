@@ -245,12 +245,12 @@ reach. Yours sends copies there and shows you their workouts. It opens every con
 1. On your server set `LIFTTRACKER_COPY_URL` to the address of the other one, for example `https://lift.example.org`,
    and start it again.
 2. On the other server, in your profile: **Settings → Devices → Connect a device**. Note the code.
-   In **Settings → Friends and coach** turn on sharing with the group.
-3. On your server: **Settings → Friends and coach → Copy to another server**, and write the code there.
+   In **People** turn on sharing with the group.
+3. On your server: **People → Copy to another server**, and write the code there.
 
 Copied: finished workouts with heart rate and notes, treadmill sessions, routines, your exercises and your gym. Never
 weight, measurements, sleep or other health data, nor how you felt. Each person of your server decides for themselves.
-Your friends appear in **Friends and coach** of your
+Your friends appear in **People** of your
 own server. To stop, use the same page; what was already copied is deleted on the other server.
 
 ## HTTPS (to install the web app and use it offline)

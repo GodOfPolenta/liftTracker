@@ -96,14 +96,14 @@ For someone registered here but in no group with you, **Share a copy with a QR c
 One server can hold several **groups** that know nothing of each other, for example the family and some friends. Make
 them on the same page; a person can be in more than one, and a gym can be shared with the groups you choose.
 
-Nobody sees anyone else until they say so, in **Settings → Friends and coach**:
+Nobody sees anyone else until they say so, in the tab **People**, which appears once they are in a group:
 
 - **Friends** in the same group who both turn on sharing see each other's workouts, with heart rate and notes, and
   routines. Never weight or health data.
 - **A coach** is the person you choose for a group. Whoever accepts lets the coach see workouts and health data, write
   routines and leave comments, also with the help of an AI assistant. They can stop at any time.
 
-Everyone can connect their own AI assistant from the same page.
+Everyone can connect their own AI assistant in **Settings → AI assistant**.
 
 ## Keeping it well
 

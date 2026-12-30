@@ -377,14 +377,15 @@ export async function openOther(person: Other): Promise<void> {
   if (!state.token) return;
   const token = { scope: "read_write", actor: person.level };
   await writeKv(databaseOf(person), { token: state.token, me: { id: person.id, name: person.name, token } });
-  restartAs(person, "/routines");
+  // A coach comes to write the routines, a friend to see what was done.
+  restartAs(person, person.level === "coach" ? "/routines" : "/history");
 }
 
 /** Back to oneself. What was read of the person is deleted from this device. */
 export async function leaveOther(): Promise<void> {
   await idb.clear();
   localStorage.removeItem(LEFT);
-  restartAs(null, "/more/groups");
+  restartAs(null, "/people");
 }
 
 /** What a coach may write for someone else (docs/api.md, "Seeing someone else"); a friend nothing. */

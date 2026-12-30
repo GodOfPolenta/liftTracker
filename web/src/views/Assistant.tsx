@@ -8,7 +8,7 @@ import { getState } from "../lib/store";
 import { Icon, navigate, Page, useStore, useT } from "../ui";
 import { ChatSettings } from "./Chat";
 import { type Allowed, Permissions } from "./Connect";
-import { useAround } from "./Groups";
+import { useAround } from "../lib/around";
 import { useProfile } from "./More";
 import { useStats } from "./Progress";
 
@@ -109,7 +109,7 @@ export function Copyable(props: { label: string; copy: MessageKey; text: string;
 function Key() {
   const t = useT();
   const me = useStore().me;
-  const people = (useAround()?.athletes ?? []).filter((a) => a.accepted);
+  const people = (useAround().around?.athletes ?? []).filter((a) => a.accepted);
   const [chosen, setChosen] = useState("");
   const [allowed, setAllowed] = useState<Allowed>({ write: true, health: false });
   const [token, setToken] = useState<string | null>(null);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { askingCoaches, useAround } from "../lib/around";
 import { cardioPart } from "../lib/cardio";
 import { backupDue } from "../lib/backup";
 import { reportEvent } from "../lib/events";
@@ -19,7 +20,6 @@ import { MainFigure } from "./BodyMap";
 import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
 import { AssistantButton } from "./Chat";
-import { newCoaches, useAround } from "./Groups";
 import { RoutineRow } from "./RoutineRow";
 import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
 
@@ -120,10 +120,7 @@ export function Home() {
   const locale = useLocale();
   const when = useWhen();
   const active = activeWorkout(state);
-  const around = useAround();
-  const coach = newCoaches(around)[0];
-  // Whom one can look at: who has not said yes to their coach is not among them.
-  const people = around ? [...new Set([...around.athletes.filter((p) => p.accepted), ...around.friends].map((p) => p.name))] : [];
+  const coach = askingCoaches(useAround().around)[0];
   const wide = useWide();
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
@@ -163,9 +160,9 @@ export function Home() {
           <Icon name="next" size={20} />
         </button>
       )}
-      {around && (coach || people.length > 0) && (
-        <button className="banner" onClick={() => navigate("/more/groups")}>
-          {coach ? t("groups.coachAsks", { name: coach.name }) : `${t("groups.title")}: ${people.join(", ")}`}
+      {coach && (
+        <button className="banner" onClick={() => navigate("/people")}>
+          {t("groups.coachAsks", { name: coach.name })}
           <Icon name="next" size={20} />
         </button>
       )}

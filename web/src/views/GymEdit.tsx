@@ -10,7 +10,7 @@ import { ask } from "../lib/question";
 import { getState, save, saveLeaving } from "../lib/store";
 import { type System, type Units, unitsOf } from "../lib/units";
 import { AskAbout } from "./Chat";
-import { useAround } from "./Groups";
+import { useAround } from "../lib/around";
 import { ShareCode } from "./GymCode";
 import { closesOnEnter, goBack, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
 
@@ -88,7 +88,7 @@ function GymEdit(props: { id?: string }) {
   // A size typed and not added is meant all the same.
   const form = size && size >= 0.1 && typed.counted === false && !typed.plates.some((p) => p.kg === size) ? togglePlate(typed, size) : typed;
   const [checked, setChecked] = useState(false);
-  const groups = useAround()?.groups ?? [];
+  const groups = useAround().around?.groups ?? [];
   const patch = (p: Partial<GymForm>) => {
     setForm({ ...form, ...p });
     setSaved(false);

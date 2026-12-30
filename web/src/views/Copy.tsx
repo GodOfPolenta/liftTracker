@@ -50,7 +50,7 @@ export function Copy() {
   const over = on?.problem === "disconnected" || on?.problem === "sends_copies";
 
   return (
-    <Page title={t("copy.title")} back="/more/groups" narrow>
+    <Page title={t("copy.title")} back="/people" narrow>
       {state && !state.server && <p>{t("copy.none")}</p>}
       {state?.server && (
         <>

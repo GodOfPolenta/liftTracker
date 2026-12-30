@@ -77,7 +77,7 @@ the text size chosen in the system.
 
 | Width | Layout |
 | --- | --- |
-| Up to 679 | One column. Four tabs at the bottom: Train, Routines, History, Progress. Settings behind an icon |
+| Up to 679 | One column. Four tabs at the bottom: Train, Routines, History, Progress, and a fifth, People, for who has people around (below). Settings behind an icon |
 | 680 to 899 | The same, 640 wide, panels with rounded corners |
 | From 900 | Tabs in a column on the left, two columns, the animation of an exercise beside its sets, the button under them |
 | Watch | One set per screen, everything centred and symmetrical for either wrist |
@@ -103,8 +103,7 @@ One menu for everything: the phone app has no second list, its subjects stand am
 | Group | Lines |
 | --- | --- |
 | Training | Gym and rest; in the phone app also Watch, Cardio machines and, with a server, Health data |
-| App | Language and units; Exercise pictures (figure, animations, room they take) |
-| People and assistant | Friends and coach; AI assistant |
+| App | Language and units; Exercise pictures (figure, animations, room they take); AI assistant |
 | Your data | Connect a server (phone app without one) or Devices; Data and copies |
 | Who runs the server (administrator) | People on this server; Feedback on the app |
 | no title, last | About: version, privacy, source code, licences, and the phone app's own page with its version and test mode |
@@ -175,16 +174,28 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   counted one by one (a home). Dumbbells are ranges, each with its step. Cables and machines have a step too, which may stay empty.
 - Bars, plates, dumbbells and machines each say if they are marked in kg or in pounds. A new gym starts from the unit of the profile.
 
+## People
+
+- Friends, people one coaches, one's coach and the choice to share are one page with a tab of its own, "People" ("Persone"): looking at someone is
+  something one comes back to, like the history, not a setting. The search of the settings leads there too.
+- The tab is there for who is in a group, has a coach or someone to coach, or is on a server that sends copies to another one: also before anybody
+  shares, because that is chosen there. Nobody else sees it, nor does the app without a server. The device remembers it, so that it is in its place from the start and without a network.
+- From top to bottom: a coach who asks, people one coaches, friends, friends on the other server, sharing, one's own coach.
+- A person is a row like a workout: the muscles of the last one, the name, then when and what ("Today · Push"). Who trained last comes first.
+  A friend opens on the history, a person one coaches on the routines.
+- In a group and not sharing yet, the button that shares is the main one. With more groups, or once it is on, it is a box to tick.
+- A coach who asks shows as one line on the home page and as a dot on the tab, until "Accept" or "Not now". After "Not now" the request stays at the end of the page.
+
 ## Looking at someone else
 
 - While the pages show a friend or a person one coaches, a bar in the button colour stays at the top with their name
-  and the way back. There is no **Train** tab: nobody trains for someone else.
+  and the way back, which leads to **People**. There is no **Train** tab: nobody trains for someone else.
 - What the level does not allow is not shown at all, rather than shown and refused.
 - Whoever is asked to accept a coach reads what the coach will see before the button.
 
 ## The assistant in the app
 
-- It opens from the button "Assistant" ("Assistente") at the top right of the four main pages and of the workout in progress, always the same and with an empty field. Where the server has none, or
+- It opens from the button "Assistant" ("Assistente") at the top right of the main pages and of the workout in progress, always the same and with an empty field. Where the server has none, or
   the person is not enabled, nothing of it is shown. With no routine yet, "Ask the assistant" ("Chiedi all'assistente") is also under the button that creates one.
   A new routine, while empty, has "Have the assistant write it" ("Falla scrivere all'assistente") under "Add exercise".
   On narrow screens the button is the word alone, so that the longest day fits beside it.
@@ -199,7 +210,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Feedback on the app is a card with its text and two buttons; once decided, the same text in a plain box.
 - With two or more gyms, a line above the field says for which one it writes ("Gym", "Palestra"), and a tap chooses another. With one there is nothing to choose
   and nothing is shown. A message for a gym that is not the person's own says so under its text. After six hours the chat goes back to their own.
-- The assistant has no tab of its own: the tabs are the same for everybody and are hidden during a workout, while it is optional, needs the network, and is most useful where it knows
+- The assistant has no tab of its own: the tabs are the pages about training and people, and are hidden during a workout, while it is optional, needs the network, and is most useful where it knows
   the subject. In the chat the tab of the page it was opened from stays lit. "Personal trainer" would sound like a person, as "Coach" is.
 - The page of a gym ("Ask for a routine for this gym", "Chiedi una routine per questa palestra") and that of a routine lead to it too. This opens the same chat with the first words in the field, never sent by
   themselves, and with that gym chosen. What was already written there stays.

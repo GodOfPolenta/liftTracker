@@ -14,7 +14,7 @@ from .validation import validate_routine
 KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio", "coach_note", "coach_comment")
 
 
-def _with_deleted_workouts(c: sqlite3.Connection, user_id: str) -> set[str]:
+def of_deleted_workouts(c: sqlite3.Connection, user_id: str) -> set[str]:
     """Ids of the cardio sessions that were part of a deleted workout and of no other: they leave with it."""
     ids: dict[bool, set[str]] = {True: set(), False: set()}
     rows = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
@@ -96,7 +96,7 @@ class Store:
             query += " AND deleted = 0"
         with self.db.connect() as c:
             rows = c.execute(query + " ORDER BY id", (kind, user_id, user_id)).fetchall()
-            gone = _with_deleted_workouts(c, user_id) if kind == "cardio" and not include_deleted else set()
+            gone = of_deleted_workouts(c, user_id) if kind == "cardio" and not include_deleted else set()
         return [
             _for(user_id, d) for r in rows if str((d := json.loads(r["document"])).get("id", "")).lower() not in gone
         ]

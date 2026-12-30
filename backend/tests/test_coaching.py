@@ -238,6 +238,58 @@ def test_what_a_friend_does_not_see(server: Server):
     assert tool(server, server.tokens["bruno"], "list_workouts", "carla").status_code == 403
 
 
+def test_what_each_person_did_last(server: Server):
+    """Only of who is in sight: a friend who shares, a person who said yes to the coach."""
+    group = f"/groups/{server.groups['friends']}"
+    catalog = server.ok("GET", "/exercises", "carla")["exercises"]
+    press = next(e for e in catalog if e["primary_muscles"] == ["chest"] and "triceps" in e["secondary_muscles"])
+
+    def did(number: int, day: int, refs: list[dict], **more) -> None:
+        doc = workout(wid=f"0192f3a4-0000-7000-8000-{number:012d}")
+        sets = doc["exercises"][0]["sets"]
+        doc["exercises"] = [
+            {"id": str(uuid.uuid4()), "position": i + 1, "exercise": ref, "sets": sets} for i, ref in enumerate(refs)
+        ]
+        doc |= {"name": f"Day {day}", "started_at": f"2026-12-{day:02d}T18:00:00Z"}
+        doc |= {"ended_at": f"2026-12-{day:02d}T19:00:00Z"} | more
+        server.ok("PUT", f"/workouts/{doc['id']}", "carla", doc)
+
+    ref = {"id": press["id"], "name": press["name_en"], "source": "catalog", "source_ref": press["source_ref"]}
+    other = {"id": str(uuid.uuid4()), "name": "Mine", "source": "custom"}
+    did(501, 2, [ref, other])
+    did(502, 1, [ref])
+    did(503, 5, [ref], ended_at=None)
+    did(504, 4, [ref], deleted_at=LATER)
+
+    server.ok("PATCH", group, "anna", {"coach_id": server.ids["bruno"]})
+    (waiting,) = server.ok("GET", "/me/groups", "bruno")["athletes"]
+    assert (waiting["accepted"], waiting["last"]) == (False, None)
+    server.answer("carla", "bruno", True)
+    server.befriend("friends", "bruno", "carla")
+    mine = server.ok("GET", "/me/groups", "bruno")
+    assert mine["athletes"][0]["last"] == mine["friends"][0]["last"]
+    last = mine["friends"][0]["last"]
+    assert (last["name"], last["kind"], last["exercise"]) == ("Day 2", None, None)
+    assert last["sets_per_muscle"]["chest"] == 2 * last["sets_per_muscle"]["triceps"]
+
+    walk = {
+        "schema": "lifttracker.cardio/1",
+        "id": "0192f3a4-0000-7000-8000-000000000510",
+        "name": "Walk",
+        "kind": "treadmill",
+        "started_at": "2026-12-03T08:00:00Z",
+        "ended_at": "2026-12-03T08:30:00Z",
+        "samples": {"t_s": [0, 5], "speed_mps": [1, 1]},
+        "updated_at": NOW,
+    }
+    server.ok("PUT", f"/cardio/{walk['id']}", "carla", walk)
+    last = server.ok("GET", "/me/groups", "bruno")["friends"][0]["last"]
+    assert (last["name"], last["kind"], last["sets_per_muscle"]) == ("Walk", "treadmill", {})
+    did(505, 6, [ref])
+    last = server.ok("GET", "/me/groups", "bruno")["friends"][0]["last"]
+    assert last["exercise"]["source_ref"] == press["source_ref"]
+
+
 def test_a_coach_needs_the_consent_of_each_person(server: Server):
     group, bruno = f"/groups/{server.groups['friends']}", server.ids["bruno"]
     assert server.ok("GET", "/me/groups", "carla")["coaches"] == []
@@ -247,7 +299,7 @@ def test_a_coach_needs_the_consent_of_each_person(server: Server):
     server.coached()
     mine = server.ok("GET", "/me/groups", "bruno")
     assert (mine["coaches"], mine["friends"]) == ([], [])
-    assert mine["athletes"] == [{"id": server.ids["carla"], "name": "carla", "accepted": True}]
+    assert mine["athletes"] == [{"id": server.ids["carla"], "name": "carla", "accepted": True, "last": None}]
     assert server.ok("GET", "/me", "bruno", athlete="carla")["name"] == "carla"
     # Nobody else: not the administrator, not the athlete towards the coach, not towards another group.
     for who, athlete in (("anna", "carla"), ("carla", "bruno"), ("bruno", "dario")):
