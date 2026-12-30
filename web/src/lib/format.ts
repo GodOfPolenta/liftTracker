@@ -32,6 +32,11 @@ export function day(iso: string, locale: string, timeZone?: string): string {
   );
 }
 
+/** A day in full, with its weekday: in Italian it takes no article, which would change with the number. */
+export function wholeDay(iso: string, locale: string, year = false): string {
+  return new Date(iso).toLocaleDateString(dates(locale), { weekday: "long", day: "numeric", month: "long", ...(year && { year: "numeric" }) });
+}
+
 /** A past day in a sentence: "today", "yesterday", "Saturday" within the last week, "12 Dec" before. */
 export function pastDay(iso: string, locale: string, now = new Date()): string {
   const at = new Date(iso);

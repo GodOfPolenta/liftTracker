@@ -5,10 +5,10 @@ import { type Around, answerLater, askingCoaches, byLast, CHOICES, type Friend, 
 import { capital, pastDay } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { receivedPath, useReceived } from "../lib/received";
-import { ask } from "../lib/question";
 import { getState, openOther } from "../lib/store";
 import { Icon, navigate, Page, useLocale, useT } from "../ui";
 import { AssistantButton } from "./Chat";
+import { CoachMay } from "./CoachInvite";
 import { type CopyState, hostOf } from "./Copy";
 import { useStats } from "./Progress";
 import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
@@ -56,14 +56,15 @@ export function Together() {
       setError(e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
     }
   };
-  const open = (who: Named, level: "friend" | "coach") => {
-    openOther({ id: who.id, name: who.name, level }).catch(() => setError("setup.failed"));
+  const open = (who: Named & { invited?: boolean }, level: "friend" | "coach") => {
+    openOther({ id: who.id, name: who.name, level, ...(level === "coach" && who.invited && { invited: true }) }).catch(() => setError("setup.failed"));
   };
   const share = (g: Named) => (g.name ? t("groups.share", { name: g.name }) : t("groups.shareMain"));
   const shareWith = (g: Named, friends: boolean) => void put(`/me/groups/${g.id}`, { friends });
 
   const asking = askingCoaches(around);
   const waiting = around?.coaches.filter((c) => !c.accepted && !asking.includes(c)) ?? [];
+  const mine = around?.coaches.filter((c) => c.accepted) ?? [];
   const athletes = around?.athletes ?? [];
   // Whoever is both is there once, with the level that shows more.
   const friends = around?.friends.filter((f) => !athletes.some((a) => a.accepted && a.id === f.id)) ?? [];
@@ -74,7 +75,8 @@ export function Together() {
   const requestOf = (c: Named, asks: boolean) => (
     <section key={c.id} className="panel">
       <b>{t("groups.coachAsks", { name: c.name })}</b>
-      <p>{t("groups.coachSees")}</p>
+      <CoachMay />
+      <p>{t("invite.stop", { name: c.name })}</p>
       <div className="stack">
         <button className="primary" onClick={() => void put(`/me/coaches/${c.id}`, { accepted: true })}>
           {t("groups.coachAccept")}
@@ -118,6 +120,26 @@ export function Together() {
                 <span className="grow">
                   <b>{r.name}</b>
                   <small>{t("received.byOn", { name: r.from.name, day: pastDay(r.sent_at, locale) })}</small>
+                </span>
+                <Icon name="next" size={20} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {mine.length > 0 && (
+        <section className="stack">
+          <h2>{t(mine.length === 1 ? "groups.myCoach" : "groups.myCoaches")}</h2>
+          <div className="rows">
+            {mine.map((c) => (
+              <button key={c.id} className="row" onClick={() => navigate(`/people/coach/${c.id}`)}>
+                <span className="tile" aria-hidden="true">
+                  {c.name.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="grow">
+                  <b>{c.name}</b>
+                  <small>{t("groups.writes")}</small>
                 </span>
                 <Icon name="next" size={20} />
               </button>
@@ -208,22 +230,17 @@ export function Together() {
       )}
 
       {waiting.map((c) => requestOf(c, false))}
-      {around?.coaches
-        .filter((c) => c.accepted)
-        .map((c) => (
-          <section key={c.id} className="panel">
-            <b>{t("groups.coachIs", { name: c.name })}</b>
-            <p>{t("groups.coachSees")}</p>
-            <button
-              className="danger"
-              onClick={async () => {
-                if (await ask({ text: t("groups.coachStopConfirm", { name: c.name }), action: t("groups.coachStop"), danger: true })) await put(`/me/coaches/${c.id}`, { accepted: false });
-              }}
-            >
-              {t("groups.coachStop")}
-            </button>
-          </section>
-        ))}
+      {around && (
+        <section className="stack">
+          <h2>{t("groups.coach")}</h2>
+          <button className="big" onClick={() => navigate("/people/invite")}>
+            {t("invite.title")}
+          </button>
+          <button className="big" onClick={() => navigate("/people/code")}>
+            {t("invite.have")}
+          </button>
+        </section>
+      )}
     </Page>
   );
 }

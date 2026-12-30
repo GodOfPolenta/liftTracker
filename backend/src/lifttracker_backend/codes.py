@@ -23,11 +23,13 @@ def clean_code(value: Any) -> str:
     """The code as it is stored: capital letters, no separators, look-alikes read as digits."""
     text = value if isinstance(value, str) else ""
     text = "".join(text.upper().split()).replace("-", "")
+    if not text.isascii():
+        return ""
     return text.translate(str.maketrans("OIL", "011"))
 
 
 class Attempts:
-    """Wrong codes of the last minute, for the whole server: there is no way to tell who is asking."""
+    """Wrong codes of the last minute, for the whole server where there is no way to tell who is asking."""
 
     def __init__(self, clock: Callable[[], float] = time.monotonic) -> None:
         self._clock = clock

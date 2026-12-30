@@ -148,6 +148,9 @@
                 <data
                     android:host="routine"
                     android:scheme="lifttracker" />
+                <data
+                    android:host="coach"
+                    android:scheme="lifttracker" />
             </intent-filter>
         </activity>
 

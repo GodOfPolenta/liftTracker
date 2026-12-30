@@ -33,13 +33,23 @@ export interface Friend extends Named {
 export const CHOICES = ["heart_rate", "routine_notes", "session_notes"] as const;
 export type Choice = (typeof CHOICES)[number];
 
+/** `accepted_at` and `invited` are missing from an older server. */
+interface Answer {
+  accepted: boolean;
+  accepted_at?: string | null;
+  /** By invitation, without a group: the coach can end it too. */
+  invited?: boolean;
+}
+
 export interface Around {
   /** Missing from an older server. */
   friends_see?: Record<Choice, boolean>;
   groups: (Named & { friends: boolean })[];
   friends: Friend[];
-  coaches: (Named & { accepted: boolean })[];
-  athletes: (Friend & { accepted: boolean })[];
+  coaches: (Named & Answer)[];
+  athletes: (Friend & Answer)[];
+  /** Whether anybody else has a profile on this server. Missing from an older one. */
+  others?: boolean;
 }
 
 interface Known {
@@ -50,9 +60,9 @@ interface Known {
   failed: boolean;
 }
 
-/** Whether there is a reason to have the page: being in a group, a coach, someone to coach, friends elsewhere. */
+/** Whether there is a reason to have the page: someone else on this server, who may invite or be invited, or friends elsewhere. */
 export function hasPeople(around: Around, copies: boolean): boolean {
-  return copies || around.groups.length > 0 || around.coaches.length > 0 || around.athletes.length > 0;
+  return copies || around.others === true || around.groups.length > 0 || around.coaches.length > 0 || around.athletes.length > 0;
 }
 
 /** Whoever did something last comes first; who did nothing yet, last. */
@@ -112,6 +122,12 @@ export const useAround = (): Known => useSyncExternalStore(listen, () => known);
 export function useHasPeople(me: string | undefined): boolean {
   useAround();
   return me !== undefined && localStorage.getItem(TAB) === me;
+}
+
+/** Who has said yes to an invitation of this person between two answers of the server. */
+export function justAccepted(before: Around, now: Around): Around["athletes"][number] | null {
+  const at = new Map(before.athletes.map((a) => [a.id, a.accepted_at]));
+  return now.athletes.find((a) => a.accepted && a.invited && at.get(a.id) !== a.accepted_at) ?? null;
 }
 
 /** Coaches still without an answer, except those told "Not now". */

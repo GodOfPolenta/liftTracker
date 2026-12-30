@@ -32,6 +32,8 @@ They are used only to show your training to you, to record it, and to hold your 
 - **Animations.** Without a server the app downloads them from GitHub, which sees your network address, as with any web page.
 - **The assistant,** where a server offers it and only after you agree: your messages, your pictures and the training data needed to answer go
   to Anthropic, which runs the AI. Not your name. Health data only with a second yes.
+- **Your coach.** Who you accept as a coach sees your workouts and your health data, writes your routines, and can have an assistant read those data. You read this before
+  accepting, and can end it at any time in *People*.
 - **Your friends' assistants.** Who you share your workouts with can have an assistant read them, to prepare a routine for you.
 - **A routine you share.** A friend receives it on the server where they are. A link or QR code holds the whole routine, with the name you use in the app: who has it can read
   it, and it cannot be taken back. The page that opens it is on GitHub, which does not receive the routine.

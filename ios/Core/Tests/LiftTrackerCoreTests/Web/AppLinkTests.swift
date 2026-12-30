@@ -11,6 +11,11 @@ struct AppLinkTests {
         #expect(openLinkScript("/routine/zAb-_9xy").contains("location.hash"))
     }
 
+    @Test func anInvitationOfACoachOpensItsPage() {
+        let data = "7KQ4-M2XD-aHR0cHM6Ly9saWZ0LmV4YW1wbGUub3Jn"
+        #expect(linkPath("lifttracker://coach/" + data) == "/coach/" + data)
+    }
+
     @Test(arguments: [
         "lifttracker://workout", "lifttracker://pair/abcdefgh", "https://routine/abcdefgh", "lifttracker://routine/short",
         "lifttracker://routine/abcdefgh'", "lifttracker://routine/abcdefgh/x", "lifttracker://routine/abcdefgh?a=1",
