@@ -212,7 +212,7 @@ class LiftTrackerApp extends Application.AppBase {
     private function readQueue() {
         var queue = [];
         var piece = Application.Storage.getValue("queue0");
-        while (piece != null) {
+        while (piece instanceof Lang.Array) {
             for (var i = 0; i < piece.size(); i++) {
                 queue.add(piece[i]);
             }
@@ -294,6 +294,7 @@ class LiftTrackerApp extends Application.AppBase {
         if (workout != null && ticks - _storedAt >= HEART_STORE_MS) {
             storeHeart();
         }
+        session.settle(ticks);
         if (link.due(ticks)) {
             link.send(request(), ticks);
         }

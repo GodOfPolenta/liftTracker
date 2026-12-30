@@ -602,6 +602,22 @@ test("a routine starts without the phone, survives a restart, and is finished", 
   assert.equal(watch.storage.has("own"), false);
 });
 
+test("the saved workout can be read when the phone answers at once", () => {
+  const watch = hand(evening());
+  watch.key("start");
+  watch.reply(-104, null);
+  watch.wait(5, 120).key("start");
+  watch.wait(60).key("start");
+  watch.wait(5).key("start");
+  watch.reply(200, { v: 9, a: events(watch).at(-1)[0], h: watch.now });
+  assert.equal(events(watch).length, 0);
+  assert.ok(watch.texts().includes("Workout saved"));
+  watch.wait(3);
+  assert.ok(watch.texts().includes("Workout saved"));
+  watch.wait(2);
+  assert.ok(watch.texts().includes("Core - A"));
+});
+
 test("sets of two sides keep their part under one new id", () => {
   const watch = hand(evening());
   watch.key("down");

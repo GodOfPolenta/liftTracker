@@ -204,7 +204,7 @@ workout is among the finished ones, there is no `w`.
 - **Loads and reps** change by one step: the next load of the list, or 2.5 without a list; one rep. A number that is not set starts from
   the first load and from 10 reps.
 - **Without a workout** it shows the next routine: the line on why, its name, its length, "Start". The others follow one at a time, in the order of the day.
-- **Finishing** is in the menu, and asks first; with every set done it is the button. Then the watch says that the workout is saved, until the phone has it. Not when the answer has no `w.e`: the workout
+- **Finishing** is in the menu, and asks first; with every set done it is the button. Then the watch says that the workout is saved, until the phone has it and for four seconds at least. Not when the answer has no `w.e`: the workout
   is finished on the phone.
 - How to open the menu stands at the top for the first 6 s of a workout, until the person has opened it once.
 - Everything happens while the app is open. Closed, it neither vibrates nor measures.

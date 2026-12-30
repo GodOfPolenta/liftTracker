@@ -13,6 +13,8 @@ class Session {
     const ABANDONED_S = 10800;
     const LATE_S = 5;
     const SENDING_MS = 10000;
+    // "Workout saved" can be read also when the phone answers at once.
+    const SAVED_MS = 4000;
     const PER_REQUEST = 20;
 
     // The last answer with a workout or without; null before the first one.
@@ -41,6 +43,8 @@ class Session {
     private var _finishing = null;
     // Ticks of the last change of screen: a second press at once does nothing.
     private var _turned = null;
+    // When the workout of `saved` was finished, for SAVED_MS.
+    private var _savedAt = null;
     private var _dismissed = false;
     private var _workout = null;
     private var _signalled = 0;
@@ -154,9 +158,7 @@ class Session {
         if (_workout == null) {
             _finishing = null;
         }
-        if (saved != null && !Core.holds(queue, "e", saved)) {
-            saved = null;
-        }
+        dropSaved();
         var set = current();
         if (set == null || !set[S_ID].equals(id)) {
             repsChosen = false;
@@ -420,9 +422,24 @@ class Session {
         _confirmed = null;
         put("e", "", now, -1, -1, -1);
         saved = done ? id : null;
+        _savedAt = ticks;
     }
 
-    // "Workout saved", until the page has it or the person goes on.
+    // Called every second.
+    function settle(ticks) {
+        if (_savedAt != null && (ticks < _savedAt || ticks - _savedAt >= SAVED_MS)) {
+            _savedAt = null;
+            dropSaved();
+        }
+    }
+
+    private function dropSaved() {
+        if (_savedAt == null && saved != null && !Core.holds(queue, "e", saved)) {
+            saved = null;
+        }
+    }
+
+    // "Workout saved", until the page has it (for SAVED_MS at least) or the person goes on.
     function showsSaved() {
         return workout() == null && saved != null && !_dismissed;
     }

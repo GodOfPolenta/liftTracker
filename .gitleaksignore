@@ -2,3 +2,4 @@
 c627005451f0b4314a0be1bcd81516a861ad6d01:android/core/src/test/kotlin/io/github/lifttracker/core/garmin/GarminKeyTest.kt:generic-api-key:10
 c627005451f0b4314a0be1bcd81516a861ad6d01:android/app/src/test/kotlin/io/github/lifttracker/app/garmin/GarminGateTest.kt:generic-api-key:14
 2688948211e93cd97e24d5a9c1563fd3e41660e0:android/app/src/test/kotlin/io/github/lifttracker/app/garmin/GarminGateRoutinesTest.kt:generic-api-key:13
+e243537a47b31a4bede8474aea56ff7e30c58317:android/app/src/test/kotlin/io/github/lifttracker/app/garmin/GarminGateRoutinesTest.kt:generic-api-key:13
