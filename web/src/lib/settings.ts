@@ -64,6 +64,7 @@ const pages = {
   pictures: { group: "app", title: "more.pictures", path: "/more/pictures", words: "look aspetto video" },
   friends: { title: "nav.people", path: "/people", words: "friends amici coach share condividi condivisione copy copia trainer allenatore group gruppo privacy who sees chi vede", when: onServer },
   assistant: { group: "app", title: "assistant.title", path: "/more/assistant", words: "ai ia claude chatgpt chat artificial intelligence intelligenza artificiale", when: (who) => !who.local },
+  ownai: { title: "ownai.title", path: "/ownai", words: "assistant assistente ia claude chatgpt gemini artificial intelligence intelligenza artificiale", when: (who) => who.local },
   connect: { group: "data", title: "local.connect", words: "sync sincronizza account address indirizzo qr code codice another phone altro telefono", when: (who) => who.local && who.serverScreen },
   devices: { group: "data", title: "devices.title", path: "/more/devices", words: "phones telefoni computer lost perso new nuovo account profile profilo log out logout sign out esci disconnect scollega disconnetti", when: onServer },
   data: { group: "data", title: "more.data", path: "/more/data", words: "" },

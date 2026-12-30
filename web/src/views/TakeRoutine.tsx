@@ -17,9 +17,10 @@ import type { RoutineContent } from "../lib/types";
 import { unitsOf } from "../lib/units";
 import { navigate, Page, useLocale, useStore, useT } from "../ui";
 import { useAskAssistant } from "./Chat";
+import { takeAnswer } from "./OwnAi";
 import { RoutineList } from "./RoutineList";
 
-function fit(shared: Shared, state: State): Fitted {
+export function fit(shared: Shared, state: State): Fitted {
   const gym = gymInUse(state);
   return fitted(shared, {
     exercises: withOwn(shared, state.exercises),
@@ -30,7 +31,7 @@ function fit(shared: Shared, state: State): Fitted {
 }
 
 /** Saves the routine among one's own, with the exercises that come with it. Returns its id. */
-function keepIt(shared: Shared, content: RoutineContent, options: { once: boolean; received: boolean }): string {
+export function keepIt(shared: Shared, content: RoutineContent, options: { once: boolean; received: boolean }): string {
   const { routines, exercises } = getState();
   const taken = [...routines.values()].filter((r) => !r.deleted_at).map((r) => r.name);
   const kept = toKeep({ ...shared, name: freeName(shared.name, taken) }, content, exercises, options);
@@ -176,6 +177,8 @@ export function PasteLink() {
   const [wrong, setWrong] = useState(false);
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    // First: the last word of an answer may look like the data of a link.
+    if (LOCAL_BUILD && takeAnswer(typed)) return;
     const data = dataOf(typed);
     if (data) navigate(`/routine/${inLetters(data)}`, { replace: true });
     else setWrong(true);

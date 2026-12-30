@@ -39,6 +39,8 @@ They are used only to show your training to you, to record it, and to hold your 
 - **A routine you share.** A friend receives it on the server where they are. A link or QR code holds the whole routine, with the name you use in the app: who has it can read
   it, and it cannot be taken back. The page that opens it is on GitHub, which does not receive the routine.
 - **An assistant of your own** that you connect to your server reads what you allow it to read.
+- **Your own AI, by copy and paste (only in the app without a server).** The app prepares a text with your request, your equipment, your routines and the exercises you have done; body weight, pain, energy and notes only if you
+  tick them. The app sends it nowhere: whoever runs the AI where you paste it receives it, under their rules.
 - **Voice.** Your phone's own speech service turns your words into text, under its own rules. The app does not record or keep sound.
 - **Other systems.** Whoever runs the server can make it send the names of a few events, such as "workout started", with your name there, and copy workouts to a second
   server.

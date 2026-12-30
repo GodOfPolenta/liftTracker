@@ -115,6 +115,7 @@ export function More() {
     pictures: t("more.picturesHelp"),
     friends: t("groups.help"),
     assistant: t("assistant.about"),
+    ownai: t("ownai.help"),
     connect: t("local.connectHelp"),
     devices: t("devices.help"),
     data: trouble ? syncText : t(LOCAL_BUILD ? "more.dataLocal" : DEMO ? "more.sync" : "more.dataHelp"),
