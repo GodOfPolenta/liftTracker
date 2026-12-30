@@ -54,9 +54,9 @@ struct SetHeader: View {
             Marquee(text: set.exercise, font: Metrics.title(metrics.name))
         } else {
             ViewThatFits(in: .horizontal) {
-                ForEach([CGFloat(0), 2, 3], id: \.self) { less in
-                    Text(set.exercise).font(Metrics.title(metrics.name - less)).lineLimit(1)
-                }
+                Text(set.exercise).font(Metrics.title(metrics.name)).lineLimit(1)
+                Text(set.exercise).font(Metrics.title(metrics.name - 2)).lineLimit(1)
+                Text(set.exercise).font(Metrics.title(metrics.name - 3)).lineLimit(1)
                 Marquee(text: set.exercise, font: Metrics.title(metrics.name))
             }
         }
