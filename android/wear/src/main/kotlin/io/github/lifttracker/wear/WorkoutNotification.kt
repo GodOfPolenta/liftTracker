@@ -12,7 +12,7 @@ import androidx.wear.ongoing.Status
 import io.github.lifttracker.core.watch.WatchView
 import io.github.lifttracker.core.watch.WatchWorkout
 
-/** The notification of the workout service, also the ongoing activity shown on the watch face. */
+/** The notification of the workout service. Only with a workout is it also the ongoing activity on the watch face. */
 class WorkoutNotification(
     private val context: Context,
 ) {
@@ -34,8 +34,10 @@ class WorkoutNotification(
         )
     }
 
-    /** Silent and not on the watch face: the service only waits for the phone. */
-    fun buildWaiting(): Notification =
+    fun build(view: WatchView?): Notification = if (view == null) buildWaiting() else buildWorkout(view)
+
+    /** Silent and not on the watch face: there is no workout to go back to. */
+    private fun buildWaiting(): Notification =
         NotificationCompat
             .Builder(context, WAITING_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
@@ -49,11 +51,11 @@ class WorkoutNotification(
             .build()
 
     /** The status is the running rest or timed set, or else the next exercise. */
-    fun build(view: WatchView?): Notification {
+    private fun buildWorkout(view: WatchView): Notification {
         val open = openWorkoutScreen(context)
         val next =
-            view?.current?.let { view.workout.exercises[view.workout.sets[it].ex].name }
-                ?: context.getString(if (view == null) R.string.workout_waiting_start else R.string.workout_complete)
+            view.current?.let { view.workout.exercises[view.workout.sets[it].ex].name }
+                ?: context.getString(R.string.workout_complete)
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)
@@ -66,7 +68,7 @@ class WorkoutNotification(
                 .setOnlyAlertOnce(true)
                 .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
         val now = System.currentTimeMillis()
-        val restLeft = view?.restEndMs?.minus(now) ?: 0
+        val restLeft = view.restEndMs?.minus(now) ?: 0
         val startedMs = WatchWorkout.running(view)?.startedMs
         val part =
             when {

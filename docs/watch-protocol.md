@@ -309,7 +309,8 @@ workout" in the watch's More, on by default).
 - **Waiting.** After the app has been opened once and Bluetooth allowed, its service stays on while the switch
   is on, also after a restart of the watch and an update of the app. Without a workout for 10 minutes and with
   the screen closed it only waits: it advertises in low power mode, reads no sensor, runs no timer and shows
-  a silent notification. After a restart
+  a silent notification. The icon on the watch face, which leads back to the workout, is there only with a workout, never while
+  the service waits or in those 10 minutes. After a restart
   (once the watch has been unlocked: Android starts no app before) or an update it waits at once, unless a workout was used in the last 3 hours. With the switch off it stops
   instead, does not open by itself, and the app must be opened by hand.
 - **Abandoned workout.** A workout without phone and taps for 3 hours is no longer shown or measured, and the

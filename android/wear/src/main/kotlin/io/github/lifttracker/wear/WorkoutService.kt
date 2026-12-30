@@ -94,11 +94,10 @@ class WorkoutService :
         lastStartId = startId
         // By the system after a kill, or after a restart of the watch or an update.
         val background = intent == null || intent.action == ACTION_WAIT
-        val quiet = background && store.openWithWorkout && WorkoutStatus.state.value.view == null
         // With `health` the sensor can be read with the screen off. The system refuses it, for one, to a
         // service restarted in the background: the next start from the screen upgrades it.
-        val health = (intent?.action != ACTION_WAIT || healthType) && enterHealthForeground(quiet)
-        if (!health && !enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, quiet)) {
+        val health = (intent?.action != ACTION_WAIT || healthType) && enterHealthForeground()
+        if (!health && !enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) {
             // The Bluetooth permission was taken away, and `health` alone is not allowed either.
             stopSelf()
             return START_NOT_STICKY
@@ -120,21 +119,16 @@ class WorkoutService :
         return START_STICKY
     }
 
-    private fun enterHealthForeground(quiet: Boolean): Boolean {
+    private fun enterHealthForeground(): Boolean {
         if (checkSelfPermission(heartRatePermission) != PackageManager.PERMISSION_GRANTED) return false
         // Without the Bluetooth permission the system refuses `connectedDevice`: a workout can still be kept.
         val nearby = if (nearbyDevicesAllowed(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
-        return enterForeground(nearby or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH, quiet)
+        return enterForeground(nearby or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
     }
 
-    private fun enterForeground(
-        type: Int,
-        quiet: Boolean,
-    ): Boolean =
+    private fun enterForeground(type: Int): Boolean =
         try {
-            val shown =
-                if (quiet) notification.buildWaiting() else notification.build(WorkoutStatus.state.value.view)
-            startForeground(WorkoutNotification.ID, shown, type)
+            startForeground(WorkoutNotification.ID, notification.build(WorkoutStatus.state.value.view), type)
             healthType = type and ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH != 0
             true
         } catch (_: SecurityException) {
@@ -206,7 +200,7 @@ class WorkoutService :
         WorkoutOpening.cancel(this)
         refresh()
         // Gives up the `health` type, if it had it.
-        enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, quiet = true)
+        enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
     }
 
     /** Leaves waiting: shows and measures the stored workout, and runs the timers. */
@@ -217,7 +211,7 @@ class WorkoutService :
         lastUsed = lastActive
         gatt.lowPower = false
         // The system may refuse it in the background; then the next start from the screen gets it.
-        if (!heart.allowed) heart.allowed = enterHealthForeground(quiet = false)
+        if (!heart.allowed) heart.allowed = enterHealthForeground()
         refresh()
         handler.postDelayed(lifetime, LIFETIME_PERIOD_MS)
         handler.post(heartTicker)
@@ -618,8 +612,7 @@ class WorkoutService :
     }
 
     private fun showNotification() {
-        val shown = if (waiting) notification.buildWaiting() else notification.build(view)
-        getSystemService(NotificationManager::class.java).notify(WorkoutNotification.ID, shown)
+        getSystemService(NotificationManager::class.java).notify(WorkoutNotification.ID, notification.build(view))
     }
 
     private val lifetime: Runnable =
