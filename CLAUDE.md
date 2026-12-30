@@ -136,6 +136,7 @@ Rules:
 | `docs/stats.md` | Rules for records, volume, e1RM and session timing |
 | `docs/design.md` | Look and behaviour of every screen: web, Android, watch. Read it before any UI work |
 | `docs/health-summary.md` | Rules for daily health data, trends and heart rate per workout |
+| `docs/shared-routine.md` | Routines given to a friend or to anybody: link, QR code, what travels, loads, with an assistant |
 | `docs/api.md` | Backend REST API (phase 4) |
 | `docs/local-mode.md` | The app without a server: what works, where the data are, the backup file |
 | `docs/app-host.md` | What the Android app gives the web app it shows |

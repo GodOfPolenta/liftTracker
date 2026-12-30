@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.14. The rules behind every aggregate the backend computes
+Version 0.15. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there.
 
@@ -318,6 +318,21 @@ The sets left at the old load take it, with the reps of their minimum. It is onl
 failure, without a load, or on machines that help ("assisted"), where the number is the help. Load added to the body counts alone, so there
 the step is small. The plan does not change: a session with a lowered load is never an `increase`.
 
+### Loads from one's own history
+
+`ownLoads` in `web/src/lib/ownloads.ts`: for a routine that comes from somebody else, or from a workout of the past "for today" (`shared-routine.md`).
+
+- **From what**: the working sets, drop sets aside, of the last three days with that exercise, within 90 days of the newest one, all with the same load mode.
+- **How much**: the best of `load × (30 + done) / (30 + asked)` (Epley, as in the e1RM), where `asked` are the most reps of the range plus the `rir` planned. When fewer reps are asked than were done,
+  at most 12 done reps count: with many reps the formula promises too much.
+- **Kept back**: 2.5%, because the best set of that day was one and the plan asks for several. After more than 90 days without the exercise, 10% more.
+- **Rounded down** to a load the gym can make: the gym of the invitation, else the one in use, else steps of 2.5 kg or 5 lb. Where that takes away more than 5%, because the loads are far apart, the next load
+  up is taken if it is within what was possible before the 2.5%.
+- A drop set gets 80% of the set before. Warm-up sets stay without a load and follow the first working set.
+- **Left empty**: exercises never done, machines that help ("assisted"), and what was done with the body weight alone the last time. An exercise whose only equipment is a band or
+  nothing is not named among those without a load.
+- Loads estimated by an assistant (`estimated`) hold only for exercises never done, and are rounded down in the same way.
+
 ## Later
 
 Velocity records and load-velocity profiles (with sensor data), adherence to a
@@ -339,3 +354,4 @@ program, body measurements.
 | 0.11 | Rules also in the web app, for use without a server; no rule changed |
 | 0.13 | Pauses of a workout are not training; how long a workout takes |
 | 0.14 | Cardio fitness, one result for all the machines, in place of the same walk over time |
+| 0.15 | Loads from one's own history, for routines received and from past workouts |
