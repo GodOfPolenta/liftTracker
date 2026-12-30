@@ -7,6 +7,7 @@ import Toybox.Lang;
 import Toybox.Sensor;
 import Toybox.System;
 import Toybox.Time;
+import Toybox.Time.Gregorian;
 import Toybox.Timer;
 import Toybox.WatchUi;
 
@@ -14,6 +15,12 @@ module Clock {
     // Unix time in seconds.
     function now() {
         return Time.now().value();
+    }
+
+    // The date here, as 20261230.
+    function today() {
+        var date = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
+        return date.year * 10000 + date.month * 100 + date.day;
     }
 }
 
@@ -25,6 +32,9 @@ class LiftTrackerApp extends Application.AppBase {
     const SIGN_IN_AGAIN_MS = 15000;
 
     var session = new Session();
+    var routines = new Routines();
+    // The person has opened the menu during a workout: how to do it need not be said any more.
+    var menuKnown = false;
     var link = null;
     var key = "";
     var bpm = null;
@@ -34,6 +44,9 @@ class LiftTrackerApp extends Application.AppBase {
     var signInFailed = false;
     private var _measuringSince = null;
     private var _storedAt = 0;
+    private var _ownStored = "?";
+    // Number of the routine in the request on its way, or null.
+    private var _asked = null;
     private var _timer = new Timer.Timer();
 
     function initialize() {
@@ -48,8 +61,14 @@ class LiftTrackerApp extends Application.AppBase {
         }
         var stored = Application.Storage.getValue("session");
         if (stored != null) {
+            // Until 0.2 the heart rate stood in the same place.
+            var heart = Application.Storage.getValue("heart");
+            session.heart.restore(heart != null ? heart : stored);
+            session.own = Application.Storage.getValue("own");
             session.restore(stored, Clock.now());
         }
+        routines.restore();
+        menuKnown = Application.Storage.getValue("menu") != null;
         link = new Link(key, method(:onAnswer));
         var server = Application.Storage.getValue("server");
         if (server instanceof Lang.Dictionary) {
@@ -65,6 +84,7 @@ class LiftTrackerApp extends Application.AppBase {
         measure(false);
         session.heart.close();
         store();
+        storeHeart();
     }
 
     function getInitialView() {
@@ -119,7 +139,7 @@ class LiftTrackerApp extends Application.AppBase {
 
     // Whether the button at the bottom connects the watch to a server.
     function offersSignIn() {
-        if (session.workout() != null) {
+        if (session.workout() != null || session.showsSaved()) {
             return false;
         }
         if (signingIn()) {
@@ -127,6 +147,10 @@ class LiftTrackerApp extends Application.AppBase {
         }
         if (signInFailed) {
             return true;
+        }
+        if (routines.current(Clock.today()) != null) {
+            // The button starts the routine; connecting is in the menu.
+            return false;
         }
         if (link.server != null) {
             return link.state == LINK_NOT_ALLOWED;
@@ -144,9 +168,77 @@ class LiftTrackerApp extends Application.AppBase {
         return text;
     }
 
+    // The workout started here goes first: without it, a `begin` in the queue would show nothing.
     private function store() {
-        _storedAt = System.getTimer();
+        var own = session.own;
+        var id = own == null ? "" : own["i"];
+        if (!id.equals(_ownStored)) {
+            _ownStored = id;
+            if (own == null) {
+                Application.Storage.deleteValue("own");
+            } else {
+                Application.Storage.setValue("own", own);
+            }
+        }
         Application.Storage.setValue("session", session.toStore());
+    }
+
+    private function storeHeart() {
+        _storedAt = System.getTimer();
+        Application.Storage.setValue("heart", session.heart.toStore());
+    }
+
+    // The routine on the screen, as Routines.current() gives it, when the button at the bottom starts it. Null otherwise.
+    function offersRoutine() {
+        if (session.workout() != null || session.showsSaved() || signingIn() || signInFailed) {
+            return null;
+        }
+        return routines.current(Clock.today());
+    }
+
+    // Starts the routine on the screen.
+    function begin() {
+        var row = offersRoutine()[0];
+        var routine = routines.read(row);
+        if (routine == null || !session.canTurn(System.getTimer())) {
+            return;
+        }
+        session.begin(row[R_FROM], routine, Clock.now(), System.getTimer(), method(:newId));
+        routines.begun(row[R_FROM]);
+        tick();
+        pressed();
+    }
+
+    function learnMenu() {
+        if (!menuKnown) {
+            menuKnown = true;
+            Application.Storage.setValue("menu", true);
+        }
+    }
+
+    function newId() {
+        return Core.uuid(Clock.now(), Cryptography.randomBytes(10));
+    }
+
+    // Something is finished: what the watch does besides storing and sending it.
+    function finished() {
+        if (session.saved == null) {
+            routines.forgetLastBegun();
+        }
+        storeHeart();
+        tick();
+        pressed();
+    }
+
+    private function request() {
+        var body = session.request(freshBpm());
+        body["r"] = routines.received();
+        body["u"] = routines.inUse();
+        _asked = session.workout() == null ? routines.missing() : null;
+        if (_asked != null) {
+            body["g"] = _asked;
+        }
+        return body;
     }
 
     function onTick() as Void {
@@ -157,10 +249,10 @@ class LiftTrackerApp extends Application.AppBase {
             pulse();
         }
         if (workout != null && ticks - _storedAt >= HEART_STORE_MS) {
-            store();
+            storeHeart();
         }
         if (link.due(ticks)) {
-            link.send(session.request(freshBpm()), ticks);
+            link.send(request(), ticks);
         }
         WatchUi.requestUpdate();
     }
@@ -172,7 +264,7 @@ class LiftTrackerApp extends Application.AppBase {
             store();
             link.hurry(System.getTimer());
             if (link.due(System.getTimer())) {
-                link.send(session.request(freshBpm()), System.getTimer());
+                link.send(request(), System.getTimer());
             }
         }
         WatchUi.requestUpdate();
@@ -182,15 +274,23 @@ class LiftTrackerApp extends Application.AppBase {
         var ticks = System.getTimer();
         var had = session.workout() != null;
         if (code != 200) {
+            if (_asked != null && Link.tooLarge(code)) {
+                routines.refuse();
+            }
             link.failed(Link.reason(code), ticks);
         } else if (!session.take(data, Clock.now())) {
             link.failed(LINK_NO_APP, ticks);
         } else {
             signInFailed = false;
+            var news = routines.take(data, !Core.holds(session.unsent(), "b", null), Clock.today());
             link.answered(session.workout() != null, session.unsent().size() > 0, ticks);
+            if (news && session.workout() == null) {
+                link.hurry(ticks);
+            }
             if (had && session.workout() == null) {
                 // The last window would wait for a next one that does not come.
                 session.heart.close();
+                storeHeart();
                 link.hurry(ticks);
             }
             if (session.changed) {

@@ -128,7 +128,7 @@ function prepareNow(): void {
     host()?.watchRoutines?.(given.json);
     const { lists, json } = given;
     const list = lists.at(-1);
-    if (list) mailbox?.offerRoutines(list.made, () => `{"list":${json},"workouts":${JSON.stringify(list.workouts)}}`);
+    if (list) mailbox?.offerRoutines(list.made, () => ({ list: JSON.parse(json) as object, workouts: list.workouts }));
   } catch {
     // The watch keeps the routines it has.
   }
@@ -328,7 +328,7 @@ function onServer(): Mailbox {
       borrowed = [];
     },
     wanted: prepareLater,
-    give: (body) => request(getState().token, "PUT", "/api/v1/watch-routines", JSON.parse(body), {}, 15_000),
+    give: (body) => request(getState().token, "PUT", "/api/v1/watch-routines", body, {}, 15_000),
     visible: () => document.visibilityState === "visible" && getState().token !== null,
     now: Date.now,
     later: (run, ms) => {

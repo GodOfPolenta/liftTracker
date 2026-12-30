@@ -145,3 +145,34 @@ test("when the storage cannot be read nothing is said to the watch, which keeps 
   expect(out.snapshots).toEqual([]);
   expect((globalThis as any).LiftTrackerWatch).toBeUndefined();
 });
+
+test("on an iPhone a workout begun on a Garmin watch comes through the server, also from a list of another page", async () => {
+  vi.resetModules();
+  delete (globalThis as any).LiftTrackerHost;
+  vi.stubGlobal("navigator", { userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) Safari", maxTouchPoints: 5, languages: ["en"] });
+  Object.assign(globalThis, { document: { addEventListener: () => undefined, visibilityState: "visible" } });
+  const calls: { method: string; path: string; body: any }[] = [];
+  let mail: object = { messages: [], prepared: [] };
+  vi.stubGlobal("fetch", async (path: string, init: RequestInit) => {
+    calls.push({ method: init.method!, path, body: init.body ? JSON.parse(init.body as string) : null });
+    if (path.endsWith("/watch-routines")) return new Response(null, { status: 204 });
+    return new Response(JSON.stringify({ connected: true, routines: null, ...mail }), { headers: { "Content-Type": "application/json" } });
+  });
+  const store = await import("./store");
+  store.getState().token = "t";
+  store.getState().exercises.set("press", press);
+  store.getState().routines.set("r", routine);
+  await (await import("./watch-link")).startWatch();
+  await vi.advanceTimersByTimeAsync(5_000);
+  const given = calls.find((c) => c.path.endsWith("/watch-routines"))!.body;
+  expect(calls[0]!.path).toBe("/api/v1/watch-workout/none?begun=true");
+  expect(given.list.routines[0].workout.id).toBe(given.workouts[0].id);
+  // As if another page of the person had prepared it.
+  const other = { ...given.workouts[0], id: "elsewhere" };
+  mail = { prepared: [other], messages: [{ schema: "lifttracker.watch-events/1", watch: "gg", events: [begin(1, "w", "elsewhere", Date.now()), done(2, "w", 1, Date.now())] }] };
+  await vi.advanceTimersByTimeAsync(15_000);
+  expect(store.getState().activeWorkoutId).toBe("w");
+  expect(store.getState().workouts.get("w")!.exercises[0]!.sets.map((x) => x.completed)).toEqual([true, false]);
+  expect(calls.findLast((c) => c.method === "PUT")).toMatchObject({ path: "/api/v1/watch-workout/w?begun=true", body: { acks: { gg: 2 }, workout: { id: "w", can_end: true } } });
+  vi.unstubAllGlobals();
+});

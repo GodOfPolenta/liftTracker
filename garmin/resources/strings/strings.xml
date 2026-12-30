@@ -41,4 +41,23 @@
     <string id="connect_again">Connect again</string>
     <string id="with_iphone">Use with an iPhone</string>
     <string id="with_android">Use with the Android app</string>
+    <string id="begin">Start</string>
+    <string id="loading">Getting your routines</string>
+    <string id="finish_workout">Finish the workout</string>
+    <string id="finish_question">Finish the workout?</string>
+    <string id="finish_save">Finish and save</string>
+    <string id="delete_question">Delete the workout?</string>
+    <string id="delete">Delete</string>
+    <string id="no_sets">No sets done</string>
+    <string id="sets_done">Sets done: $1$ of $2$</string>
+    <string id="all_done">All sets done</string>
+    <string id="time">Time: $1$ min</string>
+    <string id="finish">Finish</string>
+    <string id="saved">Workout saved</string>
+    <string id="saved_sending">Sending to the phone</string>
+    <string id="saved_waiting">Open liftTracker on the phone and keep this app open</string>
+    <string id="saved_server">It will be on the phone when you open liftTracker</string>
+    <string id="ok">OK</string>
+    <string id="menu_hint">Hold UP: menu</string>
+    <string id="menu_hint_touch">Hold: menu</string>
 </strings>

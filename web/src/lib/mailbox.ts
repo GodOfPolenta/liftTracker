@@ -22,7 +22,7 @@ export interface Around {
   begun: boolean;
   /** There is a watch: routines are worth preparing. */
   wanted(): void;
-  give(body: string): Promise<unknown>;
+  give(body: object): Promise<unknown>;
   visible(): boolean;
   now(): number;
   /** Calls once, later; the answer takes it back. */
@@ -42,7 +42,7 @@ export class Mailbox {
   /** Null until the server said it. */
   private connected: boolean | null = null;
   private until = Infinity;
-  private routines: { made: number; body: () => string } | null = null;
+  private routines: { made: number; body: () => object } | null = null;
   /** `made` of the last list given: another page may have given a later one, and is not fought. */
   private given = 0;
   private busy = false;
@@ -59,7 +59,7 @@ export class Mailbox {
   }
 
   /** The latest routines for the watch. */
-  offerRoutines(made: number, body: () => string): void {
+  offerRoutines(made: number, body: () => object): void {
     this.routines = { made, body };
     this.back();
   }
@@ -97,7 +97,7 @@ export class Mailbox {
   private async look(): Promise<void> {
     // Busy: it plans the next one itself when it ends.
     if (this.busy || !this.around.visible()) return;
-    if (this.around.begun && this.id && this.around.now() >= this.until && this.connected !== null) this.id = null;
+    if (this.around.begun && this.id && this.around.now() >= this.until && this.snapshot === this.sent) this.id = null;
     const { id, snapshot } = this;
     if (!id && !this.around.begun) return;
     this.busy = true;
@@ -115,7 +115,10 @@ export class Mailbox {
         else if (this.wantsRoutines) next = LOOK_IDLE_MS;
         const { routines } = this;
         if (this.wantsRoutines && routines && routines.made !== answer.routines && routines.made > this.given) {
-          await this.around.give(routines.body());
+          await this.around.give(routines.body()).catch((e: unknown) => {
+            // Refused, it would be refused again. Offline it is tried again with the rest.
+            if (!(e instanceof ApiFailure) || e.status === null || e.status >= 500) throw e;
+          });
           this.given = routines.made;
         }
         if ((answer.connected || answer.messages.length > 0) && this.snapshot !== this.sent) {

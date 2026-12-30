@@ -29,6 +29,8 @@ class WorkoutView extends WatchUi.View {
     // The set on the screen, and since when: a long name begins with its beginning.
     private var _shown = "";
     private var _shownSince = 0;
+    private var _workout = "";
+    private var _workoutSince = 0;
 
     function initialize(app) {
         View.initialize();
@@ -67,7 +69,7 @@ class WorkoutView extends WatchUi.View {
         } else if (session.asking(ticks)) {
             question(dc);
         } else if (session.current() == null) {
-            message(dc, text(Rez.Strings.complete), text(Rez.Strings.complete_desc), 53);
+            complete(dc, now);
             button(dc, session.action(now, ticks));
         } else {
             rest(dc, session.restLeft(now));
@@ -183,6 +185,96 @@ class WorkoutView extends WatchUi.View {
         paragraph(dc, y + gap, second, small, _muted);
     }
 
+    private function complete(dc, now) {
+        var session = _app.session;
+        if (!session.canEnd()) {
+            message(dc, text(Rez.Strings.complete), text(Rez.Strings.complete_desc), 53);
+            return;
+        }
+        var minutes = session.minutes(now);
+        var done = session.setsDone();
+        message(dc, text(Rez.Strings.all_done), minutes < 0 ? ofSets(done, done) : Lang.format(text(Rez.Strings.time), [minutes]), 46);
+        startMark(dc);
+    }
+
+    private function ofSets(done, all) {
+        return Lang.format(text(Rez.Strings.sets_done), [done, all]);
+    }
+
+    // Finished here: where the workout is, and what brings it to the phone.
+    private function saved(dc) {
+        var session = _app.session;
+        var words = Rez.Strings.saved_waiting;
+        if (session.unsent().size() == 0) {
+            words = Rez.Strings.saved_server;
+        } else if (session.sending(System.getTimer())) {
+            words = Rez.Strings.saved_sending;
+        }
+        message(dc, text(Rez.Strings.saved), text(words), 45);
+        button(dc, DO_DISMISS);
+        startMark(dc);
+    }
+
+    // The routine to start: its name, why this one, its length; along the left edge, one dot for each routine.
+    private function routine(dc, shown) {
+        var row = shown[0];
+        var small = Graphics.FONT_XTINY;
+        var font = Graphics.FONT_SMALL;
+        var name = lines(dc, row[R_NAME], font);
+        if (name.size() > 1) {
+            font = Graphics.FONT_TINY;
+            name = lines(dc, row[R_NAME], font);
+        }
+        if (name.size() > 2) {
+            name = [name[0], name[1] + "..."];
+        }
+        var below = shown[1].equals("") ? [] : lines(dc, shown[1], small);
+        var about = row[R_ABOUT];
+        var comma = about.find(", ");
+        if (comma != null && dc.getTextWidthInPixels(about, small) > width * 78 / 100) {
+            // "about 55 min" stays in one piece.
+            below.add(about.substring(0, comma));
+            about = about.substring(comma + 2, about.length());
+        }
+        below.add(about);
+        if (name.size() + below.size() > 5) {
+            below = below.slice(0, 5 - name.size());
+        }
+        var tall = dc.getFontHeight(font) * 9 / 10;
+        var gap = _height / 50;
+        var under = below.size() * dc.getFontHeight(small) * 9 / 10;
+        var y = _height * 46 / 100 - (name.size() * tall + gap + under) / 2 + tall / 2;
+        for (var i = 0; i < name.size(); i++) {
+            lineOf(dc, y, name[i], [font, Graphics.FONT_TINY, small], _text);
+            y += tall;
+        }
+        paragraph(dc, y - tall / 2 + gap + dc.getFontHeight(small) / 2, below, small, _muted);
+        if (shown[3] > 1) {
+            places(dc, shown[2], shown[3]);
+        }
+        button(dc, DO_BEGIN);
+        startMark(dc);
+    }
+
+    // Which of `all` is on the screen, between the arrows of UP and DOWN.
+    private function places(dc, at, all) {
+        var gap = _height / 22;
+        var dots = all > 8 ? 0 : all;
+        for (var i = 0; i < dots; i++) {
+            dc.setColor(i == at ? _text : _line, Graphics.COLOR_TRANSPARENT);
+            var y = _height / 2 + gap * (i * 2 - dots + 1) / 2;
+            dc.fillCircle(edgeAt(y), y, i == at ? width / 65 : width / 100 + 1);
+        }
+        var far = gap * (dots + 1) / 2 + gap / 4;
+        triangle(dc, edgeAt(_height / 2 - far), _height / 2 - far, _height / 60, true, at > 0 ? _text : _line);
+        triangle(dc, edgeAt(_height / 2 + far), _height / 2 + far, _height / 60, false, at < all - 1 ? _text : _line);
+    }
+
+    // Just inside the left edge of the screen at `y`.
+    private function edgeAt(y) {
+        return _round ? width / 2 - halfAt(y) - width / 70 : width / 36;
+    }
+
     private function noWorkout(dc) {
         var state = _app.link.state;
         var server = _app.link.server != null;
@@ -193,6 +285,15 @@ class WorkoutView extends WatchUi.View {
                 button(dc, DO_CONNECT);
                 startMark(dc);
             }
+            return;
+        }
+        if (_app.session.showsSaved()) {
+            saved(dc);
+            return;
+        }
+        var shown = _app.offersRoutine();
+        if (shown != null) {
+            routine(dc, shown);
             return;
         }
         if (state == LINK_NOT_ALLOWED && !server) {
@@ -217,6 +318,11 @@ class WorkoutView extends WatchUi.View {
             message(dc, text(Rez.Strings.no_phone), text(Rez.Strings.no_phone_desc), 53);
             return;
         }
+        var coming = _app.routines.progress();
+        if (state == LINK_OK && coming != null) {
+            message(dc, text(Rez.Strings.loading), coming[0].toString() + " / " + coming[1], 53);
+            return;
+        }
         var words = Rez.Strings.waiting;
         if (state == LINK_OK) {
             words = server ? Rez.Strings.connected_server : Rez.Strings.connected;
@@ -227,17 +333,27 @@ class WorkoutView extends WatchUi.View {
     }
 
     private function question(dc) {
-        paragraph(dc, _height * 21 / 100, lines(dc, text(Rez.Strings.stop_recording), Graphics.FONT_TINY), Graphics.FONT_TINY, _text);
+        var session = _app.session;
+        var ask = Rez.Strings.stop_recording;
+        var yes = Rez.Strings.stop;
+        if (session.finishing()) {
+            var done = session.setsDone();
+            ask = done == 0 ? Rez.Strings.delete_question : Rez.Strings.finish_question;
+            yes = done == 0 ? Rez.Strings.delete : Rez.Strings.finish_save;
+            lineOf(dc, _height * 42 / 100, done == 0 ? text(Rez.Strings.no_sets) : ofSets(done, session.view[:sets].size()), [Graphics.FONT_XTINY], _muted);
+        }
+        paragraph(dc, _height * 21 / 100, lines(dc, text(ask), Graphics.FONT_TINY), Graphics.FONT_TINY, _text);
         var half = _height / 10;
         dc.setColor(_panel, Graphics.COLOR_TRANSPARENT);
-        dc.fillRoundedRectangle(width / 6, numbersMiddle - half, width * 2 / 3, half * 2, half);
+        var side = width / 9;
+        dc.fillRoundedRectangle(side, numbersMiddle - half, width - side * 2, half * 2, half);
         var x = width / 2;
         if (hasUpButton()) {
             // The key that does it: UP, on the left.
-            triangle(dc, width / 6 + half, numbersMiddle, _height / 40, true, _text);
+            triangle(dc, side + half * 9 / 10, numbersMiddle, _height / 40, true, _text);
             x += half / 2;
         }
-        draw(dc, x, numbersMiddle, Graphics.FONT_TINY, text(Rez.Strings.stop), _text);
+        draw(dc, x, numbersMiddle, fitting(dc, text(yes), [Graphics.FONT_TINY, Graphics.FONT_XTINY], width - side * 2 - half * 5 / 2), text(yes), _text);
         button(dc, DO_GO_ON);
     }
 
@@ -469,6 +585,12 @@ class WorkoutView extends WatchUi.View {
             words = Rez.Strings.stop;
         } else if (action == DO_GO_ON) {
             words = Rez.Strings.go_on;
+        } else if (action == DO_FINISH) {
+            words = Rez.Strings.finish;
+        } else if (action == DO_DISMISS) {
+            words = Rez.Strings.ok;
+        } else if (action == DO_BEGIN) {
+            words = Rez.Strings.begin;
         } else if (action == DO_CONNECT) {
             words = _app.signingIn() || _app.signInFailed ? Rez.Strings.again : _app.link.server == null ? Rez.Strings.iphone : Rez.Strings.connect;
         }
@@ -495,15 +617,26 @@ class WorkoutView extends WatchUi.View {
         var time = hour.format("%d") + ":" + clock.min.format("%02d");
         var bpm = _app.freshBpm();
         var heart = bpm != null ? bpm.toString() : _app.heartMissing() ? "--" : "";
-        if (_app.session.workout() != null && _app.link.state == LINK_NOT_ALLOWED) {
+        var workout = _app.session.workout();
+        if (workout != null && !workout["i"].equals(_workout)) {
+            _workout = workout["i"];
+            _workoutSince = Clock.now();
+        }
+        var y = _height * 10 / 100;
+        if (_app.session.canEnd() && _app.session.current() != null && !_app.session.finishing() && !_app.menuKnown && Clock.now() - _workoutSince < 6) {
+            heart = "";
+            // A longer line, so a little lower where the screen is wider.
+            y = _height * 115 / 1000;
+            time = text(hasUpButton() ? Rez.Strings.menu_hint : Rez.Strings.menu_hint_touch);
+        }
+        if ((workout != null || _app.offersRoutine() != null) && _app.link.state == LINK_NOT_ALLOWED) {
             // The phone forgot the watch during a workout: the code to allow it again, and the sets go on.
             heart = "";
             time = _app.link.server != null ? text(Rez.Strings.ended_short) : text(Rez.Strings.code) + " " + Core.code(_app.key);
         }
-        var y = _height * 10 / 100;
         var gap = width / 40;
         var size = width / 50;
-        var lost = _app.session.workout() != null && _app.link.state > LINK_OK;
+        var lost = workout != null && _app.link.state > LINK_OK;
         var most = dc.getTextWidthInPixels(time, font);
         if (!heart.equals("")) {
             most += dc.getTextWidthInPixels(heart, font) + size * 2 + gap * 2;

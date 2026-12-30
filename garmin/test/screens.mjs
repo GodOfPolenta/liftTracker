@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Draws the screens in screens/, to look at them without Garmin's simulator. The fonts are not the watch's.
 import { mkdirSync, writeFileSync } from "node:fs";
+import { fromJson } from "./monkeyc.mjs";
 import { answer, Watch } from "./watch.mjs";
 
 const base = answer().w;
@@ -22,7 +23,31 @@ const served = (options, code, data) => {
   return w.wait(1).reply(code, data);
 };
 
+const now = Date.UTC(2026, 11, 22, 17) / 1000;
+const stored = (o, count = 5) => {
+  const w = new Watch({ now, ...o });
+  const it = o.language === "it";
+  const rows = it
+    ? [["Petto e tricipiti", "6 esercizi, circa 55 min", "Prevista per oggi"], ["Gambe", "5 esercizi, circa 50 min", "L'ultima volta sabato"]]
+    : [["Chest and triceps", "6 exercises, about 55 min", "Planned for today"], ["Legs", "5 exercises, about 50 min", "Last time on Saturday"]];
+  const i = Array.from({ length: count }, (_, n) => [`p${n}`, n + 1, ...rows[n % 2].slice(0, 2)]);
+  w.app.routines.take(fromJson({ r: { m: "1", i, d: [["2026-12-22", i.map((_, n) => [n, rows[n % 2][2]])]] } }), true, 20261222);
+  for (const [, n] of i) w.app.routines.take(fromJson({ g: [n, { n: rows[0][0], l: base.l, x: base.x, s: base.s.map((s) => s.with(8, 0)) }] }), true, 20261222);
+  return w;
+};
+const begun = (o) => { const w = stored(o); w.key("start"); return w.wait(1, 118); };
+
 const scenes = {
+  routine: (o) => stored(o),
+  routine2: (o) => { const w = stored(o); w.key("down"); return w; },
+  begun: (o) => begun(o),
+  delete: (o) => { const w = begun(o); w.app.session.askToFinish(w.ticks); return w; },
+  finish: (o) => { const w = begun(o); w.key("start"); w.app.session.askToFinish(w.ticks); return w; },
+  alldone: (o) => start(o, { s: base.s.map((s) => s.with(8, 1)), e: 1, b: 1_797_952_000 }),
+  sending: (o) => { const w = scenes.alldone(o); w.key("start"); return w; },
+  saved: (o) => scenes.sending(o).wait(11),
+  savedserver: (o) => { const w = scenes.sending(o); w.app.session.take(fromJson({ v: 100, q: 9, t: 0 }), w.now); return w; },
+  coming: (o) => { const w = new Watch({ now, ...o }).wait(1); return w.reply(200, { v: 1, a: 0, h: 0, r: { m: "1", i: [["p", 1, "A", ""], ["q", 2, "B", ""]], d: [] } }); },
   set: (o) => start(o),
   reps: (o) => { const w = start(o); w.key("back"); return w; },
   rest: (o) => { const w = start(o); w.key("start"); return w.wait(40, 124); },

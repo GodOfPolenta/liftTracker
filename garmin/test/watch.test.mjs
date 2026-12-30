@@ -512,3 +512,213 @@ test("ended from the devices, the watch says what to do and connects again", () 
   idle.wait(1);
   assert.equal(idle.requests.at(-1).key, "new");
 });
+
+const pieces = () => JSON.parse(readFileSync(new URL("../../android/core/src/test/resources/garmin/routines-watch.json", import.meta.url), "utf8"));
+const NONE = { v: 1, a: 0, h: 0 };
+
+/** Answers like a phone without a workout, until the watch asks for nothing more. */
+function hand(watch, { r, g } = pieces()) {
+  for (let i = 0; i < 20; i++) {
+    watch.wait(1);
+    const { body } = watch.requests.at(-1);
+    const more = {};
+    if (body.r !== r.m) more.r = r;
+    if (body.g) more.g = g.find(([n]) => n === body.g);
+    watch.reply(200, { ...NONE, ...more });
+    if (body.u === r.m) return watch;
+    if (!body.g && !more.r) watch.wait(10);
+  }
+  throw new Error("never whole");
+}
+const evening = (options) => new Watch({ now: Date.UTC(2026, 11, 22, 17) / 1000, ...options });
+
+test("the routines come one by one, and are shown when all are there", () => {
+  const watch = evening().wait(1);
+  watch.reply(200, { ...NONE, r: pieces().r });
+  assert.ok(watch.texts().includes("0 / 2"));
+  hand(watch);
+  assert.equal(watch.texts().slice(0, -1).join(" "), "Push Planned for today 1 exercise about 10 min Start");
+  const asked = watch.requests.flatMap((q) => q.body.g ?? []);
+  assert.deepEqual(asked, pieces().g.map(([n]) => n));
+  watch.key("down");
+  assert.ok(watch.texts().includes("Core - A"));
+  watch.key("down");
+  assert.ok(watch.texts().includes("Core - A"), "the last one");
+  assert.equal(watch.key("back"), true);
+  assert.ok(watch.texts().includes("Push"));
+  assert.equal(watch.key("back"), false);
+  // The next list has other ids and one routine changed: only that one is asked for, and the old one goes.
+  const { r, g } = pieces();
+  const changed = [7, { ...g[1][1], n: "Core B" }];
+  const next = { r: { ...r, m: "1797960000000", i: [["p8", ...r.i[0].slice(1)], ["p9", 7, "Core B", ""]] }, g: [g[0], changed] };
+  const before = watch.requests.length;
+  hand(watch, next);
+  assert.deepEqual(watch.requests.slice(before).flatMap((q) => q.body.g ?? []), [7]);
+  assert.deepEqual([...watch.storage.keys()].filter((k) => /^r\d/.test(k)).sort(), [`r${g[0][0]}`, "r7"].sort());
+});
+
+test("each day has its order; after the last one the lines go", () => {
+  const first = (now) => hand(evening({ now: now / 1000 })).texts().slice(0, 2);
+  assert.deepEqual(first(Date.UTC(2026, 11, 21)), ["Push", "Planned for today"]);
+  assert.deepEqual(first(Date.UTC(2026, 11, 23)), ["Core - A", "Next"]);
+  assert.deepEqual(first(Date.UTC(2027, 0, 3)), ["Core - A", "1 exercise"]);
+});
+
+test("a routine starts without the phone, survives a restart, and is finished", () => {
+  let watch = hand(evening());
+  watch.key("start");
+  watch.key("start");
+  assert.equal(events(watch).length, 1, "a second press at once confirms nothing");
+  const [seq, type, id, from, at, , , , ids] = events(watch)[0];
+  assert.deepEqual([seq, type, from, at], [1, "b", "p1", watch.now]);
+  assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  assert.equal(parseInt(id.replace("-", "").slice(0, 12), 16), watch.now * 1000);
+  assert.equal(new Set([id, ...ids]).size, 3);
+  assert.ok(watch.texts().includes("Hold UP: menu"));
+  watch.reply(-104, null);
+  watch.wait(5, 120).key("start");
+  watch.stop();
+  watch = new Watch({ storage: watch.storage, now: watch.now + 60 });
+  assert.equal(set(watch)[0], ids[1]);
+  watch.wait(60).key("start");
+  watch.wait(5);
+  assert.match(watch.texts().join(" "), /All sets done Time: 2 min/);
+  watch.key("start");
+  assert.deepEqual(events(watch).map((e) => e[1]), ["b", "d", "d", "e"]);
+  assert.equal(watch.app.session.workout(), null);
+  assert.match(watch.texts().join(" "), /Sending to the phone/);
+  watch.wait(11);
+  assert.match(watch.texts().join(" "), /Workout saved Open liftTracker/);
+  // Closed and opened again it still says so, until the person goes on. The routine done is the last one now.
+  watch.stop();
+  watch = new Watch({ storage: watch.storage, now: watch.now + 60 });
+  assert.ok(watch.texts().includes("Workout saved"));
+  watch.key("start");
+  assert.ok(watch.texts().includes("Core - A"));
+  watch.wait(1);
+  assert.equal(watch.requests.at(-1).body.e.length, 4);
+  watch.reply(200, { v: 9, a: 4, h: watch.now });
+  assert.equal(events(watch).length, 0);
+  assert.equal(watch.storage.has("own"), false);
+});
+
+test("sets of two sides keep their part under one new id", () => {
+  const watch = hand(evening());
+  watch.key("down");
+  watch.key("start");
+  const [right, left] = events(watch)[0][8];
+  assert.match(right, /:right$/);
+  assert.equal(left, right.replace(":right", ":left"));
+  assert.equal(set(watch)[0], right);
+});
+
+test("started by mistake it is deleted, and the routine is the first again", () => {
+  const watch = hand(evening());
+  watch.key("start");
+  watch.key("menu");
+  const [menu, delegate] = watch.views.at(-1);
+  assert.deepEqual(menu.items.map((i) => i.label), ["finish_workout", "close_app"]);
+  delegate.onSelect(menu.items[0]);
+  assert.match(watch.texts().join(" "), /Delete the workout\?/);
+  assert.equal(watch.key("back"), true);
+  assert.doesNotMatch(watch.texts().join(" "), /Delete/);
+  delegate.onSelect(menu.items[0]);
+  watch.key("up");
+  assert.equal(events(watch).length, 1, "too early");
+  watch.ticks += 1000;
+  watch.key("up");
+  assert.equal(events(watch)[1][1], "e");
+  assert.deepEqual(watch.texts().slice(0, 2), ["Push", "Planned for today"]);
+  assert.equal(watch.app.session.workout(), null);
+});
+
+test("the workout of the phone is not shown before a begin has arrived, and takes its place after", () => {
+  const watch = hand(evening());
+  watch.key("start");
+  const id = events(watch)[0][2];
+  watch.reply(200, answer());
+  assert.equal(watch.app.session.workout().i, undefined);
+  assert.equal(watch.app.session.workout().get("i"), id);
+  watch.wait(5).reply(200, answer({ i: id, e: 1 }, 1, 102));
+  assert.equal(watch.app.session.workout().get("n"), "Push");
+  assert.equal(watch.app.session.own, null);
+  assert.equal(events(watch).length, 0);
+});
+
+test("a new list waits while a begin has not left", () => {
+  const watch = hand(evening());
+  watch.key("start");
+  const { r } = pieces();
+  watch.reply(200, { ...NONE, r: { ...r, m: "1797960000000" } });
+  assert.equal(watch.app.routines.inUse(), r.m);
+  watch.wait(10).reply(200, { v: 3, a: 1, h: 0 });
+  assert.equal(watch.app.routines.inUse(), "1797960000000");
+});
+
+test("a workout of the phone is finished here only when the phone knows how", () => {
+  const all = { s: answer().w.s.map((s) => s.with(8, 1)) };
+  const old = working({}, all);
+  assert.match(old.texts().join(" "), /Finish it on the phone/);
+  old.key("start");
+  assert.equal(events(old).length, 0);
+  const watch = working({}, { ...all, e: 1, b: 1_797_954_000 });
+  assert.match(watch.texts().join(" "), /Time: 17 min/);
+  watch.key("start");
+  assert.deepEqual(events(watch), [[1, "e", "w1", "", watch.now, -1, -1, -1]]);
+  // Through a server that keeps it, the watch can be closed.
+  watch.reply(200, { v: 100, q: 1, t: 0 });
+  assert.match(watch.texts().join(" "), /It will be on the phone/);
+});
+
+test("a workout started here and left for 3 hours goes to the phone, but is not shown", () => {
+  const watch = hand(evening());
+  watch.key("start");
+  const again = new Watch({ storage: watch.storage, now: watch.now + 4 * 3600 });
+  assert.equal(again.app.session.workout(), null);
+  assert.ok(again.texts().includes("Core - A"));
+  assert.equal(events(again).length, 1);
+});
+
+test("routines the watch cannot keep are not asked for for ever", () => {
+  const watch = evening().wait(1);
+  watch.reply(200, { ...NONE, r: pieces().r }).wait(1);
+  assert.ok(watch.requests.at(-1).body.g);
+  watch.reply(-402, null).wait(6);
+  assert.deepEqual([watch.requests.at(-1).body.g, watch.requests.at(-1).body.r], [undefined, pieces().r.m]);
+});
+
+test("the screens of the routines hold their texts", () => {
+  const { r, g } = pieces();
+  const long = { r: { ...r, i: [["p1", g[0][0], "Upper body with a very long name that goes on", "12 exercises, about 1 h 25 min"], r.i[1]], d: [["2026-12-22", [[0, "Last time on Wednesday 16 December"], [1, "x"]]]] }, g };
+  for (const size of [218, 240, 260, 390, 454]) {
+    for (const language of ["en", "it"]) {
+      const at = (name, watch) => {
+        watch.draw();
+        const above = watch.words.filter((w) => !["Start", "Inizia", "Finish", "Termina", "OK", "Go on", "Continua"].includes(w.words));
+        fits({ ...watch, words: watch.words, view: { buttonTop: size }, size, app: watch.app }, `${name} ${size} ${language}`);
+        for (const w of above) assert.ok(w.y + w.tall * 0.4 <= watch.view.buttonTop, `${name} ${size} ${language}: ${w.words}`);
+      };
+      const watch = hand(evening({ size, language }), long);
+      at("home", watch);
+      watch.key("start");
+      watch.draw();
+      fits(watch, `hint ${size} ${language}`);
+      const finish = () => {
+        watch.app.session.askToFinish(watch.ticks);
+        at("question", watch);
+      };
+      finish();
+      watch.key("back");
+      watch.wait(1).key("start");
+      finish();
+      watch.key("back");
+      watch.wait(100).key("start");
+      watch.wait(5);
+      at("complete", watch);
+      watch.key("start");
+      at("saved", watch);
+      watch.wait(11);
+      at("saved later", watch);
+    }
+  }
+});

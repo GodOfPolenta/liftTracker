@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import plugin from "@markw65/prettier-plugin-monkeyc";
 
-const FILES = ["Core", "Session", "Link", "App", "WorkoutView", "WorkoutDelegate"];
+const FILES = ["Core", "Routines", "Session", "Link", "App", "WorkoutView", "WorkoutDelegate"];
 
 const has = (attrs, word) => attrs?.access?.includes(word) ?? false;
 
@@ -99,6 +99,8 @@ class Writer {
         const init = w.st(n.init);
         return `for (${init} ${w.ex(n.test)}; ${w.ex(n.update)}) ${w.st(n.body)}`;
       }
+      case "TryStatement":
+        return `try ${this.st(n.block)} catch ${this.st((n.handler ?? n.handlers).body)}`;
       case "ContinueStatement":
         return "continue;";
       case "BreakStatement":
@@ -179,9 +181,11 @@ const builtin = {
     substring: (s, a, b) => s.slice(a, b),
     find: (s, o) => (s.includes(o) ? s.indexOf(o) : null),
     toString: (s) => s,
+    toNumber: (s) => parseInt(s, 10),
     toNumberWithBase: (s, base) => parseInt(s, base),
   },
   number: {
+    equals: (n, o) => n === o,
     toString: (n) => String(n),
     toNumber: (n) => Math.trunc(n),
     format: (n, f) => {
@@ -253,6 +257,7 @@ const $ = {
 };
 
 export const Lang = {
+  format: (text, values) => text.replace(/\$(\d)\$/g, (_, n) => String(values[n - 1])),
   Dictionary: Symbol("Dictionary"),
   Object: class {
     method(symbol) {
@@ -268,7 +273,7 @@ export function load(toybox = {}) {
     return new Writer().program(plugin.parsers.monkeyc.parse(text, plugin.parsers, {}));
   }).join("\n");
   const given = { Lang, ...toybox };
-  const exported = "{ Core, Heart, Session, Link, LiftTrackerApp, WorkoutView, WorkoutDelegate, WorkoutMenuDelegate, make: $.make }";
+  const exported = "{ Core, Heart, Routines, Session, Link, LiftTrackerApp, WorkoutView, WorkoutDelegate, WorkoutMenuDelegate, make: $.make }";
   return new Function("$", ...Object.keys(given), `"use strict";\n${code}\nreturn ${exported};`)($, ...Object.values(given));
 }
 
