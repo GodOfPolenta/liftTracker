@@ -364,7 +364,7 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .unit-switch { gap: 4px; flex: none; }
 .unit-switch button { min-height: 44px; min-width: 48px; padding: 4px 10px; font-size: 0.95rem; }
 .set-line.gym-step { margin: 0 0 8px; padding-left: 36px; }
-.gym-step .grow { flex: 1; }
+.gym-step .grow { flex: 1 0 100%; }
 .gym-step input.num { flex: 0 1 7rem; }
 .chips.sizes { display: grid; grid-template-columns: repeat(5, 1fr); }
 .chips.sizes button { padding-inline: 4px; font-variant-numeric: tabular-nums; }
@@ -889,3 +889,7 @@ main:has(> .composer) .offer .decide { bottom: calc(max(var(--below), var(--keyb
 .offered > .written { color: var(--muted); }
 /* Reached by itself, under the header that stays. */
 .landing { scroll-margin-top: 76px; }
+
+/* The page of a gym: a piece written by name, with the button that takes it away. */
+.gym-kind { margin-top: 8px; }
+.gym-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }

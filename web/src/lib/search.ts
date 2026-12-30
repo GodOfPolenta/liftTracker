@@ -2,6 +2,7 @@
 import { iconSlug } from "./art";
 import { en, it, type MessageKey } from "./messages";
 import type { Locale } from "./i18n";
+import { possibleWith } from "./plates";
 import type { Exercise, ExerciseRef, Profile, Workout } from "./types";
 
 /** The language of the exercise names: the person's own choice, otherwise that of the app. */
@@ -193,7 +194,7 @@ export function searchExercises(
     if (words.every((w) => all.includes(w) || SAME[w]?.some((other) => all.includes(other)))) found.push(e);
   }
   const available = (e: Exercise) =>
-    gymKinds === null || e.equipment_kinds.length === 0 || e.equipment_kinds.some((k) => gymKinds.has(k));
+    gymKinds === null || possibleWith(gymKinds, e);
   return found
     .sort(
       (a, b) =>
