@@ -399,7 +399,8 @@
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
-"adjustable_dumbbell"
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "chest"
@@ -540,7 +541,8 @@
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
-"adjustable_dumbbell"
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "middle back"
@@ -1077,7 +1079,7 @@
 "name_en": "Band Assisted Pull-Up",
 "name_it": "Trazioni con elastico",
 "equipment_kinds": [
-"other"
+"band"
 ],
 "primary_muscles": [
 "lats"
@@ -7637,7 +7639,10 @@
 "name_en": "Farmer's Walk",
 "name_it": "Farmer's walk",
 "equipment_kinds": [
-"other"
+"fixed_weight",
+"dumbbell_handle",
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "forearms"
@@ -8564,7 +8569,8 @@
 "equipment_kinds": [
 "fixed_weight",
 "dumbbell_handle",
-"adjustable_dumbbell"
+"adjustable_dumbbell",
+"kettlebell"
 ],
 "primary_muscles": [
 "quadriceps"
@@ -17883,7 +17889,7 @@
 "name_en": "Seated Band Hamstring Curl",
 "name_it": null,
 "equipment_kinds": [
-"other"
+"band"
 ],
 "primary_muscles": [
 "hamstrings"
@@ -24604,7 +24610,7 @@
 "name_en": "Weighted Sit-Ups - With Bands",
 "name_it": null,
 "equipment_kinds": [
-"other"
+"band"
 ],
 "primary_muscles": [
 "abdominals"

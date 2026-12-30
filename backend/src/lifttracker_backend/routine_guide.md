@@ -90,7 +90,8 @@ Starting points for healthy adults, not laws. The notes and what the person has 
 ## Finding the exercises
 
 - `search_exercises` with `equipment_kind` = `none` gives the exercises without equipment; a pull-up is there too, and needs a bar.
-  `band` gives those with a band. Without a gym nothing is filtered: look at `equipment_kinds` yourself.
+  `band` gives those with a band, `kettlebell` those with a kettlebell. `other` needs an accessory (rings, dip bars, a sled) and does not
+  say which: compare the exercise with the names in `get_equipment` before you choose it. Without a gym nothing is filtered: look at `equipment_kinds` yourself.
 - Never use an exercise in place of another one and explain the real one in the notes: the app would show the wrong movement, and
   its loads and records would be wrong too. Not in the catalog? Choose another that is there, or say that it is
   missing: the person can create it in the app.
