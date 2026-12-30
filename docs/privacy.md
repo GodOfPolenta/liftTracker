@@ -1,6 +1,6 @@
 # Privacy
 
-*[Italiano](privacy.it.md)* · In force from 29 December 2026
+*[Italiano](privacy.it.md)* · In force from 30 December 2026
 
 This page is about the liftTracker apps: phone, watch and web page. The developer is the one named on the page of the app in the store. The code is
 [public](https://github.com/PolentaLabs/liftTracker), so everything here can be checked.
@@ -46,6 +46,8 @@ They are used only to show your training to you, to record it, and to hold your 
   server.
 - **A Garmin watch,** only if you connect one: Garmin's app on your phone carries the workout in progress and the heart rate between watch and liftTracker,
   under Garmin's rules. With an iPhone they pass through your server, and the page where you connect the watch is on GitHub.
+- **A Wear OS watch.** When a workout starts, Google Play services on your phone pass on to the watch the request to open liftTracker. It holds nothing about you or the
+  workout, which goes from phone to watch over Bluetooth.
 - **The store** you installed the app from may give the developer crash reports and numbers of installations, under its own rules.
 
 Health data are never used for advertising, never sold, and never sent to anyone except as written here.

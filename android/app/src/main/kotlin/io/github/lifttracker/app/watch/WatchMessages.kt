@@ -6,6 +6,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 // What the phone does with the messages it carries: it does not interpret them beyond this.
 
@@ -19,6 +20,13 @@ fun workoutRunning(snapshot: String): Boolean? {
     val root = runCatching { Json.parseToJsonElement(snapshot) }.getOrNull() as? JsonObject ?: return null
     val workout = root["workout"] ?: return null
     return workout !is JsonNull
+}
+
+/** The id of the workout in progress in [snapshot], or null without one. */
+fun workoutId(snapshot: String): String? {
+    val root = runCatching { Json.parseToJsonElement(snapshot) }.getOrNull() as? JsonObject
+    val id = (root?.get("workout") as? JsonObject)?.get("id") as? JsonPrimitive
+    return id?.contentOrNull
 }
 
 /** The script that hands an events message to the page, with the message escaped as a string literal. */

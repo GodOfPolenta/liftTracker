@@ -57,3 +57,5 @@ The watch app used to stop after 10 minutes without a workout, so it had to be o
 It now keeps its service on and advertises in low power mode, and opens by itself. Considered instead: the watch
 scanning for the phone, which costs it more battery than advertising and needs one more permission; the Data
 Layer, proprietary as above. The price is a silent notification that stays on the watch; a switch turns it off.
+
+From 2026-12-30 the phone also asks the watch to open, through Google Play services: ADR 0040.
