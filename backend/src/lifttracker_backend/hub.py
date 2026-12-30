@@ -173,7 +173,7 @@ def add_hub_routes(
 
     def animation_styles() -> list[str]:
         """Styles with at least one shipped file; `drawn` is the default one."""
-        folder = settings.animations_dir
+        folder = settings.animations_files_dir
         if folder is None:
             return []
         return [style for style, sub in ANIMATION_STYLES.items() if next((folder / sub).glob("*.webp"), None)]
@@ -190,7 +190,7 @@ def add_hub_routes(
 
         An exercise that lacks the style asked for is shown in the one it has, and one that exists on a
         single kind of equipment is shown on that. The woman is sent where she exists, the man elsewhere."""
-        folder = settings.animations_dir
+        folder = settings.animations_files_dir
         if folder is None:
             return None
         names: set[str] = set()

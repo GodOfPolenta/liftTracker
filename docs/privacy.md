@@ -30,6 +30,7 @@ They are used only to show your training to you, to record it, and to hold your 
 ## When something goes to others
 
 - **Animations.** Without a server the app downloads them from GitHub, which sees your network address, as with any web page.
+  A server downloads them once for everybody, and GitHub sees the address of the server.
 - **The assistant,** where a server offers it and only after you agree: your messages, your pictures and the training data needed to answer go
   to Anthropic, which runs the AI. Not your name. Health data only with a second yes.
 - **Your coach.** Who you accept as a coach sees your workouts and your health data, writes your routines, and can have an assistant read those data. You read this before

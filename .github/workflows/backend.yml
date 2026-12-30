@@ -74,6 +74,11 @@ jobs:
       - name: Smoke test
         run: |
           mkdir -p "$RUNNER_TEMP/data" && chmod 777 "$RUNNER_TEMP/data"
+          # The animations are not in the image: downloaded once, then nothing is left to do.
+          for expected in "0 old ones" "animations: 0 downloaded, 0 old ones"; do
+            docker run --rm --user 568:568 --cap-drop ALL --read-only --tmpfs /tmp -v "$RUNNER_TEMP/data:/data" \
+              lifttracker-backend:smoke lifttracker-admin update-animations | tee /dev/stderr | grep -q "$expected"
+          done
           docker run -d --name smoke --user 568:568 --cap-drop ALL --security-opt no-new-privileges \
             --read-only --tmpfs /tmp -p 8000:8000 -v "$RUNNER_TEMP/data:/data" lifttracker-backend:smoke
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/healthz && break; sleep 1; done
@@ -88,8 +93,8 @@ jobs:
           docker exec smoke python -c "
           import json, pathlib
           from lifttracker_backend import catalog
-          folder = pathlib.Path('/app/animations')
-          index = json.loads((folder / 'index.json').read_text(encoding='utf-8'))
+          folder = pathlib.Path('/data/animations')
+          index = json.loads((pathlib.Path('/app/animations') / 'index.json').read_text(encoding='utf-8'))
           known = {e['source_ref']: i for i, e in catalog.builtin()[0].items()}
           assert len(index) >= 40, len(index)
           for name, entry in index.items():

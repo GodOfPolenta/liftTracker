@@ -43,3 +43,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0036](0036-garmin-watches-with-an-iphone.md) | Garmin watches with an iPhone, through the server | On trial |
 | [0037](0037-routines-to-friends-and-links.md) | Routines sent to friends, and links that hold a routine | Accepted |
 | [0038](0038-coach-by-invitation.md) | A coach by invitation, without a group | Accepted |
+| [0039](0039-animations-downloaded-by-the-server.md) | Animations downloaded by the server, only the differences | Accepted |

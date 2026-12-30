@@ -82,11 +82,12 @@ printed **only once** and can be typed where the app asks for a code. On Synolog
    disks: for a copy that survives a broken pool, add a **Replication Task** to another one.
 
 **Updating:** `docker compose pull && docker compose up -d` (Container Manager:
-Project → Action → Build / Update image).
+Project → Action → Build / Update image). The exercise animations are not part of the image: the server downloads them from GitHub
+into `/data/animations`, about 1 GB the first time and then only the new and changed ones, while it is already in use.
 
 **Backup:** the data lives in the Docker volume `lifttracker_lifttracker-data`. Back
 up the NAS's Docker volumes folder, or copy it out with
-`docker compose cp backend:/data ./backup`.
+`docker compose cp backend:/data ./backup`. The folder `animations` can be left out: the server downloads it again.
 
 ## Assistant inside the app
 
