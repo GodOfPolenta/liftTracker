@@ -50,7 +50,7 @@
 "health_error_read" = "impossibile leggere Apple Salute";
 "health_grant" = "Concedi i permessi";
 "health_grant_hint" = "Se la richiesta non compare, scegli cosa può leggere liftTracker nell’app Salute, in Condivisione > App.";
-"health_intro" = "Legge composizione corporea, battiti, sonno, passi, energia e attività da Apple Salute e li invia al tuo server. Facoltativo: l’app funziona anche senza.";
+"health_intro" = "L'app legge da Apple Salute composizione corporea, battiti, sonno, passi, energia e attività, e li invia al tuo server. È facoltativo: l'app funziona anche senza.";
 "health_last_sync" = "Ultima sincronizzazione: %1$@, record inviati: %2$@";
 "health_never_synced" = "Mai sincronizzato.";
 "health_no_server" = "Prima collega un server, dalle impostazioni.";
@@ -69,7 +69,7 @@
 "machine_climber" = "Stepper";
 "machine_sensor_badge" = "Sensore bici";
 "machine_intro" = "L'attrezzo si collega da solo e la registrazione parte quando inizi a muoverti.";
-"machine_intro_any" = "Tapis roulant, cyclette, ellittica, vogatore o stepper: cerca il tuo. Viene registrato mentre lo usi.";
+"machine_intro_any" = "Cerca il tuo attrezzo: tapis roulant, cyclette, ellittica, vogatore o stepper. Viene registrato mentre lo usi.";
 "machine_end_save" = "Termina e salva";
 "machine_end_review" = "Termina e controlla prima di salvare";
 "machine_n_failed" = "Impossibile collegarsi all'attrezzo.";
@@ -105,7 +105,7 @@
 "pair_too_many" = "Troppi codici errati. Aspetta un minuto e riprova.";
 "pair_wrong_code" = "Codice errato, già usato o scaduto. Creane uno nuovo.";
 "phone_leave_text" = "Allenamenti, schede, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.";
-"phone_leave_text_incomplete" = "Il server non risponde: quello che è solo sul server non arriva su questo telefono. Per avere tutto, riprova quando risponde. Dati di salute, sessioni cardio e note restano comunque sul server.";
+"phone_leave_text_incomplete" = "Il server non risponde. Se ti scolleghi adesso, i dati che sono solo sul server non arriveranno su questo telefono. Per averli, riprova quando il server risponde. Dati di salute, sessioni cardio e note restano comunque sul server.";
 "phone_leave_title" = "Scollegarsi da %1$@?";
 "phone_leave_unsent" = "Modifiche non arrivate al server: %1$@. Restano su questo telefono.";
 "phone_leave_yes" = "Scollega";
@@ -199,8 +199,8 @@
 "treadmill_off_link" = "Si è spenta: il collegamento con il tapis roulant è caduto. La pendenza resta dov'è.";
 "treadmill_off_manual" = "Si è spenta: hai cambiato la pendenza dal tapis roulant.";
 "treadmill_pct" = "%1$@ %%";
-"treadmill_range_heart_fell" = "Accesa: i battiti letti sono scesi di colpo, quindi la pendenza non sale. Porta l'orologio stretto. Per ripartire, spegnila e riaccendila.";
-"treadmill_range_heart_low" = "Accesa: i battiti sono molto sotto la fascia, quindi la pendenza non sale. Controlla l'orologio o aumenta la velocità.";
+"treadmill_range_heart_fell" = "Accesa, ma la pendenza non sale perché i battiti letti sono scesi di colpo. Stringi l'orologio al polso. Per far ripartire la regolazione, spegnila e riaccendila.";
+"treadmill_range_heart_low" = "Accesa, ma la pendenza non sale perché i battiti sono molto sotto la fascia. Controlla l'orologio o aumenta la velocità.";
 "treadmill_range_high" = "Massimo";
 "treadmill_range_holding" = "Accesa: la pendenza resta così.";
 "treadmill_range_incline" = "Pendenza massima";
@@ -214,7 +214,7 @@
 "treadmill_range_still" = "Accesa, in attesa: il nastro è fermo.";
 "treadmill_range_title" = "Fascia dei battiti";
 "treadmill_reconnecting" = "Connessione persa, riconnessione…";
-"treadmill_record_intro" = "Il tapis roulant si collega da solo e la registrazione parte quando il nastro si muove. Puoi avviare il nastro da qui; la velocità resta sulla console. Tieni agganciata la chiave di sicurezza.";
+"treadmill_record_intro" = "Il tapis roulant si collega da solo e la registrazione parte quando il nastro si muove. Puoi avviare il nastro da qui, ma la velocità si regola dalla console. Tieni agganciata la chiave di sicurezza.";
 "treadmill_record_only" = "Registra soltanto";
 "treadmill_record_only_stop" = "Ferma solo la registrazione";
 "treadmill_record_start" = "Avvia registrazione";
@@ -250,9 +250,9 @@
 "web_error_phone" = "La pagina si è interrotta. I tuoi dati sono ancora su questo telefono.";
 "web_retry" = "Riprova";
 "welcome_phone" = "Solo questo telefono";
-"welcome_phone_text" = "Solo questo telefono: gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia.";
+"welcome_phone_text" = "Se scegli Solo questo telefono, gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia, per non perderli.";
 "welcome_server" = "Collega un server";
-"welcome_server_text" = "Con un tuo server liftTracker hai gli stessi dati su tutti i tuoi dispositivi.";
+"welcome_server_text" = "Se colleghi un tuo server liftTracker, hai gli stessi dati su tutti i tuoi dispositivi.";
 "server_move_q" = "Cambiare indirizzo?";
 "server_change_anyway" = "Cambia comunque";
 "server_unsent" = "Modifiche non ancora arrivate al server: %@. Restano su questo iPhone con il vecchio indirizzo e non vengono inviate da un altro. Meglio aprire l’app a casa finché è tutto inviato.";
