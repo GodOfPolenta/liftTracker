@@ -64,7 +64,7 @@ import {
   updateSet,
 } from "../lib/workout";
 import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
-import { closesOnEnter, ExerciseTile, Fold, goBack, groupColour, Groups, GroupTag, Icon, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, ExerciseTile, Fold, goBack, groupColour, Groups, GroupTag, Icon, leavePage, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
@@ -1214,8 +1214,8 @@ export function WorkoutLive() {
     setOptions(null);
   }, [w?.id]);
   useEffect(() => {
-    // Opened with no workout in progress (for example from an old link): go home.
-    if (!w && !leaving.current) navigate("/", { replace: true });
+    // Ended on the watch, or opened with no workout in progress: back to where it was opened from.
+    if (!w && !leaving.current) leavePage("/");
   }, [w]);
   if (!w) return null;
   const gym = state.profile.default_gym_id ? state.gyms.get(state.profile.default_gym_id) : [...state.gyms.values()][0];
