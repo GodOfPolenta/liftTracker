@@ -1,26 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import XCTest
 @testable import LiftTrackerCore
+import Testing
 
-final class AppLinkTests: XCTestCase {
-    func testARoutineOpensItsPage() {
-        XCTAssertEqual(linkPath("lifttracker://routine/zAb-_9xy"), "/routine/zAb-_9xy")
-        XCTAssertNotNil(linkPath("lifttracker://routine/" + String(repeating: "1", count: 60_000)))
+struct AppLinkTests {
+    private func digits(_ count: Int) -> String { String(repeating: "1", count: count) }
+
+    @Test func aRoutineOpensItsPage() {
+        #expect(linkPath("lifttracker://routine/zAb-_9xy") == "/routine/zAb-_9xy")
+        #expect(linkPath("lifttracker://routine/" + digits(60_000)) != nil)
+        #expect(openLinkScript("/routine/zAb-_9xy").contains("location.hash"))
     }
 
-    func testAnythingElseIsIgnored() {
-        for link in [
-            "lifttracker://workout", "lifttracker://pair/abcdefgh", "https://routine/abcdefgh", "lifttracker://routine/short",
-            "lifttracker://routine/abcdefgh'", "lifttracker://routine/abcdefgh/x", "lifttracker://routine/abcdefgh?a=1",
-            "lifttracker://routine/abcdefgh\n", "lifttracker://routine/" + String(repeating: "1", count: 60_001),
-        ] {
-            XCTAssertNil(linkPath(link), link)
-        }
-    }
+    @Test(arguments: [
+        "lifttracker://workout", "lifttracker://pair/abcdefgh", "https://routine/abcdefgh", "lifttracker://routine/short",
+        "lifttracker://routine/abcdefgh'", "lifttracker://routine/abcdefgh/x", "lifttracker://routine/abcdefgh?a=1",
+        "lifttracker://routine/abcdefgh\n", "lifttracker://routine/abcdefghè", "lifttracker://routine",
+    ])
+    func anythingElseIsIgnored(link: String) { #expect(linkPath(link) == nil) }
 
-    func testTheTextToShare() {
-        XCTAssertTrue(isShareable("Legs\nhttps://example.org"))
-        XCTAssertFalse(isShareable(" \n"))
-        XCTAssertFalse(isShareable(String(repeating: "a", count: 64 * 1024 + 1)))
+    @Test func aLinkTooLongIsIgnored() { #expect(linkPath("lifttracker://routine/" + digits(60_001)) == nil) }
+
+    @Test func theTextToShare() {
+        #expect(isShareable("Legs\nhttps://example.org"))
+        #expect(!isShareable(" \n"))
+        #expect(!isShareable(digits(64 * 1024 + 1)))
+        #expect(HostCall.parse(#"{"m":"shareText","a":["Legs"]}"#) == .shareText("Legs"))
+        #expect(HostCall.parse(#"{"m":"shareText","a":[""]}"#) == nil)
     }
 }

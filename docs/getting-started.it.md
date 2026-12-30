@@ -11,7 +11,7 @@ tuo browser, non invia niente e riparte da capo ogni volta che la apri.
 
 Se ti alleni per conto tuo e ti basta un dispositivo, apri
 l'[app senza server](https://polentalabs.github.io/liftTracker/app/) sul telefono e tocca **Comincia**. Allenamenti,
-routine e progressi restano su quel dispositivo. Su iPhone prima aggiungila alla schermata Home: Condividi, poi Aggiungi alla
+schede e progressi restano su quel dispositivo. Su iPhone prima aggiungila alla schermata Home: Condividi, poi Aggiungi alla
 schermata Home. Ogni tanto salva una copia dalle Impostazioni: i dati non sono in nessun altro posto.
 
 Con un server hai anche più persone, gli stessi dati su ogni dispositivo, i dati di salute e il tuo assistente AI. Puoi
@@ -83,10 +83,10 @@ Un codice vale una volta sola, per dieci minuti. Se è scaduto, chiedine un altr
 Creato il profilo, l'app ti suggerisce queste cose. Puoi saltarle tutte.
 
 - **Descrivi la tua palestra**: bilancieri, dischi e manubri. L'app propone poi solo carichi che puoi comporre.
-- **Scrivi una routine**: gli esercizi che fai, con serie e ripetizioni.
+- **Scrivi una scheda**: gli esercizi che fai, con serie e ripetizioni.
 - **Porta qui il tuo storico** dal file CSV di un'altra app, in **Impostazioni → Dati e copie**.
 
-Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci.
+Poi tocca **Allenati**, scegli una scheda e spunta ogni serie quando la finisci.
 
 ## 5. Le altre persone, i gruppi e il coach
 
@@ -106,7 +106,7 @@ Nessuno vede gli altri finché non lo decide, nella voce **Persone** in basso, c
   schede. Mai il peso o i dati di salute. Ognuno sceglie se gli amici vedono battiti, note della scheda e note della
   sessione; queste ultime all'inizio sono spente.
 - Il **coach** è la persona che scegli per un gruppo. Chi accetta gli lascia vedere allenamenti e dati di salute,
-  scrivere le routine e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
+  scrivere le schede e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
 
 Ognuno può collegare il proprio assistente AI in **Impostazioni → Assistente AI**.
 

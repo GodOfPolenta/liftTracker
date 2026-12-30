@@ -11,7 +11,7 @@
     <string name="profiles_delete_title">Eliminare il profilo?</string>
     <string name="profiles_delete_text">Il profilo e il suo storico di allenamenti verranno nascosti da questo dispositivo.</string>
     <string name="home_greeting">Ciao, %1$s</string>
-    <string name="home_coming_soon">Allenamenti, routine e storico arrivano nelle prossime versioni.</string>
+    <string name="home_coming_soon">Allenamenti, schede e storico arrivano nelle prossime versioni.</string>
     <string name="action_back">Indietro</string>
     <string name="home_treadmill">Prova tapis roulant (Bluetooth)</string>
     <string name="treadmill_title">Prova tapis roulant</string>
@@ -107,7 +107,7 @@
     <string name="workout_finishing">Salvataggio…</string>
     <string name="home_server">Server (backup e analisi)</string>
     <string name="server_title">Server</string>
-    <string name="server_intro">Invia gli allenamenti conclusi e le registrazioni dei sensori al tuo server liftTracker. Facoltativo: l\'app funziona anche senza.</string>
+    <string name="server_intro">Puoi inviare al tuo server liftTracker gli allenamenti conclusi e le registrazioni dei sensori. È facoltativo: l\'app funziona anche senza.</string>
     <string name="server_url">Indirizzo del server</string>
     <string name="server_url_hint">Per esempio http://192.168.1.10:8000</string>
     <string name="server_url_invalid">Inserisci un indirizzo http:// o https://</string>
@@ -115,7 +115,7 @@
     <string name="server_code">Codice</string>
     <string name="server_code_hint">Nell\'app web apri Impostazioni, Dispositivi, \"Collega un dispositivo\". Va bene anche un token lt_.</string>
     <string name="server_code_missing">Inserisci il codice (8 caratteri) o un token lt_</string>
-    <string name="server_qr_hint">Inquadrando il codice QR con la fotocamera del telefono si fa tutto questo da sé.</string>
+    <string name="server_qr_hint">In alternativa, inquadra il codice QR con la fotocamera del telefono: il collegamento avviene da solo.</string>
     <string name="pair_title">Collegarsi a questo server?</string>
     <string name="pair_text">Riceverà i tuoi allenamenti e i dati sulla salute. Collegati solo se conosci questo indirizzo.</string>
     <string name="pair_replaces">Prende il posto del server attuale, %1$s.</string>
@@ -191,7 +191,7 @@
     <string name="workout_load_step_plus">+2,5</string>
     <string name="health_title">Dati sulla salute</string>
     <string name="more_health_desc">Copia i dati di Health Connect sul tuo server</string>
-    <string name="health_intro">Legge composizione corporea, battiti, sonno, passi, energia e attività da Health Connect e li invia al tuo server. Facoltativo: l\'app funziona anche senza.</string>
+    <string name="health_intro">L\'app legge da Health Connect composizione corporea, battiti, sonno, passi, energia e attività, e li invia al tuo server. È facoltativo: l\'app funziona anche senza.</string>
     <string name="health_unavailable">Health Connect non è disponibile su questo telefono.</string>
     <string name="health_update_required">Health Connect va installato o aggiornato dallo store.</string>
     <string name="health_permissions_needed">Servono i permessi.</string>
@@ -209,7 +209,7 @@
     <string name="health_error_read">impossibile leggere Health Connect</string>
     <string name="health_rationale">liftTracker legge i dati che consenti (composizione corporea, altezza, battiti e loro variabilità, VO₂ max, sonno, passi, energia, attività, distanza, dislivello positivo e velocità massima) solo per copiarli sul server che hai configurato. Non li invia altrove e non legge i percorsi delle attività. Puoi revocare i permessi in qualsiasi momento da Health Connect.</string>
     <string name="treadmill_record_title">Tapis roulant</string>
-    <string name="treadmill_record_intro">Il tapis roulant si collega da solo e la registrazione parte quando il nastro si muove. Puoi avviare il nastro da qui; la velocità resta sulla console. Tieni agganciata la chiave di sicurezza.</string>
+    <string name="treadmill_record_intro">Il tapis roulant si collega da solo e la registrazione parte quando il nastro si muove. Puoi avviare il nastro da qui, ma la velocità si regola dalla console. Tieni agganciata la chiave di sicurezza.</string>
     <string name="treadmill_open_probe">Prova Bluetooth</string>
     <string name="treadmill_connecting">Connessione a %1$s…</string>
     <string name="treadmill_connected">Connesso a %1$s</string>
@@ -272,8 +272,8 @@
     <string name="treadmill_range_no_heart">Accesa, in attesa: non arrivano i battiti. Porta l\'orologio stretto, poco sopra l\'osso del polso.</string>
     <string name="treadmill_range_no_incline">Accesa, in attesa: il tapis roulant non comunica la pendenza.</string>
     <string name="treadmill_range_still">Accesa, in attesa: il nastro è fermo.</string>
-    <string name="treadmill_range_heart_fell">Accesa: i battiti letti sono scesi di colpo, quindi la pendenza non sale. Porta l\'orologio stretto. Per ripartire, spegnila e riaccendila.</string>
-    <string name="treadmill_range_heart_low">Accesa: i battiti sono molto sotto la fascia, quindi la pendenza non sale. Controlla l\'orologio o aumenta la velocità.</string>
+    <string name="treadmill_range_heart_fell">Accesa, ma la pendenza non sale perché i battiti letti sono scesi di colpo. Stringi l\'orologio al polso. Per far ripartire la regolazione, spegnila e riaccendila.</string>
+    <string name="treadmill_range_heart_low">Accesa, ma la pendenza non sale perché i battiti sono molto sotto la fascia. Controlla l\'orologio o aumenta la velocità.</string>
     <string name="treadmill_off_manual">Si è spenta: hai cambiato la pendenza dal tapis roulant.</string>
     <string name="treadmill_off_failed">Si è spenta: il tapis roulant non ha accettato il comando.</string>
     <string name="treadmill_off_link">Si è spenta: il collegamento con il tapis roulant è caduto. La pendenza resta dov\'è.</string>
@@ -299,7 +299,7 @@
     <string name="machine_climber">Stepper</string>
     <string name="machine_sensor_badge">Sensore bici</string>
     <string name="machine_intro">L\'attrezzo si collega da solo e la registrazione parte quando inizi a muoverti.</string>
-    <string name="machine_intro_any">Tapis roulant, cyclette, ellittica, vogatore o stepper: cerca il tuo. Viene registrato mentre lo usi.</string>
+    <string name="machine_intro_any">Cerca il tuo attrezzo: tapis roulant, cyclette, ellittica, vogatore o stepper. Viene registrato mentre lo usi.</string>
     <string name="machine_end_save">Termina e salva</string>
     <string name="machine_end_review">Termina e controlla prima di salvare</string>
     <string name="machine_n_failed">Impossibile collegarsi all\'attrezzo.</string>
@@ -324,9 +324,9 @@
     <string name="machine_avg_pace">Passo medio sui 500 m</string>
     <string name="machine_best_pace">Passo migliore sui 500 m</string>
     <string name="tab_workout">Allenamento</string>
-    <string name="web_no_server">Configura il tuo server per allenarti qui con la web app. Le altre schermate funzionano anche senza.</string>
+    <string name="web_no_server">Per allenarti qui con la web app, configura il tuo server. Le altre schermate funzionano anche senza.</string>
     <string name="web_open_settings">Impostazioni server</string>
-    <string name="web_error">Server non raggiungibile. Controlla che il telefono sia sulla stessa rete. Fuori casa la pagina si apre senza il server solo con un indirizzo https già aperto una volta su questo telefono.</string>
+    <string name="web_error">Il server non è raggiungibile. Controlla che il telefono sia sulla stessa rete del server. Fuori casa puoi aprire la pagina anche senza il server, a due condizioni: l\'indirizzo inizia con https e l\'hai già aperto almeno una volta su questo telefono.</string>
     <string name="web_retry">Riprova</string>
     <string name="local_network_blocked">Android non permette all\'app di raggiungere la rete di casa. Nelle impostazioni dell\'app apri Autorizzazioni, Dispositivi nelle vicinanze, e scegli Consenti.</string>
     <string name="local_network_settings">Impostazioni dell\'app</string>
@@ -369,8 +369,8 @@
     <string name="profiles_default_name">Io</string>
     <string name="welcome_phone">Solo questo telefono</string>
     <string name="welcome_server">Collega un server</string>
-    <string name="welcome_phone_text">Solo questo telefono: gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia.</string>
-    <string name="welcome_server_text">Con un tuo server liftTracker hai gli stessi dati su tutti i tuoi dispositivi.</string>
+    <string name="welcome_phone_text">Se scegli Solo questo telefono, gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia, per non perderli.</string>
+    <string name="welcome_server_text">Se colleghi un tuo server liftTracker, hai gli stessi dati su tutti i tuoi dispositivi.</string>
     <string name="more_phone_page">Usa la nuova app su questo telefono</string>
     <string name="more_phone_page_desc">Gli allenamenti registrati finora non vengono spostati lì: restano in “Allenamenti registrati prima”.</string>
     <string name="more_server_phone_desc">Gli allenamenti di questo telefono si possono caricare sul server.</string>
@@ -392,12 +392,12 @@
         <item quantity="other">%1$d modifiche non sono ancora arrivate al server. Restano su questo telefono con questo indirizzo e non vengono inviate finché il server è rimosso. Meglio aprire l\'app a casa finché è tutto inviato, poi rimuoverlo.</item>
     </plurals>
     <string name="phone_upload_title">Caricare su %1$s i dati di questo telefono?</string>
-    <string name="phone_upload_text">Allenamenti: %1$d · Routine: %2$d\n\nSi aggiungono al profilo di %3$s. Su questo telefono non viene cancellato nessun dato. Puoi farlo anche dopo: Impostazioni, Dati e copie.</string>
+    <string name="phone_upload_text">Allenamenti: %1$d · Schede: %2$d\n\nSi aggiungono al profilo di %3$s. Su questo telefono non viene cancellato nessun dato. Puoi farlo anche dopo: Impostazioni, Dati e copie.</string>
     <string name="phone_upload_no">Non ora</string>
     <string name="phone_upload_yes">Carica</string>
     <string name="phone_leave_title">Scollegarsi da %1$s?</string>
-    <string name="phone_leave_text">Allenamenti, routine, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.</string>
-    <string name="phone_leave_text_incomplete">Il server non risponde: quello che è solo sul server non arriva su questo telefono. Per avere tutto, riprova quando risponde. Dati di salute, sessioni cardio e note restano comunque sul server.</string>
+    <string name="phone_leave_text">Allenamenti, schede, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.</string>
+    <string name="phone_leave_text_incomplete">Il server non risponde. Se ti scolleghi adesso, i dati che sono solo sul server non arriveranno su questo telefono. Per averli, riprova quando il server risponde. Dati di salute, sessioni cardio e note restano comunque sul server.</string>
     <string name="phone_leave_unsent">Modifiche non arrivate al server: %1$d. Restano su questo telefono.</string>
     <string name="phone_leave_yes">Scollega</string>
 </resources>

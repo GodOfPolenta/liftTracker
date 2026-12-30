@@ -113,6 +113,10 @@ loose in the list, which has no switches and no icons. The second line of a row 
 name does not tell; a problem with sending the data shows there. No line waits for the server to take its place: the others would
 move under a finger.
 
+The app may do many things, but it must stay simple. Before adding a setting, look for a default that suits nearly everybody
+and makes it needless. One that is really needed goes in the group where people would look for it, with a name that says what it
+does, and the same readers as for any text (below, "Words") say whether they find it and understand it.
+
 The search finds settings by the first letters of any word of their name, of their page and of what people call them, in both
 languages ("lb", "backup", "Garmin"), and only those this person has. The results take the place of the groups, each with its page
 below; a tap opens the page at that setting and marks it for a moment. Going back finds the results again. The field never takes the keyboard by itself. The
@@ -214,7 +218,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   and nothing is shown. A message for a gym that is not the person's own says so under its text. After six hours the chat goes back to their own.
 - The assistant has no tab of its own: the tabs are the pages about training and people, and are hidden during a workout, while it is optional, needs the network, and is most useful where it knows
   the subject. In the chat the tab of the page it was opened from stays lit. "Personal trainer" would sound like a person, as "Coach" is.
-- The page of a gym ("Ask for a routine for this gym", "Chiedi una routine per questa palestra") and that of a routine lead to it too. This opens the same chat with the first words in the field, never sent by
+- The page of a gym ("Ask for a routine for this gym", "Chiedi una scheda per questa palestra") and that of a routine lead to it too. This opens the same chat with the first words in the field, never sent by
   themselves, and with that gym chosen. What was already written there stays.
 - A change to a gym is a card too: what is added, corrected and removed, one line each, with the weight. For the gym of someone else it says that the change goes in
   a copy, and the button says "Make a copy with the changes" ("Fai una copia con le modifiche").
@@ -255,7 +259,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Under the name of an exercise a button with a stopwatch says its rest, in a superset the one after the round. It opens "Rest" ("Recupero"), with "−" and "+" of 15
   seconds for the rest between sets, or after each exercise and after the round, and for the one between warm-ups while some are left. It changes the sets still to do and the rest that runs,
   in this workout only: the routine stays as it is. "−15" and "+15" in the bar at the bottom change only the rest that runs.
-- An exercise has two notes, "Notes" ("Note") in its options: the routine note ("Nota della routine"), kept in the routine and found again every time, and the
+- An exercise has two notes, "Notes" ("Note") in its options: the routine note ("Nota della scheda"), kept in the routine and found again every time, and the
   session note ("Nota della sessione"), which stays in this workout. Those written stand under the name of the exercise, each with a small "Routine" or
   "Session" before it; at most two lines each: a tap opens them whole. The
   session note of an exercise that was skipped goes, with its name, into the note of the workout. The routine note is also in the routine, the session note in the finished workout. Without a routine there is only the second.
@@ -384,12 +388,20 @@ in Italian. Until it is chosen, it follows the first. The search of the exercise
 exercise by its Italian name, its English one and what people call it in a gym, and when the name found is not the one
 shown, it stands under it in small.
 
+**Clear before short.** Full sentences, as a person would say them, simple and serious: who does what, and why when it is not
+obvious. No sentence loses its subject, its verb or its reason to save a line. What is not needed is left out whole. A long
+explanation is split into short paragraphs; when it is only background it opens with a tap ("How it is calculated"). Warnings,
+confirmations and what is said about privacy are never hidden.
+
+New or changed texts are read, before they go in, by independent readers with different experience (someone new to the gym, someone
+who trains, someone careful with their data), who say what is unclear and which version they prefer.
+
 Both languages use the plain words of a gym, sentence case, no exclamation marks, no full stop on
 buttons. The same thing has the same name everywhere:
 
 | English | Italian |
 | --- | --- |
-| Workout, routine, exercise | Allenamento, routine, esercizio |
+| Workout, routine, exercise | Allenamento, scheda, esercizio |
 | Set, reps, rest | Serie, ripetizioni (rip.), recupero |
 | Warm-up | Riscaldamento |
 | Set done | Serie fatta |

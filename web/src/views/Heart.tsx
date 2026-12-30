@@ -4,7 +4,7 @@ import { type CardioFitness, type CardioGroup, change, type HeartTrend, setMarks
 import { loggedName } from "../lib/search";
 import type { Workout } from "../lib/types";
 import { setNumber } from "../lib/workout";
-import { Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { Lines, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { Chart, useStats } from "./Progress";
 
 const bpm = (value: number | null) => (value === null ? "–" : String(Math.round(value)));
@@ -200,7 +200,7 @@ function Fitness(props: { fitness: CardioFitness }) {
       )}
       <details>
         <summary>{t("fitness.how")}</summary>
-        <p>{t("fitness.howHelp")}</p>
+        <Lines text={t("fitness.howHelp")} />
       </details>
     </div>
   );

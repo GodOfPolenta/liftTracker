@@ -189,21 +189,27 @@ export function App() {
 }
 
 /** Always in sight while the pages show someone else. */
+async function toOneself(t: ReturnType<typeof useT>, path?: string): Promise<void> {
+  // The page may still hold a routine being written: it is saved when the page is left.
+  navigate("/routines");
+  await new Promise((done) => setTimeout(done, 50));
+  await sync();
+  const waiting = getState().pending.size + getState().failed.size;
+  if (waiting > 0 && !(await ask({ text: t("other.unsent"), action: t("other.leave"), danger: true }))) return;
+  await leaveOther(path);
+}
+
 function OtherBar(props: { name: string }) {
   const t = useT();
-  const leave = async () => {
-    // The page may still hold a routine being written: it is saved when the page is left.
-    navigate("/routines");
-    await new Promise((done) => setTimeout(done, 50));
-    await sync();
-    const waiting = getState().pending.size + getState().failed.size;
-    if (waiting > 0 && !(await ask({ text: t("other.unsent"), action: t("other.leave"), danger: true }))) return;
-    await leaveOther();
-  };
+  // The link of a routine opened while looking at someone: it is for oneself.
+  const [section, id] = useRoute();
+  useEffect(() => {
+    if (section === "routine" && id) void toOneself(t, `/routine/${id}`);
+  }, [section, id]);
   return (
     <div className="otherbar" role="status">
       <span className="grow">{t("other.of", { name: props.name })}</span>
-      <button onClick={() => void leave()}>{t("other.leave")}</button>
+      <button onClick={() => void toOneself(t)}>{t("other.leave")}</button>
     </div>
   );
 }

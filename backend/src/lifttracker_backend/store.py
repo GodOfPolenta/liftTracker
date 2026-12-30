@@ -335,7 +335,9 @@ class Store:
 
     def proposal(self, proposal_id: str, who: Principal) -> dict[str, Any]:
         with self.db.connect() as c:
-            row = c.execute("SELECT * FROM proposals WHERE id = ? AND user_id = ?", (proposal_id, who.user_id)).fetchone()
+            row = c.execute(
+                "SELECT * FROM proposals WHERE id = ? AND user_id = ?", (proposal_id, who.user_id)
+            ).fetchone()
         if row is None or (row["send_to"] and who.level != OWN):
             raise StoreError("not_found", "proposal not found")
         return self._proposal(row)

@@ -108,7 +108,7 @@
     <string name="workout_finishing">Saving…</string>
     <string name="home_server">Server (backup and analysis)</string>
     <string name="server_title">Server</string>
-    <string name="server_intro">Send finished workouts and sensor recordings to your own liftTracker server. Optional: the app works without it.</string>
+    <string name="server_intro">You can send finished workouts and sensor recordings to your own liftTracker server. It is optional: the app works without it.</string>
     <string name="server_url">Server address</string>
     <string name="server_url_hint">For example http://192.168.1.10:8000</string>
     <string name="server_url_invalid">Enter an http:// or https:// address</string>
@@ -116,7 +116,7 @@
     <string name="server_code">Code</string>
     <string name="server_code_hint">In the web app open Settings, Devices, \"Connect a device\". An lt_ token works too.</string>
     <string name="server_code_missing">Enter the code (8 characters) or an lt_ token</string>
-    <string name="server_qr_hint">Scanning the QR code with the phone\'s camera does all this for you.</string>
+    <string name="server_qr_hint">Or scan the QR code with the phone\'s camera: the phone connects by itself.</string>
     <string name="pair_title">Connect to this server?</string>
     <string name="pair_text">Your workouts and health data will be sent to it. Connect only if you know this address.</string>
     <string name="pair_replaces">It takes the place of the current server, %1$s.</string>
@@ -192,7 +192,7 @@
     <string name="workout_load_step_plus">+2.5</string>
     <string name="health_title">Health data</string>
     <string name="more_health_desc">Copy Health Connect data to your server</string>
-    <string name="health_intro">Reads body composition, heart rate, sleep, steps, energy and activities from Health Connect and sends them to your own server. Optional: the app works without it.</string>
+    <string name="health_intro">The app reads body composition, heart rate, sleep, steps, energy and activities from Health Connect and sends them to your own server. It is optional: the app works without it.</string>
     <string name="health_unavailable">Health Connect is not available on this phone.</string>
     <string name="health_update_required">Health Connect must be installed or updated from the app store.</string>
     <string name="health_permissions_needed">Permissions needed.</string>
@@ -210,7 +210,7 @@
     <string name="health_error_read">could not read Health Connect</string>
     <string name="health_rationale">liftTracker reads the data you allow (body composition, height, heart rate and its variability, VO₂ max, sleep, steps, energy, activities, distance, elevation gain and maximum speed) only to copy it to the server that you configured. It is never sent anywhere else, and activity routes are not read. You can withdraw the permissions at any time in Health Connect.</string>
     <string name="treadmill_record_title">Treadmill</string>
-    <string name="treadmill_record_intro">The treadmill connects by itself and recording starts when the belt moves. You can start the belt from here; the speed stays on the console. Keep the safety key attached.</string>
+    <string name="treadmill_record_intro">The treadmill connects by itself and recording starts when the belt moves. You can start the belt from here, but the speed is set on the console. Keep the safety key attached.</string>
     <string name="treadmill_open_probe">Bluetooth test</string>
     <string name="treadmill_connecting">Connecting to %1$s…</string>
     <string name="treadmill_connected">Connected to %1$s</string>
@@ -273,8 +273,8 @@
     <string name="treadmill_range_no_heart">On, waiting: there is no recent heart rate. Wear the watch tight, a little above the wrist bone.</string>
     <string name="treadmill_range_no_incline">On, waiting: the treadmill does not say its incline.</string>
     <string name="treadmill_range_still">On, waiting: the belt is not moving.</string>
-    <string name="treadmill_range_heart_fell">On: the heart rate reading dropped all at once, so the incline does not go up. Wear the watch tight. To start again, turn this off and on.</string>
-    <string name="treadmill_range_heart_low">On: the heart rate is far below the range, so the incline does not go up. Check the watch, or go faster.</string>
+    <string name="treadmill_range_heart_fell">On, but the incline is not going up because the heart rate reading dropped suddenly. Tighten the watch on your wrist. To resume the adjustment, turn this off and on again.</string>
+    <string name="treadmill_range_heart_low">On, but the incline does not go up because the heart rate is far below the range. Check the watch, or go faster.</string>
     <string name="treadmill_off_manual">Turned off: the incline was changed on the treadmill.</string>
     <string name="treadmill_off_failed">Turned off: the treadmill did not accept the command.</string>
     <string name="treadmill_off_link">Turned off: the connection to the treadmill was lost. The incline stays where it is.</string>
@@ -300,7 +300,7 @@
     <string name="machine_climber">Stair climber</string>
     <string name="machine_sensor_badge">Bike sensor</string>
     <string name="machine_intro">The machine connects by itself and recording starts when you start moving.</string>
-    <string name="machine_intro_any">Treadmill, bike, elliptical, rowing machine or stair climber: search for yours. It is recorded as you use it.</string>
+    <string name="machine_intro_any">Search for your machine: treadmill, bike, elliptical, rowing machine or stair climber. It is recorded as you use it.</string>
     <string name="machine_end_save">End and save</string>
     <string name="machine_end_review">End and check before saving</string>
     <string name="machine_n_failed">Could not connect to the machine.</string>
@@ -325,9 +325,9 @@
     <string name="machine_avg_pace">Average pace per 500 m</string>
     <string name="machine_best_pace">Best pace per 500 m</string>
     <string name="tab_workout">Workout</string>
-    <string name="web_no_server">Set up your server to train here with the web app. The other screens work without it.</string>
+    <string name="web_no_server">To train here with the web app, set up your server. The other screens work without it.</string>
     <string name="web_open_settings">Server settings</string>
-    <string name="web_error">The server cannot be reached. Check that the phone is on the same network. Away from home the page opens without the server only with an https address already opened once on this phone.</string>
+    <string name="web_error">The server cannot be reached. Check that the phone is on the same network as the server. Away from home you can open the page without the server too, on two conditions: the address starts with https and you have already opened it at least once on this phone.</string>
     <string name="web_retry">Retry</string>
     <string name="local_network_blocked">Android does not let the app reach your home network. In the app\'s settings open Permissions, Nearby devices, and choose Allow.</string>
     <string name="local_network_settings">App settings</string>
@@ -370,8 +370,8 @@
     <string name="profiles_default_name">Me</string>
     <string name="welcome_phone">Only this phone</string>
     <string name="welcome_server">Connect a server</string>
-    <string name="welcome_phone_text">Only this phone: your workouts stay here and no network is needed. Save a backup file now and then.</string>
-    <string name="welcome_server_text">With your own liftTracker server the same data are on all your devices.</string>
+    <string name="welcome_phone_text">If you choose Only this phone, your workouts stay here and no network is needed. Save a backup file now and then, so you do not lose them.</string>
+    <string name="welcome_server_text">If you connect your own liftTracker server, you have the same data on all your devices.</string>
     <string name="more_phone_page">Use the new app on this phone</string>
     <string name="more_phone_page_desc">Workouts recorded until now are not moved into it: they stay under “Workouts recorded before”.</string>
     <string name="more_server_phone_desc">The workouts of this phone can be uploaded to the server.</string>
@@ -398,7 +398,7 @@
     <string name="phone_upload_yes">Upload</string>
     <string name="phone_leave_title">Disconnect from %1$s?</string>
     <string name="phone_leave_text">Workouts, routines, gym and body weights stay on this phone and you go on from here. Health data, cardio sessions and notes stay on the server.</string>
-    <string name="phone_leave_text_incomplete">The server does not answer: what is only on the server will not reach this phone. To have everything, try again when it answers. Health data, cardio sessions and notes stay on the server in any case.</string>
+    <string name="phone_leave_text_incomplete">The server does not answer. If you disconnect now, the data that are only on the server will not reach this phone. To get them, try again when the server answers. Health data, cardio sessions and notes stay on the server in any case.</string>
     <string name="phone_leave_unsent">Changes that did not reach the server: %1$d. They stay on this phone.</string>
     <string name="phone_leave_yes">Disconnect</string>
 </resources>
