@@ -158,7 +158,7 @@ Google asks for some of these already in the internal test, for others only late
 | Category, age | Health and fitness; adults |
 | Access to the app | Everything opens without an account: the first page offers to begin. A server of one's own is optional |
 | Health features | Activity and fitness. Not a medical device, no diagnosis |
-| Health Connect, body measurements | Weight, height and body fat: the person's trend next to the loads lifted |
+| Health Connect, body measurements | Weight and body fat: the person's trend next to the loads lifted |
 | Health Connect, heart | Heart rate, at rest, its variability, VO₂ max: how hard a workout was and how the person recovers |
 | Health Connect, activity | Steps, exercise, distance, elevation, speed: days with sport outside the gym |
 | Health Connect, sleep | Recovery, next to the training of the day before |
