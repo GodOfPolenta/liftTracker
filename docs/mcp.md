@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.35** (draft) · Status: under review · Implementation: the
+Contract version: **0.36** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -48,7 +48,7 @@ their resources and tools are not offered.
 | --- | --- | --- |
 | `list_workouts` | `from_date`, `to_date`, `cursor`, `limit` | Workout summaries, newest first: `id`, `name`, `started_at`, `ended_at`, `time_zone`, `updated_at`, counts, and per exercise its name and number of completed sets; `next_cursor` |
 | `get_workout` | `workout_id` | The stored workout document (`api.md`) plus `recordings_stored`: metadata of the uploaded recordings linked to it |
-| `get_exercise_history` | `exercise` (catalog id or part of the name, case-insensitive), `from_date`, `to_date` | Per workout: date, exercise name, completed sets (`set_type`, `load_kg`, `load_mode`, `reps`, `rpe`, `pushes`, `started_at`, `ended_at`) and `e1rm_kg` |
+| `get_exercise_history` | `exercise` (catalog id or part of the name, case-insensitive), `from_date`, `to_date` | Per workout: date, exercise name, completed sets (`set_type`, `load_kg`, `load_mode`, `reps`, `duration_s`, `duration_left_s`, `duration_right_s`, `rpe`, `pushes`, `started_at`, `ended_at`) and `e1rm_kg` |
 | `list_recordings` | `workout_id`, `from_date`, `to_date` | Recording metadata (`id`, `workout_id`, `sha256`, `size_bytes`, `uploaded_at`, `started_at`) |
 | `get_recording` | `recording_id`, `max_events` (default 500, max 5000) | Summary of a `.lt-rec.zip` (`recording-format.md`): `meta.json`, entries with sizes, `events.jsonl` with each event's wall-clock time `at`, `labels.json` if present, `events_truncated` |
 
@@ -72,7 +72,7 @@ is authored `ai`.
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
+| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source`; `unilateral` true when each side is held for a time of its own |
 | `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals, dumbbell loads per hand and plates per side reachable with the inventory. In a list longer than 60, four or more loads at the same distance are one `{"from", "to", "step"}`. `can_edit`: false when it is someone else's and only a copy can be changed. `other_gyms`: `id`, `name`, `mine`, `can_edit` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
 | `list_routines` | | `id`, `name`, `folder`, `revision`, `updated_at`, exercise names |
 | `get_routine` | `routine_id`, `revision` (default: current) | Name, content, revision number, author and comment |
@@ -555,3 +555,4 @@ Predefined prompts for recurring flows:
 | 0.33 | Backend 0.67: `list_friends`, `get_friend_training`, `propose_routine_for_friend`; the assistant of a coach always proposes |
 | 0.34 | Backend 0.70: one connection for all the people someone coaches: `list_coached_people`, `person_id` |
 | 0.35 | Backend 0.71: `none` and an error for unknown words in `search_exercises`, no error without a gym in `get_equipment`, `first` in `get_friend_training`, a new name alone in `propose_routine_patch` |
+| 0.36 | Backend 0.72: `unilateral` in `search_exercises`; the times of a set held, and of its two sides, in what was done |

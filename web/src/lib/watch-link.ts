@@ -258,6 +258,8 @@ function tick(id: string, mine: WatchEvent[]): void {
   } else if (unfinished?.id === id) {
     const next = restoreFinished(workout, unfinished, mine, usual, Date.now(), stored);
     if (next !== workout) save("workout", next);
+    // The second side of a set may come later than the first.
+    unfinished = mine.reduce((w, e) => applyWatchEvent(w, e, usual, Date.now(), stored), unfinished);
   }
 }
 

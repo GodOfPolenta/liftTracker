@@ -13,6 +13,7 @@ import { counted, dayOf, isoDay, mondayOf, ordered, repsOf } from "./stats";
 import type { State } from "./store";
 import type { Exercise, Gym, LoadMode, Routine, Workout, WorkoutSet } from "./types";
 import { type Units, unitsOf } from "./units";
+import { sidedTime } from "./workout";
 
 export const MAX_REQUEST = 2000;
 const MAX_ROUTINES = 14;
@@ -40,7 +41,7 @@ export function offered({ exercises, workouts, routines }: Pick<Known, "exercise
 }
 
 const timed = (e: Exercise) => e.tracking_type === "duration" || e.tracking_type === "weight_duration";
-const marks = (e: Exercise) => `${timed(e) ? " [timed]" : ""}${e.default_load_mode === "per_side" ? " [per side]" : ""}`;
+const marks = (e: Exercise) => `${timed(e) ? (e.unilateral ? " [timed, each side]" : " [timed]") : ""}${e.default_load_mode === "per_side" ? " [per side]" : ""}`;
 
 function names(list: Exercise[]): string {
   const byMuscle = new Map<string, string[]>();
@@ -55,7 +56,7 @@ const HOW: Record<LoadMode, string> = { total: "in all", per_hand: "per hand", p
 
 function setText(s: WorkoutSet, e: Exercise, u: Units): string {
   const reps = repsOf(s);
-  const what = s.duration_s && !reps ? `${s.duration_s} s` : `${reps ?? "?"} reps`;
+  const what = s.duration_s && !reps ? `${s.duration_s} s${sidedTime(s) ? " each side" : ""}` : `${reps ?? "?"} reps`;
   // Written otherwise than usual: read as usual it would be twice the load, or half.
   const how = s.load_mode && s.load_mode !== e.default_load_mode ? ` ${HOW[s.load_mode]}` : "";
   return `${what}${s.load_kg ? ` x ${u.shownLoad(s.load_kg)} ${u.mass}${how}` : ""}${s.rir != null ? ` (RIR ${s.rir})` : ""}`;
@@ -209,7 +210,7 @@ function blocksIn(text: string): { blocks: Block[]; faulty: boolean } {
 }
 
 const plain = (name: string) => fold(name).replace(/[^a-z0-9]+/g, "");
-const unmarked = (name: string) => name.replace(/\s*\[(timed|per side)\]/gi, "");
+const unmarked = (name: string) => name.replace(/\s*\[(timed|timed, each side|per side)\]/gi, "");
 const count = (v: unknown): unknown => (typeof v === "string" && /^\d+([.,]\d+)?$/.test(v.trim()) ? Number(v.replace(",", ".")) : v);
 
 /** The sets of an exercise, also in the shorter ways an AI may write them: "sets": 3 beside the reps, "reps": "6-8". */

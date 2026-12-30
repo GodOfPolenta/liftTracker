@@ -491,6 +491,8 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .set-row.current:not(.open) > .set-head :is(b, .n) { font-weight: 700; color: var(--text); }
 .set-head .is-done { flex: none; width: 22px; color: var(--ok); }
 .set-head .previous { color: var(--muted); }
+.previous-head .sides { float: left; margin-left: 44px; }
+.icon.side-done { display: inline; margin-left: 4px; vertical-align: -3px; color: var(--ok); stroke-width: 3; }
 .previous-head { padding: 0 64px 2px 0; text-align: right; font-size: 0.88rem; color: var(--muted); }
 .set-head .is-done .icon { stroke-width: 2.8; }
 .set-head .turn { color: var(--muted); flex: none; transform: rotate(90deg); transition: transform 0.15s; }
@@ -559,6 +561,7 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .dock-info .count b { font: 700 1.9rem/1 var(--display); color: var(--text); }
 .dock-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 /* While resting the time can be read from the bench, and what comes next under it. */
+.dock-info .count .side { font-size: 1.25rem; font-weight: 700; color: var(--text); }
 .dock.resting .count { flex-wrap: wrap; gap: 0 10px; }
 .dock.resting .count b { font-size: 4rem; line-height: 0.95; }
 .coming { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }

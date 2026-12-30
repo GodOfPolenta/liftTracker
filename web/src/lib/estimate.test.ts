@@ -35,6 +35,9 @@ test("without a past the estimate is sets, rests and setting up", () => {
   // In a superset only the end of the round rests; a held set lasts its own time.
   const pair = routine(item("squat", 2, { rest_s: 0, superset_group: 1 }), item("plank", 2, { rest_s: 90, superset_group: 1, sets: [{ set_type: "normal", duration_s: 45 }, { set_type: "normal", duration_s: 45 }] }));
   expect(expectedS(pair, [], { exercises })).toBe(2 * 120 + 2 * 70 + 2 * 75 + 90);
+  // Held on each side it takes twice its time.
+  const sides = new Map(exercises).set("plank", { ...exercises.get("plank")!, unilateral: true });
+  expect(expectedS(pair, [], { exercises: sides })).toBe(2 * 120 + 2 * 70 + 2 * 120 + 90);
 });
 
 test("the last times correct it, and one odd day changes little", () => {
