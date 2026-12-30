@@ -23,6 +23,13 @@ public protocol WatchStoring: AnyObject {
     func saveQueue(_ queue: EventQueue)
     func loadSnapshot() -> StoredSnapshot?
     func saveSnapshot(_ snapshot: StoredSnapshot)
+    /// The routines ready to start, as received.
+    func loadRoutines() -> String?
+    func saveRoutines(_ json: String)
+    /// The workout started on this watch, as a snapshot, until the phone has it.
+    func loadOwn() -> String?
+    /// Nil deletes it.
+    func saveOwn(_ json: String?)
     func loadHeart() -> HeartBuffer
     /// False when it could not be appended: the whole buffer is saved then.
     func appendHeart(_ entry: HeartEntry) -> Bool
@@ -31,6 +38,10 @@ public protocol WatchStoring: AnyObject {
     var usedAtMs: Int64 { get set }
     /// Id of the workout shown last.
     var shownWorkout: String? { get set }
+    /// Prepared workouts started since the routines were made: their id and when.
+    var begunRoutines: [String: Int64] { get set }
+    /// The person has opened the question on finishing: the hint is no longer needed.
+    var finishLearned: Bool { get set }
 }
 
 /// The way to the phone.

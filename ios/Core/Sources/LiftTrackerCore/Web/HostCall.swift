@@ -10,6 +10,8 @@ public enum HostCall: Equatable, Sendable {
     case restStart(endEpochMs: Double, title: String, text: String)
     case restStop
     case watchPublish(json: String)
+    /// The routines ready to start on the watch.
+    case watchRoutines(json: String)
     case treadmillOpen(workoutId: String, setId: String)
     case machineOpen(workoutId: String, setId: String, kind: MachineKind)
     /// The page took this result: it is not offered again.
@@ -72,6 +74,9 @@ public enum HostCall: Equatable, Sendable {
         case "watchPublish":
             guard let json = text(0), !json.isEmpty, json.utf8.count <= maxSnapshotBytes else { return nil }
             return .watchPublish(json: json)
+        case "watchRoutines":
+            guard let json = text(0), !json.isEmpty, json.utf8.count <= maxSnapshotBytes else { return nil }
+            return .watchRoutines(json: json)
         case "treadmillOpen": return ids().map { .treadmillOpen(workoutId: $0.0, setId: $0.1) }
         case "machineOpen":
             guard let (workout, set) = ids(), let kind = text(2).flatMap(MachineKind.init) else { return nil }

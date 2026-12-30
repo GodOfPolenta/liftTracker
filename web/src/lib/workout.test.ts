@@ -385,6 +385,9 @@ test("a superset is done round by round and rests only after the round", () => {
   expect(restState(w, min(2))).toMatchObject({ changeover: false, plannedS: 120 });
   w = adjustRest(w, 15, min(2));
   expect(restState(w, min(2))!.plannedS).toBe(135);
+  // The number of the watches: a second begun counts whole, and it is over at the end, not before.
+  const left = (ms: number) => restState(w, min(2) + ms)!.remainingS;
+  expect([-300, 0, 1, 999, 1000, 1001, 134_999, 135_000, 135_999, 136_000].map(left)).toEqual([135, 135, 135, 135, 134, 134, 1, 0, 0, -1]);
   // Over by 3 s it gives 12 more; over by much more it still gives 15 from now.
   const over = (s: number) => min(2) + (135 + s) * 1000;
   expect(restState(adjustRest(w, 15, over(3)), over(3))!.remainingS).toBe(12);

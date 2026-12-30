@@ -242,7 +242,7 @@
 "upload_error_server" = "server error";
 "upload_error_unauthorized" = "wrong token";
 "upload_error_unreachable" = "server unreachable";
-"watch_desc" = "Confirm sets from the Apple Watch. The workout comes from the web app.";
+"watch_desc" = "Start workouts and confirm sets from the Apple Watch.";
 "watch_state_connected" = "Watch connected";
 "watch_state_not_installed" = "The watch app is not installed";
 "watch_state_not_paired" = "No Apple Watch is paired";

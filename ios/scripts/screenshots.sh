@@ -85,8 +85,9 @@ for size in 'SE.*40mm' 'SE.*44mm'; do
   name="watch-$(sed 's/.*\*//' <<<"$size")"
   xcrun simctl boot "$watch"; xcrun simctl bootstatus "$watch" -b >/dev/null
   xcrun simctl install "$watch" build/simwatch/Build/Products/Debug-watchsimulator/LiftTrackerWatch.app
-  for screen in none set rest rest-over superset warmup bodyweight long undo complete held-goal held-lead held-running \
-    held-load stop dimmed dimmed-held more; do
+  for screen in none set rest rest-over superset warmup bodyweight long undo complete held-goal held-side held-lead held-running \
+    held-load stop dimmed dimmed-held more home home-long home-one list picked finish delete hint all-done saved \
+    dimmed-home; do
     shoot "$watch" $app.watchkitapp "$name-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
   done
   xcrun simctl shutdown "$watch"

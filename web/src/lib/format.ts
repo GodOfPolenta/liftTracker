@@ -78,3 +78,8 @@ export function capital(text: string): string {
 export function dateRange(from: Date, to: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(dates(locale), options).formatRange(from, to).replace(/\b0(\d)\b/g, "$1");
 }
+
+/** Milliseconds to the next whole step of `everyMs` counted from `from`, before or after it; never 0. */
+export function untilStep(from: number, everyMs: number, now = Date.now()): number {
+  return everyMs - ((((now - from) % everyMs) + everyMs) % everyMs);
+}

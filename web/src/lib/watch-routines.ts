@@ -34,9 +34,11 @@ function localDate(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-/** Every routine as the workout it would be now: the message for the watch, and the workouts kept here. */
-export function prepareRoutines(c: PrepareContext, now = Date.now()): { message: object; prepared: Prepared } {
+/** Every routine as the workout it would be now: the message for the watch, and the workouts kept here.
+ * `after`: when the list before was made; the new one counts as later also with the clock set back. */
+export function prepareRoutines(c: PrepareContext, now = Date.now(), after = 0): { message: object; prepared: Prepared } {
   const t = (key: MessageKey, values?: Record<string, string | number>) => translate(c.locale, key, values);
+  const made = Math.max(now, after + 1);
   const done = finished(c.workouts);
   const options = { exercises: c.exercises, history: done, name: "", now, ...c.start };
   const ready = routinesInTurn(c.routines, done, now)
@@ -68,11 +70,11 @@ export function prepareRoutines(c: PrepareContext, now = Date.now()): { message:
   return {
     message: {
       schema: "lifttracker.watch-routines/1",
-      made_ms: now,
+      made_ms: made,
       routines: ready.map((r) => ({ about: about(r), workout: shownWorkout(r.workout, c) })),
       days: Object.fromEntries(days),
     },
-    prepared: { made: now, workouts: ready.map(({ workout }) => workout) },
+    prepared: { made, workouts: ready.map(({ workout }) => workout) },
   };
 }
 

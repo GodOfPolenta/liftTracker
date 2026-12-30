@@ -28,7 +28,7 @@ tests, and that a report from whoever has the device is very welcome:
 | --- | --- |
 | Holding a heart rate range with the incline of the treadmill | Long use on real treadmills |
 | Bikes, ellipticals, rowers and stair climbers ([`cardio-machines.md`](cardio-machines.md)) | Not tried on real hardware |
-| Starting and finishing a workout on the Wear OS watch, also without the phone ([ADR 0041](adr/0041-start-on-the-watch.md)) | A trial on a real watch. The Apple Watch can follow with the same messages |
+| Starting and finishing a workout on the Wear OS watch and on the Apple Watch, also without the phone ([ADR 0041](adr/0041-start-on-the-watch.md)) | A trial on a real watch, for both |
 | iPhone and Apple Watch apps ([`ios.md`](ios.md)) | The Apple Watch app is not tried on real hardware |
 | Garmin watches, also starting and finishing a workout there without the phone ([`garmin.md`](garmin.md), [ADR 0043](adr/0043-routines-on-garmin-watches.md)) | Not tried on real watches |
 | Sending a routine to a friend or with a link | Use between real people |

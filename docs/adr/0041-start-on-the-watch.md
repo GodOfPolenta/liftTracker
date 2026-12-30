@@ -32,4 +32,4 @@ performance, order of supersets) are in the web app, and the page lives only whi
   treadmill, no home automation.
 - The events of the home automations are sent only when `begin` or `end` arrives within 10 minutes.
 - Data of the phone app deleted between the start and the return of the watch: the prepared workout is gone, and that workout with it.
-- Apple Watch can follow with the same messages. Garmin has its own messages and little memory: later, if at all.
+- The Apple Watch follows with the same messages over its own transport (`docs/ios.md`). Garmin has its own messages and little memory: later, if at all.

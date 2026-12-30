@@ -64,7 +64,7 @@
     <string name="routines_choose">Choose a routine</string>
     <string name="routines_start">Start</string>
     <string name="routines_none">No routines on the watch</string>
-    <string name="routines_none_text">Open liftTracker on your phone, with the watch nearby. If they do not arrive, turn on the watch in the settings of the app.</string>
+    <string name="routines_none_text">Open liftTracker on your phone, with the watch nearby. If the routines do not arrive, turn on the watch in the settings of the app.</string>
     <string name="finish_question">Finish the workout?</string>
     <plurals name="finish_sets_done">
         <item quantity="one">%1$d of %2$d sets done</item>

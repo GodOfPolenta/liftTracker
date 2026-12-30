@@ -26,6 +26,12 @@ func runningWorkoutId(_ snapshot: String) -> String? {
     workoutIn(snapshot) ?? nil
 }
 
+/// Whether the workout in progress was started on the watch: the watch app is open then, or was.
+func begunOnWatch(_ snapshot: String) -> Bool {
+    guard let workout = try? WatchJSON.parse(snapshot)?.fields().value("workout")?.fields() else { return false }
+    return workout.value("begun_on") != nil
+}
+
 /// `snapshot` with no workout, the rest as it is; nil when it is not a snapshot.
 func withoutWorkout(_ snapshot: String) -> String? {
     guard case var .object(fields) = WatchJSON.parse(snapshot),

@@ -139,6 +139,18 @@ test("after a new start of the page a workout can still begin from the list the 
   expect(second.store.getState().activeWorkoutId).toBe("w");
 });
 
+test("with the clock set back a new list still counts as later", async () => {
+  const first = await page();
+  const list = first.out.routines[0];
+  first.send([], list.made_ms);
+  vi.setSystemTime(NOW - 24 * 60 * MIN);
+  const second = await page();
+  const next = second.out.routines.at(-1);
+  expect(next.made_ms).toBe(list.made_ms + 1);
+  second.send([begin(1, "w", next.routines[0].workout.id, NOW)]);
+  expect(second.store.getState().activeWorkoutId).toBe("w");
+});
+
 test("a workout being corrected cannot be finished on the watch, and is kept when another one starts there", async () => {
   const { store, out, send, last } = await page();
   const from = out.routines[0].routines[0].workout.id;
