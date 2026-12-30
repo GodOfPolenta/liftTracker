@@ -53,6 +53,7 @@ class WebAppBridge(
     private val configuredToken: () -> String,
     private val rest: RestController,
     private val watch: (String) -> Unit,
+    private val routines: (String) -> Unit,
     private val treadmill: TreadmillBridge,
     private val frame: FrameBridge,
     private val save: (name: String?, json: String) -> Unit,
@@ -136,6 +137,12 @@ class WebAppBridge(
     fun watchPublish(json: String?) {
         val snapshot = json?.takeIf(::fitsWatch) ?: return
         main.post { if (trusted()) watch(snapshot) }
+    }
+
+    @JavascriptInterface
+    fun watchRoutines(json: String?) {
+        val message = json?.takeIf(::fitsWatch) ?: return
+        main.post { if (trusted()) routines(message) }
     }
 
     @JavascriptInterface

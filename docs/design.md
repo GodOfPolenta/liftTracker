@@ -398,8 +398,14 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   time left, never as the time of day it ends at.
 - The watch opens on the workout by itself when one starts on the phone. A switch in its "More" ("Altro")
   turns this off. It closes by itself when the workout ends on the phone.
-- The watch app has one icon in the app list. The heart rate strap opens from a small "More" ("Altro")
-  button, shown only when there is no workout; the sensor is there only with the watch's test mode on.
+- Without a workout the watch shows the next routine, with the line of the home page on why, its length and "Start" ("Inizia") at the bottom. "Other
+  routines" ("Altre schede") above it opens the list; a tap there opens that routine, and starts nothing. Swiping right goes back.
+- During a workout a swipe to the right asks "Finish the workout?" ("Terminare l'allenamento?"), with "Finish and save" in the middle and "Go on" at the
+  bottom, as for a recording. Without a set done it offers to delete it. A line says so for 6 s at each workout, until the person has done it once. With all sets done "Finish" is the button at the bottom.
+- Finished without the phone, the watch says that the workout is saved there and arrives when the phone app is opened nearby.
+- The button at the bottom is always the small edge button of Wear OS, the same shape on every screen.
+- The watch app has one icon in the app list. The heart rate strap opens from "More" ("Altro"), only without
+  a workout: at the end of the list of routines, or on the first screen without a list; the sensor is there only with the watch's test mode on.
 
 ## Words
 
