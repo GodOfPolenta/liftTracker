@@ -38,6 +38,8 @@ const stored = (o, count = 5) => {
 const begun = (o) => { const w = stored(o); w.key("start"); return w.wait(1, 118); };
 
 const scenes = {
+  side: (o) => start(o, { x: [["Side plank", 4, "kg", "reps", -1, ""]], s: ["right", "left"].map((side, n) => [`a:${side}`, 0, o.language === "it" ? `1/3 ${["destro", "sinistro"][n]}` : `1/3 ${side}`, "normal", "", -1, -1, 30, 0, 0, 45, -1]) }),
+  otherside: (o) => { const w = scenes.side(o); w.key("start"); w.wait(50, 118).key("start"); return w.wait(6, 118); },
   routine: (o) => stored(o),
   routine2: (o) => { const w = stored(o); w.key("down"); return w; },
   begun: (o) => begun(o),

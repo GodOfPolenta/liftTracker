@@ -610,6 +610,16 @@ test("sets of two sides keep their part under one new id", () => {
   assert.match(right, /:right$/);
   assert.equal(left, right.replace(":right", ":left"));
   assert.equal(set(watch)[0], right);
+  // One side, its rest, then the other.
+  assert.ok(watch.texts().includes("1/1 right"));
+  watch.wait(1).key("start");
+  watch.wait(5 + 45).key("start");
+  watch.wait(5);
+  assert.equal(set(watch)[0], left);
+  assert.match(watch.texts().join(" "), /1\/1 left · 0:05/);
+  watch.wait(6).key("start");
+  watch.wait(5 + 30).key("start");
+  assert.deepEqual(events(watch).filter((e) => e[1] === "d").map((e) => [e[3], e[7]]), [[right, 45], [left, 30]]);
 });
 
 test("started by mistake it is deleted, and the routine is the first again", () => {
