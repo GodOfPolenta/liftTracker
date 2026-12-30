@@ -381,7 +381,7 @@ drawn style has only the man.
 Some exercises exist twice, on the equipment of a gym at home and on the machine of a commercial
 gym (a walk on the treadmill is uphill at home, flat in the gym): the entry of the second has `"gear": "gym"` in the index. `?gear=home|gym` asks for one;
 without it the profile's `animation_gears` for that exercise decides, then its `animation_gear`. An exercise that exists once is sent whatever
-is asked, unless its entry says `"gear": "home"`: it is then not sent to who asks for the machine.
+is asked, unless its entry says `"gear": "home"`: a built-in exercise is then not sent to who asks for the machine.
 Without the folder the fallback is simply absent.
 
 ## Gyms

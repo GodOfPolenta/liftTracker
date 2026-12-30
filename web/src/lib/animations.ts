@@ -22,8 +22,9 @@ export function animationOf(index: AnimationIndex, exercise: Named, gear: Animat
   const fits = Object.entries(index).filter(
     ([key, e]) => key === ref || e.exercise_ids?.includes(exercise.id) || (ref && e.free_exercise_db?.includes(ref)) || names.some((n) => e.names?.includes(n)),
   );
-  // One marked "home" is not the machine: whoever wants the machine gets nothing rather than the wrong equipment.
-  return (fits.find(([, e]) => (e.gear ?? "home") === gear) ?? fits.find(([, e]) => gear === "home" || e.gear !== "home"))?.[0] ?? null;
+  // One marked "home" is not the machine: whoever wants the machine gets nothing rather than the wrong equipment. An own
+  // exercise named after that equipment means it.
+  return (fits.find(([, e]) => (e.gear ?? "home") === gear) ?? fits.find(([, e]) => gear === "home" || !ref || e.gear !== "home"))?.[0] ?? null;
 }
 
 export const animationFile = (name: string, view: "front" | "back", model: FigureModel): string => `${model === "woman" ? "3d-woman" : "3d"}/${name}-${view}.webp`;

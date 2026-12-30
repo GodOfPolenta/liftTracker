@@ -737,7 +737,7 @@ function Picture(props: { exerciseId: string; mediaRef?: string | null; exercise
   useEffect(() => {
     setWanted(undefined);
     setMedia(null);
-  }, [props.exerciseId]);
+  }, [props.exerciseId, gear]);
   useEffect(() => {
     let url: string | null = null;
     let cancelled = false;

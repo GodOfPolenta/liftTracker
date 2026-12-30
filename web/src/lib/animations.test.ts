@@ -25,8 +25,9 @@ test("an exercise of the project's own is found by the name of its animation", (
 test("the equipment chosen decides between two", () => {
   expect(["home", "gym"].map((gear) => animationOf(index, exercise({ source_ref: "Walking" }), gear as "home" | "gym"))).toEqual(["walk-up", "walk-flat"]);
   // Marked "home", it is not sent to whoever uses the machine.
-  const only: AnimationIndex = { levers: { gear: "home", free_exercise_db: ["Incline"] } };
+  const only: AnimationIndex = { levers: { gear: "home", free_exercise_db: ["Incline"], names: ["press on levers"] } };
   expect(["home", "gym"].map((gear) => animationOf(only, exercise({ source_ref: "Incline" }), gear as "home" | "gym"))).toEqual(["levers", null]);
+  expect(animationOf(only, exercise({ source: "custom", name_en: "Press on levers" }), "gym")).toBe("levers");
 });
 
 test("ahead of time only the main side of what is in a routine", () => {

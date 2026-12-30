@@ -213,8 +213,9 @@ def add_hub_routes(
                 or names & set(entry.get("names", []))
             ):
                 continue
-            # Marked "home", it is not the machine: nothing is better than the wrong equipment.
-            if wanted == "gym" and entry.get("gear") == "home":
+            # Marked "home", it is not the machine: nothing is better than the wrong equipment. An own exercise
+            # named after that equipment means it.
+            if wanted == "gym" and source_ref and entry.get("gear") == "home":
                 continue
             if not MEDIA_RE.match(key):
                 return None
