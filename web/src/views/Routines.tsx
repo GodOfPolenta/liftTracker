@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { uuidv7 } from "../lib/ids";
-import { decideProposal, sync } from "../lib/store";
+import { request } from "../lib/api";
+import { decideProposal, getState, leaveOther, sync } from "../lib/store";
 import { finished, lastOf } from "../lib/plan";
 import { other } from "../lib/other";
 import type { Proposal } from "../lib/types";
@@ -130,6 +131,34 @@ export function Routines() {
           <Icon name="next" size={20} />
         </button>
       )}
+      {other()?.invited && <StopCoaching />}
     </Page>
+  );
+}
+
+/** The end of a coaching that began with an invitation, from the coach's side. */
+function StopCoaching() {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  const { id, name } = other()!;
+  const stop = async () => {
+    if (!(await ask({ text: t("athlete.stopConfirm", { name }), action: t("athlete.stop"), danger: true }))) return;
+    setFailed(false);
+    try {
+      // In one's own name, not in the place of the person.
+      await request(getState().token, "DELETE", `/api/v1/me/athletes/${id}`, undefined, { "X-Person": "" });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    await leaveOther();
+  };
+  return (
+    <>
+      {failed && <p className="error" role="alert">{t("setup.failed")}</p>}
+      <button className="small danger" onClick={() => void stop()}>
+        {t("athlete.stop")}
+      </button>
+    </>
   );
 }

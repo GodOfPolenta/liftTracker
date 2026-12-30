@@ -11,6 +11,7 @@ import { Icon, navigate, openTab, useLocale, useArrival, useRoute, useScrollPlac
 import { CardioDetail } from "./views/Cardio";
 import { Assistant } from "./views/Assistant";
 import { Chat } from "./views/Chat";
+import { InviteForOthers, InvitePage, MyCoach, TakeInvite } from "./views/CoachInvite";
 import { Connect } from "./views/Connect";
 import { Copy } from "./views/Copy";
 import { CoachPage } from "./views/Coach";
@@ -99,6 +100,7 @@ export function App() {
   if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
   if (section === "gym" && id && !connected) return <GymForOthers code={id} />;
+  if (section === "coach" && id && !connected && !here) return <InviteForOthers data={id} onHere={() => setHere(true)} />;
   const connecting = section === "connect" && id;
   if (!connected) return <Setup forAssistant={Boolean(connecting)} />;
   if (connecting) return <Connect id={id} />;
@@ -106,16 +108,23 @@ export function App() {
 
   const seen = other();
   // Where friends and coach were before they had a tab: links and older pages still lead there.
-  const people = section === "people" || (section === "more" && (id === "groups" || id === "copy"));
+  const people = section === "people" || section === "coach" || (section === "more" && (id === "groups" || id === "copy"));
   // The chat opens from many pages, and goes back there.
   const tab = seen && section === "" ? "routines" : section === "assistant" ? cameFrom.current : section === "cardio" ? "history" : section === "exercise" ? "progress" : people ? "people" : section === "workout" || section === "received" ? "" : section === "routine" ? "routines" : section;
   if (section !== "assistant" && (tab === "people" || TABS.some(([path]) => path === tab))) cameFrom.current = tab;
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
-  if (seen && ["", "workout", "more", "assistant", "gym", "people", "received", "routine"].includes(section)) view = <Routines />;
+  if (seen && ["", "workout", "more", "assistant", "gym", "people", "coach", "received", "routine"].includes(section)) view = <Routines />;
   else if (section === "workout") view = <WorkoutLive />;
   else if (section === "assistant") view = <Chat />;
-  else if (people) view = id === "copy" ? <Copy /> : <Together />;
+  else if (people) {
+    if (section === "coach" && id) view = <TakeInvite key={id} data={id} />;
+    else if (id === "copy") view = <Copy />;
+    else if (id === "invite") view = <InvitePage />;
+    else if (id === "code") view = <TakeInvite />;
+    else if (id === "coach" && route[2]) view = <MyCoach id={route[2]} />;
+    else view = <Together />;
+  }
   else if (section === "routines" && id && seen?.level === "friend") view = <RoutineOnly id={id} />;
   else if (section === "routines" && id) {
     const routine = state.routines.get(id);

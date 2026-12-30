@@ -184,7 +184,12 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   something one comes back to, like the history, not a setting. The search of the settings leads there too.
 - The tab is there for who is in a group, has a coach or someone to coach, or is on a server that sends copies to another one: also before anybody
   shares, because that is chosen there. Nobody else sees it, nor does the app without a server. The device remembers it, so that it is in its place from the start and without a network.
-- From top to bottom: a coach who asks, people one coaches, friends, friends on the other server, sharing, one's own coach.
+- From top to bottom: a coach who asks, one's own coach, people one coaches, friends, friends on the other server, sharing, then "Coach" with two buttons, always there: "Coach someone"
+  ("Allena una persona") and "I have a coach's code" ("Ho il codice di un coach").
+- One's own coach is a row. It opens a page with what they see and do, in the same words as before accepting, and the button that ends it.
+- An invitation is one page: the QR code, the code to type, the button that sends the link, until when it lasts and for which server. It turns by itself into "… has accepted you".
+  The coach ends the coaching of someone who accepted an invitation with a small button under that person's routines.
+- A link opened where nobody is signed in offers the app first, then the code to type and the browser. It does not say who the coach is.
 - A person is a row like a workout: the muscles of the last one, the name, then when and what ("Today · Push"). Who trained last comes first.
   A friend opens on the history, a person one coaches on the routines.
 - In a group and not sharing yet, the button that shares is the main one. With more groups, or once it is on, it is a box to tick.

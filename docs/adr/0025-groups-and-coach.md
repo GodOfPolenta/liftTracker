@@ -1,6 +1,6 @@
 # 0025. Groups, friends and coaches on one server
 
-Date: 2026-12-26 · Status: Accepted
+Date: 2026-12-26 · Status: Accepted, extended by [0038](0038-coach-by-invitation.md)
 
 ## Context
 

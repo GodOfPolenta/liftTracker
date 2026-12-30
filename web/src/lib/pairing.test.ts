@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { appLink, deviceLabel, garminLine, isToken, onlyHere, pairAddress, platformOf } from "./pairing";
+import { appLink, coachAddress, coachLink, deviceLabel, garminLine, invitationOf, isToken, onlyHere, pairAddress, platformOf } from "./pairing";
 
 const PIXEL = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1";
@@ -37,4 +37,17 @@ test("the line for a Garmin watch is what its page reads", () => {
   expect(parts(garminLine("https://gym.example.org:8001", "ABCD-EFGH"))).toEqual(["https://gym.example.org:8001", "ABCD-EFGH"]);
   expect(parts("  https://gym.example.org/lift/\n abcd efgh ")).toEqual(["https://gym.example.org/lift", "abcdefgh"]);
   for (const wrong of ["", "ABCD-EFGH", "http://gym.example.org ABCD-EFGH", "https://gym.example.org", "https://a@b ABCD-EFGH", "https://gym.example.org?x ABCD-EFGH"]) expect(parts(wrong)).toBeNull();
+});
+
+test("an invitation to be coached is read from the code, the link and what the app is given", () => {
+  const server = "https://lift.example.org:8443";
+  const code = "7KQ4-M2XD";
+  expect(invitationOf(` ${code} `)).toEqual({ code, server: null });
+  expect(invitationOf(`I would like to be your coach\n${coachAddress(server, code)}`)).toEqual({ code, server });
+  const link = coachLink("ios", server, code);
+  expect(link).toMatch(/^lifttracker:\/\/coach\/7KQ4-M2XD\.[\w-]+$/);
+  expect(invitationOf(link.replace("lifttracker://coach/", ""))).toEqual({ code, server });
+  expect(coachLink("android", server, code)).toContain("intent://coach/7KQ4-M2XD.");
+  // Not an address: only the code is used.
+  for (const odd of ["ABCD.zzz", `ABCD.${btoa("javascript:alert(1)")}`]) expect(invitationOf(odd)).toEqual({ code: "ABCD", server: null });
 });

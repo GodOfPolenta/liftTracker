@@ -14,6 +14,37 @@ export function gymAddress(origin: string, code: string): string {
   return `${origin}/#/gym/${code}`;
 }
 
+/** An invitation to be coached: a page of the coach's server. */
+export function coachAddress(origin: string, code: string): string {
+  return `${origin}/#/coach/${code}`;
+}
+
+/** Opens the phone app on an invitation. It works on one server only, so the address of that goes with the code. */
+export function coachLink(platform: Platform, origin: string, code: string): string {
+  const server = btoa(origin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return pageLink(platform, `coach/${code}.${server}`);
+}
+
+export interface Invitation {
+  code: string;
+  /** Where it was made, when it says so. */
+  server: string | null;
+}
+
+/** An invitation as it is typed or pasted: the code, the link with it, or what `coachLink` gives the app. */
+export function invitationOf(text: string): Invitation {
+  const link = /(https?:\/\/[^/\s]+)\/?#\/coach\/([\w-]+)/.exec(text);
+  if (link) return { code: link[2]!, server: link[1]!.toLowerCase() };
+  const [code = "", server] = text.trim().split(".");
+  try {
+    const { protocol, origin } = new URL(atob((server ?? "").replace(/-/g, "+").replace(/_/g, "/")));
+    if (/^https?:$/.test(protocol)) return { code, server: origin };
+  } catch {
+    // Only a code.
+  }
+  return { code, server: null };
+}
+
 /** The line to paste on the page that Garmin Connect opens (docs/garmin.md, "Connecting"). */
 export function garminLine(origin: string, code: string): string {
   return `${origin} ${code}`;
@@ -27,8 +58,13 @@ export function appLink(origin: string, code: string): string {
 
 /** Opens the phone app on a routine that came in a link: `data` is what the link holds (docs/shared-routine.md). */
 export function routineLink(platform: Platform, data: string): string {
-  if (platform !== "android") return `lifttracker://routine/${data}`;
-  return `intent://routine/${data}#Intent;scheme=lifttracker;package=io.github.lifttracker.app;S.browser_fallback_url=${encodeURIComponent(ANDROID_APP)};end`;
+  return pageLink(platform, `routine/${data}`);
+}
+
+/** Opens the phone app on a page of ours. */
+function pageLink(platform: Platform, page: string): string {
+  if (platform !== "android") return `lifttracker://${page}`;
+  return `intent://${page}#Intent;scheme=lifttracker;package=io.github.lifttracker.app;S.browser_fallback_url=${encodeURIComponent(ANDROID_APP)};end`;
 }
 
 export type Platform = "android" | "ios" | "other";

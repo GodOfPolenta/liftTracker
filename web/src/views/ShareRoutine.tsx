@@ -65,17 +65,16 @@ function usePacked(routine: Routine, notes: boolean): Packed | null {
 }
 
 /** The link goes to the app the person chooses; where the phone or the browser cannot ask, it is there to copy. */
-function LinkButton(props: { packed: Packed | null; name: string }) {
+export function LinkButton(props: { link: string | null; label: MessageKey; text: string; help: MessageKey; primary?: boolean }) {
   const t = useT();
   const [shown, setShown] = useState(false);
-  const { packed } = props;
+  const { link, text } = props;
   const send = async () => {
-    const title = t("share.linkText", { name: props.name });
     const app = host();
-    if (app?.shareText) return app.shareText(`${title}\n${packed!.link}`);
+    if (app?.shareText) return app.shareText(`${text}\n${link}`);
     if (!navigator.share) return setShown(true);
     try {
-      await navigator.share({ text: title, url: packed!.link });
+      await navigator.share({ text, url: link! });
     } catch (e) {
       // Closed by the person: nothing to say.
       if ((e as Error).name !== "AbortError") setShown(true);
@@ -83,13 +82,13 @@ function LinkButton(props: { packed: Packed | null; name: string }) {
   };
   return (
     <>
-      <button className="big" disabled={!packed} onClick={() => void send()}>
-        {t("share.link")}
+      <button className={props.primary ? "primary big" : "big"} disabled={!link} onClick={() => void send()}>
+        {t(props.label)}
       </button>
-      {shown && packed && (
+      {shown && link && (
         <section className="panel">
-          <p>{t("share.linkCopyHelp")}</p>
-          <Copyable label={t("share.link")} copy="share.linkCopy" text={packed.link} primary />
+          <p>{t(props.help)}</p>
+          <Copyable label={t(props.label)} copy="share.linkCopy" text={link} primary />
         </section>
       )}
     </>
@@ -196,7 +195,7 @@ export function ShareRoutine(props: { routine: Routine }) {
         <button className="big" disabled={!packed} onClick={() => navigate(`/routines/${routine.id}/qr`)}>
           {t("share.qr")}
         </button>
-        <LinkButton packed={packed} name={routine.name} />
+        <LinkButton link={packed?.link ?? null} label="share.link" text={t("share.linkText", { name: routine.name })} help="share.linkCopyHelp" />
       </section>
     </Page>
   );
@@ -228,7 +227,7 @@ export function RoutineQr(props: { routine: Routine }) {
           <p className="muted">{t("share.lasts")}</p>
         </>
       )}
-      <LinkButton packed={packed} name={routine.name} />
+      <LinkButton link={packed?.link ?? null} label="share.link" text={t("share.linkText", { name: routine.name })} help="share.linkCopyHelp" />
     </Page>
   );
 }

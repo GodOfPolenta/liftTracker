@@ -165,7 +165,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if COPY_HEADER in request.headers and sends_copies(db, principal.user_id):
             raise ApiError(409, "sends_copies", "a profile that sends copies does not take any")
         person = request.headers.get(PERSON_HEADER)
-        if person is None:
+        if not person:
             return principal
         other = acting(db, principal, person)
         if other is None:

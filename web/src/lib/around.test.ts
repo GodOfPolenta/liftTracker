@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { type Around, byLast, hasPeople } from "./around";
+import { type Around, byLast, hasPeople, justAccepted } from "./around";
 
 const nobody: Around = { groups: [], friends: [], coaches: [], athletes: [] };
 const last = (started_at: string) => ({ name: "x", started_at, kind: null, sets_per_muscle: {}, exercise: null });
@@ -22,4 +22,14 @@ test("who trained last comes first, who never did comes last", () => {
     { id: "4", name: "Cleo", last: last("2026-12-02T10:00:00Z") },
   ];
   expect(byLast(people).map((p) => p.name)).toEqual(["Cleo", "Bea", "Ada", "Zoe"]);
+});
+
+test("who has just accepted an invitation, also when they had accepted before", () => {
+  const with_ = (...athletes: Around["athletes"]): Around => ({ ...nobody, athletes });
+  const ada = { id: "a", name: "Ada", accepted: true, invited: true, accepted_at: "2026-12-01T10:00:00Z" };
+  expect(justAccepted(with_(), with_(ada))?.name).toBe("Ada");
+  expect(justAccepted(with_(ada), with_(ada))).toBeNull();
+  expect(justAccepted(with_(ada), with_({ ...ada, accepted_at: "2026-12-02T10:00:00Z" }))?.name).toBe("Ada");
+  // The answer to the coach of a group is not about an invitation.
+  expect(justAccepted(with_({ ...ada, accepted: false, invited: false, accepted_at: null }), with_({ ...ada, invited: false }))).toBeNull();
 });

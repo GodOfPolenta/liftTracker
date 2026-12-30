@@ -834,3 +834,6 @@ button.small { align-self: center; }
 .pairing.large .qr { width: min(440px, 100%); }
 main.setup.read { padding-top: calc(24px + env(safe-area-inset-top)); }
 .sent { color: var(--ok); }
+
+/* What a coach sees and does. */
+.may ul { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 10px; }
