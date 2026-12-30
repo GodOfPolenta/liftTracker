@@ -49,6 +49,8 @@ export interface RoutineExercise {
   superset_group?: number | null;
   rest_s?: number | null;
   notes?: string;
+  /** The loads are a guess of the assistant, from similar exercises: this one was never done. */
+  estimated?: boolean;
   sets: RoutineSet[];
 }
 
@@ -69,6 +71,8 @@ export interface Routine {
   content: RoutineContent;
   comment?: string | null;
   revision?: number;
+  /** Who gave it to this person, when it came from someone else; `changed` once it was edited. */
+  received?: { from: string | null; at: string; changed?: boolean };
   updated_at: string;
   deleted_at?: string | null;
 }
@@ -213,6 +217,8 @@ export interface Proposal {
   author: string;
   created_at: string;
   decided_at: string | null;
+  /** For a friend: the app sends it when the person approves it, and nothing is added to their own routines. */
+  send_to?: { id: string; name: string; message?: string | null; gym_id?: string | null };
 }
 
 /** Exercise animations: drawn by code, or rendered from a 3D model. */

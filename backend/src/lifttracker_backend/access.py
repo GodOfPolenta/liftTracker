@@ -21,6 +21,7 @@ from .db import Database, Principal
 from .feedback import add_feedback_routes
 from .gymcodes import add_gym_code_routes
 from .oauth import add_oauth_routes
+from .sharing import add_sharing_routes
 
 DEVICE_CODE_LIFE = timedelta(minutes=10)
 PERSON_CODE_LIFE = timedelta(hours=24)
@@ -164,6 +165,7 @@ def add_access_routes(
 
     add_gym_code_routes(app, db, own_device, body, api_error)
     add_copy_routes(app, db, app.state.copier, own_device, body, api_error)
+    add_sharing_routes(app, db, app.state.copier, own_device, body, api_error)
     add_feedback_routes(app, app.state.feedback, administrator, body, api_error)
 
     add_assistant_routes(app, assistant, own_device, administrator, body, api_error)

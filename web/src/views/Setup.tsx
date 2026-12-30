@@ -67,7 +67,8 @@ export function Begin() {
     if ((copy ?? keptCopy()) && !(await ask({ text: t("local.copyDrop"), action: t("setup.begin"), danger: true }))) return;
     if (!(await run(() => startLocal(name.trim())))) return;
     host()?.copyKeep?.("");
-    navigate("/welcome", { replace: true });
+    // Whoever came for a routine finds it again.
+    if (!location.hash.startsWith("#/routine/")) navigate("/welcome", { replace: true });
   };
   return (
     <Frame title={t("setup.first")} help={t("local.help")} error={error}>

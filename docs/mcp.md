@@ -378,7 +378,8 @@ of them: same address, same token, and the header `X-Person: <user id>`. The web
 - Every tool then works on that person. The answer is `403` `not_shared` when they have not accepted, or no longer do.
 - Not available for someone else (the tool answers `forbidden`): `list_recordings`, `get_recording`,
   `save_workout_correction`, `correct_loads_to_per_hand`, `save_gym`, `import_workouts`, `list_changes`.
-- Routines stay proposals, unless the person has turned on `ai_can_apply`. The person or the coach approves them.
+- Routines always stay proposals, also when the person has turned on `ai_can_apply` (backend 0.67): that is for their own assistant. The person or the coach approves them.
+  Over REST too this token cannot write a routine.
 
 ## Conventions
 

@@ -9,7 +9,7 @@ LOAD_MODES = ("total", "per_hand", "per_side")
 DUMBBELL_KINDS = {"fixed_weight", "dumbbell_handle", "adjustable_dumbbell"}
 SET_TYPES = ("warmup", "normal", "drop", "failure")
 SET_FIELDS = {"set_type", "reps_min", "reps_max", "load_kg", "load_mode", "duration_s", "distance_m", "rir", "rest_s"}
-EXERCISE_FIELDS = {"key", "exercise_id", "superset_group", "rotation_group", "rest_s", "notes", "sets"}
+EXERCISE_FIELDS = {"key", "exercise_id", "superset_group", "rotation_group", "rest_s", "notes", "sets", "estimated"}
 
 
 def _entry(code: str, key: Any, set_index: int | None, message: str, suggested: list[float] | None = None) -> dict:
@@ -102,6 +102,8 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             warnings.append(
                 _entry("unknown_field", key, None, f"{field!r} is not a field of a routine exercise: ignored")
             )
+        if not isinstance(item.get("estimated", False), bool):
+            errors.append(_entry("invalid_content", key, None, "estimated must be true or false"))
         sets = item.get("sets")
         if not isinstance(sets, list):
             errors.append(_entry("invalid_content", key, None, "sets must be a list"))

@@ -110,7 +110,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     copier = Copier(db, settings.copy_url) if settings.copy_url else None
     feedback = Feedback(db, copier)
     in_progress = InProgress(db)
-    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError, feedback, in_progress)
+    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError, feedback, in_progress, copier)
     # Stateless JSON responses: no session state to keep; Host checks are off because the
     # bearer token (checked by AuthMiddleware) is what protects the endpoint.
     mcp_app = mcp.streamable_http_app(

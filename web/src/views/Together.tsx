@@ -4,6 +4,7 @@ import { ApiFailure, request } from "../lib/api";
 import { type Around, answerLater, askingCoaches, byLast, CHOICES, type Friend, type Named, readAround, setAround, useAround } from "../lib/around";
 import { capital, pastDay } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
+import { receivedPath, useReceived } from "../lib/received";
 import { ask } from "../lib/question";
 import { getState, openOther } from "../lib/store";
 import { Icon, navigate, Page, useLocale, useT } from "../ui";
@@ -39,7 +40,9 @@ function PersonRow(props: { who: Friend; onOpen: () => void }) {
 /** Who shares with this person: people to coach, friends to look at, a coach to say yes to; and with whom they share. */
 export function Together() {
   const t = useT();
+  const locale = useLocale();
   const { around, failed } = useAround();
+  const received = useReceived();
   const copy = useStats<CopyState>("/api/v1/me/copy").data;
   const there = useStats<{ friends: Friend[] }>(copy?.connected ? "/api/v1/me/copy/friends" : null);
   const [error, setError] = useState<MessageKey | null>(null);
@@ -105,6 +108,23 @@ export function Together() {
     <Page title={t("nav.people")} narrow actions={<AssistantButton />}>
       {(error || (failed && !around)) && <p className="error" role="alert">{t(error ?? "setup.offline")}</p>}
       {asking.map((c) => requestOf(c, true))}
+
+      {received.length > 0 && (
+        <section className="stack">
+          <h2>{t("received.list")}</h2>
+          <div className="rows">
+            {received.map((r) => (
+              <button key={r.id} className="row" onClick={() => navigate(receivedPath(r))}>
+                <span className="grow">
+                  <b>{r.name}</b>
+                  <small>{t("received.by", { name: r.from.name, day: pastDay(r.sent_at, locale) })}</small>
+                </span>
+                <Icon name="next" size={20} />
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {athletes.length > 0 && (
         <section className="stack">

@@ -20,14 +20,16 @@ from . import __version__, activity, cardio, health, importer, lifts, loads, pro
 from .coach import CATEGORIES, CoachStore, apply_changes, weekdays
 from .coaching import COACH_TOOLS, PERSON_HEADER, acting
 from .config import Settings
-from .copying import Unreachable
+from .copying import Copier, Unreachable
 from .db import ACCESS_PREFIX, COACH, OWN, Database, Principal, now_iso
 from .feedback import Feedback
+from .for_friends import ForFriends, for_friend
 from .gym_changes import Refused
 from .health import HealthStore
 from .heart import HeartReader
 from .in_progress import InProgress
 from .order import sets_in_order
+from .sharing import MAX_MESSAGE
 from .store import Store, StoreError, can_edit_gym
 from .workout_changes import PROPOSE_WORKOUT_CHANGE
 
@@ -49,7 +51,7 @@ with what is ready for more load, and the gaps to ask about.
 Before you write, change or judge a routine, call get_routine_guide and follow it: rests, supersets, circuits,
 warm-ups and loads have rules that are easy to get wrong. Then get_equipment, search_exercises for the ids, and
 propose_routine_patch for a change or propose_routine for a new routine. A proposal waits for the user's approval
-in the app, unless they allowed direct changes: then it is applied at once.
+in the app, unless they allowed direct changes: then it is applied at once. For a friend: propose_routine_for_friend.
 When the person tells you something that will matter next time (a goal, an injury, a preference, a decision and its
 reason), save it with save_coach_note; update the note that already covers it instead of adding a second one.
 Activities with loads_legs (snowboarding, skiing, hiking) tire the legs: by default no heavy leg workout the
@@ -290,6 +292,7 @@ def create_mcp(
     api_error: type[Exception],
     feedback: Feedback,
     in_progress: InProgress,
+    copier: Copier | None = None,
 ) -> MCPServer:
     mcp = GuardedServer("liftTracker", instructions=INSTRUCTIONS, version=__version__)
 
@@ -619,6 +622,7 @@ def create_mcp(
     # Routines, catalog and equipment (0.3).
 
     store = Store(db)
+    with_friends = ForFriends(db, store, copier)
 
     def guarded(action: Any) -> Any:
         try:
@@ -814,6 +818,53 @@ def create_mcp(
         principal = principal_in(ctx)
         content = for_once(content, True) if once else content
         return guarded(lambda: store.propose(principal, name, content, routine_id, rationale, gym_id, idempotency_key))
+
+    # For a friend: the person reads the routine and sends it from the app (docs/shared-routine.md).
+
+    @mcp.tool(annotations=READ_ONLY)
+    def list_friends(ctx: Context) -> dict[str, Any]:
+        """The friends of the person: people who share their training with them, and get routines from them."""
+        return with_friends.friends(user_of(ctx))
+
+    @mcp.tool(annotations=READ_ONLY)
+    def get_friend_training(ctx: Context, friend_id: str) -> dict[str, Any]:
+        """What a friend has lifted in the last months, by exercise: `last` has the sets of the last days with it.
+
+        Only to write a routine for that friend, when the person asks for it. No health data and no notes.
+        """
+        return guarded(lambda: with_friends.training(user_of(ctx), friend_id))
+
+    @mcp.tool(annotations=WRITES)
+    def propose_routine_for_friend(
+        ctx: Context,
+        friend_id: Annotated[str, Field(description="from list_friends")],
+        name: str,
+        content: Annotated[dict[str, Any], Field(description="whole routine content: {notes, exercises: [...]}")],
+        message: Annotated[
+            str | None, Field(description="a line for the friend, in the name of the person", max_length=MAX_MESSAGE)
+        ] = None,
+        in_gym_id: Annotated[
+            str | None, Field(description="gym of the person where the friend is invited to train")
+        ] = None,
+        rationale: Annotated[str | None, Field(description="why, shown to the person and not to the friend")] = None,
+        idempotency_key: str | None = None,
+    ) -> dict[str, Any]:
+        """Write a routine for a friend. The person reads it in the app and sends it; the friend then accepts it.
+
+        Read "For a friend" in get_routine_guide first. The friend's app works out the loads from their own history:
+        `load_kg` counts only on exercises with `estimated: true`, those the friend has never done.
+        """
+        principal = principal_in(ctx)
+
+        def propose() -> dict[str, Any]:
+            friend = with_friends.friend(principal.user_id, friend_id)
+            if in_gym_id and store.gym(principal.user_id, in_gym_id) is None:
+                raise StoreError("not_found", "gym not found")
+            send_to = {**friend, "message": message, "gym_id": in_gym_id and in_gym_id.lower()}
+            kept = for_friend(content)
+            return store.propose(principal, name, kept, None, rationale, in_gym_id, idempotency_key, send_to)
+
+        return guarded(propose)
 
     @mcp.tool(annotations=READ_ONLY)
     def list_proposals(ctx: Context, status: str | None = None) -> dict[str, Any]:

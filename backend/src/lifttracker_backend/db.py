@@ -71,6 +71,15 @@ CREATE TABLE IF NOT EXISTS copies (
     copied_at TEXT,
     problem TEXT
 );
+-- Routines sent by a friend that still wait for an answer (docs/shared-routine.md).
+CREATE TABLE IF NOT EXISTS received_routines (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    from_id TEXT NOT NULL REFERENCES users(id),
+    name TEXT NOT NULL,
+    document TEXT NOT NULL,
+    sent_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash TEXT PRIMARY KEY,
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -192,7 +201,9 @@ CREATE TABLE IF NOT EXISTS proposals (
     created_at TEXT NOT NULL,
     decided_at TEXT,
     idempotency_key TEXT,
-    seq INTEGER NOT NULL
+    seq INTEGER NOT NULL,
+    -- {id, name, message, gym_id}: for a friend, sent by the app when the person approves it.
+    send_to TEXT
 );
 CREATE INDEX IF NOT EXISTS proposals_user ON proposals(user_id, status);
 
@@ -319,6 +330,7 @@ MIGRATIONS = (
     ("users", "friends_heart_rate", "INTEGER NOT NULL DEFAULT 1"),
     ("users", "friends_routine_notes", "INTEGER NOT NULL DEFAULT 1"),
     ("users", "friends_session_notes", "INTEGER NOT NULL DEFAULT 0"),
+    ("proposals", "send_to", "TEXT"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
@@ -344,7 +356,7 @@ class Principal:
     health: bool = True
     #: What a friend sees besides workouts and routines, of `coaching.CHOICES`.
     sees: frozenset[str] = frozenset()
-    #: False for the assistant inside the app: what it writes always waits for the person (docs/assistant.md).
+    #: False for the assistant inside the app and for that of a coach: what they write always waits (docs/assistant.md).
     direct: bool = True
 
     @property
