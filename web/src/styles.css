@@ -315,6 +315,8 @@ table.timeline a.cell { display: block; margin: -8px 0; padding: 8px 0 13px; lin
 details > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 details > summary::before { content: "+"; width: 1.4em; font-weight: 700; }
 details[open] > summary::before { content: "−"; }
+/* On its own line: after a long name a dot would hang at the end of the line. */
+table.timeline .detail { display: block; }
 table.timeline td.right { text-align: right; white-space: nowrap; }
 table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--warm); font-weight: 600; }
 /* The sets of a finished workout: the same columns under every exercise, so that the page is read downwards. */
@@ -613,7 +615,7 @@ main.workout:has(+ .dock .lighter) { padding-bottom: calc(310px + env(safe-area-
 .sheet [hidden] { display: none; }
 .sheet .list { overflow-y: auto; padding-bottom: 24px; }
 .sheet.peek { inset: auto 0 var(--keyboard, 0px); height: auto; max-height: min(88vh, 100% - var(--keyboard, 0px)); border-radius: 24px 24px 0 0; overflow: hidden; }
-.sheet.peek .bar { padding-top: 6px; }
+.sheet.peek .bar { padding-block: 12px 6px; }
 .sheet.peek .stage .media { max-height: 44vh; }
 /* Edge to edge already: the margins that widen it inside a page would let the box scroll sideways. */
 .sheet.peek .stage { margin: 0 0 14px; }
