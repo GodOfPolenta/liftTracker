@@ -587,7 +587,10 @@ export function addWarmups(w: Workout, exerciseId: string, loads: number[], now 
 export function adjustRest(w: Workout, deltaS: number, now = Date.now()): Workout {
   const last = lastCompleted(w);
   if (!last) return w;
-  const planned = Math.max(0, (last.set.rest_planned_s ?? DEFAULT_REST_S) + deltaS);
+  let planned = Math.max(0, (last.set.rest_planned_s ?? DEFAULT_REST_S) + deltaS);
+  // Added when the rest is already over, it must leave time to rest, not a second or none.
+  const rest = deltaS > 0 ? restState(w, now) : null;
+  if (rest && rest.remainingS <= 0 && rest.remainingS + deltaS < 10) planned = rest.plannedS - rest.remainingS + deltaS;
   return updateSet(w, last.exercise.id, last.set.id, { rest_planned_s: planned }, last.set.load_mode ?? "total", now);
 }
 
