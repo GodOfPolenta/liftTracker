@@ -569,7 +569,10 @@ struct WatchWorkoutControllerTests {
         controller.receive(routines: routinesJson(madeMs: 7))
         #expect(watch.events.count == 1)
         #expect(watch.events[0].contains(#""routines":7,"events":[]"#))
+        controller.receive(routines: routinesJson(madeMs: 6))
         #expect(watch.routines == routinesJson(madeMs: 7))
+        controller.receive(routines: routinesJson(madeMs: 8))
+        #expect(watch.routines == routinesJson(madeMs: 8))
     }
 
     @Test func theHintIsShownOncePerWorkoutUntilTheQuestionWasOpened() {

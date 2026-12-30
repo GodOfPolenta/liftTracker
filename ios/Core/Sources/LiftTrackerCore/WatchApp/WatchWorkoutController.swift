@@ -185,9 +185,9 @@ public final class WatchWorkoutController {
         }
     }
 
-    /// The routines of the phone; the same list again changes nothing.
+    /// The routines of the phone; the same list again changes nothing, and one that comes late takes the place of no newer one.
     public func receive(routines json: String) {
-        guard let list = WatchRoutines.parse(json), list.madeMs != state.routines?.madeMs else { return }
+        guard let list = WatchRoutines.parse(json), list.madeMs > state.routines?.madeMs ?? .min else { return }
         log?.event("routines", [("count", .of(list.routines.count)), ("made_ms", .int(list.madeMs))])
         store.saveRoutines(json)
         store.begunRoutines = begunSince(store.begunRoutines, madeMs: list.madeMs)

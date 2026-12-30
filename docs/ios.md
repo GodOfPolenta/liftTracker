@@ -73,8 +73,8 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
 | Direction | Keys | How |
 | --- | --- | --- |
 | Phone → watch | `snapshot`: zlib-compressed JSON (Data), `v`: number that only grows (Unix ms) | Application context at every change, and an interactive message as well when the watch app is reachable. The watch ignores a `v` not above the last one |
-| Phone → watch | `routines`: the routines ready to start, zlib-compressed JSON | In the same application context as the snapshot, which always holds the latest of both, and an interactive message as well when the watch app is reachable and the list is small enough |
-| Watch → phone | `events` and `heart`: the two messages, zlib-compressed | Interactive message when the phone is reachable, which also wakes the phone app; otherwise the latest of both in the application context |
+| Phone → watch | `routines`: the routines ready to start, zlib-compressed JSON | In the same application context as the snapshot, which always holds the latest of both, and an interactive message as well when the watch app is reachable and the list is small enough. The watch ignores a list made before the one it has |
+| Watch → phone | `events` and `heart`: the two messages, zlib-compressed | Interactive message when the phone is reachable, which also wakes the phone app. Events are always in the application context too, because a phone app woken without its page may be closed again before it is opened; heart messages only when the phone is not reachable |
 | Watch → phone | `live`: the live value, not compressed | Interactive message only, dropped when not reachable |
 
 - "Connected" means reachable. The rules for storing, repeating and acknowledging do not change; the watch sends its queue

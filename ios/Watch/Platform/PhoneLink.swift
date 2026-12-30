@@ -39,10 +39,10 @@ final class PhoneLink: NSObject, WatchSending {
             let payload = try WatchPayload.messages(events: events, heart: heart, using: Zlib())
             // Also kept when sent as a message, so that a later context does not lose it.
             context.merge(payload.dictionary) { _, new in new }
-            guard let session, isReachable, payload.fitsInteractive else {
-                updateContext()
-                return
-            }
+            let asMessage = isReachable && payload.fitsInteractive
+            // A phone app woken for the message may be closed before its page has taken a workout: the context stays.
+            if events != nil || !asMessage { updateContext() }
+            guard let session, asMessage else { return }
             session.sendMessage(payload.dictionary, replyHandler: nil) { @Sendable [weak self] error in
                 let message = error.localizedDescription
                 Task { @MainActor in

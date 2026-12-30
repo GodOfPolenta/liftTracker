@@ -138,7 +138,7 @@ prepares every routine as the workout it would be if it started now, with loads,
 
 | Field | Meaning |
 | --- | --- |
-| `made_ms` | When the list was made (Unix time, ms). A newer list replaces the whole one before |
+| `made_ms` | When the list was made (Unix time, ms). A newer list replaces the whole one before. It always grows, also with the clock of the phone set back |
 | `routines[].workout` | As `workout` of the snapshot, nothing done and no rest running. Its `id` is that of the prepared workout |
 | `routines[].about` | A line on its length, ready to show |
 | `days` | For today and the next 6 days (local date), the routines in the order the home page would propose them that day: index into `routines` and a line on why, ready to show. The first is the next routine. After the last day the order of the last one holds, without the lines |

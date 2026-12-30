@@ -67,6 +67,10 @@ final class PhoneLink: NSObject, ObservableObject {
                 context.merge(encoded.dictionary) { $1 }
                 if snapshot != nil { messages.append(encoded) }
             }
+            // Until the page has prepared them again, those the watch may not have had yet.
+            if link.enabled, let before = session.applicationContext[WatchPayload.routinesKey] {
+                context[WatchPayload.routinesKey] = before
+            }
             if link.enabled, let latest = routines ?? link.routines {
                 // A list too large is no reason to keep the workout from the watch.
                 do {

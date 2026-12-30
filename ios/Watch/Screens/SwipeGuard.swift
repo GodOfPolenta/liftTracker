@@ -5,14 +5,22 @@ import LiftTrackerCore
 @MainActor
 enum SwipeGuard {
     private static let window = Duration.milliseconds(500)
-    private static var movedAt: ContinuousClock.Instant?
+    /// A finger is going sideways, or was until it was lifted.
+    private static var sideways = false
+    private static var liftedAt: ContinuousClock.Instant?
 
-    /// A finger is going sideways.
-    static func moved() { movedAt = .now }
+    static func began() { sideways = true }
+
+    /// The touch is over, also when the system took it away.
+    static func ended() {
+        if sideways { liftedAt = .now }
+        sideways = false
+    }
 
     /// Runs `action` unless the touch was a swipe.
     static func tap(_ action: @MainActor () -> Void) {
-        if let movedAt, movedAt.duration(to: .now) < window { return }
+        if sideways { return }
+        if let liftedAt, liftedAt.duration(to: .now) < window { return }
         action()
     }
 }

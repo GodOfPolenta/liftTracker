@@ -16,6 +16,8 @@ struct WorkoutScreen: View {
     let moves: ScreenMoves
     /// Wrist down.
     let dimmed: Bool
+    /// Goes back to false also when the system takes the touch away.
+    @GestureState private var dragging = false
 
     var body: some View {
         GeometryReader { safe in
@@ -30,6 +32,7 @@ struct WorkoutScreen: View {
         .background(Palette.background.ignoresSafeArea())
         .foregroundStyle(Palette.text)
         .contentShape(Rectangle())
+        .onChange(of: dragging) { _, now in if !now { SwipeGuard.ended() } }
         .simultaneousGesture(swipeBack, including: swipes ? .all : .subviews)
         .accessibilityAction(.escape) { if swipes { moves.back() } }
     }
@@ -38,8 +41,9 @@ struct WorkoutScreen: View {
 
     private var swipeBack: some Gesture {
         DragGesture(minimumDistance: 15)
+            .updating($dragging) { _, dragging, _ in dragging = true }
             .onChanged { drag in
-                if abs(drag.translation.width) > abs(drag.translation.height) { SwipeGuard.moved() }
+                if abs(drag.translation.width) > abs(drag.translation.height) { SwipeGuard.began() }
             }
             .onEnded { drag in
                 let (width, height) = (drag.translation.width, abs(drag.translation.height))
