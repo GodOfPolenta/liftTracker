@@ -37,6 +37,7 @@ import {
   pauseWorkout,
   removeExercise,
   removeSet,
+  restFrom,
   replaceExercise,
   restState,
   resumeWorkout,
@@ -150,7 +151,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const reopened = useStore().reopened?.id === w.id;
   const running = reopened ? null : runningSet(w);
   // Often enough for its seconds to change on time.
-  const now = useNow(running ? 200 : 1000);
+  const now = useNow(running ? 200 : 1000, running ? null : restFrom(w));
   const rest = reopened ? null : restState(w, now);
   const next = nextSet(w);
   const nextId = next?.set.id;

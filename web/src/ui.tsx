@@ -5,7 +5,7 @@ import { Fragment, type KeyboardEvent, type ReactNode, useEffect, useRef, useSta
 import { fetchMedia, type MediaView } from "./lib/api";
 import { figureModel, iconFor, type Named } from "./lib/art";
 import { mainSide } from "./lib/focus";
-import { parseNumber } from "./lib/format";
+import { parseNumber, untilStep } from "./lib/format";
 import { nowIso } from "./lib/ids";
 import { other as someoneElse } from "./lib/other";
 import { blocksOf, type Grouped, groupKind, groupTags, roundsOf } from "./lib/groups";
@@ -298,13 +298,25 @@ export function useWide(): boolean {
   );
 }
 
-/** A ticking clock for countdowns; re-renders every second while mounted. */
-export function useNow(everyMs = 1000): number {
+/**
+ * A ticking clock for countdowns; re-renders every second while mounted. With `from`, at whole steps from that moment:
+ * a countdown then changes its number when it is due, together with the one on the watch.
+ */
+export function useNow(everyMs = 1000, from: number | null = null): number {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), everyMs);
-    return () => clearInterval(id);
-  }, [everyMs]);
+    let id: ReturnType<typeof setTimeout>;
+    const next = () => {
+      id = setTimeout(tick, from === null ? everyMs : untilStep(from, everyMs));
+    };
+    const tick = () => {
+      setNow(Date.now());
+      next();
+    };
+    if (from !== null) setNow(Date.now());
+    next();
+    return () => clearTimeout(id);
+  }, [everyMs, from]);
   return now;
 }
 

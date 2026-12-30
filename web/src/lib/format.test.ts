@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { capital, clock, dateRange, day, kg, minutes, parseNumber, pastDay, time } from "./format";
+import { capital, clock, dateRange, day, kg, minutes, parseNumber, pastDay, time, untilStep } from "./format";
 
 test("English dates are written day first with a 24-hour clock", () => {
   expect(day("2026-12-21T19:05:00Z", "en", "UTC")).toBe("Mon, 21 Dec 2026");
@@ -48,4 +48,8 @@ test("the days of a range have no leading zero", () => {
   expect(range("it", 7, 13)).toBe("7–13 dicembre");
   expect(range("it", 10, 20)).toBe("10–20 dicembre");
   expect(range("en", 7, 13)).toBe("7–13 December");
+});
+
+test("a countdown changes at whole steps from its start", () => {
+  expect([10_000, 10_001, 10_400, 10_999, 9_700].map((now) => untilStep(10_000, 1000, now))).toEqual([1000, 999, 600, 1, 300]);
 });

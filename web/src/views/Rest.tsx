@@ -4,7 +4,7 @@ import { clock } from "../lib/format";
 import { host } from "../lib/host";
 import { pausedSince } from "../lib/pause";
 import { activeWorkout } from "../lib/store";
-import { holdGoal, nextSet, restState, runningSet, sideToHold } from "../lib/workout";
+import { holdGoal, nextSet, restFrom, restState, runningSet, sideToHold } from "../lib/workout";
 import { Icon, navigate, useNow, useStore, useT } from "../ui";
 
 let audio: AudioContext | null = null;
@@ -52,7 +52,7 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
   const state = useStore();
   const w = state.workouts.get(props.workoutId)!;
   const timer = state.reopened?.id === w.id ? undefined : runningSet(w)?.set;
-  const now = useNow(timer ? 200 : 1000);
+  const now = useNow(timer ? 200 : 1000, timer ? null : restFrom(w));
   const rest = state.reopened?.id === w.id ? null : restState(w, now);
   const running = rest && !rest.changeover && nextSet(w) ? rest : null;
   // Rings only for a rest seen running, however late the browser wakes the page up.

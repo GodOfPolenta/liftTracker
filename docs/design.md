@@ -356,7 +356,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   "R 0:45 · L 0:40" ("dx", "sx"). The goal is that of one side. The catalog says which exercises are so; for the others,
   and to go back to one time, "Time" ("Tempo") in the options of the exercise has "One for the set" and "One for each side"
   ("Uno per la serie", "Uno per lato"). It is the same the next time.
-- A rest counts down, and rings once wherever the user is in the app. Then the phone says "Rest over" ("Recupero finito") in the colour of the accent, the "Go" of the watch, with how
+- A rest counts down, on phone and watch with the same number (a second begun counts whole, as on a clock that runs to zero), and rings once wherever the user is in the app. Then the phone says "Rest over" ("Recupero finito") in the colour of the accent, the "Go" of the watch, with how
   long ago in small ("+0:25"). "+15 s" still works: over by 3 seconds it gives 12, and never less than 10; then it rings again. "−15 s" waits, dimmed.
   Phone and watch always vibrate. In "Gym and rest" each can also be told to beep on vibrate or silent; both are off at first,
   because in a gym with other people a phone on silent must stay silent.
