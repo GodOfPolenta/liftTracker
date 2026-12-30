@@ -38,6 +38,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -96,7 +97,6 @@ fun TreadmillScreen(
     vm: TreadmillViewModel,
     kind: MachineKind?,
     onBack: () -> Unit,
-    onOpenProbe: () -> Unit,
     onSavedForWorkout: () -> Unit,
 ) {
     val state by vm.recording.state.collectAsStateWithLifecycle()
@@ -105,6 +105,7 @@ fun TreadmillScreen(
     val units by vm.units.collectAsStateWithLifecycle()
     var toDelete by remember { mutableStateOf<String?>(null) }
     var askDiscard by remember { mutableStateOf(false) }
+    var askRange by rememberSaveable { mutableStateOf(false) }
     val names = MachineKind.entries.associateWith { stringResource(machineName(it)) }
     val connected = state.phase == TreadmillPhase.CONNECTED || state.phase == TreadmillPhase.RECORDING
     val shown = if (connected) state.kind else vm.expectedKind(kind)
@@ -133,7 +134,7 @@ fun TreadmillScreen(
             modifier = Modifier.padding(padding).fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Header(state, shown, scan, vm, onOpenProbe) }
+            item { Header(state, shown, scan, vm) }
             if (state.phase == TreadmillPhase.IDLE) {
                 items(scan.devices, key = { it.id }) { d ->
                     SettingsRow(
@@ -145,9 +146,21 @@ fun TreadmillScreen(
                 }
             }
             state.finished?.let { item { SummaryCard(it, units, onSave = save, onDiscard = { askDiscard = true }) } }
-            connectedCards(state, units, vm)
+            connectedCards(state, units, vm, onAskRange = { askRange = true })
             savedSessions(sessions, units, onDelete = { toDelete = it })
         }
+    }
+
+    if (askRange) {
+        RangeDialog(
+            range = state.control.range,
+            onUse = {
+                askRange = false
+                vm.memory.confirmRange()
+                vm.recording.setHolding(true)
+            },
+            onChange = { askRange = false },
+        )
     }
 
     if (askDiscard) DiscardDialog(onDiscard = vm.recording::discard, onDismiss = { askDiscard = false })
@@ -192,7 +205,6 @@ private fun Header(
     kind: MachineKind?,
     scan: ScanState,
     vm: TreadmillViewModel,
-    onOpenProbe: () -> Unit,
 ) {
     Column(
         modifier = Modifier.padding(horizontal = PageMargin),
@@ -215,12 +227,6 @@ private fun Header(
             Text(noticeText(TreadmillNotice.CONNECTION_FAILED, kind), color = MaterialTheme.colorScheme.error)
         }
         Connection(state, scan.scanning, vm)
-        if (state.phase == TreadmillPhase.IDLE && !scan.scanning) {
-            TextAction(stringResource(R.string.treadmill_open_probe), onClick = {
-                vm.leave()
-                onOpenProbe()
-            })
-        }
     }
 }
 
@@ -260,11 +266,28 @@ private fun DiscardDialog(
     )
 }
 
+/** Asked once, before the range starts to move the incline for someone who never chose it. */
+@Composable
+private fun RangeDialog(
+    range: HeartRange,
+    onUse: () -> Unit,
+    onChange: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onChange,
+        title = { Text(stringResource(R.string.treadmill_range_ask_title)) },
+        text = { Text(stringResource(R.string.treadmill_range_ask_text, range.lowBpm, range.highBpm)) },
+        confirmButton = { TextAction(stringResource(R.string.treadmill_range_ask_use), onClick = onUse) },
+        dismissButton = { TextAction(stringResource(R.string.treadmill_range_ask_change), onClick = onChange) },
+    )
+}
+
 /** The live values and what can be changed: on a treadmill the heart rate range, else the resistance. */
 private fun LazyListScope.connectedCards(
     state: TreadmillState,
     units: UnitSystem,
     vm: TreadmillViewModel,
+    onAskRange: () -> Unit,
 ) {
     if (state.phase != TreadmillPhase.CONNECTED && state.phase != TreadmillPhase.RECORDING) return
     val kind = state.kind ?: return
@@ -279,7 +302,9 @@ private fun LazyListScope.connectedCards(
             control = state.control,
             recording = state.phase == TreadmillPhase.RECORDING,
             onRange = vm.recording::setRange,
-            onHolding = vm.recording::setHolding,
+            onHolding = { on ->
+                if (on && !vm.memory.rangeChosen) onAskRange() else vm.recording.setHolding(on)
+            },
         )
     }
 }

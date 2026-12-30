@@ -41,11 +41,21 @@ The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 
 The watch app adds one entry to the app list, **liftTracker**: the workout in progress on the
 phone, to confirm sets from the wrist (see below). When no workout is in progress, **More**
-opens its two other uses:
+opens its other uses:
 
-- **Sensor**: tap **Start sensor** and allow nearby devices and notifications. The phone
-  then finds the watch like any liftTracker sensor;
-- **HR strap**: broadcasts the heart rate like a Bluetooth chest strap.
+- **HR strap**: broadcasts the heart rate like a Bluetooth chest strap;
+- **Sensor** (for testing, shown under the **Test mode** switch only while it is on): tap
+  **Start sensor** and allow nearby devices and notifications. The phone then finds the watch
+  like any liftTracker sensor.
+
+## Pages used for testing
+
+On the phone, turning on **Test mode** (in **More**) also shows two rows under the switch:
+
+- **Movement sensors (test)**: records the raw movements of the watch or of a sensor. The
+  sensor line of the phone's own workout pages appears only in test mode too.
+- **Cardio machine test**: shows what a machine sends over Bluetooth and lets you try the commands.
+  The row is hidden while the app is connected to a machine or recording it.
 
 ## Connect the app to your server (optional)
 
@@ -164,12 +174,13 @@ screen connects to it by itself, and another one can be picked from the list.
   speed stays on the console. It turns itself off if you change the incline on the console.
   **Stop the belt** stops the treadmill. This is a training aid, not a safety system: use the
   treadmill's safety key.
+- The range starts at 100–115 beats per minute, with an incline of at most 3 %, the same for everybody. Turning it on without
+  ever having changed or confirmed it first asks whether it is right for you.
 - Opened from a cardio set of the web app, saving fills in and ticks that set.
 
 Saved sessions stay on the phone and, with a server configured (More → Server), are uploaded
 to it; the ones still waiting are retried when the Treadmill screen or the app is opened.
-Deleting one on the phone does not delete it on the server. The previous test screen is under
-**Bluetooth test** on the same page.
+Deleting one on the phone does not delete it on the server.
 
 ### Gym test
 

@@ -11,7 +11,7 @@ import { nameLocale } from "../lib/search";
 import { at, type Found, GROUPS, type PageId, PAGES, searchSettings, shown, type Who } from "../lib/settings";
 import { save, signOut, sync } from "../lib/store";
 import fontLicence from "../assets/fonts/barlow-OFL.txt?raw";
-import type { AnimationGear, AnimationStyle, FigureModel, Profile } from "../lib/types";
+import type { AnimationStyle, FigureModel, Profile } from "../lib/types";
 import { garminThroughServer } from "../lib/watch-link";
 import { DEFAULT_REST_S } from "../lib/workout";
 import { openServer } from "../local/hand";
@@ -315,15 +315,6 @@ export function Pictures() {
                 {t(`more.animations.${s}`)}
               </option>
             ))}
-          </select>
-        </label>
-      )}
-      {styles.length > 0 && (
-        <label {...at("gear")} className="field">
-          {t("more.gear")}
-          <select value={state.profile.animation_gear ?? "home"} onChange={(e) => setProfile({ animation_gear: e.target.value as AnimationGear })}>
-            <option value="gym">{t("more.gear.gym")}</option>
-            <option value="home">{t("more.gear.home")}</option>
           </select>
         </label>
       )}

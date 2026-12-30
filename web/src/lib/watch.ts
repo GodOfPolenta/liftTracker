@@ -49,6 +49,8 @@ export interface SnapshotContext {
   recording?: string | null;
   /** The watch beeps at the end of a rest. */
   beep?: boolean;
+  /** The watch measures the speed of barbell pushes; absent means yes. */
+  pushSpeed?: boolean;
 }
 
 function targetOf(set: WorkoutSet): string | null {
@@ -94,7 +96,7 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       loads: mode === normal ? loadsIndex(loadsFor(c.gym, exercise)) : null,
       ...(exercise && !exercise.tracking_type.includes("reps") ? { count: false } : {}),
       ...(isHeld(exercise) ? { timed: true } : {}),
-      speed: measuresSpeed(e.exercise),
+      speed: c.pushSpeed !== false && measuresSpeed(e.exercise),
       ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${tags.get(e)!.tag}` } : {}),
     };
   });

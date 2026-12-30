@@ -30,6 +30,7 @@ import io.github.lifttracker.app.web.SettingsSubject
 fun MoreScreen(
     onOpenProfiles: () -> Unit,
     onOpenSensors: () -> Unit,
+    onOpenProbe: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenTreadmill: () -> Unit,
     onOpenHealth: () -> Unit,
@@ -39,7 +40,6 @@ fun MoreScreen(
     part: SettingsSubject = SettingsSubject.ALL,
 ) {
     val watchRows: @Composable () -> Unit = {
-        MoreItem(R.string.more_sensors, R.string.more_sensors_desc, onOpenSensors)
         WatchRow()
         GarminRow()
     }
@@ -53,7 +53,7 @@ fun MoreScreen(
             SettingsSubject.APP -> {
                 ProfilesRow(onOpenProfiles)
                 pageRows(null)
-                TestModeRows()
+                TestModeRows(onOpenSensors, onOpenProbe)
                 Version()
             }
             // Machines and health are screens of their own: they are never a part of this page.
@@ -63,7 +63,7 @@ fun MoreScreen(
                 pageRows(onOpenServer)
                 MoreItem(R.string.health_title, R.string.more_health_desc, onOpenHealth)
                 MoreItem(R.string.machine_any, R.string.more_treadmill_desc, onOpenTreadmill)
-                TestModeRows()
+                TestModeRows(onOpenSensors, onOpenProbe)
                 Version()
             }
         }
