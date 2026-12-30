@@ -13,9 +13,10 @@ from test_api import workout
 from test_mcp import PROTOCOL, ok
 
 from lifttracker_backend.app import create_app
-from lifttracker_backend.coaching import COACH_TOOLS, allowed
+from lifttracker_backend.coaching import COACH_TOOLS, MAX_INVITATIONS, allowed
 from lifttracker_backend.config import Settings
 from lifttracker_backend.db import COACH, FRIEND, Database, Principal
+from lifttracker_backend.personal import delete
 from lifttracker_backend.store import Store
 
 NOW = "2026-12-20T10:00:00Z"
@@ -365,12 +366,17 @@ def test_a_coach_needs_the_consent_of_each_person(server: Server):
     group, bruno = f"/groups/{server.groups['friends']}", server.ids["bruno"]
     assert server.ok("GET", "/me/groups", "carla")["coaches"] == []
     server.ok("PATCH", group, "anna", {"coach_id": bruno})
-    assert server.ok("GET", "/me/groups", "carla")["coaches"] == [{"id": bruno, "name": "bruno", "accepted": False}]
+    assert server.ok("GET", "/me/groups", "carla")["coaches"] == [
+        {"id": bruno, "name": "bruno", "accepted": False, "accepted_at": None, "invited": False}
+    ]
     assert server.ask("GET", "/routines", "bruno", athlete="carla").json()["error"] == "not_shared"
     server.coached()
     mine = server.ok("GET", "/me/groups", "bruno")
     assert (mine["coaches"], mine["friends"]) == ([], [])
-    assert mine["athletes"] == [{"id": server.ids["carla"], "name": "carla", "accepted": True, "last": None}]
+    assert mine["athletes"][0].pop("accepted_at")
+    assert mine["athletes"] == [
+        {"id": server.ids["carla"], "name": "carla", "accepted": True, "invited": False, "last": None}
+    ]
     assert server.ok("GET", "/me", "bruno", athlete="carla")["name"] == "carla"
     # Nobody else: not the administrator, not the athlete towards the coach, not towards another group.
     for who, athlete in (("anna", "carla"), ("carla", "bruno"), ("bruno", "dario")):
@@ -538,3 +544,130 @@ def test_deleting_a_coach_and_the_owner_of_a_shared_gym(server: Server):
     assert server.ok("GET", f"/gyms/{gym}", "carla")["owner_user_id"] == server.ids["carla"]
     with sqlite3.connect(server.db.path) as c:
         assert c.execute("SELECT COUNT(*) FROM docs WHERE id = ?", (alone,)).fetchone()[0] == 0
+
+
+def invitation(server: Server, coach: str) -> dict[str, str]:
+    return {"code": server.ok("POST", "/me/coach-invitations", coach)["code"]}
+
+
+def test_a_coach_by_invitation_needs_no_group(server: Server):
+    """Dario invites Carla, who shares no group with him."""
+    code = invitation(server, "dario")
+    assert server.ok("POST", "/coach-invitations", "carla", code) == {
+        "coach": {"id": server.ids["dario"], "name": "dario"}
+    }
+    # Reading it gives the coach nothing.
+    assert server.ok("GET", "/me/groups", "dario")["athletes"] == []
+    assert server.ask("GET", "/workouts", "dario", athlete="carla").status_code == 403
+    mine = server.ok("POST", "/coach-invitations/accept", "carla", code)["coaches"]
+    assert [(c["name"], c["accepted"], c["invited"]) for c in mine] == [("dario", True, True)]
+    assert mine[0]["accepted_at"]
+    athletes = server.ok("GET", "/me/groups", "dario")["athletes"]
+    assert [(a["name"], a["accepted"], a["invited"]) for a in athletes] == [("carla", True, True)]
+    server.ok("GET", "/measurements", "dario", athlete="carla")
+    # Carla sees nothing of him.
+    assert server.ask("GET", "/workouts", "carla", athlete="dario").status_code == 403
+
+
+def test_an_invitation_works_once_and_not_for_oneself(server: Server):
+    code = invitation(server, "dario")
+    for path in ("/coach-invitations", "/coach-invitations/accept"):
+        assert server.ask("POST", path, "dario", code).json()["error"] == "own_invitation"
+    server.ok("POST", "/coach-invitations/accept", "carla", code)
+    assert server.ask("POST", "/coach-invitations/accept", "bruno", code).json()["error"] == "wrong_code"
+
+
+def test_an_invitation_ends(server: Server):
+    code = invitation(server, "dario")
+    # Someone else's stays.
+    server.ok("DELETE", f"/me/coach-invitations/{code['code']}", "bruno")
+    server.ok("POST", "/coach-invitations", "carla", code)
+    server.ok("DELETE", f"/me/coach-invitations/{code['code']}", "dario")
+    assert server.ask("POST", "/coach-invitations", "carla", code).status_code == 404
+    code = invitation(server, "dario")
+    with server.db.connect() as c:
+        c.execute("UPDATE coach_invitations SET expires_at = ?", (NOW,))
+    assert server.ask("POST", "/coach-invitations/accept", "carla", code).status_code == 404
+
+
+def test_old_invitations_make_room(server: Server):
+    codes = [invitation(server, "dario") for _ in range(MAX_INVITATIONS + 1)]
+    assert server.ask("POST", "/coach-invitations", "carla", codes[0]).status_code == 404
+    server.ok("POST", "/coach-invitations", "carla", codes[1])
+
+
+def test_wrong_invitation_codes_are_limited(server: Server):
+    for _ in range(10):
+        assert server.ask("POST", "/coach-invitations", "carla", {"code": "AAAA-AAAA"}).status_code == 404
+    assert server.ask("POST", "/coach-invitations", "carla", invitation(server, "dario")).status_code == 429
+    # Only for who got them wrong.
+    server.ok("POST", "/coach-invitations", "bruno", invitation(server, "dario"))
+
+
+def test_a_code_with_odd_characters_is_wrong(server: Server):
+    headers = auth(server.tokens["carla"]) | {"Content-Type": "application/json"}
+    for code in (r"\ud800", "ÀÈÌÒ-ABCD", ""):
+        body = f'{{"code": "{code}"}}'.encode()
+        assert server.client.post("/api/v1/coach-invitations", content=body, headers=headers).status_code == 404, code
+
+
+def test_a_yes_without_a_bond_opens_nothing(server: Server):
+    with server.db.connect() as c:
+        c.execute(
+            "INSERT INTO coaching (user_id, coach_id, accepted_at) VALUES (?, ?, '2026-01-01T00:00:00Z')",
+            (server.ids["carla"], server.ids["dario"]),
+        )
+    assert server.ask("GET", "/measurements", "dario", athlete="carla").status_code == 403
+
+
+def test_whether_there_is_anybody_else(server: Server):
+    assert server.ok("GET", "/me/groups", "carla")["others"] is True
+
+
+def test_both_can_end_an_invited_coaching(server: Server):
+    server.ok("POST", "/coach-invitations/accept", "carla", invitation(server, "dario"))
+    assert server.answer("carla", "dario", False)["coaches"] == []
+    assert server.ask("GET", "/workouts", "dario", athlete="carla").status_code == 403
+    # Once ended only a new invitation starts it again.
+    assert server.ask("PUT", f"/me/coaches/{server.ids['dario']}", "carla", {"accepted": True}).status_code == 404
+    server.ok("POST", "/coach-invitations/accept", "carla", invitation(server, "dario"))
+    assert server.ok("DELETE", f"/me/athletes/{server.ids['carla']}", "dario")["athletes"] == []
+    assert server.ok("GET", "/me/groups", "carla")["coaches"] == []
+    assert server.ask("DELETE", f"/me/athletes/{server.ids['carla']}", "dario").status_code == 404
+
+
+def test_changes_of_the_groups_leave_invited_coaches(server: Server):
+    server.coached()
+    server.ok("POST", "/coach-invitations/accept", "carla", invitation(server, "dario"))
+    server.ok("PATCH", f"/groups/{server.groups['friends']}", "anna", {"coach_id": None})
+    assert [c["name"] for c in server.ok("GET", "/me/groups", "carla")["coaches"]] == ["dario"]
+
+
+def test_the_coach_of_a_group_is_not_ended_by_the_coach(server: Server):
+    server.coached()
+    assert server.ask("DELETE", f"/me/athletes/{server.ids['carla']}", "bruno").status_code == 404
+    # With an invitation too, there is one coach, and the yes outlives the group.
+    server.ok("POST", "/coach-invitations/accept", "carla", invitation(server, "bruno"))
+    assert len(server.answer("carla", "bruno", True)["coaches"]) == 1
+    server.ok("PATCH", f"/groups/{server.groups['friends']}", "anna", {"coach_id": None})
+    assert [c["invited"] for c in server.ok("GET", "/me/groups", "carla")["coaches"]] == [True]
+
+
+def test_only_the_person_uses_invitations(server: Server):
+    """Neither an assistant nor someone in the place of another one."""
+    code = invitation(server, "dario")
+    ai = server.db.create_token(server.ids["carla"], "ai", "read_write", "ai")
+    for path, body in (("/me/coach-invitations", None), ("/coach-invitations/accept", code)):
+        assert server.client.post(f"/api/v1{path}", json=body, headers=auth(ai)).status_code == 403
+    server.coached()
+    assert server.ask("POST", "/coach-invitations/accept", "bruno", code, athlete="carla").status_code == 403
+
+
+def test_who_leaves_takes_the_invitations_along(server: Server):
+    invitation(server, "dario")
+    server.ok("POST", "/coach-invitations/accept", "carla", invitation(server, "dario"))
+    settings = Settings(data_dir=server.db.path.parent, max_recording_bytes=1 << 20)
+    delete(server.db, settings, server.ids["dario"])
+    with server.db.connect() as c:
+        for table in ("coach_invitations", "coaching"):
+            assert c.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0] == 0  # noqa: S608

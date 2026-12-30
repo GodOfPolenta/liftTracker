@@ -2,7 +2,7 @@
 import Foundation
 
 /// The kinds of `lifttracker://<kind>/<data>` link that open a page (docs/app-host.md).
-private let linkKinds = ["routine"]
+private let linkKinds = ["routine", "coach"]
 
 /// The page's hash path for a link, or nil for anything that is not exactly such a link.
 public func linkPath(_ link: String) -> String? {

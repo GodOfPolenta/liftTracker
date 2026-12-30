@@ -101,15 +101,17 @@ For a phone kept on vibrate, where the sound of a notification is not heard. And
 
 `lifttracker://routine/<data>` opens the page at `#/routine/<data>` (`shared-routine.md`): the routine someone shared, to look at
 before it is added. The public page offers it with "Open in the liftTracker app".
+`lifttracker://coach/<code>-<server>` opens `#/coach/<code>-<server>`: the invitation of a coach (`api.md`, "Groups"), to read before accepting.
 
 - Anyone can make such a link, so the app checks the form and nothing else happens by itself: the kind is one of the list,
-  today only `routine`, and `data` has 8 to 60000 characters among `A-Z a-z 0-9 _ -`. Anything else is ignored. The page reads the
+  `routine` and `coach`, and `data` has 8 to 60000 characters among `A-Z a-z 0-9 _ -`. Anything else is ignored. The page reads the
   data again with care, and saves nothing until the person says so.
 - It opens in the page the app shows, a server's or the one inside the app: a routine is the same everywhere. It takes the
   place of the app's own screens, and of the page being shown only as a tap on a link would: the page is not loaded again and a workout goes on.
 - Before the page is ready, or before the person has chosen between a server and "only this phone", the app keeps the last
   link and opens it as soon as the page is there. It is kept in memory: closing the app forgets it.
-- A later kind that belongs to one server must carry its address, and the app must say when it is connected to another.
+- An invitation belongs to one server and carries its address: when the server of the app does not know the code and has another
+  address, the page says so. Any later kind that belongs to one server does the same.
 
 ## Moving between the phone and a server
 

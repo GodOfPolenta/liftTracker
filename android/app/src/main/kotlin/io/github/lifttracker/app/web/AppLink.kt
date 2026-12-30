@@ -2,7 +2,7 @@
 package io.github.lifttracker.app.web
 
 /** The kinds of `lifttracker://<kind>/<data>` link that open a page (docs/app-host.md). */
-private val LINK_KINDS = listOf("routine")
+private val LINK_KINDS = listOf("routine", "coach")
 private const val MIN_DATA_CHARS = 8
 private const val MAX_DATA_CHARS = 60_000
 private val DATA = Regex("[A-Za-z0-9_-]+")
