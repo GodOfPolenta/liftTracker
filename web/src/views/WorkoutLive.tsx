@@ -900,7 +900,9 @@ function ExerciseCard(props: {
     if (!bar || !props.gym || !onBar(s)) return null;
     const plates = platesPerSide(props.gym, s.load_kg, bar.bar_kg);
     if (plates === null) return t("workout.platesImpossible");
-    return plates.length ? t("workout.perSide", { plates: plates.map((p) => (plates.some(foreign) ? u.marked(p) : u.number(u.shownLoad(p)))).join(" + ") }) : t("workout.platesBarOnly");
+    // A short sum stays on one line.
+    const plus = plates.length < 5 ? "\u00a0+\u00a0" : " + ";
+    return plates.length ? t("workout.perSide", { plates: plates.map((p) => (plates.some(foreign) ? u.marked(p) : u.number(u.shownLoad(p)))).join(plus) }) : t("workout.platesBarOnly");
   };
   /** Done sets are lost only after a yes; the watch may have changed the workout while the question was open. */
   const lose = async (done: boolean, action: string, change: (now: Workout) => Workout) => {
