@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from test_mcp import call, env, ok  # noqa: F401 (env is a fixture)
 
-from lifttracker_backend import coach, lifts
+from lifttracker_backend import coach, lifts, loads
 from lifttracker_backend.admin import main as admin_main
 from lifttracker_backend.for_friends import by_exercise
 from lifttracker_backend.mcp_server import INSTRUCTIONS, ROUTINE_GUIDE
@@ -165,6 +165,40 @@ def test_progression_prefers_sessions_of_the_same_routine():
     own, other = session("2026-12-18", [8, 8, 8]), session("2026-12-20", [4, 4, 4], routine=OTHER)
     assert status([own, other])["status"] == "increase"
     assert status([other])["sessions"][0]["workout_id"] == other["id"]
+
+
+def test_kettlebells_are_not_dumbbells():
+    def item(kg, **more):
+        return {"kind": "fixed_weight", "quantity": 1, "attributes": {"mass_kg": kg, **more}}
+
+    bells = {"equipment": [item(24, subkind="kettlebell"), item(16, subkind="kettlebell")]}
+    swing = {"source_ref": "kettlebell-swing", "equipment_kinds": ["fixed_weight"]}
+    curl = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"]}
+    assert (loads.kettlebell_loads(bells), loads.dumbbell_loads(bells)) == ([16, 24], [])
+    assert loads.kinds_needed(swing) & loads.kinds_in(bells)
+    assert not loads.kinds_needed(curl) & loads.kinds_in(bells)
+    dumbbells = {"equipment": [item(10)]}
+    assert not loads.kinds_needed(swing) & loads.kinds_in(dumbbells)
+    assert loads.kinds_needed(curl) & loads.kinds_in(dumbbells)
+    assert coach.next_load(bells, swing, 16, "total") == 24
+    assert coach.next_load(bells, swing, 24, "total") is None
+    assert coach.next_load(bells, {**swing, "source_ref": "Double_Kettlebell_Jerk"}, 16, "total") is None
+
+
+def test_a_load_in_one_hand_can_be_a_kettlebell():
+    gym = {
+        "equipment": [
+            {"kind": "fixed_weight", "name": "Kettlebell 16", "attributes": {"mass_kg": 16}},
+            {"kind": "adjustable_dumbbell", "attributes": {"min_kg": 2, "max_kg": 10, "increment_kg": 2}},
+        ]
+    }
+    jerk = {"source_ref": "Double_Kettlebell_Jerk", "equipment_kinds": ["fixed_weight"]}
+    walk = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell", "kettlebell"]}
+    curl = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"]}
+    assert loads.loads_in_hand(gym, jerk) == [16]
+    assert loads.loads_in_hand(gym, walk) == [2, 4, 6, 8, 10, 16]
+    assert loads.loads_in_hand(gym, curl) == [2, 4, 6, 8, 10]
+    assert loads.kinds_needed(walk) & {"kettlebell"}
 
 
 def test_next_load_is_never_invented():

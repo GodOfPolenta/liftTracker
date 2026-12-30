@@ -23,6 +23,13 @@ EQUIPMENT = {
     "body only": [],
     None: [],
 }
+#: Exercises that upstream puts under "other", and that need something a gym can name.
+KINDS = {
+    "Band_Assisted_Pull-Up": EQUIPMENT["bands"],
+    "Seated_Band_Hamstring_Curl": EQUIPMENT["bands"],
+    "Weighted_Sit-Ups_-_With_Bands": EQUIPMENT["bands"],
+    "Farmers_Walk": [*EQUIPMENT["dumbbell"], "kettlebell"],
+}
 #: Exercises that upstream ties to a kettlebell, and that are the same with a dumbbell.
 ALSO_DUMBBELL = {"Goblet_Squat", "Alternating_Renegade_Row", "Alternating_Floor_Press"}
 TWO_DUMBBELLS = {"Alternating_Renegade_Row", "Alternating_Floor_Press"}
@@ -204,7 +211,8 @@ def exercise_id(source_ref: str) -> str:
 
 def convert(e: dict) -> dict:
     equipment = e.get("equipment")
-    kinds = EQUIPMENT["dumbbell"] if e["id"] in ALSO_DUMBBELL else EQUIPMENT.get(equipment, ["other"])
+    kinds = [*EQUIPMENT["dumbbell"], "kettlebell"] if e["id"] in ALSO_DUMBBELL else EQUIPMENT.get(equipment, ["other"])
+    kinds = KINDS.get(e["id"], kinds)
     category = e.get("category")
     if category in ("stretching", "cardio") or e["id"] in HELD:
         tracking = "duration"

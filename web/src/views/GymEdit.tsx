@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Fragment, useRef, useState } from "react";
-import { countPlates, type GymForm, fromForm, incomplete, inUnit, nextRange, OTHER_KINDS, type OtherKind, type Part, plateSizes, togglePlate, toForm, usualBar } from "../lib/gymform";
+import { afterSaving, countPlates, type GymForm, fromForm, hasGear, incomplete, inUnit, nextRange, OTHER_KINDS, type OtherKind, type Part, plateSizes, takeAway, toggleGear, togglePlate, toForm, usualBar, written } from "../lib/gymform";
+import { GEAR, type Gear, type Lines, moreAccessories, isCalled, known, searchGear } from "../lib/gear";
 import { canEdit, chooseGym, type GymContents, isMine, itemText, saveCopy } from "../lib/gyms";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD, SERVER } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
-import { barbellTotals } from "../lib/plates";
+import { barbellTotals, isKettlebell } from "../lib/plates";
 import { ask } from "../lib/question";
 import { getState, save, saveLeaving } from "../lib/store";
+import type { Equipment } from "../lib/types";
 import { type System, type Units, unitsOf } from "../lib/units";
 import { AskAbout } from "./Chat";
 import { useAround } from "../lib/around";
@@ -31,7 +33,8 @@ export function Contents(props: { gym: GymContents }) {
   const u = useUnits();
   const { gym } = props;
   const form = toForm(gym);
-  const known = ["barbell", "plate", "adjustable_dumbbell"];
+  const known = ["barbell", "plate", "adjustable_dumbbell", "other"];
+  const one = (e: Equipment) => itemText(e, u.marked, t("gym.endless"));
   const list = (title: MessageKey, items: string[]) =>
     items.length > 0 && (
       <>
@@ -45,7 +48,9 @@ export function Contents(props: { gym: GymContents }) {
       {list("gym.bars", form.bars.map((b) => (b.kg === null || b.name === u.marked(b.kg) ? b.name : `${b.name} · ${u.marked(b.kg)}`)))}
       {list("gym.plates", form.plates.filter((p) => p.kg !== null).map((p) => (p.unlimited ? `${u.marked(p.kg!)} · ${t("gym.endless")}` : `${p.count} × ${u.marked(p.kg!)}`)))}
       {list("gym.dumbbells", form.dumbbells.filter((d) => d.from !== null && d.to !== null).map((d) => `${u.marked(d.from!)} – ${u.marked(d.to!)}${d.step ? ` (+${u.marked(d.step)})` : ""}`))}
-      {list("gym.other", gym.equipment.filter((e) => !known.includes(e.kind)).map((e) => itemText(e, u.marked, t("gym.endless"))))}
+      {list("gym.kettlebells", form.kettlebells.filter((k) => k.kg !== null).map((k) => `${(k.count ?? 1) > 1 ? `${k.count} × ` : ""}${u.marked(k.kg!)}`))}
+      {list("gym.accessories", gym.equipment.filter((e) => e.kind === "other").map(one))}
+      {list("gym.other", gym.equipment.filter((e) => !known.includes(e.kind) && !isKettlebell(e)).map(one))}
     </>
   );
 }
@@ -87,6 +92,7 @@ function GymEdit(props: { id?: string }) {
   const [size, setSize] = useState<number | null>(null);
   // A size typed and not added is meant all the same.
   const form = size && size >= 0.1 && typed.counted === false && !typed.plates.some((p) => p.kg === size) ? togglePlate(typed, size) : typed;
+  const [query, setQuery] = useState("");
   const [checked, setChecked] = useState(false);
   const groups = useAround().around?.groups ?? [];
   const patch = (p: Partial<GymForm>) => {
@@ -101,7 +107,7 @@ function GymEdit(props: { id?: string }) {
   const store = () => {
     save("gym", preview);
     if (isDefault && state.profile.default_gym_id !== id) save("profile", { ...state.profile, default_gym_id: id, updated_at: nowIso() });
-    setForm(form);
+    setForm(afterSaving(form, preview));
     setSize(null);
     setChecked(true);
     setSaved(incomplete(form).length === 0);
@@ -141,6 +147,55 @@ function GymEdit(props: { id?: string }) {
       ))}
     </span>
   );
+  /** What was written one by one, each with its button to take it away. */
+  const items = (part: OtherKind | "dumbbells") =>
+    written(stored, form, part).map((e) => {
+      const text = itemText(e, u.marked, t("gym.endless"));
+      return (
+        <div key={e.id} className="set-line gym-item">
+          <span className="grow">{text}</span>
+          <button className="ghost" aria-label={`${t("gym.remove")}: ${text}`} onClick={() => patch(takeAway(stored, form, e))}><Icon name="close" size={20} /></button>
+        </div>
+      );
+    });
+  const nameOf = (g: Gear) => (u.locale === "it" ? g.it : g.en);
+  const heads = useRef<Partial<Record<Lines, HTMLElement | null>>>({});
+  const head = (part: Lines) => (
+    <div className="part-head" tabIndex={-1} ref={(e) => void (heads.current[part] = e)}><h2>{t(`gym.${part}`)}</h2>{unitSwitch(part, t(`gym.${part}`))}</div>
+  );
+  // What has a weight gets its line, and the page goes there to have it written.
+  const found = (g: Gear) => {
+    const name = nameOf(g);
+    if (g.to === "bars") patch({ bars: [...form.bars, { id: uuidv7(), name, kg: g.en === "Barbell" ? usualBar(form.units.bars) : null }] });
+    else if (g.to === "kettlebells") patch({ kettlebells: [...form.kettlebells, { id: uuidv7(), kg: null, count: 1 }] });
+    else if (g.to === "dumbbells") patch({ dumbbells: [...form.dumbbells, nextRange(form)] });
+    else if (g.to === "plates") form.counted === null && patch(countPlates(form, false));
+    else return patch(toggleGear(stored, form, g, name));
+    setQuery("");
+    // Once the new line is there.
+    requestAnimationFrame(() => {
+      const line = [...document.querySelectorAll<HTMLElement>(`[data-part="${g.to}"]`)].at(-1);
+      const to = line?.querySelector<HTMLElement>("input.num") ?? heads.current[g.to as Lines];
+      to?.focus({ preventScroll: true });
+      to?.scrollIntoView({ block: "center" });
+    });
+  };
+  const lines = (g: Gear) => ["bars", "plates", "dumbbells", "kettlebells"].includes(g.to);
+  const chip = (g: Gear) =>
+    lines(g) ? (
+      <button key={g.en} onClick={() => found(g)}><Icon name="plus" size={20} />{nameOf(g)}</button>
+    ) : (
+      <button key={g.en} aria-pressed={hasGear(stored, form, g)} onClick={() => found(g)}>{nameOf(g)}</button>
+    );
+  // With pieces written by name, the whole kind is there because of them.
+  const results = searchGear(query).filter((g) => !g.whole || written(stored, form, g.to as OtherKind).length === 0).slice(0, 12);
+  const accessory = (name: string): Gear => ({ to: "other", en: name, it: name });
+  // One taken away stays in sight until the page is left, to be put back.
+  const seen = useRef<Map<string, Gear>>(new Map());
+  for (const a of moreAccessories(form)) {
+    const g = GEAR.find((x) => x.to === "other" && isCalled(x, a.name)) ?? accessory(a.name);
+    seen.current.set(g.en.trim().toLowerCase(), g);
+  }
   const totals = barbellTotals(preview);
   const wrong = (part: Part) => checked && incomplete(form).includes(part) && <p className="error" role="alert">{t("gym.incomplete")}</p>;
   // Where plates never run out the list goes on in the same way.
@@ -198,10 +253,31 @@ function GymEdit(props: { id?: string }) {
       </label>
       {stored && <AskAbout gym={id} label={t("chat.openGym")} words={t("chat.aboutGym")} />}
 
-      <div className="part-head"><h2>{t("gym.bars")}</h2>{unitSwitch("bars", t("gym.bars"))}</div>
+      <input
+        type="search"
+        className="search"
+        enterKeyHint="search"
+        placeholder={t("gym.search")}
+        aria-label={t("gym.search")}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+      />
+      {query.trim() ? (
+        <div className="chips" role="group" aria-label={t("gym.search")}>
+          {results.map(chip)}
+          {!known(query) && <button className={results.length > 0 ? "link" : undefined} aria-pressed={hasGear(stored, form, accessory(query.trim()))} onClick={() => found(accessory(query.trim()))}>{t("gym.searchAdd", { name: query.trim() })}</button>}
+        </div>
+      ) : (
+        <p className="muted">{t("gym.searchHelp")}</p>
+      )}
+
+      {head("bars")}
       {form.bars.length > 0 && <Heads first="name" of={[t("common.name"), of.bars.mass]} />}
       {form.bars.map((b, i) => (
-        <div key={b.id} className="set-line">
+        <div key={b.id} className="set-line" data-part="bars">
           <input {...closesOnEnter} className="grow" aria-label={t("gym.bar")} placeholder={t("gym.bar")} value={b.name} onChange={(e) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
           <LoadField units={of.bars} value={b.kg} label={t("gym.barKg", { unit: of.bars.mass })} placeholder={of.bars.mass} onChange={(v) => patch({ bars: form.bars.map((x, j) => (j === i ? { ...x, kg: v } : x)) })} />
           <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ bars: form.bars.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
@@ -210,7 +286,7 @@ function GymEdit(props: { id?: string }) {
       {wrong("bars")}
       <button className="link" aria-label={`${t("gym.add")}: ${t("gym.bars")}`} onClick={() => patch({ bars: [...form.bars, { id: uuidv7(), name: "", kg: usualBar(form.units.bars) }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
 
-      <div className="part-head"><h2>{t("gym.plates")}</h2>{unitSwitch("plates", t("gym.plates"))}</div>
+      {head("plates")}
       <div className="chips even" role="group" aria-label={t("gym.howMany")}>
         <button aria-pressed={form.counted === false} onClick={() => patch(countPlates(form, false))}>{t("gym.enough")}</button>
         <button aria-pressed={form.counted === true} onClick={() => patch(countPlates(form, true))}>{t("gym.counted")}</button>
@@ -252,10 +328,11 @@ function GymEdit(props: { id?: string }) {
       )}
       {totals.length > 1 && of.bars.system === of.plates.system && <p className="muted">{t("gym.totals", { list: `${totals.slice(0, most).map(total).join(", ")}${totals.length > most ? "…" : ""}${form.counted && totals.length > most ? ` ${t("gym.upTo", { most: total(totals.at(-1)!) })}` : ""} ${of.plates.mass}` })}</p>}
 
-      <div className="part-head"><h2>{t("gym.dumbbells")}</h2>{unitSwitch("dumbbells", t("gym.dumbbells"))}</div>
+      {head("dumbbells")}
+      {items("dumbbells")}
       {form.dumbbells.length > 0 && <Heads of={(["gym.from", "gym.to", "gym.step"] as const).map((k) => t(k, { unit: of.dumbbells.mass }))} />}
       {form.dumbbells.map((d, i) => (
-        <div key={d.id} className="set-line">
+        <div key={d.id} className="set-line" data-part="dumbbells">
           {(["from", "to", "step"] as const).map((k) => (
             <LoadField key={k} units={of.dumbbells} value={d[k]} label={t(`gym.${k}`, { unit: of.dumbbells.mass })} placeholder={t(`gym.${k}`, { unit: of.dumbbells.mass })} onChange={(v) => patch({ dumbbells: form.dumbbells.map((x, j) => (j === i ? { ...x, [k]: v } : x)) })} />
           ))}
@@ -266,17 +343,30 @@ function GymEdit(props: { id?: string }) {
       {wrong("dumbbells")}
       <button className="link" aria-label={`${t("gym.add")}: ${t("gym.dumbbells")}`} onClick={() => patch({ dumbbells: [...form.dumbbells, nextRange(form)] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
 
+      {head("kettlebells")}
+      {form.kettlebells.length > 0 && <Heads between="×" of={[t("gym.kettlebellKg", { unit: of.kettlebells.mass }), t("gym.count")]} />}
+      {form.kettlebells.map((k, i) => (
+        <div key={k.id} className="set-line" data-part="kettlebells">
+          <LoadField units={of.kettlebells} value={k.kg} label={t("gym.kettlebellKg", { unit: of.kettlebells.mass })} placeholder={of.kettlebells.mass} onChange={(kg) => patch({ kettlebells: form.kettlebells.map((x, j) => (j === i ? { ...x, kg } : x)) })} />
+          <span className="x">×</span>
+          <NumberField integer value={k.count} label={t("gym.count")} placeholder={t("gym.count")} onChange={(count) => patch({ kettlebells: form.kettlebells.map((x, j) => (j === i ? { ...x, count } : x)) })} />
+          <button className="ghost" aria-label={t("gym.remove")} onClick={() => patch({ kettlebells: form.kettlebells.filter((_, j) => j !== i) })}><Icon name="close" size={20} /></button>
+        </div>
+      ))}
+      {wrong("kettlebells")}
+      <button className="link" aria-label={`${t("gym.add")}: ${t("gym.kettlebells")}`} onClick={() => patch({ kettlebells: [...form.kettlebells, { id: uuidv7(), kg: null, count: 1 }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
+
       <h2>{t("gym.other")}</h2>
       {OTHER_KINDS.map((k) => (
         <Fragment key={k}>
-          <label className="check">
+          {items(k).length > 0 ? <><b className="gym-kind">{t(`kind.${k}`)}</b>{items(k)}</> : <label className="check">
             <input
               type="checkbox"
               checked={form.others.includes(k)}
               onChange={(e) => patch({ others: e.target.checked ? [...form.others, k] : form.others.filter((x) => x !== k) })}
             />
             {t(`kind.${k}`)}
-          </label>
+          </label>}
           {(k === "cable_stack" || k === "machine") && form.others.includes(k) && !form.steps[k].several && (
             <div className="set-line gym-step">
               <span className="grow" aria-hidden="true">{t("gym.stepName")}</span>
@@ -286,6 +376,10 @@ function GymEdit(props: { id?: string }) {
           )}
         </Fragment>
       ))}
+
+      <h2>{t("gym.accessories")}</h2>
+      <p className="muted">{t("gym.accessoriesHelp")}</p>
+      <div className="chips" role="group" aria-label={t("gym.accessories")}>{[...GEAR.filter((g) => g.common), ...seen.current.values()].map(chip)}</div>
       {SERVER && stored && mine && form.shared && <ShareCode owner id={id} before={() => dirty && store()} />}
       {stored && mine && <button className="link danger" onClick={() => void remove()}>{t("gym.delete")}</button>}
     </Page>

@@ -229,6 +229,7 @@ EXERCISE_KINDS = (
     "dumbbell_handle",
     "adjustable_dumbbell",
     "fixed_weight",
+    "kettlebell",
     "cable_stack",
     "machine",
     "band",
@@ -720,8 +721,8 @@ def create_mcp(
         equipment_kind: Annotated[
             str | None,
             Field(
-                description="barbell, dumbbell_handle, adjustable_dumbbell, fixed_weight, cable_stack, machine, "
-                "band, other, or none for the exercises without equipment"
+                description="barbell, dumbbell_handle, adjustable_dumbbell, fixed_weight, kettlebell, cable_stack, "
+                "machine, band, other, or none for the exercises without equipment"
             ),
         ] = None,
         only_available: Annotated[bool, Field(description="only exercises the gym's equipment allows")] = True,
@@ -732,7 +733,7 @@ def create_mcp(
         user_id = user_of(ctx)
         gym = guarded(lambda: store.gym(user_id, gym_id))
         # A gym with nothing written down says nothing: it is not an empty room.
-        gym_kinds = {e.get("kind") for e in gym["equipment"]} if gym and gym.get("equipment") else None
+        gym_kinds = loads.kinds_in(gym) if gym and gym.get("equipment") else None
         words = (query or "").lower().split()
         exercises = store.exercises(user_id)
         muscle, equipment_kind = (muscle or "").strip().lower(), (equipment_kind or "").strip().lower()
@@ -754,9 +755,12 @@ def create_mcp(
             if muscle and muscle not in muscles:
                 continue
             # One made by the person has no equipment written: that is not the same as needing none.
-            if equipment_kind and equipment_kind not in (kinds or ["none" if e.get("source") == "builtin" else "?"]):
+            needed = loads.kinds_needed(e)
+            if equipment_kind and equipment_kind not in (
+                needed.union(kinds) or {"none" if e.get("source") == "builtin" else "?"}
+            ):
                 continue
-            if only_available and gym_kinds is not None and kinds and not set(kinds) & gym_kinds:
+            if only_available and gym_kinds is not None and needed and not needed & gym_kinds:
                 continue
             keys = ("id", "name_en", "name_it", "equipment_kinds", "primary_muscles", "tracking_type")
             each_side = {"unilateral": True} if e.get("unilateral") else {}
@@ -800,6 +804,7 @@ def create_mcp(
         achievable = {
             "barbell_totals_kg": loads.brief(loads.barbell_totals(gym)),
             "dumbbell_per_hand_kg": loads.brief(loads.dumbbell_loads(gym)),
+            "kettlebells_kg": loads.kettlebell_loads(gym),
             "plates_per_side_kg": loads.brief(loads.plate_side_loads(gym)),
         }
         return {

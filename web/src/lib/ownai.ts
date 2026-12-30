@@ -7,6 +7,7 @@ import { gymInUse, itemText } from "./gyms";
 import type { Locale } from "./i18n";
 import { keep, settleRests } from "./groups";
 import { finished } from "./plan";
+import { kindsIn, possibleWith } from "./plates";
 import { fold } from "./search";
 import { cleanShared, line, MAX_EXERCISES, MAX_NAME, type Shared } from "./shared";
 import { counted, dayOf, isoDay, mondayOf, ordered, repsOf } from "./stats";
@@ -34,8 +35,8 @@ export function offered({ exercises, workouts, routines }: Pick<Known, "exercise
     ...finished(workouts.values()).flatMap((w) => w.exercises.map((e) => e.exercise.id)),
     ...[...routines.values()].filter((r) => !r.deleted_at).flatMap((r) => r.content.exercises.map((e) => e.exercise_id)),
   ]);
-  const kinds = gym?.equipment.length ? new Set(gym.equipment.map((e) => e.kind)) : null;
-  const possible = (e: Exercise) => !kinds || e.equipment_kinds.length === 0 || e.equipment_kinds.some((k) => kinds.has(k));
+  const kinds = gym?.equipment.length ? kindsIn(gym) : null;
+  const possible = (e: Exercise) => !kinds || possibleWith(kinds, e);
   // The catalog has a translated name for the exercises people really do.
   return [...exercises.values()].filter((e) => usable(e) && (e.source === "custom" || theirs.has(e.id) || (e.name_it && possible(e))));
 }
