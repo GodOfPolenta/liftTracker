@@ -50,7 +50,7 @@ Non serve avere proprio queste cose. Per farlo diventare tuo:
 
 | Funzione | Fase |
 | --- | --- |
-| Logger manuale: catalogo esercizi, routine e cartelle, allenamento live con timer di recupero, storico e grafici, backup ed export | 0–1 |
+| Logger manuale: catalogo esercizi, schede e cartelle, allenamento live con timer di recupero, storico e grafici, backup ed export | 0–1 |
 | Inventario dell'attrezzatura per utente (dischi, incrementi, pacchi pesi, stazioni) | 0–1 |
 | Sensori ESP32 + IMU opzionali: conteggio ripetizioni, metriche di velocità (VBT), rilevamento automatico delle serie, uno o due sensori | 0–2 |
 | "Giochino" opzionale in tempo reale (banda bersaglio di tempo/velocità) | 3 |

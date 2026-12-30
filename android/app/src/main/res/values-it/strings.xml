@@ -11,7 +11,7 @@
     <string name="profiles_delete_title">Eliminare il profilo?</string>
     <string name="profiles_delete_text">Il profilo e il suo storico di allenamenti verranno nascosti da questo dispositivo.</string>
     <string name="home_greeting">Ciao, %1$s</string>
-    <string name="home_coming_soon">Allenamenti, routine e storico arrivano nelle prossime versioni.</string>
+    <string name="home_coming_soon">Allenamenti, schede e storico arrivano nelle prossime versioni.</string>
     <string name="action_back">Indietro</string>
     <string name="home_treadmill">Prova tapis roulant (Bluetooth)</string>
     <string name="treadmill_title">Prova tapis roulant</string>
@@ -392,11 +392,11 @@
         <item quantity="other">%1$d modifiche non sono ancora arrivate al server. Restano su questo telefono con questo indirizzo e non vengono inviate finché il server è rimosso. Meglio aprire l\'app a casa finché è tutto inviato, poi rimuoverlo.</item>
     </plurals>
     <string name="phone_upload_title">Caricare su %1$s i dati di questo telefono?</string>
-    <string name="phone_upload_text">Allenamenti: %1$d · Routine: %2$d\n\nSi aggiungono al profilo di %3$s. Su questo telefono non viene cancellato nessun dato. Puoi farlo anche dopo: Impostazioni, Dati e copie.</string>
+    <string name="phone_upload_text">Allenamenti: %1$d · Schede: %2$d\n\nSi aggiungono al profilo di %3$s. Su questo telefono non viene cancellato nessun dato. Puoi farlo anche dopo: Impostazioni, Dati e copie.</string>
     <string name="phone_upload_no">Non ora</string>
     <string name="phone_upload_yes">Carica</string>
     <string name="phone_leave_title">Scollegarsi da %1$s?</string>
-    <string name="phone_leave_text">Allenamenti, routine, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.</string>
+    <string name="phone_leave_text">Allenamenti, schede, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.</string>
     <string name="phone_leave_text_incomplete">Il server non risponde: quello che è solo sul server non arriva su questo telefono. Per avere tutto, riprova quando risponde. Dati di salute, sessioni cardio e note restano comunque sul server.</string>
     <string name="phone_leave_unsent">Modifiche non arrivate al server: %1$d. Restano su questo telefono.</string>
     <string name="phone_leave_yes">Scollega</string>

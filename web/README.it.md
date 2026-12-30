@@ -1,14 +1,14 @@
 # web
 
-La web app di liftTracker: routine, allenamento con l'orario di ogni serie, storico e
+La web app di liftTracker: schede, allenamento con l'orario di ogni serie, storico e
 attrezzatura della palestra, nel browser su Android, iPhone o PC. La serve il
 [backend](../backend/) dallo stesso container e dalla stessa porta, funziona senza rete
 una volta aperta e si può installare nella schermata Home.
 
 English (con le istruzioni per sviluppare): [README.md](README.md).
 
-**Allenati** mostra la settimana, la routine a cui tocca (quella fatta da più tempo) e le
-altre. Una routine e un allenamento hanno come icona la parte del corpo che allenano di
+**Allenati** mostra la settimana, la scheda a cui tocca (quella fatta da più tempo) e le
+altre. Una scheda e un allenamento hanno come icona la parte del corpo che allenano di
 più, colorata in base alle serie di ogni muscolo; una sessione di cardio o un allenamento
 con un solo esercizio ha la figura di quell'esercizio. **Storico** elenca insieme pesi e
 cardio, settimana per settimana, e **Progressi** ha il calendario dell'anno, la costanza, quanto sei più forte rispetto a prima, i muscoli della settimana, gli
@@ -34,7 +34,7 @@ serie di ogni esercizio, energia, dolore, altro. Ogni risposta è facoltativa. N
 pagina compaiono i commenti di un assistente collegato con MCP, e in **Impostazioni →
 Assistente AI** ci sono le note che tiene su di te, da correggere o eliminare.
 
-Dove il server ha un suo assistente, **Routine → Chiedi all'assistente** apre una chat, scritta o a voce
+Dove il server ha un suo assistente, **Schede → Chiedi all'assistente** apre una chat, scritta o a voce
 ([`backend/README.it.md`](../backend/README.it.md), "Assistente dentro l'app").
 
 ## Come si usa
@@ -47,9 +47,9 @@ Dove il server ha un suo assistente, **Routine → Chiedi all'assistente** apre 
 3. In **Impostazioni** (l'icona in alto a destra in **Allenati**), alla voce **Palestra e
    recupero**, inserisci una volta bilancieri, dischi e
    manubri. Chi usa lo stesso server può condividere una sola palestra.
-4. Crea una routine, oppure falla scrivere al tuo assistente attraverso il server MCP:
-   le sue proposte compaiono in **Routine**, dove le approvi o le rifiuti.
-5. **Allenati → scegli una routine.** Spunta ogni serie quando la finisci. L'app salva
+4. Crea una scheda, oppure falla scrivere al tuo assistente attraverso il server MCP:
+   le sue proposte compaiono in **Schede**, dove le approvi o le rifiuti.
+5. **Allenati → scegli una scheda.** Spunta ogni serie quando la finisci. L'app salva
    l'orario, così la pagina dell'allenamento mostra poi dove è andato il tempo.
 
 **Per installarla e usarla senza rete serve HTTPS.** Con `http://` nella rete di casa
@@ -115,7 +115,7 @@ nelle settimane. La figura in `src/assets/figure-*.webp` è una resa 3D di quest
 numero del muscolo di ogni pixel e `src/lib/paint.ts` lo colora. Nelle impostazioni si può
 scegliere la figura disegnata (`body-*.svg`). `src/lib/muscles.ts` dice quali parti della
 figura colora ogni muscolo del catalogo. `src/lib/focus.ts` sceglie il lato della figura
-usato come icona di una routine o di un allenamento.
+usato come icona di una scheda o di un allenamento.
 
 ## Aspetto
 

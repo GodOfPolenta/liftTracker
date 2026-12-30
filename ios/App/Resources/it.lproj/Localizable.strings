@@ -104,13 +104,13 @@
 "pair_server_too_old" = "Questo server non accetta codici. Controlla l’indirizzo o aggiorna il server.";
 "pair_too_many" = "Troppi codici errati. Aspetta un minuto e riprova.";
 "pair_wrong_code" = "Codice errato, già usato o scaduto. Creane uno nuovo.";
-"phone_leave_text" = "Allenamenti, routine, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.";
+"phone_leave_text" = "Allenamenti, schede, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.";
 "phone_leave_text_incomplete" = "Il server non risponde: quello che è solo sul server non arriva su questo telefono. Per avere tutto, riprova quando risponde. Dati di salute, sessioni cardio e note restano comunque sul server.";
 "phone_leave_title" = "Scollegarsi da %1$@?";
 "phone_leave_unsent" = "Modifiche non arrivate al server: %1$@. Restano su questo telefono.";
 "phone_leave_yes" = "Scollega";
 "phone_upload_no" = "Non ora";
-"phone_upload_text" = "Allenamenti: %1$@ · Routine: %2$@\n\nSi aggiungono al profilo di %3$@. Su questo telefono non viene cancellato nessun dato. Puoi farlo anche dopo: Impostazioni, Dati e copie.";
+"phone_upload_text" = "Allenamenti: %1$@ · Schede: %2$@\n\nSi aggiungono al profilo di %3$@. Su questo telefono non viene cancellato nessun dato. Puoi farlo anche dopo: Impostazioni, Dati e copie.";
 "phone_upload_title" = "Caricare su %1$@ i dati di questo telefono?";
 "phone_upload_yes" = "Carica";
 "rest_over_title" = "Recupero finito";
