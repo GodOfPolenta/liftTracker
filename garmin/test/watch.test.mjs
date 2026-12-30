@@ -616,7 +616,7 @@ test("sets of two sides keep their part under one new id", () => {
   watch.wait(5 + 45).key("start");
   watch.wait(5);
   assert.equal(set(watch)[0], left);
-  assert.match(watch.texts().join(" "), /1\/1 left · 0:05/);
+  assert.match(watch.texts().join(" "), /1\/1 left +· +0:05/);
   watch.wait(6).key("start");
   watch.wait(5 + 30).key("start");
   assert.deepEqual(events(watch).filter((e) => e[1] === "d").map((e) => [e[3], e[7]]), [[right, 45], [left, 30]]);
