@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.34** (draft) · Status: under review · Implementation: the
+Contract version: **0.35** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -291,6 +291,19 @@ A routine does not record the gym it was written for: its name says it. Warm-ups
 | --- | --- |
 | `get_coach_context` | `brief`: without `exercises`, and without the exercises of each routine. For a question that is not about loads or progress |
 
+## Implemented in backend 0.71
+
+After a trial with an assistant that knew only what this server says.
+
+| Tool | Change |
+| --- | --- |
+| `search_exercises` | `equipment_kind` = `none`: exercises without equipment, not those the person made. A word for `muscle` or `equipment_kind` that does not exist is `validation_failed` with the list of the right ones, not an empty answer |
+| `get_equipment` | Without a gym `gym` is null and `other_gyms` is empty, with a `note`, in place of `not_found` |
+| `get_friend_training` | `first`: the sets of the oldest day read, when there are more than 3. Also for comparing the person with a friend, when the person asks; still without body weight, health data and notes |
+| `propose_routine_patch` | `changes` may be `[]` when `name` is a new one; `conflict` while another change to that routine waits. An added exercise without `key` gets one |
+| `validate_routine` | No `load_mode_unusual` for one weight held with two hands (`default_load_mode` = `total`) |
+| `get_routine_guide` | A new plan is new routines; what to ask before writing; "Finding the exercises"; "Compared with friends" |
+
 ## Implemented in backend 0.67
 
 A routine for a friend of the person (`shared-routine.md`, "With an assistant").
@@ -541,3 +554,4 @@ Predefined prompts for recurring flows:
 | 0.32 | Backend 0.66: `weekdays` of a routine, op `set_weekdays` |
 | 0.33 | Backend 0.67: `list_friends`, `get_friend_training`, `propose_routine_for_friend`; the assistant of a coach always proposes |
 | 0.34 | Backend 0.70: one connection for all the people someone coaches: `list_coached_people`, `person_id` |
+| 0.35 | Backend 0.71: `none` and an error for unknown words in `search_exercises`, no error without a gym in `get_equipment`, `first` in `get_friend_training`, a new name alone in `propose_routine_patch` |

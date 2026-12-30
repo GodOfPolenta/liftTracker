@@ -398,6 +398,10 @@ class Store:
             if elsewhere
             else self.validate(user_id, content, gym_id)
         )
+        if routine_id and content == routine["content"]:
+            # Only the name changes: what the gym cannot make was there before.
+            found = [*validation["errors"], *validation["warnings"]]
+            validation = {"ok": True, "errors": [], "warnings": found}
         proposal = {
             "id": str(uuid.uuid4()),
             "routine_id": routine_id,

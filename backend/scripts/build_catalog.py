@@ -23,6 +23,9 @@ EQUIPMENT = {
     "body only": [],
     None: [],
 }
+#: Exercises that upstream ties to a kettlebell, and that are the same with a dumbbell.
+ALSO_DUMBBELL = {"Goblet_Squat", "Alternating_Renegade_Row", "Alternating_Floor_Press"}
+TWO_DUMBBELLS = {"Alternating_Renegade_Row", "Alternating_Floor_Press"}
 #: Italian instructions, step by step, by `source_ref`: the exercises that have an animation. Translated
 #: by hand from the catalog, without its mentions of missing pages and its outdated "knees never past the toes".
 #: The others show in English.
@@ -96,6 +99,15 @@ OWN = [
         force="push",
     ),
     own(
+        "seated-band-row",
+        "Seated Band Row",
+        "Rematore seduto con elastico",
+        ["middle back", "lats"],
+        ["biceps", "shoulders", "forearms"],
+        equipment="bands",
+        force="pull",
+    ),
+    own(
         "single-leg-romanian-deadlift",
         "Single-Leg Dumbbell Romanian Deadlift",
         "Stacco rumeno a una gamba",
@@ -115,6 +127,7 @@ def exercise_id(source_ref: str) -> str:
 
 def convert(e: dict) -> dict:
     equipment = e.get("equipment")
+    kinds = EQUIPMENT["dumbbell"] if e["id"] in ALSO_DUMBBELL else EQUIPMENT.get(equipment, ["other"])
     category = e.get("category")
     if category in ("stretching", "cardio") or e["id"] in HELD:
         tracking = "duration"
@@ -130,7 +143,7 @@ def convert(e: dict) -> dict:
         "source_ref": e["id"],
         "name_en": e["name"],
         "name_it": e.get("name_it") or NAMES_IT.get(e["id"]),
-        "equipment_kinds": EQUIPMENT.get(equipment, ["other"]),
+        "equipment_kinds": kinds,
         "primary_muscles": e.get("primaryMuscles", []),
         "secondary_muscles": e.get("secondaryMuscles", []),
         "category": category,
@@ -138,7 +151,7 @@ def convert(e: dict) -> dict:
         "force": e.get("force"),
         "tracking_type": tracking,
         "unilateral": False,
-        "default_load_mode": "per_hand" if equipment == "dumbbell" else "total",
+        "default_load_mode": "per_hand" if equipment == "dumbbell" or e["id"] in TWO_DUMBBELLS else "total",
         "vbt_capable": equipment in ("barbell", "e-z curl bar", "dumbbell", "kettlebells"),
         "instructions_en": "\n".join(INSTRUCTIONS_EN.get(e["id"], e.get("instructions", []))) or None,
         "instructions_it": "\n".join(INSTRUCTIONS_IT.get(e["id"], [])) or None,

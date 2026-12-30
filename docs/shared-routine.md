@@ -1,6 +1,6 @@
 # Routines from one person to another
 
-Version 0.1 (ADR 0037). Someone gives a routine to a friend, or to anybody. Who receives it looks at it first, with the loads
+Version 0.2 (ADR 0037). Someone gives a routine to a friend, or to anybody. Who receives it looks at it first, with the loads
 worked out for them, and nothing is saved until they say so.
 
 ## The ways
@@ -92,6 +92,9 @@ The proposal is checked against the gym of the invitation; without one, against 
 How to share the equipment between two people who train together is for the assistant to think about, from the gym, the two routines and what the person
 says; the app has no rule for it.
 
+The person may also ask to be compared with a friend. The assistant reads the same data and nothing more: exercises and loads, never
+body weight, health data, notes or how a workout felt. The page People and the privacy page say it to who shares.
+
 A coach neither sees nor decides these proposals: they are between the person and the friend.
 
 ## Change log
@@ -99,3 +102,4 @@ A coach neither sees nor decides these proposals: they are between the person an
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
+| 0.2 | An assistant may compare the person with a friend |

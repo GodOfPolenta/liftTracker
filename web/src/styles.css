@@ -851,6 +851,8 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 /* A routine to read: what someone wrote keeps its lines. */
 .planned .row.person { align-items: flex-start; }
 .planned button.show { padding: 0; }
+/* Inside a card the lines reach its edge, not the edge of the page. */
+.panel .planned { --gutter: 16px; }
 .written { white-space: pre-wrap; overflow-wrap: anywhere; }
 button.small { align-self: center; }
 main.narrow > button.small { width: auto; }
@@ -864,3 +866,18 @@ main.setup.read { padding-top: calc(24px + env(safe-area-inset-top)); }
 
 /* What a coach sees and does. */
 .may ul { margin: 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 10px; }
+/* The two buttons of a proposal stay in sight while the card scrolls: above the tabs, or above the field of the chat. */
+.offer { overflow: clip; }
+.offer .decide { --under: calc(68px + env(safe-area-inset-bottom)); position: sticky; z-index: 3; bottom: var(--under); margin: 0 -16px -16px; padding: 12px 16px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+.offer .decide button { flex: 1 1 auto; }
+/* What gets the focus does not end under them. */
+.offer :is(button, summary) { scroll-margin-bottom: 220px; }
+.offer .decide .error { flex-basis: 100%; margin: 0; }
+.app:has(.restbar) .offer .decide { --under: calc(116px + env(safe-area-inset-bottom)); }
+main:has(> .composer) .offer .decide { bottom: calc(max(var(--below), var(--keyboard, 0px)) + var(--field, 64px)); }
+[data-keyboard] .offer .decide { position: static; }
+@media (min-width: 900px) {
+  .offer .decide { --under: 0px; }
+  .app:has(.restbar) .offer .decide { --under: 84px; }
+  .offer .decide button { flex: 0 1 auto; }
+}

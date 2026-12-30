@@ -175,6 +175,22 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
     question.current?.scrollIntoView({ block: "start" });
   }, [messages.length, proposals]);
 
+  // The buttons of a proposal stay in sight just above what is at the bottom, the field or the limit (styles.css, "decide").
+  const chat = useRef<HTMLDivElement>(null);
+  const limited = state.limit !== null;
+  useEffect(() => {
+    const bottom = chat.current?.nextElementSibling;
+    if (!(bottom instanceof HTMLElement)) return;
+    const page = document.documentElement;
+    const measured = new ResizeObserver(() => page.style.setProperty("--field", `${bottom.offsetHeight}px`));
+    // With its padding: the bar of the rest changes that alone.
+    measured.observe(bottom, { box: "border-box" });
+    return () => {
+      measured.disconnect();
+      page.style.removeProperty("--field");
+    };
+  }, [limited]);
+
   /** `again`: the message that failed, whose pictures the server still has. */
   const send = async (text: string, pictures: Picture[] = [], again?: string): Promise<boolean> => {
     setError(null);
@@ -216,7 +232,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
 
   return (
     <>
-      <div className="chat" role="log" onMouseDown={keepKeyboard}>
+      <div ref={chat} className="chat" role="log" onMouseDown={keepKeyboard}>
         {messages.length === 0 && (
           <>
             <p className="muted">{t("chat.empty")}</p>

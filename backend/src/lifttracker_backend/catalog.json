@@ -397,7 +397,9 @@
 "name_en": "Alternating Floor Press",
 "name_it": null,
 "equipment_kinds": [
-"fixed_weight"
+"fixed_weight",
+"dumbbell_handle",
+"adjustable_dumbbell"
 ],
 "primary_muscles": [
 "chest"
@@ -412,7 +414,7 @@
 "force": "push",
 "tracking_type": "weight_reps",
 "unilateral": false,
-"default_load_mode": "total",
+"default_load_mode": "per_hand",
 "vbt_capable": true,
 "instructions_en": "Lie on the floor with two kettlebells next to your shoulders.\nPosition one in place on your chest and then the other, gripping the kettlebells on the handle with the palms facing forward.\nExtend both arms, so that the kettlebells are being held above your chest. Lower one kettlebell, bringing it to your chest and turn the wrist in the direction of the locked out kettlebell.\nRaise the kettlebell and repeat on the opposite side.",
 "instructions_it": null,
@@ -536,7 +538,9 @@
 "name_en": "Alternating Renegade Row",
 "name_it": "Renegade row",
 "equipment_kinds": [
-"fixed_weight"
+"fixed_weight",
+"dumbbell_handle",
+"adjustable_dumbbell"
 ],
 "primary_muscles": [
 "middle back"
@@ -553,7 +557,7 @@
 "force": "pull",
 "tracking_type": "weight_reps",
 "unilateral": false,
-"default_load_mode": "total",
+"default_load_mode": "per_hand",
 "vbt_capable": true,
 "instructions_en": "Place two kettlebells on the floor about shoulder width apart. Position yourself on your toes and your hands as though you were doing a pushup, with the body straight and extended. Use the handles of the kettlebells to support your upper body. You may need to position your feet wide for support.\nPush one kettlebell into the floor and row the other kettlebell, retracting the shoulder blade of the working side as you flex the elbow, pulling it to your side.\nThen lower the kettlebell to the floor and begin the kettlebell in the opposite hand. Repeat for several reps.",
 "instructions_it": null,
@@ -8452,7 +8456,9 @@
 "name_en": "Goblet Squat",
 "name_it": "Goblet squat",
 "equipment_kinds": [
-"fixed_weight"
+"fixed_weight",
+"dumbbell_handle",
+"adjustable_dumbbell"
 ],
 "primary_muscles": [
 "quadriceps"
@@ -17649,6 +17655,36 @@
 "vbt_capable": false,
 "instructions_en": "Secure a band close to the ground and place a bench a couple feet away from it.\nSeat yourself on the bench and secure the band behind your ankles, beginning with your legs straight. This will be your starting position.\nFlex the knees, bringing your feet towards the bench. You may need to lean back slightly to keep your feet from striking the floor.\nPause at the completion of the movement, and then slowly return to the starting position.",
 "instructions_it": null,
+"media_ref": null,
+"archived": false
+},
+{
+"id": "8052920f-a0cd-5300-9514-e8fd1d25dd84",
+"source": "builtin",
+"source_ref": "seated-band-row",
+"name_en": "Seated Band Row",
+"name_it": "Rematore seduto con elastico",
+"equipment_kinds": [
+"band"
+],
+"primary_muscles": [
+"middle back",
+"lats"
+],
+"secondary_muscles": [
+"biceps",
+"shoulders",
+"forearms"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "pull",
+"tracking_type": "weight_reps",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Sit on the floor with your legs in front of you, knees slightly bent. Loop the band around the soles of your shoes, check that it cannot slip off, and hold one end in each hand.\nKeep your back straight and your shoulders low, with your arms stretched towards your feet and the band just taut. This is your starting position.\nPull the ends of the band towards your lower ribs, elbows close to your sides, and squeeze your shoulder blades together. Do not lean back to help.\nPause, then return slowly until your arms are straight. To make it harder, hold the band closer to your feet.",
+"instructions_it": "Siediti a terra con le gambe distese davanti a te e le ginocchia appena piegate. Passa l'elastico intorno alla suola delle scarpe, controlla che non possa scivolare via e tieni un capo in ogni mano.\nTieni la schiena dritta e le spalle basse, con le braccia distese verso i piedi e l'elastico appena teso. È la posizione di partenza.\nTira i capi dell'elastico verso le ultime costole, con i gomiti vicini ai fianchi, e avvicina le scapole. Non inclinarti all'indietro per aiutarti.\nFermati un attimo, poi torna lentamente a braccia distese. Per renderlo più difficile, impugna l'elastico più vicino ai piedi.",
 "media_ref": null,
 "archived": false
 },

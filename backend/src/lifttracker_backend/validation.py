@@ -131,7 +131,9 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             if mode not in LOAD_MODES:
                 errors.append(_entry("load_mode_missing", key, index, "load_mode is required when load_kg is set"))
                 continue
-            if kinds & DUMBBELL_KINDS and "barbell" not in kinds and mode == "total" and load > 0:
+            # One weight held with two hands, as in a goblet squat, is a total.
+            in_hands = kinds & DUMBBELL_KINDS and exercise.get("default_load_mode") != "total"
+            if in_hands and "barbell" not in kinds and mode == "total" and load > 0:
                 message = f"{name} uses dumbbells: give the load of one dumbbell with load_mode per_hand"
                 warnings.append(_entry("load_mode_unusual", key, index, message))
             if not gym or load == 0:

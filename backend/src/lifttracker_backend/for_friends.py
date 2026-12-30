@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""What an assistant may do for a friend of the person: read the training that friend shares, and write a routine
-that the person sends (docs/shared-routine.md, "With an assistant")."""
+"""What an assistant may do with a friend of the person: read the training that friend shares, to compare or to write
+a routine that the person sends (docs/shared-routine.md, "With an assistant")."""
 
 import json
 from datetime import UTC, datetime, timedelta
@@ -37,23 +37,27 @@ def _set(done: dict[str, Any]) -> dict[str, Any]:
 
 
 def by_exercise(workouts: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Newest workout first: for each exercise the sets done in the last days it was trained."""
+    """Newest workout first: for each exercise the sets of the last days it was trained, and of the oldest one."""
     found: dict[str, dict[str, Any]] = {}
     for workout in workouts:
+        today: dict[str, tuple[dict[str, Any], list[dict[str, Any]]]] = {}
         for entry in _objects(workout.get("exercises")):
             what = entry.get("exercise")
             sets = [s for s in _objects(entry.get("sets")) if counted(s)]
-            if not isinstance(what, dict) or not sets:
-                continue
-            exercise_id = str(what.get("id", "")).lower()[:60]
+            if isinstance(what, dict) and sets:
+                # The same exercise twice in a workout is one day of it.
+                today.setdefault(str(what.get("id", "")).lower()[:60], (what, []))[1].extend(sets)
+        for exercise_id, (what, sets) in today.items():
             seen = found.setdefault(
                 exercise_id,
                 {"exercise_id": exercise_id, "name": clean(str(what.get("name", "")))[:120], "days": 0, "last": []},
             )
             seen["days"] += 1
+            day = {"on": str(workout.get("started_at", ""))[:10], "sets": [_set(s) for s in sets[:20]]}
             if len(seen["last"]) < SESSIONS:
-                done = [_set(s) for s in sets[:20]]
-                seen["last"].append({"on": str(workout.get("started_at", ""))[:10], "sets": done})
+                seen["last"].append(day)
+            else:
+                seen["first"] = day
     return list(found.values())[:MAX_EXERCISES]
 
 

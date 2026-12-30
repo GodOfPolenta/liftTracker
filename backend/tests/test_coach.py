@@ -9,6 +9,7 @@ from test_mcp import call, env, ok  # noqa: F401 (env is a fixture)
 
 from lifttracker_backend import coach, lifts
 from lifttracker_backend.admin import main as admin_main
+from lifttracker_backend.for_friends import by_exercise
 from lifttracker_backend.mcp_server import INSTRUCTIONS, ROUTINE_GUIDE
 from lifttracker_backend.store import StoreError
 
@@ -452,6 +453,35 @@ def test_patch_becomes_the_only_pending_proposal(hub):
     mine = {"id": RT, "name": "Upper", "content": content([planned(8, 10)]), "updated_at": "2030-01-01T00:00:00Z"}
     assert client.put(f"/api/v1/routines/{RT}", json=mine, headers=me).is_success
     assert ok(client, ai, "get_coach_context")["proposals"]["pending"][0]["outdated"] is True
+
+
+def test_an_added_exercise_gets_a_key_that_was_never_used():
+    start = {"exercises": [{"key": "e1"}, {"key": "e2"}]}
+    changes = [{"op": "remove", "key": "e2"}, {"op": "add", "exercise": {"exercise_id": EX, "sets": []}}]
+    changes.append({"op": "add", "exercise": {"key": "e3", "exercise_id": EX, "sets": []}})
+    assert [e["key"] for e in coach.apply_changes(start, changes)["exercises"]] == ["e1", "e4", "e3"]
+
+
+def test_a_new_name_alone_is_a_change_of_the_same_routine(hub):
+    client, _, ai, _ = hub
+    renamed = ok(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[], name="Light legs")
+    assert (renamed["routine_id"], renamed["name"]) == (RT, "Light legs")
+    assert renamed["content"] == ok(client, ai, "get_routine", routine_id=RT)["content"]
+    assert call(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[])["isError"]
+    # It would take the place of the change that waits, and lose it.
+    assert call(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[], name="Legs")["isError"]
+
+
+def test_the_oldest_day_of_a_friend_shows_how_it_is_going():
+    def day(n: int) -> dict:
+        done = {"set_type": "normal", "reps": 5, "load_kg": 50 + n, "load_mode": "total", "completed": True}
+        entry = {"exercise": {"id": "a"}, "sets": [done]}
+        return {"started_at": f"2026-12-{n:02d}T10:00:00Z", "exercises": [entry, entry]}
+
+    (four,) = by_exercise([day(n) for n in (9, 7, 5, 3, 1)])
+    assert [d["on"][-2:] for d in four["last"]] == ["09", "07", "05"]
+    assert (four["days"], four["first"]["sets"][0]["load_kg"]) == (5, 51)
+    assert "first" not in by_exercise([day(1)])[0]
 
 
 def test_a_patch_changes_one_set_and_leaves_the_others(hub):

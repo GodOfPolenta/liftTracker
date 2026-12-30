@@ -34,7 +34,7 @@ Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito
   rispondere vanno ad Anthropic, che gestisce l'IA. Il tuo nome no. I dati di salute solo con un secondo sì.
 - **Il tuo coach.** Chi accetti come coach vede i tuoi allenamenti e i tuoi dati di salute, scrive le tue schede e può far leggere questi dati a un assistente. Lo leggi prima
   di accettare e puoi smettere quando vuoi, in *Persone*.
-- **Gli assistenti dei tuoi amici.** Chi vede i tuoi allenamenti può farli leggere al proprio assistente, per prepararti una scheda.
+- **Gli assistenti dei tuoi amici.** Chi vede i tuoi allenamenti può far leggere al proprio assistente gli esercizi e le serie che hai fatto, senza note né battiti, per prepararti una scheda o per confrontare i vostri allenamenti.
 - **Una scheda che condividi.** Un amico la riceve sul server in cui si trova. Un link o un codice QR contiene tutta la scheda, con il nome che usi nell'app: chi lo ha può
   leggerla, e non si può ritirare. La pagina che lo apre è su GitHub, che non riceve la scheda.
 - **Un assistente tuo** collegato al tuo server legge quello che gli permetti di leggere.

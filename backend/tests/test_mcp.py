@@ -270,7 +270,7 @@ def test_corrections_to_a_workout_and_a_gym_are_saved_and_logged(env):
 
 def test_a_routine_can_be_for_a_gym_that_someone_shares(env):
     client, h = env
-    assert call(client, h["bob"], "get_equipment")["isError"] is True
+    assert ok(client, h["bob"], "get_equipment")["note"]
 
     def add(n: str, who: str, kind: str) -> str:
         gym_id = f"0193a1b2-0000-7000-8000-00000000000{n}"
