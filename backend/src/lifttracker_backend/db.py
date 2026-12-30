@@ -47,12 +47,18 @@ CREATE TABLE IF NOT EXISTS gym_codes (
     user_id TEXT NOT NULL REFERENCES users(id),
     expires_at TEXT NOT NULL
 );
--- Who said yes to the coach of a group of theirs (docs/api.md, "Groups").
+-- Who said yes to a coach: of a group of theirs, or with `invited` one who invited them (docs/api.md, "Groups").
 CREATE TABLE IF NOT EXISTS coaching (
     user_id TEXT NOT NULL REFERENCES users(id),
     coach_id TEXT NOT NULL REFERENCES users(id),
     accepted_at TEXT NOT NULL,
     PRIMARY KEY (user_id, coach_id)
+);
+-- Invitations of `user_id`, who would like to be the coach of whoever accepts one, once.
+CREATE TABLE IF NOT EXISTS coach_invitations (
+    code_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    expires_at TEXT NOT NULL
 );
 -- Whose data also goes to another server (docs/api.md, "Copy to another server"). The token is a key to the
 -- profile there; changes up to done_seq have been sent, and since_seq is where things were at the start.
@@ -308,6 +314,7 @@ MIGRATIONS = (
     ("assistant_messages", "workout", "TEXT"),
     ("gym_codes", "owner", "INTEGER NOT NULL DEFAULT 0"),
     ("workout_changes", "outside", "INTEGER NOT NULL DEFAULT 0"),
+    ("coaching", "invited", "INTEGER NOT NULL DEFAULT 0"),
     # What friends see besides workouts and routines (docs/api.md, "Groups").
     ("users", "friends_heart_rate", "INTEGER NOT NULL DEFAULT 1"),
     ("users", "friends_routine_notes", "INTEGER NOT NULL DEFAULT 1"),
