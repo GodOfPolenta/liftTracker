@@ -116,7 +116,7 @@ input, select, textarea { background: var(--panel); border: 0; border-radius: 14
 ::placeholder { color: var(--muted); opacity: 1; }
 /* Keeps the arrow of the browser off the edge. */
 select { border-right: 10px solid transparent; }
-input[type="checkbox"] { flex: none; width: 22px; min-height: 22px; height: 22px; accent-color: var(--action); }
+input[type="checkbox"], input[type="radio"] { flex: none; width: 22px; min-height: 22px; height: 22px; accent-color: var(--action); }
 textarea { min-height: 76px; }
 /* It grows with its text: a field that scrolls inside a panel that scrolls holds the finger. */
 :is(.notes, .routine-note) textarea { field-sizing: content; }
@@ -731,6 +731,7 @@ button.trend { margin: 12px 0 0; }
   main.setup { max-width: 480px; }
   main.narrow > * { max-width: 640px; width: 100%; }
   main.narrow > button.link { width: auto; }
+  main.narrow > .stays { max-width: calc(640px + 2 * var(--gutter)); width: auto; }
   main.narrow > .rows { max-width: 664px; width: auto; }
   /* The buttons of a narrow page end where the page does. */
   .bar:has(+ main.narrow)::after { content: ""; flex: 0 0 calc(100% - 666px); }
@@ -845,3 +846,17 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .version p { margin: 0; font-size: 0.88rem; }
 .version .chips button { flex: 1 1 0; }
 .sheet.peek .version { padding: 0 var(--gutter); }
+
+/* A routine to read: what someone wrote keeps its lines. */
+.planned .row.person { align-items: flex-start; }
+.planned button.show { padding: 0; }
+.written { white-space: pre-wrap; overflow-wrap: anywhere; }
+button.small { align-self: center; }
+main.narrow > button.small { width: auto; }
+button.big.twoline { flex-direction: column; gap: 2px; padding-block: 10px; }
+.panel .planned button.show { background: none; }
+@media (min-width: 900px) { button.small { align-self: flex-start; } }
+.pairing.large { padding: 12px; }
+.pairing.large .qr { width: min(440px, 100%); }
+main.setup.read { padding-top: calc(24px + env(safe-area-inset-top)); }
+.sent { color: var(--ok); }

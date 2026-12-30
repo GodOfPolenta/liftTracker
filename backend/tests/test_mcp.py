@@ -104,6 +104,9 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "list_routines",
         "get_routine",
         "get_routine_guide",
+        "list_friends",
+        "get_friend_training",
+        "propose_routine_for_friend",
         "validate_routine",
         "propose_routine",
         "list_proposals",
@@ -128,6 +131,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
     writers = {t["name"] for t in tools if not t["annotations"]["readOnlyHint"]}
     assert writers == {
         "propose_routine",
+        "propose_routine_for_friend",
         "withdraw_proposal",
         "save_workout_correction",
         "propose_workout_change",

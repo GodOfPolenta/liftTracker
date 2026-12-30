@@ -170,6 +170,9 @@ private let hostScriptBody = #"""
       saveFile: function (name, json) {
         call("saveFile", [text(name), text(json)]);
       },
+      shareText: function (shared) {
+        call("shareText", [text(shared)]);
+      },
       copyKeep: function (json) {
         values.copy = text(json);
         call("copyKeep", [values.copy]);

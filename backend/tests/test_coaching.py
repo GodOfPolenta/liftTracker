@@ -15,7 +15,7 @@ from test_mcp import PROTOCOL, ok
 from lifttracker_backend.app import create_app
 from lifttracker_backend.coaching import COACH_TOOLS, allowed
 from lifttracker_backend.config import Settings
-from lifttracker_backend.db import COACH, FRIEND, Database
+from lifttracker_backend.db import COACH, FRIEND, Database, Principal
 from lifttracker_backend.store import Store
 
 NOW = "2026-12-20T10:00:00Z"
@@ -31,6 +31,7 @@ class Server:
 
     def __init__(self, client: TestClient, settings: Settings) -> None:
         self.client = client
+        self.settings = settings
         self.db = Database(settings.db_path)
         self.ids: dict[str, str] = {}
         self.tokens: dict[str, str] = {}
@@ -499,6 +500,24 @@ def test_the_assistant_of_a_coach(server: Server):
     waiting = server.ok("GET", "/proposals?status=pending", "carla")["proposals"][0]["id"]
     server.ok("POST", f"/proposals/{waiting}/decision", "bruno", {"decision": "approve"}, athlete="carla")
     assert [r["name"] for r in server.ok("GET", "/routines", "carla")["routines"]] == ["A"]
+    # What she allows her own assistant is not for that of the coach.
+    server.ok("PUT", "/me/profile", "carla", {"id": server.ids["carla"], "ai_can_apply": True, "updated_at": NOW})
+    again = ok(server.client, carla, "propose_routine", name="B", content=content, rationale="r")
+    assert again["status"] == "pending"
+    assert ok(server.client, carla, "get_coach_context")["permissions"]["ai_can_apply"] is False
+    doc = {"id": str(uuid.uuid4()), "name": "C", "content": content, "updated_at": NOW}
+    assert server.client.put(f"/api/v1/routines/{doc['id']}", json=doc, headers=carla).status_code == 403
+    # What she has for a friend is not for the coach.
+    hers = Principal(server.ids["carla"], "carla", "read_write", "ai")
+    friend = {"id": server.ids["dario"], "name": "dario", "message": "secret", "gym_id": None}
+    private = Store(server.db).propose(hers, "D", content, send_to=friend)
+    assert "secret" in server.ask("GET", "/proposals", "carla").text
+    for path in ("/proposals", f"/proposals/{private['id']}"):
+        assert "secret" not in server.ask("GET", path, "bruno", athlete="carla").text
+    decision = {"decision": "approve"}
+    assert server.ask("POST", f"/proposals/{private['id']}/decision", "bruno", decision, "carla").status_code == 404
+    assert private["id"] not in json.dumps(ok(server.client, carla, "list_proposals"))
+    assert private["id"] not in json.dumps(ok(server.client, carla, "get_coach_context"))
     # For its own person the assistant keeps every tool.
     ok(server.client, auth(token), "list_changes")
 

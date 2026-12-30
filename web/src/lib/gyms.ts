@@ -27,6 +27,11 @@ export function freeName(name: string, taken: string[]): string {
   return free;
 }
 
+/** The gym this person trains in; without a choice, the first one. */
+export function gymInUse(s: Pick<ReturnType<typeof getState>, "profile" | "gyms">): Gym | undefined {
+  return s.profile.default_gym_id ? s.gyms.get(s.profile.default_gym_id) : [...s.gyms.values()][0];
+}
+
 export function chooseGym(id: string | null): void {
   save("profile", { ...getState().profile, default_gym_id: id, updated_at: nowIso() });
 }

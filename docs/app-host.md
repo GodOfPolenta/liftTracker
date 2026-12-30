@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.23** · Status: draft
+Contract version: **0.24** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -64,6 +64,7 @@ numbers only.
 | `saveFile(name, json)` | Opens the system's page to save a file, with that name proposed. The app then calls `window.LiftTrackerFiles.saved(result)` with `"saved"`, `"closed"` (the person chose no file) or `"failed"` (the file is missing or incomplete). It answers also when Android closed and reopened the app meanwhile. One file at a time: a new call replaces the one before, which is answered `"closed"` |
 | `copyKeep(json)` | Only from the page inside the app. The app writes the text to one private file of its own, whole or not at all, in place of the one before. The page calls it a few seconds after its data change |
 | `copyRead()` | Only for the page inside the app. The text last kept, or an empty string |
+| `shareText(text)` | Opens the system's list of apps to send a text to, here the link of a routine. The page does not learn which one was chosen, or that none was. Text over 64 KB is ignored |
 | `listen(language)` | Opens the system's page that turns speech into text, for a language such as `it-IT`. The app then calls `window.LiftTrackerVoice.heard(result, text)`: `"heard"` with the words, `"closed"` with an empty text (the person said nothing or went back) or `"missing"` with an empty text (the phone has nothing that understands speech). Nothing is called if the system closed the app meanwhile, so the page must not wait for it. The app itself never records and needs no permission for the microphone. One at a time: a call while that page is open is ignored. Only in the Android app; without it the page uses the browser's own, or the microphone of the keyboard (`assistant.md`) |
 | `camera()` | `"yes"` when an `<input type="file" accept="image/*" capture>` opens the camera, so the page can offer the camera and the pictures as two choices. An empty string when the phone has no camera app. Only in the Android app from 0.15; without it one file input is enough, because the browser or the app offers both |
 | `unsent(count)` | How many changes the page has not sent to the server yet, the workout in progress and those the server refused included. The page calls it when it starts and whenever the number changes. The app keeps the last one, also while it is closed, and asks before the server is removed or its address changes, because the page keeps its data by address (scheme, name and port): those changes would stay behind under the old one. Older pages never call it: nothing is asked |
@@ -95,6 +96,20 @@ For a phone kept on vibrate, where the sound of a notification is not heard. And
 - Android 17 silences an app in the background that has no foreground service, so one runs for the second of the beep, with the
   notification of the end of the rest as its own. If the system refuses it, the notification with its sound comes instead.
 - `restStop` during the beep ends it.
+
+## Links that open the app
+
+`lifttracker://routine/<data>` opens the page at `#/routine/<data>` (`shared-routine.md`): the routine someone shared, to look at
+before it is added. The public page offers it with "Open in the liftTracker app".
+
+- Anyone can make such a link, so the app checks the form and nothing else happens by itself: the kind is one of the list,
+  today only `routine`, and `data` has 8 to 60000 characters among `A-Z a-z 0-9 _ -`. Anything else is ignored. The page reads the
+  data again with care, and saves nothing until the person says so.
+- It opens in the page the app shows, a server's or the one inside the app: a routine is the same everywhere. It takes the
+  place of the app's own screens, and of the page being shown only as a tap on a link would: the page is not loaded again and a workout goes on.
+- Before the page is ready, or before the person has chosen between a server and "only this phone", the app keeps the last
+  link and opens it as soon as the page is there. It is kept in memory: closing the app forgets it.
+- A later kind that belongs to one server must carry its address, and the app must say when it is connected to another.
 
 ## Moving between the phone and a server
 
@@ -201,4 +216,5 @@ Tapping the notification brings the app back to the workout.
 | 0.20 | The page has the subjects of the app's settings among its own: `settingsSubjects`, `settingsShow` |
 | 0.21 | Moving between the phone and a server: `phoneState`, `phoneAsk`, `copyTaken`, `leaveServer`, `handRead`, `handDone`, `LiftTrackerPhone` |
 | 0.22 | `restBeep`: a beep at the end of a rest also on vibrate or silent |
-| 0.23 | The pages used for testing moved from `watch` to `app`, only with test mode on |
+| 0.23 | `shareText`; links that open the app on a shared routine |
+| 0.24 | The pages used for testing moved from `watch` to `app`, only with test mode on |

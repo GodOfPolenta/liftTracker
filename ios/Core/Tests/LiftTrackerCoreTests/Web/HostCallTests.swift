@@ -83,7 +83,8 @@ struct HostCallTests {
         let script = hostScript(for: page, values: HostValues(token: "", result: "", recording: "", copy: ""))
         for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
                        "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
-                       "ownTabs", "settingsOpen", "settingsSubjects", "settingsShow", "serverOpen", "units", "unsent", "saveFile",
+                       "ownTabs", "settingsOpen", "settingsSubjects", "settingsShow", "serverOpen", "units", "unsent",
+                       "saveFile", "shareText",
                        "copyKeep", "copyRead", "phoneState", "phoneAsk", "copyTaken", "leaveServer", "handRead", "handDone"] {
             #expect(script.contains("\n      \(method): "))
         }

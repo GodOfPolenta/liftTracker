@@ -25,6 +25,12 @@ export function appLink(origin: string, code: string): string {
   return `intent://pair?${query}#Intent;scheme=lifttracker;package=io.github.lifttracker.app;S.browser_fallback_url=${encodeURIComponent(ANDROID_APP)};end`;
 }
 
+/** Opens the phone app on a routine that came in a link: `data` is what the link holds (docs/shared-routine.md). */
+export function routineLink(platform: Platform, data: string): string {
+  if (platform !== "android") return `lifttracker://routine/${data}`;
+  return `intent://routine/${data}#Intent;scheme=lifttracker;package=io.github.lifttracker.app;S.browser_fallback_url=${encodeURIComponent(ANDROID_APP)};end`;
+}
+
 export type Platform = "android" | "ios" | "other";
 
 export function platformOf(userAgent: string, touchPoints = 0): Platform {

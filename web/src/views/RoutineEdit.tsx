@@ -3,21 +3,17 @@ import { useRef, useState } from "react";
 import { capital, weekday } from "../lib/format";
 import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
-import { LOCAL_BUILD } from "../lib/local";
 import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText, routineFollowers } from "../lib/routine";
 import { weekdaysOf } from "../lib/plan";
 import { exerciseName } from "../lib/search";
-import { other } from "../lib/other";
 import { ask } from "../lib/question";
-import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
+import { save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineExercise, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, setsText, useLeaving, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, goBack, Groups, Heads, Icon, type Leave, LoadField, NumberField, Page, SetTypeSelect, setsText, useLeaving, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
-import { begin } from "./Home";
-import { RoutineVersions } from "./RoutineChanges";
 
 export function RoutineEdit(props: { id: string }) {
   const state = useStore();
@@ -26,7 +22,6 @@ export function RoutineEdit(props: { id: string }) {
   const locale = useLocale();
   const naming = useNameLocale();
   const stored = state.routines.get(props.id);
-  const active = activeWorkout(state);
   const [name, setName] = useState(stored?.name ?? "");
   const [content, setContent] = useState<RoutineContent>(stored?.content ?? { notes: "", exercises: [] });
   const [dirty, setDirty] = useState(!stored);
@@ -66,9 +61,8 @@ export function RoutineEdit(props: { id: string }) {
   };
   // Leaving the page keeps the changes: nothing typed is lost by a tap on a tab.
   const leave = useRef<Leave>(() => {});
-  const deleted = useRef(false);
   leave.current = (closing) => {
-    if (!dirty || deleted.current || (!stored && content.exercises.length === 0)) return;
+    if (!dirty || (!stored && content.exercises.length === 0)) return;
     (closing ? saveLeaving : save)("routine", build(name.trim() || stored?.name || t("routines.new")));
   };
   useLeaving(leave);
@@ -85,14 +79,21 @@ export function RoutineEdit(props: { id: string }) {
     const key = Object.keys(patch)[0] as keyof typeof patch;
     const also = routineFollowers(item.sets, index, key, following.current);
     following.current = also;
-    change(changeRoutineExercise(content, item.key, (e) => ({ ...e, sets: e.sets.map((s, i) => (i === index || also.includes(i) ? { ...s, ...patch } : s)) })));
+    change(changeRoutineExercise(content, item.key, (e) => ({ ...e, sets: e.sets.map((s, i) => (i === index || also.includes(i) ? { ...s, ...patch } : s)), ...(key === "load_kg" && { estimated: undefined }) })));
   };
   return (
     <Page
       title={stored ? stored.name : t("routines.new")}
-      back="/routines"
+      back={stored ? `/routines/${props.id}` : "/routines"}
       actions={
-        <button className="primary" disabled={!dirty} onClick={() => store()}>
+        <button
+          className="primary"
+          disabled={!dirty}
+          onClick={() => {
+            // A new one is on its own page as soon as it is saved.
+            if (store() && stored) goBack(`/routines/${props.id}`);
+          }}
+        >
           {t("routine.save")}
         </button>
       }
@@ -107,14 +108,6 @@ export function RoutineEdit(props: { id: string }) {
           setDirty(true);
         }}
       />
-      {stored && active && (
-        <section className="panel">
-          <p>{active.routine_id === stored.id ? t("routine.running") : t("routine.otherRunning", { name: active.name })}</p>
-          <button className="primary" onClick={() => navigate("/workout")}>
-            {t(state.reopened?.id === active.id ? "home.resumeCorrecting" : "home.resume")}
-          </button>
-        </section>
-      )}
       {(content.once || stored?.content.once) && (
         <label className="check top">
           <input
@@ -241,35 +234,6 @@ export function RoutineEdit(props: { id: string }) {
         <Icon name="plus" size={20} />{t("workout.addExercise")}
       </button>
       {!stored && content.exercises.length === 0 && <AskAbout label={t("chat.writeRoutine")} words={t("chat.aboutNewRoutine")} />}
-      {stored && !active && !other() && (
-        <div className="stays">
-          <button
-            className="primary big"
-            onClick={() => {
-              const doc = store();
-              if (doc) begin(doc, doc.name);
-            }}
-          >
-            {t("routine.start")}
-          </button>
-        </div>
-      )}
-      {stored && <AskAbout words={t("chat.aboutRoutine", { name: name.trim() || stored.name })} />}
-      {!LOCAL_BUILD && stored?.revision !== undefined && stored.revision > 1 && <RoutineVersions id={props.id} current={stored.revision} content={content} onRestore={change} />}
-      {stored && (
-        <button
-          className="link danger"
-          onClick={async () => {
-            if (!(await ask({ text: t("routine.deleteConfirm"), action: t("routine.delete"), danger: true }))) return;
-            const now = nowIso();
-            deleted.current = true;
-            save("routine", { ...(getState().routines.get(stored.id) ?? stored), updated_at: now, deleted_at: now });
-            navigate("/routines", { replace: true });
-          }}
-        >
-          {t("routine.delete")}
-        </button>
-      )}
       {picking && (
         <ExercisePicker
           onClose={() => setPicking(false)}

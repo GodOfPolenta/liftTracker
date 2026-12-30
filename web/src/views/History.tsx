@@ -275,6 +275,11 @@ export function WorkoutDetail(props: { id: string }) {
         }}
         </Groups>
       </div>
+      {w.ended_at && !other() && !part?.only && (
+        <button className="big" onClick={() => navigate(`/history/${w.id}/routine`)}>
+          {t("past.title")}
+        </button>
+      )}
       {w.exercises.some(showsSpeed) && (
         <div>
           <p className="muted">{t("history.push")}</p>
