@@ -42,7 +42,7 @@ export function CoachMay() {
       </section>
       <section className="stack may">
         <h2>{t("coachDoes.title")}</h2>
-        {list(["coachDoes.routines", "coachDoes.comments", "coachDoes.notes", "coachDoes.assistant"])}
+        {list(["coachDoes.routines", "coachDoes.comments", "coachDoes.notes", "coachDoes.proposals", "coachDoes.assistant"])}
       </section>
     </>
   );
