@@ -293,7 +293,7 @@ test("BACK chooses the other number, does nothing with one, or closes without a 
 function fits({ words, size, view, app }, name) {
   // Above the button, except its own word.
   const button = app.offersSignIn() ? view.buttonTop : size;
-  for (const w of words.filter((x) => !["Use an iPhone", "Ho un iPhone", "Connect", "Collega"].includes(x.words))) assert.ok(w.y + w.tall * 0.4 <= button, `${name}: "${w.words}" on the button`);
+  for (const w of words.filter((x) => !["Use an iPhone", "Ho un iPhone", "Connect", "Collega", "Try again", "Riprova"].includes(x.words))) assert.ok(w.y + w.tall * 0.4 <= button, `${name}: "${w.words}" on the button`);
   for (const w of words) {
     const half = Math.min(...[-0.3, 0.3].map((d) => Math.sqrt(Math.max(0, (size / 2) ** 2 - (w.y + d * w.tall - size / 2) ** 2))));
     assert.ok(w.left >= size / 2 - half - 1 && w.right <= size / 2 + half + 1, `${name} ${w.words}`);
@@ -308,7 +308,7 @@ function fits({ words, size, view, app }, name) {
 }
 
 test("every text stays on the screen and off the others", () => {
-  const long = [["Chest supported dumbbell row with a very long name", 1, "kg per hand", "reps each side", 0, "Superset 1/2"]];
+  const long = [["Chest supported dumbbell row with a very long name", 1, "kg per hand", "reps each side", 0, "Superset A1"]];
   for (const size of [218, 260, 416, 454]) {
     for (const language of ["en", "it"]) {
       const watch = working({ size, language }, { x: long, s: answer().w.s.slice(0, 4).map((s) => s.with(5, 12500)) });
@@ -328,7 +328,13 @@ test("every text stays on the screen and off the others", () => {
       const asking = new Watch({ size, language }).wait(1).reply(-300, null);
       asking.key("start");
       const during = served({ size, language }).wait(5, 120).reply(403, {});
-      const screens = [closed, asking, during, server(403, {}), server(-104, null), server(-1001, null), server(200, { v: 1, a: 0, h: 0 })];
+      const later = new Watch({ size, language }).wait(1).reply(-300, null);
+      later.key("start");
+      later.wait(16);
+      const refused = new Watch({ size, language }).wait(1).reply(-300, null);
+      refused.key("start");
+      refused.signedIn(null);
+      const screens = [closed, asking, later, refused, during, server(403, {}), server(-104, null), server(-1001, null), server(200, { v: 1, a: 0, h: 0 })];
       for (const [i, w] of screens.entries()) {
         w.draw();
         fits(w, `${size} ${language} ${i}`);
@@ -407,6 +413,42 @@ test("without the Android app START asks the phone for a server, once", () => {
   watch.signedIn(null);
   watch.signedIn({ address: "gym.example.org" });
   assert.equal(watch.app.link.server, null);
+});
+
+test("a page that was closed can be opened again after 15 s, and BACK leaves", () => {
+  const watch = new Watch().wait(1).reply(-300, null);
+  watch.key("start");
+  watch.wait(10);
+  assert.ok(!watch.texts().includes("Try again"));
+  watch.wait(6);
+  assert.ok(watch.texts().includes("Try again"));
+  watch.key("start");
+  assert.equal(watch.signIns.length, 2);
+  assert.ok(!watch.texts().includes("Try again"));
+  assert.equal(watch.key("back"), true);
+  assert.ok(watch.texts().includes("Use an iPhone"));
+  assert.equal(watch.key("back"), false);
+});
+
+test("a phone that comes back without a server is told, until the next try", () => {
+  const watch = new Watch().wait(1).reply(-300, null);
+  watch.signedIn(null);
+  assert.ok(watch.texts().includes("Use an iPhone"));
+  watch.key("start");
+  watch.signedIn(null);
+  assert.ok(watch.texts().includes("Not connected"));
+  watch.key("start");
+  assert.equal(watch.signIns.length, 2);
+  assert.ok(watch.texts().join(" ").includes("Continue on the phone"));
+  watch.signedIn(null);
+  watch.signedIn({ address: "gym.example.org", key: "k" });
+  watch.wait(1).reply(200, { v: 1, a: 0, h: 0, q: 0, t: 0 });
+  assert.ok(watch.texts().includes("Watch connected"));
+  // From the menu, with a server that still works: that one stays.
+  watch.app.signIn();
+  watch.signedIn(null);
+  watch.wait(10).reply(200, { v: 1, q: 0, t: 0 });
+  assert.ok(watch.texts().includes("Watch connected"));
 });
 
 test("connected to a server it asks there, also after a restart, until it goes back to the phone", () => {

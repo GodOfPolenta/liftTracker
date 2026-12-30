@@ -50,7 +50,7 @@ Avvia l'allenamento sul telefono, poi apri l'app sull'orologio: da sola non può
 | --- | --- |
 | START | Quello che dice il pulsante in basso: conferma la serie, "Annulla" per qualche secondo dopo, avvia e ferma una serie a tempo |
 | SU, GIÙ | Cambiano il numero nella cornice |
-| BACK | Sceglie l'altro numero, carico o ripetizioni. Senza allenamento chiude l'app |
+| BACK | Sceglie l'altro numero, carico o ripetizioni. Senza allenamento torna indietro o chiude l'app |
 | SU a lungo | Menu: annulla l'ultima serie, collega, chiudi l'app |
 
 Sugli schermi a tocco si può fare lo stesso toccando. Senza telefono le serie restano sull'orologio e partono dopo.

@@ -118,6 +118,9 @@ No address is written in the watch app. It is asked for on the phone, on a page 
    `https://localhost/?address=<host, port and path>&key=<token>`. Garmin Connect recognises that address, does not open it, and hands the two values to the watch.
    A wrong code gets a page that says so, in Italian or English, with a link back. `429` as for the other codes.
 
+The phone does not tell the watch that the page was closed: after 15 s the watch offers to open it again, after 3 minutes it goes back to its first screen, and BACK does so at once.
+When the sign-in ends without the two values, as with a server that is not liftTracker, the watch says "Not connected" and offers to try again.
+
 The `address` goes back as it came, without `https://`, and only with letters, digits, `.`, `-`, `_`, `:`, `/`, so that nothing in it needs to be decoded.
 
 The token has `actor` `watch`. It opens `/garmin/1` and nothing else, it is listed in *Devices* as "Garmin" and ends there.
@@ -170,7 +173,7 @@ workout is among the finished ones, there is no `w`.
 | "Use an iPhone", "Connect" without a workout | START | the button at the bottom |
 
 During a workout BACK does not close the app, so that a press too many does not end it: with one number or none it does nothing.
-Without a workout it closes the app. Watches with touch and without UP and DOWN close with BACK, as all their apps do.
+Without a workout it leaves the connecting, or closes the app. Watches with touch and without UP and DOWN close with BACK, as all their apps do.
 
 The look is that of `design.md`, with the fonts of the system. Screens of 64 colours get the nearest of theirs, and white on grey for
 "Undo" and "Cancel", because their light red cannot be read there. What differs from the other watches, because it is used by keys: a frame around the number that UP and DOWN change, and a short arc beside START while there is no rest. During a rest the planned
