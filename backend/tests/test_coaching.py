@@ -290,6 +290,76 @@ def test_what_each_person_did_last(server: Server):
     assert last["exercise"]["source_ref"] == press["source_ref"]
 
 
+def test_each_person_chooses_what_friends_see(server: Server):
+    server.befriend("friends", "bruno", "carla")
+    ids = [str(uuid.uuid4()) for _ in range(3)]
+    doc = workout() | {"id": ids[0], "notes": "secret day", "feedback": {"pain": 2}}
+    doc["heart_rate"] = {"source": "watch", "started_at": doc["started_at"], "t_s": [0, 5], "bpm": [111, 113]}
+    first = doc["exercises"][0]
+    first["sets"][0]["notes"] = "secret set"
+    planned = {
+        **first,
+        "id": str(uuid.uuid4()),
+        "planned_key": "e1",
+        "notes": "plan note",
+        "session_notes": "secret now",
+    }
+    doc["exercises"] = [{**first, "notes": "secret, no routine"}, planned]
+    server.ok("PUT", f"/workouts/{ids[0]}", "carla", doc)
+    exercise = {"key": "e1", "exercise_id": first["exercise"]["id"], "notes": "plan note", "sets": []}
+    routine = {"id": ids[1], "name": "R", "updated_at": NOW, "content": {"notes": "plan all", "exercises": [exercise]}}
+    server.ok("PUT", f"/routines/{ids[1]}", "carla", routine)
+    cardio = {
+        "schema": "lifttracker.cardio/1",
+        "id": ids[2],
+        "name": "Walk",
+        "kind": "treadmill",
+        "started_at": "2026-12-03T08:00:00Z",
+        "ended_at": "2026-12-03T08:30:00Z",
+        "hr_source": "strap",
+        "hr_target": {"low_bpm": 111, "high_bpm": 113},
+        "notes": "secret walk",
+        "summary": {"duration_s": 1800, "avg_hr_bpm": 111, "max_hr_bpm": 113},
+        "samples": {"t_s": [0, 5], "speed_mps": [1, 1], "hr_bpm": [111, 113]},
+        "updated_at": NOW,
+    }
+    server.ok("PUT", f"/cardio/{ids[2]}", "carla", cardio)
+    exercise_id = first["exercise"]["id"]
+
+    def seen(who: str = "bruno") -> str:
+        pages = [f"/workouts/{ids[0]}", "/routines", f"/routines/{ids[1]}", "/cardio", f"/cardio/{ids[2]}", "/changes"]
+        pages += ["/workouts", f"/stats/workouts/{ids[0]}", f"/stats/exercises/{exercise_id}", "/stats/periods"]
+        pages += ["/stats/progress", "/stats/lifts", "/stats/activity", "/me"]
+        return json.dumps([server.ok("GET", p, who, athlete="carla") for p in pages])
+
+    # At first: heart rate and the notes of the routines, not those of the day.
+    assert server.ok("GET", "/me/groups", "carla")["friends_see"] == {
+        "heart_rate": True,
+        "routine_notes": True,
+        "session_notes": False,
+    }
+    text = seen()
+    assert "111" in text and "plan note" in text and "plan all" in text and "secret" not in text
+
+    server.ok("PUT", "/me/friends-see", "carla", {"heart_rate": False, "routine_notes": False})
+    text = seen()
+    assert not any(word in text for word in ("111", "113", "strap", "plan ", "secret"))
+
+    chosen = server.ok("PUT", "/me/friends-see", "carla", {"session_notes": True})["friends_see"]
+    assert chosen == {"heart_rate": False, "routine_notes": False, "session_notes": True}
+    text = seen()
+    for word in ("secret day", "secret set", "secret, no routine", "secret now", "secret walk"):
+        assert word in text
+    assert "plan " not in text and "111" not in text
+    assert server.ask("PUT", "/me/friends-see", "carla", {"heart_rate": "yes"}).status_code == 400
+
+    # A coach sees it all, whatever friends see.
+    server.ok("PUT", "/me/friends-see", "carla", {"session_notes": False})
+    server.coached()
+    text = seen()
+    assert all(word in text for word in ("111", "plan note", "secret day", "secret now"))
+
+
 def test_a_coach_needs_the_consent_of_each_person(server: Server):
     group, bruno = f"/groups/{server.groups['friends']}", server.ids["bruno"]
     assert server.ok("GET", "/me/groups", "carla")["coaches"] == []
@@ -361,6 +431,7 @@ NEVER = (
     ("DELETE", "/me"),
     ("GET", "/me/export"),
     ("GET", "/me/groups"),
+    ("PUT", "/me/friends-see"),
     ("PUT", "/me/coaches/x"),
     ("GET", "/devices"),
     ("POST", "/pairings"),

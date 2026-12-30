@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import activity, cardio, catalog, importer, lifts, loads, progress, stats
 from .coach import CoachStore
-from .coaching import shown_profile
+from .coaching import shown_cardio, shown_heart, shown_profile, shown_routine
 from .config import Settings
 from .db import FRIEND, Database, Principal, now_iso
 from .guard import MAX_IMPORT
@@ -330,11 +330,11 @@ def add_hub_routes(
 
     @app.get("/api/v1/routines")
     def routines(who: Who) -> dict[str, Any]:
-        return {"routines": store.all("routine", who.user_id)}
+        return {"routines": [shown_routine(who, r) for r in store.all("routine", who.user_id)]}
 
     @app.get("/api/v1/routines/{routine_id}")
     def get_routine(routine_id: str, who: Who) -> dict[str, Any]:
-        return found(store.get("routine", uid(routine_id), who.user_id), "routine")
+        return shown_routine(who, found(store.get("routine", uid(routine_id), who.user_id), "routine"))
 
     @app.put("/api/v1/routines/{routine_id}")
     async def put_routine(routine_id: str, request: Request, who: Who) -> dict[str, Any]:
@@ -380,11 +380,12 @@ def add_hub_routes(
         from_: Annotated[str | None, Query(alias="from")] = None,
         to: Annotated[str | None, Query()] = None,
     ) -> dict[str, Any]:
-        return {"sessions": cardio_list(who.user_id, when(from_, "from"), when(to, "to"))}
+        sessions = cardio_list(who.user_id, when(from_, "from"), when(to, "to"))
+        return {"sessions": [shown_cardio(who, s) for s in sessions]}
 
     @app.get("/api/v1/cardio/{session_id}")
     def cardio_session(session_id: str, who: Who) -> dict[str, Any]:
-        return found(store.get("cardio", uid(session_id), who.user_id), "cardio session")
+        return shown_cardio(who, found(store.get("cardio", uid(session_id), who.user_id), "cardio session"))
 
     @app.put("/api/v1/cardio/{session_id}")
     async def put_cardio_session(session_id: str, request: Request, who: Who) -> dict[str, Any]:
@@ -435,7 +436,7 @@ def add_hub_routes(
         workouts = history(who.user_id)
         result = found(stats.workout_stats(workouts, uid(workout_id), store.exercises(who.user_id)), "workout")
         document = next(w for w in workouts if str(w.get("id", "")).lower() == uid(workout_id))
-        return result | {"heart": HeartReader(db, who.user_id).workout(document)}
+        return result | {"heart": shown_heart(who, HeartReader(db, who.user_id).workout(document))}
 
     @app.get("/api/v1/stats/heart")
     def heart_stats(who: Who) -> dict[str, Any]:

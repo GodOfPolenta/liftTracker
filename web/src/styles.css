@@ -172,6 +172,8 @@ h1.long { white-space: normal; display: -webkit-box; -webkit-box-orient: vertica
 .tile .figure { position: absolute; inset: 4% 0; width: 100%; height: 92%; object-fit: contain; }
 section > h2 + .rows { margin-top: 12px; }
 section.stack > h2 + .rows { margin-top: 0; }
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choices > p { margin: 0; }
 /* The list of the settings, and the setting the search was after. */
 input[type="search"]::-webkit-search-cancel-button { filter: grayscale(1); }
 .setting-group { margin-top: 12px; }

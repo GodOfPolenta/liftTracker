@@ -28,7 +28,13 @@ export interface Friend extends Named {
   last?: Last | null;
 }
 
+/** What friends see of a workout besides sets and loads. */
+export const CHOICES = ["heart_rate", "routine_notes", "session_notes"] as const;
+export type Choice = (typeof CHOICES)[number];
+
 export interface Around {
+  /** Missing from an older server. */
+  friends_see?: Record<Choice, boolean>;
   groups: (Named & { friends: boolean })[];
   friends: Friend[];
   coaches: (Named & { accepted: boolean })[];

@@ -74,9 +74,65 @@ def allowed(method: str, path: str, level: str) -> bool:
     return any(method == m and pattern.fullmatch(path) for m, pattern in rules)
 
 
+#: What each person lets their friends see or not (docs/api.md, "Groups"); each is a column of `users`.
+HEART, ROUTINE_NOTES, SESSION_NOTES = CHOICES = ("heart_rate", "routine_notes", "session_notes")
+
+
+def friends_see(c: sqlite3.Connection, user_id: str) -> dict[str, bool]:
+    columns = ", ".join(f"friends_{k} AS {k}" for k in CHOICES)
+    row = c.execute(f"SELECT {columns} FROM users WHERE id = ?", (user_id,)).fetchone()  # noqa: S608 (constants)
+    return {k: bool(row[k]) for k in CHOICES}
+
+
+def _hidden(who: Principal, what: str) -> bool:
+    return who.level == FRIEND and what not in who.sees
+
+
+def _without(doc: dict[str, Any], *keys: str) -> dict[str, Any]:
+    return {k: v for k, v in doc.items() if k not in keys}
+
+
 def shown_workout(who: Principal, doc: dict[str, Any]) -> dict[str, Any]:
-    """How the person felt, pain included, is not for friends."""
-    return {k: v for k, v in doc.items() if k != "feedback"} if who.level == FRIEND else doc
+    """How the person felt, pain included, is not for friends; heart rate and notes only if the person says so."""
+    if who.level != FRIEND:
+        return doc
+    session, routine = _hidden(who, SESSION_NOTES), _hidden(who, ROUTINE_NOTES)
+
+    def shown_exercise(entry: dict[str, Any]) -> dict[str, Any]:
+        # The note of an exercise that comes from no routine was written that day.
+        from_routine = bool(entry.get("planned_key"))
+        if session:
+            entry = {
+                **_without(entry, "session_notes"),
+                "sets": [_without(s, "notes") for s in entry.get("sets") or []],
+            }
+        return _without(entry, "notes") if (routine if from_routine else session) else entry
+
+    doc = _without(doc, "feedback", *(["heart_rate"] if _hidden(who, HEART) else []), *(["notes"] if session else []))
+    return {**doc, "exercises": [shown_exercise(e) for e in doc.get("exercises") or []]}
+
+
+def shown_routine(who: Principal, doc: dict[str, Any]) -> dict[str, Any]:
+    content = doc.get("content")
+    if not _hidden(who, ROUTINE_NOTES) or not isinstance(content, dict):
+        return doc
+    exercises = [_without(e, "notes") for e in content.get("exercises") or []]
+    return {**doc, "content": {**_without(content, "notes"), "exercises": exercises}}
+
+
+def shown_cardio(who: Principal, doc: dict[str, Any]) -> dict[str, Any]:
+    if _hidden(who, SESSION_NOTES):
+        doc = _without(doc, "notes")
+    if not _hidden(who, HEART):
+        return doc
+    doc = _without(doc, "hr_source", "hr_target")
+    # `samples` is missing from the list of the sessions.
+    parts = {"summary": ("avg_hr_bpm", "max_hr_bpm"), "samples": ("hr_bpm",)}
+    return doc | {k: _without(doc[k], *keys) for k, keys in parts.items() if isinstance(doc.get(k), dict)}
+
+
+def shown_heart(who: Principal, heart: Any) -> Any:
+    return None if _hidden(who, HEART) else heart
 
 
 def shown_profile(who: Principal, profile: dict[str, Any]) -> dict[str, Any]:
@@ -184,7 +240,8 @@ def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
             return Principal(person_id, person["name"], who.scope, actor, COACH, who.health)
         # An assistant works for a coach, not for a curious friend.
         if who.actor == "user" and person_id in {f["id"] for f in friends(c, who.user_id)}:
-            return Principal(person_id, person["name"], "read", "friend", FRIEND)
+            sees = frozenset(k for k, yes in friends_see(c, person_id).items() if yes)
+            return Principal(person_id, person["name"], "read", "friend", FRIEND, sees=sees)
     return None
 
 
@@ -301,6 +358,7 @@ def add_coaching_routes(
         ).fetchall()
         return {
             "groups": [{**dict(r), "friends": bool(r["friends"])} for r in rows],
+            "friends_see": friends_see(c, user_id),
             "friends": friends(c, user_id),
             "coaches": coaches(c, user_id),
             "athletes": athletes(c, user_id),
@@ -331,6 +389,16 @@ def add_coaching_routes(
             ).rowcount
             if not changed:
                 raise api_error(404, "not_found", "this is not a group of yours")
+            answer = around(c, who.user_id)
+        return with_last(answer)
+
+    @app.put("/api/v1/me/friends-see")
+    async def choose_what_friends_see(request: Request, who: Own) -> dict[str, Any]:
+        doc = await body(request)
+        chosen = {k: yes_or_no(doc, k) for k in CHOICES if k in doc}
+        with db.connect() as c:
+            for k, yes in chosen.items():
+                c.execute(f"UPDATE users SET friends_{k} = ? WHERE id = ?", (int(yes), who.user_id))  # noqa: S608
             answer = around(c, who.user_id)
         return with_last(answer)
 
