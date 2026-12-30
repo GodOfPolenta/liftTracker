@@ -169,9 +169,14 @@ struct WarningBanner: View {
 
 private struct StopBeltBar: View {
     let stop: () -> Void
+    /// The second tap of a double one lands on what has just appeared.
+    private static let strayTapS = 0.5
+    @State private var shownAt = ProcessInfo.processInfo.systemUptime
 
     var body: some View {
-        Button(action: stop) {
+        Button {
+            if ProcessInfo.processInfo.systemUptime - shownAt >= Self.strayTapS { stop() }
+        } label: {
             Text(L("treadmill_record_stop_belt"))
                 .font(AppFont.title(21))
                 .fixedSize(horizontal: false, vertical: true)
