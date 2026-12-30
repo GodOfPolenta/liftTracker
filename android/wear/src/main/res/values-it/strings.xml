@@ -58,7 +58,7 @@
     <string name="routines_choose">Scegli una scheda</string>
     <string name="routines_start">Inizia</string>
     <string name="routines_none">Nessuna scheda sull\'orologio</string>
-    <string name="routines_none_text">Apri liftTracker sul telefono: le tue schede arriveranno qui.</string>
+    <string name="routines_none_text">Apri liftTracker sul telefono, con l\'orologio vicino. Se non arrivano, attiva l\'orologio nelle impostazioni dell\'app.</string>
     <string name="finish_question">Terminare l\'allenamento?</string>
     <plurals name="finish_sets_done">
         <item quantity="one">%1$d serie fatta su %2$d</item>
@@ -80,6 +80,6 @@
     </plurals>
     <string name="complete_finish">Termina</string>
     <string name="saved_title">Allenamento salvato sull\'orologio</string>
-    <string name="saved_text">Arriverà sul telefono quando apri liftTracker lì, con l\'orologio vicino.</string>
+    <string name="saved_text">Apri liftTracker sul telefono, con l\'orologio vicino, per averlo anche lì.</string>
     <string name="saved_close">Chiudi</string>
 </resources>

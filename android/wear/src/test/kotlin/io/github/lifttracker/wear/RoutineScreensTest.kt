@@ -43,8 +43,10 @@ class RoutineScreensTest {
     }
 
     @Test
-    fun aPickedRoutineGoneWithANewListGivesTheProposedOne() {
-        assertEquals("b", state(RoutineNav(listOpen = true, picked = "z")).face.id)
+    fun aPickedRoutineGoneWithANewListGoesBackToTheList() {
+        val nav = RoutineNav().openList().pick("c")
+        assertEquals(nav, nav.within(routines))
+        assertEquals(RoutineNav(listOpen = true), nav.copy(picked = "z").within(routines))
     }
 
     @Test

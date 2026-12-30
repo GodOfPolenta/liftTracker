@@ -43,8 +43,12 @@ test("every routine is ready to show, with the order and the reason of each of t
 
 test("the same routines give the same content, whatever the ids", () => {
   const list = [routine("push")];
-  expect(contentOf(prepare(list).message)).toBe(contentOf(prepare(list, [], NOW + 60_000).message));
-  expect(contentOf(prepare(list).message)).not.toBe(contentOf(prepare([routine("push", {}, [plan("press")])]).message));
+  expect(contentOf(prepare(list))).toBe(contentOf(prepare(list, [], NOW + 60_000)));
+  // Also what the watch does not show.
+  const noted = structuredClone(list);
+  noted[0]!.content.exercises[0]!.notes = "Slowly";
+  expect(contentOf(prepare(list))).not.toBe(contentOf(prepare(noted)));
+  expect(contentOf(prepare(list))).not.toBe(contentOf(prepare([routine("push", {}, [plan("press")])])));
 });
 
 test("a workout begun on the watch is the prepared one, with the ids of the watch in the order of the sets", () => {
@@ -55,6 +59,8 @@ test("a workout begun on the watch is the prepared one, with the ids of the watc
   expect(setsInOrder(w).map(({ set }) => set.id)).toEqual(sets);
   expect(w).toMatchObject({ id: "new", name: "PUSH", routine_id: "push", started_at: new Date(NOW).toISOString(), ended_at: null });
   expect(w.exercises[0]!.id).not.toBe(from.exercises[0]!.id);
+  const sided = ["s1:right", "s1:left", "s2", "s3", "s4"];
+  expect(setsInOrder(begunWorkout(event({ from: from.id, sets: sided }), [prepared], NOW)!).map(({ set }) => set.id)).toEqual(sets);
   // Never later than now; a list no longer here, or another number of sets, starts nothing.
   expect(begunWorkout(event({ from: from.id, sets, at_ms: NOW + 9 * HOUR }), [prepared], NOW)!.started_at).toBe(new Date(NOW).toISOString());
   expect(begunWorkout(event({ from: "gone", sets }), [prepared], NOW)).toBeNull();

@@ -28,7 +28,13 @@ object OwnWorkout {
         newId: () -> String = { UuidV7.generate(atMs) },
     ): BegunWorkout {
         val id = newId()
-        val setIds = routine.workout.sets.map { newId() }
+        // Entries of one set differ only after the colon: they stay together under one new id.
+        val news = mutableMapOf<String, String>()
+        val setIds =
+            routine.workout.sets.map { set ->
+                val whole = set.id.substringBefore(':')
+                news.getOrPut(whole, newId) + set.id.removePrefix(whole)
+            }
         val sets =
             routine.json.array("sets").mapIndexed { index, set ->
                 JsonObject(set.obj() + mapOf("id" to JsonPrimitive(setIds[index]), "done" to JsonPrimitive(false)))

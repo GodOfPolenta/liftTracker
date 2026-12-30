@@ -113,7 +113,7 @@ function prepareNow(): void {
     });
     // Also a new list after every workout: with it the watch forgets which routines were started since.
     const latest = finished(state.workouts.values()).at(0)?.id ?? "";
-    const content = latest + contentOf(message);
+    const content = latest + contentOf({ message, prepared });
     if (content !== given.content) {
       keepGiven({ ...given, lists: keptLists([...given.lists, prepared], given.held), json: JSON.stringify(message), content });
     }
@@ -329,6 +329,8 @@ function onServer(): Mailbox {
 export async function startWatch(): Promise<void> {
   const server = SERVER && !other();
   if (!host()?.watchPublish && !server) return;
+  // Without what is stored a workout started on the watch cannot be made, and an acknowledgement would delete it there.
+  if (getState().unreadable) return;
   try {
     given = (await idb.get<Given>("kv", "watchRoutines")) ?? given;
     begun = (await idb.get<typeof begun>("kv", "watchBegun")) ?? null;
@@ -336,7 +338,7 @@ export async function startWatch(): Promise<void> {
     heartAcks = (await idb.get<Acks>("kv", "watchHeartAcks")) ?? {};
     unfinished = (await idb.get<Workout | null>("kv", "watchUnfinished")) ?? null;
   } catch {
-    // Without storage it still works until the page is closed.
+    return;
   }
   (globalThis as { LiftTrackerWatch?: object }).LiftTrackerWatch = { receive };
   started = true;

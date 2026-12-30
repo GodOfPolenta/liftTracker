@@ -55,6 +55,8 @@ data class WorkoutState(
     val ended: EndedHere? = null,
     /** Since when (`elapsedRealtime`) the hint on how to finish is shown. */
     val hintAtElapsedMs: Long? = null,
+    /** Id of the workout it was shown for. */
+    val hintWorkout: String? = null,
     /** When (`elapsedRealtime`) a workout was started here: the button under the finger waits a moment. */
     val begunAtElapsedMs: Long? = null,
 )

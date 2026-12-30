@@ -4,9 +4,13 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Exercise, Routine } from "./types";
 
 const stored = vi.hoisted(() => new Map<string, unknown>());
+const broken = vi.hoisted(() => ({ now: false }));
 vi.mock("./idb", () => ({
   idb: {
-    get: async (_: string, key: string) => structuredClone(stored.get(key)),
+    get: async (_: string, key: string) => {
+      if (broken.now) throw new Error("storage");
+      return structuredClone(stored.get(key));
+    },
     set: async (_: string, key: string, value: unknown) => void stored.set(key, structuredClone(value)),
     delete: async (_: string, key: string) => void stored.delete(key),
     entries: async () => [],
@@ -53,6 +57,8 @@ const end = (seq: number, workout: string, at: number) => ({ seq, workout, type:
 beforeEach(() => {
   stored.clear();
   told.length = 0;
+  broken.now = false;
+  delete (globalThis as any).LiftTrackerWatch;
   vi.useFakeTimers({ now: NOW });
 });
 
@@ -131,4 +137,11 @@ test("a workout being corrected cannot be finished on the watch, and is kept whe
   expect(store.getState().activeWorkoutId).toBe("x");
   expect(store.getState().reopened).toBeNull();
   expect(store.getState().workouts.get("w")!.ended_at).toBe(new Date(NOW - 40 * MIN).toISOString());
+});
+
+test("when the storage cannot be read nothing is said to the watch, which keeps its workout", async () => {
+  broken.now = true;
+  const { out } = await page();
+  expect(out.snapshots).toEqual([]);
+  expect((globalThis as any).LiftTrackerWatch).toBeUndefined();
 });

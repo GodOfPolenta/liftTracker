@@ -201,17 +201,20 @@ private fun Content(
     val screen = drawnState(status, ambient, ambientUpdates)
 
     var nav by remember { mutableStateOf(RoutineNav()) }
+    // A new list has new ids: what was picked from the old one is picked again, never replaced by another routine.
+    nav = nav.within(status.routines)
     val routine = routineScreenState(status.routines, status.begun, LocalDate.now().toString(), nav)
     var question by rememberFinishQuestion(status.view?.workout?.id, ambient)
     val canFinish = screen.canFinish
     // Another workout or its end: back to the first screen.
     LaunchedEffect(screen.hasWorkout) { nav = RoutineNav() }
-    FinishHint(canFinish && screen.set != null && !ambient)
+    FinishHint(status.view?.workout?.id, canFinish && screen.set != null && !ambient)
     val inLists = !screen.hasWorkout && screen.ended == EndedScreen.NONE && routine != null && nav.back() != null
 
     val goBack = {
         if (canFinish) {
             question = if (question == null) FinishQuestion(SystemClock.elapsedRealtime()) else null
+            WorkoutStore(context).finishLearned = true
         } else {
             nav = nav.back() ?: nav
         }

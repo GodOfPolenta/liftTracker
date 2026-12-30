@@ -160,7 +160,8 @@ prepares every routine as the workout it would be if it started now, with loads,
 Rules for the watch:
 
 - `begin` copies the prepared workout `from`, with a new id for the workout and for each set, in the order of `sets`: the same routine can be
-  started again before the phone is back. Ids are UUIDv7. No answer is awaited: the workout is on the screen at once.
+  started again before the phone is back. Ids are UUIDv7. An id in `sets` may have a part after a colon, for the entries of one
+  set: the copy keeps that part, and entries with the same part before the colon get the same new id. No answer is awaited: the workout is on the screen at once.
 - The copy is stored and shown as if it were a snapshot, with the queue on top, until the phone acknowledges its `begin`. Until then it comes before
   the workout of a snapshot. From then on the snapshot alone counts.
 - A routine started after `made_ms` goes to the end of the list, without its line, until a new list comes. Not if that workout was thrown away.

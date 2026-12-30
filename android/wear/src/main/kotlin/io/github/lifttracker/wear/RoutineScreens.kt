@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.wear
 
+import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,6 +66,10 @@ data class RoutineNav(
             else -> null
         }
 
+    /** Back to the list when the routine picked is not in [routines] any more. */
+    fun within(routines: WatchRoutines?): RoutineNav =
+        if (picked != null && routines?.find(picked) == null) copy(picked = null) else this
+
     val showsList: Boolean get() = listOpen && picked == null
 }
 
@@ -109,6 +114,8 @@ fun RoutineHomeContent(
     val face = routine.face
     // A second tap does not start a second time.
     var started by remember(face.id) { mutableStateOf(false) }
+    // Another routine came under the finger, from the list or from the phone: a tap at once does nothing.
+    val shownAt = remember(face.name) { SystemClock.elapsedRealtime() }
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val side = maxWidth
         LimitedTextSize {
@@ -142,7 +149,7 @@ fun RoutineHomeContent(
         }
         EdgeButton(
             onClick = {
-                if (!started) {
+                if (!started && finishTakesTap(SystemClock.elapsedRealtime() - shownAt)) {
                     started = true
                     onStart(face.id)
                 }

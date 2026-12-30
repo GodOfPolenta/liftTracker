@@ -76,9 +76,11 @@ export function prepareRoutines(c: PrepareContext, now = Date.now()): { message:
   };
 }
 
-/** What a list says, without the ids and the time that are new each time: two with the same are the same list. */
-export function contentOf(message: object): string {
-  return JSON.stringify(message, (key, value: unknown) => (key === "id" || key === "made_ms" ? undefined : value));
+const NEW_EACH_TIME = new Set(["id", "made", "made_ms", "started_at", "updated_at"]);
+
+/** What a list says and what its workouts hold, without what is new each time: two with the same are the same list. */
+export function contentOf(list: { message: object; prepared: Prepared }): string {
+  return JSON.stringify(list, (key, value: unknown) => (NEW_EACH_TIME.has(key) ? undefined : value));
 }
 
 /** The lists a workout may still be started from: those the watches hold and the later ones. */
@@ -94,9 +96,11 @@ export function keptLists(lists: Prepared[], held: Record<string, number>): Prep
 export function begunWorkout(event: WatchEvent, lists: Prepared[], now = Date.now()): Workout | null {
   const from = lists.flatMap((l) => l.workouts).find((w) => w.id === event.from);
   const order = from ? setsInOrder(from).map(({ set }) => set.id) : [];
-  if (!from || order.length !== event.sets?.length) return null;
+  // One set may be several entries on the watch, told apart after a colon.
+  const news = [...new Set(event.sets?.map((id) => id.split(":")[0]!))];
+  if (!from || order.length !== news.length) return null;
   const at = Math.min(event.at_ms, now);
-  const ids = new Map(order.map((id, i) => [id, event.sets![i]!]));
+  const ids = new Map(order.map((id, i) => [id, news[i]!]));
   const exercises = from.exercises.map((e, i): WorkoutExercise => ({ ...e, id: uuidv7(at + i), sets: e.sets.map((s) => ({ ...s, id: ids.get(s.id)! })) }));
   return { ...from, id: event.workout, started_at: nowIso(at), updated_at: nowIso(now), exercises };
 }

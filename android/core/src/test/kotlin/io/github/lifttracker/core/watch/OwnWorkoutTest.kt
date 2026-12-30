@@ -48,6 +48,17 @@ class OwnWorkoutTest {
     }
 
     @Test
+    fun `entries of the same set keep their part after the colon`() {
+        val json =
+            routinesJson()
+                .replace("\"${routine.workout.sets[0].id}\"", "\"s:right\"")
+                .replace("\"${routine.workout.sets[1].id}\"", "\"s:left\"")
+        val sided = WatchRoutines.parse(json)!!.find("a")!!
+        val begun = OwnWorkout.copy(sided, ME, 1_000) { "id${next++}" }
+        assertEquals(listOf("id1:right", "id1:left"), begun.setIds)
+    }
+
+    @Test
     fun `a whole workout offline`() {
         val begun = copy()
         val id = begun.workout.id

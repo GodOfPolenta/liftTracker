@@ -340,9 +340,9 @@
     <string name="rest_over_beep_channel">Recupero finito con segnale acustico</string>
     <string name="rest_over_title">Recupero finito</string>
     <string name="watch_title">Usa l\'orologio durante gli allenamenti</string>
-    <string name="watch_desc">Conferma le serie dall\'orologio Wear OS. L\'allenamento arriva dall\'app web.</string>
+    <string name="watch_desc">Inizia gli allenamenti e conferma le serie dall\'orologio Wear OS.</string>
     <string name="watch_channel">Allenamento sull\'orologio</string>
-    <string name="watch_state_off">Spento finché non c\'è un allenamento in corso</string>
+    <string name="watch_state_off">Si collega con l\'app aperta o durante un allenamento</string>
     <string name="watch_state_searching">Ricerca dell\'orologio</string>
     <string name="watch_state_connected">Orologio collegato</string>
     <string name="watch_state_no_permission">Manca il permesso Bluetooth: tocca per consentirlo</string>

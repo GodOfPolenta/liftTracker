@@ -93,16 +93,17 @@ internal fun WatchScreenContent(
 @Composable
 internal fun Blank() = Box(Modifier.fillMaxSize().background(Color.Black))
 
-/** Once ever: how to finish, for the first workout the watch can finish. */
+/** How to finish, once per workout until the person has opened the question. */
 @Composable
-internal fun FinishHint(wanted: Boolean) {
+internal fun FinishHint(
+    workout: String?,
+    wanted: Boolean,
+) {
     val context = LocalContext.current
-    LaunchedEffect(wanted) {
-        if (!wanted) return@LaunchedEffect
-        val store = WorkoutStore(context)
-        if (store.finishHintShown) return@LaunchedEffect
-        store.finishHintShown = true
-        WorkoutStatus.update { it.copy(hintAtElapsedMs = SystemClock.elapsedRealtime()) }
+    LaunchedEffect(workout, wanted) {
+        if (!wanted || WorkoutStatus.state.value.hintWorkout == workout) return@LaunchedEffect
+        if (WorkoutStore(context).finishLearned) return@LaunchedEffect
+        WorkoutStatus.update { it.copy(hintWorkout = workout, hintAtElapsedMs = SystemClock.elapsedRealtime()) }
     }
 }
 

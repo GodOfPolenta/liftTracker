@@ -84,10 +84,10 @@ class WorkoutStore(
             prefs.edit().putStringSet(KEY_BEGUN, value.map { (id, atMs) -> "$atMs $id" }.toSet()).commit()
         }
 
-    /** The hint on how to finish is shown once. */
-    var finishHintShown: Boolean
-        get() = prefs.getBoolean(KEY_FINISH_HINT, false)
-        set(value) = prefs.edit().putBoolean(KEY_FINISH_HINT, value).apply()
+    /** The person has opened the question on finishing: the hint is no longer needed. */
+    var finishLearned: Boolean
+        get() = prefs.getBoolean(KEY_FINISH_LEARNED, false)
+        set(value) = prefs.edit().putBoolean(KEY_FINISH_LEARNED, value).apply()
 
     fun loadQueue(): EventQueue {
         val events =
@@ -140,6 +140,6 @@ class WorkoutStore(
         const val KEY_USED_AT = "used_at"
         const val KEY_SHOWN = "shown_workout"
         const val KEY_BEGUN = "begun_routines"
-        const val KEY_FINISH_HINT = "finish_hint_shown"
+        const val KEY_FINISH_LEARNED = "finish_learned"
     }
 }
