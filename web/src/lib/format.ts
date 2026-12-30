@@ -41,6 +41,19 @@ export function pastDay(iso: string, locale: string, now = new Date()): string {
   return at.toLocaleDateString(dates(locale), ago > 0 && ago < 7 ? { weekday: "long" } : { day: "numeric", month: "short" });
 }
 
+/** A day of this week or the next, in a sentence: "yesterday", "tomorrow", "Thursday". */
+export function nearDay(at: Date, locale: string, now = new Date()): string {
+  const midnight = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const ahead = Math.round((midnight(at) - midnight(now)) / 86_400_000);
+  if (Math.abs(ahead) < 2) return new Intl.RelativeTimeFormat(dates(locale), { numeric: "auto" }).format(ahead, "day");
+  return at.toLocaleDateString(dates(locale), { weekday: "long" });
+}
+
+/** A day of the week by its number, 1 = Monday, in the short form: "Mon", "lun". */
+export function weekday(n: number, locale: string, style: "short" | "long" = "short"): string {
+  return new Date(2024, 0, n).toLocaleDateString(dates(locale), { weekday: style });
+}
+
 export function time(iso: string, locale: string, timeZone?: string): string {
   return new Intl.DateTimeFormat(dates(locale), { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(iso));
 }

@@ -4,12 +4,12 @@ import { cardioPart } from "../lib/cardio";
 import { backupDue } from "../lib/backup";
 import { reportEvent } from "../lib/events";
 import { LOCAL_BUILD } from "../lib/local";
-import { capital, dates, minutes, pastDay, time } from "../lib/format";
+import { capital, dates, minutes, nearDay, pastDay, time } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
 import { muscleSets } from "../lib/muscles";
 import { expectedS, roundedS } from "../lib/estimate";
 import { pausedSince } from "../lib/pause";
-import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
+import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, turnOf, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
 import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
@@ -125,6 +125,12 @@ export function Home() {
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
+  const label = (r: Routine) => {
+    const { why, day } = turnOf(r, done);
+    if (why === "today") return t("home.today");
+    if (why === "missed") return t("home.missed", { day: nearDay(day!, locale) });
+    return why === "planned" ? t("home.planned", { day: nearDay(day!, locale) }) : t("home.next");
+  };
   const last = next && lastOf(next, done);
   const expected = next && !active ? expectedS(next, done, { exercises: state.exercises, defaultRestS: state.profile.default_rest_s }) : null;
   const onHold = active && !correcting ? pausedSince(active) : null;
@@ -178,7 +184,7 @@ export function Home() {
       ) : (
           next && (
             <Hero
-              label={t("home.next")}
+              label={label(next)}
               name={next.name}
               sets={plannedMuscles(next, state.exercises)}
               lines={[

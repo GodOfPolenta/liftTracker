@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from "react";
+import { capital, weekday } from "../lib/format";
 import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText, routineFollowers } from "../lib/routine";
+import { weekdaysOf } from "../lib/plan";
 import { exerciseName } from "../lib/search";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
@@ -11,7 +13,7 @@ import { activeWorkout, getState, save, saveLeaving } from "../lib/store";
 import { fieldsOf, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import type { Routine, RoutineContent, RoutineExercise, RoutineSet } from "../lib/types";
 import { DEFAULT_REST_S } from "../lib/workout";
-import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, setsText, useLeaving, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, Fold, Groups, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, SetTypeSelect, setsText, useLeaving, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
 import { begin } from "./Home";
@@ -21,6 +23,7 @@ export function RoutineEdit(props: { id: string }) {
   const state = useStore();
   const t = useT();
   const u = useUnits();
+  const locale = useLocale();
   const naming = useNameLocale();
   const stored = state.routines.get(props.id);
   const active = activeWorkout(state);
@@ -29,6 +32,7 @@ export function RoutineEdit(props: { id: string }) {
   const [dirty, setDirty] = useState(!stored);
   const [picking, setPicking] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const days = weekdaysOf(content);
   const change = (next: RoutineContent) => {
     setContent(next);
     setDirty(true);
@@ -117,7 +121,7 @@ export function RoutineEdit(props: { id: string }) {
             type="checkbox"
             checked={content.once ?? false}
             onChange={(e) => {
-              setContent({ ...content, once: e.target.checked });
+              setContent({ ...content, once: e.target.checked, weekdays: undefined });
               setDirty(true);
             }}
           />
@@ -126,6 +130,19 @@ export function RoutineEdit(props: { id: string }) {
             <small className="muted">{t(content.once ? "routine.onceHelp" : "routine.onceKept")}</small>
           </span>
         </label>
+      )}
+      {!content.once && (
+        <div className="days" role="group" aria-labelledby="days-title" aria-describedby="days-help">
+          <b id="days-title">{t("days.title")}</b>
+          <div className="chips">
+            {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+              <button key={n} aria-pressed={days.includes(n)} aria-label={weekday(n, locale, "long")} onClick={() => change({ ...content, weekdays: days.includes(n) ? days.filter((d) => d !== n) : [...days, n].sort() })}>
+                {capital(weekday(n, locale))}
+              </button>
+            ))}
+          </div>
+          <small id="days-help" className="muted">{t(days.length ? "days.some" : "days.none")}</small>
+        </div>
       )}
       <Groups items={content.exercises} keyOf={(e) => e.key}>
       {(item, tag) => {

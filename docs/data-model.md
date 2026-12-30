@@ -247,6 +247,8 @@ Immutable snapshot of a routine.
 - `once` (optional, true or false): the routine is made for one workout. The app says so and proposes it first for three
   days. When the server receives a finished workout with its id, it deletes the routine (`deleted_at`); the workout and
   the plan it is compared with stay. The app without a server never makes one, and does not delete one found in a backup.
+- `weekdays` (optional, a list of 1 = Monday to 7): the fixed days of the routine. Without it, or empty, the routine goes in
+  rotation. A routine with `once` has none.
 - `key` is stable across revisions so diffs can match exercises after reordering.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
@@ -265,6 +267,22 @@ Immutable snapshot of a routine.
   when the workout starts (two warm-ups: about 50% and 75% of that load, three: 40%,
   60%, 80%; rounded to what the gym can load), so a routine keeps working as the
   working load grows.
+
+### Which routine is next
+
+The home page and `next_routine_id` of `mcp.md` propose the first of these, in the time zone of the device (for
+`next_routine_id`, that of the last workout):
+
+1. a routine made for one workout, for three days (not in `next_routine_id`);
+2. a routine with today among its `weekdays`, not done yet today. Two on the same day: the one done longest ago;
+3. one skipped: not done since its last planned day, in the six days before today. The oldest day first. A
+   routine changed after that day does not count as skipped, because it may have had other days;
+4. one without days, done in the last four weeks: the one done longest ago (the rotation);
+5. one with days, by its next planned day;
+6. on the home page, those without days never done or not done for four weeks, in the user's own order.
+
+A workout done on another day counts: a Monday routine done on Tuesday is not proposed again until Monday. This is only an order:
+any routine can be started on any day. Blocks of weeks ("program" below) are planned, not built.
 
 ### `routine_proposal`
 
@@ -595,3 +613,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.37 | Backend table `workouts_in_progress`; `outside` in `workout_changes` |
 | 0.38 | `pauses` of a workout |
 | 0.39 | `session_notes` of a workout exercise |
+| 0.40 | `weekdays` in the routine content; which routine is next |

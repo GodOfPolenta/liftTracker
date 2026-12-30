@@ -17,7 +17,7 @@ from pydantic import Field
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from . import __version__, activity, cardio, health, importer, lifts, loads, progress, stats
-from .coach import CATEGORIES, CoachStore, apply_changes
+from .coach import CATEGORIES, CoachStore, apply_changes, weekdays
 from .coaching import COACH_TOOLS, PERSON_HEADER, acting
 from .config import Settings
 from .copying import Unreachable
@@ -225,7 +225,7 @@ HEALTH_KEY = re.compile(r"health|heart|heart_rate|hr_.*|(.*_)?bpm|hrv.*|resting.
 
 def for_once(content: dict[str, Any], once: bool) -> dict[str, Any]:
     """The content marked as made for one workout, or without the mark."""
-    kept = {k: v for k, v in content.items() if k != "once"}
+    kept = {k: v for k, v in content.items() if k != "once" and not (once and k == "weekdays")}
     return {**kept, "once": True} if once else kept
 
 
@@ -730,6 +730,7 @@ def create_mcp(
                 "folder": folders.get(r.get("folder_id")),
                 "revision": r.get("revision"),
                 "updated_at": r.get("updated_at"),
+                "weekdays": weekdays(r.get("content") or {}),
                 "exercises": exercise_names(user_id, r.get("content")),
             }
             for r in store.all("routine", user_id)
@@ -795,7 +796,9 @@ def create_mcp(
     def propose_routine(
         ctx: Context,
         name: str,
-        content: Annotated[dict[str, Any], Field(description="whole routine content: {notes, exercises: [...]}")],
+        content: Annotated[
+            dict[str, Any], Field(description="whole routine content: {notes, weekdays?, exercises: [...]}")
+        ],
         routine_id: Annotated[str | None, Field(description="omit to propose a new routine")] = None,
         rationale: Annotated[str | None, Field(description="why, shown to the user")] = None,
         gym_id: GymArg = None,
@@ -1210,6 +1213,7 @@ def create_mcp(
                 "{op: update_set, key, set, fields: {reps_min?, reps_max?, load_kg?, load_mode?, rir?, rest_s?, ...}} "
                 "(one set, by its number in `order` of get_routine); "
                 "{op: update, key, fields: {exercise_id?, rest_s?, notes?, superset_group?, rotation_group?, sets?}}; "
+                "{op: set_weekdays, weekdays: [1, 4]} (fixed days, 1 = Monday; [] for the rotation); "
                 "{op: add, exercise, after_key?}; {op: remove, key}; {op: move, key, after_key} (null = first)"
             ),
         ],
@@ -1237,7 +1241,10 @@ def create_mcp(
                 raise StoreError("validation_failed", "once needs as_new: the routine itself is not for one workout")
             if as_new and (not name or name.strip() == routine["name"]):
                 raise StoreError("validation_failed", "as_new needs a name of its own")
-            content = apply_changes(routine["content"], changes)
+            start = routine["content"]
+            if as_new:  # a variant does not take the days of the original: there would be two on the same day
+                start = {k: v for k, v in start.items() if k != "weekdays"}
+            content = apply_changes(start, changes)
             if as_new:
                 content = for_once(content, once)
             title = name or routine["name"]

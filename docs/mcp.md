@@ -190,9 +190,8 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
   records set and the number of comments already written;
 - `routines`: name, revision, `last_done_at`, `times_done` in those weeks, and per
   exercise the `status` of `get_progression` without its sessions;
-- `next_routine_id`: of the routines done in the last four weeks, the one done longest
-  ago (the one the app proposes, when no routine for one workout waits), so that a rotation goes on from what was done and not
-  from the day of the week;
+- `next_routine_id`: the one the app proposes (`data-model.md`, "Which routine is next"), when no routine for one workout
+  waits: that of today or a skipped one for routines with `weekdays`, otherwise the one of the rotation;
 - `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and `held`, the loads held
   for three sets per range of reps (`stats.md`, "Held load"): the one to judge progress by;
 - `proposals`: the pending ones (`outdated` = true when the routine changed after the
@@ -291,6 +290,14 @@ A routine does not record the gym it was written for: its name says it. Warm-ups
 | Tool | Change |
 | --- | --- |
 | `get_coach_context` | `brief`: without `exercises`, and without the exercises of each routine. For a question that is not about loads or progress |
+
+## Implemented in backend 0.65
+
+| Tool | Change |
+| --- | --- |
+| `list_routines`, `get_coach_context` | `weekdays` of each routine, 1 = Monday; empty for the rotation. `next_routine_id` follows them |
+| `propose_routine` | `weekdays` in the content. Left out for an existing routine, its days stay; `[]` takes them away |
+| `propose_routine_patch` | New op `{op: set_weekdays, weekdays}`. With `as_new` the new routine starts without days |
 
 ## Implemented in backend 0.58
 
@@ -496,3 +503,4 @@ Predefined prompts for recurring flows:
 | 0.29 | Backend 0.59: `pauses` in `get_workout`, `paused_s` in the statistics of a workout |
 | 0.30 | Backend 0.62: `session_notes` of the exercises in `get_workout`, `get_workout_in_progress`, `get_coach_context` and `compare_with_plan` |
 | 0.31 | Backend 0.63.0: `cardio_fitness` in `get_stats`, in place of `same_walks` |
+| 0.32 | Backend 0.65: `weekdays` of a routine, op `set_weekdays` |

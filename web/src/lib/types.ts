@@ -56,6 +56,8 @@ export interface RoutineContent {
   notes?: string;
   /** Made for one workout: the server deletes the routine when that is finished. */
   once?: boolean;
+  /** Fixed days, 1 = Monday; none: it goes in rotation. */
+  weekdays?: number[];
   exercises: RoutineExercise[];
 }
 
