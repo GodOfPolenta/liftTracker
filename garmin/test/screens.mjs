@@ -37,7 +37,26 @@ const stored = (o, count = 5) => {
 };
 const begun = (o) => { const w = stored(o); w.key("start"); return w.wait(1, 118); };
 
+const now0 = 1_797_955_000;
+const cardio = (o, change, bpm = 138, seconds = 3, next = null) => {
+  const it = o.language === "it";
+  const row = ["c", 0, "1/1", "normal", "", -1, -1, 0, 0, 0, -1, -1, -1, -1].map((v, i) => change[i] ?? v);
+  const sets = next ? [row, row.map((v, i) => (i === 0 ? "d" : i === 2 ? next : i === 11 ? -1 : v))] : [row];
+  const w = new Watch({ now: now0, ...o }).wait(1).reply(200, answer({ r: -1, x: [[it ? "Camminata in pendenza" : "Incline treadmill walk", 10, "kg", "reps", -1, "", "km", 1000]], s: sets }));
+  const { wait } = w;
+  w.wait = (n, beats) => { for (let i = 0; i < n; i++) wait.call(w, 1, beats).reply(200, { v: 100 }); return w; };
+  return w.wait(seconds, bpm);
+};
+
 const scenes = {
+  cardio: (o) => cardio(o, { 9: 2, 10: 1800, 11: now0 - 760 }),
+  cardioreached: (o) => cardio(o, { 9: 2, 10: 1800, 11: now0 - 1820 }),
+  cardiodistance: (o) => cardio(o, { 9: 2, 11: now0 - 760, 12: 3000, 13: 1950 }),
+  cardionogoal: (o) => cardio(o, { 9: 2, 11: now0 - 760 }),
+  cardionoheart: (o) => cardio(o, { 9: 2, 10: 1800, 11: now0 - 760 }, null, 12),
+  cardioidle: (o) => cardio(o, { 10: 1800 }),
+  cardiorest: (o) => { const w = cardio(o, { 10: 60, 11: now0 - 60, 2: "2/6", 7: 90 }, 149, 3, "3/6"); w.key("start"); w.wait(1, 149); w.key("up"); return w.wait(40, 149); },
+  cardioquestion: (o) => { const w = cardio(o, { 9: 2, 10: 1800, 11: now0 - 760 }); w.key("start"); return w; },
   side: (o) => start(o, { x: [["Side plank", 4, "kg", "reps", -1, ""]], s: ["right", "left"].map((side, n) => [`a:${side}`, 0, o.language === "it" ? `1/3 ${["destro", "sinistro"][n]}` : `1/3 ${side}`, "normal", "", -1, -1, 30, 0, 0, 45, -1]) }),
   otherside: (o) => { const w = scenes.side(o); w.key("start"); w.wait(50, 118).key("start"); return w.wait(6, 118); },
   routine: (o) => stored(o),

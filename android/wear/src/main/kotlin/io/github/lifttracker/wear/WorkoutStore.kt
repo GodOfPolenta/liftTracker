@@ -84,6 +84,11 @@ class WorkoutStore(
             prefs.edit().putStringSet(KEY_BEGUN, value.map { (id, atMs) -> "$atMs $id" }.toSet()).commit()
         }
 
+    /** Cardio sets whose distance goal has been signalled, so that it is signalled once; the last few are kept. */
+    var goalsSignalled: List<String>
+        get() = prefs.getString(KEY_GOALS, null)?.split(' ').orEmpty()
+        set(value) = prefs.edit().putString(KEY_GOALS, value.takeLast(GOALS_KEPT).joinToString(" ")).apply()
+
     /** The person has opened the question on finishing: the hint is no longer needed. */
     var finishLearned: Boolean
         get() = prefs.getBoolean(KEY_FINISH_LEARNED, false)
@@ -141,5 +146,7 @@ class WorkoutStore(
         const val KEY_SHOWN = "shown_workout"
         const val KEY_BEGUN = "begun_routines"
         const val KEY_FINISH_LEARNED = "finish_learned"
+        const val KEY_GOALS = "cardio_goals"
+        const val GOALS_KEPT = 20
     }
 }

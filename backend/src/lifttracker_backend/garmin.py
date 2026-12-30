@@ -182,6 +182,10 @@ def _workout(w: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _is_cardio(w: dict[str, Any], s: dict[str, Any]) -> bool:
+    return bool(w["exercises"][s["ex"]].get("cardio"))
+
+
 def _plan(w: dict[str, Any]) -> dict[str, Any]:
     lists = w["loads"]
     return {
@@ -190,11 +194,12 @@ def _plan(w: dict[str, Any]) -> dict[str, Any]:
         "x": [
             [
                 _plain(e["name"]),
-                _flags(e.get("weighted"), e.get("count") is False, e.get("timed")),
+                _flags(e.get("weighted"), e.get("count") is False, e.get("timed"), e.get("cardio")),
                 _plain(e["load_label"]),
                 _plain(e["reps_label"]),
                 e["loads"] if e.get("loads") in range(len(lists)) else -1,
                 _plain(e.get("group")),
+                *([_plain(e.get("distance_label")), _scaled(e.get("distance_unit_m"), 1)] if e.get("cardio") else []),
             ]
             for e in w["exercises"]
         ],
@@ -212,6 +217,7 @@ def _plan(w: dict[str, Any]) -> dict[str, Any]:
                 _flags(s.get("reps_follow"), s.get("recording")),
                 _or_none(s.get("goal_s")),
                 _scaled(s.get("started_ms"), 0.001),
+                *([_scaled(s.get("goal_m"), 1), _scaled(s.get("distance_m"), 1)] if _is_cardio(w, s) else []),
             ]
             for s in w["sets"]
         ],

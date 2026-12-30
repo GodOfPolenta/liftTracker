@@ -31,7 +31,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
-import io.github.lifttracker.core.watch.WatchWorkout
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -279,7 +278,8 @@ private fun drawnState(
     val screen by produceState(current(context, status), drawn, ambient, ambientUpdates) {
         value = current(context, status)
         if (ambient) {
-            countInAmbient(context, status.view?.restEndMs, WatchWorkout.running(status.view)?.startedMs) {
+            val (restEndMs, startedMs) = ambientCounting(status.view)
+            countInAmbient(context, restEndMs, startedMs) {
                 value = current(context, latest)
                 // Lets a dozing display draw at once.
                 view.invalidate()

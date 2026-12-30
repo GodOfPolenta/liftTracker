@@ -48,6 +48,11 @@
     <string name="workout_bpm_description">Heart rate %1$d</string>
     <string name="workout_bpm_missing">♥ --</string>
     <string name="workout_bpm_missing_description">No heart rate: tighten the watch strap</string>
+    <string name="workout_goal">Goal %1$s</string>
+    <string name="workout_of_goal">of %1$s</string>
+    <string name="workout_goal_reached">Goal reached</string>
+    <string name="workout_rest">Rest</string>
+    <string name="workout_minutes">%1$s min</string>
     <string name="workout_more">More</string>
     <string name="open_with_workout_title">Open with the workout</string>
     <string name="open_with_workout_desc">When you start a workout on the phone, the watch opens it by itself. If it cannot, it vibrates and shows a notification: tap the notification to open the workout.</string>

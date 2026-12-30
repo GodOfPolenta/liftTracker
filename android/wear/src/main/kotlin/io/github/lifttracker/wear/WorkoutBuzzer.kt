@@ -37,8 +37,8 @@ class WorkoutBuzzer(
     private val beepDone = Runnable { stopBeep() }
     private var signalled = 0L
 
-    /** Start and goal of the running time. */
-    private var timer: Pair<Long, Int?>? = null
+    /** The running time: its start, its goal, and whether it is of a cardio set. */
+    private var timer: Triple<Long, Int?, Boolean>? = null
     private var timerSignalled = 0L
 
     private val restOver =
@@ -79,12 +79,16 @@ class WorkoutBuzzer(
         }
     }
 
-    /** The time of a timed set; null [startedMs] when none runs. The same times again change nothing. */
+    /**
+     * The time of a timed or cardio set; null [startedMs] when none runs. The same times again change nothing.
+     * A cardio one signals only its goal, not its start.
+     */
     fun time(
         startedMs: Long?,
         goalS: Int?,
+        cardio: Boolean,
     ) {
-        val next = startedMs?.let { it to goalS }
+        val next = startedMs?.let { Triple(it, goalS, cardio) }
         if (next == timer) return
         cancelTimer()
         timer = next
@@ -92,11 +96,12 @@ class WorkoutBuzzer(
     }
 
     private fun armTimer() {
-        val (startedMs, goalS) = timer ?: return
+        val (startedMs, goalS, cardio) = timer ?: return
         val now = System.currentTimeMillis()
-        WatchWorkout.signalTimes(startedMs, goalS).lastOrNull { it <= now }?.let(::signalTimer)
-        val next = WatchWorkout.nextSignalMs(startedMs, goalS, now)
-        if (next == null || next - now > MAX_REST_MS) {
+        WatchWorkout.signalTimes(startedMs, goalS, !cardio).lastOrNull { it <= now }?.let(::signalTimer)
+        val next = WatchWorkout.nextSignalMs(startedMs, goalS, now, !cardio)
+        // A walk can be far longer than a rest or a hold.
+        if (next == null || next - now > if (cardio) MAX_CARDIO_MS else MAX_REST_MS) {
             if (timerWakeLock.isHeld) timerWakeLock.release()
             return
         }
@@ -133,6 +138,9 @@ class WorkoutBuzzer(
         timer = null
         if (timerWakeLock.isHeld) timerWakeLock.release()
     }
+
+    /** The distance goal of a cardio set is reached. */
+    fun goal() = pulse()
 
     /** A set was confirmed. */
     fun tick() = vibrate(VibrationEffect.createOneShot(TICK_MS, VibrationEffect.DEFAULT_AMPLITUDE))
@@ -184,6 +192,9 @@ class WorkoutBuzzer(
         const val SAME_SIGNAL_MS = 1_000L
         const val WAKE_MARGIN_MS = 2_000L
         const val MAX_REST_MS = 30 * 60 * 1_000L
+
+        /** As long as the heart rate is measured at most. */
+        const val MAX_CARDIO_MS = 4 * 60 * 60 * 1_000L
         const val BEEP_TAIL_MS = 500L
         val PULSE_TIMINGS = longArrayOf(0, 400, 200, 400)
         val PULSE_AMPLITUDES = intArrayOf(0, 255, 0, 255)

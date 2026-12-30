@@ -54,6 +54,8 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].count` | `false` for exercises without reps: the watch then shows no reps and confirms the set as it is. Otherwise absent: the watch confirms no set without reps. (`true` made watch apps before 0.6 count them) |
 | `exercises[].speed` | `true`: the watch measures the pushes of its sets (`push-speed.md`), never when the profile has `push_speed` false. Absent: `false` |
 | `exercises[].timed` | `true`: its sets are held for a time. The watch starts and stops them ("Timed sets" below). Absent: `false`. Always together with `count: false` |
+| `exercises[].cardio` | `true`: walking, running, a machine: the watch shows the heart rate large and starts and stops the time ("Cardio" below). Absent: `false`. Never with `timed`, always with `count: false` |
+| `exercises[].distance_label`, `exercises[].distance_unit_m` | Only with `cardio`: the unit a distance is shown in, ready to show (`km` or `mi`), and how many metres it is |
 | `exercises[].group` | For an exercise done in turns with others: name of the group, its letter and the place in it, ready to show ("Superset A1", "Circuit B3"). Absent for one on its own |
 | `load_label`, `reps_label` | Ready to show, in the user's language. `load_label` begins with the unit, `kg` or `lb` |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
@@ -63,8 +65,10 @@ JSON, always complete: a new one replaces the previous one.
 | `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |
 | `load`, `reps` | Numbers to show, or `null`. `load` is in the unit of `load_label`: kg as stored, or pounds for who reads imperial units (`design.md`, "Units") |
 | `sets[].reps_follow` | `true`: a corrected number of reps goes down to the later sets (below). The web app sends it for every set that is not a warm-up. Absent: `false` |
-| `sets[].goal_s` | Only for a timed exercise: the seconds to hold, or `null` without a goal |
-| `sets[].started_ms` | Only for a timed exercise: when the time of the set starts or started (Unix time, ms; it can be a few seconds ahead), or `null` when it is not running. Only the set to do can have it, and `rest_end_ms` is then `null` |
+| `sets[].goal_s` | Only for a timed or cardio exercise: the seconds to hold or to go on for, or `null` without a goal |
+| `sets[].goal_m` | Only for a cardio exercise: the metres to cover, or `null` |
+| `sets[].distance_m` | Only while a machine is recorded for this set: the metres covered so far. The phone app adds it to the snapshot of the page, at most every 10 s. Absent: not known |
+| `sets[].started_ms` | Only for a timed or cardio exercise: when the time of the set starts or started (Unix time, ms; it can be a few seconds ahead), or `null` when it is not running. Only the set to do can have it, and `rest_end_ms` is then `null` |
 | `sets[].recording` | `true` while a session of a treadmill or another machine is being recorded for this set (`treadmill.md`, `cardio-machines.md`): confirming it would end that session, so the watch asks first (below). Absent: `false` |
 | `rest_s` | Rest after this set, also between two exercises of a superset; `0` when the next one follows at once |
 
@@ -215,6 +219,22 @@ A plank is started and stopped on the phone or on the watch, in any mix: both sh
   same set, which is done when the left side is.
 - Clocks of phone and watch are taken as equal, as for `rest_end_ms`.
 
+## Cardio
+
+A set of an exercise with `cardio` shows the heart rate in place of the wheels, and how far along the goal is.
+
+- **Start.** A session recorded on a machine starts it: `recording` is `true` and `started_ms` is when the session began, whatever was
+  started before. Without one, "Start" on the watch sends `start` as for a timed set, but the time runs from the tap: nobody has to get into position.
+  A `recording` without `started_ms` comes from an older phone app: the set is running and its time is not known.
+- **Goal.** `goal_s` when there is one, else `goal_m`. A ring along the edge fills up from empty to the goal: seconds since `started_ms` out of
+  `goal_s`, or `distance_m` out of `goal_m`. Without a goal, and for `goal_m` without `distance_m`, there is no ring. When the goal is reached the watch
+  vibrates once and says so; the time goes on. The start itself does not vibrate.
+- **Stop** asks first, with the question of "A set being recorded on a machine", with or without a machine: a session can be long. With `recording`
+  the `done` has no `duration_s`, since the values come from the machine; without it `duration_s` is the full seconds since `started_ms`.
+- **Rest.** Between two sets the rest is the one of every other exercise: the ring that empties, with the time left large in the middle.
+- **Heart rate not read:** the time takes its large place, and "♥ --" stays small at the top.
+- The set on the phone shows the same time, and can be stopped there.
+
 ## Heart rate (watch → web app)
 
 While the snapshot holds a workout and the heart rate permission is given, the watch
@@ -328,3 +348,4 @@ workout" in the watch's More, on by default).
 | 0.16 | The phone asks the watch to open when a workout starts; messages unchanged |
 | 0.17 | Routines on the watch, `begin` and `end`, `started_ms`, `can_end`, `begun_on`: a workout started and finished on the watch, also without the phone. Wear OS only for now |
 | 0.18 | A set held on each side is two entries, `<id>:right` and `<id>:left`; the watch apps are unchanged |
+| 0.19 | Cardio: `cardio`, `distance_label`, `distance_unit_m`, `goal_m`, `distance_m`; `goal_s`, `started_ms` and `start` also for it. An older watch app goes on as it did |

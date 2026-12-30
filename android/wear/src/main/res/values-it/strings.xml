@@ -47,6 +47,11 @@
     <string name="workout_bpm_description">Battiti %1$d</string>
     <string name="workout_bpm_missing">♥ --</string>
     <string name="workout_bpm_missing_description">Battiti non rilevati: stringi il cinturino</string>
+    <string name="workout_goal">Obiettivo %1$s</string>
+    <string name="workout_of_goal">di %1$s</string>
+    <string name="workout_goal_reached">Obiettivo raggiunto</string>
+    <string name="workout_rest">Recupero</string>
+    <string name="workout_minutes">%1$s min</string>
     <string name="workout_more">Altro</string>
     <string name="open_with_workout_title">Apri con l\'allenamento</string>
     <string name="open_with_workout_desc">Quando avvii un allenamento sul telefono, l\'orologio lo apre da solo. Se non riesce, vibra e mostra una notifica: tocca la notifica per aprire l\'allenamento.</string>

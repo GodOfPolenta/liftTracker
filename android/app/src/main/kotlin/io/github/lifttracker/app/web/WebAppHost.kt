@@ -33,7 +33,7 @@ import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.R
 import io.github.lifttracker.app.sync.PHONE_PAGE_URL
 import io.github.lifttracker.app.sync.SyncSnapshot
-import io.github.lifttracker.app.treadmill.recordedSetJson
+import io.github.lifttracker.app.treadmill.recordedSetAnswer
 import io.github.lifttracker.app.watch.eventsScript
 import io.github.lifttracker.core.ftms.MachineKind
 import kotlinx.coroutines.flow.StateFlow
@@ -327,7 +327,7 @@ class WebAppHost(
                             treadmillRequested = true
                         },
                         take = { container.treadmillHandoff.take() },
-                        recording = { recordedSetJson(container.treadmill.recordedSet()) },
+                        recording = { container.treadmill.recordedSetAnswer() },
                         done = { container.treadmill.setDone(it) },
                         undone = { container.treadmill.setUndone(it) },
                     ),

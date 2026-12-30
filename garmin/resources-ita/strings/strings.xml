@@ -61,4 +61,8 @@
     <string id="menu_hint">Tieni SU: menu</string>
     <string id="menu_hint_touch">Tocco lungo: menu</string>
     <string id="not_now">Non ora</string>
+    <string id="rest">Recupero</string>
+    <string id="goal">Obiettivo $1$</string>
+    <string id="goal_reached">Raggiunto</string>
+    <string id="of_goal">di $1$</string>
 </strings>

@@ -48,6 +48,8 @@ class Session {
     private var _dismissed = false;
     private var _workout = null;
     private var _signalled = 0;
+    // Id of the set whose distance goal has vibrated.
+    private var _covered = "";
     // What a server keeps for the page need not be sent again: the highest number it has (docs/garmin.md, "q").
     private var _kept = 0;
 
@@ -163,7 +165,7 @@ class Session {
         if (set == null || !set[S_ID].equals(id)) {
             repsChosen = false;
             _question = null;
-        } else if ((set[S_FLAGS] & Core.S_RECORDING) == 0) {
+        } else if (!recording() && !(cardio() && running())) {
             _question = null;
         }
         if (set != null && !weighted()) {
@@ -194,8 +196,19 @@ class Session {
         return flag(Core.X_TIMED);
     }
 
+    // Walking, running, a machine: the heart rate and the time instead of numbers to choose.
+    function cardio() {
+        return flag(Core.X_CARDIO);
+    }
+
+    // A machine is recorded for the set to do.
+    function recording() {
+        var set = current();
+        return set != null && (set[S_FLAGS] & Core.S_RECORDING) != 0;
+    }
+
     function hasReps() {
-        return current() != null && !timed() && !flag(Core.X_NO_REPS);
+        return current() != null && !timed() && !cardio() && !flag(Core.X_NO_REPS);
     }
 
     // A load and reps, so there is one to choose.
@@ -237,10 +250,28 @@ class Session {
         }
     }
 
-    // The time of a timed set runs, or is about to.
+    // The time of a timed set runs, or is about to; or a set of cardio goes on, on a machine perhaps with a time nobody told.
     function running() {
         var set = current();
-        return set != null && timed() && set[S_START] >= 0;
+        return set != null && ((timed() && set[S_START] >= 0) || (cardio() && (set[S_START] >= 0 || recording())));
+    }
+
+    // Seconds since the start of a set of cardio, or -1.
+    function elapsed(now) {
+        var since = current()[S_START];
+        return since < 0 ? -1 : now < since ? 0 : now - since;
+    }
+
+    // How far along the goal a set of cardio is, 0 to 1000, or -1 when there is nothing to tell. The time counts before the distance.
+    function progress(now) {
+        var set = current();
+        var goal = set[S_GOAL] > 0 ? set[S_GOAL] : set[S_GOAL_M];
+        var done = set[S_GOAL] > 0 ? (running() ? elapsed(now) : 0) : set[S_METRES];
+        return goal <= 0 || done < 0 ? -1 : done >= goal ? 1000 : done * 1000 / goal;
+    }
+
+    function reached(now) {
+        return running() && progress(now) == 1000;
     }
 
     // One of the two questions is open.
@@ -283,13 +314,13 @@ class Session {
         if (set == null) {
             return canEnd() ? DO_FINISH : DO_NOTHING;
         }
-        if (!timed()) {
+        if (!timed() && !cardio()) {
             return DO_CONFIRM;
         }
         if (!running()) {
             return DO_START;
         }
-        return now < set[S_START] ? DO_CANCEL : DO_STOP;
+        return !cardio() && now < set[S_START] ? DO_CANCEL : DO_STOP;
     }
 
     // The main button. Returns what was done, DO_NOTHING when the press was too early or something is missing.
@@ -328,9 +359,13 @@ class Session {
         }
         var set = current();
         if (what == DO_START) {
-            put("s", set[S_ID], now + Core.LEAD_S, -1, -1, -1);
+            put("s", set[S_ID], now + (cardio() ? 0 : Core.LEAD_S), -1, -1, -1);
             _signalled = 0;
             return what;
+        }
+        if (what == DO_STOP && cardio()) {
+            _question = ticks;
+            return DO_NOTHING;
         }
         if (what == DO_CANCEL || what == DO_STOP) {
             // The start itself: a second touch in the same place changes nothing.
@@ -350,7 +385,7 @@ class Session {
             repsChosen = true;
             return DO_NOTHING;
         }
-        if ((set[S_FLAGS] & Core.S_RECORDING) != 0) {
+        if (recording()) {
             _question = ticks;
             return DO_NOTHING;
         }
@@ -462,7 +497,14 @@ class Session {
             return DO_NOTHING;
         }
         _question = null;
-        confirm(current(), now, ticks, -1);
+        var set = current();
+        // On a machine the values come from there.
+        var held = recording() ? -1 : elapsed(now);
+        if (held == 0) {
+            put("u", set[S_ID], now, -1, -1, -1);
+            return DO_CANCEL;
+        }
+        confirm(set, now, ticks, held);
         return DO_STOP;
     }
 
@@ -500,10 +542,20 @@ class Session {
         return left > 0 ? left : 0;
     }
 
-    // True once for every moment that vibrates: the end of a rest, the start and the goal of a timed set.
+    // True once for every moment that vibrates: the end of a rest, the start and the goal of a timed set, the goal of cardio.
     function signal(now) {
         var at = -1;
-        if (running()) {
+        if (cardio() && running()) {
+            var set = current();
+            if (set[S_GOAL] <= 0) {
+                if (!reached(now) || _covered.equals(set[S_ID])) {
+                    return false;
+                }
+                _covered = set[S_ID];
+                return true;
+            }
+            at = set[S_START] < 0 ? -1 : set[S_START] + set[S_GOAL];
+        } else if (running()) {
             var set = current();
             var goal = set[S_GOAL] > 0 ? set[S_START] + set[S_GOAL] : -1;
             at = goal > 0 && now >= goal ? goal : set[S_START];

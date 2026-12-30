@@ -64,15 +64,18 @@ export function reportTick(workoutId: string, setId: string, done: boolean): voi
   }
 }
 
-/** The set of this workout being recorded on a machine; null when there is none. */
-export function recordingSet(workoutId: string): string | null {
+/** The set of this workout being recorded on a machine, and since when if the app says it; null when there is none. */
+export function recordingOf(workoutId: string): { set: string; since: number | null } | null {
   try {
-    const r = JSON.parse(host()?.treadmillRecording?.() || "null") as { workout?: unknown; set?: unknown } | null;
-    return r?.workout === workoutId && typeof r.set === "string" ? r.set : null;
+    const r = JSON.parse(host()?.treadmillRecording?.() || "null") as { workout?: unknown; set?: unknown; started_ms?: unknown } | null;
+    if (r?.workout !== workoutId || typeof r.set !== "string") return null;
+    return { set: r.set, since: Number.isFinite(r.started_ms) ? (r.started_ms as number) : null };
   } catch {
     return null;
   }
 }
+
+export const recordingSet = (workoutId: string): string | null => recordingOf(workoutId)?.set ?? null;
 
 /** Before finishing: the set being recorded is ticked, so that finishing keeps it and the result finds it. */
 export function closeRecording(w: Workout, now = Date.now()): Workout {

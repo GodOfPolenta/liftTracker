@@ -166,6 +166,72 @@ test("a set recorded on a machine asks first", () => {
   assert.doesNotMatch(late.texts().join(" "), /recording/);
 });
 
+const walk = (change = {}, id = "w1") => [id, 0, "1/1", "normal", "", -1, -1, 0, 0, 0, 1800, -1, -1, -1].map((v, i) => change[i] ?? v);
+const cardio = (options, ...sets) => working(options, { x: [["Incline treadmill walk", 10, "", "", -1, "", "km", 1000]], s: sets });
+
+test("cardio: START starts it at once, the heart rate is large, the goal vibrates, stopping asks", () => {
+  const watch = cardio({}, walk());
+  watch.wait(1, 96);
+  assert.ok(watch.texts().includes("Goal 30:00"));
+  watch.key("start");
+  const start = watch.now;
+  assert.deepEqual(events(watch).at(-1).slice(1), ["s", "w1", "w1", start, -1, -1, -1]);
+  watch.wait(760, 138);
+  const texts = watch.texts();
+  for (const words of ["138", "12:40", " / 30:00", "Stop"]) assert.ok(texts.includes(words), words);
+  assert.equal(texts.filter((t) => t === "138").length, 1, "not at the top too");
+  watch.vibrations = 0;
+  watch.wait(1000, 138);
+  assert.equal(watch.vibrations, 0);
+  watch.wait(50, 138);
+  assert.equal(watch.vibrations, 1);
+  assert.ok(watch.texts().includes("Goal reached"));
+  watch.wait(5);
+  watch.key("start");
+  assert.equal(events(watch).at(-1)[1], "s", "it asks");
+  watch.wait(1);
+  watch.key("up");
+  assert.deepEqual(events(watch).at(-1).slice(1), ["d", "w1", "w1", watch.now, -1, -1, watch.now - start]);
+});
+
+test("cardio on a machine: distance, no time sent, and a phone that does not say since when", () => {
+  const now = 1_797_955_000;
+  const watch = cardio({}, walk({ 9: 2, 10: -1, 11: now - 760, 12: 3000, 13: 1999 }));
+  watch.wait(1, 152);
+  assert.ok(watch.texts().includes("1.9") && watch.texts().includes(" / 3 km"));
+  watch.vibrations = 0;
+  watch.wait(5, 152);
+  watch.reply(200, answer({ v: 77, x: [["Run", 10, "", "", -1, "", "km", 1000]], s: [walk({ 9: 2, 10: -1, 11: now - 760, 12: 3000, 13: 3001 })] }));
+  watch.wait(5, 152);
+  assert.equal(watch.vibrations, 1);
+  watch.key("start");
+  watch.wait(1);
+  watch.key("up");
+  assert.equal(events(watch).at(-1)[1], "d");
+  assert.equal(events(watch).at(-1).at(-1), -1);
+
+  const old = cardio({}, walk({ 9: 2 }));
+  old.wait(2, 130);
+  assert.ok(old.texts().includes("130") && old.texts().includes("Stop"));
+});
+
+test("the screens of cardio hold their texts", () => {
+  const now = 1_797_955_000;
+  const states = [{}, { 9: 2, 11: now - 760 }, { 9: 2, 11: now - 5000 }, { 9: 2, 10: -1, 11: now - 760, 12: 42195, 13: 12345 }, { 2: "12/12", 10: 3600 }];
+  for (const size of [218, 260, 416, 454]) {
+    for (const language of ["en", "it"]) {
+      for (const [i, state] of states.entries()) {
+        for (const bpm of [null, 188]) {
+          const watch = cardio({ size, language }, walk(state));
+          watch.wait(bpm ? 2 : 12, bpm);
+          watch.draw();
+          fits(watch, `${size} ${language} ${i} ${bpm}`);
+        }
+      }
+    }
+  }
+});
+
 test("without reps no set is confirmed", () => {
   const watch = working({}, { s: [answer().w.s[1].with(6, -1)] });
   watch.key("start");
