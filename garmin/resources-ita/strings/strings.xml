@@ -55,9 +55,10 @@
     <string id="finish">Termina</string>
     <string id="saved">Allenamento salvato</string>
     <string id="saved_sending">Invio al telefono</string>
-    <string id="saved_waiting">Apri liftTracker sul telefono e tieni aperta quest'app</string>
-    <string id="saved_server">Lo trovi sul telefono quando apri liftTracker</string>
+    <string id="saved_waiting">Apri liftTracker anche sul telefono: l'invio parte da solo</string>
+    <string id="saved_server">Lo vedrai aprendo liftTracker sul telefono</string>
     <string id="ok">OK</string>
     <string id="menu_hint">Tieni SU: menu</string>
-    <string id="menu_hint_touch">Tieni premuto: menu</string>
+    <string id="menu_hint_touch">Tocco lungo: menu</string>
+    <string id="not_now">Non ora</string>
 </strings>

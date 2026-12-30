@@ -40,8 +40,8 @@ MAX_INT = 2**31 - 1
 #: A snapshot that nobody refreshed for this long is of a workout that was left.
 SNAPSHOT_KEPT = timedelta(hours=12)
 #: What a page never took.
-MESSAGES_KEPT = timedelta(days=7)
-#: Lists of routines a watch may still start from.
+MESSAGES_KEPT = timedelta(days=90)
+#: Lists of routines a watch may still start from, besides the one it uses.
 LISTS_KEPT = 20
 
 TYPES = {"d": "done", "u": "undo", "s": "start", "b": "begin", "e": "end"}
@@ -109,6 +109,8 @@ class Asked:
     samples: list[tuple[int, int]]
     #: `made_ms` of the last list received, "" without one; None from a watch that does not know routines.
     list_received: str | None
+    #: `made_ms` of the list in use, 0 without one.
+    list_used: int
     #: The number of a routine that is missing.
     missing: int | None
 
@@ -132,15 +134,18 @@ def read_request(raw: bytes) -> Asked:
     samples = list(zip(times, (_whole(b, 1, 299) for b in beats[1::2]), strict=True))
     if not _rises([e["seq"] for e in events]) or not _rises(times):
         raise ValueError("order")
-    received, missing = doc.get("r"), doc.get("g")
+    received, used, missing = doc.get("r"), doc.get("u") or "0", doc.get("g")
     if received is not None and (not isinstance(received, str) or len(received) > 20):
         raise ValueError("r")
+    if not isinstance(used, str) or not re.fullmatch(r"[0-9]{1,15}", used):
+        raise ValueError("u")
     return Asked(
         v,
         events,
         _text(doc.get("hw")) if samples else "",
         samples,
         received,
+        int(used),
         None if missing is None else _whole(missing, 1, MAX_INT),
     )
 
@@ -334,6 +339,11 @@ class GarminLink:
             heart_at = samples[-1][0] if samples else row["heart_at"]
             if events or samples:
                 c.execute("UPDATE garmin_watches SET seq = ?, heart_at = ? WHERE watch = ?", (seq, heart_at, watch))
+            if asked.list_used:
+                c.execute(
+                    "INSERT OR REPLACE INTO garmin_lists_used (watch, user_id, made) VALUES (?, ?, ?)",
+                    (watch, user_id, asked.list_used),
+                )
             for e in events:
                 if e["type"] == "begin":
                     self._begun(c, user_id, e)
@@ -386,9 +396,10 @@ class GarminLink:
             )
             # The watch may still start from a list before this one, without the phone.
             c.execute(
-                "DELETE FROM garmin_prepared WHERE user_id = ? AND made NOT IN "
-                "(SELECT DISTINCT made FROM garmin_prepared WHERE user_id = ? ORDER BY made DESC LIMIT ?)",
-                (user_id, user_id, LISTS_KEPT),
+                "DELETE FROM garmin_prepared WHERE user_id = ?1 AND made NOT IN "
+                "(SELECT DISTINCT made FROM garmin_prepared WHERE user_id = ?1 ORDER BY made DESC LIMIT ?2) "
+                "AND made NOT IN (SELECT made FROM garmin_lists_used WHERE user_id = ?1)",
+                (user_id, LISTS_KEPT),
             )
 
     @staticmethod

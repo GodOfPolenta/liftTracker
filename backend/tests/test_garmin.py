@@ -271,6 +271,7 @@ def test_what_is_malformed(home):
                 {"hw": W1, "h": [n for t in range(1, 62) for n in (t, 100)]},
                 {"r": 5},
                 {"r": "", "g": 0},
+                {"r": "", "u": "x"},
                 {"e": [[1, "b", W1, "p1", 1797955080, -1, -1, -1]]},
                 {"e": [[1, "b", W1, "p1", 1797955080, -1, -1, -1, [""]]]},
             )
@@ -367,6 +368,23 @@ def test_a_workout_begun_on_the_watch(home):
     assert (done["messages"], done["prepared"]) == ([], [])
     ask(client, key, hw=W1, h=[1797955090, 118])
     assert len(client.get(none + "?begun=true", headers=me).json()["messages"]) == 1
+
+
+def test_the_list_a_watch_uses_is_kept(home):
+    client, me = home
+    key = watch_of(home)
+    first = 1797950000000
+    for n in range(garmin.LISTS_KEPT + 5):
+        doc = routines(first + n)
+        for w in doc["workouts"]:
+            w["id"] = f"{w['id']}-{n}"
+        client.put("/api/v1/watch-routines", json=doc, headers=me)
+        if n == 0:
+            ask(client, key, r=str(first), u=str(first))
+    ask(client, key, e=[[1, "b", W1, "p1-0", 1797955000, -1, -1, -1, ["a", "b"]]], r="", u=str(first))
+    ask(client, key, e=[[2, "b", W2, "p1-1", 1797955000, -1, -1, -1, ["a", "b"]]], r="", u=str(first))
+    got = client.get("/api/v1/watch-workout/none?begun=true", headers=me).json()
+    assert [w["id"] for w in got["prepared"]] == ["p1-0"]
 
 
 def test_a_page_without_a_workout_leaves_the_one_of_another(home):

@@ -27,6 +27,8 @@ module Clock {
 class LiftTrackerApp extends Application.AppBase {
     const HEART_FRESH_MS = 10000;
     const HEART_STORE_MS = 60000;
+    // Events per stored value.
+    const PIECE = 60;
     const SIGN_IN_MS = 180000;
     // When asking again is offered: the page may have been closed, and nobody tells the watch.
     const SIGN_IN_AGAIN_MS = 15000;
@@ -45,6 +47,7 @@ class LiftTrackerApp extends Application.AppBase {
     private var _measuringSince = null;
     private var _storedAt = 0;
     private var _ownStored = "?";
+    private var _pieces = 0;
     // Number of the routine in the request on its way, or null.
     private var _asked = null;
     private var _timer = new Timer.Timer();
@@ -64,6 +67,7 @@ class LiftTrackerApp extends Application.AppBase {
             // Until 0.2 the heart rate stood in the same place.
             var heart = Application.Storage.getValue("heart");
             session.heart.restore(heart != null ? heart : stored);
+            session.queue = readQueue();
             session.own = Application.Storage.getValue("own");
             session.restore(stored, Clock.now());
         }
@@ -120,6 +124,7 @@ class LiftTrackerApp extends Application.AppBase {
         var data = message.data;
         if (data instanceof Lang.Dictionary && data["address"] != null && data["key"] != null) {
             Application.Storage.setValue("server", { "address" => data["address"], "key" => data["key"] });
+            session.forgetKept();
             link.follow(data["address"], data["key"], System.getTimer());
             signInFailed = false;
             tick();
@@ -133,6 +138,7 @@ class LiftTrackerApp extends Application.AppBase {
     function leaveServer() {
         Application.Storage.deleteValue("server");
         leaveSignIn();
+        session.forgetKept();
         link.follow(null, key, System.getTimer());
         WatchUi.requestUpdate();
     }
@@ -170,22 +176,59 @@ class LiftTrackerApp extends Application.AppBase {
 
     // The workout started here goes first: without it, a `begin` in the queue would show nothing.
     private function store() {
-        var own = session.own;
-        var id = own == null ? "" : own["i"];
-        if (!id.equals(_ownStored)) {
-            _ownStored = id;
-            if (own == null) {
-                Application.Storage.deleteValue("own");
-            } else {
-                Application.Storage.setValue("own", own);
+        try {
+            var own = session.own;
+            var id = own == null ? "" : own["i"];
+            if (!id.equals(_ownStored)) {
+                if (own == null) {
+                    Application.Storage.deleteValue("own");
+                } else {
+                    Application.Storage.setValue("own", own);
+                }
+                _ownStored = id;
             }
+            storeQueue();
+            Application.Storage.setValue("session", session.toStore());
+        } catch (e) {
+            // Full: the workout goes on from the memory, and is sent from there.
+            System.println("storage");
         }
-        Application.Storage.setValue("session", session.toStore());
+    }
+
+    // The queue in pieces: weeks without the phone would not fit in one value.
+    private function storeQueue() {
+        var queue = session.queue;
+        var pieces = (queue.size() + PIECE - 1) / PIECE;
+        for (var i = 0; i < pieces; i++) {
+            var end = (i + 1) * PIECE;
+            Application.Storage.setValue("queue" + i, queue.slice(i * PIECE, end < queue.size() ? end : null));
+        }
+        for (var i = pieces; i < _pieces; i++) {
+            Application.Storage.deleteValue("queue" + i);
+        }
+        _pieces = pieces;
+    }
+
+    private function readQueue() {
+        var queue = [];
+        var piece = Application.Storage.getValue("queue0");
+        while (piece != null) {
+            for (var i = 0; i < piece.size(); i++) {
+                queue.add(piece[i]);
+            }
+            _pieces++;
+            piece = Application.Storage.getValue("queue" + _pieces);
+        }
+        return queue;
     }
 
     private function storeHeart() {
         _storedAt = System.getTimer();
-        Application.Storage.setValue("heart", session.heart.toStore());
+        try {
+            Application.Storage.setValue("heart", session.heart.toStore());
+        } catch (e) {
+            System.println("storage");
+        }
     }
 
     // The routine on the screen, as Routines.current() gives it, when the button at the bottom starts it. Null otherwise.

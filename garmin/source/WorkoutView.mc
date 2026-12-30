@@ -26,6 +26,8 @@ class WorkoutView extends WatchUi.View {
     private var _warm = 0xFFAA00;
     private var _danger = 0xFFFFFF;
     private var _lost = 0xFF5555;
+    // Behind white words.
+    private var _remove = 0xAA0000;
     // The set on the screen, and since when: a long name begins with its beginning.
     private var _shown = "";
     private var _shownSince = 0;
@@ -229,6 +231,7 @@ class WorkoutView extends WatchUi.View {
             name = [name[0], name[1] + "..."];
         }
         var below = shown[1].equals("") ? [] : lines(dc, shown[1], small);
+        var why = below.size();
         var about = row[R_ABOUT];
         var comma = about.find(", ");
         if (comma != null && dc.getTextWidthInPixels(about, small) > width * 78 / 100) {
@@ -248,7 +251,10 @@ class WorkoutView extends WatchUi.View {
             lineOf(dc, y, name[i], [font, Graphics.FONT_TINY, small], _text);
             y += tall;
         }
-        paragraph(dc, y - tall / 2 + gap + dc.getFontHeight(small) / 2, below, small, _muted);
+        y = y - tall / 2 + gap + dc.getFontHeight(small) / 2;
+        for (var i = 0; i < below.size(); i++) {
+            y = paragraph(dc, y, [below[i]], small, i < why ? _text : _muted);
+        }
         if (shown[3] > 1) {
             places(dc, shown[2], shown[3]);
         }
@@ -272,7 +278,7 @@ class WorkoutView extends WatchUi.View {
 
     // Just inside the left edge of the screen at `y`.
     private function edgeAt(y) {
-        return _round ? width / 2 - halfAt(y) - width / 70 : width / 36;
+        return _round ? width / 2 - halfAt(y) - width / 70 : width / 22;
     }
 
     private function noWorkout(dc) {
@@ -344,7 +350,8 @@ class WorkoutView extends WatchUi.View {
         }
         paragraph(dc, _height * 21 / 100, lines(dc, text(ask), Graphics.FONT_TINY), Graphics.FONT_TINY, _text);
         var half = _height / 10;
-        dc.setColor(_panel, Graphics.COLOR_TRANSPARENT);
+        var deletes = session.finishing() && session.setsDone() == 0;
+        dc.setColor(deletes ? _remove : _panel, Graphics.COLOR_TRANSPARENT);
         var side = width / 9;
         dc.fillRoundedRectangle(side, numbersMiddle - half, width - side * 2, half * 2, half);
         var x = width / 2;
@@ -352,6 +359,7 @@ class WorkoutView extends WatchUi.View {
             // The key that does it: UP, on the left.
             triangle(dc, side + half * 9 / 10, numbersMiddle, _height / 40, true, _text);
             x += half / 2;
+            keyMark(dc, 188, 172);
         }
         draw(dc, x, numbersMiddle, fitting(dc, text(yes), [Graphics.FONT_TINY, Graphics.FONT_XTINY], width - side * 2 - half * 5 / 2), text(yes), _text);
         button(dc, DO_GO_ON);
@@ -363,10 +371,14 @@ class WorkoutView extends WatchUi.View {
 
     // A short arc beside the START key, which does what the button at the bottom says. The ring of a rest takes its place.
     private function startMark(dc) {
+        keyMark(dc, 38, 22);
+    }
+
+    private function keyMark(dc, from, to) {
         if (_round && hasUpButton()) {
             dc.setPenWidth(width / 52 + 1);
             dc.setColor(_text, Graphics.COLOR_TRANSPARENT);
-            dc.drawArc(width / 2, _height / 2, width / 2 - width / 26, Graphics.ARC_CLOCKWISE, 38, 22);
+            dc.drawArc(width / 2, _height / 2, width / 2 - width / 26, Graphics.ARC_CLOCKWISE, from, to);
         }
     }
 
@@ -584,7 +596,7 @@ class WorkoutView extends WatchUi.View {
         } else if (action == DO_STOP) {
             words = Rez.Strings.stop;
         } else if (action == DO_GO_ON) {
-            words = Rez.Strings.go_on;
+            words = _app.session.finishing() ? Rez.Strings.not_now : Rez.Strings.go_on;
         } else if (action == DO_FINISH) {
             words = Rez.Strings.finish;
         } else if (action == DO_DISMISS) {

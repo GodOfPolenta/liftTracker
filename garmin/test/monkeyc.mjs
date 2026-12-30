@@ -204,7 +204,7 @@ const builtin = {
 const $ = {
   bool: (v) => v,
   has: (o, name) => name.description in o,
-  is: (o, type) => (type === Lang.Dictionary ? o instanceof Map : o instanceof type),
+  is: (o, type) => (type === Lang.Dictionary ? o instanceof Map : type === Lang.Array ? Array.isArray(o) : o instanceof type),
   make(type, args) {
     const o = new type();
     if (type.prototype.initialize) o.initialize(...args);
@@ -258,6 +258,7 @@ const $ = {
 
 export const Lang = {
   format: (text, values) => text.replace(/\$(\d)\$/g, (_, n) => String(values[n - 1])),
+  Array: Symbol("Array"),
   Dictionary: Symbol("Dictionary"),
   Object: class {
     method(symbol) {

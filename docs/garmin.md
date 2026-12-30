@@ -128,7 +128,7 @@ routine by itself, only when it is new or changed.
   request asks for a number of the current list, and no workout is in progress.
 - The watch asks for the routines it does not have, one per request, without pauses. Only when all are there does the new list take the place of the one in use, so what is on the
   screen is always whole. A list also waits while a `begin` has not left the watch.
-- `u` becomes `routines` of the events message: the phone hands it on when it changes, also without events. A server has no use for it.
+- `u` becomes `routines` of the events message: the phone hands it on when it changes, also without events. The server keeps the prepared workouts of that list and of the latest 20.
 - A routine whose text is longer than 12,000 bytes is left out, and so is one that does not fit in 48,000 bytes with those before it: it is what these watches can keep.
 
 `begin` on the watch copies the stored routine: a new id for the workout and for each set, the same one for the entries that differ only after the colon.
@@ -192,7 +192,7 @@ workout is among the finished ones, there is no `w`.
 - The page asks every 4 s while it is visible and a workout is in progress, at once when it comes back, and for 3 minutes after the workout ended. On a phone, without a workout, every 15 s.
   Not connected, it asks again only when it comes back or a workout starts.
 - With the phone locked the page sleeps. The watch goes on by itself, with its queue over the last snapshot; the sets reach the workout when the page wakes.
-- What the server keeps for a page goes away after 7 days.
+- What the server keeps for a page goes away after 90 days.
 
 ## Watch
 

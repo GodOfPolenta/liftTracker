@@ -20,6 +20,7 @@ class Routines {
     // A list that could not be kept is not asked for again.
     private var _refused = null;
 
+    // Numbers are stored after what they name: a stop in between leaves nothing that is counted and missing.
     function restore() {
         var stored = Application.Storage.getValue("routines");
         if (stored instanceof Lang.Dictionary) {
@@ -31,6 +32,15 @@ class Routines {
 
     private function save() {
         Application.Storage.setValue("routines", { "list" => list, "begun" => _begun, "stored" => _stored });
+    }
+
+    // Without room only the order of the routines is lost at the next start.
+    private function trySave() {
+        try {
+            save();
+        } catch (e) {
+            _refused = received();
+        }
     }
 
     private function place(number) {
@@ -115,19 +125,18 @@ class Routines {
         if (_coming != null) {
             _refused = _coming["m"];
             _coming = null;
+            clean();
         }
     }
 
-    private function change(today) {
-        var shown = current(today);
-        list = _coming;
-        _coming = null;
-        _begun = [];
+    // Drops what is stored of routines that are not in the list in use.
+    private function clean() {
+        var rows = list == null ? [] : list["i"];
         var kept = [];
         for (var i = 0; i < _stored.size(); i++) {
             var wanted = false;
-            for (var j = 0; j < list["i"].size(); j++) {
-                wanted = wanted || list["i"][j][R_NUMBER] == _stored[i];
+            for (var j = 0; j < rows.size(); j++) {
+                wanted = wanted || rows[j][R_NUMBER] == _stored[i];
             }
             if (wanted) {
                 kept.add(_stored[i]);
@@ -137,6 +146,14 @@ class Routines {
         }
         _stored = kept;
         save();
+    }
+
+    private function change(today) {
+        var shown = current(today);
+        list = _coming;
+        _coming = null;
+        _begun = [];
+        clean();
         // The one the person is looking at stays on the screen.
         var moved = at > 0;
         at = 0;
@@ -234,14 +251,14 @@ class Routines {
     function begun(from) {
         _begun.add(from);
         at = 0;
-        save();
+        trySave();
     }
 
     // The workout started last was thrown away: its routine takes its place again.
     function forgetLastBegun() {
         if (_begun.size() > 0) {
             _begun = _begun.slice(0, _begun.size() - 1);
-            save();
+            trySave();
         }
     }
 }

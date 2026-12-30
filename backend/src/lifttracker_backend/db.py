@@ -313,6 +313,11 @@ CREATE TABLE IF NOT EXISTS garmin_prepared (
     body TEXT NOT NULL,
     PRIMARY KEY (user_id, id)
 );
+CREATE TABLE IF NOT EXISTS garmin_lists_used (
+    watch TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    made INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS garmin_begun (
     user_id TEXT NOT NULL REFERENCES users(id),
     workout_id TEXT NOT NULL,

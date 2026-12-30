@@ -55,9 +55,10 @@
     <string id="finish">Finish</string>
     <string id="saved">Workout saved</string>
     <string id="saved_sending">Sending to the phone</string>
-    <string id="saved_waiting">Open liftTracker on the phone and keep this app open</string>
-    <string id="saved_server">It will be on the phone when you open liftTracker</string>
+    <string id="saved_waiting">Open liftTracker on the phone too to send it</string>
+    <string id="saved_server">Open liftTracker on the phone to see it</string>
     <string id="ok">OK</string>
     <string id="menu_hint">Hold UP: menu</string>
-    <string id="menu_hint_touch">Hold: menu</string>
+    <string id="menu_hint_touch">Hold screen: menu</string>
+    <string id="not_now">Not now</string>
 </strings>

@@ -114,6 +114,20 @@ test("the workout started last goes on, the other is closed with what was done",
   expect([...store.getState().workouts.keys()]).toEqual(["old", "new", "late"]);
 });
 
+test("a workout closed for a later one still gets the sets that come in another message", async () => {
+  const { store, out, send } = await page();
+  const from = out.routines[0].routines[0].workout.id;
+  send([begin(1, "new", from, NOW - 5 * MIN)]);
+  send([begin(2, "old", from, NOW - 60 * MIN)]);
+  expect(store.getState().workouts.has("old")).toBe(false);
+  send([done(3, "old", 1, NOW - 50 * MIN)]);
+  send([done(4, "old", 2, NOW - 45 * MIN), end(5, "old", NOW - 40 * MIN)]);
+  const old = store.getState().workouts.get("old")!;
+  expect(old.exercises[0]!.sets.map((x) => x.completed)).toEqual([true, true]);
+  expect(old.ended_at).toBe(new Date(NOW - 40 * MIN).toISOString());
+  expect(store.getState().activeWorkoutId).toBe("new");
+});
+
 test("after a new start of the page a workout can still begin from the list the watch holds", async () => {
   const first = await page();
   const list = first.out.routines[0];

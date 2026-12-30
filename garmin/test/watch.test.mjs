@@ -667,7 +667,7 @@ test("a workout of the phone is finished here only when the phone knows how", ()
   assert.deepEqual(events(watch), [[1, "e", "w1", "", watch.now, -1, -1, -1]]);
   // Through a server that keeps it, the watch can be closed.
   watch.reply(200, { v: 100, q: 1, t: 0 });
-  assert.match(watch.texts().join(" "), /It will be on the phone/);
+  assert.match(watch.texts().join(" "), /on the phone to see it/);
 });
 
 test("a workout started here and left for 3 hours goes to the phone, but is not shown", () => {
@@ -694,7 +694,7 @@ test("the screens of the routines hold their texts", () => {
     for (const language of ["en", "it"]) {
       const at = (name, watch) => {
         watch.draw();
-        const above = watch.words.filter((w) => !["Start", "Inizia", "Finish", "Termina", "OK", "Go on", "Continua"].includes(w.words));
+        const above = watch.words.filter((w) => !["Start", "Inizia", "Finish", "Termina", "OK", "Go on", "Continua", "Not now", "Non ora"].includes(w.words));
         fits({ ...watch, words: watch.words, view: { buttonTop: size }, size, app: watch.app }, `${name} ${size} ${language}`);
         for (const w of above) assert.ok(w.y + w.tall * 0.4 <= watch.view.buttonTop, `${name} ${size} ${language}: ${w.words}`);
       };
@@ -721,4 +721,56 @@ test("the screens of the routines hold their texts", () => {
       at("saved later", watch);
     }
   }
+});
+
+test("a watch that stopped without warning starts again, also with what 0.2 stored", () => {
+  const watch = new Watch().wait(1).reply(200, NONE);
+  new Watch({ storage: watch.storage }).wait(1);
+  const old = new Map([["session", JSON.stringify({ answer: null, queue: [[4, "d", "w", "s", 5, 1, 2, -1]], seq: 5, used: watch.now, hw: "w", h: [5, 120], ht: 5 })]]);
+  const { body } = new Watch({ storage: old }).wait(1).requests[0];
+  assert.deepEqual([body.e.length, body.h], [1, [5, 120]]);
+});
+
+test("weeks without the phone are kept in pieces and leave in order, each heart rate after its workout", () => {
+  let watch = hand(evening());
+  for (let day = 0; day < 40; day++) {
+    watch.wait(5).key("start");
+    watch.wait(6, 120).key("start");
+    watch.wait(130).key("start");
+    watch.wait(6).key("start");
+    watch.wait(1).key("start");
+  }
+  const { length } = events(watch);
+  assert.ok(length > 120);
+  watch = new Watch({ storage: watch.storage, now: watch.now + 60 });
+  assert.equal(events(watch).length, length);
+  const last = events(watch).findLast((e) => e[1] === "b")[2];
+  let ack = 0;
+  while (events(watch).length) {
+    watch.wait(3);
+    const { body } = watch.requests.at(-1);
+    if (body.e[0][0] <= ack) continue;
+    if (body.h.length) assert.ok(body.hw !== last || body.e.some((e) => e[2] === last && e[1] === "b"));
+    ack = body.e.at(-1)[0];
+    watch.reply(200, { v: ack, a: ack, h: 0 });
+  }
+  assert.equal(ack, length);
+  assert.deepEqual([...watch.storage.keys()].filter((k) => k.startsWith("queue")), []);
+});
+
+test("a full storage does not stop the workout", () => {
+  const watch = hand(evening());
+  watch.full = true;
+  watch.key("start");
+  watch.wait(5).key("start");
+  assert.equal(events(watch).length, 2);
+});
+
+test("another server gets everything that waits", () => {
+  const watch = served();
+  watch.key("start");
+  watch.reply(200, { v: 100, q: 1, t: 0 });
+  watch.signedIn({ address: "other.example.org", key: "k2" });
+  watch.wait(1);
+  assert.deepEqual(watch.requests.at(-1).body.e.map((e) => e[0]), [1]);
 });

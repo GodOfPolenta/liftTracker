@@ -50,6 +50,8 @@ let given: Given = { lists: [], held: {}, json: "", content: "" };
 let handed = "";
 /** What the workouts just begun on a Garmin watch were made from, when another page prepared them. */
 let borrowed: Workout[] = [];
+/** Begun on a watch and closed at once because another one goes on: as they were, for the sets still on their way. */
+const late = new Map<string, Workout>();
 let preparing: ReturnType<typeof setTimeout> | null = null;
 /** What the last list was made from, and on which day. */
 let preparedFrom: unknown[] = [];
@@ -251,7 +253,10 @@ function apply(events: WatchEvent[], watch: string): void {
   // Started on the watch before the one in progress here: it is not going on.
   for (const id of new Set(events.filter((e) => e.type === "begin").map((e) => e.workout))) {
     const w = getState().workouts.get(id);
-    if (w && !w.ended_at && id !== getState().activeWorkoutId) close(w, Infinity, true);
+    if (w && !w.ended_at && id !== getState().activeWorkoutId) {
+      late.set(id, w);
+      close(w, Infinity, true);
+    }
   }
 }
 
@@ -259,6 +264,12 @@ function tick(id: string, mine: WatchEvent[]): void {
   const usual = (exerciseId: string) => getState().exercises.get(exerciseId)?.default_load_mode ?? "total";
   const stored = storedLoads(unitsOf(getState().profile, "en"), (exerciseId) => loadsFor(gymOf(getState()), getState().exercises.get(exerciseId)));
   const state = getState();
+  const closed = late.get(id);
+  if (closed) {
+    const next = mine.reduce((w, e) => applyWatchEvent(w, e, usual, Date.now(), stored), closed);
+    late.set(id, next);
+    return close(next, Infinity, true);
+  }
   const workout = state.workouts.get(id);
   if (!workout || workout.deleted_at) return;
   if (id === state.activeWorkoutId || !workout.ended_at) {
@@ -289,6 +300,8 @@ function begin(event: WatchEvent, watch: string): void {
 
 function end(event: WatchEvent): void {
   const state = getState();
+  const closed = late.get(event.workout);
+  if (closed) return close(closed, event.at_ms, false);
   const workout = state.workouts.get(event.workout);
   if (!workout || workout.ended_at || workout.deleted_at || state.reopened?.id === workout.id) return;
   const wasActive = workout.id === state.activeWorkoutId;

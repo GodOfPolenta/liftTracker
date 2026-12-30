@@ -69,7 +69,10 @@ class Session {
 
     function restore(stored, now) {
         answer = stored["answer"];
-        queue = stored["queue"];
+        if (stored["queue"] != null) {
+            // Until 0.2 it stood here; now it comes before, in pieces.
+            queue = stored["queue"];
+        }
         seq = stored["seq"];
         used = stored["used"];
         saved = stored["saved"];
@@ -83,8 +86,13 @@ class Session {
 
     function toStore() {
         return {
-            "answer" => answer, "queue" => queue, "seq" => seq, "used" => used, "saved" => saved
+            "answer" => answer, "seq" => seq, "used" => used, "saved" => saved
         };
+    }
+
+    // Another server, or the phone again: it has nothing of what waits here.
+    function forgetKept() {
+        _kept = 0;
     }
 
     // Events that nobody has yet.
@@ -94,11 +102,14 @@ class Session {
 
     function request(bpm) {
         var left = unsent();
+        var events = left.size() > PER_REQUEST ? left.slice(0, PER_REQUEST) : left;
+        // The page takes samples only for a workout it knows: they wait for the `begin` before them.
+        var early = Core.holds(left, "b", heart.workout) && !Core.holds(events, "b", heart.workout);
         var body = {
             "v" => answer == null ? 0 : answer["v"],
-            "e" => left.size() > PER_REQUEST ? left.slice(0, PER_REQUEST) : left,
+            "e" => events,
             "hw" => heart.workout,
-            "h" => heart.batch()
+            "h" => early ? [] : heart.batch()
         };
         if (bpm != null) {
             body["b"] = bpm;

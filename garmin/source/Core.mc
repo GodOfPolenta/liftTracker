@@ -296,6 +296,9 @@ class Heart {
     }
 
     function restore(stored) {
+        if (!(stored["h"] instanceof Lang.Array)) {
+            return;
+        }
         workout = stored["hw"];
         samples = stored["h"];
         lastTime = stored["ht"];
