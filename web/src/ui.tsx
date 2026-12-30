@@ -12,10 +12,12 @@ import { blocksOf, type Grouped, groupKind, groupTags, roundsOf } from "./lib/gr
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
+import { answer } from "./lib/question";
 import { metricText } from "./lib/wording";
 import type { Exercise, Routine, SetType, Profile } from "./lib/types";
 import { nameLocale } from "./lib/search";
 import { gearOf, VERSIONS } from "./lib/versions";
+import { closePage, inCommon, type Left, type Nav, openPage, openTabOf, type Page as PageOpen, tabOf } from "./lib/tabs";
 import { type Units, unitsOf } from "./lib/units";
 import { getState, save, type State, subscribe } from "./lib/store";
 import { MainFigure } from "./views/BodyMap";
@@ -54,9 +56,11 @@ export function setsText(t: T, n: number): string {
   return n === 1 ? t("progress.setOne") : t("workout.planned", { n });
 }
 
+/** What the browser keeps with each step of its history. */
 interface Place {
-  /** Set on every page but the first one opened: the back arrow then returns to the page before. */
-  inside?: boolean;
+  tab: string;
+  /** The pages under this one, the first opened first. Without it, the page was opened by its address. */
+  trail: PageOpen[];
   /** Where the page was scrolled when it was left. */
   y?: number;
   /** The setting to show on arrival (lib/settings.ts), until it has been shown. */
@@ -65,30 +69,129 @@ interface Place {
   find?: string;
 }
 
-const place = (): Place => (history.state as Place | null) ?? {};
+const address = () => location.hash.replace(/^#/, "") || "/";
 
-/** Opens the page of a tab, or goes back to its top when it is already open. */
-export function openTab(path: string): void {
-  if (location.hash.replace(/^#/, "") === path || (path === "/" && location.hash === "")) scrollTo(0, 0);
-  else navigate(path);
+/** The page of the first tab: nobody trains for someone else. */
+const firstPage = () => (someoneElse() ? "/routines" : "/");
+
+/** The tabs that were left, until the app is closed. */
+const left: Left = new Map();
+
+/** The last place seen, to know what is under a page opened by its address, as the links of the phone apps are. */
+let seen: Nav | null = null;
+
+function place(): Place {
+  const here = history.state as Partial<Place> | null;
+  // A link has no state and opens on top of the page in sight; a step of an older version of the app has one, without the trail.
+  if (!here) history.replaceState({ tab: seen?.tab ?? tabOf(address()), trail: seen?.pages ?? [] } satisfies Place, "");
+  else if (!here.trail) history.replaceState({ ...here, tab: tabOf(address()), trail: [] } satisfies Place, "");
+  const now = history.state as Place;
+  seen = { tab: now.tab, pages: [...now.trail, { path: address(), y: now.y, find: now.find }] };
+  return now;
 }
 
-/** Opens a page. `replace` leaves no way back to the current one (it ended, or was deleted). */
-export function navigate(path: string, options: { replace?: boolean; to?: string } = {}): void {
-  if (location.hash === `#${path}`) return;
-  const { inside } = place();
-  if (options.replace) history.replaceState({ inside }, "", `#${path}`);
-  else {
-    history.replaceState({ ...place(), y: scrollY }, "");
-    history.pushState({ inside: true, ...(options.to && { to: options.to }) }, "", `#${path}`);
+function nowOpen(): Nav {
+  place();
+  return seen!;
+}
+
+/** Where a change of page is going, while the browser goes back to the last step to keep. */
+let going: { nav: Nav; to?: string } | null = null;
+let lost: ReturnType<typeof setTimeout> | undefined;
+
+/** A step back takes a few milliseconds. */
+const LOST_MS = 1000;
+
+/** Brings the history of the browser to `going`: back to the last page in common, then the others on top of it. */
+function settle(): void {
+  clearTimeout(lost);
+  if (!going) return;
+  const { nav, to } = going;
+  const now = nowOpen();
+  const same = inCommon(now, nav);
+  const land = Math.min(same, nav.pages.length - 1);
+  const steps = now.pages.length - 1 - land;
+  if (steps > 0) {
+    // The step of a question over the page goes too.
+    answer(false);
+    history.go(-steps);
+    // Browsers drop the oldest steps of a long history: with none to go back to, the page takes the place of this one.
+    lost = setTimeout(() => {
+      if (!going) return;
+      const { nav, to } = going;
+      going = null;
+      history.replaceState({ tab: nav.tab, trail: nav.pages.slice(0, -1), ...(to && { to }) } satisfies Place, "", `#${nav.pages.at(-1)!.path}`);
+      nowOpen();
+      dispatchEvent(new HashChangeEvent("hashchange"));
+    }, LOST_MS);
+    return;
   }
+  const last = nav.pages.length - 1;
+  for (let i = same; i <= last; i++) {
+    const { path, ...rest } = nav.pages[i]!;
+    // The page underneath is always the first tab's.
+    const tab = i === 0 && last > 0 && path === firstPage() ? path.slice(1) : nav.tab;
+    const state: Place = { ...rest, tab, trail: nav.pages.slice(0, i), ...(i === last && to && { to }) };
+    if (i < now.pages.length) history.replaceState(state, "", `#${path}`);
+    else history.pushState(state, "", `#${path}`);
+  }
+  going = null;
+  nowOpen();
   dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+if (typeof window !== "undefined") {
+  // Before every other listener: a step back made on the way to another page closes nothing.
+  addEventListener("popstate", (e) => {
+    if (!going) {
+      // A step back may lead out of a tab: the one it leads to is in sight, no longer left.
+      left.delete(nowOpen().tab);
+      return;
+    }
+    e.stopImmediatePropagation();
+    settle();
+  });
+}
+
+function goTo(change: (now: Nav) => Nav, to?: string): void {
+  if (!going) history.replaceState({ ...place(), y: scrollY }, "");
+  const moving = going !== null;
+  going = { nav: change(going?.nav ?? nowOpen()), to };
+  if (!moving) settle();
+}
+
+/** A tap on a tab: another one opens where it was left; the open one goes back to its first page, or to its top. */
+export function openTab(path: string): void {
+  const tab = path.slice(1);
+  if (address() === path && nowOpen().tab === tab) scrollTo(0, 0);
+  else goTo((now) => openTabOf(now, left, tab, firstPage()));
+}
+
+/** Opens a page in the tab in sight (lib/tabs.ts). `replace` leaves no way back to the current one (it ended, or was deleted). */
+export function navigate(path: string, options: { replace?: boolean; to?: string } = {}): void {
+  if (!going && address() === path) return;
+  goTo((now) => openPage(now, left, path, firstPage(), { replace: options.replace, inside: options.to !== undefined }), options.to);
 }
 
 /** Back to the page this one was opened from, or to `otherwise` when it was opened directly. */
 export function goBack(otherwise: string): void {
-  if (place().inside) history.back();
+  if (place().trail.length > 0) history.back();
   else navigate(otherwise, { replace: true });
+}
+
+/** The page in sight has nothing more to show: like `goBack`, also with something open over it. */
+export function leavePage(otherwise: string): void {
+  goTo((now) => closePage(now) ?? openPage(now, left, otherwise, firstPage(), { replace: true }));
+}
+
+/** Someone else signed in, or nobody: the tabs of before are not theirs. */
+export function forgetTabs(): void {
+  left.clear();
+}
+
+/** The tab in sight. */
+export function openedTab(): string {
+  return nowOpen().tab;
 }
 
 /** A new page starts from the top; going back finds the page where it was left. */
@@ -157,7 +260,9 @@ export function useRoute(): string[] {
   const read = () => location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const [route, setRoute] = useState(read);
   useEffect(() => {
-    const on = () => setRoute(read());
+    const on = () => {
+      if (!going) setRoute(read());
+    };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);
