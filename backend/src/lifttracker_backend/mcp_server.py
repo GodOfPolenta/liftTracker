@@ -31,6 +31,7 @@ from .in_progress import InProgress
 from .order import sets_in_order
 from .sharing import MAX_MESSAGE
 from .store import Store, StoreError, can_edit_gym
+from .text import clean
 from .workout_changes import PROPOSE_WORKOUT_CHANGE
 
 PRINCIPAL_KEY = "lifttracker_principal"
@@ -860,9 +861,11 @@ def create_mcp(
             friend = with_friends.friend(principal.user_id, friend_id)
             if in_gym_id and store.gym(principal.user_id, in_gym_id) is None:
                 raise StoreError("not_found", "gym not found")
-            send_to = {**friend, "message": message, "gym_id": in_gym_id and in_gym_id.lower()}
+            send_to = {**friend, "message": message and clean(message), "gym_id": in_gym_id and in_gym_id.lower()}
             kept = for_friend(content)
-            return store.propose(principal, name, kept, None, rationale, in_gym_id, idempotency_key, send_to)
+            return store.propose(
+                principal, clean(name), kept, None, rationale and clean(rationale), in_gym_id, idempotency_key, send_to
+            )
 
         return guarded(propose)
 

@@ -5,7 +5,7 @@
 import { capped } from "./flate";
 import { fromBlocks, blocksOf, keep } from "./groups";
 import { nowIso, uuidv7 } from "./ids";
-import { lowered, ownLoads } from "./ownloads";
+import { assisted, lowered, ownLoads } from "./ownloads";
 import { type Level, qrVersion } from "./qr";
 import type { Exercise, LoadMode, Routine, RoutineContent, RoutineExercise, RoutineSet, SetType, TrackingType, Workout } from "./types";
 
@@ -47,10 +47,10 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 /** One line or more, without the characters that hide or turn around what is written. */
 function text(v: unknown, max: number): string {
-  // eslint-disable-next-line no-control-regex
-  return typeof v === "string" ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u200b\u200e\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g, "").trim().slice(0, max) : "";
+  // As `clean` of the server, where orders for an assistant could hide.
+  return typeof v === "string" ? v.replace(/(?!\n)[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\u{e0100}-\u{e01ef}]/gu, "").trim().slice(0, max) : "";
 }
-const line = (v: unknown, max: number) => text(v, max * 2).replace(/\s+/g, " ").slice(0, max);
+export const line = (v: unknown, max: number) => text(v, max * 2).replace(/\s+/g, " ").slice(0, max);
 const number = (v: unknown, max: number, whole = true): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? (whole ? Math.round(v) : v) : null;
 const words = (v: unknown) => list(v).filter((x): x is string => typeof x === "string" && /^[a-z][a-z_ ]{0,39}$/.test(x)).slice(0, 12);
@@ -141,15 +141,16 @@ export function toShare(routine: Pick<Routine, "name" | "content">, exercises: M
   return {
     name: line(routine.name, MAX_NAME),
     content: {
-      notes: notes ? (routine.content.notes ?? "") : "",
+      notes: notes ? text(routine.content.notes, MAX_NOTE) : "",
       exercises: items.map((e) => ({
         key: e.key,
         exercise_id: e.exercise_id,
         superset_group: e.superset_group ?? null,
         ...(e.rest_s != null && { rest_s: e.rest_s }),
-        notes: notes ? (e.notes ?? "") : "",
+        notes: notes ? text(e.notes, MAX_NOTE) : "",
         ...(forThem && e.estimated && { estimated: true }),
-        sets: e.sets.map((s) => (forThem && e.estimated ? s : { ...s, load_kg: null, load_mode: null })),
+        // Built again from what is known: nothing may go along that the person was not shown.
+        sets: e.sets.flatMap((s) => cleanSet(s, forThem && e.estimated === true) ?? []),
       })),
     },
     exercises: [...own.values()],
@@ -315,7 +316,10 @@ export function fitted(shared: Pick<Shared, "content" | "gym">, o: { exercises: 
     if (!came.estimated || !exercise || !missing.includes(item.exercise_id)) return item;
     guessed.add(item.exercise_id);
     const sets = came.sets.map((s): RoutineSet => {
-      const load = s.load_kg == null ? null : lowered(s.load_kg, (s.load_mode ?? exercise.default_load_mode) === exercise.default_load_mode ? loadsFor(exercise, item.key) : [], o.stepFor(exercise));
+      const loads = (s.load_mode ?? exercise.default_load_mode) === exercise.default_load_mode ? loadsFor(exercise, item.key) : [];
+      const step = o.stepFor(exercise);
+      // The number of a machine that helps is the help: less of it is harder.
+      const load = s.load_kg == null ? null : assisted(exercise) ? (loads.find((l) => l >= s.load_kg!) ?? Math.ceil(s.load_kg / step) * step) : lowered(s.load_kg, loads, step);
       return { ...s, load_kg: load, load_mode: load === null ? null : (s.load_mode ?? exercise.default_load_mode) };
     });
     return { ...item, estimated: true, sets };
@@ -393,7 +397,7 @@ export function fromWorkout(w: Workout, exercises: Map<string, Exercise>): Share
 export function toSend(doc: ReturnType<typeof toShare>, o: { message: string; gym: { name: string; loadsFor: (e: Exercise | undefined) => number[] } | null; exercises: Map<string, Exercise> }) {
   const { gym } = o;
   const loads = gym ? doc.content.exercises.map((e) => gym.loadsFor(o.exercises.get(e.exercise_id)).slice(0, MAX_LOADS).map((l) => Math.round(l * 1000) / 1000)) : [];
-  const all = { ...doc, message: o.message || null, gym: gym && { name: line(gym.name, MAX_NAME), loads } };
+  const all = { ...doc, message: text(o.message, MAX_MESSAGE) || null, gym: gym && { name: line(gym.name, MAX_NAME), loads } };
   // The server refuses more than 128 KB: the gym then goes without its loads.
   return gym && JSON.stringify(all).length > 100_000 ? { ...all, gym: { name: all.gym!.name, loads: [] } } : all;
 }

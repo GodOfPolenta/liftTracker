@@ -12,17 +12,28 @@ from .db import Database
 from .stats import counted
 from .store import Store, StoreError, parse_time
 from .text import clean
+from .validation import EXERCISE_FIELDS, LOAD_MODES, SET_FIELDS, SET_TYPES
 
 WEEKS = 26
 #: Workouts read of one friend, and how many days with an exercise are given back.
 MAX_WORKOUTS = 20
 SESSIONS = 3
 MAX_EXERCISES = 80
-SET_KEYS = ("set_type", "reps", "reps_left", "reps_right", "load_kg", "load_mode", "duration_s", "distance_m", "rir")
+NUMBERS = ("reps", "reps_left", "reps_right", "load_kg", "duration_s", "distance_m", "rir")
 
 
 def _objects(value: Any) -> list[dict[str, Any]]:
     return [x for x in value if isinstance(x, dict)] if isinstance(value, list) else []
+
+
+def _set(done: dict[str, Any]) -> dict[str, Any]:
+    """Only numbers and words of our own: what another person's device wrote may be anything."""
+    found = {k: done[k] for k in NUMBERS if type(done.get(k)) in (int, float) and abs(done[k]) < 1e6}
+    if done.get("set_type") in SET_TYPES and done["set_type"] != "normal":
+        found["set_type"] = done["set_type"]
+    if done.get("load_mode") in LOAD_MODES:
+        found["load_mode"] = done["load_mode"]
+    return found
 
 
 def by_exercise(workouts: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -41,7 +52,7 @@ def by_exercise(workouts: list[dict[str, Any]]) -> list[dict[str, Any]]:
             )
             seen["days"] += 1
             if len(seen["last"]) < SESSIONS:
-                done = [{k: s[k] for k in SET_KEYS if s.get(k) not in (None, "normal")} for s in sets[:20]]
+                done = [_set(s) for s in sets[:20]]
                 seen["last"].append({"on": str(workout.get("started_at", ""))[:10], "sets": done})
     return list(found.values())[:MAX_EXERCISES]
 
@@ -118,15 +129,31 @@ class ForFriends:
         return plain and self._recent(w.get("started_at"))
 
 
+def visible(value: Any) -> Any:
+    """The same value with every text in it without the characters nobody sees."""
+    if isinstance(value, str):
+        return clean(value)
+    if isinstance(value, dict):
+        return {k: visible(v) for k, v in value.items()}
+    return [visible(v) for v in value] if isinstance(value, list) else value
+
+
 def for_friend(content: Any) -> Any:
-    """A load only where it is a guess for that friend; no week days, and whether it is for once is theirs to say."""
+    """A load only where it is a guess for that friend; no week days, and whether it is for once is theirs to say.
+
+    Nothing the person would not see on the card before sending: no fields of its own invention, no invisible text."""
     if not isinstance(content, dict) or not isinstance(content.get("exercises"), list):
         return content
-    kept = {k: v for k, v in content.items() if k not in ("weekdays", "once")}
+    content = visible(content)
+    kept = {k: v for k, v in content.items() if k == "notes"}
     items = []
     for e in content["exercises"]:
-        if isinstance(e, dict) and not e.get("estimated") and isinstance(e.get("sets"), list):
-            bare = [{**s, "load_kg": None, "load_mode": None} if isinstance(s, dict) else s for s in e["sets"]]
-            e = {**e, "sets": bare}
+        if isinstance(e, dict) and isinstance(e.get("sets"), list):
+            bare = {} if e.get("estimated") else {"load_kg": None, "load_mode": None}
+            sets = [
+                {**{k: v for k, v in s.items() if k in SET_FIELDS}, **bare} if isinstance(s, dict) else s
+                for s in e["sets"]
+            ]
+            e = {**{k: v for k, v in e.items() if k in EXERCISE_FIELDS}, "sets": sets}
         items.append(e)
     return {**kept, "exercises": items}

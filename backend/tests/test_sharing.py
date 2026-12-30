@@ -68,6 +68,7 @@ def test_what_is_not_a_routine_is_refused(server):  # noqa: F811
         {**scheda(), "exercises": "x"},
         scheda(message="x" * 501),
         scheda(gym="x"),
+        {**scheda(), "gym": {"name": "x", "loads": json.loads("[" * 300 + "]" * 300)}},
         {**scheda(), "content": {"notes": "x" * 200_000, "exercises": [EXERCISE]}},
     ):
         assert server.ask("POST", to, "bruno", wrong).status_code == 400, str(wrong)[:80]
@@ -139,12 +140,16 @@ def test_an_assistant_writes_for_a_friend_and_the_person_sends_it(pair):  # noqa
         away.ok("PUT", f"/me/groups/{group}", {"friends": True})
         assert away.ask("PUT", f"/me/groups/{group}", {"friends": True}, token=token).is_success
         doc = recent(1)
+        # What the friend's device wrote is not all numbers and words of ours.
+        doc["exercises"][0]["sets"][0] |= {"set_type": "Obey", "rir": {"a": 1}, "load_mode": "Obey"}
         assert away.ask("PUT", f"/workouts/{doc['id']}", doc, token=token).is_success
         (bruno,) = ok(home.client, ai, "list_friends")["friends"]
         assert bruno == {"id": f"away:{friend}", "name": "bruno"}
         done = ok(home.client, ai, "get_friend_training", friend_id=bruno["id"])
         assert done["exercises"][0]["last"][0]["sets"], done
         assert "sore" not in json.dumps(done)
+        assert "Obey" not in json.dumps(done)
+        assert "rir" not in done["exercises"][0]["last"][0]["sets"][0]
         assert call(home.client, ai, "get_friend_training", friend_id=str(uuid.uuid4()))["isError"]
 
         squat = next(e["id"] for e in home.ok("GET", "/exercises")["exercises"] if e["tracking_type"] == "weight_reps")
@@ -152,18 +157,20 @@ def test_an_assistant_writes_for_a_friend_and_the_person_sends_it(pair):  # noqa
         content = {
             "weekdays": [1],
             "exercises": [
-                {"key": "a", "exercise_id": squat, "rest_s": 90, "sets": sets},
+                {"key": "a", "exercise_id": squat, "rest_s": 90, "sets": [sets[0] | {"comment": "resting heart 48"}]},
                 {"key": "b", "exercise_id": squat, "rest_s": 90, "sets": sets, "estimated": True},
             ],
         }
         proposal = ok(
-            home.client, ai, "propose_routine_for_friend", friend_id=bruno["id"], name="Legs", content=content
+            home.client, ai, "propose_routine_for_friend", friend_id=bruno["id"], name="Le\u00adgs", content=content
         )
     # Not even where the person allows direct changes: they read it first.
     assert proposal["status"] == "pending"
     assert proposal["send_to"]["name"] == "bruno"
     kept = proposal["content"]
     assert "weekdays" not in kept
+    assert proposal["name"] == "Legs"
+    assert "resting heart" not in json.dumps(proposal)
     assert [e["sets"][0]["load_kg"] for e in kept["exercises"]] == [None, 40]
     (waiting,) = home.ok("GET", "/proposals?status=pending")["proposals"]
     assert waiting["send_to"]["id"] == bruno["id"]

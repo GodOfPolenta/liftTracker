@@ -37,7 +37,8 @@ test("many reps do not promise a heavy load for few", () => {
 test("the best of the last three times counts, and an old one less", () => {
   expect(loadsOf(for6, [did(2, [[40, 10]]), did(9, [[60, 10]])])).toEqual([65]);
   expect(loadsOf(for6, [did(2, [[40, 10]]), did(5, [[40, 10]]), did(8, [[40, 10]]), did(11, [[90, 10]])])).toEqual([42.5]);
-  expect(loadsOf(for6, [did(120, [[60, 10]])])).toEqual([57.5]);
+  expect(loadsOf(for6, [did(20, [[60, 10]])])).toEqual([65]);
+  expect([40, 120, 400].map((days) => loadsOf(for6, [did(days, [[60, 10]])])[0])).toEqual([57.5, 50, 42.5]);
 });
 
 test("warm-ups are left to the app, a drop set is lighter than the set before", () => {
@@ -61,4 +62,34 @@ test("the way the load was written stays with it, and an old guess is no longer 
   const { content } = run(for6, [did(3, [[60, 10, "normal", "per_side"]])], [1, 2]);
   expect(content.exercises[0]!.sets[0]).toMatchObject({ load_kg: 65, load_mode: "per_side" });
   expect("estimated" in content.exercises[0]!).toBe(false);
+});
+
+const set = (min: number, max = min) => plan([{ reps_min: min, reps_max: max }]);
+
+test("many more reps than were done, or with the body to lift too, take more away", () => {
+  expect(loadsOf(set(12), [did(3, [[100, 1]])])).toEqual([65]);
+  expect(loadsOf(set(20), [did(3, [[100, 1]])])).toEqual([47.5]);
+  exercises.set("pull", { ...press, id: "pull", equipment_kinds: ["other"] });
+  const pull = (reps: number, done: [number, number]) => loadsOf(plan([{ reps_max: reps }], "pull"), [did(3, [done], "pull")])[0];
+  expect(pull(10, [20, 5])).toBe(7.5);
+  expect(pull(15, [20, 5])).toBe(0);
+  expect(pull(5, [10, 10])).toBe(10);
+});
+
+test("the last set to failure takes the load of the set before, not the one of the last time", () => {
+  expect(loadsOf(plan([{ reps_max: 12 }, { set_type: "failure" }]), [did(3, [[100, 5]])])).toEqual([77.5, 77.5]);
+});
+
+test("without a list of loads, one that was already lifted is a load that exists", () => {
+  const coarse = (kg: number, step: number) => ownLoads(set(12), { exercises, workouts: [did(3, [[kg, 12]])], loadsFor: () => [], stepFor: () => step, now: NOW }).content.exercises[0]!.sets[0]!.load_kg;
+  expect([coarse(20, 10), coarse(40, 10), coarse(4, 2.5), coarse(7.5, 2.5)]).toEqual([20, 40, 4, 7.5]);
+});
+
+test("reps kept in reserve the last time count as reps that could be done", () => {
+  const same = plan([{ reps_max: 10, rir: 3 }]);
+  const past = did(3, [[60, 10]]);
+  past.exercises[0]!.sets[0]!.planned = { set_type: "normal", reps_min: 10, reps_max: 10, rir: 3 };
+  expect(loadsOf(same, [past])).toEqual([57.5]);
+  past.exercises[0]!.sets[0]!.reps = 7;
+  expect(loadsOf(same, [past])[0]).toBeLessThan(52.5);
 });

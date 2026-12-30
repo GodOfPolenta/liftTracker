@@ -12,6 +12,7 @@ import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
 import { ask } from "../lib/question";
 import { AssistantButton, ChatEntry } from "./Chat";
 import { useWhen } from "./Home";
+import { RoutineList } from "./RoutineList";
 import { RoutineRow } from "./RoutineRow";
 import { forFriend, OUTCOMES, sendTo } from "./ShareRoutine";
 
@@ -79,6 +80,9 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
             <RoutineSummary content={p.content} />
           </details>
         </>
+      ) : p.send_to ? (
+        // All of it, notes included: it is what leaves with the button.
+        <RoutineList content={p.content} exercises={state.exercises} />
       ) : (
         <RoutineSummary content={p.content} />
       )}
