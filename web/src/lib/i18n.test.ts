@@ -12,6 +12,8 @@ test("both languages have the same keys and placeholders", () => {
 test("locale choice and placeholders", () => {
   expect(pickLocale(undefined, ["it-IT", "en"])).toBe("it");
   expect(pickLocale(undefined, ["de-DE"])).toBe("en");
+  expect(pickLocale(undefined, ["en-US", "it-IT"])).toBe("en");
+  expect(pickLocale(undefined, ["de-DE", "it-IT", "en"])).toBe("it");
   expect(pickLocale("en", ["it-IT"])).toBe("en");
   expect(translate("it", "sync.pending", { n: 3 })).toBe("3 da inviare");
   expect(translate("en", "more.user", { name: "alice" })).toBe("Signed in as alice");
