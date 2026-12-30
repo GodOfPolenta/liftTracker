@@ -133,7 +133,7 @@ export function App() {
     else if (route[2] === "qr" && !seen) view = <RoutineQr key={id} routine={routine} />;
     else view = <RoutinePage key={id} routine={routine} />;
   }
-  else if (section === "routine") view = id ? <TakeLink key={id} data={id} /> : <PasteLink />;
+  else if (section === "routine") view = id ? <TakeLink key={id} data={id} copy={route[2] === "copy"} /> : <PasteLink />;
   else if (section === "received" && id) view = <TakeReceived key={id} id={id} />;
   else if (section === "routines") view = <Routines />;
   else if (section === "progress" && id === "health") view = <Health />;

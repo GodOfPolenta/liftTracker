@@ -154,4 +154,7 @@ test("the loads estimated for a friend count only for what they have never done,
   expect(mine.missing).toEqual([]);
   // One's own estimates never leave with one's own routine.
   expect(JSON.stringify(toShare({ name: "x", content }, exercises, true))).not.toMatch(/47|estimated/);
+  // Nor does anything the app does not show.
+  const odd = { exercises: [{ ...content.exercises[0]!, notes: "Slow\u{e0041}\u00ad", sets: [{ ...set(8, 8), comment: "secret" }] }] };
+  expect(JSON.stringify(toShare({ name: "x", content: odd }, exercises, true, true))).toMatch(/^(?!.*secret).*"notes":"Slow"/);
 });

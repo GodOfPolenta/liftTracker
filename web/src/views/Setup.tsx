@@ -72,6 +72,7 @@ export function Begin() {
   };
   return (
     <Frame title={t("setup.first")} help={t("local.help")} error={error}>
+      {location.hash.startsWith("#/routine/") && <p className="panel">{t("open.after")}</p>}
       {!installed && !host() && platformOf(navigator.userAgent, navigator.maxTouchPoints) === "ios" && <p className="panel">{t("local.ios")}</p>}
       {copy && (
         <div className="panel">

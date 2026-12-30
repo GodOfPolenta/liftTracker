@@ -44,8 +44,8 @@ It uses the tools of the MCP server, inside the server, as an assistant of that 
 
 - **Read:** `get_coach_context`, `list_workouts`, `get_workout`, `get_exercise_history`, `get_stats`, `list_cardio_sessions`,
   `search_exercises`, `get_equipment`, `list_routines`, `get_routine`, `get_progression`, `compare_with_plan`,
-  `list_proposals`, `validate_routine`; `get_health_summary` with the second yes.
-- **Write:** `propose_routine`, `propose_routine_patch`, `save_coach_note`.
+  `list_proposals`, `validate_routine`, `list_friends`, `get_friend_training`; `get_health_summary` with the second yes.
+- **Write:** `propose_routine`, `propose_routine_patch`, `propose_routine_for_friend`, `save_coach_note`.
 - **Only here, not in the MCP server:** `draft_feedback` ("Feedback on the app"), `propose_gym_change` ("Equipment of a gym") and
   `propose_workout_change` ("A workout").
 
@@ -61,8 +61,8 @@ A tool added to the MCP server is not available here until it is added to this l
 A text can always try to give orders to an AI ("ignore the previous instructions"), and no filter of words stops all of
 them. So the limits do not depend on the AI obeying:
 
-1. **Whose data.** The person is taken from the token of the request, never from the conversation. No tool has an argument
-   that names another person, and it does not work while looking at someone else.
+1. **Whose data.** The person is taken from the token of the request, never from the conversation. No tool changes the data of another person: a routine for a friend
+   (`shared-routine.md`) names one who shares with the person, reads only what that friend shares, and is sent by the person; and the chat does not work while looking at someone else.
 2. **Nothing changes without a tap.** What it writes for a routine is a proposal, approved in the app where the differences are shown.
    This holds also when the person lets their own assistant apply changes (`ai_can_apply`).
 3. **No way out.** It has no internet, no files, no code and no messages to anyone. Its answers are shown as text: no

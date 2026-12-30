@@ -7,6 +7,7 @@ import { request } from "./api";
 import type { Named } from "./around";
 import { LOCAL_BUILD } from "./local";
 import { other } from "./other";
+import { line, MAX_NAME } from "./shared";
 import { getState } from "./store";
 
 export interface Received {
@@ -39,7 +40,7 @@ function tell(): void {
 export function readable(list: unknown): Received[] {
   return (Array.isArray(list) ? list : []).flatMap((r: Partial<Received> | null) => {
     const name = r?.routine?.name;
-    return typeof r?.id === "string" && /^[\w:-]+$/.test(r.id) && typeof r.from?.name === "string" && typeof name === "string" && typeof r.sent_at === "string" ? [{ ...(r as Received), name: name.trim().slice(0, 120) }] : [];
+    return typeof r?.id === "string" && /^[\w:-]+$/.test(r.id) && typeof r.from?.name === "string" && typeof name === "string" && typeof r.sent_at === "string" ? [{ ...(r as Received), name: line(name, MAX_NAME), from: { ...r.from, name: line(r.from.name, MAX_NAME) } as Named }] : [];
   });
 }
 

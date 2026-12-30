@@ -33,6 +33,7 @@ every right.
 7. **What a coach writes is there at once.** The person has already said yes, and can go back to an earlier
    version of a routine. What the assistant of a coach writes stays a proposal, which the coach or the person
    approves.
+   (2026-12-30: also when the person lets their own assistant change routines alone, and over REST too.)
 
 ## Consequences
 

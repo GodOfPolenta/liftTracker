@@ -72,7 +72,7 @@ export interface Routine {
   comment?: string | null;
   revision?: number;
   /** Who gave it to this person, when it came from someone else; `changed` once it was edited. */
-  received?: { from: string | null; at: string; changed?: boolean };
+  received?: { from: string | null; at: string; changed?: boolean; message?: string; gym?: string };
   updated_at: string;
   deleted_at?: string | null;
 }

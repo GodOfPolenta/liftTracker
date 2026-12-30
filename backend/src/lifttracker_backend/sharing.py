@@ -20,13 +20,22 @@ MAX_BYTES = 128 * 1024
 MAX_NAME = 120
 MAX_MESSAGE = 500
 MAX_EXERCISES = 60
+MAX_DEPTH = 10
 #: Waiting at the same time for one person, from one friend and from all of them.
 MAX_FROM_ONE = 5
 MAX_WAITING = 30
 
 
+def too_deep(value: Any, left: int = MAX_DEPTH) -> bool:
+    """Stored once, a value nested without end would break every later answer to who receives it."""
+    inside = value.values() if isinstance(value, dict) else value if isinstance(value, list) else ()
+    return left == 0 or any(too_deep(v, left - 1) for v in inside)
+
+
 def problem(doc: dict[str, Any]) -> str | None:
     """Only the size and the outline: the app reads every value again before it shows or saves it."""
+    if too_deep(doc):
+        return "the document is nested too deeply"
     name, content, own = doc.get("name"), doc.get("content"), doc.get("exercises", [])
     if not isinstance(name, str) or not name.strip() or len(name) > MAX_NAME:
         return f"name must be a text of 1 to {MAX_NAME} characters"

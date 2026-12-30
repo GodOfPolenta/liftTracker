@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.38** (draft) · Status: under review
+Contract version: **0.42** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -202,6 +202,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a 
 | `name` | text | |
 | `position` | int | Order within the folder |
 | `head_revision_id` | uuid | Current version |
+| `received` | json? | It came from someone else (`shared-routine.md`): `{"from": name or null, "at": instant, "changed"?: bool, "message"?: text, "gym"?: name of the gym of the invitation}`. A routine with more than one revision counts as changed too |
 
 The content of a routine lives in its revisions, so every change can be diffed and
 undone.
@@ -249,6 +250,8 @@ Immutable snapshot of a routine.
   the plan it is compared with stay. The app without a server never makes one, and does not delete one found in a backup.
 - `weekdays` (optional, a list of 1 = Monday to 7): the fixed days of the routine. Without it, or empty, the routine goes in
   rotation. A routine with `once` has none.
+- `estimated` (optional, on an exercise, true or false): an assistant guessed its loads for a person who had never done it. The app says so until the
+  exercise is changed or done with other loads.
 - `key` is stable across revisions so diffs can match exercises after reordering.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
@@ -296,6 +299,7 @@ approval.
 | `base_revision_id` | uuid? | Revision the proposal was made against |
 | `content` | json | Full proposed content |
 | `rationale` | text? | Explanation shown to the user |
+| `send_to` | json? | The routine is for a friend: `{"id", "name", "message", "gym_id"}`. The person sends it, and approving creates no routine (`shared-routine.md`) |
 | `status` | enum | `pending`, `approved`, `rejected`, `superseded` |
 | `validation` | json | Result of the dry-run validation |
 | `author` | enum | |
@@ -533,6 +537,7 @@ both versions.
 | --- | --- |
 | `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `hash`, `last_used_at`, `revoked_at` |
 | `users` | People of the server. Among its columns, what their friends see (`api.md`, "Groups"): `friends_heart_rate` and `friends_routine_notes` (on at first), `friends_session_notes` (off at first) |
+| `received_routines` | Routines sent by a friend that wait for an answer (`shared-routine.md`): `id`, `user_id`, `from_id`, `name`, `document`, `sent_at`. The row goes with the answer, or with either person |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
 | `oauth_client` | Assistants that asked to connect with a sign-in (`mcp.md`): `id`, `document` (its registration), `created_at`, `used_at` |
 | `oauth_token` | Short-lived tokens of a connection: `hash`, `kind` (`access`, `refresh`), `connection` (an `api_token`), `user_id`, `client_id`, `expires_at`, `replaced_at` |
@@ -616,4 +621,5 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.38 | `pauses` of a workout |
 | 0.39 | `session_notes` of a workout exercise |
 | 0.40 | `weekdays` in the routine content; which routine is next |
+| 0.41 | `received` of a routine; `estimated` in the routine content; `send_to` of a proposal; backend table `received_routines` |
 | 0.42 | `invited` in the backend table `coaching`; table `coach_invitations` |

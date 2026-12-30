@@ -124,6 +124,7 @@ function Send(props: { routine: Routine; notes: boolean; friends: Friend[]; fail
     setDone(results);
     // Those who did not get it stay chosen, to try again.
     setChosen(results.filter((r) => r.outcome !== "sent").map((r) => r.id));
+    if (results.every((r) => r.outcome === "sent")) setMessage("");
     setBusy(false);
   };
   return (
@@ -144,7 +145,7 @@ function Send(props: { routine: Routine; notes: boolean; friends: Friend[]; fail
           </label>
         ))}
       </div>
-      {props.failed && <p className="muted">{t("copy.unreachable")}</p>}
+      {props.failed && <p className="muted">{t("share.serverDown")}</p>}
       {gym && (
         <label className="check top">
           <input type="checkbox" checked={invite} onChange={(e) => setInvite(e.target.checked)} />
