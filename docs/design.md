@@ -93,6 +93,7 @@ home page adds the calendar of the year from 900, where there is room for it; on
 Each tab is a place of its own (`web/src/lib/tabs.ts`):
 
 - A tab opens as it was left: the same page, at the same height, with the same filters. This lasts until the app is closed.
+  Changes to a routine or a gym are saved; a code or a text pasted and not yet used is not kept.
 - A page opens in the tab it was opened from, which stays lit, wherever that page is usually found: a routine opened from
   Train is in Train, and going back leads to Train. Only what leads to the first page of a tab ("Other routines") opens that tab.
 - The phone's back and the arrow of a page close that page and never lead to another tab. From the first page of a tab

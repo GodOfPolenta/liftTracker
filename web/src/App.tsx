@@ -132,7 +132,9 @@ export function App() {
   else if (section === "routines" && id && seen?.level === "friend") view = <RoutineOnly id={id} />;
   else if (section === "routines" && id) {
     const routine = state.routines.get(id);
-    if (!routine || routine.deleted_at || route[2] === "edit") view = <RoutineEdit key={id} id={id} />;
+    // Deleted while it was open in another tab: the editor would bring it back.
+    if (routine?.deleted_at) view = <Routines />;
+    else if (!routine || route[2] === "edit") view = <RoutineEdit key={id} id={id} />;
     else if (route[2] === "share" && !seen) view = <ShareRoutine key={id} routine={routine} />;
     else if (route[2] === "qr" && !seen) view = <RoutineQr key={id} routine={routine} />;
     else view = <RoutinePage key={id} routine={routine} />;

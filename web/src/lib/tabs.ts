@@ -17,7 +17,7 @@ export interface Nav {
   pages: Page[];
 }
 
-/** The tabs that were left, each as it was. */
+/** The tabs that were left, each as it was. Never the one in sight: what is closed there must not come back. */
 export type Left = Map<string, Nav>;
 
 const ROOTS = ["/", "/routines", "/history", "/progress", "/people"];
@@ -64,6 +64,7 @@ export function openPage(now: Nav, left: Left, path: string, first: string, opti
     const tab = path.slice(1);
     if (tab === now.tab) return downTo(kept, path) ?? fresh(tab, first);
     left.set(now.tab, kept);
+    left.delete(tab);
     return fresh(tab, first);
   }
   if (path === WORKOUT) {
@@ -73,6 +74,7 @@ export function openPage(now: Nav, left: Left, path: string, first: string, opti
       const there = tab === now.tab ? null : downTo(nav, path);
       if (!there) continue;
       left.set(now.tab, kept);
+      left.delete(tab);
       return there;
     }
   }
@@ -86,7 +88,13 @@ export function openTabOf(now: Nav, left: Left, tab: string, first: string): Nav
   if (tab === now.tab) return downTo(now, rootOf(tab)) ?? fresh(tab, first);
   left.set(now.tab, now);
   const before = left.get(tab);
+  left.delete(tab);
   return before ? grounded(before, first) : fresh(tab, first);
+}
+
+/** The page in sight closed; null when there is nothing under it. */
+export function closePage(now: Nav): Nav | null {
+  return now.pages.length > 1 ? { tab: now.tab, pages: now.pages.slice(0, -1) } : null;
 }
 
 /** How many of the pages open now stay where they are when `next` takes their place. */

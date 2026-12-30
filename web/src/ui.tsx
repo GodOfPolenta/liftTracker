@@ -12,11 +12,12 @@ import { blocksOf, type Grouped, groupKind, groupTags, roundsOf } from "./lib/gr
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
+import { answer } from "./lib/question";
 import { metricText } from "./lib/wording";
 import type { Exercise, Routine, SetType, Profile } from "./lib/types";
 import { nameLocale } from "./lib/search";
 import { gearOf, VERSIONS } from "./lib/versions";
-import { inCommon, type Left, type Nav, openPage, openTabOf, type Page as PageOpen, tabOf } from "./lib/tabs";
+import { closePage, inCommon, type Left, type Nav, openPage, openTabOf, type Page as PageOpen, tabOf } from "./lib/tabs";
 import { type Units, unitsOf } from "./lib/units";
 import { getState, save, type State, subscribe } from "./lib/store";
 import { MainFigure } from "./views/BodyMap";
@@ -81,10 +82,9 @@ let seen: Nav | null = null;
 
 function place(): Place {
   const here = history.state as Partial<Place> | null;
-  if (!here?.trail) {
-    const next: Place = { tab: seen?.tab ?? tabOf(address()), trail: seen?.pages ?? [] };
-    history.replaceState(next, "");
-  }
+  // A link has no state and opens on top of the page in sight; a step of an older version of the app has one, without the trail.
+  if (!here) history.replaceState({ tab: seen?.tab ?? tabOf(address()), trail: seen?.pages ?? [] } satisfies Place, "");
+  else if (!here.trail) history.replaceState({ ...here, tab: tabOf(address()), trail: [] } satisfies Place, "");
   const now = history.state as Place;
   seen = { tab: now.tab, pages: [...now.trail, { path: address(), y: now.y, find: now.find }] };
   return now;
@@ -97,12 +97,14 @@ function nowOpen(): Nav {
 
 /** Where a change of page is going, while the browser goes back to the last step to keep. */
 let going: { nav: Nav; to?: string } | null = null;
+let lost: ReturnType<typeof setTimeout> | undefined;
 
 /** A step back takes a few milliseconds. */
 const LOST_MS = 1000;
 
 /** Brings the history of the browser to `going`: back to the last page in common, then the others on top of it. */
 function settle(): void {
+  clearTimeout(lost);
   if (!going) return;
   const { nav, to } = going;
   const now = nowOpen();
@@ -110,11 +112,13 @@ function settle(): void {
   const land = Math.min(same, nav.pages.length - 1);
   const steps = now.pages.length - 1 - land;
   if (steps > 0) {
+    // The step of a question over the page goes too.
+    answer(false);
     history.go(-steps);
-    // Browsers drop the oldest steps of a long history: with none to go back to, the page opens on top of this one.
-    const asked = going;
-    setTimeout(() => {
-      if (going !== asked) return;
+    // Browsers drop the oldest steps of a long history: with none to go back to, the page takes the place of this one.
+    lost = setTimeout(() => {
+      if (!going) return;
+      const { nav, to } = going;
       going = null;
       history.replaceState({ tab: nav.tab, trail: nav.pages.slice(0, -1), ...(to && { to }) } satisfies Place, "", `#${nav.pages.at(-1)!.path}`);
       nowOpen();
@@ -139,7 +143,11 @@ function settle(): void {
 if (typeof window !== "undefined") {
   // Before every other listener: a step back made on the way to another page closes nothing.
   addEventListener("popstate", (e) => {
-    if (!going) return void nowOpen();
+    if (!going) {
+      // A step back may lead out of a tab: the one it leads to is in sight, no longer left.
+      left.delete(nowOpen().tab);
+      return;
+    }
     e.stopImmediatePropagation();
     settle();
   });
@@ -169,6 +177,11 @@ export function navigate(path: string, options: { replace?: boolean; to?: string
 export function goBack(otherwise: string): void {
   if (place().trail.length > 0) history.back();
   else navigate(otherwise, { replace: true });
+}
+
+/** The page in sight has nothing more to show: like `goBack`, also with something open over it. */
+export function leavePage(otherwise: string): void {
+  goTo((now) => closePage(now) ?? openPage(now, left, otherwise, firstPage(), { replace: true }));
 }
 
 /** Someone else signed in, or nobody: the tabs of before are not theirs. */

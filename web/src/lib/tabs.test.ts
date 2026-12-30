@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { describe, expect, it } from "vitest";
-import { inCommon, type Left, type Nav, openPage, openTabOf, tabOf } from "./tabs";
+import { closePage, inCommon, type Left, type Nav, openPage, openTabOf, tabOf } from "./tabs";
 
 const nav = (tab: string, ...paths: string[]): Nav => ({ tab, pages: paths.map((path) => ({ path })) });
 const paths = (n: Nav) => [n.tab, ...n.pages.map((p) => p.path)];
@@ -49,6 +49,24 @@ describe("tabs", () => {
     const home = openTabOf(progress, left, "", "/");
     expect(paths(home)).toEqual(["", "/"]);
     expect(openTabOf(home, left, "routines", "/")).toEqual(routine);
+  });
+
+  it("in sight are not among those left: what was closed there does not come back", () => {
+    const left = none();
+    const history = openTabOf(nav("routines", "/", "/routines", "/routines/a", "/workout"), left, "history", "/");
+    expect([...left.keys()]).toEqual(["routines"]);
+    openTabOf(history, left, "routines", "/");
+    expect([...left.keys()]).toEqual(["history"]);
+    openPage(nav("routines", "/", "/routines"), left, "/history", "/");
+    expect([...left.keys()]).toEqual(["routines"]);
+    const workout: Left = new Map([["", nav("", "/", "/workout")]]);
+    openPage(nav("progress", "/", "/progress"), workout, "/workout", "/");
+    expect([...workout.keys()]).toEqual(["progress"]);
+  });
+
+  it("a page closed by itself leaves the one under it", () => {
+    expect(paths(closePage(nav("routines", "/", "/routines", "/workout"))!)).toEqual(["routines", "/", "/routines"]);
+    expect(closePage(nav("", "/workout"))).toBeNull();
   });
 
   it("the open one goes back to its first page", () => {
