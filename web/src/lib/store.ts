@@ -462,8 +462,9 @@ export function discardLocalWorkout(id: string): void {
   }
   const workouts = new Map(state.workouts);
   workouts.delete(id);
-  set({ workouts, activeWorkoutId: state.activeWorkoutId === id ? null : state.activeWorkoutId });
-  Promise.all([idb.delete("docs", docKey("workout", id)), idb.delete("kv", "activeWorkoutId")]).catch(persistError);
+  const wasActive = state.activeWorkoutId === id;
+  set({ workouts, activeWorkoutId: wasActive ? null : state.activeWorkoutId });
+  Promise.all([idb.delete("docs", docKey("workout", id)), ...(wasActive ? [idb.delete("kv", "activeWorkoutId")] : [])]).catch(persistError);
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;

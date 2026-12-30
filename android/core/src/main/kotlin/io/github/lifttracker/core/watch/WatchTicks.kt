@@ -34,8 +34,9 @@ class WatchTicks {
                 return emptyList()
             }
         return events.mapNotNull { event ->
-            // The start of a timed set ticks nothing.
-            if (event.type == WatchEventType.START) return@mapNotNull null
+            // Only these tick: the start of a timed set, `begin` and `end` do not.
+            if (event.type != WatchEventType.DONE && event.type != WatchEventType.UNDO) return@mapNotNull null
+            val set = event.set ?: return@mapNotNull null
             // What identifies it: the rest may be written differently when it is sent again.
             val key = event.copy(load = null, reps = null, pushes = emptyList(), durationS = null)
             if (!seen.add(key)) return@mapNotNull null
@@ -44,7 +45,7 @@ class WatchTicks {
             // An old or impossible tick leaves the belt alone; an untick is always heard.
             val timely = event.atMs >= nowMs - MAX_AGE_MS && event.atMs <= nowMs + MAX_SKEW_MS
             if (done && !timely) return@mapNotNull null
-            WatchTick(event.workout, event.set, done, (nowMs - event.atMs).coerceAtLeast(0))
+            WatchTick(event.workout, set, done, (nowMs - event.atMs).coerceAtLeast(0))
         }
     }
 }

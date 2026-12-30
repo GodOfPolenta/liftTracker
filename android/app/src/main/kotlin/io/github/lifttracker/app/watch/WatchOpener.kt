@@ -30,7 +30,7 @@ class WatchOpener(
 
     /** Opens it once per workout, also when the app was closed in between. */
     fun onSnapshot(snapshot: String) {
-        val workout = workoutId(snapshot)
+        val workout = workoutToOpen(snapshot)
         if (!WatchOpening.shouldAsk(workout, prefs.getString(KEY_ASKED, null))) return
         prefs.edit { putString(KEY_ASKED, workout) }
         open()

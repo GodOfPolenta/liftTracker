@@ -31,6 +31,7 @@ import io.github.lifttracker.app.web.linkPath
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+@Suppress("TooManyFunctions") // Mostly the overrides of the activity.
 class MainActivity : ComponentActivity() {
     private val webApp = WebAppHost(this)
     private val localNetwork = LocalNetworkAccess(this)
@@ -133,6 +134,13 @@ class MainActivity : ComponentActivity() {
         // Health Connect can only be read in the foreground; throttled inside.
         container.syncHealth(onlyIfDue = true)
         container.syncCardio()
+        container.watch.screenOn()
+    }
+
+    override fun onStop() {
+        // A recreation is not leaving the app.
+        if (!isChangingConfigurations) (application as LiftTrackerApplication).container.watch.screenOff()
+        super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

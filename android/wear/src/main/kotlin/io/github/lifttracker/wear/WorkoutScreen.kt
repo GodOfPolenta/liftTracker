@@ -68,6 +68,7 @@ private const val LONG_VALUE = 4
 private const val SECONDS_PER_MINUTE = 60
 private const val TOP_LINE = 0.035f
 private const val HEADER_TOP = 0.095f
+private const val HINT_WIDTH = 0.6f
 private const val MAX_FONT_SCALE = 1f
 private val DOT = 6.dp
 private val TOP_GAP = 6.dp
@@ -83,6 +84,7 @@ fun WorkoutScreen(
     onRepsTurned: (TurnedReps) -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
     onMore: () -> Unit,
+    onFinish: () -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val side = maxWidth
@@ -90,6 +92,7 @@ fun WorkoutScreen(
         when {
             set?.timed == true -> TimedContent(state, set, side, onConfirm, onUndo, onStart, onCancel, onLoadTurned)
             set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned, onLoadTurned)
+            state.hasWorkout && state.canFinish -> CompleteContent(state, side, onUndo, onFinish)
             else -> MessageContent(state, side, onUndo, onMore)
         }
         TopLine(state, side)
@@ -132,7 +135,7 @@ private fun BoxScope.SetContent(
         return
     }
 
-    SetHeader(set, side)
+    SetHeader(set, side, state.hint)
     if (set.weighted || !set.noReps) {
         ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
     }
@@ -140,6 +143,7 @@ private fun BoxScope.SetContent(
     ConfirmButton(
         undo = state.undo,
         onConfirm = {
+            if (state.justBegun) return@ConfirmButton
             val reps = pickedReps()
             when (set.checkTap(reps)) {
                 // The reps column is selected instead.
@@ -157,6 +161,7 @@ private fun BoxScope.SetContent(
 private fun BoxScope.SetHeader(
     set: SetToDo,
     side: Dp,
+    hint: Boolean,
 ) {
     // Open at the bottom, where the button is.
     set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
@@ -165,6 +170,18 @@ private fun BoxScope.SetHeader(
             modifier = Modifier.align(Alignment.TopCenter).padding(top = side * HEADER_TOP).width(side * TEXT_WIDTH),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            // The hint takes the place of all the lines above the wheels: neither numbers nor button move.
+            if (hint) {
+                Text(
+                    stringResource(R.string.finish_hint),
+                    // Clear of the rest along the edge.
+                    modifier = Modifier.width(side * HINT_WIDTH),
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                )
+                return@Column
+            }
             Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
             GroupLine(set)
             Text(
@@ -207,7 +224,7 @@ private fun BoxScope.TimedContent(
     onCancel: () -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
 ) {
-    SetHeader(set, side)
+    SetHeader(set, side, state.hint)
     val timer = set.timer
     when {
         timer == null -> {
@@ -230,7 +247,7 @@ private fun BoxScope.TimedContent(
 
     when {
         timer == null && state.undo != UndoButton.NONE -> ConfirmButton(state.undo, onConfirm = {}, onUndo = onUndo)
-        timer == null -> TimerButton(R.string.workout_start, quiet = false, onStart)
+        timer == null -> TimerButton(R.string.workout_start, quiet = false) { if (!state.justBegun) onStart() }
         timer.leadS > 0 -> TimerButton(R.string.workout_cancel, quiet = true) { if (!timer.locked) onCancel() }
         else -> TimerButton(R.string.workout_stop, quiet = false) { onConfirm(set.shownLoad, set.reps) }
     }
@@ -309,7 +326,7 @@ private fun BoxScope.TimerButton(
 }
 
 @Composable
-private fun quietButtonColors() =
+internal fun quietButtonColors() =
     ButtonDefaults.buttonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.error,
@@ -475,7 +492,7 @@ private fun PickerValue(
 }
 
 @Composable
-private fun BoxScope.ConfirmButton(
+internal fun BoxScope.ConfirmButton(
     undo: UndoButton,
     onConfirm: () -> Unit,
     onUndo: () -> Unit,
@@ -513,29 +530,14 @@ private fun BoxScope.MessageContent(
     onUndo: () -> Unit,
     onMore: () -> Unit,
 ) {
-    val message =
-        when {
-            state.hasWorkout -> stringResource(R.string.workout_complete)
-            state.permissionMissing -> stringResource(R.string.workout_permission)
-            else -> stringResource(R.string.workout_none)
-        }
+    // Without a workout only the missing permission is said here: the rest is in RoutineScreens.kt.
+    val message = stringResource(if (state.hasWorkout) R.string.workout_complete else R.string.workout_permission)
     Column(
         modifier = Modifier.align(Alignment.Center).width(side * MESSAGE_WIDTH),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(message, style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
-        if (!state.hasWorkout && !state.permissionMissing) {
-            Text(
-                state.error
-                    ?: stringResource(
-                        if (state.connected) R.string.workout_connected else R.string.workout_waiting,
-                    ),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-        }
         // The undo button takes the bottom of the screen: no room for both.
         if (!state.hasWorkout && state.undo == UndoButton.NONE) {
             // Drawn small; the component keeps a touch target of 48dp.
@@ -552,7 +554,7 @@ private fun BoxScope.MessageContent(
  * stays centred, and nothing below moves.
  */
 @Composable
-private fun BoxScope.TopLine(
+internal fun BoxScope.TopLine(
     state: WorkoutScreenState,
     side: Dp,
 ) {
@@ -680,8 +682,14 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
             if (set == null) {
+                val message =
+                    when {
+                        !state.hasWorkout -> R.string.workout_permission
+                        state.canFinish -> R.string.complete_all
+                        else -> R.string.workout_complete
+                    }
                 Text(
-                    stringResource(if (state.hasWorkout) R.string.workout_complete else R.string.workout_none),
+                    stringResource(message),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                 )

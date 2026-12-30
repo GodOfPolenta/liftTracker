@@ -53,7 +53,7 @@ class WorkoutNotification(
         val open = openWorkoutScreen(context)
         val next =
             view?.current?.let { view.workout.exercises[view.workout.sets[it].ex].name }
-                ?: context.getString(if (view == null) R.string.workout_none else R.string.workout_complete)
+                ?: context.getString(if (view == null) R.string.workout_waiting_start else R.string.workout_complete)
         val builder =
             NotificationCompat
                 .Builder(context, CHANNEL_ID)

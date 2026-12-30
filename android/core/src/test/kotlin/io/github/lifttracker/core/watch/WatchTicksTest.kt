@@ -48,6 +48,16 @@ class WatchTicksTest {
     }
 
     @Test
+    fun `a begin and an end are no tick and no untick`() {
+        val begin: EventQueue.() -> EventQueue = { begin("w", "a", listOf("s"), NOW) }
+        val end: EventQueue.() -> EventQueue = { end("w", NOW) }
+        assertEquals(
+            listOf(WatchTick("w", "s", true, 1_000)),
+            ticks.read(message(begin, done(1_000), end), NOW),
+        )
+    }
+
+    @Test
     fun `a malformed message gives nothing and is read whole or not at all`() {
         val good = message(done(1_000))
         val broken = good.replace("]}", ",{\"seq\":2}]}")

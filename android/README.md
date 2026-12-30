@@ -146,8 +146,10 @@ look at: it appears in the finished workout. It needs at least 3 reps, confirmed
 just after the set. The accelerometer stays on while such a set is due, at most 4 hours per
 workout.
 
-Sets confirmed with the phone out of range are kept on the watch and sent later. Start and
-finish the workout on the phone. The phone remembers the first watch it finds; turn the
+Sets confirmed with the phone out of range are kept on the watch and sent later. The phone connects
+during a workout, also with the screen off; without one, only while the app is on the screen, searching for at most
+a minute after it was opened and with no notification, to send the routines and receive what was done on the watch.
+A workout can be started and finished on either. The phone remembers the first watch it finds; turn the
 option off and on to use another one.
 
 With the permission, the watch measures the heart rate while a workout is in progress,

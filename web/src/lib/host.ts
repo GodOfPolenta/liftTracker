@@ -11,6 +11,8 @@ export interface Host {
   /** "yes": the end of a rest beeps on vibrate or silent too. An app that has it also has a watch app that can. */
   restBeep?: (on: string) => void;
   watchPublish?: (json: string) => void;
+  /** The routines ready to start on the watch. */
+  watchRoutines?: (json: string) => void;
   treadmillOpen?: (workoutId: string, setId: string) => void;
   machineOpen?: (workoutId: string, setId: string, kind: string) => void;
   treadmillTake?: () => string;

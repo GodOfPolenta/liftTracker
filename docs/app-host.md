@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.24** · Status: draft
+Contract version: **0.25** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -53,6 +53,7 @@ numbers only.
 | `restStop()` | No rest is running (the next set was ticked, the workout ended or was discarded). The app removes the notification and cancels the end signal |
 | `restBeep(on)` | `"yes"`: at the end of a rest the phone beeps even on vibrate or silent ("The beep" below). Any other text, or never called: only the notification of `restStart`. The page calls it when it starts and when the choice (`rest_beep_phone` of the profile) changes; the app keeps the last one, also while it is closed. Having this method also says that the watch app made with this one knows `rest_beep` (`watch-protocol.md`): only then does the page offer the two choices |
 | `watchPublish(json)` | The snapshot of the workout in progress for the watch (`watch-protocol.md`), whenever it changes, and one with `workout: null` when there is none. Kept in memory until the next one |
+| `watchRoutines(json)` | The routines ready to start on the watch (`watch-protocol.md`, "Routines on the watch"), when the page starts and whenever they change. Kept in memory until the next one, and sent only while no workout is in progress. An older app does not have it: the watch then starts nothing |
 | `treadmillOpen(workoutId, setId)` | Opens the app's treadmill screen (`treadmill.md`) for a set of the workout in progress |
 | `machineOpen(workoutId, setId, kind)` | The same for the machine of `kind` (`cardio-machines.md`), the treadmill included. The result and the other `treadmill…` methods are the same for every machine. An older app does not have it |
 | `treadmillTake()` | The result of the last session saved after `treadmillOpen`, once: the next call returns an empty string. JSON: `{"workout", "set", "session", "duration_s", "distance_m", "ended_at"}`; `distance_m` may be null |
@@ -220,3 +221,4 @@ Tapping the notification brings the app back to the workout.
 | 0.22 | `restBeep`: a beep at the end of a rest also on vibrate or silent |
 | 0.23 | `shareText`; links that open the app on a shared routine |
 | 0.24 | The pages used for testing moved from `watch` to `app`, only with test mode on |
+| 0.25 | `watchRoutines`; the app also connects to the watch while it is on the screen without a workout |
