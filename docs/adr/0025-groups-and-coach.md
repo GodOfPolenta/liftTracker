@@ -42,3 +42,5 @@ every right.
 - Whoever has the disk of the server can still read everything.
 - To share with a single person, make a group of two.
 - An assistant connects once for every person it works for, with the same token and another header.
+  (2026-12-30: one connection is enough, also with a sign-in, when the coach allows it; the person is chosen at each call.
+  `../mcp.md`, "For a coach".)

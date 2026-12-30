@@ -133,11 +133,11 @@ def add_access_routes(
     async def add_assistant(request: Request, who: Own) -> dict[str, str]:
         """A token for an assistant, shown this once: it can do less than a device (docs/api.md, "Conventions")."""
         doc = await body(request)
-        write, health = doc.get("write", True), doc.get("health", True)
-        if not isinstance(write, bool) or not isinstance(health, bool):
-            raise api_error(400, "invalid_document", "write and health must be true or false")
+        write, health, coached = doc.get("write", True), doc.get("health", True), doc.get("coached", False)
+        if not all(isinstance(choice, bool) for choice in (write, health, coached)):
+            raise api_error(400, "invalid_document", "write, health and coached must be true or false")
         scope = "read_write" if write else "read"
-        return {"token": db.create_token(who.user_id, text(doc, "label"), scope, "ai", health)}
+        return {"token": db.create_token(who.user_id, text(doc, "label"), scope, "ai", health, coached)}
 
     @app.get("/api/v1/people")
     def people(_: Admin) -> dict[str, Any]:

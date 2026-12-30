@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
+import { useAround } from "../lib/around";
 import type { MessageKey } from "../lib/messages";
 import { getState } from "../lib/store";
 import { navigate, useStore, useT } from "../ui";
@@ -9,11 +10,14 @@ import { navigate, useStore, useT } from "../ui";
 export interface Allowed {
   write: boolean;
   health: boolean;
+  /** One connection for everybody this person coaches (docs/mcp.md, "For a coach"). */
+  coached: boolean;
 }
 
-export function Permissions(props: { value: Allowed; onChange: (value: Allowed) => void; forOther?: boolean }) {
+export function Permissions(props: { value: Allowed; onChange: (value: Allowed) => void }) {
   const t = useT();
-  const atOnce = (useStore().profile.ai_can_apply ?? false) && !props.forOther;
+  const atOnce = useStore().profile.ai_can_apply ?? false;
+  const coach = useAround().around?.athletes.some((a) => a.accepted) ?? false;
   const box = (name: keyof Allowed, label: MessageKey, help: MessageKey) => (
     <label className="check top">
       <input type="checkbox" checked={props.value[name]} onChange={(e) => props.onChange({ ...props.value, [name]: e.target.checked })} />
@@ -27,6 +31,7 @@ export function Permissions(props: { value: Allowed; onChange: (value: Allowed) 
     <div>
       {box("write", "connect.write", atOnce ? "connect.writeAtOnce" : "connect.writeHelp")}
       {box("health", "connect.health", "connect.healthHelp")}
+      {coach && box("coached", "connect.coached", "connect.coachedHelp")}
     </div>
   );
 }
@@ -45,7 +50,7 @@ export function Connect(props: { id: string }) {
   const t = useT();
   const me = useStore().me;
   const [asking, setAsking] = useState<Asking | null>(null);
-  const [allowed, setAllowed] = useState<Allowed>({ write: false, health: false });
+  const [allowed, setAllowed] = useState<Allowed>({ write: false, health: false, coached: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const path = `/api/v1/connections/requests/${props.id}`;
@@ -54,7 +59,7 @@ export function Connect(props: { id: string }) {
   useEffect(() => {
     request<Asking>(getState().token, "GET", path).then(({ body }) => {
       setAsking(body);
-      setAllowed({ write: body.name !== null || body.on_this_computer, health: false });
+      setAllowed({ write: body.name !== null || body.on_this_computer, health: false, coached: false });
     }, failed);
   }, [path]);
 

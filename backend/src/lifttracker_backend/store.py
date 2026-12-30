@@ -376,6 +376,8 @@ class Store:
                     "SELECT * FROM proposals WHERE user_id = ? AND idempotency_key = ?", (user_id, idempotency_key)
                 ).fetchone()
             if row is not None:
+                if row["send_to"] and principal.level != OWN:
+                    raise StoreError("conflict", "this idempotency_key is already used")
                 return self._proposal(row)
         if not isinstance(name, str) or not name.strip():
             raise StoreError("validation_failed", "name is required")

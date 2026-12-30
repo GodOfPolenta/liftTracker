@@ -331,6 +331,7 @@ MIGRATIONS = (
     ("users", "friends_routine_notes", "INTEGER NOT NULL DEFAULT 1"),
     ("users", "friends_session_notes", "INTEGER NOT NULL DEFAULT 0"),
     ("proposals", "send_to", "TEXT"),
+    ("tokens", "coached", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
@@ -354,6 +355,8 @@ class Principal:
     level: str = OWN
     #: An assistant the person did not allow to read health data: heart rate, sleep, body mass (docs/mcp.md).
     health: bool = True
+    #: An assistant that may work, one at a time, for all the people its owner coaches (docs/mcp.md, "For a coach").
+    coached: bool = False
     #: What a friend sees besides workouts and routines, of `coaching.CHOICES`.
     sees: frozenset[str] = frozenset()
     #: False for the assistant inside the app and for that of a coach: what they write always waits (docs/assistant.md).
@@ -389,6 +392,12 @@ class Database:
             for table, column, definition in MIGRATIONS:
                 if column not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
                     c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                    if (table, column) == ("tokens", "coached"):
+                        # Keys made before could be used for the people of a coach with `X-Person`; sign-ins could not.
+                        c.execute(
+                            "UPDATE tokens SET coached = 1 WHERE actor = 'ai' "
+                            "AND token_hash NOT IN (SELECT connection FROM oauth_tokens)"
+                        )
             # A server older than the roles: who was created first installed it.
             c.execute(
                 "UPDATE users SET role = 'admin' WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin') "
@@ -552,20 +561,32 @@ class Database:
             ).fetchall()
 
     def create_token(
-        self, user_id: str, label: str, scope: str = "read_write", actor: str = "user", health: bool = True
+        self,
+        user_id: str,
+        label: str,
+        scope: str = "read_write",
+        actor: str = "user",
+        health: bool = True,
+        coached: bool = False,
     ) -> str:
         with self.connect() as c:
-            return self.insert_token(c, user_id, label, scope, actor, health)
+            return self.insert_token(c, user_id, label, scope, actor, health, coached)
 
     @staticmethod
     def insert_token(
-        c: sqlite3.Connection, user_id: str, label: str, scope: str, actor: str, health: bool = True
+        c: sqlite3.Connection,
+        user_id: str,
+        label: str,
+        scope: str,
+        actor: str,
+        health: bool = True,
+        coached: bool = False,
     ) -> str:
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
         c.execute(
-            "INSERT INTO tokens (token_hash, user_id, label, created_at, scope, actor, health) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (hash_token(token), user_id, label, now_iso(), scope, actor, int(health)),
+            "INSERT INTO tokens (token_hash, user_id, label, created_at, scope, actor, health, coached) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (hash_token(token), user_id, label, now_iso(), scope, actor, int(health), int(coached)),
         )
         return token
 
@@ -599,7 +620,8 @@ class Database:
                     return None
                 key = found["connection"]
             row = c.execute(
-                "SELECT t.user_id, t.scope, t.actor, t.health, u.name FROM tokens t JOIN users u ON u.id = t.user_id "
+                "SELECT t.user_id, t.scope, t.actor, t.health, t.coached, u.name "
+                "FROM tokens t JOIN users u ON u.id = t.user_id "
                 "WHERE t.token_hash = ? AND t.revoked_at IS NULL",
                 (key,),
             ).fetchone()
@@ -609,7 +631,8 @@ class Database:
                 self._mark_used(c, key)
         if row is None:
             return None
-        return Principal(row["user_id"], row["name"], row["scope"], row["actor"], health=bool(row["health"]))
+        may = {"health": bool(row["health"]), "coached": bool(row["coached"])}
+        return Principal(row["user_id"], row["name"], row["scope"], row["actor"], **may)
 
     @staticmethod
     def _mark_used(c: sqlite3.Connection, key: str) -> None:
