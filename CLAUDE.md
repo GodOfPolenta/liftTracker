@@ -65,6 +65,8 @@ kept portable to Kotlin Multiplatform.
 - One branch and one PR per unit of work; small, working commits.
 - Conventional commit style: `feat(android): …`, `fix(firmware): …`, `docs: …`,
   `chore(ci): …`. PR labels drive the generated changelog (`.github/release.yml`).
+- `docs/checks.md` says what is checked on a change, by which test or reviewer, and how many times. Follow it for every
+  change without being asked. A remark of the maintainer that holds for more than one page becomes a test or a written rule in the same PR.
 - CI must be green before merging. Never skip, disable or weaken a test to get green.
 - Every folder has a README explaining how to build, flash or run it **from Windows**
   (PowerShell), assuming nothing is installed yet.
@@ -87,6 +89,8 @@ subagents in `.claude/agents/`:
 | `android-dev` | sonnet | Any change in `android/` larger than a trivial one-file edit |
 | `algorithm-dev` | sonnet | Rep/set detection and VBT, Kotlin–Python parity, golden tests |
 | `rules-checker` | haiku | Once per PR, before opening or updating it |
+| `screen-reviewer` | sonnet | New or changed screens, before the maintainer sees them |
+| `text-reader` | sonnet | New or changed texts of the apps |
 
 Rules:
 
@@ -134,6 +138,7 @@ Rules:
 | `docs/algorithm.md` | Rep / set detection and VBT algorithm spec |
 | `docs/push-speed.md` | How the watch measures the speed of barbell pushes (on trial) |
 | `docs/stats.md` | Rules for records, volume, e1RM and session timing |
+| `docs/checks.md` | What is checked on a change: by itself, by reviewers, and how many times. Read it before any UI work |
 | `docs/design.md` | Look and behaviour of every screen: web, Android, watch. Read it before any UI work |
 | `docs/health-summary.md` | Rules for daily health data, trends and heart rate per workout |
 | `docs/shared-routine.md` | Routines given to a friend or to anybody: link, QR code, what travels, loads, with an assistant |

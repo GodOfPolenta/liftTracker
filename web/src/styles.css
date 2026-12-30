@@ -311,7 +311,7 @@ table.timeline td { padding: 8px 4px; border-top: 1px solid var(--line); vertica
 table.timeline th { padding: 5px 4px; text-align: right; font-weight: 400; font-size: 0.82rem; color: var(--muted); vertical-align: bottom; }
 table.timeline th:first-child { text-align: left; }
 table.timeline tbody:first-child tr:first-child td { border-top: 0; }
-table.timeline a.cell { display: block; margin: -8px 0; padding: 8px 0 13px; line-height: 1.4; text-underline-offset: 3px; }
+table.timeline a.cell { display: block; margin: -9px 0; padding: 9px 0 14px; line-height: 1.4; text-underline-offset: 3px; }
 .lines { display: grid; gap: 8px; }
 details > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 details > summary::before { content: "+"; width: 1.4em; font-weight: 700; }

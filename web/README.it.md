@@ -85,6 +85,12 @@ passa. Una copia salvata su un server fa la strada inversa, verso l'app senza se
 riparte da capo. `.github/workflows/demo.yml` la pubblica su GitHub Pages da `main`. Per vederla sul tuo PC segui i
 comandi in [README.md](README.md#public-demo).
 
+## Giro dell'app
+
+`npm run walk` apre in Chrome tutte le pagine della demo, nelle misure di un telefono e di un PC, e prova il tasto indietro: cosa controlla è
+scritto in [`docs/checks.md`](../docs/checks.md). `npm run screens` salva le immagini delle pagine in `walk/screens/`, per chi le deve
+giudicare. Servono Google Chrome installato e la demo già costruita. I comandi sono nel README in inglese, "Walk through the app".
+
 ## Portare lo storico da un'altra app
 
 Esporta gli allenamenti dall'altra app come file CSV (una riga per serie), poi nella

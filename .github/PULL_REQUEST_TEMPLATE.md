@@ -14,3 +14,4 @@
 - [ ] READMEs updated (build / flash / run from Windows)
 - [ ] No secrets, personal data, LAN addresses or real training data
 - [ ] UI strings in Italian and English
+- [ ] Screens and texts read by the reviewers of `docs/checks.md`, or nothing seen has changed

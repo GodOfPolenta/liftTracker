@@ -445,7 +445,7 @@ explanation is split into short paragraphs; when it is only background it opens 
 confirmations and what is said about privacy are never hidden.
 
 New or changed texts are read, before they go in, by independent readers with different experience (someone new to the gym, someone
-who trains, someone careful with their data), who say what is unclear and which version they prefer.
+who trains, someone careful with their data), who say what is unclear and which version they prefer. How many, and when, is in [`checks.md`](checks.md).
 
 Both languages use the plain words of a gym, sentence case, no exclamation marks, no full stop on
 buttons. The same thing has the same name everywhere:
