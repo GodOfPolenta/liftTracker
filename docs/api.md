@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.33. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.34. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -64,10 +64,10 @@ A new code for a person cancels the one before it.
 | `POST /pairings` | the user | A code for another device of the same user, valid 10 minutes: `{"code", "expires_at"}` |
 | `GET /devices` | the user | `{"devices": [{"id", "label", "scope", "actor", "created_at", "last_used_at", "current"}]}` of this user |
 | `DELETE /devices/{id}` | the user | Revokes that device's token |
-| `POST /assistants` | the user | `{"label", "write"?, "health"?}` returns `{"token"}`, a token with `actor` `ai`, shown this once. It is listed among the devices. `write` and `health` are `true` unless given |
+| `POST /assistants` | the user | `{"label", "write"?, "health"?, "coached"?}` returns `{"token"}`, a token with `actor` `ai`, shown this once. It is listed among the devices. `write` and `health` are `true` unless given, `coached` is `false`: whether it may work for the people the user coaches (`mcp.md`, "For a coach") |
 | `GET /connections` | the user | `{"url"}`: the address to give to an assistant that signs in, `null` when the server has no public address |
 | `GET /connections/requests/{id}` | the user | Who asks to connect: `{"name", "host", "on_this_computer", "says"}`. `name` only for addresses the server knows, `says` is what the assistant calls itself. `404` when it is over |
-| `POST /connections/requests/{id}` | the user | `{"allow", "write", "health"}` answers it and returns `{"redirect"}`, where the browser goes next |
+| `POST /connections/requests/{id}` | the user | `{"allow", "write", "health", "coached"?}` answers it and returns `{"redirect"}`, where the browser goes next |
 | `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices", "assistant"}]}`. `assistant` is `{"enabled", "used_usd"}`, or `null` on a server without one (`assistant.md`) |
 | `PUT /people/{id}/assistant` | administrator | `{"enabled": bool}`: the assistant inside the app for that person. `403 not_available` without a key on the server |
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
@@ -754,3 +754,4 @@ sent. The user's own devices only. Form and rules: `garmin.md`, "Through the ser
 - 0.31 (2026-12-29): `watch-workout` and the token of a Garmin watch.
 - 0.32 (2026-12-30): `cardio_fitness` in `stats/heart` takes the place of `steady` and `same_walks`.
 - 0.33 (2026-12-30): routines sent to a friend; `send_to` of a proposal.
+- 0.34 (2026-12-30): `coached` for assistants and connections.

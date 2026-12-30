@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.33** (draft) · Status: under review · Implementation: the
+Contract version: **0.34** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -25,7 +25,7 @@ data model (`data-model.md`); it is implemented with the backend.
   user, created in the app or the web dashboard, with scope `read` or `read_write`. An assistant
   can also get one by itself, when the person allows it (see "Connecting with a sign-in").
 - A token only sees its own user's data. The assistant of a coach
-  reaches another person with one more header (see "For a coach").
+  reaches the people they coach too, if the coach says so (see "For a coach").
 - Every direct write is recorded in the change log with who made it, the tool and
   the document as it was before (`list_changes`); routine changes are kept as
   revisions instead.
@@ -360,7 +360,7 @@ registration.
   use. A replaced one that comes back after more than a minute ends the connection.
 - A connection is one line in the list of devices. Disconnecting it there takes effect at once.
 - There are no OAuth scopes: the choices on the page decide, writing and health data (below).
-- A connection is for the person who made it. `X-Person` is refused (`403`): a coach uses a key.
+- A connection is for the person who made it and, if they say so, for the people they coach ("For a coach"). `X-Person` is refused (`403`).
 
 **Which assistants** (read on their makers' pages in December 2026, not tried with the real services):
 
@@ -387,10 +387,29 @@ Without it:
 
 ## For a coach
 
-Since backend 0.36. A person who coaches others (`api.md`, "Groups") connects their assistant once more for each
-of them: same address, same token, and the header `X-Person: <user id>`. The web app prepares the command.
+Since backend 0.70 a person who coaches others (`api.md`, "Groups") connects their assistant **once**, with a sign-in or a
+key, and ticks "It can also help the people you coach". The choice is off to begin with and shown only to a coach. Then:
 
-- Every tool then works on that person. The answer is `403` `not_shared` when they have not accepted, or no longer do.
+| Tool | Does |
+| --- | --- |
+| `list_coached_people` | `{"people": [{"id", "name", "accepted"}]}`. Nothing can be read of who has not accepted |
+| Every tool a coach may use | Takes `person_id`, for that one call. Without it, or with the coach's own id, it is about the coach |
+
+- An answer about someone else begins with `person`, `{"id", "name"}`, so that two people are not mixed up in one conversation.
+- The yes of the person is read again at every call: when it ends, the next call answers `forbidden`. Who accepts later is included.
+- The choices on writing and health data hold for everybody. Without health data, nobody's is read.
+- An assistant connected without this choice sees neither the tool nor `person_id`, and is refused if it tries, with `X-Person` too. Keys
+  made before 0.70 keep reaching the people of a coach, as they did.
+- With `person_id`, a tool that is only for one's own person answers `forbidden`.
+- What people write (notes, names, comments) is data. The tool tells the assistant to work for one person at a time, and never
+  to put what belongs to one in the texts of another. No server can enforce this: routines wait for a person, notes and comments do not.
+
+A key may still be bound to one person with the header `X-Person: <user id>` (since backend 0.36): the same address and token,
+connected once more for each. Every tool then works on that person, and the answer is `403` `not_shared` when they have not
+accepted, or no longer do. The app no longer prepares this command.
+
+In both ways:
+
 - Not available for someone else (the tool answers `forbidden`): `list_recordings`, `get_recording`,
   `save_workout_correction`, `correct_loads_to_per_hand`, `save_gym`, `import_workouts`, `list_changes`.
 - Routines always stay proposals, also when the person has turned on `ai_can_apply` (backend 0.67): that is for their own assistant. The person or the coach approves them.
@@ -521,3 +540,4 @@ Predefined prompts for recurring flows:
 | 0.31 | Backend 0.63.0: `cardio_fitness` in `get_stats`, in place of `same_walks` |
 | 0.32 | Backend 0.66: `weekdays` of a routine, op `set_weekdays` |
 | 0.33 | Backend 0.67: `list_friends`, `get_friend_training`, `propose_routine_for_friend`; the assistant of a coach always proposes |
+| 0.34 | Backend 0.70: one connection for all the people someone coaches: `list_coached_people`, `person_id` |

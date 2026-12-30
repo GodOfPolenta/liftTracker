@@ -315,6 +315,20 @@ def test_a_connection_is_for_one_person_only(server):
     assert r.status_code == 403
 
 
+def test_a_connection_for_the_people_someone_coaches(server):
+    client, me = server
+    my_id = client.get("/api/v1/me", headers=me).json()["id"]
+    for coached in (False, True):
+        made = register(client).json()
+        page = request_of(ask(client, made["client_id"]))
+        doc = {"allow": True, "write": True, "health": False}
+        back = client.post(page, json=doc | ({"coached": True} if coached else {}), headers=me).json()["redirect"]
+        code = parse_qs(urlsplit(back).query)["code"][0]
+        tokens = trade(client, made["client_id"], code).json()
+        principal = client.app.state.db.principal_for_token(tokens["access_token"], mcp=True)
+        assert (principal.user_id, principal.coached) == (my_id, coached)
+
+
 def test_a_flood_of_requests_does_not_grow_without_end(server, monkeypatch: pytest.MonkeyPatch):
     client, me = server
     monkeypatch.setattr(oauth, "MAX_UNUSED_CLIENTS", 3)

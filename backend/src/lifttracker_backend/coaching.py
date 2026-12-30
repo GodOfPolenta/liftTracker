@@ -262,6 +262,8 @@ def end_old_answers(c: sqlite3.Connection) -> None:
 def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
     """This user in the place of another one, as their coach or their friend; None when neither."""
     person_id = person_id.strip().lower()
+    if who.actor == "ai" and not who.coached:
+        return None
     with db.connect() as c:
         person = c.execute("SELECT id, name FROM users WHERE id = ?", (person_id,)).fetchone()
         if person is None:

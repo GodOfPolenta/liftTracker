@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.44** (draft) · Status: under review
+Contract version: **0.45** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -537,7 +537,7 @@ both versions.
 
 | Table | Purpose |
 | --- | --- |
-| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `hash`, `last_used_at`, `revoked_at` |
+| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `coached` (whether it may work for the people its owner coaches), `hash`, `last_used_at`, `revoked_at` |
 | `users` | People of the server. Among its columns, what their friends see (`api.md`, "Groups"): `friends_heart_rate` and `friends_routine_notes` (on at first), `friends_session_notes` (off at first) |
 | `received_routines` | Routines sent by a friend that wait for an answer (`shared-routine.md`): `id`, `user_id`, `from_id`, `name`, `document`, `sent_at`. The row goes with the answer, or with either person |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
@@ -627,3 +627,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.42 | `invited` in the backend table `coaching`; table `coach_invitations` |
 | 0.43 | `push_speed` on the user; a new person starts with gym machines also without a server |
 | 0.44 | `animation_gears`: the version shown is chosen on each exercise |
+| 0.45 | `api_token.coached` |

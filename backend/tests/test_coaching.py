@@ -15,7 +15,7 @@ from test_mcp import PROTOCOL, ok
 from lifttracker_backend.app import create_app
 from lifttracker_backend.coaching import COACH_TOOLS, MAX_INVITATIONS, allowed
 from lifttracker_backend.config import Settings
-from lifttracker_backend.db import COACH, FRIEND, Database, Principal
+from lifttracker_backend.db import COACH, FRIEND, Database, Principal, hash_token
 from lifttracker_backend.personal import delete
 from lifttracker_backend.store import Store
 
@@ -494,7 +494,7 @@ def tool(server: Server, token: str, name: str, athlete: str, **arguments):
 
 
 def test_the_assistant_of_a_coach(server: Server):
-    token = server.ok("POST", "/assistants", "bruno", {"label": "my assistant"})["token"]
+    token = server.ok("POST", "/assistants", "bruno", {"label": "my assistant", "coached": True})["token"]
     assert tool(server, token, "list_routines", "carla").status_code == 403
     server.coached()
     wid = heart_workout(server, "carla")
@@ -527,9 +527,100 @@ def test_the_assistant_of_a_coach(server: Server):
     decision = {"decision": "approve"}
     assert server.ask("POST", f"/proposals/{private['id']}/decision", "bruno", decision, "carla").status_code == 404
     assert private["id"] not in json.dumps(ok(server.client, carla, "list_proposals"))
+    Store(server.db).propose(hers, "E", content, idempotency_key="k", send_to=friend)
+    repeated = post(
+        server,
+        carla,
+        "tools/call",
+        name="propose_routine",
+        arguments={"name": "E", "content": content, "rationale": "r", "idempotency_key": "k"},
+    ).text
+    assert "conflict" in repeated and "secret" not in repeated
     assert private["id"] not in json.dumps(ok(server.client, carla, "get_coach_context"))
     # For its own person the assistant keeps every tool.
     ok(server.client, auth(token), "list_changes")
+
+
+def test_one_connection_for_everyone_the_coach_follows(server: Server):
+    assert server.ask("POST", "/assistants", "bruno", {"label": "x", "coached": "yes"}).status_code == 400
+    one = auth(server.ok("POST", "/assistants", "bruno", {"label": "one", "coached": True, "health": False})["token"])
+    alone = auth(server.ok("POST", "/assistants", "bruno", {"label": "alone"})["token"])
+    carla = server.ids["carla"]
+
+    def says(headers: dict[str, str], name: str, **arguments) -> str:
+        return post(server, headers, "tools/call", name=name, arguments=arguments).text
+
+    def schema(headers: dict[str, str]) -> dict[str, dict]:
+        listed = post(server, headers, "tools/list").json()["result"]["tools"]
+        return {t["name"]: t["inputSchema"].get("properties", {}) for t in listed}
+
+    # The choice of a person is there only for who has it, and only on the tools of a coach.
+    with_choice = schema(one)
+    assert {n for n, p in with_choice.items() if "person_id" in p} == COACH_TOOLS
+    assert "list_coached_people" in with_choice
+    without = schema(alone)
+    assert "list_coached_people" not in without and not any("person_id" in p for p in without.values())
+    assert "forbidden" in says(alone, "list_coached_people")
+
+    # Nothing before her yes, and not even after for an assistant connected for its own person.
+    server.ok("PATCH", f"/groups/{server.groups['friends']}", "anna", {"coach_id": server.ids["bruno"]})
+    assert not any(p["accepted"] for p in ok(server.client, one, "list_coached_people")["people"])
+    assert "forbidden" in says(one, "list_routines", person_id=carla)
+    server.coached()
+    assert {"id": carla, "name": "carla", "accepted": True} in ok(server.client, one, "list_coached_people")["people"]
+    assert "forbidden" in says(alone, "list_routines", person_id=carla)
+    for other in (server.ids["dario"], "nobody", ""):
+        assert "forbidden" in says(one, "list_routines", person_id=other), other
+
+    wid = heart_workout(server, "carla")
+    seen = ok(server.client, one, "list_workouts", person_id=carla)
+    assert seen["person"] == {"id": carla, "name": "carla"} and seen["workouts"][0]["id"] == wid
+    # Without the choice, or with their own id, it is about the coach.
+    for own in ({}, {"person_id": None}, {"person_id": server.ids["bruno"]}):
+        mine = ok(server.client, one, "list_workouts", **own)
+        assert mine["workouts"] == [] and "person" not in mine
+    # The health choice of the connection holds for everybody.
+    assert "forbidden" in says(one, "get_health_summary", person_id=carla)
+    assert ok(server.client, one, "get_coach_context", person_id=carla)["permissions"]["health"] is False
+    for name in ("list_changes", "list_friends", "save_gym", "get_workout_in_progress"):
+        assert name not in COACH_TOOLS
+        assert "forbidden" in says(one, name, person_id=carla)
+    # Nor with the header, for an assistant connected for its own person.
+    assert post(server, alone | {"X-Person": carla}, "tools/list").status_code == 403
+    assert server.client.get("/api/v1/routines", headers=alone | {"X-Person": carla}).status_code == 403
+
+    server.ok("PUT", "/me/profile", "carla", {"id": carla, "ai_can_apply": True, "updated_at": NOW})
+    server.ok("PUT", "/me/profile", "bruno", {"id": server.ids["bruno"], "ai_can_apply": True, "updated_at": NOW})
+    content = {"notes": "", "exercises": []}
+    proposed = ok(server.client, one, "propose_routine", person_id=carla, name="A", content=content, rationale="r")
+    assert proposed["status"] == "pending" and proposed["person"]["name"] == "carla"
+    assert len(server.ok("GET", "/proposals?status=pending", "carla")["proposals"]) == 1
+    assert server.ok("GET", "/proposals", "bruno")["proposals"] == []
+    ok(server.client, one, "save_coach_note", person_id=carla, category="goal", title="t", body="b", basis="coach")
+    assert server.ok("GET", "/coach/notes", "bruno")["notes"] == []
+
+    # Her no counts from the next call.
+    server.answer("carla", "bruno", False)
+    assert "forbidden" in says(one, "list_routines", person_id=carla)
+
+
+def test_keys_made_before_the_choice_go_on(tmp_path):
+    db = Database(tmp_path / "old.db")
+    user = db.create_user("bruno")
+    tokens = {n: db.create_token(user, n, actor=a) for n, a in (("key", "ai"), ("sign-in", "ai"), ("phone", "user"))}
+    with db.connect() as c:
+        c.execute(
+            "INSERT INTO oauth_tokens (token_hash, kind, connection, user_id, client_id, expires_at) "
+            "VALUES ('x', 'refresh', ?, ?, 'c', '2099')",
+            (hash_token(tokens["sign-in"]), user),
+        )
+        c.execute("ALTER TABLE tokens DROP COLUMN coached")
+    again = Database(tmp_path / "old.db")
+    assert {n: again.principal_for_token(t).coached for n, t in tokens.items()} == {
+        "key": True,
+        "sign-in": False,
+        "phone": False,
+    }
 
 
 def test_the_tools_of_a_coach_exist(server: Server):
