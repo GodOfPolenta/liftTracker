@@ -69,6 +69,7 @@ class GarminLink(
             elapsedMs = SystemClock::elapsedRealtime,
             nowMs = System::currentTimeMillis,
             snapshot = { watch.published.value?.json },
+            routines = { watch.routines.value?.json },
             receive = watch::receive,
         )
 

@@ -18,7 +18,8 @@ class GarminGateTest {
     private val received = mutableListOf<String>()
     private val values = MemoryKeyValues()
     private var snapshot: String? = """{"schema":"lifttracker.watch/1","acks":{},"workout":null}"""
-    private val gate = GarminGate(values, { elapsed }, { 1_797_955_088_000 }, { snapshot }, received::add)
+    private val gate =
+        GarminGate(values, { elapsed }, { 1_797_955_088_000 }, { snapshot }, { null }, received::add)
 
     private fun ask(
         key: String?,

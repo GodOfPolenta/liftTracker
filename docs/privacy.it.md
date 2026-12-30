@@ -12,10 +12,10 @@ pubblicità, niente statistiche d'uso, niente venduto.
 
 - Quello che scrivi: allenamenti, schede, palestra, esercizi, peso corporeo, note, un nome se vuoi.
 - Quello che colleghi: battito e movimento del polso dall'orologio, sessioni di tapis roulant e altri attrezzi cardio.
-- **I dati di salute del telefono, solo se lo permetti.** Su Android l'app legge da Connessione Salute: peso e composizione corporea,
-  altezza, battito, battito a riposo, variabilità del battito, VO₂ max, passi, energia, sonno, attività, distanza, dislivello e velocità. Non vi
+- **I dati di salute del telefono, solo se lo permetti.** Su Android l'app legge da Connessione Salute: peso, massa grassa,
+  altezza, battito, battito a riposo, variabilità del battito, VO₂ max, passi, sonno, attività, distanza, dislivello e velocità. Non vi
   scrive nulla e non legge i percorsi delle attività. Su iPhone valgono le stesse regole per Salute di Apple,
-  dove viene anche salvato un allenamento fatto con l'Apple Watch.
+  da cui l'app legge anche massa magra ed energia, e dove viene salvato un allenamento fatto con l'Apple Watch.
 
 Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito su un attrezzo quando lo chiedi.
 
@@ -42,7 +42,7 @@ Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito
 - **Voce.** Le parole diventano testo con il servizio vocale del tuo telefono, secondo le sue regole. L'app non registra e non conserva l'audio.
 - **Altri sistemi.** Chi gestisce il server può fargli mandare i nomi di alcuni eventi, come "allenamento iniziato", con il tuo nome su quel server, e copiare gli allenamenti su
   un secondo server.
-- **Un orologio Garmin,** solo se lo colleghi: l'app di Garmin sul telefono trasporta l'allenamento in corso e il battito fra orologio e liftTracker,
+- **Un orologio Garmin,** solo se lo colleghi: l'app di Garmin sul telefono trasporta l'allenamento in corso, le tue schede e il battito fra orologio e liftTracker,
   secondo le regole di Garmin. Con un iPhone passano dal tuo server, e la pagina in cui colleghi l'orologio è su GitHub.
 - **Un orologio Wear OS.** Quando inizia un allenamento, i servizi Google Play del telefono trasmettono all'orologio la richiesta di aprire liftTracker. Non contiene nulla
   su di te né sull'allenamento, che passa dal telefono all'orologio via Bluetooth.

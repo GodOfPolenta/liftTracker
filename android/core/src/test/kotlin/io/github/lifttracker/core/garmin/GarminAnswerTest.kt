@@ -43,6 +43,14 @@ class GarminAnswerTest {
     }
 
     @Test
+    fun `the start and the offer to finish stand last`() {
+        val started =
+            snapshot.replace(""""id":"w1",""", """"id":"w1","started_ms":1797950000400,"can_end":true,""")
+        val answer = GarminAnswer.body(started, watch, 0)
+        assertTrue(answer.endsWith(""",1797955202]],"b":1797950000,"e":1}}"""), answer)
+    }
+
+    @Test
     fun `a broken snapshot is no workout`() {
         val rest = """"a":0,"h":0"""
         val expected = """{"v":${crc("{$rest}")},$rest}"""

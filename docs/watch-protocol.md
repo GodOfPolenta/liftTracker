@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.17** · Status: draft
+Contract version: **0.18** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -57,6 +57,7 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].group` | For an exercise done in turns with others: name of the group, its letter and the place in it, ready to show ("Superset A1", "Circuit B3"). Absent for one on its own |
 | `load_label`, `reps_label` | Ready to show, in the user's language. `load_label` begins with the unit, `kg` or `lb` |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
+| `sets[].id` | Id to send back in the events: of a set, or of one side of it ("Timed sets" below) |
 | `sets[].ex` | Index into `exercises` |
 | `sets[].label` | Position to show, for example `2/4` or `Warm-up` |
 | `sets[].target` | Planned reps to show, or `null` (always for a warm-up) |
@@ -208,6 +209,10 @@ A plank is started and stopped on the phone or on the watch, in any mix: both sh
 - **Cancel.** A stop before a full second has passed, so also during the 5 s, is no set: the watch sends
   `undo`. On a set not done, `undo` takes `started_ms` away.
 - `undo` of a done set also takes `started_ms` away, and its goal is the planned one again.
+- **Two sides.** A set held on one side and then on the other (side plank) is two entries of `sets`, one after the other:
+  `id` is that of the set with `:right` and `:left` after it, `label` says the side ("1/3 right"), and the first has `rest_s` 0.
+  Each has its own `goal_s`, `started_ms` and events; the watch treats them as any two sets. The web app puts the two times in the
+  same set, which is done when the left side is.
 - Clocks of phone and watch are taken as equal, as for `rest_end_ms`.
 
 ## Heart rate (watch → web app)
@@ -322,3 +327,4 @@ workout" in the watch's More, on by default).
 | 0.15 | `speed` also depends on the profile (`push_speed`); the watch apps are unchanged |
 | 0.16 | The phone asks the watch to open when a workout starts; messages unchanged |
 | 0.17 | Routines on the watch, `begin` and `end`, `started_ms`, `can_end`, `begun_on`: a workout started and finished on the watch, also without the phone. Wear OS only for now |
+| 0.18 | A set held on each side is two entries, `<id>:right` and `<id>:left`; the watch apps are unchanged |

@@ -16,6 +16,13 @@ class GarminExchangeTest {
     }
 
     @Test
+    fun `the routines the watch reads`() {
+        val routines = GarminRoutines.parse(file("routines.json"))!!
+        val texts = routines.routines.entries.joinToString(",") { (number, routine) -> "[$number,$routine]" }
+        assertEquals(file("routines-watch.json"), """{"r":${routines.list},"g":[$texts]}""")
+    }
+
+    @Test
     fun `the request the watch writes`() {
         val request = GarminRequest.parse(file("request.json").encodeToByteArray(), watch, 1797955000000)!!
         assertEquals(

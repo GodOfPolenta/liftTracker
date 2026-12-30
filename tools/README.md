@@ -6,6 +6,7 @@ Python tools: reference implementations of the algorithms and what checks them.
 | --- | --- |
 | `src/lifttracker_tools/push_speed.py` | Reference of the speed measured by the watch ([`docs/push-speed.md`](../docs/push-speed.md)) |
 | `src/lifttracker_tools/push_samples.py` | Measures the clips in `samples/` and writes the expected results of the golden tests |
+| `src/lifttracker_tools/google_play.py` | Gives a release to the testers on Google Play, run by the `Google Play` workflow ([`docs/releasing.md`](../docs/releasing.md)) |
 | `app-icon/make_icon.py` | Renders the app icon and writes every size of it for web, phone and watch |
 | `samples/` | Anonymous recordings only, never real training data |
 

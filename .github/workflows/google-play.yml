@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+name: Google Play
+
+# Gives the bundles of a release to the testers of Google Play (docs/releasing.md, docs/adr/0042).
+# The Release workflow calls it; by hand it repeats the step for a release already built.
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      run_id:
+        required: true
+        type: string
+      notes:
+        required: false
+        default: ""
+        type: string
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version already built by the Release workflow, X.Y.Z"
+        required: true
+        type: string
+      run_id:
+        description: "Number of that Release run, the last part of its address"
+        required: true
+        type: string
+      notes:
+        description: "What is new, for the testers (English, 500 characters)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: google-play
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    name: Upload to the internal test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    steps:
+      - name: Settings are there
+        env:
+          PROVIDER: ${{ vars.GOOGLE_PLAY_PROVIDER }}
+          ACCOUNT: ${{ vars.GOOGLE_PLAY_ACCOUNT }}
+        run: |
+          [[ "$PROVIDER" == projects/*/providers/* ]] || { echo "::error::GOOGLE_PLAY_PROVIDER is missing or wrong (docs/releasing.md)"; exit 1; }
+          [[ "$ACCOUNT" == *@*.iam.gserviceaccount.com ]] || { echo "::error::GOOGLE_PLAY_ACCOUNT is missing or wrong (docs/releasing.md)"; exit 1; }
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: google-play-${{ inputs.version }}
+          path: ${{ runner.temp }}/google-play
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+      # No key is stored: Google trusts this repository and gives a token that lasts minutes.
+      - name: Sign in to Google
+        id: google
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_lifetime: 1200s
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+      - name: Upload
+        env:
+          GOOGLE_PLAY_TOKEN: ${{ steps.google.outputs.access_token }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          python3 tools/src/lifttracker_tools/google_play.py --name "$VERSION" --notes "$NOTES" \
+            --phone "$RUNNER_TEMP/google-play/phone-$VERSION.aab" --watch "$RUNNER_TEMP/google-play/watch-$VERSION.aab"
