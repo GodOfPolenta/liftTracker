@@ -12,7 +12,6 @@ import androidx.core.content.edit
 import io.github.lifttracker.app.treadmill.blePermissions
 import io.github.lifttracker.core.testlog.TestLog
 import io.github.lifttracker.core.watch.WatchLive
-import io.github.lifttracker.core.watch.WatchOpening
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,7 +20,6 @@ import java.util.Locale
 
 private const val KEY_ENABLED = "enabled"
 private const val KEY_WATCH = "watch_id"
-private const val KEY_OPENED = "opened_workout"
 private const val RECEIVE_WAKE_MS = 10_000L
 
 enum class WatchLinkState {
@@ -56,8 +54,8 @@ class WatchLink(
     private val testLog: () -> TestLog? = { null },
     /** Sees every message but the live one, with or without a page. */
     private val onMessage: (String) -> Unit = {},
-    /** Opens the watch app, for a workout that has just started. */
-    private val openWatch: () -> Unit = {},
+    /** Sees every snapshot while the option is on, to open the watch app when a workout starts. */
+    private val openWatch: (String) -> Unit = {},
 ) {
     private val context = context.applicationContext
     private val prefs = this.context.getSharedPreferences("lifttracker_watch", Context.MODE_PRIVATE)
@@ -103,14 +101,7 @@ class WatchLink(
         testLog()?.event("snapshot") { put("json", snapshot) }
         _published.value = Published(++version, snapshot, running)
         ensureService()
-        openOnWatch(snapshot)
-    }
-
-    private fun openOnWatch(snapshot: String) {
-        val workout = workoutId(snapshot)
-        if (!WatchOpening.shouldAsk(_enabled.value, workout, prefs.getString(KEY_OPENED, null))) return
-        prefs.edit { putString(KEY_OPENED, workout) }
-        openWatch()
+        if (_enabled.value) openWatch(snapshot)
     }
 
     /** There is no page any more that the snapshot would belong to. */

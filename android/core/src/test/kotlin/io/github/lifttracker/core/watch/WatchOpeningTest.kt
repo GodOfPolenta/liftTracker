@@ -22,10 +22,9 @@ class WatchOpeningTest {
 
     @Test
     fun `the phone asks once per workout`() {
-        assertTrue(WatchOpening.shouldAsk(enabled = true, workout = "b", lastAsked = null))
-        assertTrue(WatchOpening.shouldAsk(enabled = true, workout = "b", lastAsked = "a"))
-        assertFalse(WatchOpening.shouldAsk(enabled = true, workout = "b", lastAsked = "b"))
-        assertFalse(WatchOpening.shouldAsk(enabled = true, workout = null, lastAsked = "a"))
-        assertFalse(WatchOpening.shouldAsk(enabled = false, workout = "b", lastAsked = "a"))
+        assertTrue(WatchOpening.shouldAsk(workout = "b", lastAsked = null))
+        assertTrue(WatchOpening.shouldAsk(workout = "b", lastAsked = "a"))
+        assertFalse(WatchOpening.shouldAsk(workout = "b", lastAsked = "b"))
+        assertFalse(WatchOpening.shouldAsk(workout = null, lastAsked = "a"))
     }
 }

@@ -11,10 +11,9 @@ object WatchOpening {
 
     /** Whether the phone asks the watch to open: once per workout, and [lastAsked] is the last it asked for. */
     fun shouldAsk(
-        enabled: Boolean,
         workout: String?,
         lastAsked: String?,
-    ): Boolean = enabled && workout != null && workout != lastAsked
+    ): Boolean = workout != null && workout != lastAsked
 
     /** Once per workout: [lastShown] is the id of the one shown last. */
     fun shouldOpen(

@@ -93,7 +93,7 @@ class AppContainer(
             appContext,
             { testMode.log },
             onMessage = { watchSetTicks.receive(it) },
-            openWatch = { WatchOpener(appContext) { testMode.log }.open() },
+            openWatch = WatchOpener(appContext) { testMode.log }::onSnapshot,
         )
     }
 
