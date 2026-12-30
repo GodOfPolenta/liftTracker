@@ -827,3 +827,9 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
   .app:has(.restbar) .composer { padding-bottom: 84px; }
   .bar:has(+ main > .chat) h1 { flex: 0 1 500px; }
 }
+
+/* The two ways an exercise is shown, under its animation. */
+.version { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.version p { margin: 0; font-size: 0.88rem; }
+.version .chips button { flex: 1 1 0; }
+.sheet.peek .version { padding: 0 var(--gutter); }

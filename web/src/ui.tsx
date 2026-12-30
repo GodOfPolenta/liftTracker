@@ -6,6 +6,8 @@ import { fetchMedia, type MediaView } from "./lib/api";
 import { figureModel, iconFor, type Named } from "./lib/art";
 import { mainSide } from "./lib/focus";
 import { parseNumber } from "./lib/format";
+import { nowIso } from "./lib/ids";
+import { other as someoneElse } from "./lib/other";
 import { blocksOf, type Grouped, groupKind, groupTags, roundsOf } from "./lib/groups";
 import { howTo } from "./lib/howto";
 import { type Locale, pickLocale, translate } from "./lib/i18n";
@@ -13,8 +15,9 @@ import type { MessageKey } from "./lib/messages";
 import { metricText } from "./lib/wording";
 import type { Exercise, Routine, SetType, Profile } from "./lib/types";
 import { nameLocale } from "./lib/search";
+import { gearOf, VERSIONS } from "./lib/versions";
 import { type Units, unitsOf } from "./lib/units";
-import { getState, type State, subscribe } from "./lib/store";
+import { getState, save, type State, subscribe } from "./lib/store";
 import { MainFigure } from "./views/BodyMap";
 
 export function useStore(): State {
@@ -313,7 +316,7 @@ export function LoadField(props: Omit<Parameters<typeof NumberField>[0], "label"
 }
 
 const profileIcon = (exercise: Named, profile: Profile) =>
-  iconFor(exercise, profile.figure_style === "drawn", profile.animation_gear === "gym", figureModel(profile) === "woman");
+  iconFor(exercise, profile.figure_style === "drawn", gearOf(profile, exercise) === "gym", figureModel(profile) === "woman");
 
 /** Picture of an exercise on its tile, in the style of the muscle figure; without one, the figure with its muscles. */
 export function ExerciseTile(props: { exercise: Named; small?: boolean; tall?: boolean }) {
@@ -388,7 +391,7 @@ export function Instructions(props: { exercise: Parameters<typeof howTo>[0]; kno
   const t = useT();
   const locale = useLocale();
   const { profile } = useStore();
-  const points = howTo(props.exercise, locale, profile.animation_gear === "gym");
+  const points = howTo(props.exercise, locale, gearOf(profile, props.exercise) === "gym");
   const own = locale === "it" ? props.known?.instructions_it : null;
   const text = own || props.known?.instructions_en;
   const full = text && (
@@ -674,11 +677,58 @@ export function SetTypeSelect(props: { type: SetType; position: number; onChange
   );
 }
 
+/** How an exercise looks and, when it is done in two ways, which of them is shown. */
+export function Media(props: Parameters<typeof Picture>[0]) {
+  return (
+    <>
+      <Picture {...props} />
+      <VersionChoice exercise={props.exercise} />
+    </>
+  );
+}
+
+const VERSION_TEXTS = {
+  jammer: ["version.machine", "version.jammer"],
+  bench: ["version.machine", "version.bench"],
+  floor: ["version.onBench", "version.floor"],
+  uphill: ["version.flat", "version.uphill"],
+} as const;
+
+/** The two ways an exercise is shown: the choice is remembered for that exercise and changes nothing of its data. */
+function VersionChoice(props: { exercise?: Named | undefined }) {
+  const { profile } = useStore();
+  const t = useT();
+  const ref = props.exercise?.source_ref;
+  const kind = ref && VERSIONS[ref];
+  if (!kind || someoneElse()) return null;
+  const chosen = gearOf(profile, props.exercise);
+  const [machine, other] = VERSION_TEXTS[kind];
+  return (
+    <div className="version">
+      <div className="chips even" role="group" aria-label={t("version.shown")}>
+        {([["gym", machine], ["home", other]] as const).map(([gear, text]) => (
+          <button
+            key={gear}
+            aria-pressed={chosen === gear}
+            onClick={() => save("profile", { ...profile, animation_gears: { ...profile.animation_gears, [ref]: gear }, updated_at: nowIso() })}
+          >
+            {t(text)}
+          </button>
+        ))}
+      </div>
+      <p className="muted">
+        {chosen === "gym" && !iconFor(props.exercise!, false, true) && `${t("version.none")} `}
+        {t("version.help")}
+      </p>
+    </div>
+  );
+}
+
 /** Image or clip of an exercise from the instance's media, if there is one; otherwise its drawing. */
-export function Media(props: { exerciseId: string; mediaRef?: string | null; exercise?: Named }) {
+function Picture(props: { exerciseId: string; mediaRef?: string | null; exercise?: Named }) {
   const { token, profile } = useStore();
   const style = profile.animation_style;
-  const gear = profile.animation_gear;
+  const gear = gearOf(profile, props.exercise);
   const model = figureModel(profile);
   const t = useT();
   const [media, setMedia] = useState<{ url: string; video: boolean; view: MediaView | null; views: MediaView[] } | null>(null);

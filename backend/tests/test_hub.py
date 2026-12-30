@@ -329,6 +329,18 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     client.put("/api/v1/me/profile", json={"locale": "it", "updated_at": T1}, headers=h["alice"])
     assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
     assert client.get(f"/api/v1/media/{BENCH}?gear=gym", headers=h["alice"]).content == b"machine"
+    # Chosen for this exercise only, it wins over the profile.
+    only_here = {"animation_gears": {"Barbell_Bench_Press_-_Medium_Grip": "gym"}, "updated_at": T2}
+    client.put("/api/v1/me/profile", json=only_here, headers=h["alice"])
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"machine"
+    client.put("/api/v1/me/profile", json={"locale": "it", "updated_at": T3}, headers=h["alice"])
+    # Marked "home", it is not sent to whoever asks for the machine.
+    marked = {**index, "bench-press": {**index["bench-press"], "gear": "home"}}
+    del marked["bench-machine"]
+    (folder / "index.json").write_text(json.dumps(marked))
+    assert client.get(f"/api/v1/media/{BENCH}?gear=gym", headers=h["alice"]).status_code == 404
+    assert client.get(f"/api/v1/media/{BENCH}?gear=home", headers=h["alice"]).content == b"bench-press-back"
+    (folder / "index.json").write_text(json.dumps(index))
     assert client.get(f"/api/v1/media/{own}?gear=gym", headers=h["alice"]).content == b"curl-21-front"
     # A set installed on the instance still wins over the shipped animation.
     (data / "media").mkdir()

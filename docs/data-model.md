@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.41** (draft) · Status: under review
+Contract version: **0.42** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -78,7 +78,8 @@ device, recording (sensor dumps), change_log, api_token
 | `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
 | `rest_beep_phone`, `rest_beep_watch` | bool? | At the end of a rest the phone, or the Wear OS watch, beeps even on vibrate or silent (`app-host.md`, "The beep"); absent means false |
 | `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
-| `animation_gear` | enum? | `home` \| `gym`: for the exercises animated both on home equipment and on a gym machine, which one to show, with its icon and its points; absent means `home`. A new person starts with `gym` |
+| `animation_gear` | enum? | `home` \| `gym`: for the exercises animated both on home equipment and on a gym machine, which one to show, with its icon and its points, when `animation_gears` does not say; absent means `home`. A new person starts with `gym`. No setting changes it any more |
+| `animation_gears` | object? | The same chosen for single exercises: `source_ref` → `home` \| `gym`. It changes only pictures and points: loads and records are of the exercise |
 | `push_speed` | bool? | On trial (`push-speed.md`): the watch measures the speed of barbell pushes; absent means true. A new person starts with false, and no setting changes it during the trial |
 | `figure_style` | enum? | `drawn` \| `3d`: the body of the muscle map, of the workout icons and of the exercise icons; absent means `3d` |
 | `figure_model` | enum? | `man` \| `woman`: who shows the exercises, on the muscle map and on the icons, in the `3d` style (the drawing has only the man); absent follows `sex`: `female` means `woman`, anything else `man` |
@@ -617,3 +618,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.39 | `session_notes` of a workout exercise |
 | 0.40 | `weekdays` in the routine content; which routine is next |
 | 0.41 | `push_speed` on the user; a new person starts with gym machines also without a server |
+| 0.42 | `animation_gears`: the version shown is chosen on each exercise |
