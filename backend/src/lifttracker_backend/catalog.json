@@ -1100,6 +1100,61 @@
 "archived": false
 },
 {
+"id": "964da147-ee90-50c7-99cf-b47b1ff06847",
+"source": "builtin",
+"source_ref": "band-biceps-curl",
+"name_en": "Band Biceps Curl",
+"name_it": "Curl con elastico",
+"equipment_kinds": [
+"band"
+],
+"primary_muscles": [
+"biceps"
+],
+"secondary_muscles": [
+"forearms"
+],
+"category": "strength",
+"mechanic": "isolation",
+"force": "pull",
+"tracking_type": "weight_reps",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Stand on the middle of the band with your feet hip-width apart. Hold one end in each hand, palms forward, arms almost straight and elbows by your sides.\nBreathe out, bend your elbows and bring your hands towards your shoulders. Only your forearms move.\nPause for a moment, then breathe in and lower your hands slowly until your arms are almost straight.\nDo not lean back to help. To make it harder, stand with your feet further apart or shorten the band by gripping it closer to your feet.",
+"instructions_it": "Sali al centro dell'elastico con i piedi larghi come il bacino. Tieni un capo in ogni mano, con i palmi in avanti, le braccia quasi distese e i gomiti ai fianchi.\nEspirando piega i gomiti e porta le mani verso le spalle. Si muovono solo gli avambracci.\nFermati un attimo, poi inspira e abbassa le mani lentamente finché le braccia sono quasi distese.\nNon inclinarti all'indietro per aiutarti. Per renderlo più difficile, allarga i piedi o accorcia l'elastico impugnandolo più vicino ai piedi.",
+"media_ref": null,
+"archived": false
+},
+{
+"id": "c1f5dd90-588e-55d9-a46d-27bcbe150db7",
+"source": "builtin",
+"source_ref": "band-chest-press",
+"name_en": "Band Chest Press",
+"name_it": "Chest press con elastico",
+"equipment_kinds": [
+"band"
+],
+"primary_muscles": [
+"chest"
+],
+"secondary_muscles": [
+"shoulders",
+"triceps"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "push",
+"tracking_type": "weight_reps",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Pass the band around your upper back, under your armpits, and hold one end in each hand. Stand with one foot forward and lean slightly forward, with your hands beside your chest and your palms down.\nBreathe out and push your hands forward at chest height, bringing them a little closer together, until your arms are almost straight.\nBreathe in and come back slowly until your hands are beside your chest again.\nDo not lift your shoulders and do not let the band slide up towards your neck. To make it harder, shorten the band by gripping it further in from its ends.",
+"instructions_it": "Passa l'elastico dietro la parte alta della schiena, sotto le ascelle, e tieni un capo in ogni mano. Metti un piede avanti e inclinati leggermente in avanti, con le mani ai lati del petto e i palmi in giù.\nEspirando spingi le mani in avanti all'altezza del petto, avvicinandole un po' tra loro, finché le braccia sono quasi distese.\nInspira e torna lentamente finché le mani sono di nuovo ai lati del petto.\nNon alzare le spalle e non far scivolare l'elastico verso il collo. Per renderlo più difficile, accorcia l'elastico impugnandolo più lontano dai capi.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "85d42e55-0d43-559b-b1fc-9731a5a2a190",
 "source": "builtin",
 "source_ref": "Band_Good_Morning",
@@ -1122,8 +1177,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Using a 41 inch band, stand on one end, spreading your feet a small amount. Bend at the hips to loop the end of the band behind your neck. This will be your starting position.\nKeeping your legs straight, extend through the hips to come to a near vertical position.\nEnsure that you do not round your back as you go down back to the starting position.",
-"instructions_it": null,
+"instructions_en": "Stand on one end of a long loop band with your feet hip-width apart. Bend down and pass the other end behind your neck, so that it rests on your upper back and shoulders. Hold it with your hands so that it does not move.\nStand tall with your knees slightly bent. Breathe in and push your hips back, leaning forward with your back straight.\nStop when you feel a stretch at the back of your thighs, or before your back starts to round.\nBreathe out and bring your hips forward until you are standing. Do not lean back at the top. Start with a light band.",
+"instructions_it": "Con i piedi larghi come il bacino, sali su un capo di un elastico lungo ad anello. Chinati e passa l'altro capo dietro il collo, in modo che appoggi sulla parte alta della schiena e sulle spalle. Reggilo con le mani perché non si sposti.\nMettiti dritto con le ginocchia appena piegate. Inspira e porta indietro il bacino, inclinando il busto con la schiena dritta.\nFermati quando senti tirare dietro le cosce, o prima che la schiena cominci ad arrotondarsi.\nEspirando riporta avanti il bacino finché sei in piedi. In alto non inclinarti all'indietro. Comincia con un elastico leggero.",
 "media_ref": null,
 "archived": false
 },
@@ -1203,8 +1258,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Begin with your arms extended straight out in front of you, holding the band with both hands.\nInitiate the movement by performing a reverse fly motion, moving your hands out laterally to your sides.\nKeep your elbows extended as you perform the movement, bringing the band to your chest. Ensure that you keep your shoulders back during the exercise.\nPause as you complete the movement, returning to the starting position under control.",
-"instructions_it": null,
+"instructions_en": "Stand with your feet hip-width apart. Hold the band in front of you at shoulder height with your palms down, hands about shoulder-width apart and arms almost straight.\nBreathe out and open your arms to the sides, keeping them at shoulder height, until the band touches your chest. Squeeze your shoulder blades together.\nPause for a moment, then breathe in and bring your arms back in front slowly, without letting the band snap them back.\nKeep your shoulders low and do not arch your lower back. Holding the band with your hands further apart makes it easier.",
+"instructions_it": "In piedi, con i piedi larghi come il bacino. Tieni l'elastico davanti a te all'altezza delle spalle, con i palmi in giù, le mani circa alla larghezza delle spalle e le braccia quasi distese.\nEspirando apri le braccia verso l'esterno, sempre all'altezza delle spalle, finché l'elastico tocca il petto. Avvicina le scapole.\nFermati un attimo, poi inspira e riporta le braccia davanti lentamente, senza farti tirare dall'elastico.\nTieni le spalle basse e non inarcare la zona lombare. Se impugni l'elastico con le mani più lontane tra loro, è più facile.",
 "media_ref": null,
 "archived": false
 },
@@ -2680,6 +2735,29 @@
 "archived": false
 },
 {
+"id": "857251d1-6920-52c2-bba9-5f4770f852b5",
+"source": "builtin",
+"source_ref": "bodyweight-calf-raise",
+"name_en": "Bodyweight Calf Raise",
+"name_it": "Calf raise in piedi a corpo libero",
+"equipment_kinds": [],
+"primary_muscles": [
+"calves"
+],
+"secondary_muscles": [],
+"category": "strength",
+"mechanic": "isolation",
+"force": "push",
+"tracking_type": "reps_only",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Stand with the balls of your feet on a step that cannot move and your heels off the edge. Rest your hands on a rail or a wall for balance.\nBreathe out and rise onto your toes as high as you can, with your knees almost straight. Pause for a moment.\nBreathe in and lower your heels slowly until they are lower than the step and you feel your calves stretch.\nPush evenly on both feet, without rolling onto the outer edges of your feet. When it gets easy, do it on one leg.",
+"instructions_it": "Appoggia gli avampiedi su un gradino che non possa muoversi, con i talloni fuori dal bordo. Tieni le mani su un corrimano o contro un muro per l'equilibrio.\nEspirando sali sulle punte più in alto che puoi, con le ginocchia quasi distese. Fermati un attimo.\nInspira e abbassa i talloni lentamente finché sono più bassi del gradino e senti i polpacci allungarsi.\nSpingi allo stesso modo con i due piedi, senza spostare il peso sul bordo esterno del piede. Quando diventa facile, fallo su una gamba sola.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "a9a33452-907a-5e74-84e4-36c738f751b3",
 "source": "builtin",
 "source_ref": "Bodyweight_Flyes",
@@ -2733,6 +2811,34 @@
 "vbt_capable": false,
 "instructions_en": "Begin by taking a medium to wide grip on a pull-up apparatus with your palms facing away from you. From a hanging position, tuck your knees to your chest, leaning back and getting your legs over your side of the pull-up apparatus. This will be your starting position.\nBeginning with your arms straight, flex the elbows and retract the shoulder blades to raise your body up until your legs contact the pull-up apparatus.\nAfter a brief pause, return to the starting position.",
 "instructions_it": null,
+"media_ref": null,
+"archived": false
+},
+{
+"id": "34118c39-1ad3-5ab6-96d3-98a4922cd427",
+"source": "builtin",
+"source_ref": "bodyweight-reverse-lunge",
+"name_en": "Bodyweight Reverse Lunge",
+"name_it": "Affondo inverso a corpo libero",
+"equipment_kinds": [],
+"primary_muscles": [
+"quadriceps",
+"glutes"
+],
+"secondary_muscles": [
+"hamstrings",
+"adductors",
+"calves"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "push",
+"tracking_type": "reps_only",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Stand with your feet hip-width apart and your hands on your hips.\nBreathe in and take a long step back with one foot, landing on the ball of your foot. Bend both knees until your back knee is close to the floor.\nBreathe out, push with your front foot and come back to standing.\nKeep your front foot flat and your front knee in line with your toes. Do all the repetitions on one side or switch legs each time. If you lose your balance, rest a hand on a wall.",
+"instructions_it": "In piedi, con i piedi larghi come il bacino e le mani sui fianchi.\nInspira e fai un passo lungo indietro con un piede, appoggiandoti sull'avampiede. Piega tutte e due le ginocchia finché quello dietro è vicino al pavimento.\nEspirando spingi con il piede davanti e torna in piedi.\nTieni il piede davanti tutto a terra e il ginocchio in linea con la punta. Fai tutte le ripetizioni da un lato oppure cambia gamba ogni volta. Se perdi l'equilibrio, appoggia una mano al muro.",
 "media_ref": null,
 "archived": false
 },
@@ -5689,8 +5795,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Lie on the floor face down and place your hands about 36 inches apart while holding your torso up at arms length. Move your feet up to a box or bench. This will be your starting position.\nNext, lower yourself downward until your chest almost touches the floor as you inhale.\nNow breathe out and press your upper body back up to the starting position while squeezing your chest.\nAfter a brief pause at the top contracted position, you can begin to lower yourself downward again for as many repetitions as needed.",
-"instructions_it": null,
+"instructions_en": "Put your hands on the floor, a little wider than your shoulders, and your toes on a bench that cannot move. Hold your body in one straight line from your head to your heels.\nBreathe in and bend your elbows until your chest is close to the floor. Your elbows point back and out, not straight out to the sides.\nBreathe out and push until your arms are almost straight.\nKeep your abs and glutes tight so that your hips do not sag. The higher your feet, the harder it is and the more your shoulders work.",
+"instructions_it": "Appoggia le mani a terra, un po' più larghe delle spalle, e le punte dei piedi su una panca che non possa muoversi. Tieni il corpo in linea dalla testa ai talloni.\nInspira e piega i gomiti finché il petto è vicino al pavimento. I gomiti vanno indietro e in fuori, non del tutto di lato.\nEspirando spingi finché le braccia sono quasi distese.\nTieni contratti addominali e glutei, così il bacino non cede. Più alti sono i piedi, più è difficile e più lavorano le spalle.",
 "media_ref": null,
 "archived": false
 },
@@ -7385,8 +7491,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Choke the band around a post. The band should be at the same height as your elbow. Stand with your left side to the band a couple of feet away.\nGrasp the end of the band with your right hand, and keep your elbow pressed firmly to your side. We recommend you hold a pad or foam roll in place with your elbow to keep it firmly in position.\nWith your upper arm in position, your elbow should be flexed to 90 degrees with your hand reaching across the front of your torso. This will be your starting position.\nExecute the movement by rotating your arm in a backhand motion, keeping your elbow in place.\nContinue as far as you are able, pause, and then return to the starting position.",
-"instructions_it": null,
+"instructions_en": "Anchor the band to something that cannot move, at the height of your elbow. Stand side-on to it and hold the band with the hand further away, with your elbow at your side and bent at a right angle.\nStart with your thumb up, your forearm across your belly and the band just taut.\nBreathe out and turn your forearm outwards, keeping it parallel to the floor, as far as you can without moving your elbow or turning your trunk.\nBreathe in and come back slowly. Use a light band: this works small muscles of the shoulder. Do the same number of repetitions with the other arm.",
+"instructions_it": "Fissa l'elastico a qualcosa che non possa muoversi, all'altezza del gomito. Mettiti di fianco e tieni l'elastico con la mano più lontana, con il gomito al fianco piegato ad angolo retto.\nParti con il pollice in alto, l'avambraccio davanti alla pancia e l'elastico appena teso.\nEspirando ruota l'avambraccio verso l'esterno, parallelo al pavimento, fin dove riesci senza spostare il gomito e senza girare il busto.\nInspira e torna lentamente. Usa un elastico leggero: lavorano muscoli piccoli della spalla. Fai lo stesso numero di ripetizioni con l'altro braccio.",
 "media_ref": null,
 "archived": false
 },
@@ -7713,7 +7819,7 @@
 "source": "builtin",
 "source_ref": "Floor_Glute-Ham_Raise",
 "name_en": "Floor Glute-Ham Raise",
-"name_it": null,
+"name_it": "Nordic curl a terra",
 "equipment_kinds": [],
 "primary_muscles": [
 "hamstrings"
@@ -7729,8 +7835,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "You can use a partner for this exercise or brace your feet under something stable.\nBegin on your knees with your upper legs and torso upright. If using a partner, they will firmly hold your feet to keep you in position. This will be your starting position.\nLower yourself by extending at the knee, taking care to NOT flex the hips as you go forward.\nPlace your hands in front of you as you reach the floor. This movement is very difficult and you may be unable to do it unaided. Use your arms to lightly push off the floor to aid your return to the starting position.",
-"instructions_it": null,
+"instructions_en": "Kneel on a soft pad and hold your heels down under something that cannot move, or ask someone to hold them. Keep your body straight from your knees to your head, hands ready in front of your chest.\nBreathe in and lean forward as slowly as you can, moving only at the knees.\nWhen you can no longer hold yourself, land on your hands, bending your elbows to soften the landing, and let your chest come close to the floor.\nBreathe out, push off the floor with your hands and pull with the back of your thighs to come back up. It is a very hard exercise and leaves your muscles sore: start with a few repetitions and add more over the weeks.",
+"instructions_it": "Mettiti in ginocchio su un cuscino e blocca i talloni sotto qualcosa che non possa muoversi, o fatteli tenere da qualcuno. Tieni il corpo dritto dalle ginocchia alla testa, con le mani pronte davanti al petto.\nInspira e scendi in avanti più lentamente che puoi, muovendo solo le ginocchia.\nQuando non riesci più a trattenerti, appoggia le mani a terra, piegando i gomiti per attutire, e lascia che il petto si avvicini al pavimento.\nEspirando spingi con le mani e tira con i muscoli dietro le cosce per risalire. È un esercizio molto difficile e lascia i muscoli indolenziti: comincia con poche ripetizioni e aumentale col passare delle settimane.",
 "media_ref": null,
 "archived": false
 },
@@ -7924,8 +8030,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Cross your arms over your chest.\nWith your head up and your back straight, position your feet at shoulder width.\nKeeping your back straight and chest up, squat down as you inhale until your upper thighs are parallel, or lower, to the floor.\nNow pressing mainly with the ball of your feet, jump straight up in the air as high as possible, using the thighs like springs. Exhale during this portion of the movement.\nWhen you touch the floor again, immediately squat down and jump again.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Stand with your feet shoulder-width apart and your toes slightly out.\nBreathe in and go down into a squat, with your back straight and your arms going back.\nBreathe out and jump straight up, pushing with your legs, while your arms swing forward.\nLand softly on the balls of your feet, then your heels, and bend your knees to absorb the landing. Find your balance before you jump again. Stop when your landings become heavy, and do not do this exercise if your knees or ankles hurt.",
+"instructions_it": "In piedi, con i piedi larghi come le spalle e le punte leggermente in fuori.\nInspira e scendi in squat, con la schiena dritta e le braccia che vanno indietro.\nEspirando salta dritto in alto spingendo con le gambe, mentre le braccia vanno in avanti.\nAtterra morbido prima sull'avampiede e poi sui talloni, piegando le ginocchia per attutire l'arrivo. Ritrova l'equilibrio prima di saltare di nuovo. Smetti quando gli atterraggi diventano pesanti, e non fare questo esercizio se ti fanno male ginocchia o caviglie.",
 "media_ref": null,
 "archived": false
 },
@@ -8444,8 +8550,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Kneel on the floor or an exercise mat and bend at the waist with your arms extended in front of you (perpendicular to the torso) in order to get into a kneeling push-up position but with the arms spaced at shoulder width. Your head should be looking forward and the bend of the knees should create a 90-degree angle between the hamstrings and the calves. This will be your starting position.\nAs you exhale, lift up your right leg until the hamstrings are in line with the back while maintaining the 90-degree angle bend. Contract the glutes throughout this movement and hold the contraction at the top for a second. Tip: At the end of the movement the upper leg should be parallel to the floor while the calf should be perpendicular to it.\nGo back to the initial position as you inhale and now repeat with the left leg.\nContinue to alternate legs until all of the recommended repetitions have been performed.",
-"instructions_it": null,
+"instructions_en": "Start on your hands and knees on a mat, with your hands under your shoulders and your knees under your hips. Tighten your abs.\nBreathe out and lift one leg, keeping the knee bent at a right angle, as if you were pushing the ceiling with the sole of your foot.\nStop when your thigh is in line with your trunk and squeeze your glutes for a moment.\nBreathe in and lower your knee slowly. Keep your hips level and your lower back still. Do all the repetitions with one leg, then switch legs.",
+"instructions_it": "Mettiti a quattro zampe su un tappetino, con le mani sotto le spalle e le ginocchia sotto il bacino. Contrai gli addominali.\nEspirando solleva una gamba tenendo il ginocchio piegato ad angolo retto, come per spingere il soffitto con la pianta del piede.\nFermati quando la coscia è in linea con il busto e contrai i glutei per un attimo.\nInspira e abbassa il ginocchio lentamente. Non ruotare il bacino e tieni ferma la zona lombare. Fai tutte le ripetizioni con una gamba, poi cambia.",
 "media_ref": null,
 "archived": false
 },
@@ -9771,8 +9877,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Stand facing bench or sturdy elevated platform. Place hands on edge of bench or platform, slightly wider than shoulder width.\nPosition forefoot back from bench or platform with arms and body straight. Arms should be perpendicular to body. Keeping body straight, lower chest to edge of box or platform by bending arms.\nPush body up until arms are extended. Repeat.",
-"instructions_it": null,
+"instructions_en": "Put your hands on the edge of a bench or another support that cannot move, a little wider than your shoulders. Step back until your body is in one straight line from your head to your heels.\nBreathe in and bend your elbows until your lower chest is close to the edge. Your elbows point back and out, not straight out to the sides.\nBreathe out and push until your arms are almost straight.\nKeep your abs and glutes tight so that your hips do not sag. The higher the support, the easier it is: start high, even against a wall, and go lower as you get stronger.",
+"instructions_it": "Appoggia le mani sul bordo di una panca o di un altro sostegno che non possa muoversi, un po' più larghe delle spalle. Porta indietro i piedi finché il corpo è in linea dalla testa ai talloni.\nInspira e piega i gomiti finché la parte bassa del petto è vicina al bordo. I gomiti vanno indietro e in fuori, non del tutto di lato.\nEspirando spingi finché le braccia sono quasi distese.\nTieni contratti addominali e glutei, così il bacino non cede. Più alto è l'appoggio, più è facile: comincia in alto, anche contro un muro, e scendi man mano che migliori.",
 "media_ref": null,
 "archived": false
 },
@@ -9835,7 +9941,7 @@
 "source": "builtin",
 "source_ref": "Incline_Push-Up_Medium",
 "name_en": "Incline Push-Up Medium",
-"name_it": null,
+"name_it": "Piegamenti con le mani rialzate, altezza media",
 "equipment_kinds": [],
 "primary_muscles": [
 "chest"
@@ -9852,8 +9958,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Stand facing a Smith machine bar or sturdy elevated platform at an appropriate height.\nPlace your hands on the bar, with your hands about shoulder width apart.\nPosition your feet back from the bar with arms and body straight. This will be your starting position.\nKeeping your body straight, lower your chest to the bar by bending the arms.\nReturn to the starting position by extending the elbows, pressing yourself back up.",
-"instructions_it": null,
+"instructions_en": "Put your hands on the edge of a bench or another support that cannot move, a little wider than your shoulders. Step back until your body is in one straight line from your head to your heels.\nBreathe in and bend your elbows until your lower chest is close to the edge. Your elbows point back and out, not straight out to the sides.\nBreathe out and push until your arms are almost straight.\nKeep your abs and glutes tight so that your hips do not sag. The higher the support, the easier it is: start high, even against a wall, and go lower as you get stronger.",
+"instructions_it": "Appoggia le mani sul bordo di una panca o di un altro sostegno che non possa muoversi, un po' più larghe delle spalle. Porta indietro i piedi finché il corpo è in linea dalla testa ai talloni.\nInspira e piega i gomiti finché la parte bassa del petto è vicina al bordo. I gomiti vanno indietro e in fuori, non del tutto di lato.\nEspirando spingi finché le braccia sono quasi distese.\nTieni contratti addominali e glutei, così il bacino non cede. Più alto è l'appoggio, più è facile: comincia in alto, anche contro un muro, e scendi man mano che migliori.",
 "media_ref": null,
 "archived": false
 },
@@ -10008,8 +10114,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Position a bar in a rack to about waist height. You can also use a smith machine.\nTake a wider than shoulder width grip on the bar and position yourself hanging underneath the bar. Your body should be straight with your heels on the ground with your arms fully extended. This will be your starting position.\nBegin by flexing the elbow, pulling your chest towards the bar. Retract your shoulder blades as you perform the movement.\nPause at the top of the motion, and return yourself to the start position.\nRepeat for the desired number of repetitions.",
-"instructions_it": null,
+"instructions_en": "Put a bar in a rack just below waist height and check that it cannot move or roll. Lie under it, hold it with your palms facing your feet, hands a little wider than your shoulders, and rest on your heels with your body in one straight line.\nBreathe out and pull until your chest touches the bar. Bring your shoulder blades together.\nBreathe in and go down slowly until your arms are almost straight.\nKeep your abs and glutes tight so that your hips do not drop. A higher bar or bent knees make it easier, a lower bar makes it harder.",
+"instructions_it": "Metti una sbarra sul rack poco più in basso della vita e controlla che non possa muoversi o rotolare. Mettiti sotto, impugnala con i palmi verso i piedi e le mani un po' più larghe delle spalle, e appoggiati sui talloni con il corpo in linea.\nEspirando tira finché il petto tocca la sbarra. Avvicina le scapole.\nInspira e scendi lentamente finché le braccia sono quasi distese.\nTieni contratti addominali e glutei, così il bacino non cede. Con la sbarra più alta o le ginocchia piegate è più facile, con la sbarra più bassa è più difficile.",
 "media_ref": null,
 "archived": false
 },
@@ -10434,8 +10540,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Stand upright with your feet together and arms at your sides. Jump your feet out to the sides while simultaneously raising your arms overhead.\nJump again to bring your feet back together and your arms back down to your sides, landing softly on the balls of your feet. Repeat at a steady, rhythmic pace.\nJumping jacks are a simple, equipment-free way to raise your heart rate. A 150 lb person will burn about 300 calories doing jumping jacks continuously for 30 minutes.",
-"instructions_it": null,
+"instructions_en": "Stand with your feet together, your knees slightly bent and your arms by your sides.\nWith a small jump, move your feet apart, wider than your shoulders, and at the same time raise your arms out to the sides until they are overhead.\nWith another small jump, bring your feet together and your arms down.\nKeep a steady rhythm, breathe regularly and land softly on the balls of your feet. To avoid jumping, step out to the side with one foot at a time.",
+"instructions_it": "In piedi, con i piedi uniti, le ginocchia appena piegate e le braccia lungo i fianchi.\nCon un piccolo salto apri le gambe, più larghe delle spalle, e intanto alza le braccia di lato fin sopra la testa.\nCon un altro piccolo salto riunisci i piedi e abbassa le braccia.\nTieni un ritmo costante, respira regolarmente e atterra morbido sull'avampiede. Per non saltare, fai un passo di lato con un piede alla volta.",
 "media_ref": null,
 "archived": false
 },
@@ -11205,6 +11311,33 @@
 "archived": false
 },
 {
+"id": "4046a39a-54f2-5199-8ced-b4a8adf821e0",
+"source": "builtin",
+"source_ref": "knee-push-up",
+"name_en": "Knee Push-Up",
+"name_it": "Piegamenti sulle ginocchia",
+"equipment_kinds": [],
+"primary_muscles": [
+"chest"
+],
+"secondary_muscles": [
+"shoulders",
+"triceps",
+"abdominals"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "push",
+"tracking_type": "reps_only",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Kneel on a mat and put your hands on the floor, a little wider than your shoulders. Move your hips forward until your body is in one straight line from your head to your knees.\nBreathe in and bend your elbows until your chest is close to the floor. Your elbows point back and out, not straight out to the sides.\nBreathe out and push until your arms are almost straight.\nKeep your abs and glutes tight for the whole set. When you can do many repetitions, move on to incline push-ups or normal push-ups.",
+"instructions_it": "Mettiti in ginocchio su un tappetino e appoggia le mani a terra, un po' più larghe delle spalle. Porta avanti il bacino finché il corpo è in linea dalla testa alle ginocchia.\nInspira e piega i gomiti finché il petto è vicino al pavimento. I gomiti vanno indietro e in fuori, non del tutto di lato.\nEspirando spingi finché le braccia sono quasi distese.\nTieni contratti addominali e glutei per tutta la serie. Quando riesci a fare molte ripetizioni, passa ai piegamenti con le mani rialzate o a quelli a terra.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "94978f65-65fe-5594-ad3f-74a5f57072d4",
 "source": "builtin",
 "source_ref": "Knee_Tuck_Jump",
@@ -11280,6 +11413,36 @@
 "vbt_capable": false,
 "instructions_en": "This drill helps increase arm efficiency during the run. Begin kneeling, left foot in front, right knee down. Apply pressure through the front heel to keep your glutes and hamstrings activated.\nBegin by blocking the arms in long, pendulum like swings. Close the arm angle, blocking with the arms as you would when jogging, progressing to a run and finally a sprint.\nAs soon as your hands pass the hip, accelerate them forward during the sprinting motion to move them as quickly as possible.\nSwitch knees and repeat.",
 "instructions_it": null,
+"media_ref": null,
+"archived": false
+},
+{
+"id": "33c36f6c-7259-533f-a390-809601f83274",
+"source": "builtin",
+"source_ref": "band-lat-pulldown",
+"name_en": "Kneeling Band Lat Pulldown",
+"name_it": "Lat pulldown in ginocchio con elastico",
+"equipment_kinds": [
+"band"
+],
+"primary_muscles": [
+"lats"
+],
+"secondary_muscles": [
+"biceps",
+"middle back",
+"shoulders",
+"forearms"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "pull",
+"tracking_type": "weight_reps",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Pass the band over a bar or a hook above your head and pull it to check that it holds. Kneel in front of it with one end in each hand, palms forward and arms up, with the band already taut.\nKeep your shoulders low, breathe out and pull your elbows down towards your sides until your hands are beside your shoulders.\nPause for a moment, then breathe in and let your arms go up slowly until they are almost straight.\nKeep your trunk still and do not arch your lower back. Kneel on a mat if the floor is hard.",
+"instructions_it": "Passa l'elastico sopra una sbarra o un gancio più alto della testa e tiralo per controllare che regga. Mettiti in ginocchio davanti, con un capo in ogni mano, i palmi in avanti e le braccia in alto, con l'elastico già teso.\nTieni le spalle basse, espira e tira i gomiti in basso verso i fianchi finché le mani sono accanto alle spalle.\nFermati un attimo, poi inspira e fai risalire le braccia lentamente finché sono quasi distese.\nTieni fermo il busto e non inarcare la zona lombare. Se il pavimento è duro, usa un tappetino.",
 "media_ref": null,
 "archived": false
 },
@@ -11557,6 +11720,34 @@
 "archived": false
 },
 {
+"id": "19c2e61d-6474-5817-b98e-c258b94b57e4",
+"source": "builtin",
+"source_ref": "lateral-band-walk",
+"name_en": "Lateral Band Walk",
+"name_it": "Camminata laterale con elastico",
+"equipment_kinds": [
+"band"
+],
+"primary_muscles": [
+"abductors"
+],
+"secondary_muscles": [
+"glutes",
+"quadriceps"
+],
+"category": "strength",
+"mechanic": "isolation",
+"force": "push",
+"tracking_type": "weight_reps",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Put a small loop band around your thighs, just above your knees. Stand with your feet hip-width apart, bend your knees and lean slightly forward with your back straight.\nStep sideways with one foot, pushing against the band.\nBring the other foot closer slowly, without letting the band go slack or your feet touch.\nTake the planned number of steps, then go back the other way. Breathe regularly and keep your hips at the same height, your toes forward and your knees in line with your feet. With the band around your ankles it is harder.",
+"instructions_it": "Metti un elastico piccolo ad anello intorno alle cosce, appena sopra le ginocchia. Tieni i piedi larghi come il bacino, piega le ginocchia e inclina leggermente il busto con la schiena dritta.\nFai un passo di lato con un piede, spingendo contro l'elastico.\nAvvicina l'altro piede lentamente, senza allentare l'elastico: i piedi non si toccano mai.\nFai i passi previsti, poi torna dall'altra parte. Respira regolarmente e tieni il bacino sempre alla stessa altezza, le punte in avanti e le ginocchia in linea con i piedi. Con l'elastico alle caviglie è più difficile.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "61b2d189-e928-535c-b56e-8911d445fe06",
 "source": "builtin",
 "source_ref": "Lateral_Bound",
@@ -11667,8 +11858,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "To begin, stand on an exercise band so that tension begins at arm's length. Grasp the handles using a pronated (palms facing your thighs) grip that is slightly less than shoulder width. The handles should be resting on the sides of your thighs. Your arms should be extended with a slight bend at the elbows and your back should be straight. This will be your starting position.\nUse your side shoulders to lift the handles to the sides as you exhale. Continue to lift the handles until they are slightly above parallel. Tip: As you lift the handles, slightly tilt the hand as if you were pouring water and keep your arms extended. Also, keep your torso stationary and pause for a second at the top of the movement.\nLower the handles back down slowly to the starting position. Inhale as you perform this portion of the movement.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Stand on the middle of the band with your feet hip-width apart. Hold one end in each hand, arms by your sides, palms facing your thighs and elbows slightly bent.\nBreathe out and raise your arms out to the sides, a little in front of your body, until your hands are at shoulder height.\nPause for a moment, then breathe in and lower your arms slowly.\nKeep your trunk still and your shoulders away from your ears. If you have to swing your body to lift your arms, use a lighter band.",
+"instructions_it": "Sali al centro dell'elastico con i piedi larghi come il bacino. Tieni un capo in ogni mano, con le braccia lungo i fianchi, i palmi verso le cosce e i gomiti appena piegati.\nEspirando alza le braccia ai lati, un po' davanti al corpo, finché le mani sono all'altezza delle spalle.\nFermati un attimo, poi inspira e abbassa le braccia lentamente.\nTieni fermo il busto e le spalle lontane dalle orecchie. Se per salire devi darti slancio, usa un elastico più leggero.",
 "media_ref": null,
 "archived": false
 },
@@ -12787,6 +12978,31 @@
 "archived": false
 },
 {
+"id": "fa60da8b-7495-582b-9e45-bf7025c54c21",
+"source": "builtin",
+"source_ref": "lying-leg-raise",
+"name_en": "Lying Leg Raise",
+"name_it": "Leg raise da sdraiato",
+"equipment_kinds": [],
+"primary_muscles": [
+"abdominals"
+],
+"secondary_muscles": [
+"quadriceps"
+],
+"category": "strength",
+"mechanic": "isolation",
+"force": "pull",
+"tracking_type": "reps_only",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Lie on your back with your legs together and almost straight. Put your hands on the floor by your sides, palms down, and press your lower back gently into the floor.\nBreathe out and raise your legs until they point straight up.\nBreathe in and lower them slowly until your heels are just above the floor.\nIf your lower back lifts off the floor, stop higher up or bend your knees to make it easier.",
+"instructions_it": "Sdraiati sulla schiena con le gambe unite e quasi distese. Appoggia le mani a terra lungo i fianchi, con i palmi in giù, e premi leggermente la zona lombare contro il pavimento.\nEspirando alza le gambe finché puntano in alto.\nInspira e abbassale lentamente finché i talloni sono appena sopra il pavimento.\nSe la zona lombare si stacca da terra, fermati più in alto o piega le ginocchia: diventa più facile.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "6b36ea52-fd7f-5c2c-993b-7327e47b312a",
 "source": "builtin",
 "source_ref": "Lying_Machine_Squat",
@@ -13520,8 +13736,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Using the leg pad of a lat pulldown machine or a preacher bench, position yourself so that your ankles are under the pads, knees on the seat, and you are facing away from the machine. You should be upright and maintaining good posture.\nThis will be your starting position. Lower yourself under control until your knees are almost completely straight.\nRemaining in control, raise yourself back up to the starting position.\nIf you are unable to complete a rep, use a band, a partner, or push off of a box to aid in completing a repetition.",
-"instructions_it": null,
+"instructions_en": "Kneel on a soft pad and hold your heels down under something that cannot move, or ask someone to hold them. Keep your body straight from your knees to your head, hands ready in front of your chest.\nBreathe in and lean forward as slowly as you can, moving only at the knees.\nWhen you can no longer hold yourself, land on your hands, bending your elbows to soften the landing, and let your chest come close to the floor.\nBreathe out, push off the floor with your hands and pull with the back of your thighs to come back up. It is a very hard exercise and leaves your muscles sore: start with a few repetitions and add more over the weeks.",
+"instructions_it": "Mettiti in ginocchio su un cuscino e blocca i talloni sotto qualcosa che non possa muoversi, o fatteli tenere da qualcuno. Tieni il corpo dritto dalle ginocchia alla testa, con le mani pronte davanti al petto.\nInspira e scendi in avanti più lentamente che puoi, muovendo solo le ginocchia.\nQuando non riesci più a trattenerti, appoggia le mani a terra, piegando i gomiti per attutire, e lascia che il petto si avvicini al pavimento.\nEspirando spingi con le mani e tira con i muscoli dietro le cosce per risalire. È un esercizio molto difficile e lascia i muscoli indolenziti: comincia con poche ripetizioni e aumentale col passare delle settimane.",
 "media_ref": null,
 "archived": false
 },
@@ -15226,6 +15442,33 @@
 "archived": false
 },
 {
+"id": "9fcc6260-a5bd-5a1a-88fe-8ba3ebcbc3ed",
+"source": "builtin",
+"source_ref": "pike-push-up",
+"name_en": "Pike Push-Up",
+"name_it": "Piegamenti a V rovesciata (pike push-up)",
+"equipment_kinds": [],
+"primary_muscles": [
+"shoulders"
+],
+"secondary_muscles": [
+"triceps",
+"chest",
+"traps"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "push",
+"tracking_type": "reps_only",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Start as for a push-up, with your hands a little wider than your shoulders. Walk your feet forward and lift your hips until your body makes an upside-down V. Your heels may come off the floor.\nBreathe in, bend your elbows back and out, not straight out to the sides, and lower your head in front of your hands until it is close to the floor.\nBreathe out and push back up the same way until your arms are almost straight.\nKeep your hips high: if they drop, it becomes a normal push-up. Go down only as far as you can control. Raising your feet makes it harder.",
+"instructions_it": "Parti come per un piegamento, con le mani un po' più larghe delle spalle. Avvicina i piedi alle mani e alza il bacino finché il corpo forma una V rovesciata. I talloni possono staccarsi da terra.\nInspira, piega i gomiti indietro e in fuori, non del tutto di lato, e porta la testa davanti alle mani, finché è vicina al pavimento.\nEspirando spingi e risali lungo lo stesso percorso finché le braccia sono quasi distese.\nTieni il bacino alto: se scende, diventa un piegamento normale. Scendi solo fin dove hai il controllo. Con i piedi rialzati è più difficile.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "c70273f7-05c0-5ee7-a345-3d5e9e31a33c",
 "source": "builtin",
 "source_ref": "Pin_Presses",
@@ -16062,8 +16305,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Lie on the floor face down and place your hands about 36 inches apart from each other holding your torso up at arms length.\nPlace your toes on top of a flat bench. This will allow your body to be elevated. Note: The higher the elevation of the flat bench, the higher the resistance of the exercise is.\nLower yourself until your chest almost touches the floor as you inhale.\nUsing your pectoral muscles, press your upper body back up to the starting position and squeeze your chest. Breathe out as you perform this step.\nAfter a second pause at the contracted position, repeat the movement for the prescribed amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Put your hands on the floor, a little wider than your shoulders, and your toes on a bench that cannot move. Hold your body in one straight line from your head to your heels.\nBreathe in and bend your elbows until your chest is close to the floor. Your elbows point back and out, not straight out to the sides.\nBreathe out and push until your arms are almost straight.\nKeep your abs and glutes tight so that your hips do not sag. The higher your feet, the harder it is and the more your shoulders work.",
+"instructions_it": "Appoggia le mani a terra, un po' più larghe delle spalle, e le punte dei piedi su una panca che non possa muoversi. Tieni il corpo in linea dalla testa ai talloni.\nInspira e piega i gomiti finché il petto è vicino al pavimento. I gomiti vanno indietro e in fuori, non del tutto di lato.\nEspirando spingi finché le braccia sono quasi distese.\nTieni contratti addominali e glutei, così il bacino non cede. Più alti sono i piedi, più è difficile e più lavorano le spalle.",
 "media_ref": null,
 "archived": false
 },
@@ -18759,8 +19002,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "To begin, stand on an exercise band so that tension begins at arm's length. Grasp the handles and lift them so that the hands are at shoulder height at each side.\nRotate the wrists so that the palms of your hands are facing forward. Your elbows should be bent, with the upper arms and forearms in line to the torso. This is your starting position.\nAs you exhale, lift the handles up until your arms are fully extended overhead.",
-"instructions_it": null,
+"instructions_en": "Stand on the middle of the band with your feet hip-width apart. Hold one end in each hand at shoulder height, palms forward, with the band running behind your elbows.\nTighten your abs, breathe out and press your hands up until your arms are almost straight above your shoulders.\nBreathe in and come down slowly until your hands are at shoulder height again.\nDo not lean back. If you cannot get your arms up without arching your back, use a lighter band.",
+"instructions_it": "Sali al centro dell'elastico con i piedi larghi come il bacino. Tieni un capo in ogni mano all'altezza delle spalle, con i palmi in avanti e l'elastico che passa dietro i gomiti.\nContrai gli addominali, espira e spingi le mani in alto finché le braccia sono quasi distese sopra le spalle.\nInspira e scendi lentamente finché le mani tornano all'altezza delle spalle.\nNon inclinarti all'indietro. Se per arrivare in alto devi inarcare la schiena, usa un elastico più leggero.",
 "media_ref": null,
 "archived": false
 },
@@ -19618,8 +19861,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Lie down on the floor placing your feet either under something that will not move or by having a partner hold them. Your legs should be bent at the knees.\nPlace your hands behind your head and lock them together by clasping your fingers. This is the starting position.\nElevate your upper body so that it creates an imaginary V-shape with your thighs. Breathe out when performing this part of the exercise.\nOnce you feel the contraction for a second, lower your upper body back down to the starting position while inhaling.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Lie on your back with your knees bent and your feet flat on the floor. Put your hands beside your head, by your ears.\nBreathe out and lift your head and shoulders, then the rest of your back, until your trunk is almost upright.\nBreathe in and go down slowly: first your lower back touches the floor, then your shoulders.\nDo not pull your head with your hands and do not use momentum. If your feet come up or your lower back hurts, do crunches instead.",
+"instructions_it": "Sdraiati sulla schiena con le ginocchia piegate e le piante dei piedi a terra. Metti le mani ai lati della testa, vicino alle orecchie.\nEspirando solleva la testa e le spalle, poi il resto della schiena, finché il busto è quasi verticale.\nInspira e scendi lentamente: prima tocca terra la zona lombare, poi le spalle.\nNon tirare la testa con le mani e non darti slancio. Se i piedi si alzano o senti male alla zona lombare, fai i crunch.",
 "media_ref": null,
 "archived": false
 },
@@ -20575,7 +20818,7 @@
 "source": "builtin",
 "source_ref": "Speed_Band_Overhead_Triceps",
 "name_en": "Speed Band Overhead Triceps",
-"name_it": null,
+"name_it": "Estensioni tricipiti sopra la testa con elastico",
 "equipment_kinds": [
 "band"
 ],
@@ -20590,8 +20833,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "For this exercise anchor a band to the ground. We used an incline bench and anchored the band to the base, standing over the bench. Alternatively, this could be performed standing on the band.\nTo begin, pull the band behind your head, holding it with a pronated grip and your elbows up. This will be your starting position.\nTo perform the movement, extend through the elbow to to straighten your arms, ensuring that you keep your upper arm in place.\nPause, and then return to the starting position.",
-"instructions_it": null,
+"instructions_en": "Anchor the band near the floor to something that cannot move and turn your back to it. Hold one end in each hand behind your head, palms facing each other and elbows pointing up and forward, and put one foot forward.\nLean slightly forward and tighten your abs. The band should already be taut.\nBreathe out and straighten your arms, moving only your forearms, until they are almost straight.\nBreathe in and bend your elbows slowly until your hands are behind your head again. Do not let your elbows open out to the sides or your lower back arch.",
+"instructions_it": "Fissa l'elastico vicino a terra a qualcosa che non possa muoversi e dagli le spalle. Tieni un capo in ogni mano dietro la testa, con i palmi uno verso l'altro e i gomiti rivolti in alto e in avanti, e porta un piede avanti.\nInclinati leggermente in avanti e contrai gli addominali. L'elastico deve essere già teso.\nEspirando distendi le braccia, muovendo solo gli avambracci, finché sono quasi dritte.\nInspira e piega i gomiti lentamente finché le mani tornano dietro la testa. Non aprire i gomiti verso l'esterno e non inarcare la zona lombare.",
 "media_ref": null,
 "archived": false
 },
@@ -21076,7 +21319,7 @@
 "source": "builtin",
 "source_ref": "Squats_-_With_Bands",
 "name_en": "Squats - With Bands",
-"name_it": null,
+"name_it": "Squat con elastico",
 "equipment_kinds": [
 "band"
 ],
@@ -21096,8 +21339,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "To start out, make sure that the exercise band is at an even split between both the left and right side of the body. To do this, use your hands to grab both sides of the band and place both feet in the middle of the band. Your feet should be shoulder width apart from each other.\nWhen holding the bands, they should be the same height on each side. You should be using a pronated grip (palms facing forward) and have the handles of the bands next to your face for this exercise. This is the starting position.\nSlowly start to bend the knees and lower the legs so that your thighs are parallel to the floor while exhaling.\nUse the heel of your feet to push your body up to the starting position as you exhale.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Stand on the middle of the band with your feet a little wider than your shoulders and your toes slightly out. Hold one end in each hand at your shoulders, with the band outside your legs.\nBreathe in and lower yourself, moving your hips back and bending your knees, until your thighs are parallel to the floor. Your knees follow the direction of your toes.\nBreathe out and push the floor away until you are standing again. The band pulls hardest at the top.\nKeep your heels on the floor and your back straight. Check that the band is under the middle of your feet and cannot slip off.",
+"instructions_it": "Sali al centro dell'elastico con i piedi un po' più larghi delle spalle e le punte leggermente in fuori. Tieni un capo in ogni mano all'altezza delle spalle, con l'elastico all'esterno delle gambe.\nInspira e scendi, portando indietro il bacino e piegando le ginocchia, finché le cosce sono parallele al pavimento. Le ginocchia seguono la direzione delle punte.\nEspirando spingi contro il pavimento e torna in piedi. L'elastico tira di più in alto.\nTieni i talloni a terra e la schiena dritta. Controlla che l'elastico passi sotto il centro dei piedi e non possa scivolare via.",
 "media_ref": null,
 "archived": false
 },
@@ -24131,6 +24374,32 @@
 "vbt_capable": false,
 "instructions_en": "To begin, step onto the treadmill and select the desired option from the menu. Most treadmills have a manual setting, or you can select a program to run. Typically, you can enter your age and weight to estimate the amount of calories burned during exercise. Elevation can be adjusted to change the intensity of the workout.\nTreadmills offer convenience, cardiovascular benefits, and usually have less impact than walking outside. When walking, you should move at a moderate to fast pace, not a leisurely one. Being an activity of lower intensity, walking doesn't burn as many calories as some other activities, but still provides great benefit. A 150 lb person will burn about 175 calories walking 4 miles per hour for 30 minutes, compared to 450 calories running twice as fast. Maintain proper posture as you walk, and only hold onto the handles when necessary, such as when dismounting or checking your heart rate.",
 "instructions_it": "Sali sul tapis roulant e scegli il programma dal menu: quasi tutti hanno una modalità manuale. Di solito puoi inserire età e peso per stimare le calorie. Cambiando la pendenza cambi l'intensità.\nIl tapis roulant è comodo, fa bene al cuore e di solito ha meno impatto di una camminata all'aperto. Cammina a passo moderato o veloce, non da passeggio. Essendo un'attività meno intensa brucia meno calorie di altre, ma fa comunque molto bene: una persona di 68 kg consuma circa 175 calorie camminando 30 minuti a 6,4 km/h, contro le 450 di chi corre al doppio della velocità. Tieni una buona postura e usa le maniglie solo quando serve, per esempio per scendere o misurare i battiti.",
+"media_ref": null,
+"archived": false
+},
+{
+"id": "19ddf2ad-ea38-5bea-9256-8c76fd74ea2e",
+"source": "builtin",
+"source_ref": "wall-sit",
+"name_en": "Wall Sit",
+"name_it": "Sedia al muro (wall sit)",
+"equipment_kinds": [],
+"primary_muscles": [
+"quadriceps"
+],
+"secondary_muscles": [
+"glutes",
+"adductors"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "static",
+"tracking_type": "duration",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Lean your back against a smooth wall and walk your feet about half a metre forward, hip-width apart.\nSlide down until your thighs are parallel to the floor and your knees are above your ankles.\nHold the position for the planned time, with your back on the wall and your feet flat. Breathe normally, do not hold your breath.\nTo finish, push with your legs and slide back up. If it is too hard, or your knees hurt, stay higher.",
+"instructions_it": "Appoggia la schiena a un muro liscio e porta i piedi avanti di circa mezzo metro, larghi come il bacino.\nScivola giù finché le cosce sono parallele al pavimento e le ginocchia sono sopra le caviglie.\nMantieni la posizione per il tempo previsto, con la schiena al muro e le piante dei piedi a terra. Respira normalmente, non trattenere il fiato.\nPer finire, spingi con le gambe e risali lungo il muro. Se è troppo difficile, o ti fanno male le ginocchia, resta più in alto.",
 "media_ref": null,
 "archived": false
 },
