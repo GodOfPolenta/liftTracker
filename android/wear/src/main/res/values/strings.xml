@@ -69,7 +69,7 @@
     <string name="delete_question">Delete the workout?</string>
     <string name="delete_no_sets">No sets done</string>
     <string name="delete_confirm">Delete</string>
-    <string name="finish_hint">To finish, swipe right</string>
+    <string name="finish_hint">Swipe right to finish</string>
     <string name="complete_all">All sets done</string>
     <plurals name="complete_sets">
         <item quantity="one">%1$d set</item>

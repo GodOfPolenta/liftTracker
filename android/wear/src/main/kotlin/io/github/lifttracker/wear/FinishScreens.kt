@@ -39,9 +39,9 @@ import kotlinx.coroutines.delay
 /** How long the question on finishing waits for an answer. */
 const val FINISH_QUESTION_MS = 6_000L
 
-private const val QUESTION_TOP = 0.11f
+private const val QUESTION_TOP = 0.15f
 private const val SAVED_TOP = 0.14f
-private const val TITLE_WIDTH = 0.72f
+private const val TITLE_WIDTH = 0.68f
 private const val BUTTON_WIDTH = 0.6f
 private val BUTTON_HEIGHT = 48.dp
 

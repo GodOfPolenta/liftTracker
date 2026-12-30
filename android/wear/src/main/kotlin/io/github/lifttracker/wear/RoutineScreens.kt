@@ -33,15 +33,18 @@ import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import io.github.lifttracker.core.watch.RoutineChoice
 import io.github.lifttracker.core.watch.WatchRoutines
 
-private const val NAME_TOP = 0.1f
+private const val NAME_TOP = 0.15f
 private const val NAME_WIDTH = 0.72f
 private const val MESSAGE_WIDTH = 0.76f
 private const val LIST_TOP = 0.11f
-private val EDGE_ROOM = 58.dp
+private val EDGE_ROOM = 66.dp
 private val TOUCH = 48.dp
 
 /** Where the person is among the routines: nothing here starts anything. */
@@ -128,11 +131,11 @@ fun RoutineHomeContent(
         Button(
             onClick = if (single) onMore else onOthers,
             colors = ButtonDefaults.filledTonalButtonColors(),
+            // Apart from "Start": a finger on one must not hit the other.
             modifier =
                 Modifier
-                    .align(
-                        Alignment.BottomCenter,
-                    ).padding(bottom = EDGE_ROOM)
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = EDGE_ROOM)
                     .defaultMinSize(minHeight = TOUCH),
         ) {
             Text(stringResource(if (single) R.string.workout_more else R.string.routines_other), maxLines = 1)
@@ -163,6 +166,8 @@ fun RoutineListContent(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
         val side: Dp = maxWidth
+        // Rows shrink towards the edge of a round screen.
+        val spec = rememberTransformationSpec()
         TransformingLazyColumn(
             state = rememberTransformingLazyColumnState(),
             // Under the time of day, which stays.
@@ -182,7 +187,8 @@ fun RoutineListContent(
                 Button(
                     onClick = { onPick(other.id) },
                     colors = ButtonDefaults.filledTonalButtonColors(),
-                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = TOUCH),
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).defaultMinSize(minHeight = TOUCH),
+                    transformation = SurfaceTransformation(spec),
                     secondaryLabel = other.line?.let { line -> { Text(line, maxLines = 1) } },
                 ) {
                     Text(other.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -192,7 +198,8 @@ fun RoutineListContent(
                 Button(
                     onClick = onMore,
                     colors = ButtonDefaults.filledTonalButtonColors(),
-                    modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = TOUCH),
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec).defaultMinSize(minHeight = TOUCH),
+                    transformation = SurfaceTransformation(spec),
                 ) {
                     Text(stringResource(R.string.workout_more), maxLines = 1)
                 }

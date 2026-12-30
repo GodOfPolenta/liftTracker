@@ -68,6 +68,7 @@ private const val LONG_VALUE = 4
 private const val SECONDS_PER_MINUTE = 60
 private const val TOP_LINE = 0.035f
 private const val HEADER_TOP = 0.095f
+private const val HINT_WIDTH = 0.6f
 private const val MAX_FONT_SCALE = 1f
 private val DOT = 6.dp
 private val TOP_GAP = 6.dp
@@ -173,6 +174,8 @@ private fun BoxScope.SetHeader(
             if (hint) {
                 Text(
                     stringResource(R.string.finish_hint),
+                    // Clear of the rest along the edge.
+                    modifier = Modifier.width(side * HINT_WIDTH),
                     style = MaterialTheme.typography.labelMedium,
                     textAlign = TextAlign.Center,
                     maxLines = 2,

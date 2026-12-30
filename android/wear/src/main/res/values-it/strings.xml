@@ -68,7 +68,7 @@
     <string name="delete_question">Eliminare l\'allenamento?</string>
     <string name="delete_no_sets">Nessuna serie fatta</string>
     <string name="delete_confirm">Elimina</string>
-    <string name="finish_hint">Per terminare, scorri verso destra</string>
+    <string name="finish_hint">Scorri a destra per terminare</string>
     <string name="complete_all">Hai fatto tutte le serie</string>
     <plurals name="complete_sets">
         <item quantity="one">%1$d serie</item>
