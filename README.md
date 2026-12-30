@@ -61,8 +61,8 @@ with the scripts that make them, so that other projects can use them too.
 
 **Is your equipment different?** You can replace a single animation with one of your own machine, on your server and
 without touching the code: [Animations for your own gym](backend/animations/README.md#animations-for-your-own-gym).
-You can also [ask for an exercise or a machine](https://github.com/PolentaLabs/liftTracker/issues/new/choose) that is
-missing.
+You can also [ask for the animation of an exercise or a machine](https://github.com/PolentaLabs/exercise-animations/issues/new?template=animation_request.yml)
+that is missing.
 
 ## Make it yours
 
