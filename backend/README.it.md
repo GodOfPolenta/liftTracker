@@ -1,9 +1,9 @@
 # backend
 
 Backend di liftTracker da installare in casa: il punto unico per **allenamenti,
-routine, attrezzatura della palestra e registrazioni dei sensori** (ADR 0015). API:
+schede, attrezzatura della palestra e registrazioni dei sensori** (ADR 0015). API:
 [`docs/api.md`](../docs/api.md) (in inglese). Espone anche un server MCP (sotto), così
-un assistente AI può leggere i tuoi allenamenti e scrivere le routine. Dalla versione
+un assistente AI può leggere i tuoi allenamenti e scrivere le schede. Dalla versione
 0.4 lo stesso container serve anche la [web app](../web/README.it.md) su `/`: apri
 `http://<indirizzo del server>:8000/` dal telefono o dal PC. Parti da zero?
 Comincia da [Per iniziare](../docs/getting-started.it.md).
@@ -92,7 +92,7 @@ backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
 
 ## Assistente dentro l'app
 
-Facoltativo: una chat, scritta o a voce, che legge gli allenamenti di una persona e propone routine, anche dalla foto di una scheda su carta,
+Facoltativo: una chat, scritta o a voce, che legge gli allenamenti di una persona e propone schede, anche dalla foto di una scheda su carta,
 e raccoglie le segnalazioni sull'app per l'amministratore
 (contratto e protezioni: [`docs/assistant.md`](../docs/assistant.md), in inglese). La paga chi gestisce il server.
 
@@ -100,7 +100,7 @@ e raccoglie le segnalazioni sull'app per l'amministratore
 2. Crea una chiave API in quel workspace. Scrivila solo nel file `.env` accanto a `compose.yaml` (su TrueNAS, nelle variabili d'ambiente
    dell'app), come `LIFTTRACKER_AI_KEY`. Non metterla mai nell'app, in una chat o in un repository.
 3. Riavvia il backend. Deve poter raggiungere `api.anthropic.com`.
-4. L'amministratore trova la chat in **Routine**. Per gli altri si attiva in **Impostazioni → Persone su questo server**,
+4. L'amministratore trova la chat in **Schede**. Per gli altri si attiva in **Impostazioni → Persone su questo server**,
    dove si vede anche il consumo del mese. Ognuno accetta prima che venga inviato qualcosa.
 
 Di base una persona può usare 5 USD al mese e tutto il server 20 USD: si cambiano con `LIFTTRACKER_AI_PERSON_USD` e
@@ -175,7 +175,7 @@ Il backend espone anche un server [MCP](https://modelcontextprotocol.io) su `/mc
 (contratto: [`docs/mcp.md`](../docs/mcp.md), in inglese). Un assistente AI può così
 elencare i tuoi allenamenti, leggere serie e storico di un esercizio, decodificare le
 registrazioni dei sensori e, dalla versione 0.3, cercare nel catalogo degli esercizi,
-leggere l'attrezzatura della palestra e scrivere le routine. Una routine scritta
+leggere l'attrezzatura della palestra e scrivere le schede. Una scheda scritta
 dall'assistente aspetta la tua approvazione, a meno che tu non attivi le modifiche
 dirette nel profilo. Usa lo stesso tipo di token dell'app e vede solo i dati
 dell'utente del token.
@@ -218,7 +218,7 @@ Con Claude Code in casa:
    per esempio, "elenca i miei allenamenti liftTracker di questa settimana".
 
 Dalla versione 0.39 il server dà a ogni assistente anche le
-[regole per scrivere le routine](src/lifttracker_backend/routine_guide.md) (in inglese): recuperi, superset,
+[regole per scrivere le schede](src/lifttracker_backend/routine_guide.md) (in inglese): recuperi, superset,
 riscaldamento, carichi. Quello che vale solo per te va nelle note dell'assistente, nell'app.
 
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
@@ -231,7 +231,7 @@ server una volta per token con nomi diversi (`lifttracker-anna`, `lifttracker-br
 L'assistente lavora così sui dati di entrambi dallo stesso PC, e il nome del server dice
 di chi sono i dati che uno strumento tocca.
 
-Con un token di questo tipo l'assistente legge tutto, propone le routine (le approvi tu
+Con un token di questo tipo l'assistente legge tutto, propone le schede (le approvi tu
 nell'app) e può correggere direttamente un allenamento registrato o l'attrezzatura
 della palestra; ogni correzione è conservata con la copia precedente (`list_changes`),
 così si può annullare.
@@ -239,7 +239,7 @@ così si può annullare.
 Dalla versione 0.18 l'assistente ha anche ciò che serve a un coach: un quadro da cui
 partire (settimane recenti, esercizi pronti per più carico, che cosa ancora non sa),
 note che restano tra una conversazione e l'altra (obiettivi, limiti, decisioni),
-commenti su un allenamento e piccole modifiche a una routine. In Claude Code le
+commenti su un allenamento e piccole modifiche a una scheda. In Claude Code le
 richieste già pronte `weekly_review` e `next_block` compaiono tra i comandi `/` del
 server.
 
@@ -255,7 +255,7 @@ tuo, che quindi resta chiuso.
    codice. In **Persone** attiva la condivisione con il gruppo.
 3. Sul tuo server: **Persone → Copia su un altro server**, e scrivi lì il codice.
 
-Si copiano gli allenamenti finiti con battito e note, le sessioni sul tapis roulant, le routine, i tuoi esercizi e la
+Si copiano gli allenamenti finiti con battito e note, le sessioni sul tapis roulant, le schede, i tuoi esercizi e la
 tua palestra. Mai il peso, le misure, il sonno e gli altri dati di salute, né come ti sei sentito. Ogni persona del tuo
 server decide per sé. I tuoi amici compaiono in **Persone** del tuo server. Per smettere usa la stessa pagina; quello che è già stato copiato si elimina sull'altro server.
 

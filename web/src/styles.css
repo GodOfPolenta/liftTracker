@@ -311,6 +311,7 @@ table.timeline th { padding: 5px 4px; text-align: right; font-weight: 400; font-
 table.timeline th:first-child { text-align: left; }
 table.timeline tbody:first-child tr:first-child td { border-top: 0; }
 table.timeline a.cell { display: block; margin: -8px 0; padding: 8px 0 13px; line-height: 1.4; text-underline-offset: 3px; }
+.lines { display: grid; gap: 8px; }
 details > summary { min-height: 44px; display: flex; align-items: center; font-weight: 600; cursor: pointer; }
 details > summary::before { content: "+"; width: 1.4em; font-weight: 700; }
 details[open] > summary::before { content: "−"; }

@@ -144,7 +144,8 @@ function GymEdit(props: { id?: string }) {
   const totals = barbellTotals(preview);
   const wrong = (part: Part) => checked && incomplete(form).includes(part) && <p className="error" role="alert">{t("gym.incomplete")}</p>;
   // Where plates never run out the list goes on in the same way.
-  const most = form.counted ? 40 : 8;
+  const most = 8;
+  const total = (kg: number) => u.number(of.plates.shownLoad(kg));
   return (
     <Page
       narrow
@@ -249,7 +250,7 @@ function GymEdit(props: { id?: string }) {
       <button className="link" aria-label={`${t("gym.add")}: ${t("gym.plates")}`} onClick={() => patch({ plates: [...form.plates, { id: uuidv7(), kg: null, count: 2, unlimited: false }] })}><Icon name="plus" size={20} />{t("gym.add")}</button>
         </>
       )}
-      {totals.length > 1 && of.bars.system === of.plates.system && <p className="muted">{t("gym.totals", { list: `${totals.slice(0, most).map((v) => u.number(of.plates.shownLoad(v))).join(", ")}${totals.length > most ? "…" : ""} ${of.plates.mass}` })}</p>}
+      {totals.length > 1 && of.bars.system === of.plates.system && <p className="muted">{t("gym.totals", { list: `${totals.slice(0, most).map(total).join(", ")}${totals.length > most ? "…" : ""}${form.counted && totals.length > most ? ` ${t("gym.upTo", { most: total(totals.at(-1)!) })}` : ""} ${of.plates.mass}` })}</p>}
 
       <div className="part-head"><h2>{t("gym.dumbbells")}</h2>{unitSwitch("dumbbells", t("gym.dumbbells"))}</div>
       {form.dumbbells.length > 0 && <Heads of={(["gym.from", "gym.to", "gym.step"] as const).map((k) => t(k, { unit: of.dumbbells.mass }))} />}

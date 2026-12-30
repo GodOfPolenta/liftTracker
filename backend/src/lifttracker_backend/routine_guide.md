@@ -4,6 +4,9 @@ General rules, the same for everybody who uses the app. What is true for one per
 load, who decides) is in their coach notes, in `get_coach_context`: where the two differ, the notes win, except on
 "Health comes first".
 
+In Italian the app calls a routine "scheda", plural "schede": use that word when you write in Italian. People may still say
+"routine"; it is the same thing.
+
 ## Before writing
 
 1. Call `get_coach_context`: notes, last weeks, routines, pending and rejected proposals, gaps. Ask about the gaps that

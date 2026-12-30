@@ -15,7 +15,7 @@ import type { Gym } from "../lib/types";
 import { activeWorkout, getState, sync } from "../lib/store";
 import { canListen, joined, listen } from "../lib/voice";
 import { forAssistant } from "../lib/workoutchange";
-import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { Icon, Lines, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { type GymAnswer, GymChangeCard } from "./GymChangeCard";
 import { ProposalCard } from "./Routines";
 import { WorkoutChangeCard } from "./WorkoutChangeCard";
@@ -117,7 +117,7 @@ function Consent(props: { onDone: (state: ChatState) => void }) {
     <>
       <p>{t("chat.about")}</p>
       <h2>{t("chat.sentTitle")}</h2>
-      <p>{t("chat.sent")}</p>
+      <Lines text={t("chat.sent")} />
       <label className="check">
         <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
         {t("chat.health")}
