@@ -6,6 +6,7 @@ import android.os.SystemClock
 import android.util.Log
 import com.juul.kable.Advertisement
 import com.juul.kable.AndroidPeripheral
+import com.juul.kable.DiscoveredService
 import com.juul.kable.Peripheral
 import com.juul.kable.Scanner
 import com.juul.kable.State
@@ -17,9 +18,12 @@ import io.github.lifttracker.core.watch.WatchFrames
 import io.github.lifttracker.core.watch.WatchProtocol
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
@@ -96,35 +100,78 @@ class WatchConnection(
 
     private suspend fun session(found: Advertisement) {
         val peripheral = Peripheral(found) { mtu = WatchProtocol.MTU }
+        var events: Job? = null
         try {
             link.connecting = true
             withTimeout(CONNECT_TIMEOUT_MS) { peripheral.connect() }
+            val lost = CompletableDeferred<Unit>()
+            val subscribed = CompletableDeferred<Unit>()
+            events = readEvents(peripheral, subscribed, lost)
             coroutineScope {
-                val subscribed = CompletableDeferred<Unit>()
-                val reader = WatchFrameReader()
-                val events =
-                    launch {
-                        peripheral
-                            .observe(eventsChar) { subscribed.complete(Unit) }
-                            .collect { frame -> reader.accept(frame)?.let(link::receive) }
-                    }
                 withTimeout(SUBSCRIBE_TIMEOUT_MS) { subscribed.await() }
                 link.rememberedWatch = watchId(found.serviceData(service))
                 link.report(WatchLinkState.CONNECTED)
                 link.connecting = false
                 backoff.reset()
-                val writer = launch { writeChanges(peripheral) }
-                peripheral.state.first { it is State.Disconnected }
-                writer.cancel()
-                events.cancel()
+                val work =
+                    listOf(
+                        launch { writeChanges(peripheral) },
+                        launch {
+                            peripheral.state.first { it is State.Disconnected }
+                            lost.complete(Unit)
+                        },
+                        launch {
+                            awaitServiceReplaced(peripheral)
+                            lost.complete(Unit)
+                        },
+                    )
+                lost.await()
+                work.forEach { it.cancel() }
             }
         } finally {
             link.connecting = false
             link.clearLive()
             // Looking for a watch that was just lost starts eagerly again.
             if (link.state.value == WatchLinkState.CONNECTED) searchingSince = SystemClock.elapsedRealtime()
+            events?.cancel()
             withContext(NonCancellable) { release(peripheral) }
         }
+    }
+
+    /**
+     * Not a child of the session: when it ends, Kable switches the events off with a write that nothing can cancel,
+     * and a watch app that was replaced never answers it. The session would wait for ever, and no new one starts.
+     * Closing the peripheral ends it.
+     */
+    @Suppress("TooGenericExceptionCaught") // Kable and the Bluetooth stack throw many types.
+    private suspend fun readEvents(
+        peripheral: Peripheral,
+        subscribed: CompletableDeferred<Unit>,
+        lost: CompletableDeferred<Unit>,
+    ): Job {
+        val reader = WatchFrameReader()
+        return CoroutineScope(currentCoroutineContext().minusKey(Job)).launch {
+            try {
+                peripheral
+                    .observe(eventsChar) { subscribed.complete(Unit) }
+                    .collect { frame -> reader.accept(frame)?.let(link::receive) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                subscribed.completeExceptionally(e)
+                lost.completeExceptionally(e)
+            }
+        }
+    }
+
+    /**
+     * An update of the watch app replaces its Bluetooth service while the paired watch stays connected: what was
+     * subscribed is gone, and only a new session gets the events again.
+     */
+    private suspend fun awaitServiceReplaced(peripheral: Peripheral) {
+        fun ours(all: List<DiscoveredService>?) = all.orEmpty().filter { it.serviceUuid == service }
+        val used = ours(peripheral.services.value)
+        peripheral.services.first { ours(it) != used }
     }
 
     /** One message at a time, each finished; what changed meanwhile is read again after it, latest only. */

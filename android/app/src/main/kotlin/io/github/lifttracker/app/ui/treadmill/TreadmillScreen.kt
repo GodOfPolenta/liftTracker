@@ -94,6 +94,9 @@ import java.util.Locale
 private const val TICK_MS = 500L
 private const val BPM_STEP = 5
 
+/** The second tap of a double one lands on what has just appeared. */
+private const val STRAY_TAP_MS = 500L
+
 @Composable
 fun TreadmillScreen(
     vm: TreadmillViewModel,
@@ -683,8 +686,9 @@ private fun rangeSentence(
 
 @Composable
 private fun StopBeltBar(onStop: () -> Unit) {
+    val shownAt = remember { SystemClock.elapsedRealtime() }
     Button(
-        onClick = onStop,
+        onClick = { if (SystemClock.elapsedRealtime() - shownAt >= STRAY_TAP_MS) onStop() },
         colors =
             ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.error,

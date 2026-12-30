@@ -14,7 +14,8 @@ import { type Locale, pickLocale, translate } from "./lib/i18n";
 import type { MessageKey } from "./lib/messages";
 import { answer } from "./lib/question";
 import { metricText } from "./lib/wording";
-import type { Exercise, Routine, SetType, Profile } from "./lib/types";
+import { onRecorded, recordedNow, type Recording, recordingOf } from "./lib/treadmill";
+import type { Exercise, Routine, SetType, Profile, Workout } from "./lib/types";
 import { nameLocale } from "./lib/search";
 import { gearOf, VERSIONS } from "./lib/versions";
 import { closePage, inCommon, type Left, type Nav, openPage, openTabOf, type Page as PageOpen, tabOf } from "./lib/tabs";
@@ -24,6 +25,13 @@ import { MainFigure } from "./views/BodyMap";
 
 export function useStore(): State {
   return useSyncExternalStore(subscribe, getState);
+}
+
+/** The set of the workout being recorded on a machine, with the way back to the app's screen; null when there is none. */
+export function useRecording(w: Workout): Recording | null {
+  const recorded = useSyncExternalStore(onRecorded, recordedNow);
+  const { exercises, reopened } = useStore();
+  return reopened?.id === w.id ? null : recordingOf(w, recorded, exercises);
 }
 
 export function useLocale(): Locale {

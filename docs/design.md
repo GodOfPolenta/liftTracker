@@ -380,7 +380,12 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   An earlier version of a routine is shown the same way before going back to it.
 - An exercise the search does not find is created from there: name, how it is counted, main muscle.
 - On the other pages a strip above the tabs leads back to the workout; it hides nothing between itself
-  and the tabs. The home page has its own button for that, so there the strip shows only while a rest or a set is timed.
+  and the tabs. The home page has its own button for that, so there the strip shows only while a rest or a set is timed, or a machine is recorded.
+- While a set is recorded on a machine, what is at the bottom leads into the recording: the strip on the other pages has the name of the
+  exercise and "Recording" ("Registrazione in corso"), and so has the bar of the workout when that is the set to do. Back goes to the workout, then to the page of
+  before. In the exercise the button that began it says "Back to the recording" ("Torna alla registrazione"), and no other set offers to record.
+  A rest is not shown on the strip once the set after it is being recorded; for another set its time takes the place of the exercise.
+  With another set to do the bar stays on that one. "Resume workout" on the home page opens the workout as always.
 - The list where an exercise is chosen is closed by the phone's back, like everything that covers the page.
 - "−" and "+" move a held set by 5 seconds. A set without a load reads "10 reps", never "0 kg".
 - "Per hand" can be chosen only for what has two loads, such as dumbbells: not for a bar, a machine, a cable or a band.
