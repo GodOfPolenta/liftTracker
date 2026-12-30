@@ -161,8 +161,7 @@ struct SummaryCard: View {
                 ForEach(MachineValues.summary(s, finished.kind)) { row($0.label, $0.value) }
             }
             PrimaryButton(L("treadmill_confirm_save"), action: save)
-            TextAction(L("treadmill_discard"), danger: true, action: discard)
-                .frame(maxWidth: .infinity)
+            SecondaryButton(L("treadmill_discard"), danger: true, action: discard)
         }
     }
 

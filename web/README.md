@@ -158,6 +158,17 @@ uv run python ..\web\demo\seed.py en ..\..\exercise-animations\animations ..\web
 uv run python -m http.server 8080 --directory ..\web\dist-demo   # http://localhost:8080
 ```
 
+## Walk through the app
+
+`npm run walk` opens every page of the built demo in Chrome, on the size of a phone and of a PC, and tries the way back: what it looks for is in
+[`docs/checks.md`](../docs/checks.md). `npm run screens` saves pictures of the pages in `walk/screens/`, for who reviews them. Both need Google
+Chrome installed, or another Chromium at `$env:CHROME_PATH`, and the demo built as above. From this folder:
+
+```powershell
+npm run walk
+npm run screens -- /history /more/training   # only these pages; --en for English
+```
+
 ## Layout
 
 | Path | Content |
@@ -168,6 +179,7 @@ uv run python -m http.server 8080 --directory ..\web\dist-demo   # http://localh
 | `src/lib/update.ts` | Moves an open page to the version the server has now |
 | `src/lib/pairing.ts`, `qr.ts` | Connecting a device with a code, and the QR code that shows it |
 | `src/local/` | What a server would answer, for the app without one |
+| `walk/` | Every page and the way back, tried in a browser |
 | `demo/` | The public demo: invented data and the answers of the server |
 | `src/sw.template.js` | Service worker; the build fills in the list of files |
 

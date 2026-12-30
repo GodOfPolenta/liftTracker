@@ -2,6 +2,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import type { MessageKey } from "../lib/messages";
+import { ask } from "../lib/question";
 import { at } from "../lib/settings";
 import { getState } from "../lib/store";
 import { Icon, Page, useLocale, useStore, useT } from "../ui";
@@ -131,7 +132,7 @@ function People() {
                 )}
                 {p.id !== me && (
                   <>
-                    <button onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
+                    <button className="big" onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
                       {t("people.code")}
                     </button>
                     <DeletePerson
@@ -216,7 +217,9 @@ function People() {
                   />
                 </label>
                 {groups.length > 1 && !people.some((p) => p.group_ids.includes(g.id)) && (
-                  <button className="link danger" onClick={() => void run(() => call("DELETE", `/groups/${g.id}`))}>
+                  <button className="big danger" onClick={async () => {
+                    if (await ask({ text: t("people.deleteGroupConfirm", { name: nameOf(g) }), action: t("people.deleteGroup"), danger: true })) void run(() => call("DELETE", `/groups/${g.id}`));
+                  }}>
                     {t("people.deleteGroup")}
                   </button>
                 )}

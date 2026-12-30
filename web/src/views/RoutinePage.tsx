@@ -98,7 +98,7 @@ export function RoutinePage(props: { routine: Routine }) {
       </div>
       {!LOCAL_BUILD && routine.revision !== undefined && routine.revision > 1 && <RoutineVersions id={routine.id} current={routine.revision} content={content} onRestore={restore} />}
       <button
-        className="danger small"
+        className="big danger"
         onClick={async () => {
           if (!(await ask({ text: t("routine.deleteConfirm"), action: t("routine.delete"), danger: true }))) return;
           const now = nowIso();

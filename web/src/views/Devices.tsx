@@ -164,7 +164,7 @@ export function Devices() {
                 {d.actor === "ai" && ` · ${t("devices.assistant")}`}
               </small>
             </span>
-            <button className="text danger" onClick={() => void disconnect(d)}>
+            <button className="danger" onClick={() => void disconnect(d)}>
               {t("devices.disconnect")}
             </button>
           </div>

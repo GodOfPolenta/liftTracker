@@ -44,7 +44,7 @@ struct ServerScreen: View {
                     .disabled(!model.canTest)
                 results
                 if model.saved && place == .settings {
-                    TextAction(L("server_remove"), danger: true) { askRemove = true }
+                    SecondaryButton(L("server_remove"), danger: true) { askRemove = true }
                 }
                 if place == .root {
                     TextAction(L("settings_title")) { router.show(.settings) }

@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.ui.components.DestroyButton
+import io.github.lifttracker.app.ui.components.DialogBackButton
 import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.app.web.PhoneQuestion
 
@@ -41,8 +43,20 @@ fun PhoneDialog(
         onDismissRequest = { onAnswer(false) },
         title = { Text(title) },
         text = { Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
-        confirmButton = { TextAction(stringResource(yes), onClick = { onAnswer(true) }) },
-        dismissButton = { TextAction(stringResource(no), onClick = { onAnswer(false) }) },
+        confirmButton = {
+            if (question is PhoneQuestion.Leave) {
+                DestroyButton(stringResource(yes), onClick = { onAnswer(true) })
+            } else {
+                TextAction(stringResource(yes), onClick = { onAnswer(true) })
+            }
+        },
+        dismissButton = {
+            if (question is PhoneQuestion.Leave) {
+                DialogBackButton(onClick = { onAnswer(false) })
+            } else {
+                TextAction(stringResource(no), onClick = { onAnswer(false) })
+            }
+        },
     )
 }
 

@@ -369,7 +369,6 @@
     <string name="test_mode_share">Share the test data</string>
     <string name="test_mode_share_desc">All test files in one ZIP.</string>
     <string name="test_mode_delete">Delete the test data</string>
-    <string name="test_mode_delete_desc">Removes the test files from this phone.</string>
     <string name="test_mode_delete_confirm">The test files on this phone will be removed. This cannot be undone.</string>
     <string name="test_mode_share_failed">The test data could not be prepared.</string>
     <string name="profiles_default_name">Me</string>
