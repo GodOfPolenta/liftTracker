@@ -76,6 +76,14 @@ def can_edit_gym(gym: dict[str, Any], user_id: str) -> bool:
     return gym.get("owner_user_id") == user_id or bool(gym.get("others_can_edit"))
 
 
+def with_days(content: Any, current: dict[str, Any]) -> Any:
+    """The new content with the fixed days of the current one, when it does not speak of them: an assistant that does
+    not know the days must not lose them. An empty list takes them away."""
+    if not isinstance(content, dict) or "weekdays" in content or content.get("once") or not current.get("weekdays"):
+        return content
+    return {**content, "weekdays": current["weekdays"]}
+
+
 class Store:
     def __init__(self, db: Database) -> None:
         self.db = db
@@ -366,6 +374,7 @@ class Store:
             if routine is None or routine.get("deleted_at"):
                 raise StoreError("not_found", "routine not found")
             base = routine.get("revision")
+            content = with_days(content, routine["content"])
             if isinstance(content, dict) and content.get("once") and not routine["content"].get("once"):
                 raise StoreError("validation_failed", "a routine in use cannot become one for a single workout")
         validation = self.validate(user_id, content, gym_id)
@@ -439,7 +448,7 @@ class Store:
                 **current,
                 "id": routine_id,
                 "name": proposal["name"],
-                "content": proposal["content"],
+                "content": with_days(proposal["content"], current.get("content") or {}),
                 "comment": proposal["rationale"],
                 "updated_at": now_iso(),
                 "deleted_at": None,

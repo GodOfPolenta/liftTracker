@@ -325,6 +325,11 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
 - A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,
   one box keeps it for good.
+- A routine can have fixed days: seven buttons under its name, none chosen at first. The line below always says what happens: without
+  days it goes in automatic rotation, with days it is suggested first on those, and a skipped one again on the first day
+  with no other routine planned.
+  The home page says why a routine is there: "Planned for today" ("In programma oggi"), "Planned for Thursday" ("In programma giovedì"),
+  "It was planned for Monday" ("Era in programma lunedì"), "Next routine" ("Prossima scheda") for the rotation. Lists show the days.
 - A proposal for a routine shows what changes, old value and new, with the whole routine one tap away.
   Everything the workout follows is in it: also per hand or per side, drop and failure sets, a rest of their own, notes.
   An earlier version of a routine is shown the same way before going back to it.

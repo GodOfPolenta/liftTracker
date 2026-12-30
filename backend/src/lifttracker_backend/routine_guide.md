@@ -133,6 +133,14 @@ round: two hard lifts done in turns often have one, two small ones usually do no
   theirs for that day only ("shoulder stiff"): read them when reviewing, never copy them into the routine by yourself.
 - A drop set follows without a rest: put `rest_s` 0 on the set before it.
 
+## Days of the week
+
+- `weekdays` in the content (`[1, 4]` = Monday and Thursday) are the fixed days of a routine: the app suggests it first on those, and again,
+  when it was skipped, on the first day with no other planned. Without them it goes in rotation: the one not done for the longest time.
+- Set them only when the person has fixed days, and ask which. With a week that changes the rotation is better, because it goes on
+  from what was done. Give days to all the routines of the week or to none, unless they want both.
+- To change them: `set_weekdays` in a patch, with `[]` to go back to the rotation. Two hard routines for the same muscles need a day or two between.
+
 ## Changing a routine
 
 - Small change: `propose_routine_patch`. A full `propose_routine` replaces everything, and what you do not copy

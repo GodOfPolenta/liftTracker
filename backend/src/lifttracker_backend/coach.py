@@ -365,6 +365,10 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
             if not isinstance(fields, dict) or not fields or not set(fields) <= PATCH_FIELDS:
                 raise _bad(f"change {number}: fields must be some of {', '.join(sorted(PATCH_FIELDS))}")
             items[find(change.get("key"))].update(copy.deepcopy(fields))
+        elif op == "set_weekdays":
+            if not isinstance(change.get("weekdays"), list):
+                raise _bad(f"change {number}: weekdays must be a list of 1 (Monday) to 7, empty for the rotation")
+            result["weekdays"] = change["weekdays"]
         elif op == "remove":
             items.pop(find(change.get("key")))
         elif op in ("add", "move"):
@@ -384,7 +388,7 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
             else:
                 items.insert(0 if after is None else find(after) + 1, item)
         else:
-            raise _bad(f"change {number}: op is set_load, update, update_set, add, remove or move")
+            raise _bad(f"change {number}: op is set_load, update, update_set, set_weekdays, add, remove or move")
     return result
 
 
@@ -627,6 +631,7 @@ class CoachStore:
                     "name": r.get("name"),
                     "revision": r.get("revision"),
                     "once": r["content"].get("once") is True,
+                    "weekdays": weekdays(r["content"]),
                     "last_done_at": done[-1].get("started_at") if done else None,
                     "times_done": sum(1 for w in done if w.get("id") in recent_ids),
                     "exercises": [
@@ -678,7 +683,7 @@ class CoachStore:
             "weeks": rows,
             "recent_workouts": latest,
             "routines": sorted(plans, key=lambda r: r["name"] or ""),
-            "next_routine_id": _next_routine(plans, now),
+            "next_routine_id": _next_routine(plans, {r["id"]: r for r in routines}, zone, now),
             "exercises": exercise_trends(workouts, since, held),
             "proposals": {"pending": pending, "decided": decided},
             "health": health,
@@ -706,10 +711,42 @@ def leg_workouts(activity: Doc, workouts: list[Doc], exercises: dict[str, Doc]) 
     return rows
 
 
-def _next_routine(plans: list[Doc], now: datetime) -> str | None:
-    """Of the routines in use (done in the last four weeks), the one done longest ago, as the app proposes."""
-    in_use = [(at, p["id"]) for p in plans if (at := stats._instant(p["last_done_at"])) and now - at < IN_USE]
-    return min(in_use)[1] if in_use else None
+def weekdays(content: Doc) -> list[int]:
+    """Fixed days of a routine, 1 = Monday; none when it goes in rotation or is made for one workout."""
+    days = content.get("weekdays")
+    return [] if content.get("once") or not isinstance(days, list) else [d for d in range(1, 8) if d in days]
+
+
+def _next_routine(plans: list[Doc], routines: dict[str, Doc], zone: str, now: datetime) -> str | None:
+    """The routine the app proposes, as in web/src/lib/plan.ts (docs/data-model.md, "Which routine is next")."""
+    try:
+        here = ZoneInfo(zone)
+    except (KeyError, ValueError, OSError):
+        here = ZoneInfo("UTC")
+    today = now.astimezone(here).date()
+    order = []
+    for p in plans:
+        at = stats._instant(p["last_done_at"])
+        last = at.timestamp() if at else 0.0
+        done = at.astimezone(here).date() if at else date.min
+        stored = routines.get(p["id"], {})
+        place = (stored.get("position") or 0, str(stored.get("name") or ""))
+        if not p["weekdays"]:
+            if at and now - at < IN_USE and not p["once"]:
+                order.append((2, 0, last, *place, p["id"]))
+            continue
+        changed = stats._instant(stored.get("updated_at"))
+        ago = next((n for n in range(7) if (today - timedelta(days=n)).isoweekday() in p["weekdays"]), 0)
+        if today.isoweekday() in p["weekdays"] and done < today:
+            order.append((0, 0, last, *place, p["id"]))
+            continue
+        skipped = today - timedelta(days=ago)
+        if ago and done < skipped and changed and changed.astimezone(here).date() <= skipped:
+            order.append((1, -ago, last, *place, p["id"]))
+            continue
+        ahead = next(n for n in range(1, 8) if (today + timedelta(days=n)).isoweekday() in p["weekdays"])
+        order.append((3, ahead, last, *place, p["id"]))
+    return min(order)[-1] if order else None
 
 
 def _since(doc: Doc, since: datetime) -> bool:

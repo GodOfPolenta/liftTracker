@@ -347,6 +347,11 @@ table.timeline tr.slow td.right, table.timeline tr.slow small { color: var(--war
 .pushes.much rect:last-child { fill: var(--text); }
 .check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .check small { display: block; }
+.days { padding: 10px 0; }
+.days .chips { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; max-width: 480px; margin: 8px 0; }
+.days .chips button { min-height: 48px; padding: 0; }
+@media (max-width: 359px) { .days .chips { gap: 4px; } .days .chips button { font-size: 0.86rem; } }
+.days small { display: block; }
 .check.top { align-items: flex-start; padding: 10px 0; }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .field .num { flex: none; }
