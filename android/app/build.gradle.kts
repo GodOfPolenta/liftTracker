@@ -148,6 +148,10 @@ dependencies {
     // Proprietary, only to open the watch app (docs/adr/0040).
     implementation(libs.androidx.wear.remote.interactions)
     implementation(libs.play.services.wearable)
+    constraints {
+        // The library above asks for one of 2019, too old for the activity results the app uses.
+        implementation(libs.androidx.fragment)
+    }
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

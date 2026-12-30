@@ -19,6 +19,7 @@ wear = "1.4.0"
 wear-ongoing = "1.1.1"
 wear-remote-interactions = "1.2.0"
 play-services-wearable = "20.0.1"
+fragment = "1.9.2"
 work = "2.12.0"
 health-connect = "1.1.0"
 
@@ -49,6 +50,7 @@ androidx-wear = { module = "androidx.wear:wear", version.ref = "wear" }
 androidx-wear-ongoing = { module = "androidx.wear:wear-ongoing", version.ref = "wear-ongoing" }
 androidx-wear-remote-interactions = { module = "androidx.wear:wear-remote-interactions", version.ref = "wear-remote-interactions" }
 play-services-wearable = { module = "com.google.android.gms:play-services-wearable", version.ref = "play-services-wearable" }
+androidx-fragment = { module = "androidx.fragment:fragment", version.ref = "fragment" }
 androidx-work-runtime = { module = "androidx.work:work-runtime", version.ref = "work" }
 androidx-health-connect = { module = "androidx.health.connect:connect-client", version.ref = "health-connect" }
 kable-core = { module = "com.juul.kable:kable-core", version.ref = "kable" }
