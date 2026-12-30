@@ -143,7 +143,6 @@
 "settings_title" = "Impostazioni";
 "test_mode_delete" = "Elimina i dati del test";
 "test_mode_delete_confirm" = "I file del test su questo iPhone saranno eliminati. Non si può annullare.";
-"test_mode_delete_desc" = "Rimuove i file del test da questo iPhone.";
 "test_mode_desc" = "Registra battito, messaggi Bluetooth e quello che fa l’app in file su questo iPhone, per trovare i problemi.";
 "test_mode_share" = "Condividi i dati del test";
 "test_mode_share_desc" = "Tutti i file del test in un unico ZIP.";

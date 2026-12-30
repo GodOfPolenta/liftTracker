@@ -33,7 +33,7 @@ the two is changed in the same PR. Values are implemented in `web/src/styles.css
 | accent text | `#c22a14` | `#ff7a60` | A new record, rest that is over |
 | ok | `#177a4c` | `#4cc38a` | Tick of a set that is done |
 | warm | `#8a5a00` | `#e0b341` | Warm-up sets, rest longer than planned |
-| danger | `#b3261e` | `#ff8a80` | Text of a button that deletes, errors. Filled only for "Stop the belt" of the treadmill |
+| danger | `#b3261e` | `#ff8a80` | Text of a button that deletes, errors. Filled only for the button that confirms a loss in a question, and for "Stop" while something records or a belt moves |
 | stage | `#eef0f2` | `#eef0f2` | Behind exercise pictures, light in both themes |
 
 The theme follows the system. No dynamic (wallpaper) colours on Android. Text reaches a contrast of
@@ -183,11 +183,11 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 
 ## Routine
 
-- A tap on a routine opens a page to read it. "Start" stays the main button; "Change routine" ("Modifica scheda") and "Share routine" ("Condividi scheda") are large buttons, "Delete routine"
-  ("Elimina scheda") a small one at the end, which asks before it deletes.
+- A tap on a routine opens a page to read it. "Start" stays the main button; "Change routine" ("Modifica scheda") and "Share routine" ("Condividi scheda") are large buttons, and so is "Delete routine"
+  ("Elimina scheda") at the end, in the danger colour, which asks before it deletes.
 - Under the name, small: from whom it was received, and whether it was changed since.
 - Sharing is one page: the name or message to add, the friends to choose, the gym to invite to, whether the notes go along, then the link and the QR code. It says that the loads stay out.
-- A routine that arrives is a line on the home page until it is answered. Its page says who sent it, shows it with the loads for this person and where they come from, then the choices as large buttons, "Decline" small.
+- A routine that arrives is a line on the home page until it is answered. Its page says who sent it, shows it with the loads for this person and where they come from, then the choices as large buttons, "Decline" last, in the danger colour.
   Under "for one workout only" stands that the routine is then deleted. The home page does not push to create a first routine while one waits.
   The same page for a link, a code and a friend.
 - A load an assistant guessed has "(estimated weight)" ("(peso stimato)") beside it. A missing one says so.
@@ -447,6 +447,10 @@ buttons. The same thing has the same name everywhere:
 
 Loads read `90 kg × 8`, a goal `6–8`, times `2:30`, durations `46 min`. Italian uses the decimal
 comma. Buttons that delete ask first, and say what is lost.
+What deletes, discards or disconnects always looks like a button: the shape of the other buttons, with its words in the danger
+colour. Never red words alone. By itself on a page it is as wide as the page and as high as the large buttons ("Remove set", "Discard workout",
+"Delete routine"); in a row, a toolbar or a panel it has the size of the buttons beside it. If the question it asks has a red
+button, its own words are red too. The one exception is the small cross or bin beside a line of a list, in the text colour.
 The question is the app's own, never a box of the browser: from the bottom on a phone, in the middle on
 a wide page; first the button that names what it does, red when something is lost, then "Back", which has the
 keyboard's focus when something is lost. The phone's back means no. After it closes, the focus returns where it was.

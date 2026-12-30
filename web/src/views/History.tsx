@@ -332,19 +332,17 @@ export function WorkoutDetail(props: { id: string }) {
       </div>
       {correctable && synced && <AskAbout label={t("chat.openWorkout")} words={t("chat.aboutWorkout", { name: w.name, day: day(w.started_at, locale, w.time_zone) })} />}
       {correctable && (
-        <div className="tools">
-          <button
-            className="danger"
-            onClick={async () => {
-              if (!(await ask({ text: t("history.deleteConfirm"), action: t("history.delete"), danger: true }))) return;
-              const now = nowIso();
-              save("workout", { ...(getState().workouts.get(w.id) ?? w), updated_at: now, deleted_at: now });
-              navigate("/history", { replace: true });
-            }}
-          >
-            {t("history.delete")}
-          </button>
-        </div>
+        <button
+          className="big danger"
+          onClick={async () => {
+            if (!(await ask({ text: t("history.deleteConfirm"), action: t("history.delete"), danger: true }))) return;
+            const now = nowIso();
+            save("workout", { ...(getState().workouts.get(w.id) ?? w), updated_at: now, deleted_at: now });
+            navigate("/history", { replace: true });
+          }}
+        >
+          {t("history.delete")}
+        </button>
       )}
     </Page>
   );

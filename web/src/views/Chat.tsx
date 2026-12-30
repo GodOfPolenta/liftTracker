@@ -798,7 +798,7 @@ export function ChatSettings() {
             <input type="checkbox" checked={state.health} onChange={(e) => choose(true, e.target.checked)} />
             {t("chat.health")}
           </label>
-          <button className="link danger" onClick={() => void leave()}>
+          <button className="big danger" onClick={() => void leave()}>
             {t("chat.leave")}
           </button>
         </>

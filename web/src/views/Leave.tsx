@@ -24,7 +24,7 @@ export function Leave() {
   };
   return (
     <>
-      <button data-setting="disconnect" className="link danger" disabled={busy} onClick={() => void leave()}>
+      <button data-setting="disconnect" className="big danger" disabled={busy} onClick={() => void leave()}>
         {t(busy ? "sync.syncing" : "phone.leave")}
       </button>
       {failed && <p className="error" role="alert">{t("phone.leaveFailed")}</p>}

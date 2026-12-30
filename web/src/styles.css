@@ -110,7 +110,7 @@ button.big small { font-weight: 400; }
 button.ghost { background: none; padding: 0; width: 48px; min-height: 48px; display: grid; place-items: center; }
 button.text { background: none; padding: 10px 12px; }
 button.link { background: none; padding: 6px 0; display: inline-flex; align-items: center; gap: 8px; align-self: flex-start; }
-button.link.danger, .danger { color: var(--danger); }
+.danger { color: var(--danger); }
 button.banner { width: 100%; display: flex; align-items: center; justify-content: space-between; text-align: left; }
 input, select, textarea { background: var(--panel); border: 0; border-radius: 14px; padding: 10px 14px; min-height: 48px; width: 100%; }
 ::placeholder { color: var(--muted); opacity: 1; }

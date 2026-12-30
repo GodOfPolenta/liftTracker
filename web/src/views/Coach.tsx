@@ -72,12 +72,12 @@ function NoteForm(props: { note?: Note; onSaved: () => void; onCancel: () => voi
         <button className="primary" disabled={state === "busy" || !title.trim() || !body.trim()} onClick={() => void send(false)}>
           {t("coach.save")}
         </button>
-        <button className="text" onClick={props.onCancel}>
+        <button onClick={props.onCancel}>
           {t("common.back")}
         </button>
         {note && (
           <button
-            className="text danger"
+            className="danger"
             disabled={state === "busy"}
             onClick={async () => {
               if (await ask({ text: t("coach.deleteConfirm"), action: t("coach.delete"), danger: true })) void send(true);

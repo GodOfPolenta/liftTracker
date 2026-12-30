@@ -287,7 +287,7 @@ function GymEdit(props: { id?: string }) {
         </Fragment>
       ))}
       {SERVER && stored && mine && form.shared && <ShareCode owner id={id} before={() => dirty && store()} />}
-      {stored && mine && <button className="link danger" onClick={() => void remove()}>{t("gym.delete")}</button>}
+      {stored && mine && <button className="big danger" onClick={() => void remove()}>{t("gym.delete")}</button>}
     </Page>
   );
 }

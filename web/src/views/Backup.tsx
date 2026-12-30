@@ -117,7 +117,7 @@ export function BackupCard() {
         <button
           {...at("erase")}
           tabIndex={0}
-          className="link danger"
+          className="big danger"
           onClick={async () => {
             if (await ask({ text: t("backup.eraseConfirm"), action: t("backup.erase"), danger: true })) void signOut();
           }}

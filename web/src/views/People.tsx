@@ -131,7 +131,7 @@ function People() {
                 )}
                 {p.id !== me && (
                   <>
-                    <button onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
+                    <button className="big" onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
                       {t("people.code")}
                     </button>
                     <DeletePerson
@@ -216,7 +216,7 @@ function People() {
                   />
                 </label>
                 {groups.length > 1 && !people.some((p) => p.group_ids.includes(g.id)) && (
-                  <button className="link danger" onClick={() => void run(() => call("DELETE", `/groups/${g.id}`))}>
+                  <button className="big danger" onClick={() => void run(() => call("DELETE", `/groups/${g.id}`))}>
                     {t("people.deleteGroup")}
                   </button>
                 )}
