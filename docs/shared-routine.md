@@ -12,7 +12,7 @@ worked out for them, and nothing is saved until they say so.
 | The page of a friend's routine | Oneself | "Use this routine" |
 | A workout of the past | Oneself | "Create a routine from this workout" |
 | An assistant | A friend of the person it works for | A proposal, which the person reads and sends |
-| An AI that is not connected | The person who uses it | Copy and paste |
+| An AI that is not connected, in the app without a server only | The person who uses it | Copy and paste |
 
 All of them pass through one form in the app (`Shared` in `web/src/lib/shared.ts`) and one page to take the routine (`Take` in
 `web/src/views/TakeRoutine.tsx`).
@@ -100,8 +100,9 @@ A coach neither sees nor decides these proposals: they are between the person an
 
 ## With one's own AI
 
-For who keeps the data on the phone, or whose server no AI can reach: the person takes a text to Claude, ChatGPT or any other AI and pastes the
-answer in the app (`web/src/lib/ownai.ts`, page `#/ownai`). The app contacts no AI by itself, and it works the same with and without a server.
+Only in the app without a server (`local-mode.md`), which no assistant can connect to: the person takes a text to Claude, ChatGPT or any other AI and pastes the
+answer in the app (`web/src/lib/ownai.ts`, page `#/ownai`). The app contacts no AI by itself.
+With a server the assistant does this work (`mcp.md`, `assistant.md`), so neither its pages nor the public demo have this function.
 
 **The text** holds everything, because not every AI opens links: the rules ([`own-ai.md`](../web/src/assets/own-ai.md), the short form of
 `routine_guide.md`; a change to one is checked in the other), the request of the person, and the data: equipment of the gym in use, the exercises done with the sets of the last time, the last
@@ -126,4 +127,4 @@ links with one routine three were right and one had an error in it; they are als
 | --- | --- |
 | 0.1 | First version |
 | 0.2 | An assistant may compare the person with a friend |
-| 0.3 | Routines from one's own AI, by copy and paste |
+| 0.3 | Routines from one's own AI, by copy and paste, in the app without a server |

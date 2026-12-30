@@ -18,7 +18,7 @@ tests, and that a report from whoever has the device is very welcome:
 | Health data | Weight, sleep and heart rate read from Health Connect or Apple Health ([`health-summary.md`](health-summary.md)) | Tried in use on Android |
 | Wear OS watch | The workout from the wrist, heart rate during the workout ([`watch-protocol.md`](watch-protocol.md)) | Tried in use |
 | Treadmill | Records by itself over Bluetooth, starts and stops the belt, sets the incline ([`treadmill.md`](treadmill.md)) | Recording tried on one treadmill |
-| Routines from one's own AI by copy and paste | The app prepares a text, the person pastes the answer back ([`shared-routine.md`](shared-routine.md)) | On trial |
+| Routines from one's own AI by copy and paste | Without a server, the app prepares a text, the person pastes the answer back ([`shared-routine.md`](shared-routine.md)) | On trial |
 | AI assistants | Read the workouts, propose routines that the person approves ([`mcp.md`](mcp.md), [`assistant.md`](assistant.md)) | Tried in use |
 | Friends and coach | Groups on one server, and one person who follows others ([ADR 0025](adr/0025-groups-and-coach.md)) | Few users so far |
 

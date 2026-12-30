@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { uuidv7 } from "../lib/ids";
 import { ApiFailure, request } from "../lib/api";
+import { LOCAL_BUILD } from "../lib/local";
 import { decideProposal, getState, leaveOther, sync } from "../lib/store";
 import { finished, lastOf, weekdaysOf } from "../lib/plan";
 import { other } from "../lib/other";
@@ -176,14 +177,14 @@ export function Routines() {
         ))}
       </div>
       {!other() && (
-        <button className="link" onClick={() => navigate("/ownai")}>
-          {t("ownai.title")}
+        <button className="link" onClick={() => navigate("/routine")}>
+          {t("paste.title")}
           <Icon name="next" size={20} />
         </button>
       )}
-      {!other() && (
-        <button className="link" onClick={() => navigate("/routine")}>
-          {t("paste.title")}
+      {LOCAL_BUILD && (
+        <button className="link" onClick={() => navigate("/ownai")}>
+          {t("ownai.title")}
           <Icon name="next" size={20} />
         </button>
       )}

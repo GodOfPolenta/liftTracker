@@ -178,7 +178,7 @@ export function PasteLink() {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     // First: the last word of an answer may look like the data of a link.
-    if (takeAnswer(typed)) return;
+    if (LOCAL_BUILD && takeAnswer(typed)) return;
     const data = dataOf(typed);
     if (data) navigate(`/routine/${inLetters(data)}`, { replace: true });
     else setWrong(true);
