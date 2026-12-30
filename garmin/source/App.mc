@@ -21,6 +21,8 @@ class LiftTrackerApp extends Application.AppBase {
     const HEART_FRESH_MS = 10000;
     const HEART_STORE_MS = 60000;
     const SIGN_IN_MS = 180000;
+    // When asking again is offered: the page may have been closed, and nobody tells the watch.
+    const SIGN_IN_AGAIN_MS = 15000;
 
     var session = new Session();
     var link = null;
@@ -28,6 +30,8 @@ class LiftTrackerApp extends Application.AppBase {
     var bpm = null;
     private var _bpmAt = 0;
     private var _signingIn = null;
+    // The phone came back without a server: said until something else happens.
+    var signInFailed = false;
     private var _measuringSince = null;
     private var _storedAt = 0;
     private var _timer = new Timer.Timer();
@@ -71,6 +75,7 @@ class LiftTrackerApp extends Application.AppBase {
     // Asks the phone for a server, through a page that Garmin Connect opens there (docs/garmin.md, "Connecting").
     function signIn() {
         _signingIn = System.getTimer();
+        signInFailed = false;
         link.signIn();
         WatchUi.requestUpdate();
     }
@@ -79,13 +84,27 @@ class LiftTrackerApp extends Application.AppBase {
         return _signingIn != null && System.getTimer() - _signingIn < SIGN_IN_MS;
     }
 
+    // Back to the first screen. True when there was something to leave.
+    function leaveSignIn() {
+        var was = signingIn() || signInFailed;
+        _signingIn = null;
+        signInFailed = false;
+        WatchUi.requestUpdate();
+        return was;
+    }
+
     function onSignIn(message as Communications.OAuthMessage) as Void {
+        // One of an earlier time may come at the start.
+        var asked = _signingIn != null;
         _signingIn = null;
         var data = message.data;
         if (data instanceof Lang.Dictionary && data["address"] != null && data["key"] != null) {
             Application.Storage.setValue("server", { "address" => data["address"], "key" => data["key"] });
             link.follow(data["address"], data["key"], System.getTimer());
+            signInFailed = false;
             tick();
+        } else {
+            signInFailed = asked;
         }
         WatchUi.requestUpdate();
     }
@@ -93,15 +112,21 @@ class LiftTrackerApp extends Application.AppBase {
     // Back to the app on this phone.
     function leaveServer() {
         Application.Storage.deleteValue("server");
-        _signingIn = null;
+        leaveSignIn();
         link.follow(null, key, System.getTimer());
         WatchUi.requestUpdate();
     }
 
     // Whether the button at the bottom connects the watch to a server.
     function offersSignIn() {
-        if (session.workout() != null || signingIn()) {
+        if (session.workout() != null) {
             return false;
+        }
+        if (signingIn()) {
+            return System.getTimer() - _signingIn >= SIGN_IN_AGAIN_MS;
+        }
+        if (signInFailed) {
+            return true;
         }
         if (link.server != null) {
             return link.state == LINK_NOT_ALLOWED;
@@ -161,6 +186,7 @@ class LiftTrackerApp extends Application.AppBase {
         } else if (!session.take(data, Clock.now())) {
             link.failed(LINK_NO_APP, ticks);
         } else {
+            signInFailed = false;
             link.answered(session.workout() != null, session.unsent().size() > 0, ticks);
             if (had && session.workout() == null) {
                 // The last window would wait for a next one that does not come.

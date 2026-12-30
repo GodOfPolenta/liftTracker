@@ -111,6 +111,9 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     // False lets the system close the app.
     private function back() {
         var session = _app.session;
+        if (session.workout() == null && _app.leaveSignIn()) {
+            return true;
+        }
         var buttons = System.getDeviceSettings().inputButtons;
         if (session.workout() == null || (buttons & System.BUTTON_INPUT_UP) == 0) {
             return false;
