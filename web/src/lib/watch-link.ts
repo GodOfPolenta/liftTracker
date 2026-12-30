@@ -48,6 +48,8 @@ interface Given {
 }
 let given: Given = { lists: [], held: {}, json: "", content: "" };
 let handed = "";
+/** What the workouts just begun on a Garmin watch were made from, when another page prepared them. */
+let borrowed: Workout[] = [];
 let preparing: ReturnType<typeof setTimeout> | null = null;
 /** What the last list was made from, and on which day. */
 let preparedFrom: unknown[] = [];
@@ -82,10 +84,14 @@ function keepGiven(next: Given): void {
   void idb.set("kv", "watchRoutines", next).catch(() => undefined);
 }
 
+function routinesWanted(): boolean {
+  return Boolean(host()?.watchRoutines || mailbox?.wantsRoutines);
+}
+
 /** Makes the routines for the watch again when something they are made from has changed. */
 function prepareLater(): void {
   const state = getState();
-  if (!host()?.watchRoutines || active(state) || preparing) return;
+  if (!routinesWanted() || active(state) || preparing) return;
   const from = [state.routines, state.workouts, state.exercises, state.gyms, state.profile, new Date().toDateString()];
   if (from.every((x, i) => x === preparedFrom[i])) return;
   preparing = setTimeout(() => {
@@ -120,6 +126,9 @@ function prepareNow(): void {
     if (given.json === handed) return;
     handed = given.json;
     host()?.watchRoutines?.(given.json);
+    const { lists, json } = given;
+    const list = lists.at(-1);
+    if (list) mailbox?.offerRoutines(list.made, () => `{"list":${json},"workouts":${JSON.stringify(list.workouts)}}`);
   } catch {
     // The watch keeps the routines it has.
   }
@@ -264,7 +273,7 @@ function tick(id: string, mine: WatchEvent[]): void {
 function begin(event: WatchEvent, watch: string): void {
   const state = getState();
   if (state.workouts.has(event.workout)) return;
-  const workout = begunWorkout(event, given.lists);
+  const workout = begunWorkout(event, [...given.lists, { made: 0, workouts: borrowed }]);
   if (!workout) return;
   const before = active(state);
   // The one started last goes on.
@@ -308,10 +317,18 @@ export function garminThroughServer(): boolean {
 }
 
 function onServer(): Mailbox {
+  const begun = garminThroughServer() && platformOf(navigator.userAgent, navigator.maxTouchPoints) !== "other";
   const box = new Mailbox({
+    begun,
     call: (method, workout, snapshot) =>
-      request<Answer>(getState().token, method, `/api/v1/watch-workout/${workout}`, snapshot && JSON.parse(snapshot), {}, 15_000).then((r) => r.body),
-    receive,
+      request<Answer>(getState().token, method, `/api/v1/watch-workout/${workout ?? "none"}${begun ? "?begun=true" : ""}`, snapshot && JSON.parse(snapshot), {}, 15_000).then((r) => r.body),
+    receive: (message, prepared) => {
+      borrowed = prepared;
+      receive(message);
+      borrowed = [];
+    },
+    wanted: prepareLater,
+    give: (body) => request(getState().token, "PUT", "/api/v1/watch-routines", JSON.parse(body), {}, 15_000),
     visible: () => document.visibilityState === "visible" && getState().token !== null,
     now: Date.now,
     later: (run, ms) => {
@@ -347,6 +364,6 @@ export async function startWatch(): Promise<void> {
   askRecording();
   subscribe(update);
   // Opened again on another day, the routines are in another order.
-  if (host()?.watchRoutines) document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && prepareLater());
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && prepareLater());
   update();
 }

@@ -46,3 +46,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0039](0039-animations-downloaded-by-the-server.md) | Animations downloaded by the server, only the differences | Accepted |
 | [0040](0040-open-the-watch-app-from-the-phone.md) | The phone opens the watch app, through Google Play services | Accepted |
 | [0041](0041-start-on-the-watch.md) | Starting and finishing a workout on the watch | On trial |
+| [0042](0042-routines-on-garmin-watches.md) | Routines on Garmin watches | On trial |

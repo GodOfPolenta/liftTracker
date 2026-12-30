@@ -299,6 +299,27 @@ CREATE TABLE IF NOT EXISTS garmin_messages (
     body TEXT NOT NULL,
     PRIMARY KEY (watch, kind, n)
 );
+-- The routines a Garmin watch can start: the latest list, the workouts prepared for the last lists, and those begun.
+CREATE TABLE IF NOT EXISTS garmin_routines (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    made INTEGER NOT NULL,
+    listed TEXT NOT NULL,
+    texts TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS garmin_prepared (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    id TEXT NOT NULL,
+    made INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+);
+CREATE TABLE IF NOT EXISTS garmin_begun (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    workout_id TEXT NOT NULL,
+    at TEXT NOT NULL,
+    prepared TEXT,
+    PRIMARY KEY (user_id, workout_id)
+);
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
     user_id TEXT NOT NULL REFERENCES users(id),

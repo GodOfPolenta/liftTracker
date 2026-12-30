@@ -15,6 +15,7 @@ from lifttracker_backend.config import Settings
 EXAMPLES = Path(__file__).parents[2] / "android/core/src/test/resources/garmin"
 W1 = "0198a000-0000-7000-8000-000000000001"
 W2 = "0198a000-0000-7000-8000-000000000002"
+NOTHING = {"connected": False, "messages": [], "routines": None, "prepared": []}
 
 
 @pytest.fixture
@@ -60,8 +61,8 @@ def test_the_example_files():
     assert (
         garmin.answer(garmin.read_snapshot(page), "4f1c2a9be07d", 0) == (EXAMPLES / "answer.json").read_text().strip()
     )
-    _, events, _, _ = garmin.read_request((EXAMPLES / "request.json").read_bytes())
-    assert events == [
+    asked = garmin.read_request((EXAMPLES / "request.json").read_bytes())
+    assert asked.events == [
         {"seq": 1, "workout": "w1", "set": "b", "type": "done", "at_ms": 1797955000000, "load": 12.5, "reps": 10}
     ]
 
@@ -167,9 +168,9 @@ def test_the_key_of_a_watch_opens_nothing_else(home):
 def test_from_the_watch_to_the_page_and_back(home):
     client, me = home
     path = f"/api/v1/watch-workout/{W1}"
-    assert client.get(path, headers=me).json() == {"connected": False, "messages": []}
+    assert client.get(path, headers=me).json() == NOTHING
     key = watch_of(home)
-    assert client.put(path, json=snapshot(), headers=me).json() == {"connected": True, "messages": []}
+    assert client.put(path, json=snapshot(), headers=me).json() == NOTHING | {"connected": True}
 
     first = ask(client, key).json()
     assert first["w"]["i"] == W1
@@ -235,7 +236,7 @@ def test_people_do_not_see_each_other(home):
     other = {"Authorization": f"Bearer {token}"}
     client.put(f"/api/v1/watch-workout/{W1}", json=snapshot(), headers=other)
     assert "w" not in ask(client, key, e=[done(1)]).json()
-    assert client.get(f"/api/v1/watch-workout/{W1}", headers=other).json() == {"connected": False, "messages": []}
+    assert client.get(f"/api/v1/watch-workout/{W1}", headers=other).json() == NOTHING
 
 
 def test_what_is_malformed(home):
@@ -268,6 +269,10 @@ def test_what_is_malformed(home):
                 {"hw": W1, "h": [10, 120, 10, 121]},
                 {"hw": W1, "h": [10, 0]},
                 {"hw": W1, "h": [n for t in range(1, 62) for n in (t, 100)]},
+                {"r": 5},
+                {"r": "", "g": 0},
+                {"e": [[1, "b", W1, "p1", 1797955080, -1, -1, -1]]},
+                {"e": [[1, "b", W1, "p1", 1797955080, -1, -1, -1, [""]]]},
             )
         ),
     ):
@@ -279,6 +284,101 @@ def test_what_is_malformed(home):
     del broken["workout"]["sets"][0]["label"]
     for doc in ([], {}, snapshot(W2), broken, snapshot(acks={"x": "1"}), {"schema": "lifttracker.watch/1"}):
         assert client.put(path, json=doc, headers=me).status_code == 400, doc
+
+
+def routines(made: int = 1797950000000) -> dict:
+    message = json.loads((EXAMPLES / "routines.json").read_text("utf-8")) | {"made_ms": made}
+    return {"list": message, "workouts": [r["workout"] for r in message["routines"]]}
+
+
+def test_the_routines_as_the_watch_keeps_them():
+    listed, texts = garmin.compact_routines(routines()["list"])
+    expected = json.loads((EXAMPLES / "routines-watch.json").read_text("utf-8"))
+    assert {"r": listed, "g": [[int(n), json.loads(t)] for n, t in texts.items()]} == expected
+
+
+def test_routines_too_long_for_the_watch_are_left_out(monkeypatch):
+    message = routines()["list"]
+    _, texts = garmin.compact_routines(message)
+    push, plank = (len(t.encode()) for t in texts.values())
+    monkeypatch.setattr(garmin, "ROUTINE_BYTES", min(push, plank))
+    listed, texts = garmin.compact_routines(message)
+    assert [[r[0] for r in listed["i"]], len(texts)] == [["p1" if push < plank else "p2"], 1]
+    assert all(row[0] == 0 for _, order in listed["d"] for row in order)
+    monkeypatch.undo()
+    monkeypatch.setattr(garmin, "ROUTINES_BYTES", push + plank - 1)
+    assert [r[0] for r in garmin.compact_routines(message)[0]["i"]] == ["p1"]
+
+
+def test_routines_reach_the_watch_piece_by_piece(home):
+    client, me = home
+    key = watch_of(home)
+    path = "/api/v1/watch-routines"
+    assert client.put(path, json=routines(), headers=me).status_code == 204
+    assert client.get("/api/v1/watch-workout/none", headers=me).json()["routines"] == 1797950000000
+    # A watch of before does not ask, and is not told.
+    assert "r" not in ask(client, key).json()
+    listed = ask(client, key, r="").json()["r"]
+    number = listed["i"][1][1]
+    got = ask(client, key, r=listed["m"], g=number).json()
+    assert ("r" in got, got["g"][0], got["g"][1]["n"]) == (False, number, "Core - A")
+    assert "g" not in ask(client, key, r=listed["m"], g=1).json()
+    # An older list, of a page left open elsewhere, does not come back.
+    client.put(path, json=routines(1797940000000), headers=me)
+    assert "r" not in ask(client, key, r=listed["m"]).json()
+    client.put(path, json=routines(1797960000000), headers=me)
+    assert ask(client, key, r=listed["m"]).json()["r"]["m"] == "1797960000000"
+    # During a workout nothing of this is sent.
+    client.put(f"/api/v1/watch-workout/{W1}", json=snapshot(), headers=me)
+    assert "r" not in ask(client, key, r="").json()
+    for bad in ({}, [], {"list": {}, "workouts": []}, routines() | {"workouts": [{}]}):
+        assert client.put(path, json=bad, headers=me).status_code == 400
+
+
+def test_a_workout_begun_on_the_watch(home):
+    client, me = home
+    key = watch_of(home)
+    client.put("/api/v1/watch-routines", json=routines(), headers=me)
+    begin = [1, "b", W1, "p2", 1797955000, -1, -1, -1, ["n1:right", "n1:left"]]
+    held = [2, "d", W1, "n1:right", 1797955080, -1, -1, 45]
+    end = [3, "e", W1, "", 1797955300, -1, -1, -1]
+    assert ask(client, key, e=[begin, held, end], hw=W1, h=[1797955075, 120]).json()["q"] == 3
+    # A page on a computer is not given it.
+    none = "/api/v1/watch-workout/none"
+    assert client.get(none, headers=me).json()["messages"] == []
+    got = client.get(none + "?begun=true", headers=me).json()
+    events, heart = got["messages"]
+    assert events["events"][0] == {
+        "seq": 1,
+        "workout": W1,
+        "from": "p2",
+        "type": "begin",
+        "at_ms": 1797955000000,
+        "sets": ["n1:right", "n1:left"],
+    }
+    assert events["events"][2] == {"seq": 3, "workout": W1, "type": "end", "at_ms": 1797955300000}
+    assert (heart["workout"], [w["id"] for w in got["prepared"]]) == (W1, ["p2"])
+    # Taken, but for the heart rate; what comes later for it still arrives.
+    watch = events["watch"]
+    left = client.put(none + "?begun=true", json=snapshot(None, {watch: 3}), headers=me).json()
+    assert [m["schema"] for m in left["messages"]] == ["lifttracker.watch-heart/1"]
+    assert ask(client, key).json()["a"] == 3
+    done = client.put(none + "?begun=true", json=snapshot(None, {watch: 3}, {watch: 1797955075}), headers=me).json()
+    assert (done["messages"], done["prepared"]) == ([], [])
+    ask(client, key, hw=W1, h=[1797955090, 118])
+    assert len(client.get(none + "?begun=true", headers=me).json()["messages"]) == 1
+
+
+def test_a_page_without_a_workout_leaves_the_one_of_another(home):
+    client, me = home
+    key = watch_of(home)
+    client.put(f"/api/v1/watch-workout/{W1}", json=snapshot(acks={"x": 5}), headers=me)
+    client.put("/api/v1/watch-workout/none", json=snapshot(None, {"x": 7, "y": 1}), headers=me)
+    assert ask(client, key).json()["w"]["i"] == W1
+    client.put(f"/api/v1/watch-workout/{W1}", json=snapshot(acks={"x": 6}), headers=me)
+    with client.app.state.db.connect() as c:
+        kept = json.loads(c.execute("SELECT snapshot FROM garmin_snapshots").fetchone()[0])
+    assert kept["acks"] == {"x": 7, "y": 1}
 
 
 def test_the_messages_go_with_the_person(home):

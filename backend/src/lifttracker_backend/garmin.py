@@ -9,6 +9,7 @@ import json
 import re
 import zlib
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
 from urllib.parse import parse_qs
@@ -22,9 +23,14 @@ from .db import OWN, WATCH_ID_LENGTH, Database, Principal, hash_token, now_iso
 SNAPSHOT = "lifttracker.watch/1"
 EVENTS = "lifttracker.watch-events/1"
 HEART = "lifttracker.watch-heart/1"
+ROUTINES = "lifttracker.watch-routines/1"
 KEY_HEADER = "x-lifttracker-key"
 MAX_BODY = 64 * 1024
 MAX_SNAPSHOT = 1024 * 1024
+MAX_ROUTINES = 4 * 1024 * 1024
+#: What a watch can keep: one routine, and all of them.
+ROUTINE_BYTES = 12_000
+ROUTINES_BYTES = 48_000
 MAX_EVENTS = 20
 MAX_HEART_SAMPLES = 60
 #: Far beyond any date, and small enough to count in milliseconds.
@@ -35,8 +41,10 @@ MAX_INT = 2**31 - 1
 SNAPSHOT_KEPT = timedelta(hours=12)
 #: What a page never took.
 MESSAGES_KEPT = timedelta(days=7)
+#: Lists of routines a watch may still start from.
+LISTS_KEPT = 20
 
-TYPES = {"d": "done", "u": "undo", "s": "start"}
+TYPES = {"d": "done", "u": "undo", "s": "start", "b": "begin", "e": "end"}
 #: Nothing in it needs to be decoded in a query.
 ADDRESS_RE = re.compile(r"^https://([A-Za-z0-9._:/-]{1,200})$")
 
@@ -62,15 +70,15 @@ def _text(value: Any) -> str:
 
 def _event(row: Any) -> dict[str, Any]:
     """`[seq, type, workout, set, at, load, reps, held]`, as in docs/watch-protocol.md."""
-    if not isinstance(row, list) or len(row) != 8:
+    if not isinstance(row, list) or len(row) != (9 if row[1:2] == ["b"] else 8):
         raise ValueError("event")
-    seq, kind, workout, of, at, load, reps, held = row
+    seq, kind, workout, of, at, load, reps, held = row[:8]
     if not isinstance(kind, str) or kind not in TYPES:
         raise ValueError("type")
     event = {
         "seq": _whole(seq, 1, MAX_INT),
         "workout": _text(workout),
-        "set": _text(of),
+        **({"from": _text(of)} if kind == "b" else {} if kind == "e" else {"set": _text(of)}),
         "type": TYPES[kind],
         "at_ms": _whole(at, 1, MAX_TIME_S) * 1000,
     }
@@ -80,6 +88,10 @@ def _event(row: Any) -> dict[str, Any]:
         event["reps"] = None if reps < 0 else reps
         if held >= 0:
             event["duration_s"] = held
+    if kind == "b":
+        if not isinstance(row[8], list):
+            raise ValueError("sets")
+        event["sets"] = [_text(id_) for id_ in row[8]]
     return event
 
 
@@ -87,8 +99,22 @@ def _rises(values: list[int]) -> bool:
     return all(a < b for a, b in itertools.pairwise(values))
 
 
-def read_request(raw: bytes) -> tuple[int, list[dict[str, Any]], str, list[tuple[int, int]]]:
-    """The `v` of the last answer, the events, and workout and samples of the heart rate. ValueError if malformed."""
+@dataclass(frozen=True)
+class Asked:
+    """A request of the watch."""
+
+    v: int
+    events: list[dict[str, Any]]
+    heart_of: str
+    samples: list[tuple[int, int]]
+    #: `made_ms` of the last list received, "" without one; None from a watch that does not know routines.
+    list_received: str | None
+    #: The number of a routine that is missing.
+    missing: int | None
+
+
+def read_request(raw: bytes) -> Asked:
+    """ValueError if malformed."""
     try:
         doc = json.loads(raw)
     except RecursionError as e:
@@ -106,7 +132,17 @@ def read_request(raw: bytes) -> tuple[int, list[dict[str, Any]], str, list[tuple
     samples = list(zip(times, (_whole(b, 1, 299) for b in beats[1::2]), strict=True))
     if not _rises([e["seq"] for e in events]) or not _rises(times):
         raise ValueError("order")
-    return v, events, _text(doc.get("hw")) if samples else "", samples
+    received, missing = doc.get("r"), doc.get("g")
+    if received is not None and (not isinstance(received, str) or len(received) > 20):
+        raise ValueError("r")
+    return Asked(
+        v,
+        events,
+        _text(doc.get("hw")) if samples else "",
+        samples,
+        received,
+        None if missing is None else _whole(missing, 1, MAX_INT),
+    )
 
 
 # To the watch.
@@ -130,11 +166,21 @@ def _or_none(value: Any) -> int:
 
 
 def _workout(w: dict[str, Any]) -> dict[str, Any]:
-    lists = w["loads"]
+    plan = _plan(w)
     return {
         "i": w["id"],
-        "n": _plain(w["name"]),
+        "n": plan.pop("n"),
         "r": _scaled(w.get("rest_end_ms"), 0.001),
+        **plan,
+        **({} if w.get("started_ms") is None else {"b": _scaled(w["started_ms"], 0.001)}),
+        **({"e": 1} if w.get("can_end") is True else {}),
+    }
+
+
+def _plan(w: dict[str, Any]) -> dict[str, Any]:
+    lists = w["loads"]
+    return {
+        "n": _plain(w["name"]),
         "l": [[_scaled(load, 1000) for load in loads] for loads in lists],
         "x": [
             [
@@ -171,7 +217,55 @@ def _compact(doc: Any) -> str:
     return json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
 
 
-def answer(snapshot: dict[str, Any] | None, watch: str, v: int, stored: dict[str, int] | None = None) -> str:
+def _number(text: str) -> int:
+    return max(1, zlib.crc32(text.encode()) & 0x7FFFFFFF)
+
+
+def compact_routines(message: dict[str, Any]) -> tuple[dict[str, Any], dict[str, str]]:
+    """The list for the watch, and per number the text of each routine (docs/garmin.md, "Routines")."""
+    rows: list[list[Any]] = []
+    texts: dict[str, str] = {}
+    places: dict[int, int] = {}
+    total = 0
+    for index, routine in enumerate(message["routines"]):
+        plan = _plan(routine["workout"])
+        whole: dict[str, int] = {}
+        for row in plan["s"]:
+            # The same routine has other ids in every list. Entries of one set differ only after the colon.
+            name, colon, part = row[0].partition(":")
+            row[0] = f"{whole.setdefault(name, len(whole))}{colon}{part}"
+        text = _compact(plan)
+        size = len(text.encode())
+        if size > ROUTINE_BYTES or total + size > ROUTINES_BYTES:
+            continue
+        total += size
+        number = _number(text)
+        texts[str(number)] = text
+        places[index] = len(rows)
+        rows.append([_text(routine["workout"]["id"]), number, plan["n"], _plain(routine.get("about"))])
+    days = [
+        [str(date), [[places[i], _plain(line)] for i, line in order if i in places]]
+        for date, order in sorted((message.get("days") or {}).items())
+    ]
+    return {"m": str(_whole(message["made_ms"], 1, MAX_TIME_S * 1000)), "i": rows, "d": days}, texts
+
+
+def read_routines(raw: bytes) -> tuple[dict[str, Any], dict[str, str], dict[str, Any]]:
+    """List and routines for the watch, and the prepared workouts by id. ValueError when they cannot be used."""
+    if len(raw) > MAX_ROUTINES:
+        raise ValueError("too long")
+    try:
+        doc = json.loads(raw)
+        if doc["list"]["schema"] != ROUTINES:
+            raise ValueError("schema")
+        listed, texts = compact_routines(doc["list"])
+        workouts = {_text(w["id"]): w for w in doc["workouts"]}
+    except (KeyError, IndexError, TypeError, AttributeError, OverflowError, RecursionError) as e:
+        raise ValueError("not routines") from e
+    return listed, texts, workouts
+
+
+def answer(snapshot: dict[str, Any] | None, watch: str, v: int, stored: dict[str, Any] | None = None) -> str:
     """The body for the watch that holds the answer `v`; `stored` stands beside its `v`."""
     snapshot = snapshot or {}
     rest: dict[str, Any] = {
@@ -180,7 +274,7 @@ def answer(snapshot: dict[str, Any] | None, watch: str, v: int, stored: dict[str
     }
     if snapshot.get("workout"):
         rest["w"] = _workout(snapshot["workout"])
-    now = max(1, zlib.crc32(_compact(rest).encode()) & 0x7FFFFFFF)
+    now = _number(_compact(rest))
     return _compact({"v": now, **(stored or {}), **({} if now == v else rest)})
 
 
@@ -203,6 +297,13 @@ def read_snapshot(raw: bytes) -> dict[str, Any]:
     return doc
 
 
+#: The messages a page takes: of its workout, and of those begun on the watch when it asks for them.
+MINE = (
+    "user_id = ?1 AND (workout_id = ?2 OR (?3 AND workout_id IN (SELECT workout_id FROM garmin_begun "
+    "WHERE user_id = ?1)))"
+)
+
+
 class GarminLink:
     """Where the page and the watch meet."""
 
@@ -211,14 +312,14 @@ class GarminLink:
 
     def ask(self, user_id: str, watch: str, raw: bytes) -> str:
         """Keeps what the watch sends and answers it. ValueError when the body is malformed."""
-        v, events, heart_of, samples = read_request(raw)
+        asked = read_request(raw)
         now = now_iso()
         with self._db.connect() as c:
             c.execute("BEGIN IMMEDIATE")
             c.execute("INSERT OR IGNORE INTO garmin_watches (watch, user_id) VALUES (?, ?)", (watch, user_id))
             row = c.execute("SELECT seq, heart_at FROM garmin_watches WHERE watch = ?", (watch,)).fetchone()
-            events = [e for e in events if e["seq"] > row["seq"]]
-            samples = [s for s in samples if s[0] > row["heart_at"]]
+            events = [e for e in asked.events if e["seq"] > row["seq"]]
+            samples = [s for s in asked.samples if s[0] > row["heart_at"]]
             c.executemany(
                 "INSERT INTO garmin_messages (user_id, watch, workout_id, kind, n, at, body) "
                 "VALUES (?, ?, ?, 'event', ?, ?, ?)",
@@ -227,14 +328,68 @@ class GarminLink:
             c.executemany(
                 "INSERT INTO garmin_messages (user_id, watch, workout_id, kind, n, at, body) "
                 "VALUES (?, ?, ?, 'heart', ?, ?, ?)",
-                [(user_id, watch, heart_of, t, now, str(bpm)) for t, bpm in samples],
+                [(user_id, watch, asked.heart_of, t, now, str(bpm)) for t, bpm in samples],
             )
             seq = events[-1]["seq"] if events else row["seq"]
             heart_at = samples[-1][0] if samples else row["heart_at"]
             if events or samples:
                 c.execute("UPDATE garmin_watches SET seq = ?, heart_at = ? WHERE watch = ?", (seq, heart_at, watch))
+            for e in events:
+                if e["type"] == "begin":
+                    self._begun(c, user_id, e)
             snapshot = self._snapshot(c, user_id)
-        return answer(snapshot, watch, v, {"q": seq, "t": heart_at})
+            beside: dict[str, Any] = {"q": seq, "t": heart_at}
+            if asked.list_received is not None and not (snapshot or {}).get("workout"):
+                beside |= self._routines(c, user_id, asked)
+        return answer(snapshot, watch, asked.v, beside)
+
+    @staticmethod
+    def _begun(c: Any, user_id: str, begin: dict[str, Any]) -> None:
+        """Keeps the workout that this one was made from: the page that takes it may not have it."""
+        c.execute(
+            "INSERT OR IGNORE INTO garmin_begun (user_id, workout_id, at, prepared) "
+            "VALUES (?, ?, ?, (SELECT body FROM garmin_prepared WHERE user_id = ? AND id = ?))",
+            (user_id, begin["workout"], now_iso(), user_id, begin["from"]),
+        )
+
+    @staticmethod
+    def _routines(c: Any, user_id: str, asked: Asked) -> dict[str, Any]:
+        row = c.execute("SELECT listed, texts FROM garmin_routines WHERE user_id = ?", (user_id,)).fetchone()
+        if row is None:
+            return {}
+        listed = json.loads(row["listed"])
+        found: dict[str, Any] = {}
+        if listed["m"] != asked.list_received:
+            found["r"] = listed
+        text = json.loads(row["texts"]).get(str(asked.missing))
+        if text is not None:
+            found["g"] = [asked.missing, json.loads(text)]
+        return found
+
+    def give(self, user_id: str, raw: bytes) -> None:
+        """The routines a page has prepared: the latest list goes to the watch."""
+        listed, texts, workouts = read_routines(raw)
+        with self._db.connect() as c:
+            c.execute("BEGIN IMMEDIATE")
+            before = c.execute("SELECT made FROM garmin_routines WHERE user_id = ?", (user_id,)).fetchone()
+            if before is not None and before["made"] >= int(listed["m"]):
+                return
+            c.execute(
+                "INSERT INTO garmin_routines (user_id, made, listed, texts) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT (user_id) DO UPDATE SET made = excluded.made, listed = excluded.listed, "
+                "texts = excluded.texts",
+                (user_id, int(listed["m"]), _compact(listed), _compact(texts)),
+            )
+            c.executemany(
+                "INSERT OR REPLACE INTO garmin_prepared (user_id, id, made, body) VALUES (?, ?, ?, ?)",
+                [(user_id, id_, int(listed["m"]), _compact(w)) for id_, w in workouts.items()],
+            )
+            # The watch may still start from a list before this one, without the phone.
+            c.execute(
+                "DELETE FROM garmin_prepared WHERE user_id = ? AND made NOT IN "
+                "(SELECT DISTINCT made FROM garmin_prepared WHERE user_id = ? ORDER BY made DESC LIMIT ?)",
+                (user_id, user_id, LISTS_KEPT),
+            )
 
     @staticmethod
     def _snapshot(c: Any, user_id: str) -> dict[str, Any] | None:
@@ -251,20 +406,33 @@ class GarminLink:
             snapshot["workout"] = None
         return snapshot
 
-    def publish(self, user_id: str, workout_id: str, snapshot: dict[str, Any]) -> None:
+    def publish(self, user_id: str, workout_id: str, snapshot: dict[str, Any], begun: bool) -> None:
         with self._db.connect() as c:
             c.execute("BEGIN IMMEDIATE")
             c.execute("DELETE FROM garmin_messages WHERE at < ?", (_ago(MESSAGES_KEPT),))
+            c.execute("DELETE FROM garmin_begun WHERE at < ?", (_ago(MESSAGES_KEPT),))
             for name, kind in (("acks", "event"), ("heart_acks", "heart")):
                 c.executemany(
-                    "DELETE FROM garmin_messages "
-                    "WHERE user_id = ? AND workout_id = ? AND watch = ? AND kind = ? AND n <= ?",
-                    [(user_id, workout_id, watch, kind, ack) for watch, ack in (snapshot.get(name) or {}).items()],
+                    f"DELETE FROM garmin_messages WHERE {MINE} AND watch = ?4 AND kind = ?5 AND n <= ?6",  # noqa: S608
+                    [
+                        (user_id, workout_id, begun, watch, kind, ack)
+                        for watch, ack in (snapshot.get(name) or {}).items()
+                    ],
                 )
-            if snapshot["workout"] is None:
-                # Another device may have started another workout meanwhile.
-                now = c.execute("SELECT workout_id FROM garmin_snapshots WHERE user_id = ?", (user_id,)).fetchone()
-                if now is not None and now["workout_id"] != workout_id:
+            now = c.execute(
+                "SELECT workout_id, snapshot FROM garmin_snapshots WHERE user_id = ?", (user_id,)
+            ).fetchone()
+            if now is not None:
+                stored = json.loads(now["snapshot"])
+                for name in ("acks", "heart_acks"):
+                    # Another page may have taken less.
+                    acks = dict(stored.get(name) or {})
+                    for watch, ack in (snapshot.get(name) or {}).items():
+                        acks[watch] = max(ack, acks.get(watch, 0))
+                    snapshot[name] = stored[name] = acks
+                if snapshot["workout"] is None and stored["workout"] and now["workout_id"] != workout_id:
+                    # Another device may have started another workout meanwhile: only its acknowledgements change.
+                    c.execute("UPDATE garmin_snapshots SET snapshot = ? WHERE user_id = ?", (_compact(stored), user_id))
                     return
             c.execute(
                 "INSERT INTO garmin_snapshots (user_id, workout_id, at, snapshot) VALUES (?, ?, ?, ?) "
@@ -273,29 +441,42 @@ class GarminLink:
                 (user_id, workout_id, now_iso(), _compact(snapshot)),
             )
 
-    def waiting(self, user_id: str, workout_id: str) -> dict[str, Any]:
-        """What the page takes: whether there is a watch, and its messages for this workout."""
+    def waiting(self, user_id: str, workout_id: str, begun: bool) -> dict[str, Any]:
+        """What the page takes: whether there is a watch, its messages for this workout and, with `begun`, for those
+        started on the watch."""
         with self._db.connect() as c:
             connected = c.execute(
                 "SELECT 1 FROM tokens WHERE user_id = ? AND actor = 'watch' AND revoked_at IS NULL LIMIT 1", (user_id,)
             ).fetchone()
             rows = c.execute(
-                "SELECT watch, kind, n, body FROM garmin_messages WHERE user_id = ? AND workout_id = ? "
+                f"SELECT watch, workout_id, kind, n, body FROM garmin_messages WHERE {MINE} "  # noqa: S608
                 "ORDER BY watch, kind, n",
-                (user_id, workout_id),
+                (user_id, workout_id, begun),
             ).fetchall()
+            prepared = c.execute(
+                "SELECT prepared FROM garmin_begun b WHERE user_id = ? AND ? AND prepared IS NOT NULL AND EXISTS "
+                "(SELECT 1 FROM garmin_messages m WHERE m.user_id = b.user_id AND m.workout_id = b.workout_id)",
+                (user_id, begun),
+            ).fetchall()
+            routines = c.execute("SELECT made FROM garmin_routines WHERE user_id = ?", (user_id,)).fetchone()
         events: dict[str, list[Any]] = {}
-        heart: dict[str, list[Any]] = {}
+        heart: dict[tuple[str, str], list[Any]] = {}
         for r in rows:
             if r["kind"] == "event":
                 events.setdefault(r["watch"], []).append(json.loads(r["body"]))
             else:
-                heart.setdefault(r["watch"], []).append([r["n"], int(r["body"])])
+                heart.setdefault((r["watch"], r["workout_id"]), []).append([r["n"], int(r["body"])])
         messages = [{"schema": EVENTS, "watch": watch, "events": found} for watch, found in events.items()]
         messages += [
-            {"schema": HEART, "watch": watch, "workout": workout_id, "samples": found} for watch, found in heart.items()
+            {"schema": HEART, "watch": watch, "workout": workout, "samples": found}
+            for (watch, workout), found in heart.items()
         ]
-        return {"connected": connected is not None, "messages": messages}
+        return {
+            "connected": connected is not None,
+            "messages": messages,
+            "routines": None if routines is None else routines["made"],
+            "prepared": [json.loads(p["prepared"]) for p in prepared],
+        }
 
 
 #: Of the project, for every server: Garmin Connect opens it, and may have no way back to it.
@@ -382,16 +563,24 @@ def add_garmin_routes(
     Me = Annotated[str, Depends(own_device)]
 
     @app.get("/api/v1/watch-workout/{workout_id}")
-    def look(workout_id: str, me: Me) -> dict[str, Any]:
-        return link.waiting(me, workout_id)
+    def look(workout_id: str, me: Me, begun: bool = False) -> dict[str, Any]:
+        return link.waiting(me, workout_id, begun)
 
     @app.put("/api/v1/watch-workout/{workout_id}")
-    async def put(workout_id: str, me: Me, request: Request) -> dict[str, Any]:
+    async def put(workout_id: str, me: Me, request: Request, begun: bool = False) -> dict[str, Any]:
         try:
             snapshot = read_snapshot(await request.body())
             if snapshot["workout"] is not None and snapshot["workout"]["id"] != workout_id:
                 raise ValueError("another workout")
         except ValueError as e:
             raise api_error(400, "invalid_document", "not a snapshot of docs/watch-protocol.md") from e
-        link.publish(me, workout_id, snapshot)
-        return link.waiting(me, workout_id)
+        link.publish(me, workout_id, snapshot, begun)
+        return link.waiting(me, workout_id, begun)
+
+    @app.put("/api/v1/watch-routines", status_code=204)
+    async def give(me: Me, request: Request) -> Response:
+        try:
+            link.give(me, await request.body())
+        except ValueError as e:
+            raise api_error(400, "invalid_document", "not the routines of docs/garmin.md") from e
+        return Response(status_code=204)
