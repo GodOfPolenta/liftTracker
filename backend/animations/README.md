@@ -74,4 +74,7 @@ at the first installation and after each update:
 docker run --rm --user 568:568 -v /path/to/data:/data ghcr.io/polentalabs/lifttracker-backend:latest lifttracker-admin update-animations
 ```
 
+For a server closed on purpose, keep the folder out of its reach: give this command a folder of its own, mounted on
+`/data/animations`, and mount the same folder there in the server, read only (`:ro`).
+
 `568:568` is the user the server runs as: change it if yours is another.

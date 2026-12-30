@@ -6,6 +6,7 @@ different is downloaded, and what the list no longer names is deleted.
 """
 
 import hashlib
+import http.client
 import json
 import logging
 import os
@@ -32,8 +33,11 @@ def _hash(path: Path) -> str | None:
 
 def _download(url: str, path: Path, sha256: str) -> None:
     request = urllib.request.Request(url, headers={"User-Agent": "liftTracker"})  # noqa: S310
-    with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:  # noqa: S310
-        data = response.read(MAX_FILE + 1)
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_S) as response:  # noqa: S310
+            data = response.read(MAX_FILE + 1)
+    except http.client.HTTPException as e:
+        raise OSError(f"{url}: {e!r}") from e
     if hashlib.sha256(data).hexdigest() != sha256:
         raise OSError(f"{url} is not the file expected")
     path.parent.mkdir(parents=True, exist_ok=True)
