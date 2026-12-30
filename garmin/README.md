@@ -75,6 +75,7 @@ With [Node.js](https://nodejs.org/) 22 or later (`winget install OpenJS.NodeJS.L
 npm ci
 npm test          # the app's logic, on a watch made of JavaScript
 npm run screens   # draws every screen; open screens\index.html
+npm run phone     # a pretend phone with two routines, for Garmin's simulator
 ```
 
 The tests turn the Monkey C sources into JavaScript. They check rules and layout, not Garmin's own system: that needs the simulator and a watch.
