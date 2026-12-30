@@ -10,7 +10,9 @@ struct DimmedView: View {
 
     var body: some View {
         VStack(spacing: 1) {
-            if let set = state.set {
+            if let set = state.set, let cardio = set.cardio, set.rest?.leftS ?? 0 <= 0 {
+                self.cardio(set, cardio)
+            } else if let set = state.set {
                 content(set)
             } else {
                 // The same order as with the wrist up.
@@ -56,6 +58,22 @@ struct DimmedView: View {
         if let rest = set.rest {
             big(rest.text, size: metrics.digits)
         }
+    }
+
+    /// The heart rate and the minutes or the distance.
+    @ViewBuilder
+    private func cardio(_ set: SetToDo, _ cardio: CardioState) -> some View {
+        if cardio.reached || set.label != "1/1" {
+            Text(cardio.reached ? Strings.text("workout_goal_reached") : set.label)
+                .font(Metrics.text(metrics.status))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+        }
+        Text(set.exercise)
+            .font(Metrics.title(metrics.name))
+            .lineLimit(2)
+        if let bpm = state.largeBpm { HeartNumber(bpm: bpm, size: metrics.cardioDigits) }
+        if let line = cardio.dimmedText { Text(line).font(Metrics.text(metrics.status)).lineLimit(1) }
     }
 
     private func big(_ text: String, size: CGFloat) -> some View {

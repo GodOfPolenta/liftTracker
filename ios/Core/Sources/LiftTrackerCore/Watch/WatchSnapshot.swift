@@ -111,9 +111,15 @@ public struct SnapshotExercise: Equatable, Sendable {
     public var group: String?
     /// Its sets are held for a time: the watch starts and stops them.
     public var timed: Bool
+    /// Walking, running, a machine: the watch shows the heart rate large and starts and stops the time.
+    public var cardio: Bool
+    /// Of a cardio exercise: the unit a distance is shown in, ready to show, and how many metres it is.
+    public var distanceLabel: String?
+    public var distanceUnitM: Double?
 
     public init(name: String, weighted: Bool, loadLabel: String, repsLabel: String, loads: Int?,
-                noReps: Bool = false, speed: Bool = false, group: String? = nil, timed: Bool = false) {
+                noReps: Bool = false, speed: Bool = false, group: String? = nil, timed: Bool = false,
+                cardio: Bool = false, distanceLabel: String? = nil, distanceUnitM: Double? = nil) {
         self.name = name
         self.weighted = weighted
         self.loadLabel = loadLabel
@@ -123,6 +129,9 @@ public struct SnapshotExercise: Equatable, Sendable {
         self.speed = speed
         self.group = group
         self.timed = timed
+        self.cardio = cardio
+        self.distanceLabel = distanceLabel
+        self.distanceUnitM = distanceUnitM
     }
 
     static func read(_ o: [String: WatchJSON]) throws -> SnapshotExercise {
@@ -135,7 +144,10 @@ public struct SnapshotExercise: Equatable, Sendable {
             noReps: try o.flag("count") == false,
             speed: try o.flag("speed") ?? false,
             group: try o.text("group"),
-            timed: try o.flag("timed") ?? false
+            timed: try o.flag("timed") ?? false,
+            cardio: try o.flag("cardio") ?? false,
+            distanceLabel: try o.text("distance_label"),
+            distanceUnitM: try o.number("distance_unit_m")
         )
     }
 }
@@ -152,16 +164,20 @@ public struct SnapshotSet: Equatable, Sendable {
     public var done: Bool
     /// The planned reps are a range (`reps_follow`): the confirmed ones carry to the later sets.
     public var repsFollow: Bool
-    /// Seconds to hold, of a timed set with a goal.
+    /// Seconds to hold or to go on for, of a timed or cardio set with a goal.
     public var goalS: Int?
-    /// When the time of a timed set starts or started (Unix time, ms); nil when it is not running.
+    /// When the time of a timed or cardio set starts or started (Unix time, ms); nil when it is not running.
     public var startedMs: Int64?
     /// A machine session is being recorded for this set: confirming it would end it.
     public var recording: Bool
+    /// Metres to cover, of a cardio set with a distance goal.
+    public var goalM: Double?
+    /// Metres covered so far, known only while a machine is recorded for the set.
+    public var distanceM: Double?
 
     public init(id: String, ex: Int, label: String, type: String, target: String?, load: Double?, reps: Int?,
                 restS: Int, done: Bool, repsFollow: Bool = false, goalS: Int? = nil, startedMs: Int64? = nil,
-                recording: Bool = false) {
+                recording: Bool = false, goalM: Double? = nil, distanceM: Double? = nil) {
         self.id = id
         self.ex = ex
         self.label = label
@@ -175,6 +191,8 @@ public struct SnapshotSet: Equatable, Sendable {
         self.goalS = goalS
         self.startedMs = startedMs
         self.recording = recording
+        self.goalM = goalM
+        self.distanceM = distanceM
     }
 
     static func read(_ o: [String: WatchJSON]) throws -> SnapshotSet {
@@ -192,7 +210,9 @@ public struct SnapshotSet: Equatable, Sendable {
             repsFollow: try o.flag("reps_follow") ?? false,
             goalS: try o.int("goal_s"),
             startedMs: try o.whole("started_ms"),
-            recording: try o.flag("recording") ?? false
+            recording: try o.flag("recording") ?? false,
+            goalM: try o.number("goal_m"),
+            distanceM: try o.number("distance_m")
         )
     }
 }

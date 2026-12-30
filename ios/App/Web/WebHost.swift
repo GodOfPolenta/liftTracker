@@ -89,7 +89,7 @@ final class WebHost: NSObject, ObservableObject {
         guard let webView, isOwnPage(webView) else { return }
         let task = BackgroundTask("treadmill result")
         let script = treadmillChangedScript(
-            result: container.handoff.result, recording: recordedSetJson(container.treadmill.recordedSet()))
+            result: container.handoff.result, recording: container.treadmill.recordedSetAnswer())
         webView.evaluateJavaScript(script) { _, _ in task.end() }
     }
 
@@ -284,7 +284,7 @@ final class WebHost: NSObject, ObservableObject {
         guard let loaded, let origin = WebOrigin.ofPage(loaded.url) else { return }
         let values = HostValues(
             token: loaded.token, result: container.handoff.result,
-            recording: recordedSetJson(container.treadmill.recordedSet()),
+            recording: container.treadmill.recordedSetAnswer(),
             copy: showsPhonePage ? container.pageCopy.read() : "",
             phone: showsPhonePage ? "" : phoneState(),
             hand: showsPhonePage && container.settings.handReady ? container.pageHand.read() : "")

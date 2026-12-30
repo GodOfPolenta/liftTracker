@@ -15,6 +15,11 @@
 "workout_bpm_description" = "Battiti %d";
 "workout_bpm_missing" = "♥︎ --";
 "workout_bpm_missing_description" = "Battiti non rilevati: stringi il cinturino";
+"workout_goal" = "Obiettivo %@";
+"workout_of_goal" = "di %@";
+"workout_goal_reached" = "Obiettivo raggiunto";
+"workout_rest" = "Recupero";
+"workout_minutes" = "%@ min";
 "workout_more" = "Altro";
 "alert_rest_over" = "Recupero finito";
 "alert_goal_reached" = "Obiettivo raggiunto";

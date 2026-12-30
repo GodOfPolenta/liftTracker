@@ -62,6 +62,27 @@ enum DemoWorkout {
             }
             if name == "held-lead" { set.startedMs = nowMs + 3_000 }
             if name == "held-running" || name == "dimmed-held" { set.startedMs = nowMs - 34_000 }
+        case _ where name.contains("cardio"):
+            exercise = SnapshotExercise(name: name.contains("far") ? "Corsa" : "Camminata in pendenza", weighted: false,
+                                        loadLabel: "", repsLabel: "", loads: nil, noReps: true, cardio: true)
+            set = SnapshotSet(id: "b", ex: 0, label: "1/1", type: "normal", target: nil, load: nil, reps: nil, restS: 60,
+                              done: false, goalS: 1_800, startedMs: nowMs - 760_000)
+            switch name {
+            case "cardio-idle": set.startedMs = nil
+            case "cardio-goal": set.startedMs = nowMs - 1_820_000
+            case "cardio-free": set.goalS = nil
+            case "cardio-far", "cardio-far-set":
+                set.goalS = nil
+                set.goalM = 3_000
+                set.distanceM = 1_950
+                set.recording = true
+                if name == "cardio-far-set" { set.label = "2/6" }
+            case "cardio-rest":
+                set.label = "2/6"
+                set.startedMs = nil
+                restEndMs = nowMs + 50_000
+            default: break
+            }
         default:
             break
         }
@@ -81,8 +102,10 @@ enum DemoWorkout {
         }
         let view = WatchView(workout: workout, current: allDone ? nil : 1, restEndMs: restEndMs, restS: 120,
                              lastDone: "a")
+        // Nothing read for a while.
+        let heart = name == "cardio-no-heart" ? nil : HeartReading(bpm: name.contains("cardio") ? 138 : 128, atElapsedMs: 99_000)
         var state = WorkoutState(view: view, connected: name != "warmup", confirmation: confirmation,
-                                 heart: HeartReading(bpm: 128, atElapsedMs: 99_000))
+                                 heart: heart, measuringSinceElapsedMs: heart == nil ? 0 : nil)
         if name == "hint" { state.hintAtElapsedMs = 99_000 }
         return state
     }

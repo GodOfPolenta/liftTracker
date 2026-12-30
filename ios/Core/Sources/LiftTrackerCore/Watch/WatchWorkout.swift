@@ -155,22 +155,30 @@ public enum WatchWorkout {
         return set
     }
 
+    /// The set to do is one of a cardio exercise and goes on, also recorded without its start.
+    public static func cardioRuns(_ view: WatchView?) -> Bool {
+        guard let view, let set = view.currentSet, view.workout.exercises[set.ex].cardio else { return false }
+        return WatchCardio.running(set)
+    }
+
     /// The seconds held when stopped at `nowMs`, as shown; nil below one: the start is cancelled, not a set.
     public static func heldSeconds(startedMs: Int64, nowMs: Int64) -> Int? {
         let ms = nowMs &- startedMs
         return ms < msPerS ? nil : Int(clamping: ms / msPerS)
     }
 
-    /// When a timed set signals: at its start and, with a goal, when that is reached.
-    public static func signalTimes(startedMs: Int64, goalS: Int?) -> [Int64] {
-        guard let goalS, goalS > 0 else { return [startedMs] }
-        return [startedMs, startedMs &+ Int64(goalS) &* msPerS]
+    /// When a running time signals: at its start, unless `atStart` is false as for a cardio set, and, with a goal,
+    /// when that is reached.
+    public static func signalTimes(startedMs: Int64, goalS: Int?, atStart: Bool = true) -> [Int64] {
+        let start = atStart ? [startedMs] : []
+        guard let goalS, goalS > 0 else { return start }
+        return start + [startedMs &+ Int64(goalS) &* msPerS]
     }
 
     /// The next signal after `nowMs`, or nil when none is left or nothing runs.
-    public static func nextSignalMs(startedMs: Int64?, goalS: Int?, nowMs: Int64) -> Int64? {
+    public static func nextSignalMs(startedMs: Int64?, goalS: Int?, nowMs: Int64, atStart: Bool = true) -> Int64? {
         guard let startedMs else { return nil }
-        return signalTimes(startedMs: startedMs, goalS: goalS).first { $0 > nowMs }
+        return signalTimes(startedMs: startedMs, goalS: goalS, atStart: atStart).first { $0 > nowMs }
     }
 
     /// The loads the picker offers: those the gym can make (`list`) and the current one. Without a list, steps

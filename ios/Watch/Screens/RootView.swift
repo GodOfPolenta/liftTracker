@@ -15,7 +15,10 @@ struct RootView: View {
         // Read, so that every change of the workout draws this again.
         let _ = model.revision
         let view = model.controller.state.view
-        TimelineView(SecondSchedule(restEndMs: view?.restEndMs, startedMs: WatchWorkout.running(view)?.startedMs)) { _ in
+        let startedMs = WatchWorkout.running(view)?.startedMs
+        let cardio = WatchWorkout.cardioRuns(view)
+        TimelineView(SecondSchedule(restEndMs: cardio ? nil : view?.restEndMs, startedMs: cardio ? nil : startedMs,
+                                    cardioStartedMs: cardio ? startedMs : nil)) { _ in
             screen
         }
         .sheet(isPresented: $model.showsMore) {

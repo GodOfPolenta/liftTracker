@@ -24,10 +24,11 @@ public func setRef(_ workoutId: String?, _ setId: String?) -> SetRef? {
     return SetRef(workoutId: workoutId, setId: setId)
 }
 
-/// What `treadmillRecording` answers (docs/app-host.md). The ids are UUIDs: nothing to escape.
-public func recordedSetJson(_ ref: SetRef?) -> String {
+/// What `treadmillRecording` answers (docs/app-host.md); `startedAtMs` is when the session began. The ids are UUIDs: nothing to escape.
+public func recordedSetJson(_ ref: SetRef?, startedAtMs: Int64? = nil) -> String {
     guard let ref else { return "" }
-    return "{\"workout\":\"\(ref.workoutId)\",\"set\":\"\(ref.setId)\"}"
+    let started = startedAtMs.map { ",\"started_ms\":\($0)" } ?? ""
+    return "{\"workout\":\"\(ref.workoutId)\",\"set\":\"\(ref.setId)\"\(started)}"
 }
 
 /// Follows a set from `treadmillOpen` to `treadmillTake` (docs/app-host.md). The reference waits

@@ -11,6 +11,10 @@ enum Strings {
         String(format: text(key), value)
     }
 
+    static func format(_ key: String, _ value: String) -> String {
+        String(format: text(key), value)
+    }
+
     /// With another key for one: the counts of the watch are of sets.
     static func count(_ key: String, _ value: Int, _ other: Int) -> String {
         String(format: text(value == 1 ? key + "_one" : key), value, other)
