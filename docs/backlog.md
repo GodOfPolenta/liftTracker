@@ -29,6 +29,7 @@ tests, and that a report from whoever has the device is very welcome:
 | Bikes, ellipticals, rowers and stair climbers ([`cardio-machines.md`](cardio-machines.md)) | Not tried on real hardware |
 | iPhone and Apple Watch apps ([`ios.md`](ios.md)) | The Apple Watch app is not tried on real hardware |
 | Garmin watches ([`garmin.md`](garmin.md)) | Few models tried |
+| Sending a routine to a friend or with a link | Use between real people |
 | Events for home automations ([`automations.md`](automations.md)) | Not tried with a real plug |
 | Speed of the pushes in squat, bench press and overhead press, from the watch ([`push-speed.md`](push-speed.md)) | A comparison with the reps in reserve. Off for new people; it is removed if it says nothing useful |
 
@@ -37,6 +38,8 @@ tests, and that a report from whoever has the device is very welcome:
 - Incline profiles for the treadmill, proposed by the assistant.
 - Animations for gym machines that have none yet, such as the incline chest press.
 - Sharing a workout as an image.
+- A notification when a friend sends a routine, once the apps are on the Play Store and TestFlight.
+- The link of a routine that opens the phone app directly ([ADR 0037](adr/0037-routines-to-friends-and-links.md), point 6).
 
 ## Paused: sensors for the barbell
 

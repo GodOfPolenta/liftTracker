@@ -28,6 +28,9 @@ final class WebHost: NSObject, ObservableObject {
     private var serverWait: Task<Void, Never>?
     private static let serverWaitSeconds = 4.0
     private let fileSaver = PageFileSaver()
+    /// The last link that opened the app, until the page can show it.
+    private var waitingLink: String?
+    private var ready = false
 
     /// The page inside the app is the one loaded.
     var showsPhonePage: Bool { loaded?.url == PhonePage.url }
@@ -91,6 +94,7 @@ final class WebHost: NSObject, ObservableObject {
     }
 
     func load(_ view: WKWebView) {
+        ready = false
         guard let loaded, let url = URL(string: loaded.url + "/") else {
             failed = true
             return
@@ -196,6 +200,27 @@ final class WebHost: NSObject, ObservableObject {
         if savedNavigation == nil || savedNavigation !== navigation { keepServerPage() }
         deliver(to: view)
         treadmillChanged()
+        ready = true
+        showLink()
+    }
+
+    /// A link opened the app on `path` of the page (docs/app-host.md, "Links that open the app").
+    func openLink(_ path: String) {
+        waitingLink = path
+        showLink()
+    }
+
+    private func showLink() {
+        guard ready, let path = waitingLink, let webView, isOwnPage(webView) else { return }
+        waitingLink = nil
+        webView.evaluateJavaScript(openLinkScript(path), completionHandler: nil)
+    }
+
+    private func share(_ text: String) {
+        guard let top = topViewController() else { return }
+        let sheet = UIActivityViewController(activityItems: [text], applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = top.view
+        top.present(sheet, animated: true)
     }
 
     /// What the watch sends goes to this page.
@@ -335,6 +360,8 @@ final class WebHost: NSObject, ObservableObject {
                 break
             }
             fileSaver.save(name: name, content: json) { [weak self] in self?.saved($0) }
+        case let .shareText(text):
+            share(text)
         case let .copyKeep(json):
             guard showsPhonePage else { break }
             do {
@@ -387,6 +414,7 @@ private extension HostCall {
         case .units: "units"
         case .unsent: "unsent"
         case .saveFile: "saveFile"
+        case .shareText: "shareText"
         case .copyKeep: "copyKeep"
         case .phoneAsk: "phoneAsk"
         case .copyTaken: "copyTaken"

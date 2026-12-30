@@ -1,6 +1,6 @@
 # iPhone and Apple Watch apps
 
-Contract version: **0.8** · Status: draft
+Contract version: **0.9** · Status: draft
 
 What the apps in `ios/` do in their own way (ADR 0022). For everything not said here the documents of the other
 apps hold: `app-host.md`, `watch-protocol.md`, `treadmill.md`, `cardio-machines.md`, `test-mode.md`, `design.md`.
@@ -42,7 +42,7 @@ A signing tool may change the identifiers, so no code relies on their value.
 ## Connecting
 
 The server screen takes the address and a pairing code (`api.md`, "Access"; ADR 0024), which the app trades for its own token,
-or an `lt_` token as before. There is no `lifttracker://pair` link: the QR code opens the web app in the browser, and
+or an `lt_` token as before. There is no `lifttracker://pair` link (only `lifttracker://routine`, `app-host.md`): the QR code opens the web app in the browser, and
 in the app the code is typed.
 
 ## Rest
@@ -151,3 +151,4 @@ server reachable.
 | 0.6 | Installation with TestFlight |
 | 0.7 | The server's page opens also when the server is out of reach |
 | 0.8 | The page no longer waits for the app: messages in place of `window.prompt` |
+| 0.9 | Links `lifttracker://routine/…` and `shareText` |

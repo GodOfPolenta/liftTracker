@@ -32,6 +32,9 @@ Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito
 - **Animazioni.** Senza server l'app le scarica da GitHub, che vede il tuo indirizzo di rete, come per qualsiasi pagina web.
 - **L'assistente,** dove un server lo offre e solo dopo il tuo consenso: i tuoi messaggi, le tue foto e i dati di allenamento che servono per
   rispondere vanno ad Anthropic, che gestisce l'IA. Il tuo nome no. I dati di salute solo con un secondo sì.
+- **Gli assistenti dei tuoi amici.** Chi vede i tuoi allenamenti può farli leggere al proprio assistente, per prepararti una scheda.
+- **Una scheda che condividi.** Un amico la riceve sul server in cui si trova. Un link o un codice QR contiene tutta la scheda, con il nome che usi nell'app: chi lo ha può
+  leggerla, e non si può ritirare. La pagina che lo apre è su GitHub, che non riceve la scheda.
 - **Un assistente tuo** collegato al tuo server legge quello che gli permetti di leggere.
 - **Voce.** Le parole diventano testo con il servizio vocale del tuo telefono, secondo le sue regole. L'app non registra e non conserva l'audio.
 - **Altri sistemi.** Chi gestisce il server può fargli mandare i nomi di alcuni eventi, come "allenamento iniziato", con il tuo nome su quel server, e copiare gli allenamenti su

@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { request } from "./api";
 import { LOCAL_BUILD } from "./local";
 import { other } from "./other";
+import { readReceived } from "./received";
 import { getState } from "./store";
 
 export interface Named {
@@ -92,7 +93,9 @@ export async function readAround(): Promise<void> {
       request<Around>(token, "GET", "/api/v1/me/groups"),
       request<{ server: string | null }>(token, "GET", "/api/v1/me/copy"),
     ]);
-    if (getState().token === token) setAround(around.body, copy.body.server !== null);
+    if (getState().token !== token) return;
+    setAround(around.body, copy.body.server !== null);
+    void readReceived(copy.body.server !== null);
   } catch {
     tell({ failed: true });
   }

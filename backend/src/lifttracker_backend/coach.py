@@ -642,7 +642,7 @@ class CoachStore:
             )
         revisions = {r["id"]: r.get("revision") for r in routines}
         pending, decided = [], []
-        for p in self.store.proposals(user_id):
+        for p in self.store.proposals(principal):
             item = {k: p[k] for k in ("id", "routine_id", "name", "rationale", "status", "created_at", "decided_at")}
             if p["status"] == "pending":
                 item["outdated"] = p["routine_id"] is not None and revisions.get(p["routine_id"]) != p["base_revision"]

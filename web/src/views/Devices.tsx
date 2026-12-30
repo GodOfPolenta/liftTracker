@@ -5,7 +5,7 @@ import { host, settingsSubjects } from "../lib/host";
 import { day } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { appLink, garminLine, onlyHere, pairAddress, platformOf } from "../lib/pairing";
-import { qrCode, qrPath } from "../lib/qr";
+import { type Level, qrCode, qrPath } from "../lib/qr";
 import { ask } from "../lib/question";
 import { at } from "../lib/settings";
 import { getState, signOut } from "../lib/store";
@@ -29,11 +29,11 @@ function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   return request<T>(getState().token ?? "", method, `/api/v1${path}`, body).then((r) => r.body);
 }
 
-export function QrCode(props: { text: string; label: string }) {
+export function QrCode(props: { text: string; label: string; digits?: string; level?: Level }) {
   const [path, size] = useMemo(() => {
-    const modules = qrCode(props.text);
+    const modules = qrCode(props.text, props.digits, props.level);
     return [qrPath(modules), modules.length + 8] as const;
-  }, [props.text]);
+  }, [props.text, props.digits, props.level]);
   return (
     <svg className="qr" viewBox={`0 0 ${size} ${size}`} role="img" aria-label={props.label} shapeRendering="crispEdges">
       <path d={path} />

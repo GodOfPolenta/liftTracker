@@ -11,6 +11,7 @@ Version 0.7. The web app built with `npm run build:local` keeps everything on th
 | Routines, own exercises, the gym and its equipment | The same data on several devices |
 | Records, progress, calendar, muscles, held load | Health data, heart rate, recorded cardio sessions |
 | Backup to a file, and back | An assistant through MCP, its notes and comments |
+| A routine shared or received with a link or QR code (`shared-routine.md`) | Sending it to a friend |
 | Use with no network | Earlier versions of a routine, import from other apps |
 
 **In the phone apps** (ADR 0029) the same page is inside each app and has also the watch, the treadmill for a set of a workout

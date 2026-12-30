@@ -28,6 +28,8 @@ public enum HostCall: Equatable, Sendable {
     case unsent(count: Int)
     /// `json` is nil when there is nothing the app could write: the page still waits for an answer.
     case saveFile(name: String, json: String?)
+    /// For the system's list of apps to send a text to.
+    case shareText(String)
     /// An empty text deletes the copy.
     case copyKeep(json: String)
     /// A server's page asks to upload the phone's data; `again` when the person chose it in the settings.
@@ -86,6 +88,7 @@ public enum HostCall: Equatable, Sendable {
             guard let count = (arguments.first as? Double).flatMap({ Int(exactly: $0) }) else { return nil }
             return .unsent(count: max(0, count))
         case "saveFile": return .saveFile(name: text(0) ?? "", json: text(1).flatMap { fits($0) && !$0.isEmpty ? $0 : nil })
+        case "shareText": return text(0).flatMap { isShareable($0) ? .shareText($0) : nil }
         case "copyKeep":
             guard let json = text(0), fits(json) else { return nil }
             return .copyKeep(json: json)

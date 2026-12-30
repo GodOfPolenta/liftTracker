@@ -35,6 +35,8 @@ export interface Host {
   /** Where a server's address and code are typed. */
   serverOpen?: () => void;
   saveFile?: (name: string, json: string) => void;
+  /** Opens the phone's list of apps to send a text to. */
+  shareText?: (text: string) => void;
   copyKeep?: (json: string) => void;
   copyRead?: () => string;
   /** Opens the system's page that turns speech into text; the answer comes through lib/voice.ts. */
