@@ -53,7 +53,8 @@
     <string name="workout_more">Altro</string>
     <string name="open_with_workout_title">Apri con l\'allenamento</string>
     <string name="open_with_workout_desc">L\'orologio resta raggiungibile e si apre da solo quando avvii un allenamento sul telefono.</string>
-    <string name="open_with_workout_notice_desc">Quando avvii un allenamento sul telefono, l\'orologio vibra e mostra una notifica. Toccala per aprire l\'allenamento.</string>
+    <string name="open_with_workout_notice_title">Avvisa quando inizia un allenamento</string>
+    <string name="open_with_workout_notice_desc">Quando avvii un allenamento sul telefono, l\'orologio vibra e mostra una notifica. Tocca la notifica per aprire l\'allenamento.</string>
     <string name="workout_waiting_start">In attesa di un allenamento</string>
     <string name="workout_started">Allenamento iniziato</string>
     <string name="test_mode_title">Modalità test</string>
