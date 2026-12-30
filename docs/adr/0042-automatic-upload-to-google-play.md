@@ -21,7 +21,8 @@ Play Console. TestFlight already takes the iPhone app from a workflow (ADR 0034)
 - `tools/src/lifttracker_tools/google_play.py` sends phone and watch in one edit, so both go out or neither.
 - Only the internal test. The service account may release to testing tracks, not to everybody.
 - If Google accepts only drafts because it has not reviewed the app yet, a draft is uploaded and the run says so.
-- Changes saved in the Play Console are not sent to review by the workflow, and a review in progress is not interrupted.
+- A review in progress is not interrupted: the workflow stops.
+- Google refuses to keep the changes saved in the Play Console out of a release (`changesNotSentForReview`), so they may go to review with it.
 
 ## Consequences
 

@@ -74,7 +74,6 @@ jobs:
           token_format: access_token
           access_token_lifetime: 1200s
           access_token_scopes: https://www.googleapis.com/auth/androidpublisher
-      # Without --send-changes, what is saved in the Play Console is never sent to Google's review from here.
       - name: Upload
         env:
           GOOGLE_PLAY_TOKEN: ${{ steps.google.outputs.access_token }}

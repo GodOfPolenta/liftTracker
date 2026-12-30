@@ -72,10 +72,7 @@ def test_without_a_track_for_the_watch_nothing_goes_out():
     assert play.commits == []
 
 
-def test_saved_changes_go_to_review_only_when_asked():
+def test_a_review_in_progress_is_not_interrupted():
     play = Play()
     publish(play, BUNDLES, "0.9.3")
-    publish(play, BUNDLES, "0.9.4", send_changes=True)
-    held, sent = play.commits
-    assert held == {"changesInReviewBehavior": "ERROR_IF_IN_REVIEW", "changesNotSentForReview": "true"}
-    assert sent == {"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"}
+    assert play.commits == [{"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"}]
