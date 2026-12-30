@@ -5,7 +5,8 @@
 import { iconSlug } from "./art";
 import type { Locale } from "./i18n";
 
-type Points = readonly [string, string, string];
+/** Three points, plus one first for equipment that few know. */
+type Points = readonly [string, string, string, ...string[]];
 
 export const HOW_TO: Record<string, Record<Locale, Points>> = {
   "ab-crunch-machine": {
@@ -281,24 +282,24 @@ export const HOW_TO: Record<string, Record<Locale, Points>> = {
     it: ["Scegli velocità e pendenza che ti lasciano ancora parlare", "Busto dritto, passo naturale, braccia che oscillano", "Non reggerti alle maniglie: toglie buona parte del lavoro"],
   },
   "jammer-chest-press": {
-    en: ["Handles at chest height, shoulder blades together against the bench", "Push up and forward until the arms are almost straight", "Come back slowly, without letting the shoulders slip forward"],
-    it: ["Impugnature all'altezza del petto, scapole vicine contro la panca", "Spingi in alto e in avanti fino ad avere le braccia quasi distese", "Torna piano, senza far scivolare avanti le spalle"],
+    en: ["Jammer arms are two lever arms fixed to a rack, loaded with plates", "Handles at chest height, shoulder blades together against the bench", "Push up and forward until the arms are almost straight", "Come back slowly, without letting the shoulders slip forward"],
+    it: ["I jammer arms sono due bracci a leva fissati al rack, da caricare con i dischi", "Impugnature all'altezza del petto, scapole vicine contro la panca", "Spingi in alto e in avanti fino ad avere le braccia quasi distese", "Torna piano, senza far scivolare avanti le spalle"],
   },
   "jammer-incline-press": {
-    en: ["Back rest steep, handles at the height of the upper chest", "Push forward and up until the arms are almost straight", "Shoulder blades against the pad, feet flat, come back slowly"],
-    it: ["Schienale ben inclinato, impugnature all'altezza della parte alta del petto", "Spingi in avanti e in alto finché le braccia sono quasi distese", "Scapole contro lo schienale, piedi a terra, torna indietro piano"],
+    en: ["Jammer arms are two lever arms fixed to a rack, loaded with plates", "Back rest steep, handles at the height of the upper chest", "Push forward and up until the arms are almost straight", "Shoulder blades against the pad, feet flat, come back slowly"],
+    it: ["I jammer arms sono due bracci a leva fissati al rack, da caricare con i dischi", "Schienale ben inclinato, impugnature all'altezza della parte alta del petto", "Spingi in avanti e in alto finché le braccia sono quasi distese", "Scapole contro lo schienale, piedi a terra, torna indietro piano"],
   },
   "jammer-leg-press": {
-    en: ["Back and hips flat against the seat, feet at shoulder width", "Bend the knees to about 90 degrees", "Push with the whole foot, without locking the knees at the end"],
-    it: ["Schiena e bacino ben appoggiati, piedi alla larghezza delle spalle", "Piega le ginocchia fino a circa 90 gradi", "Spingi con tutto il piede, senza bloccare le ginocchia alla fine"],
+    en: ["Jammer arms are two lever arms fixed to a rack, loaded with plates", "Back and hips flat against the seat, feet at shoulder width", "Bend the knees to about 90 degrees", "Push with the whole foot, without locking the knees at the end"],
+    it: ["I jammer arms sono due bracci a leva fissati al rack, da caricare con i dischi", "Schiena e bacino ben appoggiati, piedi alla larghezza delle spalle", "Piega le ginocchia fino a circa 90 gradi", "Spingi con tutto il piede, senza bloccare le ginocchia alla fine"],
   },
   "jammer-row": {
-    en: ["Torso leaning forward, back flat, arms straight", "Pull the elbows back and bring the shoulder blades together", "Torso still, let the arms stretch on the way back"],
-    it: ["Busto inclinato in avanti, schiena piatta, braccia distese", "Porta i gomiti indietro e avvicina le scapole", "Busto fermo, al ritorno lascia distendere le braccia"],
+    en: ["Jammer arms are two lever arms fixed to a rack, loaded with plates", "Torso leaning forward, back flat, arms straight", "Pull the elbows back and bring the shoulder blades together", "Torso still, let the arms stretch on the way back"],
+    it: ["I jammer arms sono due bracci a leva fissati al rack, da caricare con i dischi", "Busto inclinato in avanti, schiena piatta, braccia distese", "Porta i gomiti indietro e avvicina le scapole", "Busto fermo, al ritorno lascia distendere le braccia"],
   },
   "jammer-shoulder-press": {
-    en: ["Handles at shoulder height, one foot forward, belly tight", "Push up until the arms are almost straight, following the arc of the levers", "Do not arch the back to finish the push"],
-    it: ["Impugnature all'altezza delle spalle, un piede avanti, pancia contratta", "Spingi in alto fino ad avere le braccia quasi distese, seguendo l'arco delle leve", "Non inarcare la schiena per finire la spinta"],
+    en: ["Jammer arms are two lever arms fixed to a rack, loaded with plates", "Handles at shoulder height, one foot forward, belly tight", "Push up until the arms are almost straight, following the arc of the levers", "Do not arch the back to finish the push"],
+    it: ["I jammer arms sono due bracci a leva fissati al rack, da caricare con i dischi", "Impugnature all'altezza delle spalle, un piede avanti, pancia contratta", "Spingi in alto fino ad avere le braccia quasi distese, seguendo l'arco delle leve", "Non inarcare la schiena per finire la spinta"],
   },
   "kettlebell-clean": {
     en: ["Swing the kettlebell back between your legs, hips back and back flat", "Snap your hips forward and guide it up close to your body", "Slide your hand through the handle so that it lands softly on the forearm, elbow by your ribs"],

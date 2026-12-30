@@ -267,15 +267,16 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   closes. One that would leave another group shows its place there. The same list, from the "…" beside the title of the group, takes them out. Sets already done stay before the first round: with two of four done, the
   third is done in turns with the first of the other exercise.
 - A digit can also be typed. Over the keyboard of a phone a bar has the last time and "Next" ("Avanti"), then "OK"; with a real keyboard the arrows change it.
-- The bar at the bottom has the rest and the next set, with no button to tick. A tap on "Next: 72.5 kg × 8" ("Prossima") opens that set wherever the page was left.
+- The bar at the bottom has the rest and the next set, with no button to tick. The next set is always there, from the first one on, as a row like those of the exercises: small
+  picture, name on one line, then "Next set" ("Prossima serie") with load and reps, never cut. A tap opens that set wherever the page was left. When a set opens, the page moves until
+  its "Done" is above the bar, also with large letters.
 - The picture of an exercise has a small play mark, or an "i" when it has instructions but no animation: a tap shows how it is done, animation and instructions,
   over the page. The rest keeps running, and the phone's back closes it. Nothing opens by itself.
 - Under the animation, "How it is going" ("Come sta andando") opens the records and charts of that exercise, if it was ever
   done. Going back finds the routine or the workout as it was.
 - The instructions of an exercise are three points: how to start, how to move, what to avoid. The full text is
   one tap below, under "Step by step" ("Passo per passo"). On a wide page they stand under the animation.
-- While resting, the time is large enough to be read from the bench, with the next set under it and the
-  name of its exercise when it changes.
+- While resting, the time is large enough to be read from the bench, with the next set under it and "−15 s" and "+15 s" beside it, under the word "Rest" ("Recupero").
 - Exercises done in turns are held together the same way in the routine, in the workout and in a finished one: one
   title on a tint of the group's colour, one bar 6 wide in that colour beside them all, 28 of space from what comes before and
   after. Each group has a letter, in the order they come, and its exercises say their place before the name, "A1", "A2", "B1", on the same colour: the
@@ -315,7 +316,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   ("Ferma"): it ticks the set with the time held. It rings at the start and at the goal, and never stops by itself. Phone and
   watch show the same time and either can stop it. "Done" ticks it without the timer, with the
   seconds typed; it is not there while the time runs.
-- A rest counts down, then counts how long it is over, and rings once wherever the user is in the app.
+- A rest counts down, and rings once wherever the user is in the app. Then the phone says "Rest over" ("Recupero finito") in the colour of the accent, the "Go" of the watch, with how
+  long ago in small ("+0:25"). "+15 s" still works: over by 3 seconds it gives 12, and never less than 10; then it rings again. "−15 s" waits, dimmed.
   Phone and watch always vibrate. In "Gym and rest" each can also be told to beep on vibrate or silent; both are off at first,
   because in a gym with other people a phone on silent must stay silent.
 - A set done by reps is not ticked without its reps: the field opens instead. The same happens once for
@@ -406,7 +408,7 @@ buttons. The same thing has the same name everywhere:
 | Warm-up | Riscaldamento |
 | Set done | Serie fatta |
 | Last time | L'ultima volta |
-| Rest over by | Recupero superato di |
+| Rest over | Recupero finito |
 | Heart rate | Battiti |
 | Treadmill | Tapis roulant |
 | Exercise bike | Cyclette |
@@ -509,8 +511,10 @@ A new or changed text is read by reviewers who did not write it, one for the tec
   by the figure with its muscles, never by a letter when its muscles are known. Its
   animation, on the light stage, shows the main side first, the other on request; until it is loaded the icon stands in its place. On a page less than 900 wide it
   opens from the picture, so the sets have the room; on a wider one it is always beside them.
-- Some exercises are shown both on home equipment and on a gym machine; which one is a choice of the profile, in
-  the settings ("Equipment in the animations"), never a button on the exercise.
+- A few exercises are done in two ways that look different, such as a lever press on its machine or on the jammer arms of a rack.
+  They stay one exercise: two buttons under the animation, named after the equipment and never "home" or "gym", choose the one shown, and
+  the choice is remembered for that exercise. Icon and points follow it, loads and records do not change. There is no setting for all.
+- A new built-in exercise is added only when the movement changes, not when only the equipment looks different.
 - The server can offer two styles of animation, `drawn` and `3d`; the choice belongs to the profile, so
   it is the same on every device.
 - The 3D figure is a man or a woman, the same one everywhere: animations, icons, muscle map. The movement, the

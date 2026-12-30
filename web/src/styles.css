@@ -557,17 +557,28 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .dock-info .grow { padding-left: 8px; }
 .dock-info .count { display: flex; align-items: baseline; gap: 8px; color: var(--muted); }
 .dock-info .count b { font: 700 1.9rem/1 var(--display); color: var(--text); }
-.dock.over .count b { color: var(--accent-text); }
 .dock-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 /* While resting the time can be read from the bench, and what comes next under it. */
-.dock.resting .dock-info { padding: 8px 0 10px; }
 .dock.resting .count { flex-wrap: wrap; gap: 0 10px; }
 .dock.resting .count b { font-size: 4rem; line-height: 0.95; }
 .coming { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }
-.dock-info button.coming { display: block; width: auto; min-height: 44px; margin: 2px 0 0; padding: 6px 12px; text-align: left; }
 .dock.slim:not(.resting) .dock-info { padding-top: 8px; }
-.dock-info button.coming { font-size: 1.05rem; }
-.coming .icon { display: inline; vertical-align: -3px; color: var(--muted); }
+.dock.resting .count { min-height: 3.8rem; align-items: baseline; }
+.dock.resting .count.ended { flex-direction: column; flex-wrap: nowrap; justify-content: center; gap: 4px; }
+.dock.resting .count b.late { font-size: min(1.75rem, 7.6vw); line-height: 1; color: var(--accent-text); }
+.dock .by { font-size: 1.12rem; line-height: 1; font-weight: 600; }
+.dock.resting .dock-info { min-height: 0; padding: 8px 0; }
+.rest-change { flex: none; display: grid; grid-template-columns: auto auto; gap: 2px 8px; }
+.rest-change small { grid-column: 1 / -1; line-height: 1.2; }
+.dock .rest-change button { width: auto; min-width: 60px; min-height: 48px; padding: 0 8px; white-space: nowrap; }
+/* The set that comes next: a row like those of the exercises, always in the same place. */
+.dock .to-set { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 8px; border-radius: 0; background: none; text-align: left; font-weight: 400; }
+.dock.resting .to-set { border-top: 1px solid var(--line); }
+.to-set .grow { min-width: 0; color: var(--muted); font-size: 0.9rem; }
+.to-set .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 600; }
+.to-set b { color: var(--text); }
+.to-set b.nowrap { margin-left: 4px; font-size: 1.12rem; }
+.to-set > .icon { flex: none; color: var(--muted); }
 .nowrap { white-space: nowrap; }
 main.workout:has(+ .dock.resting) { padding-bottom: calc(210px + env(safe-area-inset-bottom)); }
 /* A change that a connected assistant proposes: over the bar, whose buttons keep their place. */
@@ -763,6 +774,7 @@ button.trend { margin: 12px 0 0; }
   .dock > * { max-width: none; width: 100%; margin: 0; }
   .dock :is(.proposed, .lighter) { grid-column: 1 / -1; }
   .dock.resting .dock-info { padding: 0; }
+  .dock.resting .to-set { border-top: 0; }
   .dock.resting .count b { font-size: 3rem; }
   main.workout:has(+ .dock.resting) { padding-bottom: 150px; }
   .sheet { inset: 0 0 var(--keyboard, 0px); margin: auto; height: min(90vh, 100% - var(--keyboard, 0px)); width: min(680px, 90vw); border-radius: 24px; overflow: hidden; }
@@ -827,3 +839,9 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
   .app:has(.restbar) .composer { padding-bottom: 84px; }
   .bar:has(+ main > .chat) h1 { flex: 0 1 500px; }
 }
+
+/* The two ways an exercise is shown, under its animation. */
+.version { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
+.version p { margin: 0; font-size: 0.88rem; }
+.version .chips button { flex: 1 1 0; }
+.sheet.peek .version { padding: 0 var(--gutter); }
