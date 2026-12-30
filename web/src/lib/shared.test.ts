@@ -143,3 +143,15 @@ test("the loads of the gym to train in come before one's own", () => {
   expect(fitted({ ...shared, gym: null }, o).content.exercises[0]!.sets[1]!.load_kg).toBe(50);
   expect(fitted(shared, o).missing).toEqual([own.id]);
 });
+
+test("the loads estimated for a friend count only for what they have never done, and as the gym can make them", () => {
+  const content = { exercises: [squat, bench].map((e, i) => ({ key: `e${i}`, exercise_id: e.id, estimated: true, sets: [set(8, 8, { load_kg: 47 })] })) };
+  const sent = JSON.parse(JSON.stringify({ ...toShare({ name: "Per te", content }, exercises, true, true), gym: { name: "Casa", loads: [[40, 45, 50], [40, 45, 50]] } }));
+  const shared = cleanShared(sent, exercises)!;
+  const done = { id: "w", started_at: "2026-12-28T10:00:00Z", ended_at: "2026-12-28T11:00:00Z", exercises: [{ id: "x", exercise: { id: squat.id }, sets: [{ id: "s", set_type: "normal", load_kg: 80, load_mode: "total", reps: 8, completed: true }] }] } as unknown as Workout;
+  const mine = fitted(shared, { exercises, workouts: [done], loadsFor: () => [], stepFor: () => 2.5, now: Date.parse("2026-12-30T10:00:00Z") });
+  expect(mine.content.exercises.map((e) => [e.sets[0]!.load_kg, e.estimated ?? false])).toEqual([[50, false], [45, true]]);
+  expect(mine.missing).toEqual([]);
+  // One's own estimates never leave with one's own routine.
+  expect(JSON.stringify(toShare({ name: "x", content }, exercises, true))).not.toMatch(/47|estimated/);
+});

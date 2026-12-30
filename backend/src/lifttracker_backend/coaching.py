@@ -240,7 +240,8 @@ def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
         yes = c.execute("SELECT 1 FROM coaching WHERE user_id = ? AND coach_id = ?", (person_id, who.user_id))
         if yes.fetchone():
             actor = "coach" if who.actor == "user" else who.actor
-            return Principal(person_id, person["name"], who.scope, actor, COACH, who.health)
+            # What the assistant of a coach writes always waits for the coach, whatever the person allows their own.
+            return Principal(person_id, person["name"], who.scope, actor, COACH, who.health, direct=actor != "ai")
         # An assistant works for a coach, not for a curious friend.
         if who.actor == "user" and person_id in {f["id"] for f in friends(c, who.user_id)}:
             sees = frozenset(k for k, yes in friends_see(c, person_id).items() if yes)

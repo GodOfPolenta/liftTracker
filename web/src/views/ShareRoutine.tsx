@@ -8,7 +8,8 @@ import { host } from "../lib/host";
 import type { MessageKey } from "../lib/messages";
 import { loadsFor } from "../lib/plates";
 import { codeOf, type Code, hasNotes, MAX_MESSAGE, pack, type Packed, toSend, toShare } from "../lib/shared";
-import type { Routine } from "../lib/types";
+import { getState, type State } from "../lib/store";
+import type { Exercise, Gym, Proposal, Routine } from "../lib/types";
 import { Page, navigate, useStore, useT } from "../ui";
 import { Copyable } from "./Assistant";
 import type { CopyState } from "./Copy";
@@ -16,7 +17,24 @@ import { QrCode } from "./Devices";
 import { useStats } from "./Progress";
 
 type Outcome = "sent" | "too_many" | "not_shared" | "offline" | "failed";
-const OUTCOMES: Record<Outcome, MessageKey> = { sent: "share.sent", too_many: "share.tooMany", not_shared: "share.notShared", offline: "share.offline", failed: "share.failed" };
+export const OUTCOMES: Record<Outcome, MessageKey> = { sent: "share.sent", too_many: "share.tooMany", not_shared: "share.notShared", offline: "share.offline", failed: "share.failed" };
+
+export async function sendTo(friend: string, doc: unknown): Promise<Outcome> {
+  try {
+    await request(getState().token, "POST", `/api/v1/friends/${friend}/routines`, doc);
+    return "sent";
+  } catch (e) {
+    const code = e instanceof ApiFailure ? e.code : "";
+    return code === "too_many" || code === "not_shared" ? code : code === "offline" || code === "unreachable" ? "offline" : "failed";
+  }
+}
+
+const invitation = (gym: Gym | undefined) => (gym ? { name: gym.name, loadsFor: (e: Exercise | undefined) => loadsFor(gym, e) } : null);
+
+/** What the assistant wrote for a friend, as it is sent. */
+export function forFriend(p: Proposal, { exercises, gyms }: Pick<State, "exercises" | "gyms">) {
+  return toSend(toShare(p, exercises, true, true), { message: p.send_to?.message?.trim() ?? "", gym: invitation(gyms.get(p.send_to?.gym_id ?? "")), exercises });
+}
 
 /** Whether the notes go along, chosen once for every way of sharing the routine. */
 let choice: { id: string; notes: boolean } | null = null;
@@ -96,22 +114,13 @@ function Send(props: { routine: Routine; notes: boolean; friends: Friend[]; fail
     setDone([]);
     const doc = toSend(toShare(routine, state.exercises, props.notes), {
       message: message.trim(),
-      gym: invite && gym ? { name: gym.name, loadsFor: (e) => loadsFor(gym, e) } : null,
+      gym: invite ? invitation(gym) : null,
       exercises: state.exercises,
     });
     const results = await Promise.all(
       friends
         .filter((f) => to.includes(f.id))
-        .map(async (f) => {
-          let outcome: Outcome = "sent";
-          try {
-            await request(state.token, "POST", `/api/v1/friends/${f.id}/routines`, doc);
-          } catch (e) {
-            const code = e instanceof ApiFailure ? e.code : "";
-            outcome = code === "too_many" || code === "not_shared" ? code : code === "offline" || code === "unreachable" ? "offline" : "failed";
-          }
-          return { id: f.id, name: f.name, outcome };
-        }),
+        .map(async (f) => ({ id: f.id, name: f.name, outcome: await sendTo(f.id, doc) })),
     );
     setDone(results);
     // Those who did not get it stay chosen, to try again.

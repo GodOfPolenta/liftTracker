@@ -353,6 +353,17 @@ function Left(props: { done: Done; onDecided: () => void }) {
   }
   if (proposal && decided === null) return <ProposalCard proposal={proposal} onDecided={decide} />;
   const status = decided ?? done.status ?? "superseded";
+  // Sent to a friend, or not: it was never one of this person's routines.
+  if (done.send_to) {
+    return (
+      <div className="row note-saved">
+        <span className="grow">
+          <small>{t(status === "approved" ? "share.sent" : "proposal.notSent", { name: done.send_to })}</small>
+          <b>{done.name}</b>
+        </span>
+      </div>
+    );
+  }
   return (
     <button ref={row} className="row note-saved" onClick={() => navigate(status === "approved" && done.routine_id ? `/routines/${done.routine_id}` : "/routines")}>
       <span className="grow">

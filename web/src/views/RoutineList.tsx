@@ -17,7 +17,7 @@ export function RoutineList(props: { content: RoutineContent; exercises: Map<str
       setsText(e.sets.filter((s) => s.set_type !== "warmup"), u, t),
       props.missing?.includes(e.exercise_id) ? t("shared.noLoad") : e.estimated ? t("routine.estimated") : "",
       warmups === 0 ? "" : t(warmups === 1 ? "routine.warmupOne" : "routine.warmups", { n: warmups }),
-      e.rest_s == null ? "" : t("routine.restFor", { time: clock(e.rest_s) }),
+      !e.rest_s ? "" : t("routine.restFor", { time: clock(e.rest_s) }),
     ]
       .filter(Boolean)
       .join(" · ");

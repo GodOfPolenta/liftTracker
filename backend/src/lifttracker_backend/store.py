@@ -314,6 +314,10 @@ class Store:
         item.pop("user_id", None)
         item["content"] = json.loads(item["content"])
         item["validation"] = json.loads(item["validation"])
+        # Only there when it is for a friend: the others keep the form they had.
+        send_to = item.pop("send_to", None)
+        if send_to:
+            item["send_to"] = json.loads(send_to)
         return item
 
     def proposals(self, user_id: str, status: str | None = None) -> list[dict[str, Any]]:
@@ -353,8 +357,9 @@ class Store:
         rationale: str | None = None,
         gym_id: str | None = None,
         idempotency_key: str | None = None,
+        send_to: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Validates and stores a proposal; applies it at once when the user allows that."""
+        """Validates and stores a proposal; applies it at once when the user allows that, unless it is for a friend."""
         if not principal.can_write:
             raise StoreError("forbidden", "this token cannot write")
         user_id = principal.user_id
@@ -390,6 +395,7 @@ class Store:
             "author": principal.actor,
             "created_at": now_iso(),
             "decided_at": None,
+            **({"send_to": send_to} if send_to else {}),
         }
         if not validation["ok"]:
             return {**proposal, "id": None, "status": "rejected", "saved": False}
@@ -407,7 +413,8 @@ class Store:
                     )
             c.execute(
                 "INSERT INTO proposals (id, user_id, routine_id, base_revision, name, content, rationale, validation, "
-                "status, author, created_at, idempotency_key, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "status, author, created_at, idempotency_key, seq, send_to) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     proposal["id"],
                     user_id,
@@ -422,9 +429,11 @@ class Store:
                     proposal["created_at"],
                     idempotency_key,
                     next_seq(c),
+                    json.dumps(send_to, ensure_ascii=False) if send_to else None,
                 ),
             )
-        if principal.direct and self.profile(user_id).get("ai_can_apply"):
+        # What goes to someone else is always read by the person first.
+        if principal.direct and not send_to and self.profile(user_id).get("ai_can_apply"):
             return self.decide(principal, proposal["id"], "approve", author=principal.actor)
         return proposal
 
@@ -441,7 +450,7 @@ class Store:
         if proposal["status"] != "pending":
             raise StoreError("conflict", f"the proposal is already {proposal['status']}")
         result: dict[str, Any] = {}
-        if status == "approved":
+        if status == "approved" and not proposal.get("send_to"):
             routine_id = proposal["routine_id"] or str(uuid.uuid4())
             current = self.get("routine", routine_id, principal.user_id) or {"folder_id": None, "position": 0}
             doc = {

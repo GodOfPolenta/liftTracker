@@ -52,7 +52,8 @@ function Take(props: { shared: Shared; onTaken?: () => void; onDecline: () => vo
     return id;
   };
   const open = (path: string) => navigate(path, { replace: true });
-  const loaded = mine.content.exercises.some((e) => e.sets.some((s) => s.load_kg != null));
+  const loaded = mine.content.exercises.some((e) => !e.estimated && e.sets.some((s) => s.load_kg != null));
+  const estimated = mine.content.exercises.some((e) => e.estimated);
   return (
     <Page title={shared.name} back="/routines">
       {(name || gym || shared.message) && (
@@ -64,9 +65,10 @@ function Take(props: { shared: Shared; onTaken?: () => void; onDecline: () => vo
       )}
       <RoutineList content={mine.content} exercises={withOwn(shared, state.exercises)} missing={mine.missing} />
       {shared.unknown > 0 && <p className="error">{t(shared.unknown === 1 ? "shared.unknown" : "shared.unknowns", { n: shared.unknown })}</p>}
-      {(loaded || mine.missing.length > 0) && (
+      {(loaded || estimated || mine.missing.length > 0) && (
         <p className="muted">
           {loaded && `${t(gym ? "received.loadsGym" : "received.loads")} `}
+          {estimated && `${t("received.estimated")} `}
           {mine.missing.length > 0 && t(mine.missing.length === 1 ? "received.missingOne" : "received.missing", { n: mine.missing.length })}
         </p>
       )}

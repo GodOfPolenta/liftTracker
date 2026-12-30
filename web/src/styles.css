@@ -116,7 +116,7 @@ input, select, textarea { background: var(--panel); border: 0; border-radius: 14
 ::placeholder { color: var(--muted); opacity: 1; }
 /* Keeps the arrow of the browser off the edge. */
 select { border-right: 10px solid transparent; }
-input[type="checkbox"] { flex: none; width: 22px; min-height: 22px; height: 22px; accent-color: var(--action); }
+input[type="checkbox"], input[type="radio"] { flex: none; width: 22px; min-height: 22px; height: 22px; accent-color: var(--action); }
 textarea { min-height: 76px; }
 :is(.notes, .routine-note) textarea { field-sizing: content; max-height: 34vh; }
 input.num { width: 4.6rem; text-align: center; padding: 10px 4px; flex: 1 1 3.4rem; min-width: 3.2rem; font-weight: 600; font-variant-numeric: tabular-nums; }

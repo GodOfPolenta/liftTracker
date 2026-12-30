@@ -217,6 +217,8 @@ export interface Proposal {
   author: string;
   created_at: string;
   decided_at: string | null;
+  /** For a friend: the app sends it when the person approves it, and nothing is added to their own routines. */
+  send_to?: { id: string; name: string; message?: string | null; gym_id?: string | null };
 }
 
 /** Exercise animations: drawn by code, or rendered from a 3D model. */

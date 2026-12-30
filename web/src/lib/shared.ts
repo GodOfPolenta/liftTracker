@@ -5,7 +5,7 @@
 import { capped } from "./flate";
 import { fromBlocks, blocksOf, keep } from "./groups";
 import { nowIso, uuidv7 } from "./ids";
-import { ownLoads } from "./ownloads";
+import { lowered, ownLoads } from "./ownloads";
 import { type Level, qrVersion } from "./qr";
 import type { Exercise, LoadMode, Routine, RoutineContent, RoutineExercise, RoutineSet, SetType, TrackingType, Workout } from "./types";
 
@@ -55,12 +55,14 @@ const number = (v: unknown, max: number, whole = true): number | null =>
   typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= max ? (whole ? Math.round(v) : v) : null;
 const words = (v: unknown) => list(v).filter((x): x is string => typeof x === "string" && /^[a-z][a-z_ ]{0,39}$/.test(x)).slice(0, 12);
 
-function cleanSet(v: unknown): RoutineSet | null {
+function cleanSet(v: unknown, guessed: boolean): RoutineSet | null {
   if (!isObject(v)) return null;
   const type = TYPES.find((x) => x === v.set_type);
   if (!type) return null;
   const [low, high] = [number(v.reps_min, 1000), number(v.reps_max, 1000)];
   const out: RoutineSet = { set_type: type, reps_min: low ?? high, reps_max: high ?? low, load_kg: null, load_mode: null };
+  const load = guessed && type !== "warmup" ? number(v.load_kg, 1000, false) : null;
+  if (load) Object.assign(out, { load_kg: load, load_mode: MODES.find((x) => x === v.load_mode) ?? null });
   if (out.reps_min! > out.reps_max!) [out.reps_min, out.reps_max] = [out.reps_max, out.reps_min];
   const more = { duration_s: number(v.duration_s, 86_400), distance_m: number(v.distance_m, 1_000_000, false), rir: number(v.rir, 10), rest_s: number(v.rest_s, 3600) };
   for (const [key, value] of Object.entries(more)) if (value !== null) Object.assign(out, { [key]: value });
@@ -83,7 +85,8 @@ export function cleanOwn(v: unknown): OwnExercise | null {
   };
 }
 
-/** Reads what someone sent; null when there is no routine in it. Loads and fixed days are never taken. */
+/** Reads what someone sent; null when there is no routine in it. Fixed days are never taken, and of the loads only
+ *  those that the sender's assistant estimated for whoever receives it. */
 export function cleanShared(v: unknown, exercises: Map<string, Exercise>): Shared | null {
   if (!isObject(v) || !isObject(v.content)) return null;
   const own = new Map<string, OwnExercise>();
@@ -104,11 +107,11 @@ export function cleanShared(v: unknown, exercises: Map<string, Exercise>): Share
       const id = e.exercise_id.toLowerCase();
       const mine = given.get(id);
       const builtin = exercises.get(id)?.source === "builtin";
-      const sets = list(e.sets).slice(0, MAX_SETS).flatMap((s) => cleanSet(s) ?? []);
+      const sets = list(e.sets).slice(0, MAX_SETS).flatMap((s) => cleanSet(s, e.estimated === true) ?? []);
       if (!mine && !builtin) return void unknown++;
       if (!builtin && mine) own.set(id, mine);
       const rest = number(e.rest_s, 3600);
-      items.push({ key: `e${items.length + 1}`, exercise_id: id, superset_group: number(e.superset_group, 1000), ...(rest !== null && { rest_s: rest }), notes: text(e.notes, MAX_NOTE), sets });
+      items.push({ key: `e${items.length + 1}`, exercise_id: id, superset_group: number(e.superset_group, 1000), ...(rest !== null && { rest_s: rest }), notes: text(e.notes, MAX_NOTE), sets, ...(sets.some((s) => s.load_kg != null) && { estimated: true }) });
       loads.push(list(lists[index]).filter((x): x is number => number(x, 2000, false) !== null).slice(0, MAX_LOADS).sort((a, b) => a - b));
     });
   const name = line(v.name, MAX_NAME);
@@ -126,8 +129,9 @@ export function cleanShared(v: unknown, exercises: Map<string, Exercise>): Share
 
 const MAX_LOADS = 300;
 
-/** What of a routine goes to someone else: never the loads, the week days or that it was for one workout. */
-export function toShare(routine: Pick<Routine, "name" | "content">, exercises: Map<string, Exercise>, notes: boolean): { name: string; content: RoutineContent; exercises: (OwnExercise & { id: string })[] } {
+/** What of a routine goes to someone else: never the loads, the week days or that it was for one workout. `forThem`: it was
+ *  written for that person, and the estimated loads are theirs. */
+export function toShare(routine: Pick<Routine, "name" | "content">, exercises: Map<string, Exercise>, notes: boolean, forThem = false): { name: string; content: RoutineContent; exercises: (OwnExercise & { id: string })[] } {
   const items = keep(routine.content.exercises, (e) => exercises.has(e.exercise_id));
   const own = new Map<string, OwnExercise & { id: string }>();
   for (const { exercise_id: id } of items) {
@@ -144,7 +148,8 @@ export function toShare(routine: Pick<Routine, "name" | "content">, exercises: M
         superset_group: e.superset_group ?? null,
         ...(e.rest_s != null && { rest_s: e.rest_s }),
         notes: notes ? (e.notes ?? "") : "",
-        sets: e.sets.map((s) => ({ ...s, load_kg: null, load_mode: null })),
+        ...(forThem && e.estimated && { estimated: true }),
+        sets: e.sets.map((s) => (forThem && e.estimated ? s : { ...s, load_kg: null, load_mode: null })),
       })),
     },
     exercises: [...own.values()],
@@ -297,7 +302,25 @@ export interface Fitted {
 export function fitted(shared: Pick<Shared, "content" | "gym">, o: { exercises: Map<string, Exercise>; workouts: Iterable<Workout>; loadsFor: (e: Exercise) => number[]; stepFor: (e: Exercise) => number; now?: number }): Fitted {
   const gym = shared.gym;
   const place = new Map(shared.content.exercises.map((e, i) => [e.key, i]));
-  return ownLoads(shared.content, { ...o, loadsFor: (e, key) => gym?.loads[place.get(key)!] ?.length ? gym.loads[place.get(key)!]! : o.loadsFor(e) });
+  const loadsFor = (e: Exercise, key: string) => {
+    const there = gym?.loads[place.get(key)!];
+    return there?.length ? there : o.loadsFor(e);
+  };
+  const { content, missing } = ownLoads(shared.content, { ...o, loadsFor });
+  // One's own history says more than a guess: the estimated loads are only for what was never done.
+  const guessed = new Set<string>();
+  const exercises = content.exercises.map((item, i) => {
+    const came = shared.content.exercises[i]!;
+    const exercise = o.exercises.get(item.exercise_id);
+    if (!came.estimated || !exercise || !missing.includes(item.exercise_id)) return item;
+    guessed.add(item.exercise_id);
+    const sets = came.sets.map((s): RoutineSet => {
+      const load = s.load_kg == null ? null : lowered(s.load_kg, (s.load_mode ?? exercise.default_load_mode) === exercise.default_load_mode ? loadsFor(exercise, item.key) : [], o.stepFor(exercise));
+      return { ...s, load_kg: load, load_mode: load === null ? null : (s.load_mode ?? exercise.default_load_mode) };
+    });
+    return { ...item, estimated: true, sets };
+  });
+  return { content: { ...content, exercises }, missing: missing.filter((id) => !guessed.has(id)) };
 }
 
 const plain = (name: string | null | undefined) => (name ?? "").trim().toLowerCase();

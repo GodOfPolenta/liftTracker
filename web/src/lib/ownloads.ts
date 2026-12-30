@@ -10,6 +10,8 @@ const RECENT_MS = 90 * 86_400_000;
 const MARGIN = 0.975;
 const AFTER_A_BREAK = 0.9;
 const DROP = 0.8;
+/** Below this part of the load worked out, rounding down has taken away too much. */
+const FAR = 0.95;
 /** Over this many reps the formula promises too much when fewer are asked. */
 const MOST_REPS = 12;
 const EPS = 1e-6;
@@ -26,8 +28,14 @@ export interface OwnLoadsOptions {
   now?: number;
 }
 
-function lowered(target: number, loads: number[], step: number): number | null {
-  if (loads.length > 0) return loads.findLast((l) => l > 0 && l <= target + EPS) ?? null;
+/** The heaviest load that can be made without going over `target`. Where the loads are far apart the next one is taken
+ *  if it is still within `most`: a third less than one can lift is no use. */
+export function lowered(target: number, loads: number[], step: number, most = target): number | null {
+  if (loads.length > 0) {
+    const under = loads.findLast((l) => l > 0 && l <= target + EPS) ?? null;
+    const over = loads.find((l) => l > 0 && l > target + EPS);
+    return over !== undefined && over <= most + EPS && (under ?? 0) < target * FAR ? over : under;
+  }
   const load = Math.round(Math.floor(target / step + EPS) * step * 1e5) / 1e5;
   return load > 0 ? load : null;
 }
@@ -78,8 +86,8 @@ export function ownLoads(content: RoutineContent, o: OwnLoadsOptions): { content
       sets: bare.sets.map((s): RoutineSet => {
         const asked = s.reps_max ?? s.reps_min;
         if (s.set_type === "warmup" || !asked) return s;
-        const target: number = s.set_type === "drop" && before !== null ? before * DROP : possible(sets, asked + (s.rir ?? 0)) * MARGIN * (recent ? 1 : AFTER_A_BREAK);
-        const load = lowered(target, loads, step);
+        const most: number = s.set_type === "drop" && before !== null ? before * DROP : possible(sets, asked + (s.rir ?? 0)) * (recent ? 1 : AFTER_A_BREAK);
+        const load = lowered(s.set_type === "drop" && before !== null ? most : most * MARGIN, loads, step, most);
         if (load === null) return s;
         before = load;
         return { ...s, load_kg: load, load_mode: mode };

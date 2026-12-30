@@ -11,6 +11,7 @@ import { ask } from "../lib/question";
 import { AssistantButton, ChatEntry } from "./Chat";
 import { useWhen } from "./Home";
 import { RoutineRow } from "./RoutineRow";
+import { forFriend, OUTCOMES, sendTo } from "./ShareRoutine";
 
 /** What a proposal changes, and the two buttons that decide on it. */
 export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision: "approve" | "reject") => void }) {
@@ -18,13 +19,25 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
   const t = useT();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [unsent, setUnsent] = useState<string | null>(null);
   const p = props.proposal;
+  const invited = p.send_to?.gym_id ? state.gyms.get(p.send_to.gym_id)?.name : undefined;
   const current = p.routine_id ? state.routines.get(p.routine_id) : undefined;
   const decide = async (decision: "approve" | "reject") => {
     const newer = current?.revision != null && p.base_revision !== null && current.revision > p.base_revision;
+    const { send_to: friend } = p;
     if (decision === "approve" && newer && !(await ask({ text: t("routines.approveOver"), action: t("routines.approve"), danger: true }))) return;
     setBusy(true);
     setError(false);
+    setUnsent(null);
+    if (friend && decision === "approve") {
+      const outcome = await sendTo(friend.id, forFriend(p, state));
+      if (outcome !== "sent") {
+        setUnsent(t(OUTCOMES[outcome], { name: friend.name }));
+        setBusy(false);
+        return;
+      }
+    }
     try {
       await decideProposal(p.id, decision);
       props.onDecided?.(decision);
@@ -36,8 +49,10 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
   return (
     <section className="panel">
       <b>{p.name}</b>
-      <small className="muted">{current ? t("routines.changes", { name: current.name }) : t(p.content.once ? "routines.newOnce" : "routines.newRoutine")}</small>
+      <small className="muted">{p.send_to ? t("proposal.forFriend", { name: p.send_to.name }) : current ? t("routines.changes", { name: current.name }) : t(p.content.once ? "routines.newOnce" : "routines.newRoutine")}</small>
       {p.rationale && <p>{p.rationale}</p>}
+      {invited && <p>{t("proposal.gym", { gym: invited })}</p>}
+      {p.send_to?.message && <p>{t("proposal.message", { message: p.send_to.message })}</p>}
       {current ? (
         <>
           <RoutineChanges before={current.content} after={{ weekdays: current.content.weekdays, ...p.content }} />
@@ -54,13 +69,15 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
           ⚠ {w.message}
         </p>
       ))}
+      {p.send_to && <p className="muted">{t("proposal.loads", { name: p.send_to.name })}</p>}
+      {unsent && <p className="error" role="alert">{unsent}</p>}
       {error && <p className="error">{t("routines.needsServer")}</p>}
       <div className="tools">
         <button className="primary" disabled={busy} onClick={() => void decide("approve")}>
-          {t("routines.approve")}
+          {p.send_to ? t("proposal.send", { name: p.send_to.name }) : t("routines.approve")}
         </button>
         <button disabled={busy} onClick={() => void decide("reject")}>
-          {t("routines.reject")}
+          {t(p.send_to ? "proposal.drop" : "routines.reject")}
         </button>
       </div>
     </section>
