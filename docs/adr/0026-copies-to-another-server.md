@@ -26,6 +26,7 @@ let the friends' side reach it.
    no new way to get in: over there the copies are one more device, which can be disconnected.
 4. **The friend level, always.** Workouts with their heart rate, routines and what they need: own exercises and
    gyms. Health data, measurements and how one felt have no path in the code, not a setting.
+   Notes and heart rate are copied, and whether friends see them is chosen on the other server (2026-12-30).
 5. **The original wins later, not at once.** The newest `updated_at` stays, as in every other sync. Changes
    made over there are not brought back.
 6. **Looking comes with the copies.** While they are on, the app at home shows the friends of the other server like

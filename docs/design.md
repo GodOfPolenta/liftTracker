@@ -188,6 +188,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A person is a row like a workout: the muscles of the last one, the name, then when and what ("Today · Push"). Who trained last comes first.
   A friend opens on the history, a person one coaches on the routines.
 - In a group and not sharing yet, the button that shares is the main one. With more groups, or once it is on, it is a box to tick.
+- Under what friends see stand three boxes: heart rate and routine notes on at first, session notes off, because they are more private. They are there before the button that shares, and under the box once it is on.
+  Nobody is asked anything of this when they first open the app.
 - A coach who asks shows as one line on the home page and as a dot on the tab, until "Accept" or "Not now". After "Not now" the request stays at the end of the page.
 
 ## Looking at someone else

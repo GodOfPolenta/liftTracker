@@ -271,6 +271,10 @@ def test_what_a_friend_there_did_last_is_checked():
 
 def test_what_goes_out():
     assert outgoing("workout", {"id": "1", "ended_at": None}) is None
+    # Whole, notes and heart rate included: what friends see is chosen on the other server.
+    entry = {"notes": "a", "session_notes": "b", "sets": [{"notes": "c"}]}
+    doc = {"id": "1", "ended_at": NOW, "notes": "d", "heart_rate": {"bpm": [90]}, "exercises": [entry]}
+    assert outgoing("workout", {**doc, "feedback": {"pain": 1}}) == {**doc, "recordings": []}
     assert outgoing("gym", {"id": "1", "shared": True, "group_ids": ["g"], "owner_user_id": "u"}) == {"id": "1"}
     assert outgoing("routine", {"id": "1", "revision": 3}) == {"id": "1"}
 
