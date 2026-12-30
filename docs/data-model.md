@@ -494,8 +494,8 @@ user logs by hand: a body mass typed into the app stays a `body_measurement`.
 | `sleep` | `{"stages": [{"stage": "awake" \| "light" \| "deep" \| "rem" \| "sleeping" \| "out_of_bed" \| "unknown", "start_at", "end_at"}]}` |
 | `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "max_speed_mps", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
 
-The Android app no longer reads `lean_mass`, `bone_mass`, `body_water_mass`, `active_energy` and `total_energy`, nor the energy of an activity:
-no screen uses them, and Google Play wants a use for each kind of data. Records already sent stay; the iPhone app still sends lean mass and
+The Android app no longer reads `height`, `lean_mass`, `bone_mass`, `body_water_mass`, `active_energy` and `total_energy`, nor the energy of an activity:
+no screen uses them, and Google Play wants a use for each kind of data. Records already sent stay; the iPhone app still sends height, lean mass and
 active energy.
 
 The route of an outdoor session is not stored yet (it needs a consent per session on
