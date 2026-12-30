@@ -297,10 +297,10 @@ After a trial with an assistant that knew only what this server says.
 
 | Tool | Change |
 | --- | --- |
-| `search_exercises` | `equipment_kind` = `none`: exercises without equipment. A word for `muscle` or `equipment_kind` that does not exist is `validation_failed` with the list of the right ones, not an empty answer |
-| `get_equipment` | Without a gym `gym` is null and `other_gyms` is empty, in place of `not_found` |
+| `search_exercises` | `equipment_kind` = `none`: exercises without equipment, not those the person made. A word for `muscle` or `equipment_kind` that does not exist is `validation_failed` with the list of the right ones, not an empty answer |
+| `get_equipment` | Without a gym `gym` is null and `other_gyms` is empty, with a `note`, in place of `not_found` |
 | `get_friend_training` | `first`: the sets of the oldest day read, when there are more than 3. Also for comparing the person with a friend, when the person asks; still without body weight, health data and notes |
-| `propose_routine_patch` | `changes` may be `[]` when `name` is a new one. An added exercise without `key` gets one |
+| `propose_routine_patch` | `changes` may be `[]` when `name` is a new one; `conflict` while another change to that routine waits. An added exercise without `key` gets one |
 | `validate_routine` | No `load_mode_unusual` for one weight held with two hands (`default_load_mode` = `total`) |
 | `get_routine_guide` | A new plan is new routines; what to ask before writing; "Finding the exercises"; "Compared with friends" |
 

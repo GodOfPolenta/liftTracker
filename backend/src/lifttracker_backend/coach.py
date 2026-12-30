@@ -329,6 +329,9 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
         raise _bad("changes must be a list with at least one change")
     result = copy.deepcopy(content)
     items: list[Doc] = result.setdefault("exercises", [])
+    # Every key there is or was here, and those that come with a change: a new one is none of them.
+    new = [c["exercise"] for c in changes if isinstance(c, dict) and isinstance(c.get("exercise"), dict)]
+    used = {str(e.get("key")) for e in [*items, *new]}
 
     def find(key: Any) -> int:
         index = next((i for i, e in enumerate(items) if e.get("key") == key), None)
@@ -379,9 +382,8 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
                 if not isinstance(item, dict):
                     raise _bad(f"change {number}: exercise must be an object")
                 if not item.get("key"):
-                    # Never the key of an exercise just taken out: this is another one.
-                    used = {e.get("key") for e in [*items, *content.get("exercises", [])]}
                     item["key"] = next(k for n in itertools.count(1) if (k := f"e{n}") not in used)
+                    used.add(item["key"])
             else:
                 if "after_key" not in change or after == change.get("key"):
                     raise _bad(f"change {number}: after_key must be another exercise's key, or null for first")
@@ -419,6 +421,12 @@ class CoachStore:
             rows = c.execute("SELECT document FROM live_workouts WHERE user_id = ?", (user_id,)).fetchall()
         documents = (json.loads(r["document"]) for r in rows)
         return stats.ordered([d for d in documents if not d.get("deleted_at")])
+
+    def waiting(self, user_id: str, routine_id: str) -> bool:
+        """Whether a proposal for this routine is still to be decided."""
+        query = "SELECT 1 FROM proposals WHERE user_id = ? AND routine_id = ? AND status = 'pending'"
+        with self.db.connect() as c:
+            return c.execute(query, (user_id, routine_id)).fetchone() is not None
 
     def notes(self, user_id: str) -> list[Doc]:
         newest = sorted(self.store.all("coach_note", user_id), key=lambda n: n.get("updated_at", ""), reverse=True)

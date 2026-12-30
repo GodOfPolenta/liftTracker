@@ -25,6 +25,7 @@ EQUIPMENT = {
 }
 #: Exercises that upstream ties to a kettlebell, and that are the same with a dumbbell.
 ALSO_DUMBBELL = {"Goblet_Squat", "Alternating_Renegade_Row", "Alternating_Floor_Press"}
+TWO_DUMBBELLS = {"Alternating_Renegade_Row", "Alternating_Floor_Press"}
 #: Italian instructions, step by step, by `source_ref`: the exercises that have an animation. Translated
 #: by hand from the catalog, without its mentions of missing pages and its outdated "knees never past the toes".
 #: The others show in English.
@@ -150,7 +151,7 @@ def convert(e: dict) -> dict:
         "force": e.get("force"),
         "tracking_type": tracking,
         "unilateral": False,
-        "default_load_mode": "per_hand" if equipment == "dumbbell" else "total",
+        "default_load_mode": "per_hand" if equipment == "dumbbell" or e["id"] in TWO_DUMBBELLS else "total",
         "vbt_capable": equipment in ("barbell", "e-z curl bar", "dumbbell", "kettlebells"),
         "instructions_en": "\n".join(INSTRUCTIONS_EN.get(e["id"], e.get("instructions", []))) or None,
         "instructions_it": "\n".join(INSTRUCTIONS_IT.get(e["id"], [])) or None,

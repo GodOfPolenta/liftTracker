@@ -115,6 +115,7 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
           ⚠ {text}
         </p>
       ))}
+      {!p.send_to && !p.content.once && <p className="muted">{current ? t("proposal.replaces", { name: current.name }) : t("proposal.adds")}</p>}
       {p.send_to && <p className="muted">{t("proposal.loads", { name: p.send_to.name })}</p>}
       {unsent && <p className="error" role="alert">{unsent}</p>}
       {error && <p className="error">{t("routines.needsServer")}</p>}

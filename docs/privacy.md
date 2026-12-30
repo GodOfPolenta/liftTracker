@@ -34,7 +34,7 @@ They are used only to show your training to you, to record it, and to hold your 
   to Anthropic, which runs the AI. Not your name. Health data only with a second yes.
 - **Your coach.** Who you accept as a coach sees your workouts and your health data, writes your routines, and can have an assistant read those data. You read this before
   accepting, and can end it at any time in *People*.
-- **Your friends' assistants.** Who you share your workouts with can have an assistant read them, to prepare a routine for you or to compare your training with theirs.
+- **Your friends' assistants.** Who you share your workouts and routines with can have an assistant read them, to prepare a routine for you or to compare your training with your friend's.
 - **A routine you share.** A friend receives it on the server where they are. A link or QR code holds the whole routine, with the name you use in the app: who has it can read
   it, and it cannot be taken back. The page that opens it is on GitHub, which does not receive the routine.
 - **An assistant of your own** that you connect to your server reads what you allow it to read.

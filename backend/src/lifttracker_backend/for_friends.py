@@ -40,12 +40,14 @@ def by_exercise(workouts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Newest workout first: for each exercise the sets of the last days it was trained, and of the oldest one."""
     found: dict[str, dict[str, Any]] = {}
     for workout in workouts:
+        today: dict[str, tuple[dict[str, Any], list[dict[str, Any]]]] = {}
         for entry in _objects(workout.get("exercises")):
             what = entry.get("exercise")
             sets = [s for s in _objects(entry.get("sets")) if counted(s)]
-            if not isinstance(what, dict) or not sets:
-                continue
-            exercise_id = str(what.get("id", "")).lower()[:60]
+            if isinstance(what, dict) and sets:
+                # The same exercise twice in a workout is one day of it.
+                today.setdefault(str(what.get("id", "")).lower()[:60], (what, []))[1].extend(sets)
+        for exercise_id, (what, sets) in today.items():
             seen = found.setdefault(
                 exercise_id,
                 {"exercise_id": exercise_id, "name": clean(str(what.get("name", "")))[:120], "days": 0, "last": []},

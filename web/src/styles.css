@@ -851,6 +851,8 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 /* A routine to read: what someone wrote keeps its lines. */
 .planned .row.person { align-items: flex-start; }
 .planned button.show { padding: 0; }
+/* Inside a card the lines reach its edge, not the edge of the page. */
+.panel .planned { --gutter: 16px; }
 .written { white-space: pre-wrap; overflow-wrap: anywhere; }
 button.small { align-self: center; }
 main.narrow > button.small { width: auto; }

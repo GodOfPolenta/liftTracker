@@ -752,7 +752,8 @@ def create_mcp(
                 continue
             if muscle and muscle not in muscles:
                 continue
-            if equipment_kind and equipment_kind not in (kinds or ["none"]):
+            # One made by the person has no equipment written: that is not the same as needing none.
+            if equipment_kind and equipment_kind not in (kinds or ["none" if e.get("source") == "builtin" else "?"]):
                 continue
             if only_available and gym_kinds is not None and kinds and not set(kinds) & gym_kinds:
                 continue
@@ -792,7 +793,8 @@ def create_mcp(
             if gym is None or g["id"] != gym["id"]
         ]
         if gym is None:
-            return {"gym": None, "achievable": None, "other_gyms": others}
+            found = {"gym": None, "achievable": None, "other_gyms": others}
+            return found if others else {**found, "note": "no gym is written down: ask what they have"}
         achievable = {
             "barbell_totals_kg": loads.brief(loads.barbell_totals(gym)),
             "dumbbell_per_hand_kg": loads.brief(loads.dumbbell_loads(gym)),
@@ -1401,8 +1403,11 @@ def create_mcp(
             start = routine["content"]
             if as_new:  # a variant does not take the days of the original: there would be two on the same day
                 start = {k: v for k, v in start.items() if k != "weekdays"}
-            renamed = name and name.strip() != routine["name"]
-            content = apply_changes(start, changes) if changes or not renamed else start
+            only_name = not changes and bool(name) and name.strip() != routine["name"]
+            if only_name and not as_new and coach.waiting(principal.user_id, routine["id"]):
+                message = "a change to this routine waits for an answer: send its changes again, with the new name"
+                raise StoreError("conflict", message)
+            content = start if only_name else apply_changes(start, changes)
             if as_new:
                 content = for_once(content, once)
             title = name or routine["name"]

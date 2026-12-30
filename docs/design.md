@@ -352,6 +352,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A proposal for a routine shows what changes, old value and new, with the whole routine one tap away.
   Everything the workout follows is in it: also per hand or per side, drop and failure sets, a rest of their own, notes.
   A new routine is shown whole, as its page will show it: pictures, warm-ups, rests and notes too. A new name is a line of its own.
+  Over the buttons one line says what approving does: the routine is added, or the one with that name changes.
   An earlier version of a routine is shown the same way before going back to it.
 - An exercise the search does not find is created from there: name, how it is counted, main muscle.
 - On the other pages a strip above the tabs leads back to the workout; it hides nothing between itself

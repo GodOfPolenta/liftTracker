@@ -458,7 +458,8 @@ def test_patch_becomes_the_only_pending_proposal(hub):
 def test_an_added_exercise_gets_a_key_that_was_never_used():
     start = {"exercises": [{"key": "e1"}, {"key": "e2"}]}
     changes = [{"op": "remove", "key": "e2"}, {"op": "add", "exercise": {"exercise_id": EX, "sets": []}}]
-    assert [e["key"] for e in coach.apply_changes(start, changes)["exercises"]] == ["e1", "e3"]
+    changes.append({"op": "add", "exercise": {"key": "e3", "exercise_id": EX, "sets": []}})
+    assert [e["key"] for e in coach.apply_changes(start, changes)["exercises"]] == ["e1", "e4", "e3"]
 
 
 def test_a_new_name_alone_is_a_change_of_the_same_routine(hub):
@@ -467,12 +468,15 @@ def test_a_new_name_alone_is_a_change_of_the_same_routine(hub):
     assert (renamed["routine_id"], renamed["name"]) == (RT, "Light legs")
     assert renamed["content"] == ok(client, ai, "get_routine", routine_id=RT)["content"]
     assert call(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[])["isError"]
+    # It would take the place of the change that waits, and lose it.
+    assert call(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[], name="Legs")["isError"]
 
 
 def test_the_oldest_day_of_a_friend_shows_how_it_is_going():
     def day(n: int) -> dict:
         done = {"set_type": "normal", "reps": 5, "load_kg": 50 + n, "load_mode": "total", "completed": True}
-        return {"started_at": f"2026-12-{n:02d}T10:00:00Z", "exercises": [{"exercise": {"id": "a"}, "sets": [done]}]}
+        entry = {"exercise": {"id": "a"}, "sets": [done]}
+        return {"started_at": f"2026-12-{n:02d}T10:00:00Z", "exercises": [entry, entry]}
 
     (four,) = by_exercise([day(n) for n in (9, 7, 5, 3, 1)])
     assert [d["on"][-2:] for d in four["last"]] == ["09", "07", "05"]
