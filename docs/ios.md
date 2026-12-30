@@ -130,7 +130,7 @@ was refused: the screen shows what arrived, not what is allowed.
 
 ## Test mode
 
-As in `test-mode.md`, `motion` files included. Files are in the app's Documents folder `test-log`. The watch hands its files to the phone
+As in `test-mode.md`, `motion` files included, without the pages used for testing, which exist only on Android. Files are in the app's Documents folder `test-log`. The watch hands its files to the phone
 (`transferFile`) when a workout ends, so that "Share" on the phone holds both. A file that has grown since is
 sent again and takes the place of the earlier copy. An `error` line (`where`, `message`) is written on both devices for what
 failed in HealthKit, WatchConnectivity, CoreBluetooth and the web view.

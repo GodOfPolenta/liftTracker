@@ -109,7 +109,7 @@ fun HomeScreen(
         if (last != null) {
             LastWorkoutCard(last, state.uploads[last.id] ?: UploadState.NotConfigured, zone, onOpenHistory)
         }
-        if (testModeEnabled()) SensorChip(sensor, onOpenSensors)
+        if (testModeEnabled() || sensor.phase == SessionPhase.RECORDING) SensorChip(sensor, onOpenSensors)
         Spacer(Modifier.height(8.dp))
     }
 }

@@ -1,6 +1,6 @@
 # Web app inside the Android app
 
-Contract version: **0.22** · Status: draft
+Contract version: **0.23** · Status: draft
 
 The Android app shows the web app (`web/`, ADR 0015 and 0016) in a web view and gives
 it what a browser page cannot do. The web app works the same in a browser, where the
@@ -69,7 +69,7 @@ numbers only.
 | `unsent(count)` | How many changes the page has not sent to the server yet, the workout in progress and those the server refused included. The page calls it when it starts and whenever the number changes. The app keeps the last one, also while it is closed, and asks before the server is removed or its address changes, because the page keeps its data by address (scheme, name and port): those changes would stay behind under the old one. Older pages never call it: nothing is asked |
 | `settingsOpen()` | Opens the app's own settings, all on one page: watch, server, treadmill, phone health data, profiles, sensors. Back returns to the page. Pages that know `settingsSubjects` do not call it |
 | `settingsSubjects()` | The subjects of the app's settings that the page can put among its own, as ids with a space between: `watch machines health app`. Always the same for a version of the app, and without a name or a state: the page has the names, in the language of the profile. The page ignores an id it does not know. An empty string or no such method: the page shows one line that calls `settingsOpen` |
-| `settingsShow(subject)` | Opens that subject directly; Back returns to the page. `watch`: only the choices about watches and sensors. `machines`: the screen of the cardio machines, opened by hand, so for no set of a workout. `health`: the phone's health data. `app`: what is left, the version of the app, the test mode and, on Android, profiles and old workouts. The server is not there: it has `serverOpen`. Any other text opens the whole page of `settingsOpen` |
+| `settingsShow(subject)` | Opens that subject directly; Back returns to the page. `watch`: only the choices about watches. `machines`: the screen of the cardio machines, opened by hand, so for no set of a workout. `health`: the phone's health data. `app`: what is left, the version of the app, the test mode (with the pages used for testing while it is on) and, on Android, profiles and old workouts. The server is not there: it has `serverOpen`. Any other text opens the whole page of `settingsOpen` |
 | `phoneState()` | Only answers a server's page. `""`: this app has no page inside; `"empty"`: nothing on this phone is waiting to go to a server; `"data"`: the copy kept of the phone's page has workouts, routines, gyms, exercises or weights not yet marked as moved |
 | `phoneAsk(name, again)` | "Moving to a server", below. `name` is the person of the page; `again` is `"yes"` when the person asked for it in the settings, else empty |
 | `copyTaken()` | Every document of the copy is on the server: the app marks the phone's data as moved |
@@ -201,3 +201,4 @@ Tapping the notification brings the app back to the workout.
 | 0.20 | The page has the subjects of the app's settings among its own: `settingsSubjects`, `settingsShow` |
 | 0.21 | Moving between the phone and a server: `phoneState`, `phoneAsk`, `copyTaken`, `leaveServer`, `handRead`, `handDone`, `LiftTrackerPhone` |
 | 0.22 | `restBeep`: a beep at the end of a rest also on vibrate or silent |
+| 0.23 | The pages used for testing moved from `watch` to `app`, only with test mode on |

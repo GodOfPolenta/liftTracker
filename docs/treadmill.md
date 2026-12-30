@@ -158,4 +158,4 @@ belt (FTMS stop) whenever the machine is connected; it also turns the control of
 | 0.5 | The incline is not raised on a heart rate that fell all at once or is far below the range |
 | 0.6 | Events for home automations |
 | 0.7 | The watch asks before ending the session |
-| 0.8 | The first time, the app asks whether the heart rate range is right for the person |
+| 0.8 | The first time, the app asks whether the heart rate range is right for the person. It proposes 100 to 115 bpm and at most 3 % (they were 115 to 135 and 6 %) |

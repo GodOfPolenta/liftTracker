@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.14** · Status: draft
+Contract version: **0.15** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -49,7 +49,7 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].loads` | Index into `loads`, or `null` when unknown: the watch then offers steps of 2.5, in the unit of `load_label` |
 | `exercises[].weighted` | `false`: no load is shown |
 | `exercises[].count` | `false` for exercises without reps: the watch then shows no reps and confirms the set as it is. Otherwise absent: the watch confirms no set without reps. (`true` made watch apps before 0.6 count them) |
-| `exercises[].speed` | `true`: the watch measures the pushes of its sets (`push-speed.md`). Absent: `false` |
+| `exercises[].speed` | `true`: the watch measures the pushes of its sets (`push-speed.md`), never when the profile has `push_speed` false. Absent: `false` |
 | `exercises[].timed` | `true`: its sets are held for a time. The watch starts and stops them ("Timed sets" below). Absent: `false`. Always together with `count: false` |
 | `exercises[].group` | For an exercise done in turns with others: name of the group, its letter and the place in it, ready to show ("Superset A1", "Circuit B3"). Absent for one on its own |
 | `load_label`, `reps_label` | Ready to show, in the user's language. `load_label` begins with the unit, `kg` or `lb` |
@@ -248,3 +248,4 @@ workout" in the watch's More, on by default).
 | 0.12 | `sets[].recording`: the watch asks before confirming a set being recorded on a machine |
 | 0.13 | `rest_beep`: the watch beeps too at the end of a rest |
 | 0.14 | `reps_follow` also with a fixed number of reps; the watch apps are unchanged |
+| 0.15 | `speed` also depends on the profile (`push_speed`); the watch apps are unchanged |

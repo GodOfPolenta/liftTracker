@@ -275,7 +275,8 @@ private fun ActiveWorkout(
         contentPadding = PaddingValues(horizontal = PageMargin, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (testMode) {
+        // A recording in progress must stay within reach to be stopped.
+        if (testMode || sensor.phase == SessionPhase.RECORDING) {
             item { SensorLine(sensor, onOpenSensors, onStartRecording = vm::startRecording) }
         }
         state.openSet?.let { open ->

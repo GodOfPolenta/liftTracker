@@ -200,7 +200,7 @@
 "treadmill_off_manual" = "Turned off: the incline was changed on the treadmill.";
 "treadmill_pct" = "%1$@ %%";
 "treadmill_range_ask_change" = "Change it";
-"treadmill_range_ask_text" = "%1$@–%2$@ beats per minute is a starting point, the same for everybody. While walking you should be able to talk easily. If you can't, slow down and choose a lower range. If you have a heart condition or take medicines that affect the heart rate, ask your doctor first.";
+"treadmill_range_ask_text" = "%1$@–%2$@ beats per minute is a starting point, the same for everybody. While walking you should be able to talk easily. If you can't, slow down and choose a lower range. To change the range, set Low and High on this page, then turn it on again. If you have a heart condition or take medicines that affect the heart rate, ask your doctor first.";
 "treadmill_range_ask_title" = "Is this range right for you?";
 "treadmill_range_ask_use" = "Use this range";
 "treadmill_range_heart_fell" = "On, but the incline is not going up because the heart rate reading dropped suddenly. Tighten the watch on your wrist. To resume the adjustment, turn this off and on again.";

@@ -50,7 +50,7 @@
     <string name="treadmill_speed_test_hint">With the belt running, tries the speed command in several ways (about 25 s) and writes the results in the log. The belt changes by 0.1 km/h at most.</string>
     <string name="home_sensors">Sensors and watch (Bluetooth)</string>
     <string name="sensors_title">Sensors</string>
-    <string name="sensors_intro">Connect a liftTracker sensor or the watch (on the watch open the app called Sensor and tap Start sensor), then record. Mark the start and end of each set: the marks help tune rep detection.</string>
+    <string name="sensors_intro">Connect a liftTracker sensor or the watch (on the watch open liftTracker, tap More, turn on Test mode, then tap Sensor and Start sensor), then record. Mark the start and end of each set: the marks help tune rep detection.</string>
     <string name="sensors_kind_watch">Watch</string>
     <string name="sensors_kind_esp32">liftTracker sensor</string>
     <string name="sensors_battery">Battery: %1$d mV</string>
@@ -212,7 +212,7 @@
     <string name="treadmill_record_title">Treadmill</string>
     <string name="treadmill_record_intro">The treadmill connects by itself and recording starts when the belt moves. You can start the belt from here, but the speed is set on the console. Keep the safety key attached.</string>
     <string name="treadmill_open_probe">Cardio machine test</string>
-    <string name="treadmill_open_probe_desc">Shows what a machine sends over Bluetooth and tries the commands.</string>
+    <string name="treadmill_open_probe_desc">Shows what a machine sends over Bluetooth and lets you try the commands.</string>
     <string name="treadmill_connecting">Connecting to %1$s…</string>
     <string name="treadmill_connected">Connected to %1$s</string>
     <string name="treadmill_record_start">Start recording</string>
@@ -269,7 +269,7 @@
     <string name="treadmill_range_off">Off. Turn it on and the app changes only the incline to keep your heart rate in this range.</string>
     <string name="treadmill_range_later">You can turn it on once recording has started.</string>
     <string name="treadmill_range_ask_title">Is this range right for you?</string>
-    <string name="treadmill_range_ask_text">%1$d–%2$d beats per minute is a starting point, the same for everybody. While walking you should be able to talk easily. If you can\'t, slow down and choose a lower range. If you have a heart condition or take medicines that affect the heart rate, ask your doctor first.</string>
+    <string name="treadmill_range_ask_text">%1$d–%2$d beats per minute is a starting point, the same for everybody. While walking you should be able to talk easily. If you can\'t, slow down and choose a lower range. To change the range, set Low and High on this page, then turn it on again. If you have a heart condition or take medicines that affect the heart rate, ask your doctor first.</string>
     <string name="treadmill_range_ask_use">Use this range</string>
     <string name="treadmill_range_ask_change">Change it</string>
     <string name="treadmill_range_holding">On: keeping the incline as it is.</string>
