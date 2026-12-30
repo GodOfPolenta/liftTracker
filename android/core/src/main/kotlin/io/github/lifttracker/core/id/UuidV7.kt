@@ -2,6 +2,7 @@
 package io.github.lifttracker.core.id
 
 import java.security.SecureRandom
+import java.util.Random
 
 /**
  * UUID version 7 (RFC 9562): 48-bit Unix millisecond timestamp followed by random bits.
@@ -24,9 +25,12 @@ object UuidV7 {
     /** The canonical 8-4-4-4-12 grouping of the 32 hex digits. */
     private val canonicalGroups = Regex("(.{8})(.{4})(.{4})(.{4})(.{12})")
 
-    private val random = SecureRandom()
+    private val secure = SecureRandom()
 
-    fun generate(nowMillis: Long = System.currentTimeMillis()): String {
+    fun generate(
+        nowMillis: Long = System.currentTimeMillis(),
+        random: Random = secure,
+    ): String {
         val bytes = ByteArray(BYTES)
         random.nextBytes(bytes)
         for (i in 0 until TIMESTAMP_BYTES) {

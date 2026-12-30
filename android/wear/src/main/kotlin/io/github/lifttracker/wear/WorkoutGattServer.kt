@@ -67,7 +67,8 @@ class WorkoutGattServer(
         }
 
     fun open() {
-        if (server != null || manager.adapter?.isEnabled != true) return
+        // Without the permission the service still keeps a workout started here, only the phone is not heard.
+        if (server != null || !nearbyDevicesAllowed(context) || manager.adapter?.isEnabled != true) return
         val opened = manager.openGattServer(context, callback)
         if (opened == null) {
             listener.onError(context.getString(R.string.error_bluetooth))

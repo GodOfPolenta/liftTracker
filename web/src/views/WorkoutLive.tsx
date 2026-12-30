@@ -1208,6 +1208,12 @@ export function WorkoutLive() {
     else if (turnId) document.getElementById(`exercise-${turnId}`)?.scrollIntoView({ block: "start", behavior: "smooth" });
   }, [turnId]);
   useEffect(() => {
+    // Another workout, started on the watch: what was open belonged to the one before.
+    setPicking(false);
+    setReplacing(null);
+    setOptions(null);
+  }, [w?.id]);
+  useEffect(() => {
     // Opened with no workout in progress (for example from an old link): go home.
     if (!w && !leaving.current) navigate("/", { replace: true });
   }, [w]);
@@ -1243,6 +1249,8 @@ export function WorkoutLive() {
   };
   const discard = async () => {
     if (!(await ask({ text: t(reopened ? "workout.discardChanges" : "workout.discardConfirm"), action: t(reopened ? "workout.undoChanges" : "workout.discard"), danger: true }))) return;
+    // The watch may have finished it, or started another one, while the question was open.
+    if (activeWorkout()?.id !== w.id) return;
     leaving.current = true;
     reportRest(null);
     discardLocalWorkout(w.id);

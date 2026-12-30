@@ -15,11 +15,17 @@ object WatchOpening {
         lastAsked: String?,
     ): Boolean = workout != null && workout != lastAsked
 
-    /** Once per workout: [lastShown] is the id of the one shown last. */
+    /**
+     * Once per workout: [lastShown] is the id of the one shown last. Never for a workout started on this
+     * watch ([begunOn] is [watch]).
+     */
     fun shouldOpen(
         enabled: Boolean,
         workout: String?,
         lastShown: String?,
         screenOpen: Boolean,
-    ): Boolean = enabled && workout != null && workout != lastShown && !screenOpen
+        begunOn: String? = null,
+        watch: String? = null,
+    ): Boolean =
+        enabled && workout != null && workout != lastShown && !screenOpen && (begunOn == null || begunOn != watch)
 }

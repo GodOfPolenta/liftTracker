@@ -12,7 +12,14 @@ data class WatchView(
     val restS: Int,
     /** Id of the set done last. */
     val lastDone: String?,
-)
+    /** Started on this watch and not yet acknowledged by the phone. */
+    val own: Boolean = false,
+) {
+    /** Whether the watch offers to finish the workout. */
+    val canFinish: Boolean get() = own || workout.canEnd
+
+    val doneSets: Int get() = workout.sets.count { it.done }
+}
 
 /** The set whose pushes the watch is to measure; [reps] are those filled in, null when not set. */
 data class SetToMeasure(
@@ -75,6 +82,8 @@ object WatchWorkout {
                 WatchEventType.DONE -> done(index, event)
                 WatchEventType.UNDO -> undo(index)
                 WatchEventType.START -> start(index, event)
+                // Of the whole workout: they have no set, and what they change is in [WatchShown].
+                WatchEventType.BEGIN, WatchEventType.END -> Unit
             }
         }
 

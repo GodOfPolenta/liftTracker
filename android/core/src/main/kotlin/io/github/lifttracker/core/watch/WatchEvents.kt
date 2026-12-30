@@ -3,6 +3,7 @@ package io.github.lifttracker.core.watch
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.addJsonArray
@@ -23,12 +24,19 @@ enum class WatchEventType(
 
     /** The time of a timed set starts; `at_ms` is that moment. */
     START("start"),
+
+    /** A prepared workout is started on the watch. */
+    BEGIN("begin"),
+
+    /** The workout is finished on the watch. */
+    END("end"),
 }
 
 data class WatchEvent(
     val seq: Long,
     val workout: String,
-    val set: String,
+    /** Null for `begin` and `end`, which are of the whole workout. */
+    val set: String?,
     val type: WatchEventType,
     val atMs: Long,
     /** Of a `done` only. */
@@ -38,6 +46,10 @@ data class WatchEvent(
     val pushes: List<WatchPush> = emptyList(),
     /** Of the `done` of a timed set: the whole seconds held. */
     val durationS: Int? = null,
+    /** Of a `begin`: the id of the prepared workout that was copied. */
+    val from: String? = null,
+    /** Of a `begin`: the new ids of the sets, in the order of the prepared ones. */
+    val sets: List<String> = emptyList(),
 )
 
 /** One push of a set; [startMs] is Unix time. */
@@ -78,6 +90,19 @@ data class EventQueue(
         atMs: Long,
     ) = add(WatchEvent(nextSeq, workout, set, WatchEventType.UNDO, atMs))
 
+    /** The copy [workout] of the prepared workout [from] is started, with [sets] as the ids of its sets. */
+    fun begin(
+        workout: String,
+        from: String,
+        sets: List<String>,
+        atMs: Long,
+    ) = add(WatchEvent(nextSeq, workout, null, WatchEventType.BEGIN, atMs, from = from, sets = sets))
+
+    fun end(
+        workout: String,
+        atMs: Long,
+    ) = add(WatchEvent(nextSeq, workout, null, WatchEventType.END, atMs))
+
     /** Drops the events up to [seq], as the snapshot's `acks` says; null keeps everything. */
     fun acknowledge(seq: Long?): EventQueue =
         if (seq == null) {
@@ -87,17 +112,21 @@ data class EventQueue(
             EventQueue(maxOf(nextSeq, seq + 1), events.filter { it.seq > seq })
         }
 
-    /** The events message of `docs/watch-protocol.md`. */
-    fun message(watch: String): String =
+    /** The events message of `docs/watch-protocol.md`; [routinesMadeMs] is that of the routines the watch holds. */
+    fun message(
+        watch: String,
+        routinesMadeMs: Long? = null,
+    ): String =
         buildJsonObject {
             put("schema", WatchProtocol.EVENTS_SCHEMA)
             put("watch", watch)
+            routinesMadeMs?.let { put("routines", it) }
             putJsonArray("events") {
                 events.forEach { e ->
                     addJsonObject {
                         put("seq", e.seq)
                         put("workout", e.workout)
-                        put("set", e.set)
+                        e.set?.let { put("set", it) }
                         put("type", e.type.wire)
                         if (e.type == WatchEventType.DONE) {
                             put("load", e.load?.let(::plainNumber) ?: JsonPrimitive(null as Number?))
@@ -105,6 +134,8 @@ data class EventQueue(
                             if (e.pushes.isNotEmpty()) put("pushes", pushesJson(e.pushes))
                             e.durationS?.let { put("duration_s", it) }
                         }
+                        e.from?.let { put("from", it) }
+                        if (e.type == WatchEventType.BEGIN) putJsonArray("sets") { e.sets.forEach { add(it) } }
                         put("at_ms", e.atMs)
                     }
                 }
@@ -116,26 +147,42 @@ data class EventQueue(
     companion object {
         /** Reads the events of a stored message; throws [IllegalArgumentException] when it is malformed. */
         fun parseEvents(json: String): List<WatchEvent> =
-            Json.parseToJsonElement(json).obj().array("events").map { element ->
-                val o = element.obj()
-                WatchEvent(
-                    seq = requireNotNull((o.value("seq") as? JsonPrimitive)?.longOrNull),
-                    workout = requireNotNull(o.text("workout")),
-                    set = requireNotNull(o.text("set")),
-                    type = requireNotNull(WatchEventType.entries.find { it.wire == o.text("type") }),
-                    atMs = requireNotNull((o.value("at_ms") as? JsonPrimitive)?.longOrNull),
-                    load = o.number("load"),
-                    reps = o.number("reps")?.toInt(),
-                    pushes =
-                        o
-                            .value("pushes")
-                            ?.array()
-                            ?.map(::push)
-                            .orEmpty(),
-                    durationS = o.number("duration_s")?.toInt(),
-                )
-            }
+            Json
+                .parseToJsonElement(json)
+                .obj()
+                .array("events")
+                .map { event(it.obj()) }
     }
+}
+
+private fun event(o: JsonObject): WatchEvent {
+    val type = requireNotNull(WatchEventType.entries.find { it.wire == o.text("type") })
+    val ofSet = type != WatchEventType.BEGIN && type != WatchEventType.END
+    val begin = type == WatchEventType.BEGIN
+    return WatchEvent(
+        seq = requireNotNull((o.value("seq") as? JsonPrimitive)?.longOrNull),
+        workout = requireNotNull(o.text("workout")),
+        set = if (ofSet) requireNotNull(o.text("set")) else null,
+        type = type,
+        atMs = requireNotNull((o.value("at_ms") as? JsonPrimitive)?.longOrNull),
+        load = o.number("load"),
+        reps = o.number("reps")?.toInt(),
+        pushes =
+            o
+                .value("pushes")
+                ?.array()
+                ?.map(::push)
+                .orEmpty(),
+        durationS = o.number("duration_s")?.toInt(),
+        from = if (begin) requireNotNull(o.text("from")) else null,
+        sets = if (begin) o.array("sets").map(::setId) else emptyList(),
+    )
+}
+
+private fun setId(element: JsonElement): String {
+    val id = element as? JsonPrimitive
+    require(id != null && id.isString) { "sets" }
+    return id.content
 }
 
 private const val PUSH_FIELDS = 3
