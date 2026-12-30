@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.34. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.35. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -720,7 +720,7 @@ and so does its exercise. The app applies a change only after the person has see
 ## Workout on a Garmin watch
 
 `GET` and `PUT /watch-workout/{workout_id}`: the page leaves the workout in progress for a Garmin watch connected to the server, and takes what the watch
-sent. The user's own devices only. Form and rules: `garmin.md`, "Through the server".
+sent. `PUT /watch-routines`: the routines the watch can start. The user's own devices only. Form and rules: `garmin.md`, "Through the server".
 
 ## Change log
 
@@ -758,3 +758,4 @@ sent. The user's own devices only. Form and rules: `garmin.md`, "Through the ser
 - 0.32 (2026-12-30): `cardio_fitness` in `stats/heart` takes the place of `steady` and `same_walks`.
 - 0.33 (2026-12-30): routines sent to a friend; `send_to` of a proposal.
 - 0.34 (2026-12-30): `coached` for assistants and connections.
+- 0.35 (2026-12-30): `watch-routines`; `begun`, `routines` and `prepared` of `watch-workout`.

@@ -41,4 +41,24 @@
     <string id="connect_again">Collega di nuovo</string>
     <string id="with_iphone">Usa con un iPhone</string>
     <string id="with_android">Usa con l'app Android</string>
+    <string id="begin">Inizia</string>
+    <string id="loading">Arrivano le schede</string>
+    <string id="finish_workout">Termina l'allenamento</string>
+    <string id="finish_question">Terminare l'allenamento?</string>
+    <string id="finish_save">Termina e salva</string>
+    <string id="delete_question">Eliminare l'allenamento?</string>
+    <string id="delete">Elimina</string>
+    <string id="no_sets">Nessuna serie fatta</string>
+    <string id="sets_done">Serie fatte: $1$ su $2$</string>
+    <string id="all_done">Hai fatto tutte le serie</string>
+    <string id="time">Tempo: $1$ min</string>
+    <string id="finish">Termina</string>
+    <string id="saved">Allenamento salvato</string>
+    <string id="saved_sending">Invio al telefono</string>
+    <string id="saved_waiting">Apri liftTracker anche sul telefono: l'invio parte da solo</string>
+    <string id="saved_server">Lo vedrai aprendo liftTracker sul telefono</string>
+    <string id="ok">OK</string>
+    <string id="menu_hint">Tieni SU: menu</string>
+    <string id="menu_hint_touch">Tocco lungo: menu</string>
+    <string id="not_now">Non ora</string>
 </strings>

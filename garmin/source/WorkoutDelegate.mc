@@ -26,7 +26,9 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             return true;
         }
         if (key == WatchUi.KEY_DOWN) {
-            step(-1);
+            if (!turn(1)) {
+                step(-1);
+            }
             return true;
         }
         if (key == WatchUi.KEY_MENU) {
@@ -42,7 +44,7 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             press();
         } else if (session.asking(System.getTimer())) {
             if (at[1] >= _view.numbersTop) {
-                stopRecording();
+                agree();
             }
         } else if (at[1] >= _view.numbersTop && session.current() != null) {
             var right = at[0] >= _view.width / 2;
@@ -59,11 +61,15 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     function onSwipe(event) as Boolean {
         var way = event.getDirection();
         if (way == WatchUi.SWIPE_UP) {
-            step(1);
+            if (!turn(1)) {
+                step(1);
+            }
             return true;
         }
         if (way == WatchUi.SWIPE_DOWN) {
-            step(-1);
+            if (!turn(-1)) {
+                step(-1);
+            }
             return true;
         }
         return false;
@@ -78,10 +84,18 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             _app.signIn();
             return;
         }
+        if (_app.offersRoutine() != null) {
+            _app.begin();
+            return;
+        }
         var done = _app.session.press(Clock.now(), System.getTimer());
+        if (done == DO_FINISH) {
+            _app.finished();
+            return;
+        }
         if (done == DO_UNDO || done == DO_CANCEL) {
             _app.undone();
-        } else if (done != DO_NOTHING && done != DO_GO_ON) {
+        } else if (done != DO_NOTHING && done != DO_GO_ON && done != DO_DISMISS) {
             _app.tick();
         }
         _app.pressed();
@@ -89,17 +103,31 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
 
     private function up() {
         if (_app.session.asking(System.getTimer())) {
-            stopRecording();
-        } else {
+            agree();
+        } else if (!turn(-1)) {
             step(1);
         }
     }
 
-    private function stopRecording() {
-        if (_app.session.stopRecording(Clock.now(), System.getTimer())) {
+    // "Yes" to the question on the screen.
+    private function agree() {
+        var done = _app.session.agree(Clock.now(), System.getTimer());
+        if (done == DO_FINISH) {
+            _app.finished();
+        } else if (done == DO_STOP) {
             _app.tick();
             _app.pressed();
         }
+    }
+
+    // The next routine (1) or the one before (-1). False when no routine is on the screen.
+    private function turn(way) {
+        if (_app.offersRoutine() == null) {
+            return false;
+        }
+        _app.routines.step(way, Clock.today());
+        WatchUi.requestUpdate();
+        return true;
     }
 
     private function step(way) {
@@ -111,7 +139,21 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     // False lets the system close the app.
     private function back() {
         var session = _app.session;
+        if (session.finishing()) {
+            session.goOn();
+            WatchUi.requestUpdate();
+            return true;
+        }
         if (session.workout() == null && _app.leaveSignIn()) {
+            return true;
+        }
+        if (session.showsSaved()) {
+            press();
+            return true;
+        }
+        if (_app.offersRoutine() != null && _app.routines.at > 0) {
+            _app.routines.at = 0;
+            WatchUi.requestUpdate();
             return true;
         }
         var buttons = System.getDeviceSettings().inputButtons;
@@ -130,6 +172,10 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.undo_last, null, :undo, null));
         }
         var goes = _app.session.workout() != null;
+        if (_app.session.canEnd()) {
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.finish_workout, null, :finish, null));
+            _app.learnMenu();
+        }
         var server = _app.link.server != null;
         if (!goes || (server && _app.link.state == LINK_NOT_ALLOWED)) {
             menu.addItem(new WatchUi.MenuItem(server ? Rez.Strings.connect_again : Rez.Strings.with_iphone, null, :sign_in, null));
@@ -159,6 +205,8 @@ class WorkoutMenuDelegate extends WatchUi.Menu2InputDelegate {
             _app.signIn();
         } else if (id == :leave) {
             _app.leaveServer();
+        } else if (id == :finish) {
+            _app.session.askToFinish(System.getTimer());
         } else {
             _app.session.undoLast(Clock.now());
             _app.undone();

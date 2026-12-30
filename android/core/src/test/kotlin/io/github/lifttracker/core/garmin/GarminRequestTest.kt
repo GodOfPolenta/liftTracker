@@ -3,6 +3,7 @@ package io.github.lifttracker.core.garmin
 
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class GarminRequestTest {
@@ -34,6 +35,37 @@ class GarminRequestTest {
             ),
             request.messages,
         )
+    }
+
+    @Test
+    fun `begin and end are of the whole workout`() {
+        val request =
+            parse(
+                """{"v":0,"u":"1797950000000","r":"","g":7,"e":[[1,"b","w1","p1",10,-1,-1,-1,["a:right","a:left"]],
+                |[2,"e","w1","",20,-1,-1,-1]]}
+                """.trimMargin(),
+            )!!
+
+        assertEquals(
+            listOf(
+                """{"schema":"lifttracker.watch-events/1","watch":"4f1c2a9be07d","routines":1797950000000,""" +
+                    """"events":[{"seq":1,"workout":"w1","type":"begin","from":"p1","sets":["a:right","a:left"],""" +
+                    """"at_ms":10000},{"seq":2,"workout":"w1","type":"end","at_ms":20000}]}""",
+            ),
+            request.messages,
+        )
+        assertEquals("", request.listReceived)
+        assertEquals(1797950000000, request.routinesMadeMs)
+        assertEquals(7, request.missing)
+        assertTrue(request.hasEvents)
+    }
+
+    @Test
+    fun `routines fields may be absent or empty`() {
+        val request = parse("""{"v":0,"u":""}""")!!
+        assertNull(request.listReceived)
+        assertNull(request.routinesMadeMs)
+        assertNull(request.missing)
     }
 
     @Test
@@ -77,6 +109,21 @@ class GarminRequestTest {
             """{"v":0,"hw":"w","h":[10,0]}""",
             """{"v":0,"hw":"w","h":[${(1..61).joinToString { "$it,100" }}]}""",
             """{"v":0,"b":0}""",
+            """{"v":0,"e":[[1,"b","w","p",10,-1,-1,-1]]}""",
+            """{"v":0,"e":[[1,"b","w","",10,-1,-1,-1,[]]]}""",
+            """{"v":0,"e":[[1,"b","w","p",10,-1,-1,-1,"a"]]}""",
+            """{"v":0,"e":[[1,"b","w","p",10,-1,-1,-1,[""]]]}""",
+            """{"v":0,"e":[[1,"b","w","p",10,-1,-1,-1,[1]]]}""",
+            """{"v":0,"e":[[1,"e","w","",10,-1,-1,-1,[]]]}""",
+            """{"v":0,"e":[[1,"e","","",10,-1,-1,-1]]}""",
+            """{"v":0,"r":5}""",
+            """{"v":0,"r":"${"1".repeat(21)}"}""",
+            """{"v":0,"u":5}""",
+            """{"v":0,"u":"-1"}""",
+            """{"v":0,"u":"${"9".repeat(30)}"}""",
+            """{"v":0,"g":0}""",
+            """{"v":0,"g":"1"}""",
+            """{"v":0,"hw":"w","h":[10,300]}""",
             "[".repeat(60_000),
         ).forEach { assertNull(parse(it), it.take(80)) }
     }

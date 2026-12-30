@@ -44,7 +44,7 @@ They are used only to show your training to you, to record it, and to hold your 
 - **Voice.** Your phone's own speech service turns your words into text, under its own rules. The app does not record or keep sound.
 - **Other systems.** Whoever runs the server can make it send the names of a few events, such as "workout started", with your name there, and copy workouts to a second
   server.
-- **A Garmin watch,** only if you connect one: Garmin's app on your phone carries the workout in progress and the heart rate between watch and liftTracker,
+- **A Garmin watch,** only if you connect one: Garmin's app on your phone carries the workout in progress, your routines and the heart rate between watch and liftTracker,
   under Garmin's rules. With an iPhone they pass through your server, and the page where you connect the watch is on GitHub.
 - **A Wear OS watch.** When a workout starts, Google Play services on your phone pass on to the watch the request to open liftTracker. It holds nothing about you or the
   workout, which goes from phone to watch over Bluetooth.

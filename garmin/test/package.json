@@ -5,7 +5,8 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "test": "node --test",
-    "screens": "node screens.mjs"
+    "screens": "node screens.mjs",
+    "phone": "node phone.mjs"
   },
   "devDependencies": {
     "@markw65/prettier-plugin-monkeyc": "1.0.71",
