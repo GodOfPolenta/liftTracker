@@ -18,6 +18,10 @@ test("a catalog exercise is found by its source, one's own by its name", () => {
   expect(animationOf(index, exercise({ name_en: "Bird dog" }), "home")).toBeNull();
 });
 
+test("an exercise of the project's own is found by the name of its animation", () => {
+  expect(animationOf(index, exercise({ source_ref: "bird" }), "gym")).toBe("bird");
+});
+
 test("the equipment chosen decides between two", () => {
   expect(["home", "gym"].map((gear) => animationOf(index, exercise({ source_ref: "Walking" }), gear as "home" | "gym"))).toEqual(["walk-up", "walk-flat"]);
 });

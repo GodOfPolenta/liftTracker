@@ -258,6 +258,9 @@ export async function signOut(): Promise<void> {
   });
 }
 
+/** What someone new starts with, as `_first_profile` of the backend (docs/data-model.md, `user`). */
+const NEW_PROFILE: Profile = { animation_gear: "gym", push_speed: false };
+
 /** Begins without a server: this device becomes the only place of the data (docs/local-mode.md).
  *  `kept`: the backup is the copy of the phone app, which is not a file somewhere else. */
 export async function startLocal(name: string, backup?: Backup, kept = false): Promise<void> {
@@ -266,12 +269,13 @@ export async function startLocal(name: string, backup?: Backup, kept = false): P
   const me: Me = { id: uuidv7(), name: name || backup?.name || "", token: { scope: "read_write", actor: "user" } };
   // The browser may still say no; then it can empty the storage when the disk is full.
   void navigator.storage?.persist?.().catch(() => false);
+  const profile: Profile = backup ? backup.profile : { ...NEW_PROFILE, id: me.id, updated_at: nowIso() };
   const kv = { me, token: LOCAL_TOKEN, ...(backup && !kept && { backupAt: Date.parse(backup.created_at) || Date.now() }) };
   await take(backup ? toRestore(backup, state, nowIso()) : [], false, [
     ...Object.entries(kv).map(([key, value]): Write => ["kv", key, value]),
-    ...(backup ? [["docs", docKey("profile", me.id), backup.profile] as Write] : []),
+    ["docs", docKey("profile", me.id), profile],
   ]);
-  set({ ...kv, ...(backup && { profile: backup.profile }) });
+  set({ ...kv, profile });
   await sync();
 }
 

@@ -367,7 +367,7 @@ project's own drawings, a folder inside the image (`LIFTTRACKER_ANIMATIONS_DIR`,
 default `/app/animations`) with `<animation>-front.webp`, `<animation>-back.webp` and
 an `index.json` of `{"<animation>": {"main": "front" | "back", "free_exercise_db": [...],
 "exercise_ids": [...], "names": [...]}}`. A catalog exercise is matched by its
-`source_ref` in `free_exercise_db` or by its id in `exercise_ids` (either list may be
+`source_ref` in `free_exercise_db`, by the name of the entry when that is its `source_ref` (the exercises of our own), or by its id in `exercise_ids` (either list may be
 missing), a custom one by its name in lower case, taken from the user's workouts when the
 exercise itself is not stored (imported history). The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
 sides that exist); `?view=front|back` asks for one side, otherwise `main` is sent.

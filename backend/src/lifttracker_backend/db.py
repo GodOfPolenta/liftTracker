@@ -641,10 +641,11 @@ def _join(c: sqlite3.Connection, group_id: str, user_id: str) -> None:
 
 
 def _first_profile(c: sqlite3.Connection, user_id: str) -> None:
-    """New people see the machines of a gym; profiles older than this choice keep the home equipment.
+    """New people see the machines of a gym and are left out of the trial of the speed on the watch; profiles older
+    than these choices keep the home equipment and the speed. As NEW_PROFILE in web/src/lib/store.ts.
 
     Dated 1970, so that whatever a device sends replaces it."""
-    doc = {"id": user_id, "animation_gear": "gym", "updated_at": "1970-01-01T00:00:00Z"}
+    doc = {"id": user_id, "animation_gear": "gym", "push_speed": False, "updated_at": "1970-01-01T00:00:00Z"}
     c.execute(
         "INSERT INTO docs (kind, id, user_id, updated_at, document, seq) VALUES ('profile', ?, ?, ?, ?, ?)",
         (user_id, user_id, doc["updated_at"], json.dumps(doc), next_seq(c)),

@@ -61,6 +61,7 @@ import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.app.ui.components.elapsedSeconds
 import io.github.lifttracker.app.ui.components.formatElapsed
 import io.github.lifttracker.app.ui.components.rememberTicker
+import io.github.lifttracker.app.ui.more.testModeEnabled
 import io.github.lifttracker.app.ui.theme.tabular
 
 private const val BIG_BUTTON_HEIGHT_DP = 60
@@ -262,6 +263,7 @@ private fun ActiveWorkout(
     onEditSet: (WorkoutSetEntity) -> Unit,
 ) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val testMode = testModeEnabled()
     val current = state.blocks.lastOrNull()
     val lastEnded =
         state.blocks
@@ -273,7 +275,9 @@ private fun ActiveWorkout(
         contentPadding = PaddingValues(horizontal = PageMargin, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { SensorLine(sensor, onOpenSensors, onStartRecording = vm::startRecording) }
+        if (testMode) {
+            item { SensorLine(sensor, onOpenSensors, onStartRecording = vm::startRecording) }
+        }
         state.openSet?.let { open ->
             item {
                 val n = current?.sets?.indexOfFirst { it.id == open.id }?.plus(1) ?: open.position

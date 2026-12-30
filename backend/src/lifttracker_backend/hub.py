@@ -205,7 +205,8 @@ def add_hub_routes(
         # A stable sort: with the same exercise at home and in a gym, the one for this profile comes first.
         for key, entry in sorted(animations().items(), key=lambda e: e[1].get("gear", "home") != wanted):
             if not (
-                exercise_id in entry.get("exercise_ids", [])
+                key == source_ref
+                or exercise_id in entry.get("exercise_ids", [])
                 or source_ref in entry.get("free_exercise_db", [])
                 or names & set(entry.get("names", []))
             ):

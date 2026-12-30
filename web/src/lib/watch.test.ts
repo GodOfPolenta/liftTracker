@@ -216,6 +216,15 @@ test("the watch is told to beep only when it was chosen", () => {
   expect(sent(true).workout.rest_beep).toBe(true);
 });
 
+test("the speed of the pushes is measured unless the profile says no", () => {
+  const squat = (pushSpeed?: boolean): any => {
+    const w = workout();
+    w.exercises[0]!.exercise = { ...w.exercises[0]!.exercise, source: "builtin", source_ref: "Barbell_Squat" };
+    return (watchSnapshot(w, { ...context, pushSpeed }) as any).workout.exercises[0].speed;
+  };
+  expect([squat(), squat(true), squat(false)]).toEqual([true, true, false]);
+});
+
 test("sets that arrive after a workout was finished on hold keep its pause", () => {
   const before = pauseWorkout(applyWatchEvent(workout(), done("w1", 10, 10, 5), usual, at(5)), at(10));
   const after = restoreFinished(finishWorkout(before, at(60)), before, [done("a1", 12.5, 10, 50, 2)], usual, at(61));

@@ -47,6 +47,13 @@ struct TreadmillScreen: View {
             Button(L("treadmill_discard"), role: .destructive) { model.discard() }
             Button(L("action_back"), role: .cancel) {}
         }
+        .alert(L("treadmill_range_ask_title"), isPresented: $model.askRange) {
+            Button(L("treadmill_range_ask_use")) { model.useRange() }
+            Button(L("treadmill_range_ask_change"), role: .cancel) {}
+        } message: {
+            let range = model.state.control.range
+            Text(L("treadmill_range_ask_text", String(range.lowBpm), String(range.highBpm)))
+        }
         .confirmationDialog(
             L("treadmill_delete_q"),
             isPresented: Binding(get: { toDelete != nil }, set: { if !$0 { toDelete = nil } }),

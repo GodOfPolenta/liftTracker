@@ -47,6 +47,7 @@ import io.github.lifttracker.app.ui.components.UploadStatusChip
 import io.github.lifttracker.app.ui.components.elapsedSeconds
 import io.github.lifttracker.app.ui.components.formatElapsed
 import io.github.lifttracker.app.ui.components.rememberTicker
+import io.github.lifttracker.app.ui.more.testModeEnabled
 import io.github.lifttracker.app.ui.theme.tabular
 import io.github.lifttracker.app.ui.workout.WorkoutUiState
 import io.github.lifttracker.core.model.User
@@ -108,7 +109,7 @@ fun HomeScreen(
         if (last != null) {
             LastWorkoutCard(last, state.uploads[last.id] ?: UploadState.NotConfigured, zone, onOpenHistory)
         }
-        SensorChip(sensor, onOpenSensors)
+        if (testModeEnabled()) SensorChip(sensor, onOpenSensors)
         Spacer(Modifier.height(8.dp))
     }
 }

@@ -20,7 +20,7 @@ export function animationOf(index: AnimationIndex, exercise: Named, gear: Animat
   const names = exercise.source === "custom" ? [exercise.name_en, exercise.name_it].flatMap((n) => (n ? [n.trim().toLowerCase()] : [])) : [];
   const ref = exercise.source === "custom" ? null : exercise.source_ref;
   const fits = Object.entries(index).filter(
-    ([, e]) => e.exercise_ids?.includes(exercise.id) || (ref && e.free_exercise_db?.includes(ref)) || names.some((n) => e.names?.includes(n)),
+    ([key, e]) => key === ref || e.exercise_ids?.includes(exercise.id) || (ref && e.free_exercise_db?.includes(ref)) || names.some((n) => e.names?.includes(n)),
   );
   return (fits.find(([, e]) => (e.gear ?? "home") === gear) ?? fits[0])?.[0] ?? null;
 }
