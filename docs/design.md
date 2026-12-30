@@ -341,7 +341,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   stopped, the left one; no rest runs in between, and the set is ticked when the left side is stopped. In the lines of the sets the two
   times stand under "right / left" ("destro / sinistro"); elsewhere equal ones are written once ("0:45 each side", "0:45 per lato"), others as
   "R 0:45 · L 0:40" ("dx", "sx"). The goal is that of one side. The catalog says which exercises are so; for the others,
-  and to go back to one time, "Time" ("Tempo") in the options of the exercise has "In all" and "Each side". It is the same the next time.
+  and to go back to one time, "Time" ("Tempo") in the options of the exercise has "One for the set" and "One for each side"
+  ("Uno per la serie", "Uno per lato"). It is the same the next time.
 - A rest counts down, and rings once wherever the user is in the app. Then the phone says "Rest over" ("Recupero finito") in the colour of the accent, the "Go" of the watch, with how
   long ago in small ("+0:25"). "+15 s" still works: over by 3 seconds it gives 12, and never less than 10; then it rings again. "−15 s" waits, dimmed.
   Phone and watch always vibrate. In "Gym and rest" each can also be told to beep on vibrate or silent; both are off at first,

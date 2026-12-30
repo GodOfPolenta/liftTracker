@@ -561,6 +561,7 @@ main:not(.workout) > .fold { scroll-margin-top: calc(64px + env(safe-area-inset-
 .dock-info .count b { font: 700 1.9rem/1 var(--display); color: var(--text); }
 .dock-info small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 /* While resting the time can be read from the bench, and what comes next under it. */
+.dock-info .count .side { font-size: 1.25rem; font-weight: 700; color: var(--text); }
 .dock.resting .count { flex-wrap: wrap; gap: 0 10px; }
 .dock.resting .count b { font-size: 4rem; line-height: 0.95; }
 .coming { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.25; }

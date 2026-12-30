@@ -139,6 +139,8 @@ function receive(json: string): void {
     } else if (workout.ended_at && unfinished?.id === id) {
       const next = restoreFinished(workout, unfinished, mine, usual, Date.now(), stored);
       if (next !== workout) save("workout", next);
+      // The second side of a set may come later than the first.
+      unfinished = mine.reduce((w, e) => applyWatchEvent(w, e, usual, Date.now(), stored), unfinished);
     }
   }
   acks = { ...acks, [message.watch]: events.at(-1)!.seq };

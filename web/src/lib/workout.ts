@@ -101,9 +101,14 @@ function bothSides(right: number | null | undefined, left: number | null | undef
   return { duration_right_s: right || 0, duration_left_s: left || 0, duration_s: held.length > 0 ? Math.min(...held) : null };
 }
 
-/** The time of a new set, for each side when the exercise has two or the last time was logged so. */
-function holding(e: Exercise, last: WorkoutSet | undefined, seconds: number | null): Partial<WorkoutSet> {
-  return isHeld(e) && (e.unilateral || sidedTime(last)) ? bothSides(seconds, seconds) : { duration_s: seconds };
+/** One time for the whole set: null, unlike a missing field, says that it was chosen. */
+const ONE_TIME = { duration_left_s: null, duration_right_s: null };
+
+/** The time of a new set: for each side or one, as chosen the last time, else as the exercise is. */
+export function holding(e: Exercise, last: WorkoutSet | undefined, seconds: number | null): Partial<WorkoutSet> {
+  if (!isHeld(e)) return { duration_s: seconds };
+  if (last?.duration_left_s === null && !sidedTime(last)) return { duration_s: seconds, ...ONE_TIME };
+  return e.unilateral || sidedTime(last) ? bothSides(seconds, seconds) : { duration_s: seconds };
 }
 
 /** The side to hold now, the right one first; null for a set without sides or already done. */
@@ -364,7 +369,7 @@ export function addSet(w: Workout, exerciseId: string, now = Date.now()): Workou
       const last = e.sets.at(-1);
       const time = last?.planned?.duration_s ?? last?.duration_s ?? null;
       const copy: Partial<WorkoutSet> = last
-        ? { set_type: last.set_type === "warmup" ? "normal" : last.set_type, load_kg: last.load_kg, load_mode: last.load_mode, reps: last.reps, ...sides(last, last.reps), ...(sidedTime(last) ? bothSides(time, time) : { duration_s: time }), rest_planned_s: last.rest_planned_s }
+        ? { set_type: last.set_type === "warmup" ? "normal" : last.set_type, load_kg: last.load_kg, load_mode: last.load_mode, reps: last.reps, ...sides(last, last.reps), ...(sidedTime(last) ? bothSides(time, time) : { duration_s: time, ...(last.duration_left_s === null && ONE_TIME) }), rest_planned_s: last.rest_planned_s }
         : {};
       return { ...e, sets: [...e.sets, newSet(e.sets.length + 1, copy, now)] };
     },
@@ -504,7 +509,7 @@ export function setSided(w: Workout, exerciseId: string, on: boolean, now = Date
 
 /** Times each side of a set on its own, or the whole of it again. */
 export function setSidedTime(w: Workout, exerciseId: string, on: boolean, now = Date.now()): Workout {
-  const change = ({ right_since: _, ...s }: WorkoutSet): WorkoutSet => ({ ...s, ...(on ? bothSides(s.duration_s, s.duration_s) : { duration_left_s: null, duration_right_s: null }) });
+  const change = ({ right_since: _, ...s }: WorkoutSet): WorkoutSet => ({ ...s, ...(on ? bothSides(s.duration_s, s.duration_s) : ONE_TIME) });
   return mapExercise(w, exerciseId, (e) => ({ ...e, sets: e.sets.map(change) }), now);
 }
 
@@ -794,7 +799,8 @@ export function toggleSet(w: Workout, exerciseId: string, setId: string, now = D
     // Seen now: a set ticked too early, then done after another one, has a time of its own.
     const past = !ended_at || lastCompleted(w)!.set.ended_at! > ended_at;
     unticked.set(setId, { started_at, ended_at, rest_planned_s, at: now, past });
-    change = { completed: false, started_at: null, ended_at: null };
+    // Done again, it begins with the right side.
+    change = { completed: false, started_at: null, ended_at: null, ...(set.right_since && { right_since: undefined }) };
   } else if (before) {
     unticked.delete(setId);
     const { at, past, ...times } = before;

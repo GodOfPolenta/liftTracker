@@ -125,7 +125,7 @@ const focusReps = (setId: string) => focusField(setId, "reps");
 
 /** The same for the seconds of a set held for a time and ticked without its timer. */
 function missingTime(set: WorkoutSet, exercise: Exercise | undefined): boolean {
-  return !set.completed && isHeld(exercise) && (!set.duration_s || (sidedTime(set) && !holdGoal(set)));
+  return !set.completed && isHeld(exercise) && (!set.duration_s || (sideToHold(set) === "left" && !holdGoal(set)));
 }
 
 const askedLoad = new Set<string>();
@@ -213,7 +213,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
         <div className="dock-info">
           <div className="grow" role="timer">
             <span className="count">
-              {ms < 0 ? t("workout.getReady") : t(side ? `workout.${side}` : "workout.holding")} <b>{ms < 0 ? Math.ceil(-ms / 1000) : clock(Math.floor(ms / 1000))}</b>
+              {side && ms >= 0 ? <strong className="side">{t(`workout.${side}`)}</strong> : t(ms < 0 ? "workout.getReady" : "workout.holding")} <b>{ms < 0 ? Math.ceil(-ms / 1000) : clock(Math.floor(ms / 1000))}</b>
             </span>
             <span className="coming">{(ms < 0 && side ? [t(`workout.${side}`), nextTitle] : [nextTitle, goal]).filter(Boolean).join(" · ")}</span>
           </div>
@@ -864,7 +864,7 @@ function ExerciseOptions(props: {
                 <div className="chips">
                   {[false, true].map((side) => (
                     <button key={String(side)} aria-pressed={perSide === side} onClick={() => perSide !== side && change((now) => setSides(now, item.id, side))}>
-                      {t(side ? "workout.repsSide" : "workout.repsAll")}
+                      {t(held ? (side ? "workout.timeSides" : "workout.timeOne") : side ? "workout.repsSide" : "workout.repsAll")}
                     </button>
                   ))}
                 </div>

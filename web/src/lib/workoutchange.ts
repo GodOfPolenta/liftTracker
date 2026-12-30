@@ -5,7 +5,7 @@
 import { keep } from "./groups";
 import { nowIso } from "./ids";
 import type { Exercise, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { DEFAULT_REST_S, exerciseRef, inPlaceOf, lastCompleted, newSet, nextSet, removeExercise, resumedBy, sided, sidedTime, touch } from "./workout";
+import { DEFAULT_REST_S, exerciseRef, holding, inPlaceOf, lastCompleted, newSet, nextSet, removeExercise, resumedBy, sided, sidedTime, touch } from "./workout";
 
 export interface SetValues {
   set_type?: SetType;
@@ -41,7 +41,12 @@ function changed(s: WorkoutSet, values: SetValues, mode: LoadMode): WorkoutSet {
   next.load_mode = next.load_kg === null ? null : (next.load_mode ?? mode);
   // One number for a set logged per side, as on the page of the workout.
   if (values.reps !== undefined && sided(s)) next.reps_left = next.reps_right = values.reps;
-  if (values.duration_s !== undefined && sidedTime(s)) next.duration_left_s = next.duration_right_s = values.duration_s;
+  if (values.duration_s !== undefined && sidedTime(s)) {
+    next.duration_left_s = values.duration_s;
+    // A right side already held keeps its time.
+    if (!s.right_since) next.duration_right_s = values.duration_s;
+    else next.duration_s = Math.min(values.duration_s, s.duration_right_s || values.duration_s);
+  }
   if (next.completed !== s.completed) {
     // Nobody knows when it was done: no time is better than a wrong one, which would start a rest and count in the times.
     next.started_at = null;
@@ -84,9 +89,9 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
   const just = justDone(w, change, saidAt, now);
   const modeOf = (id: string): LoadMode => exercises.get(id)?.default_load_mode ?? "total";
   const restOf = (e: WorkoutExercise | undefined) => e?.sets.findLast((s) => s.set_type !== "warmup")?.rest_planned_s ?? restS;
-  const made = (all: NewSet[], mode: LoadMode, rest: number, like?: WorkoutSet): WorkoutSet[] =>
+  const made = (all: NewSet[], mode: LoadMode, rest: number, like?: WorkoutSet, exercise?: Exercise): WorkoutSet[] =>
     all.map((values, i) => {
-      const base = newSet(i + 1, { id: values.id, rest_planned_s: rest, ...(like && sided(like) && { reps_left: 0, reps_right: 0 }), ...(like && sidedTime(like) && { duration_left_s: 0, duration_right_s: 0 }) }, now);
+      const base = newSet(i + 1, { id: values.id, rest_planned_s: rest, ...(like && sided(like) && { reps_left: 0, reps_right: 0 }), ...(exercise && holding(exercise, like, null)) }, now);
       return changed(base, values, like?.load_mode ?? mode);
     });
   const since = new Set(w.exercises.flatMap((e) => e.sets).filter((s) => s.completed && change.done !== undefined && !change.done.includes(s.id)).map((s) => s.id));
@@ -98,7 +103,7 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
     exercises: w.exercises.map((e) => {
       const mode = modeOf(e.exercise.id);
       const sets = e.sets.filter((s) => !gone.has(s.id)).map((s) => (valuesOf(s.id) ? { ...changed(s, valuesOf(s.id)!, mode), ...(just?.id === s.id && { ended_at: just.at }) } : s));
-      for (const s of made(change.add_sets.filter((a) => a.exercise === e.id).flatMap((a) => a.sets), mode, restOf(e), e.sets.findLast((x) => x.set_type !== "warmup"))) {
+      for (const s of made(change.add_sets.filter((a) => a.exercise === e.id).flatMap((a) => a.sets), mode, restOf(e), e.sets.findLast((x) => x.set_type !== "warmup"), exercises.get(e.exercise.id))) {
         if (!sets.some((x) => x.id === s.id)) sets.splice(placeFor(sets, s), 0, s);
       }
       return { ...e, sets: numbered(sets) };
@@ -113,7 +118,7 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
     const exercise = exercises.get(a.exercise_id);
     if (!exercise || next.exercises.some((e) => e.id === a.id)) continue;
     const old = next.exercises.find((e) => e.id === a.in_place_of);
-    const by = { id: a.id, exercise: exerciseRef(exercise), sets: made(a.sets, modeOf(exercise.id), restOf(old)) };
+    const by = { id: a.id, exercise: exerciseRef(exercise), sets: made(a.sets, modeOf(exercise.id), restOf(old), undefined, exercise) };
     next = old ? inPlaceOf(next, old, by, now) : { ...next, exercises: [...next.exercises, { ...by, position: 0, planned_key: null, superset_group: null, notes: null }] };
   }
   const left = keep(next.exercises, (e) => e.sets.length > 0 || !w.exercises.find((x) => x.id === e.id)?.sets.length).map((e) => (w.ended_at ? { ...e, sets: numbered(e.sets.filter((s) => s.completed)) } : e));

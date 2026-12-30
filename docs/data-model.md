@@ -374,7 +374,7 @@ history, and stored on the workout when it starts.
 | `reps` | int? | Bilateral exercises |
 | `reps_left`, `reps_right` | int? | Set logged per side (one arm or leg at a time): reps **per side**. `reps` then holds the lower of the two, so a reader that knows only `reps` still sees the set |
 | `duration_s`, `distance_m` | real? | |
-| `duration_left_s`, `duration_right_s` | int? | Set held on each side: seconds **per side**, 0 for a side that was not held. `duration_s` then holds the lower of the times held, so a reader that knows only `duration_s` still sees the set |
+| `duration_left_s`, `duration_right_s` | int? | Set held on each side: seconds **per side**, 0 for a side that was not held; null when one time for the whole set was chosen. `duration_s` then holds the lower of the times held, so a reader that knows only `duration_s` still sees the set |
 | `cardio_session_id` | uuid? | The cardio session this set was filled in from |
 | `rpe` | real? | 1–10, half steps |
 | `rir` | int? | |

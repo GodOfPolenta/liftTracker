@@ -598,6 +598,9 @@ test("a set held on each side takes the right time and then the left one", () =>
   expect(restState(w, T0 + 65_000)!.remainingS).toBe(60);
   expect(nextSet(w)!.set.id).toBe(b);
 
+  // Unticked, both sides can be held again.
+  expect(sideToHold(toggleSet(w, e.id, a, T0 + 66_000).exercises[0]!.sets[0]!)).toBe("right");
+
   // Between the two sides the rest of the set before does not come back.
   const between = stopTimer(startTimer(w, e.id, b, T0 + 75_000, T0 + 70_000), T0 + 85_000);
   expect(restState(between, T0 + 86_000)).toBeNull();
@@ -629,6 +632,11 @@ test("the times of the two sides can be typed, added and taken away", () => {
   expect(w.exercises[0]!.sets[1]).toMatchObject({ duration_right_s: 25, duration_left_s: 25, duration_s: 25 });
   w = setSidedTime(w, id, false);
   expect(first()).toMatchObject({ duration_right_s: null, duration_left_s: null, duration_s: 25 });
+  // One time was chosen: it stays so the next time, whatever the catalog says.
+  const done = finishWorkout(toggleSet(w, id, sets[0]!.id, min(2)), min(3));
+  const again = addExercise({ ...start(), exercises: [] }, { ...plank, unilateral: true }, [done], 60, min(9));
+  expect(again.exercises[0]!.sets[0]).toMatchObject({ duration_s: 25, duration_left_s: null });
+  expect(addSet(again, again.exercises[0]!.id).exercises[0]!.sets[1]!.duration_left_s).toBeNull();
 });
 
 test("a pause stops the time, hides the rest and ends with resume", () => {
