@@ -35,8 +35,9 @@ i tuoi dati.
 - **Cardio**: tapis roulant, cyclette, ellittiche, vogatori e simulatori di scale
   [collegati via Bluetooth](docs/cardio-machines.md) (in inglese), dalle app per telefono. A parte il
   tapis roulant, gli altri attrezzi sono ancora da provare in una vera palestra.
-- **Orologi**: confermi le serie dal polso con Wear OS. Le app per Apple Watch e [Garmin](docs/garmin.md) sono
-  in prova.
+- **Orologi**: lasci da parte il telefono e confermi le serie dal polso, con il recupero e i battiti sempre in vista. Con Wear OS
+  è già provato in allenamento. Iniziare e terminare l'allenamento dall'orologio, anche senza telefono, è una novità in prova,
+  come le app per Apple Watch e [Garmin](docs/garmin.md) (in inglese).
 - **Insieme**: su un server, amici che vedono gli allenamenti l'uno dell'altro e un coach che segue altre persone.
 - **Assistente AI**, se lo vuoi: legge i tuoi allenamenti e propone schede, che tu approvi o rifiuti. Leggi
   [come funziona](docs/assistant.md) e [come collegare il tuo](docs/mcp.md) (in inglese).
