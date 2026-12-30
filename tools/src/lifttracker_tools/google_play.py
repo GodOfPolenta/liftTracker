@@ -56,9 +56,7 @@ def internal_track(tracks: list[str], prefix: str = "") -> str:
     raise PlayError(f"No internal test {prefix or 'for phones'} among the tracks {tracks}")
 
 
-def send(
-    call: Call, bundles: dict[str, bytes], name: str, notes: str, status: str, send_changes: bool
-) -> dict[str, int]:
+def send(call: Call, bundles: dict[str, bytes], name: str, notes: str, status: str) -> dict[str, int]:
     """One edit with every bundle: Google takes all of it or nothing."""
     app = f"/androidpublisher/v3/applications/{PACKAGE}/edits"
     edit = f"{app}/{call('POST', app, {})['id']}"
@@ -72,24 +70,19 @@ def send(
             release["releaseNotes"] = [{"language": "en-US", "text": notes}]
         call("PUT", f"{edit}/tracks/{track}", {"track": track, "releases": [release]})
         codes[track] = code
-    # Without the first one, Google would take back a review in progress and send everything again.
-    query = {"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"}
-    if not send_changes:
-        query["changesNotSentForReview"] = "true"
-    call("POST", f"{edit}:commit", **query)
+    # Google would otherwise take back a review in progress and send everything again.
+    call("POST", f"{edit}:commit", changesInReviewBehavior="ERROR_IF_IN_REVIEW")
     return codes
 
 
-def publish(
-    call: Call, bundles: dict[str, bytes], name: str, notes: str = "", send_changes: bool = False
-) -> tuple[str, dict[str, int]]:
+def publish(call: Call, bundles: dict[str, bytes], name: str, notes: str = "") -> tuple[str, dict[str, int]]:
     """Gives the release to the testers. Until Google has reviewed the app it may accept only a draft."""
     try:
-        return "completed", send(call, bundles, name, notes, "completed", send_changes)
+        return "completed", send(call, bundles, name, notes, "completed")
     except PlayError as error:
         if "draft app" not in str(error):
             raise
-    return "draft", send(call, bundles, name, notes, "draft", send_changes)
+    return "draft", send(call, bundles, name, notes, "draft")
 
 
 def main() -> int:
@@ -98,9 +91,6 @@ def main() -> int:
     parser.add_argument("--phone", type=Path, required=True)
     parser.add_argument("--watch", type=Path, required=True)
     parser.add_argument("--notes", default="")
-    parser.add_argument(
-        "--send-changes", action="store_true", help="changes saved in the Play Console may go to review"
-    )
     args = parser.parse_args()
     if len(args.notes) > MAX_NOTES:
         print(f"::error::The notes have {len(args.notes)} characters, Google takes {MAX_NOTES}")
@@ -108,7 +98,7 @@ def main() -> int:
     bundles = {"": args.phone.read_bytes(), "wear:": args.watch.read_bytes()}
     call = google(os.environ["GOOGLE_PLAY_TOKEN"])
     try:
-        status, codes = publish(call, bundles, args.name, args.notes.strip(), args.send_changes)
+        status, codes = publish(call, bundles, args.name, args.notes.strip())
     except PlayError as error:
         print(f"::error::Google Play refused the release. {error}")
         return 1

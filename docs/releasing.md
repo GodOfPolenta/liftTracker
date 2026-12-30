@@ -104,9 +104,8 @@ phone plus 100,000,000.
   Internal testing* in the Play Console, for the phones and for *Wear OS only*, and start each release.
 - **If it fails**, the GitHub release is out anyway. Repeat it with *Actions → Google Play → Run workflow*, giving the version and the number of the
   `Release` run, the last part of its address.
-- **Changes saved in the Play Console** (store page, forms) are never sent to Google's review by the workflow. If Google answers that
-  `changesNotSentForReview` must not be set, it wants to review them together with the release: when they are ready, add `--send-changes` to the
-  last step of `google-play.yml`. During a review the workflow stops instead of starting the review again.
+- **Changes saved in the Play Console** (store page, forms) may go to Google's review together with a release, as soon as *Publishing overview* lets
+  them be sent. While required steps are missing there, they stay where they are. During a review the workflow stops instead of starting it again.
 - **By hand**: `google-play-X.Y.Z`, among the artifacts of the `Release` run, holds `phone-X.Y.Z.aab` and `watch-X.Y.Z.aab`.
 
 ### Letting GitHub upload (once)
@@ -114,7 +113,8 @@ phone plus 100,000,000.
 No key is stored anywhere: Google recognises this repository and gives a pass that lasts 20 minutes.
 
 1. Sign in to [Google Cloud Shell](https://shell.cloud.google.com/) with the account of the Play Console and accept the terms. It is free and asks for
-   no card.
+   no card. Accept there also the terms of [the Google Play API](https://console.cloud.google.com/terms/androidpublisher) and
+   [of all of Google's APIs](https://console.cloud.google.com/terms/universal).
 2. Paste this and press Enter. In a copy of this project, change the first line to what
    `https://api.github.com/repos/OWNER/REPOSITORY` shows as `id`.
 
