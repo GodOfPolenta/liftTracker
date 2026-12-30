@@ -178,6 +178,18 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   counted one by one (a home). Dumbbells are ranges, each with its step. Cables and machines have a step too, which may stay empty.
 - Bars, plates, dumbbells and machines each say if they are marked in kg or in pounds. A new gym starts from the unit of the profile.
 
+## Routine
+
+- A tap on a routine opens a page to read it. "Start" stays the main button; "Change routine" ("Modifica scheda") and "Share routine" ("Condividi scheda") are large buttons, "Delete routine"
+  ("Elimina scheda") a small one at the end, which asks before it deletes.
+- Under the name, small: from whom it was received, and whether it was changed since.
+- Sharing is one page: the name or message to add, the friends to choose, the gym to invite to, whether the notes go along, then the link and the QR code. It says that the loads stay out.
+- A routine that arrives is a line on the home page until it is answered. Its page says who sent it, shows it with the loads for this person and where they come from, then the choices as large buttons, "Decline" small.
+  Under "for one workout only" stands that the routine is then deleted. The home page does not push to create a first routine while one waits.
+  The same page for a link, a code and a friend.
+- A load an assistant guessed has "(estimated weight)" ("(peso stimato)") beside it. A missing one says so.
+- A proposal of the assistant for a friend is a card with the name of the friend on it and the button "Send to …" ("Invia a …"), never "Approve": the button says what happens.
+
 ## People
 
 - Friends, people one coaches, one's coach and the choice to share are one page with a tab of its own, "People" ("Persone"): looking at someone is

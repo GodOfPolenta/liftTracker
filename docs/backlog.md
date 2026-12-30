@@ -95,3 +95,6 @@ New ideas get an issue first; this list only summarises them.
 | [#13](https://github.com/PolentaLabs/liftTracker/issues/13) | Heart rate source priority and failover | Low |
 | [#15](https://github.com/PolentaLabs/liftTracker/issues/15) | Verify sensors shared between two phones | Low |
 | [#11](https://github.com/PolentaLabs/liftTracker/issues/11) | Home Assistant integration with motivational dashboards | Low |
+
+Without an issue yet: a notification when a friend sends a routine. Once the Android app is on the Play Store and the iPhone app on TestFlight, through the push services of Google and
+Apple; checking from the phone now and then would be late and unreliable. And the link of a routine that opens the phone app directly (ADR 0037, point 6).

@@ -27,6 +27,7 @@ import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
 import io.github.lifttracker.app.ui.web.PhoneDialog
 import io.github.lifttracker.app.web.WebAppHost
+import io.github.lifttracker.app.web.linkPath
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
     private val localNetwork = LocalNetworkAccess(this)
     private var connecting: Job? = null
 
-    /** Set by a tap on the rest notification until the Workout tab is shown. */
+    /** Set by a tap on the rest notification or by a link to a page until the Workout tab is shown. */
     private var openWorkout by mutableStateOf(false)
 
     private val pairing: PairingViewModel by viewModels {
@@ -83,17 +84,24 @@ class MainActivity : ComponentActivity() {
             }
     }
 
-    /** A pairing link only opens a question: any web page can send one. */
-    private fun openPairingLink(intent: Intent) {
+    /** Any web page can send a link: a pairing one only opens a question, another only shows a page. */
+    private fun openLink(intent: Intent) {
         if (intent.action != Intent.ACTION_VIEW) return
         // Reopening from the recent apps repeats the link, whose code is spent.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        intent.dataString?.let(pairing::open)
+        val link = intent.dataString ?: return
+        val path = linkPath(link)
+        if (path == null) {
+            pairing.open(link)
+        } else {
+            webApp.openLink(path)
+            openWorkout = true
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openPairingLink(intent)
+        openLink(intent)
         if (intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
     }
@@ -133,7 +141,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as LiftTrackerApplication).container
         if (savedInstanceState == null && intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (savedInstanceState == null && intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
-        if (savedInstanceState == null) openPairingLink(intent)
+        if (savedInstanceState == null) openLink(intent)
         setContent {
             LiftTrackerTheme {
                 val vm: ProfilesViewModel =

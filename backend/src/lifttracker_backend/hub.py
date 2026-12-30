@@ -338,7 +338,7 @@ def add_hub_routes(
 
     @app.put("/api/v1/routines/{routine_id}")
     async def put_routine(routine_id: str, request: Request, who: Who) -> dict[str, Any]:
-        if not store.profile(who.user_id).get("ai_can_apply"):
+        if not (who.direct and store.profile(who.user_id).get("ai_can_apply")):
             person(who, "changing a routine without a proposal")
         return store.put("routine", uid(routine_id), who, await body(request))
 
@@ -509,11 +509,11 @@ def add_hub_routes(
 
     @app.get("/api/v1/proposals")
     def proposals(who: Who, status: Annotated[str | None, Query()] = None) -> dict[str, Any]:
-        return {"proposals": store.proposals(who.user_id, status)}
+        return {"proposals": store.proposals(who, status)}
 
     @app.get("/api/v1/proposals/{proposal_id}")
     def get_proposal(proposal_id: str, who: Who) -> dict[str, Any]:
-        return store.proposal(uid(proposal_id), who.user_id)
+        return store.proposal(uid(proposal_id), who)
 
     @app.post("/api/v1/proposals/{proposal_id}/decision")
     async def decide(proposal_id: str, request: Request, who: Who) -> dict[str, Any]:

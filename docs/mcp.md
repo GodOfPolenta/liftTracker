@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.31** (draft) · Status: under review · Implementation: the
+Contract version: **0.33** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -291,6 +291,21 @@ A routine does not record the gym it was written for: its name says it. Warm-ups
 | --- | --- |
 | `get_coach_context` | `brief`: without `exercises`, and without the exercises of each routine. For a question that is not about loads or progress |
 
+## Implemented in backend 0.67
+
+A routine for a friend of the person (`shared-routine.md`, "With an assistant").
+
+| Tool | What it does |
+| --- | --- |
+| `list_friends` | Who shares with the person, on this server and on the other one (ADR 0026). `other_server` says when that one does not answer |
+| `get_friend_training` | `friend_id`. For each exercise in the last 20 workouts of 26 weeks: on how many days it was done, and the sets of the last 3. Only what friends see: no notes, health data or feedback |
+| `propose_routine_for_friend` | `friend_id`, `name`, `content`, `message`, `in_gym_id`, `rationale`. A proposal that the person reads and sends. `in_gym_id` is a gym of the person, for an invitation to train there. Returns the validation, as `propose_routine` |
+| `get_routine_guide` | "For a friend" |
+
+- Nothing is sent by the tool, also when `ai_can_apply` is on.
+- Loads stay only on exercises marked `estimated`; `weekdays` and `once` are taken away.
+- Only for one's own person: a coach's assistant cannot use them, nor see these proposals.
+
 ## Implemented in backend 0.66
 
 | Tool | Change |
@@ -378,7 +393,8 @@ of them: same address, same token, and the header `X-Person: <user id>`. The web
 - Every tool then works on that person. The answer is `403` `not_shared` when they have not accepted, or no longer do.
 - Not available for someone else (the tool answers `forbidden`): `list_recordings`, `get_recording`,
   `save_workout_correction`, `correct_loads_to_per_hand`, `save_gym`, `import_workouts`, `list_changes`.
-- Routines stay proposals, unless the person has turned on `ai_can_apply`. The person or the coach approves them.
+- Routines always stay proposals, also when the person has turned on `ai_can_apply` (backend 0.67): that is for their own assistant. The person or the coach approves them.
+  Over REST too this token cannot write a routine.
 
 ## Conventions
 
@@ -504,3 +520,4 @@ Predefined prompts for recurring flows:
 | 0.30 | Backend 0.62: `session_notes` of the exercises in `get_workout`, `get_workout_in_progress`, `get_coach_context` and `compare_with_plan` |
 | 0.31 | Backend 0.63.0: `cardio_fitness` in `get_stats`, in place of `same_walks` |
 | 0.32 | Backend 0.66: `weekdays` of a routine, op `set_weekdays` |
+| 0.33 | Backend 0.67: `list_friends`, `get_friend_training`, `propose_routine_for_friend`; the assistant of a coach always proposes |

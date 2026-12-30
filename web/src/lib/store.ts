@@ -382,10 +382,10 @@ export async function openOther(person: Other): Promise<void> {
 }
 
 /** Back to oneself. What was read of the person is deleted from this device. */
-export async function leaveOther(): Promise<void> {
+export async function leaveOther(path = "/people"): Promise<void> {
   await idb.clear();
   localStorage.removeItem(LEFT);
-  restartAs(null, "/people");
+  restartAs(null, path);
 }
 
 /** What a coach may write for someone else (docs/api.md, "Seeing someone else"); a friend nothing. */
@@ -631,7 +631,7 @@ async function pull(token: string): Promise<void> {
 }
 
 /** Without a server the catalog is a file of the app, read again when an update brings another one. */
-async function readCatalog(): Promise<void> {
+export async function readCatalog(): Promise<void> {
   if (state.exercises.size > 0 && (await idb.get("kv", "catalogEtag")) === import.meta.env.VITE_CATALOG) return;
   const response = await fetch(`${import.meta.env.BASE_URL}catalog.json`);
   if (!response.ok) throw new ApiFailure(null, "offline", "the catalog cannot be read");

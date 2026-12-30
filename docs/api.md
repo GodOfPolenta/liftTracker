@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.32. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.33. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -450,6 +450,17 @@ the server appends a revision (author from the token's `actor`) and returns
 `GET /api/v1/folders` and `PUT /api/v1/folders/{folder_id}` (`{"id", "name",
 "position", "updated_at", "deleted_at"}`).
 
+### Routines sent to a friend
+
+`shared-routine.md` has the rules. All for the user's own token, never an assistant's, and never with `X-Person`.
+
+| Endpoint | Meaning |
+| --- | --- |
+| `POST /friends/{id}/routines` | `{"name", "content", "exercises"?, "message"?, "gym"?}` to someone of `friends` in `GET /me/groups`, or to an `away:` friend of the other server. `exercises` are those of the sender in the routine; `gym` is `{"name", "loads"}`, `loads` a list of achievable loads for each exercise by position. Returns `{"id"}`. Errors: `400` `invalid_document` (over 128 KB, 60 exercises, 120 characters of name or 500 of message), `403` `not_shared`, `409` `too_many`, `502` `unreachable` |
+| `GET /me/received` | `{"routines": [{"id", "from": {"id", "name"}, "sent_at", "routine"}]}`, newest first; `routine` as it was sent |
+| `GET /me/copy/received` | The same, of the other server, ids with `away:`; empty without a connection. `502` `unreachable` |
+| `DELETE /me/received/{id}` | The person has answered, whatever the answer: it stops waiting. Works with an `away:` id |
+
 ## Proposals
 
 Routine changes written by an assistant through MCP (`mcp.md`) wait here unless the
@@ -457,12 +468,13 @@ user's `ai_can_apply` is on.
 
 - `GET /api/v1/proposals?status=pending` lists them: `{"id", "routine_id",
   "base_revision", "name", "content", "rationale", "validation", "status", "author",
-  "created_at", "decided_at"}`.
+  "created_at", "decided_at", "send_to"}`. `send_to` is null, or for a routine to send to a friend
+  `{"id", "name", "message", "gym_id"}`; a coach does not get these (`404`).
 - `POST /api/v1/proposals/{proposal_id}/decision` with `{"decision": "approve" |
   "reject"}`. Approving stores the content as the routine's next revision (creating the
   routine if it is new) and answers with the routine `id` and `revision`. A proposal
   that is not `pending` answers `409`. A new proposal for a routine turns the pending
-  ones for the same routine into `superseded`.
+  ones for the same routine into `superseded`. With `send_to` the app first sends the routine, then approves: nothing is stored among the routines.
 
 ## Coach notes and comments
 
@@ -731,3 +743,4 @@ sent. The user's own devices only. Form and rules: `garmin.md`, "Through the ser
 - 0.30 (2026-12-29): `paused_s` of a workout; `pauses` is checked when a workout is stored.
 - 0.31 (2026-12-29): `watch-workout` and the token of a Garmin watch.
 - 0.32 (2026-12-30): `cardio_fitness` in `stats/heart` takes the place of `steady` and `same_walks`.
+- 0.33 (2026-12-30): routines sent to a friend; `send_to` of a proposal.

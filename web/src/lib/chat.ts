@@ -14,6 +14,8 @@ export interface Done {
   /** The routine it changes, or made once approved. */
   routine_id?: string | null;
   status?: "pending" | "approved" | "rejected" | "superseded" | null;
+  /** Name of the friend it is for. */
+  send_to?: string;
 }
 
 /** Feedback on the app, which the person sends or not. */

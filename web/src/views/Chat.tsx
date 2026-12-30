@@ -353,6 +353,17 @@ function Left(props: { done: Done; onDecided: () => void }) {
   }
   if (proposal && decided === null) return <ProposalCard proposal={proposal} onDecided={decide} />;
   const status = decided ?? done.status ?? "superseded";
+  // Sent to a friend, or not: it was never one of this person's routines.
+  if (done.send_to) {
+    return (
+      <div className="row note-saved">
+        <span className="grow">
+          <small>{t(status === "approved" ? "share.sent" : "proposal.notSent", { name: done.send_to })}</small>
+          <b>{done.name}</b>
+        </span>
+      </div>
+    );
+  }
   return (
     <button ref={row} className="row note-saved" onClick={() => navigate(status === "approved" && done.routine_id ? `/routines/${done.routine_id}` : "/routines")}>
       <span className="grow">
@@ -672,20 +683,25 @@ function Composer(props: { /** Offers ways to begin about the workout in progres
   );
 }
 
-/** Opens the chat on a subject, with the first words in the field: the person completes and sends them. */
-export function AskAbout(props: { words: string; label?: string; gym?: string }) {
-  const t = useT();
+/** Opens the chat on a subject, with the first words in the field: the person completes and sends them. Null without an assistant. */
+export function useAskAssistant(): ((words: string, gym?: string) => void) | null {
   const [state] = useChat();
   if (state === null || state.state === "off" || other()) return null;
-  const open = () => {
-    if (draft === "" || draft === suggested) draft = suggested = props.words;
-    else if (!draft.includes(props.words.trim())) draft = `${draft.trimEnd()}\n${props.words}`.slice(0, MAX_CHARS);
+  return (words, gym) => {
+    if (draft === "" || draft === suggested) draft = suggested = words;
+    else if (!draft.includes(words.trim())) draft = `${draft.trimEnd()}\n${words}`.slice(0, MAX_CHARS);
     writeAtOnce = true;
-    if (props.gym) chosenGym = { id: props.gym, at: Date.now() };
+    if (gym) chosenGym = { id: gym, at: Date.now() };
     navigate("/assistant");
   };
+}
+
+export function AskAbout(props: { words: string; label?: string; gym?: string }) {
+  const t = useT();
+  const open = useAskAssistant();
+  if (!open) return null;
   return (
-    <button className="banner" onClick={open}>
+    <button className="banner" onClick={() => open(props.words, props.gym)}>
       {props.label ?? t("chat.open")}
       <Icon name="next" size={20} />
     </button>

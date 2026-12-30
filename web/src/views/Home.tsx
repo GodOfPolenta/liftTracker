@@ -6,11 +6,13 @@ import { reportEvent } from "../lib/events";
 import { LOCAL_BUILD } from "../lib/local";
 import { capital, dates, minutes, nearDay, pastDay, time } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
+import { gymInUse } from "../lib/gyms";
 import { muscleSets } from "../lib/muscles";
 import { expectedS, roundedS } from "../lib/estimate";
 import { pausedSince } from "../lib/pause";
 import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, turnOf, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
+import { receivedPath, useReceived } from "../lib/received";
 import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { unitsOf } from "../lib/units";
@@ -30,7 +32,7 @@ export function begin(routine: Routine | undefined, name: string): void {
     exercises: s.exercises,
     history: [...s.workouts.values()],
     defaultRestS: s.profile.default_rest_s,
-    loadsFor: (e) => loadsFor(s.profile.default_gym_id ? s.gyms.get(s.profile.default_gym_id) : [...s.gyms.values()][0], e),
+    loadsFor: (e) => loadsFor(gymInUse(s), e),
     stepKg: unitsOf(s.profile, "en").stepKg,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     name,
@@ -121,6 +123,7 @@ export function Home() {
   const when = useWhen();
   const active = activeWorkout(state);
   const coach = askingCoaches(useAround().around)[0];
+  const received = useReceived();
   const wide = useWide();
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
@@ -172,6 +175,12 @@ export function Home() {
           <Icon name="next" size={20} />
         </button>
       )}
+      {received.length > 0 && (
+        <button className="banner" onClick={() => navigate(received.length === 1 ? receivedPath(received[0]!) : "/people")}>
+          {received.length === 1 ? t("received.one", { name: received[0]!.from.name, routine: received[0]!.name }) : t("received.many", { n: received.length })}
+          <Icon name="next" size={20} />
+        </button>
+      )}
       {active ? (
         <Hero
           label={capital(correcting ? t("home.correcting", { day: pastDay(active.started_at, locale) }) : onHold !== null ? t("home.paused", { time: time(new Date(onHold).toISOString(), locale) }) : t("home.started", { time: time(active.started_at, locale) }))}
@@ -204,8 +213,8 @@ export function Home() {
           {next && <h2>{t("home.or")}</h2>}
           {!next && (
             <>
-              <p className="muted">{t("home.noRoutines")}</p>
-              <button className="primary big" onClick={() => navigate(`/routines/${uuidv7()}`)}>
+              {received.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
+              <button className={received.length === 0 ? "primary big" : "big"} onClick={() => navigate(`/routines/${uuidv7()}`)}>
                 {t("home.createFirst")}
               </button>
             </>

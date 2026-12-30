@@ -61,6 +61,10 @@ class WebAppHost(
     private val rest by lazy { RestController(RestNotifications(activity), System::currentTimeMillis) }
     private var loaded: String? = null
     private var loadedToken: String? = null
+
+    /** The web app is on screen in [webView], so it can be moved to a link. */
+    private var pageReady = false
+    private val waitingLink = WaitingLink()
     private var fileResult: ValueCallback<Array<Uri>>? = null
     private var askedNotifications = false
     private val fileSaver = PageFileSaver(activity)
@@ -169,7 +173,10 @@ class WebAppHost(
         val view = webView
         if (view != null && loaded == pageUrl) {
             // A page that is not signed in takes the new token when it loads again.
-            if (loadedToken != token) view.loadUrl("$pageUrl/")
+            if (loadedToken != token) {
+                pageReady = false
+                view.loadUrl("$pageUrl/")
+            }
             loadedToken = token
             return
         }
@@ -184,12 +191,29 @@ class WebAppHost(
     fun retry() {
         val url = loaded ?: return
         failed = false
+        pageReady = false
         val view = webView
         if (view == null) open(url) else view.loadUrl("$url/")
     }
 
     fun goBack() {
         webView?.goBack()
+    }
+
+    /** Moves the page to [path], now or as soon as it is there. */
+    fun openLink(path: String) {
+        waitingLink.keep(path)
+        deliverLink()
+    }
+
+    private fun deliverLink() {
+        val view = webView ?: return
+        val url = pageUrl()
+        // Not into a page that is about to be replaced or loaded again.
+        val current = loaded == url && loadedToken == sync.config?.token
+        waitingLink.deliver(pageReady && current && WebOrigin.same(url, view.url)) {
+            view.evaluateJavascript(it, null)
+        }
     }
 
     /** Shows the treadmill screen; a set of the workout waiting for the session stays waiting. */
@@ -243,6 +267,7 @@ class WebAppHost(
             it.destroy()
         }
         webView = null
+        pageReady = false
         failed = false
         canGoBack = false
     }
@@ -312,6 +337,7 @@ class WebAppHost(
                     listener.listen(language) { result, text -> heard(view, trusted, result, text) }
                 },
                 hasCamera = camera::available,
+                share = { shareText(activity, it) },
             ),
             "LiftTrackerHost",
         )
@@ -347,15 +373,21 @@ class WebAppHost(
             phonePage = phonePage,
             onFailed = {
                 failed = true
+                pageReady = false
                 chrome.pageGone()
             },
-            onLoaded = { failed = false },
+            onLoaded = {
+                failed = false
+                pageReady = true
+                deliverLink()
+            },
             onHistory = { canGoBack = it },
             onRendererGone = {
                 destroy()
                 failed = true
             },
             onPageStarted = {
+                pageReady = false
                 chrome.pageGone()
                 phone.pageGone()
             },
