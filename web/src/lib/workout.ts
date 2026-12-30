@@ -69,7 +69,7 @@ function fromPlan(plan: RoutineSet, last: WorkoutSet | undefined, exercise: Exer
     load_mode: load === null ? null : (plan.load_mode ?? last?.load_mode ?? exercise.default_load_mode),
     reps,
     ...sides(last, reps),
-    duration_s: plan.duration_s ?? null,
+    ...holding(exercise, last, plan.duration_s ?? null),
     distance_m: plan.distance_m ?? null,
     planned: plan,
   };
@@ -83,6 +83,39 @@ export function sided(s: WorkoutSet | undefined): boolean {
 /** The per-side fields of a new set that follows `like`: the same reps on both sides. */
 function sides(like: WorkoutSet | undefined, reps: number | null): Partial<WorkoutSet> {
   return sided(like) ? { reps_left: reps, reps_right: reps } : {};
+}
+
+export type Side = "right" | "left";
+
+/** The field with the time held on a side. */
+export const HELD_ON = { right: "duration_right_s", left: "duration_left_s" } as const;
+
+/** A set held on one side and then on the other, each with its own time. */
+export function sidedTime(s: WorkoutSet | undefined): boolean {
+  return s?.duration_left_s != null || s?.duration_right_s != null;
+}
+
+/** The time fields of a set held on each side: one without a time has 0, and does not count as the lower. */
+function bothSides(right: number | null | undefined, left: number | null | undefined): Partial<WorkoutSet> {
+  const held = [right, left].filter((s) => !!s) as number[];
+  return { duration_right_s: right || 0, duration_left_s: left || 0, duration_s: held.length > 0 ? Math.min(...held) : null };
+}
+
+/** The time of a new set, for each side when the exercise has two or the last time was logged so. */
+function holding(e: Exercise, last: WorkoutSet | undefined, seconds: number | null): Partial<WorkoutSet> {
+  return isHeld(e) && (e.unilateral || sidedTime(last)) ? bothSides(seconds, seconds) : { duration_s: seconds };
+}
+
+/** The side to hold now, the right one first; null for a set without sides or already done. */
+export function sideToHold(s: WorkoutSet): Side | null {
+  if (!sidedTime(s) || s.completed) return null;
+  return s.right_since ? "left" : "right";
+}
+
+/** The seconds to hold now, on the side it is the turn of. */
+export function holdGoal(s: WorkoutSet): number | null {
+  const side = sideToHold(s);
+  return (side ? s[HELD_ON[side]] : s.duration_s) || null;
 }
 
 /** The completed sets of the most recent finished workout that contains the exercise. */
@@ -235,7 +268,7 @@ function mapExercise(w: Workout, id: string, f: (e: WorkoutExercise) => WorkoutE
 
 /** The time of the last time, as the goal of an exercise held for a time. */
 function lastHeld(e: Exercise, last: WorkoutSet | undefined): Partial<WorkoutSet> {
-  return isHeld(e) && last?.duration_s ? { duration_s: last.duration_s } : {};
+  return isHeld(e) ? holding(e, last, last?.duration_s ?? null) : {};
 }
 
 export function addExercise(w: Workout, e: Exercise, history: Workout[], restS: number, now = Date.now()): Workout {
@@ -278,7 +311,7 @@ export function replaceExercise(w: Workout, exerciseId: string, e: Exercise, his
   const left = work.filter((s) => !s.completed);
   const sets = (left.length > 0 ? left : work.slice(-1)).map((s, i) => {
     const plan: RoutineSet = { set_type: s.set_type, reps_min: s.planned?.reps_min ?? null, reps_max: s.planned?.reps_max ?? null };
-    return newSet(i + 1, { ...fromPlan(plan, last[i] ?? last.at(-1), e, last), duration_s: last[i]?.duration_s ?? null, rest_planned_s: s.rest_planned_s }, now + i);
+    return newSet(i + 1, { ...fromPlan(plan, last[i] ?? last.at(-1), e, last), ...holding(e, last[i] ?? last.at(-1), last[i]?.duration_s ?? null), rest_planned_s: s.rest_planned_s }, now + i);
   });
   return inPlaceOf(w, old, { id: uuidv7(now), exercise: exerciseRef(e), sets }, now);
 }
@@ -329,8 +362,9 @@ export function addSet(w: Workout, exerciseId: string, now = Date.now()): Workou
     exerciseId,
     (e) => {
       const last = e.sets.at(-1);
+      const time = last?.planned?.duration_s ?? last?.duration_s ?? null;
       const copy: Partial<WorkoutSet> = last
-        ? { set_type: last.set_type === "warmup" ? "normal" : last.set_type, load_kg: last.load_kg, load_mode: last.load_mode, reps: last.reps, ...sides(last, last.reps), duration_s: last.planned?.duration_s ?? last.duration_s ?? null, rest_planned_s: last.rest_planned_s }
+        ? { set_type: last.set_type === "warmup" ? "normal" : last.set_type, load_kg: last.load_kg, load_mode: last.load_mode, reps: last.reps, ...sides(last, last.reps), ...(sidedTime(last) ? bothSides(time, time) : { duration_s: time }), rest_planned_s: last.rest_planned_s }
         : {};
       return { ...e, sets: [...e.sets, newSet(e.sets.length + 1, copy, now)] };
     },
@@ -412,6 +446,12 @@ export function updateSet(
           next.load_mode = next.load_kg === null ? null : (next.load_mode ?? defaultMode);
           // The screen takes one number for a set done per side: the same on both.
           if (sided(s) && next.reps !== s.reps) next.reps_left = next.reps_right = next.reps;
+          if (s.id === setId && sidedTime(s)) {
+            if ("duration_right_s" in change || "duration_left_s" in change) Object.assign(next, bothSides(next.duration_right_s, next.duration_left_s));
+            else if (next.duration_s !== s.duration_s) Object.assign(next, bothSides(next.duration_s, next.duration_s));
+            // It began with the first side.
+            if (next.completed && !s.completed && s.right_since) next.started_at = s.right_since;
+          }
           return next;
         }),
       };
@@ -460,6 +500,12 @@ export function setSided(w: Workout, exerciseId: string, on: boolean, now = Date
     (e) => ({ ...e, sets: e.sets.map((s) => ({ ...s, reps_left: on ? s.reps : null, reps_right: on ? s.reps : null })) }),
     now,
   );
+}
+
+/** Times each side of a set on its own, or the whole of it again. */
+export function setSidedTime(w: Workout, exerciseId: string, on: boolean, now = Date.now()): Workout {
+  const change = ({ right_since: _, ...s }: WorkoutSet): WorkoutSet => ({ ...s, ...(on ? bothSides(s.duration_s, s.duration_s) : { duration_left_s: null, duration_right_s: null }) });
+  return mapExercise(w, exerciseId, (e) => ({ ...e, sets: e.sets.map(change) }), now);
 }
 
 /** Reps of the whole set: both sides together when it is logged per side. */
@@ -705,13 +751,21 @@ export function startTimer(w: Workout, exerciseId: string, setId: string, begins
   return updateSet(w, exerciseId, setId, { started_at: nowIso(beginsAt) }, next.set.load_mode ?? "total", now);
 }
 
-/** Ticks the set with the time held. Without a full second there was no set: the timer is only taken away. */
+/** Takes the time held on the right side, `null` when it is not known: then it is the turn of the left one. */
+export function rightHeld(w: Workout, exerciseId: string, set: WorkoutSet, heldS: number | null, since: string, change: Partial<WorkoutSet> = {}, now = Date.now()): Workout {
+  const right = { ...change, started_at: null, right_since: since, ...(heldS !== null && { duration_right_s: heldS }) };
+  return updateSet(w, exerciseId, set.id, right, set.load_mode ?? "total", now);
+}
+
+/** Ticks the set with the time held, or passes to its left side. Without a full second there was no set: the timer is only taken away. */
 export function stopTimer(w: Workout, now = Date.now()): Workout {
   const running = runningSet(w);
   if (!running) return w;
   const held = Math.floor((now - Date.parse(running.set.started_at!)) / 1000);
   if (held < 1) return cancelTimer(w, now);
-  const change = { duration_s: held, completed: true, ended_at: nowIso(now) };
+  const side = sideToHold(running.set);
+  if (side === "right") return rightHeld(w, running.exercise.id, running.set, held, running.set.started_at!, {}, now);
+  const change = { [side ? HELD_ON[side] : "duration_s"]: held, completed: true, ended_at: nowIso(now) };
   return updateSet(w, running.exercise.id, running.set.id, change, running.set.load_mode ?? "total", now);
 }
 
@@ -757,7 +811,7 @@ export function finishWorkout(w: Workout, now = Date.now(), endedAt: string | nu
   const skipped = w.exercises.filter((e) => e.session_notes && !e.sets.some((s) => s.completed)).map((e) => `${nameOf(e)}: ${e.session_notes}`);
   const exercises = keep(w.exercises, (e) => e.sets.some((s) => s.completed)).map(({ before_group: _, ...e }) => ({
     ...e,
-    sets: e.sets.filter((s) => s.completed).map((s, i) => ({ ...s, position: i + 1 })),
+    sets: e.sets.filter((s) => s.completed).map(({ right_since: _, ...s }, i) => ({ ...s, position: i + 1 })),
   }));
   const { now_id: _, ...rest } = w;
   // Finished without coming back from a pause: it ended when the pause began, or with the last set if that came later.
@@ -801,6 +855,8 @@ export function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet
 export function restState(w: Workout, now = Date.now()): RestState | null {
   const last = lastCompleted(w);
   if (!last?.set.ended_at || runningSet(w) || pausedSince(w) !== null) return null;
+  // Between one side and the other of a set nobody is resting.
+  if (nextSet(w)?.set.right_since) return null;
   const since = Date.parse(last.set.ended_at);
   const plannedS = restAfter(w, last.exercise, last.set);
   const changeover = plannedS === 0 && goesOn(w, last.exercise, last.set);

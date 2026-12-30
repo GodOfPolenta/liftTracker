@@ -5,7 +5,7 @@
 import { keep } from "./groups";
 import { nowIso } from "./ids";
 import type { Exercise, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { DEFAULT_REST_S, exerciseRef, inPlaceOf, lastCompleted, newSet, nextSet, removeExercise, resumedBy, sided, touch } from "./workout";
+import { DEFAULT_REST_S, exerciseRef, inPlaceOf, lastCompleted, newSet, nextSet, removeExercise, resumedBy, sided, sidedTime, touch } from "./workout";
 
 export interface SetValues {
   set_type?: SetType;
@@ -41,6 +41,7 @@ function changed(s: WorkoutSet, values: SetValues, mode: LoadMode): WorkoutSet {
   next.load_mode = next.load_kg === null ? null : (next.load_mode ?? mode);
   // One number for a set logged per side, as on the page of the workout.
   if (values.reps !== undefined && sided(s)) next.reps_left = next.reps_right = values.reps;
+  if (values.duration_s !== undefined && sidedTime(s)) next.duration_left_s = next.duration_right_s = values.duration_s;
   if (next.completed !== s.completed) {
     // Nobody knows when it was done: no time is better than a wrong one, which would start a rest and count in the times.
     next.started_at = null;
@@ -85,7 +86,7 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
   const restOf = (e: WorkoutExercise | undefined) => e?.sets.findLast((s) => s.set_type !== "warmup")?.rest_planned_s ?? restS;
   const made = (all: NewSet[], mode: LoadMode, rest: number, like?: WorkoutSet): WorkoutSet[] =>
     all.map((values, i) => {
-      const base = newSet(i + 1, { id: values.id, rest_planned_s: rest, ...(like && sided(like) && { reps_left: 0, reps_right: 0 }) }, now);
+      const base = newSet(i + 1, { id: values.id, rest_planned_s: rest, ...(like && sided(like) && { reps_left: 0, reps_right: 0 }), ...(like && sidedTime(like) && { duration_left_s: 0, duration_right_s: 0 }) }, now);
       return changed(base, values, like?.load_mode ?? mode);
     });
   const since = new Set(w.exercises.flatMap((e) => e.sets).filter((s) => s.completed && change.done !== undefined && !change.done.includes(s.id)).map((s) => s.id));

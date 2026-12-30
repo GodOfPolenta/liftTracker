@@ -76,7 +76,7 @@ choose for this person.
 - `exercise`: a name from "Exercises you may use", letter by letter, without the marks in square brackets. Nothing else is accepted: when the right one is not there choose
   the nearest in the list and say so in your message.
 - `sets`: `times` is how many equal ones; `set_type` is `warmup`, `normal`, `drop` or `failure`. `rir` is reps in reserve.
-- Exercises marked `[timed]` have `duration_s` in seconds in place of the reps.
+- Exercises marked `[timed]` have `duration_s` in seconds in place of the reps. With `[timed, each side]` it is the time of one side: the app times both in the same set.
 - `rest_s`: seconds of rest after each set of that exercise. Always write it. Warm-ups get a shorter rest by themselves; write 2 or 3 of
   them (one is enough for the later exercises) before a heavy lift.
 - `superset_group`: the same number on exercises that stand next to each other and are done in turns, one set each, with the same number of sets.

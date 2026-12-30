@@ -336,6 +336,12 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   ("Ferma"): it ticks the set with the time held. It rings at the start and at the goal, and never stops by itself. Phone and
   watch show the same time and either can stop it. "Done" ticks it without the timer, with the
   seconds typed; it is not there while the time runs.
+- An exercise held on one side and then on the other, such as the side plank, has two times in each set, "seconds, right side" and "seconds, left side"
+  ("secondi, lato destro", "secondi, lato sinistro"). The button starts the right side ("Start the right side", "Avvia il lato destro"), and when that is
+  stopped, the left one; no rest runs in between, and the set is ticked when the left side is stopped. In the lines of the sets the two
+  times stand under "right / left" ("destro / sinistro"); elsewhere equal ones are written once ("0:45 each side", "0:45 per lato"), others as
+  "R 0:45 · L 0:40" ("dx", "sx"). The goal is that of one side. The catalog says which exercises are so; for the others,
+  and to go back to one time, "Time" ("Tempo") in the options of the exercise has "In all" and "Each side". It is the same the next time.
 - A rest counts down, and rings once wherever the user is in the app. Then the phone says "Rest over" ("Recupero finito") in the colour of the accent, the "Go" of the watch, with how
   long ago in small ("+0:25"). "+15 s" still works: over by 3 seconds it gives 12, and never less than 10; then it rings again. "−15 s" waits, dimmed.
   Phone and watch always vibrate. In "Gym and rest" each can also be told to beep on vibrate or silent; both are off at first,

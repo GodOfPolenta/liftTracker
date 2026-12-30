@@ -41,7 +41,7 @@ import {
   totalLoadKg,
   totalReps,
   undoLighter,
-  updateSet,
+  updateSet, holdGoal, sideToHold, sidedTime, setSidedTime,
 } from "./workout";
 import { exerciseSessions } from "./stats";
 
@@ -574,6 +574,61 @@ test("a set held for a time is started and stopped, and the rest waits meanwhile
   const done = finishWorkout(w, T0 + 90_000);
   const later = addExercise({ ...start(), exercises: [] }, plank, [done], 60, min(60));
   expect(later.exercises[0]!.sets[0]!.duration_s).toBe(41);
+});
+
+test("a set held on each side takes the right time and then the left one", () => {
+  const plank: Exercise = { ...exercise("ex-side", "Side Bridge"), tracking_type: "duration", category: "strength", unilateral: true };
+  const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: plank.id, rest_s: 60, sets: [30, 30].map((duration_s) => ({ set_type: "normal" as const, duration_s })) }] } };
+  const begin = (history: Workout[] = [], e = plank) => startWorkout({ routine: plan, exercises: new Map([[e.id, e]]), history, timeZone: "Europe/Rome", name: "x", now: T0 });
+  let w = begin();
+  const e = w.exercises[0]!;
+  const [a, b] = e.sets.map((s) => s.id) as [string, string];
+  const first = () => w.exercises[0]!.sets[0]!;
+  expect(first()).toMatchObject({ duration_s: 30, duration_right_s: 30, duration_left_s: 30 });
+
+  w = stopTimer(startTimer(w, e.id, a, T0 + 5_000, T0), T0 + 25_000);
+  expect(first()).toMatchObject({ completed: false, started_at: null, duration_right_s: 20, duration_left_s: 30, duration_s: 20 });
+  expect([sideToHold(first()), holdGoal(first())]).toEqual(["left", 30]);
+  expect([nextSet(w)!.set.id, runningSet(w), restState(w, T0 + 26_000)]).toEqual([a, null, null]);
+
+  w = stopTimer(startTimer(w, e.id, a, T0 + 30_000, T0 + 26_000), T0 + 65_000);
+  expect(first()).toMatchObject({ completed: true, duration_right_s: 20, duration_left_s: 35, duration_s: 20 });
+  // The set lasts from its first side to the end of the second.
+  expect([Date.parse(first().started_at!), Date.parse(first().ended_at!)]).toEqual([T0 + 5_000, T0 + 65_000]);
+  expect(restState(w, T0 + 65_000)!.remainingS).toBe(60);
+  expect(nextSet(w)!.set.id).toBe(b);
+
+  // Between the two sides the rest of the set before does not come back.
+  const between = stopTimer(startTimer(w, e.id, b, T0 + 75_000, T0 + 70_000), T0 + 85_000);
+  expect(restState(between, T0 + 86_000)).toBeNull();
+
+  const done = finishWorkout(w, T0 + 90_000);
+  expect(done.exercises[0]!.sets).toHaveLength(1);
+  expect(done.exercises[0]!.sets[0]).not.toHaveProperty("right_since");
+  expect(addExercise({ ...start(), exercises: [] }, plank, [done], 60, min(60)).exercises[0]!.sets[0]).toMatchObject({ duration_s: 20, duration_right_s: 20, duration_left_s: 20 });
+
+  // One of the person's own is timed on each side again when it was the last time.
+  const own = { ...plank, unilateral: false };
+  expect(sidedTime(begin([], own).exercises[0]!.sets[0])).toBe(false);
+  expect(sidedTime(begin([done], own).exercises[0]!.sets[0])).toBe(true);
+});
+
+test("the times of the two sides can be typed, added and taken away", () => {
+  const plank: Exercise = { ...exercise("ex-side", "Side Bridge"), tracking_type: "duration", category: "strength" };
+  let w = addExercise({ ...start(), exercises: [] }, plank, [], 60, T0);
+  const { id, sets } = w.exercises[0]!;
+  const first = () => w.exercises[0]!.sets[0]!;
+  expect(sidedTime(first())).toBe(false);
+  w = setSidedTime(w, id, true, T0);
+  expect([sidedTime(first()), holdGoal(first()), first().duration_s]).toEqual([true, null, null]);
+  w = updateSet(w, id, sets[0]!.id, { duration_right_s: 40 });
+  expect(first()).toMatchObject({ duration_right_s: 40, duration_left_s: 0, duration_s: 40 });
+  w = updateSet(w, id, sets[0]!.id, { duration_left_s: 25 });
+  expect(first().duration_s).toBe(25);
+  w = addSet(w, id);
+  expect(w.exercises[0]!.sets[1]).toMatchObject({ duration_right_s: 25, duration_left_s: 25, duration_s: 25 });
+  w = setSidedTime(w, id, false);
+  expect(first()).toMatchObject({ duration_right_s: null, duration_left_s: null, duration_s: 25 });
 });
 
 test("a pause stops the time, hides the rest and ends with resume", () => {

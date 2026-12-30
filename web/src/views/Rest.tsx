@@ -4,7 +4,7 @@ import { clock } from "../lib/format";
 import { host } from "../lib/host";
 import { pausedSince } from "../lib/pause";
 import { activeWorkout } from "../lib/store";
-import { nextSet, restState, runningSet } from "../lib/workout";
+import { holdGoal, nextSet, restState, runningSet, sideToHold } from "../lib/workout";
 import { Icon, navigate, useNow, useStore, useT } from "../ui";
 
 let audio: AudioContext | null = null;
@@ -68,7 +68,8 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
   });
   // A timer rings when its time starts and at the goal. The app has no signal of its own for it.
   const begins = timer ? Date.parse(timer.started_at!) : null;
-  const goal = timer?.duration_s ?? null;
+  const goal = timer ? holdGoal(timer) : null;
+  const side = timer && sideToHold(timer);
   const seenAt = useRef(now);
   useEffect(() => {
     const signals = begins === null ? [] : [begins, ...(goal ? [begins + goal * 1000] : [])];
@@ -87,7 +88,7 @@ function Running(props: { workoutId: string; hidden: boolean; onlyRunning: boole
       {pausedSince(w) !== null && <span>{t("workout.paused")}</span>}
       {begins !== null && (
         <span>
-          {t(now < begins ? "workout.getReady" : "workout.holding")} <b>{now < begins ? Math.ceil((begins - now) / 1000) : clock(Math.floor((now - begins) / 1000))}</b>
+          {t(now < begins ? "workout.getReady" : side ? `workout.${side}` : "workout.holding")} <b>{now < begins ? Math.ceil((begins - now) / 1000) : clock(Math.floor((now - begins) / 1000))}</b>
         </span>
       )}
       {running && (

@@ -11,7 +11,7 @@ import { isHeld } from "./tracking";
 import { measuresSpeed, pushesOf } from "./push";
 import type { Units } from "./units";
 import type { Exercise, Gym, LoadMode, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { blockOf, nextSet, restAfter, restState, setsInOrder, sided, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
+import { blockOf, HELD_ON, nextSet, restAfter, restState, rightHeld, setsInOrder, type Side, sided, sidedTime, sideToHold, startTimer, TIMER_LEAD_S, updateSet } from "./workout";
 
 export type Acks = Record<string, number>;
 
@@ -66,6 +66,20 @@ function timeOf(set: WorkoutSet): object {
   };
 }
 
+/** A set held on each side is two for the watch, one after the other: it needs to know nothing of sides. */
+function sideEntries<T extends { id: string; label: string; done: boolean }>(entry: T, set: WorkoutSet, t: (key: MessageKey) => string): T[] {
+  const turn = sideToHold(set);
+  return (["right", "left"] as const).map((side) => ({
+    ...entry,
+    id: `${set.id}:${side}`,
+    label: `${entry.label} ${t(`watch.${side}`)}`,
+    done: set.completed || (side === "right" && turn === "left"),
+    ...(side === "right" && { rest_s: 0 }),
+    goal_s: ((set.completed || (side === "right" && turn === "left") ? set.planned?.duration_s : set[HELD_ON[side]]) || null),
+    started_ms: side === turn && set.started_at ? Date.parse(set.started_at) : null,
+  }));
+}
+
 /** What the watch shows of the workout, complete and ready to display. */
 export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): object {
   const base = { schema: "lifttracker.watch/1", acks: c.acks, heart_acks: c.heartAcks ?? {} };
@@ -100,9 +114,10 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${tags.get(e)!.tag}` } : {}),
     };
   });
-  const sets = setsInOrder(w).map(({ exercise, set }) => {
+  const sets = setsInOrder(w).flatMap(({ exercise, set }) => {
     const work = exercise.sets.filter((s) => s.set_type !== "warmup");
-    return {
+    const timed = isHeld(c.exercises.get(exercise.exercise.id));
+    const entry = {
       id: set.id,
       ex: w.exercises.indexOf(exercise),
       label: set.set_type === "warmup" ? t("watch.warmup") : `${work.indexOf(set) + 1}/${work.length}`,
@@ -115,8 +130,9 @@ export function watchSnapshot(w: Workout | undefined, c: SnapshotContext): objec
       rest_s: restAfter(w, exercise, set),
       done: set.completed,
       ...(set.id === c.recording && !set.completed ? { recording: true } : {}),
-      ...(isHeld(c.exercises.get(exercise.exercise.id)) ? timeOf(set) : {}),
+      ...(timed ? timeOf(set) : {}),
     };
+    return timed && sidedTime(set) ? sideEntries(entry, set, t) : [entry];
   });
   const rest = restState(w);
   const resting = rest !== null && !rest.changeover && nextSet(w) !== null;
@@ -169,12 +185,47 @@ export function storedLoads(u: Units, loadsOf: (exerciseId: string) => readonly 
   return (value, set, exerciseId) => (set.load_kg !== null && u.shownLoad(set.load_kg) === value ? set.load_kg : u.storedLoad(value, loadsOf(exerciseId)));
 }
 
+/** The set an event is about, and its side when the watch was shown two of them. */
+function targetOfEvent(event: WatchEvent): { id: string; side: Side | null } {
+  const [id = "", side] = event.set.split(":");
+  return { id, side: side === "right" || side === "left" ? side : null };
+}
+
+/** An event about one side of a set. The left side ends the set, the right one only its own time. */
+function applyToSide(w: Workout, exerciseId: string, set: WorkoutSet, side: Side, event: WatchEvent, load: Partial<WorkoutSet>, usual: LoadMode, now: number): Workout {
+  const turn = sideToHold(set);
+  if (event.type === "start") return side === turn ? startTimer(w, exerciseId, set.id, Math.min(event.at_ms, now + TIMER_LEAD_S * 1000), now) : w;
+  if (event.type === "done") {
+    const { duration_s = null, started_at = endOf(event, now) } = held(event, now);
+    if (side === "right") return turn === "right" ? rightHeld(w, exerciseId, set, duration_s, started_at!, load, now) : w;
+    const change = { ...load, ...(duration_s && { duration_left_s: duration_s, started_at }), completed: true, ended_at: endOf(event, now) };
+    return updateSet(w, exerciseId, set.id, change, usual, now);
+  }
+  const was = set.completed || (side === "right" && turn === "left");
+  if (!was && !(side === turn && set.started_at)) return w;
+  const goal = set.planned?.duration_s;
+  const measured = side === "right" ? set.right_since : set.started_at;
+  const change: Partial<WorkoutSet> = {
+    completed: false,
+    started_at: null,
+    ended_at: null,
+    ...(side === "right" && { right_since: undefined }),
+    ...(was && measured && goal ? { [HELD_ON[side]]: goal } : {}),
+  };
+  return updateSet(w, exerciseId, set.id, change, usual, now);
+}
+
 /** Applies one event to the workout in progress; the same object when there is nothing to change. */
 export function applyWatchEvent(w: Workout, event: WatchEvent, usual: UsualMode, now = Date.now(), stored: StoredLoad = (value) => value): Workout {
-  const exercise = w.exercises.find((e) => e.sets.some((s) => s.id === event.set));
-  const set = exercise?.sets.find((s) => s.id === event.set);
+  const { id, side } = targetOfEvent(event);
+  const exercise = w.exercises.find((e) => e.sets.some((s) => s.id === id));
+  const set = exercise?.sets.find((s) => s.id === id);
   // A set already ticked keeps its values: the first confirmation wins.
   if (!exercise || !set || (set.completed && event.type !== "undo")) return w;
+  if (side && sidedTime(set)) {
+    const { load_kg } = values(event, set, exercise.exercise.id, stored);
+    return applyToSide(w, exercise.id, set, side, event, { load_kg }, usual(exercise.exercise.id), now);
+  }
   if (event.type === "start") return startTimer(w, exercise.id, set.id, Math.min(event.at_ms, now + TIMER_LEAD_S * 1000), now);
   if (event.type === "undo" && !set.completed && !set.started_at) return w;
   const change: Partial<WorkoutSet> =
@@ -204,13 +255,13 @@ function endOf(event: WatchEvent, now: number): string {
  */
 export function restoreFinished(finished: Workout, before: Workout, events: WatchEvent[], usual: UsualMode, now = Date.now(), stored?: StoredLoad): Workout {
   const has = (id: string) => finished.exercises.some((e) => e.sets.some((s) => s.id === id));
-  const applied = events.filter((e) => !has(e.set)).reduce((w, e) => applyWatchEvent(w, e, usual, now, stored), before);
+  const applied = events.filter((e) => !has(targetOfEvent(e).id)).reduce((w, e) => applyWatchEvent(w, e, usual, now, stored), before);
   const added = applied.exercises.flatMap((e) => e.sets.filter((s) => s.completed && !has(s.id)).map((s) => s.id));
   if (added.length === 0) return finished;
   const exercises: WorkoutExercise[] = [];
   for (const old of applied.exercises) {
     const kept = finished.exercises.find((e) => e.id === old.id);
-    const back = old.sets.filter((s) => added.includes(s.id));
+    const back = old.sets.filter((s) => added.includes(s.id)).map(({ right_since: _, ...s }) => s);
     if (!kept && back.length === 0) continue;
     const order = (s: WorkoutSet) => old.sets.findIndex((o) => o.id === s.id);
     const sets = [...(kept?.sets ?? []), ...back].sort((a, b) => order(a) - order(b));

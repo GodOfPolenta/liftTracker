@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { dates } from "../lib/format";
 import { MUCH_SLOWER, type PushSummary, pushSummary } from "../lib/push";
-import { timedText } from "../lib/tracking";
 import type { WorkoutExercise, WorkoutSet } from "../lib/types";
 import { setNumber } from "../lib/workout";
+import { timeText } from "./setText";
 import { useLocale, useT, useUnits } from "../ui";
 
 const done = (e: WorkoutExercise, warmup: boolean) => e.sets.filter((x) => x.completed && (x.set_type === "warmup") === warmup);
@@ -56,7 +56,7 @@ export function SetTable(props: { item: WorkoutExercise; name: string }) {
   const fast = (value: number) => value.toLocaleString(dates(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const row = (x: WorkoutSet) => {
     const speed = pushSummary(x.pushes);
-    const time = timedText(x, u);
+    const time = timeText(x, u, t);
     const beside = held ? "" : time;
     return (
       <tr key={x.id}>

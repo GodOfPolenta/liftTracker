@@ -209,6 +209,35 @@ test("a plank is started and stopped on the watch", () => {
   expect(parseWatchEvents(json)!.events).toHaveLength(2);
 });
 
+test("a set held on each side is two for the watch, one after the other", () => {
+  const plank: Exercise = { ...exercise("press", "total", []), tracking_type: "duration", category: "strength" };
+  const exercises = new Map([...catalog, ["press", plank] as const]);
+  const base = workout();
+  const held = { load_kg: null, reps: null, duration_s: 30, duration_right_s: 30, duration_left_s: 30, planned: { set_type: "normal" as const, duration_s: 30 } };
+  let w: Workout = { ...base, exercises: base.exercises.slice(0, 1).map((e) => ({ ...e, sets: [set("a1", 1, held), set("a2", 2, held)] })) };
+  const sent = (x: Workout): any => watchSnapshot(x, { ...context, exercises });
+  const shown = (x: Workout) => sent(x).workout.sets.map((s: any) => [s.id, s.done, s.goal_s, s.started_ms]);
+  const event = (side: string, type: WatchEvent["type"], ms: number, more: Partial<WatchEvent> = {}): WatchEvent => ({ seq: 1, workout: "w", set: `a1:${side}`, type, at_ms: ms, ...more });
+  const send = (x: Workout, side: string, type: WatchEvent["type"], ms: number, more: Partial<WatchEvent> = {}) => applyWatchEvent(x, event(side, type, ms, more), usual, ms);
+
+  expect(sent(w).workout.sets.map((s: any) => s.label)).toEqual(["1/2 destro", "1/2 sinistro", "2/2 destro", "2/2 sinistro"]);
+  expect(sent(w).workout.sets.map((s: any) => s.rest_s > 0)).toEqual([false, true, false, true]);
+  expect(send(w, "left", "start", at(1))).toBe(w);
+  expect(send(w, "right", "undo", at(1))).toBe(w);
+
+  w = send(w, "right", "start", at(1));
+  expect(shown(w).slice(0, 2)).toEqual([["a1:right", false, 30, at(1)], ["a1:left", false, 30, null]]);
+  w = send(w, "right", "done", at(2), { duration_s: 60 });
+  expect(shown(w).slice(0, 2)).toEqual([["a1:right", true, 30, null], ["a1:left", false, 30, null]]);
+  expect(send(w, "right", "done", at(2), { duration_s: 5 })).toBe(w);
+  expect(send(w, "right", "undo", at(2)).exercises[0]!.sets[0]).toMatchObject({ completed: false, duration_right_s: 30 });
+
+  const done = send(send(w, "left", "start", at(3)), "left", "done", at(4), { duration_s: 50 });
+  expect(done.exercises[0]!.sets[0]).toMatchObject({ completed: true, duration_right_s: 60, duration_left_s: 50, duration_s: 50, started_at: new Date(at(1)).toISOString(), ended_at: new Date(at(4)).toISOString() });
+  // Undone, only the last side is to do again.
+  expect(shown(send(done, "left", "undo", at(4))).slice(0, 2)).toEqual([["a1:right", true, 30, null], ["a1:left", false, 30, null]]);
+});
+
 test("the watch is told to beep only when it was chosen", () => {
   const sent = (beep?: boolean): any => watchSnapshot(workout(), { ...context, beep });
   expect(sent().workout).not.toHaveProperty("rest_beep");
