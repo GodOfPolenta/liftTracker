@@ -5,9 +5,12 @@ import { type Around, byLast, hasPeople, justAccepted } from "./around";
 const nobody: Around = { groups: [], friends: [], coaches: [], athletes: [] };
 const last = (started_at: string) => ({ name: "x", started_at, kind: null, sets_per_muscle: {}, exercise: null });
 
-test("the page is there for who has a group, a coach, someone to coach or another server", () => {
+test("the page is there for who has a group, a coach, someone to coach, someone else on the server or another server", () => {
   expect(hasPeople(nobody, false)).toBe(false);
   expect(hasPeople(nobody, true)).toBe(true);
+  // Without a group too: whoever is invited to be coached is told to open it.
+  expect(hasPeople({ ...nobody, others: true }, false)).toBe(true);
+  expect(hasPeople({ ...nobody, others: false }, false)).toBe(false);
   // Also before anybody shares: the choice to share is made there.
   expect(hasPeople({ ...nobody, groups: [{ id: "g", name: "", friends: false }] }, false)).toBe(true);
   expect(hasPeople({ ...nobody, coaches: [{ id: "c", name: "C", accepted: false }] }, false)).toBe(true);

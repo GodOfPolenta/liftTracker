@@ -589,6 +589,28 @@ def test_wrong_invitation_codes_are_limited(server: Server):
     for _ in range(10):
         assert server.ask("POST", "/coach-invitations", "carla", {"code": "AAAA-AAAA"}).status_code == 404
     assert server.ask("POST", "/coach-invitations", "carla", invitation(server, "dario")).status_code == 429
+    # Only for who got them wrong.
+    server.ok("POST", "/coach-invitations", "bruno", invitation(server, "dario"))
+
+
+def test_a_code_with_odd_characters_is_wrong(server: Server):
+    headers = auth(server.tokens["carla"]) | {"Content-Type": "application/json"}
+    for code in (r"\ud800", "ÀÈÌÒ-ABCD", ""):
+        body = f'{{"code": "{code}"}}'.encode()
+        assert server.client.post("/api/v1/coach-invitations", content=body, headers=headers).status_code == 404, code
+
+
+def test_a_yes_without_a_bond_opens_nothing(server: Server):
+    with server.db.connect() as c:
+        c.execute(
+            "INSERT INTO coaching (user_id, coach_id, accepted_at) VALUES (?, ?, '2026-01-01T00:00:00Z')",
+            (server.ids["carla"], server.ids["dario"]),
+        )
+    assert server.ask("GET", "/measurements", "dario", athlete="carla").status_code == 403
+
+
+def test_whether_there_is_anybody_else(server: Server):
+    assert server.ok("GET", "/me/groups", "carla")["others"] is True
 
 
 def test_both_can_end_an_invited_coaching(server: Server):

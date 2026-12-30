@@ -182,8 +182,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 
 - Friends, people one coaches, one's coach and the choice to share are one page with a tab of its own, "People" ("Persone"): looking at someone is
   something one comes back to, like the history, not a setting. The search of the settings leads there too.
-- The tab is there for who is in a group, has a coach or someone to coach, or is on a server that sends copies to another one: also before anybody
-  shares, because that is chosen there. Nobody else sees it, nor does the app without a server. The device remembers it, so that it is in its place from the start and without a network.
+- The tab is there for who is on a server with somebody else, or on one that sends copies to another: also before anybody
+  shares, because that is chosen there, and without a group, because an invitation to be coached needs none. Nobody else sees it, nor does the app without a server. The device remembers it, so that it is in its place from the start and without a network.
 - From top to bottom: a coach who asks, one's own coach, people one coaches, friends, friends on the other server, sharing, then "Coach" with two buttons, always there: "Coach someone"
   ("Allena una persona") and "I have a coach's code" ("Ho il codice di un coach").
 - One's own coach is a row. It opens a page with what they see and do, in the same words as before accepting, and the button that ends it.

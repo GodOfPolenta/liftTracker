@@ -100,7 +100,7 @@ condivisa.
 Un server può ospitare più **gruppi** che non sanno nulla l'uno dell'altro, per esempio la famiglia e alcuni amici. Si
 creano nella stessa pagina; una persona può stare in più gruppi, e una palestra si condivide con i gruppi che scegli.
 
-Nessuno vede gli altri finché non lo decide, nella voce **Persone** in basso, che compare a chi è in un gruppo:
+Nessuno vede gli altri finché non lo decide, nella voce **Persone** in basso, che compare quando sul server c'è più di una persona:
 
 - Gli **amici** dello stesso gruppo che attivano entrambi la condivisione vedono gli uni degli altri gli allenamenti e le
   schede. Mai il peso o i dati di salute. Ognuno sceglie se gli amici vedono battiti, note della scheda e note della

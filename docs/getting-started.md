@@ -96,7 +96,7 @@ For someone registered here but in no group with you, **Share a copy with a QR c
 One server can hold several **groups** that know nothing of each other, for example the family and some friends. Make
 them on the same page; a person can be in more than one, and a gym can be shared with the groups you choose.
 
-Nobody sees anyone else until they say so, in the tab **People**, which appears once they are in a group:
+Nobody sees anyone else until they say so, in the tab **People**, which appears once the server has more than one person:
 
 - **Friends** in the same group who both turn on sharing see each other's workouts and routines. Never weight or health
   data. Each person chooses whether friends see heart rate, routine notes and session notes; the last are off at first.

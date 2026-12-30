@@ -48,6 +48,8 @@ export interface Around {
   friends: Friend[];
   coaches: (Named & Answer)[];
   athletes: (Friend & Answer)[];
+  /** Whether anybody else has a profile on this server. Missing from an older one. */
+  others?: boolean;
 }
 
 interface Known {
@@ -58,9 +60,9 @@ interface Known {
   failed: boolean;
 }
 
-/** Whether there is a reason to have the page: being in a group, a coach, someone to coach, friends elsewhere. */
+/** Whether there is a reason to have the page: someone else on this server, who may invite or be invited, or friends elsewhere. */
 export function hasPeople(around: Around, copies: boolean): boolean {
-  return copies || around.groups.length > 0 || around.coaches.length > 0 || around.athletes.length > 0;
+  return copies || around.others === true || around.groups.length > 0 || around.coaches.length > 0 || around.athletes.length > 0;
 }
 
 /** Whoever did something last comes first; who did nothing yet, last. */

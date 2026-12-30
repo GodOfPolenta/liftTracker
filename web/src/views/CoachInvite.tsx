@@ -42,7 +42,7 @@ export function CoachMay() {
       </section>
       <section className="stack may">
         <h2>{t("coachDoes.title")}</h2>
-        {list(["coachDoes.routines", "coachDoes.comments", "coachDoes.assistant"])}
+        {list(["coachDoes.routines", "coachDoes.comments", "coachDoes.notes", "coachDoes.assistant"])}
       </section>
     </>
   );
@@ -110,6 +110,7 @@ export function InvitePage() {
     );
   }
   const cancel = async () => {
+    if (!(await ask({ text: t("invite.cancelConfirm"), action: t("invite.cancel"), danger: true }))) return;
     try {
       await request(getState().token, "DELETE", `${INVITATIONS}/${code}`);
       goBack("/people");
@@ -282,8 +283,12 @@ export function InviteForOthers(props: { data: string; onHere: () => void }) {
           <button className="primary big" onClick={() => location.assign(coachLink(platform, location.origin, code))}>
             {t("open.app")}
           </button>
-          <p className="muted">{t("invite.byHand")}</p>
-          <p className="code">{code}</p>
+          {code && (
+            <>
+              <p className="muted">{t("invite.byHand")}</p>
+              <p className="code">{code}</p>
+            </>
+          )}
         </>
       )}
       <button className={phone ? "big" : "primary big"} onClick={props.onHere}>

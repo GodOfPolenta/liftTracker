@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { uuidv7 } from "../lib/ids";
-import { request } from "../lib/api";
+import { ApiFailure, request } from "../lib/api";
 import { decideProposal, getState, leaveOther, sync } from "../lib/store";
 import { finished, lastOf } from "../lib/plan";
 import { other } from "../lib/other";
@@ -147,9 +147,12 @@ function StopCoaching() {
     try {
       // In one's own name, not in the place of the person.
       await request(getState().token, "DELETE", `/api/v1/me/athletes/${id}`, undefined, { "X-Person": "" });
-    } catch {
-      setFailed(true);
-      return;
+    } catch (e) {
+      // Not found: the person has ended it first.
+      if (!(e instanceof ApiFailure && e.status === 404)) {
+        setFailed(true);
+        return;
+      }
     }
     await leaveOther();
   };

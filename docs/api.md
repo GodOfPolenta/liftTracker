@@ -100,14 +100,14 @@ none. Being in a group shows nothing of a person by itself: not their data, and 
 | `PATCH /groups/{id}` | administrator | `{"name"?, "coach_id"?}`: the coach is anyone of the server, `null` for none. Returns the group |
 | `DELETE /groups/{id}` | administrator | Only an empty one (`409` `not_empty`) |
 | `PUT`, `DELETE /groups/{id}/members/{user id}` | administrator | A person joins or leaves. Who leaves takes along the gyms they had shared with that group; copies stay on the devices that already had them |
-| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends_see": {"heart_rate", "routine_notes", "session_notes"}, "friends": [{"id", "name", "last"}], "coaches": [{"id", "name", "accepted", "accepted_at", "invited"}], "athletes": [{"id", "name", "accepted", "accepted_at", "invited", "last"}]}` |
+| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends_see": {"heart_rate", "routine_notes", "session_notes"}, "friends": [{"id", "name", "last"}], "coaches": [{"id", "name", "accepted", "accepted_at", "invited"}], "athletes": [{"id", "name", "accepted", "accepted_at", "invited", "last"}], "others": bool}` |
 | `PUT /me/groups/{id}` | the user | `{"friends": bool}`: shares as a friend with that group, or stops. Answers like `GET /me/groups` |
 | `PUT /me/friends-see` | the user | `{"heart_rate"?, "routine_notes"?, "session_notes"?}`, each true or false: what friends see besides workouts and routines (below). Answers like `GET /me/groups` |
 | `PUT /me/coaches/{user id}` | the user | `{"accepted": bool}`: the answer to a coach of theirs, which can be changed at any time. Answers like `GET /me/groups` |
 | `DELETE /me/athletes/{user id}` | the coach | Stops coaching someone who had accepted an invitation; `404` for the others. Answers like `GET /me/groups` |
 | `POST /me/coach-invitations` | the coach | `{"code", "expires_at"}`: an invitation, for one person and 7 days. With more than 20 open the oldest ends |
 | `DELETE /me/coach-invitations/{code}` | the coach | Cancels it |
-| `POST /coach-invitations` | the user | `{"code"}`: who invites, `{"coach": {"id", "name"}}`. Changes nothing. Errors: `404` `wrong_code`, `409` `own_invitation`, `429` `too_many_attempts` |
+| `POST /coach-invitations` | the user | `{"code"}`: who invites, `{"coach": {"id", "name"}}`. Changes nothing. Errors: `404` `wrong_code`, `409` `own_invitation`, `429` `too_many_attempts` (ten wrong codes of the same person in a minute) |
 | `POST /coach-invitations/accept` | the user | `{"code"}`: accepts, and the code ends. Answers like `GET /me/groups`. Same errors |
 
 There are two levels of sharing, both off until the person turns them on.
@@ -125,6 +125,8 @@ There are two levels of sharing, both off until the person turns them on.
 - **Coach by invitation** (ADR 0038). Anyone with a profile can invite someone, who accepts: the same level, with no group and no administrator. `invited` is true. It holds
   until one of the two ends it. The link is `https://<server>/#/coach/<code>`. To a phone app it goes as `lifttracker://coach/<code>.<server>`, with the
   address of the server in base64url without padding.
+
+`others` says whether anybody else has a profile on this server.
 
 `last` is what the person did last, a finished workout or a cardio session recorded on its own: `{"name", "started_at", "kind",
 "sets_per_muscle", "exercise"}`, null when there is nothing or the person has not accepted. `kind` is the machine of a cardio session,

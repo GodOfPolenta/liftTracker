@@ -49,5 +49,8 @@ test("an invitation to be coached is read from the code, the link and what the a
   expect(invitationOf(link.replace("lifttracker://coach/", ""))).toEqual({ code, server });
   expect(coachLink("android", server, code)).toContain("intent://coach/7KQ4-M2XD.");
   // Not an address: only the code is used.
-  for (const odd of ["ABCD.zzz", `ABCD.${btoa("javascript:alert(1)")}`]) expect(invitationOf(odd)).toEqual({ code: "ABCD", server: null });
+  for (const odd of [`${code}.zzz`, `${code}.${btoa("javascript:alert(1)")}`, `https://[/#/coach/${code}`]) expect(invitationOf(odd)).toEqual({ code, server: null });
+  expect(invitationOf(" 7kq4 m2xd").code).toBe("7kq4m2xd");
+  // Not a code: the page would show it as one.
+  for (const odd of ["Call 555 0100", "x#Intent;end", "", "https://evil.example"]) expect(invitationOf(odd).code).toBe("");
 });

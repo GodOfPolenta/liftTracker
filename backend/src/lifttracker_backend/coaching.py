@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 import uuid
+from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any
@@ -256,8 +257,7 @@ def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
         person = c.execute("SELECT id, name FROM users WHERE id = ?", (person_id,)).fetchone()
         if person is None:
             return None
-        yes = c.execute("SELECT 1 FROM coaching WHERE user_id = ? AND coach_id = ?", (person_id, who.user_id))
-        if yes.fetchone():
+        if any(coach["id"] == who.user_id and coach["accepted"] for coach in coaches(c, person_id)):
             actor = "coach" if who.actor == "user" else who.actor
             # What the assistant of a coach writes always waits for the coach, whatever the person allows their own.
             return Principal(person_id, person["name"], who.scope, actor, COACH, who.health, direct=actor != "ai")
@@ -385,6 +385,7 @@ def add_coaching_routes(
             "friends": friends(c, user_id),
             "coaches": coaches(c, user_id),
             "athletes": athletes(c, user_id),
+            "others": bool(c.execute("SELECT 1 FROM users WHERE id <> ? LIMIT 1", (user_id,)).fetchone()),
         }
 
     def with_last(answer: dict[str, Any]) -> dict[str, Any]:
@@ -429,6 +430,7 @@ def add_coaching_routes(
     async def answer_coach(coach_id: str, request: Request, who: Own) -> dict[str, Any]:
         accepted = yes_or_no(await body(request), "accepted")
         with db.connect() as c:
+            c.execute("BEGIN IMMEDIATE")
             if coach_id not in {coach["id"] for coach in coaches(c, who.user_id)}:
                 raise api_error(404, "not_found", "this is not a coach of yours")
             if accepted:
@@ -453,7 +455,8 @@ def add_coaching_routes(
             answer = around(c, who.user_id)
         return with_last(answer)
 
-    attempts = Attempts()
+    # Everybody has signed in: the wrong codes of one person stop nobody else.
+    attempts: defaultdict[str, Attempts] = defaultdict(Attempts)
 
     @app.post("/api/v1/me/coach-invitations")
     def invite(who: Own) -> dict[str, str]:
@@ -484,7 +487,7 @@ def add_coaching_routes(
     async def invited_by(request: Request, who: Principal) -> tuple[str, str, str]:
         """The hash of the code of a request, with the id and the name of who made the invitation."""
         code = hash_token(clean_code((await body(request)).get("code")))
-        if attempts.blocked():
+        if attempts[who.user_id].blocked():
             raise api_error(429, "too_many_attempts", "too many wrong codes, try again in a minute")
         with db.connect() as c:
             row = c.execute(
@@ -493,7 +496,7 @@ def add_coaching_routes(
                 (code, now_iso()),
             ).fetchone()
         if row is None:
-            attempts.failed()
+            attempts[who.user_id].failed()
             raise api_error(404, "wrong_code", "the code is wrong, already used or expired")
         if row["id"] == who.user_id:
             raise api_error(409, "own_invitation", "nobody can be their own coach")

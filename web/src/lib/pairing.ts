@@ -33,16 +33,25 @@ export interface Invitation {
 
 /** An invitation as it is typed or pasted: the code, the link with it, or what `coachLink` gives the app. */
 export function invitationOf(text: string): Invitation {
-  const link = /(https?:\/\/[^/\s]+)\/?#\/coach\/([\w-]+)/.exec(text);
-  if (link) return { code: link[2]!, server: link[1]!.toLowerCase() };
-  const [code = "", server] = text.trim().split(".");
+  const link = /(https?:\/\/[^\s#]+)#\/coach\/([\w-]+)/.exec(text);
+  if (link) return { code: codeIn(link[2]!), server: originOf(() => link[1]!) };
+  const [code = "", server = ""] = text.split(".");
+  return { code: codeIn(code), server: originOf(() => atob(server.trim().replace(/-/g, "+").replace(/_/g, "/"))) };
+}
+
+/** What cannot be a code is none: whoever writes a link must not choose words that the page then shows. */
+function codeIn(text: string): string {
+  const code = text.replace(/\s/g, "");
+  return /^\w{4}-?\w{4}$/.test(code) ? code : "";
+}
+
+function originOf(address: () => string): string | null {
   try {
-    const { protocol, origin } = new URL(atob((server ?? "").replace(/-/g, "+").replace(/_/g, "/")));
-    if (/^https?:$/.test(protocol)) return { code, server: origin };
+    const { protocol, origin } = new URL(address());
+    return /^https?:$/.test(protocol) ? origin : null;
   } catch {
-    // Only a code.
+    return null;
   }
-  return { code, server: null };
 }
 
 /** The line to paste on the page that Garmin Connect opens (docs/garmin.md, "Connecting"). */
