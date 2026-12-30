@@ -36,8 +36,8 @@ const FILTERS = ["all", "weights", "cardio"] as const;
 
 type Entry = { started_at: string } & Done;
 
-/** Where the list was when a workout was opened from it, to come back to the same place. */
-let left: { filter: (typeof FILTERS)[number]; week: number | null } | null = null;
+/** What the list shows, kept while its workouts and the other tabs are looked at. */
+let left: { filter: (typeof FILTERS)[number]; week: number | null } = { filter: "all", week: null };
 
 /**
  * Weights and cardio in one list, week by week. A workout with both is under both filters. The panel
@@ -48,15 +48,11 @@ export function History() {
   const t = useT();
   const locale = useLocale();
   const cardio = useCardio();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(left?.filter ?? "all");
-  const [chosen, setChosen] = useState<number | null>(left?.week ?? null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(left.filter);
+  const [chosen, setChosen] = useState<number | null>(left.week);
   useEffect(() => {
-    left = null;
-  }, []);
-  const open = (path: string) => {
     left = { filter, week: chosen };
-    navigate(path);
-  };
+  }, [filter, chosen]);
   const workouts = [...state.workouts.values()].filter((w) => !w.deleted_at && w.id !== state.activeWorkoutId);
   const entries: Entry[] = [
     ...workouts
@@ -123,7 +119,7 @@ export function History() {
                       item={entry}
                       day={weekday(entry.started_at)}
                       cardio={filter === "cardio"}
-                      onOpen={open}
+                      onOpen={navigate}
                     />
                   ))}
                 </div>

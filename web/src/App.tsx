@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { askingCoaches, readAround, useAround, useHasPeople } from "./lib/around";
 import { host } from "./lib/host";
 import { LOCAL_BUILD } from "./lib/local";
@@ -7,7 +7,7 @@ import { other } from "./lib/other";
 import { useReceived } from "./lib/received";
 import { getState, leaveOther, sync, unsent } from "./lib/store";
 import { ask } from "./lib/question";
-import { Icon, navigate, openTab, useLocale, useArrival, useRoute, useScrollPlace, useStore, useT } from "./ui";
+import { forgetTabs, Icon, navigate, openedTab, openTab, useLocale, useArrival, useRoute, useScrollPlace, useStore, useT } from "./ui";
 import { CardioDetail } from "./views/Cardio";
 import { Assistant } from "./views/Assistant";
 import { Chat } from "./views/Chat";
@@ -48,17 +48,21 @@ const TABS = [
 export function App() {
   const state = useStore();
   const route = useRoute();
-  const cameFrom = useRef("routines");
   const locale = useLocale();
   const t = useT();
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  useScrollPlace(route.join("/"));
-  useArrival(route.join("/"));
+  // The same page may be open in two tabs, each scrolled its own way.
+  const where = `${openedTab()} ${route.join("/")}`;
+  useScrollPlace(where);
+  useArrival(where);
 
   const signedIn = state.ready && state.token !== null;
+  useEffect(() => {
+    if (!signedIn) forgetTabs();
+  }, [signedIn]);
   useEffect(() => {
     if (signedIn) host()?.ownTabs?.();
   }, [signedIn]);
@@ -110,9 +114,8 @@ export function App() {
   const seen = other();
   // Where friends and coach were before they had a tab: links and older pages still lead there.
   const people = section === "people" || section === "coach" || (section === "more" && (id === "groups" || id === "copy"));
-  // The chat opens from many pages, and goes back there.
-  const tab = seen && section === "" ? "routines" : section === "assistant" ? cameFrom.current : section === "cardio" ? "history" : section === "exercise" ? "progress" : people ? "people" : section === "workout" || section === "received" ? "" : section === "routine" || (LOCAL_BUILD && section === "ownai") ? "routines" : section;
-  if (section !== "assistant" && (tab === "people" || TABS.some(([path]) => path === tab))) cameFrom.current = tab;
+  // Someone else's pages have no home: the routines are in its place.
+  const tab = seen && openedTab() === "" ? "routines" : openedTab();
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
   if (seen && ["", "workout", "more", "assistant", "gym", "people", "coach", "received", "routine"].includes(section)) view = <Routines />;
@@ -129,7 +132,9 @@ export function App() {
   else if (section === "routines" && id && seen?.level === "friend") view = <RoutineOnly id={id} />;
   else if (section === "routines" && id) {
     const routine = state.routines.get(id);
-    if (!routine || routine.deleted_at || route[2] === "edit") view = <RoutineEdit key={id} id={id} />;
+    // Deleted while it was open in another tab: the editor would bring it back.
+    if (routine?.deleted_at) view = <Routines />;
+    else if (!routine || route[2] === "edit") view = <RoutineEdit key={id} id={id} />;
     else if (route[2] === "share" && !seen) view = <ShareRoutine key={id} routine={routine} />;
     else if (route[2] === "qr" && !seen) view = <RoutineQr key={id} routine={routine} />;
     else view = <RoutinePage key={id} routine={routine} />;
@@ -190,7 +195,7 @@ export function App() {
               {received && <span className="sr-only">{t("nav.peopleReceived")}</span>}
             </button>
           )}
-          {!seen && <button className={tab === "more" ? "wide-only on" : "wide-only"} aria-current={tab === "more" ? "page" : undefined} onClick={() => navigate("/more")}>
+          {!seen && <button className={tab === "more" ? "wide-only on" : "wide-only"} aria-current={tab === "more" ? "page" : undefined} onClick={() => openTab("/more")}>
             <Icon name="settings" />
             {t("more.title")}
           </button>}
