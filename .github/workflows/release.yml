@@ -108,6 +108,10 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$phone"
           unzip -l "$phone" | grep -q assets/web/catalog.json || { echo "The page is not inside the app"; exit 1; }
           cp wear/build/outputs/apk/release/wear-release.apk "$watch"
+          # Without it the phone never asks the watch to open; the resource shrinker has removed it once.
+          unzip -p "$watch" resources.arsc | grep -aq lifttracker_workout || { echo "The watch app lost its capability"; exit 1; }
+          unzip -p wear/build/outputs/bundle/release/wear-release.aab base/resources.pb | grep -aq lifttracker_workout \
+            || { echo "The watch bundle lost its capability"; exit 1; }
           for apk in "$phone" "$watch"; do
             "$apksigner" verify --print-certs "$apk" | head -n 3
             (cd "$RUNNER_TEMP" && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
