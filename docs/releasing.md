@@ -83,16 +83,15 @@ Debug builds (from CI artifacts or a developer) use the application id
 ## Google Play (internal test)
 
 Up to 100 people, invited by the address of their Google Account, install the phone app from the Play Store and get its updates there
-(ADR 0035). GitHub releases go on as before, with the same signature. The watch app is not there yet.
+(ADR 0035). GitHub releases go on as before, with their own signature. The watch app is not there yet.
 
 ### One-time setup of the account
 
 1. A [Play Console](https://play.google.com/console/signup) account: 25 USD, once. Google shows the legal name, the country and the
    developer's email of a personal account; the address too if the app earns money.
 2. *Create app*: name `liftTracker`, an app, free.
-3. **Signature, before the first upload.** Under *Play app signing* choose *Change key* and give Google a copy of the release key, following
-   the instructions of that page: it encrypts the `.jks` file on your PC first. With a key made by Google, whoever has the app from GitHub would have to
-   remove it, and lose the data on the phone, before installing the one of the Play Store.
+3. **Signature.** Let Google make its own key: ours only signs what is uploaded. The app of the Play Store and the one of GitHub then have different
+   signatures, so going from one to the other means removing the app first: sync with the server, or save a backup file, before.
 4. *Testing → Internal testing*: a list with the testers' addresses, and an email address for their remarks. Copy the link for the testers.
 
 ### Sending a bundle
