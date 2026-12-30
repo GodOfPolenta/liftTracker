@@ -176,6 +176,12 @@ export function Routines() {
         ))}
       </div>
       {!other() && (
+        <button className="link" onClick={() => navigate("/ownai")}>
+          {t("ownai.title")}
+          <Icon name="next" size={20} />
+        </button>
+      )}
+      {!other() && (
         <button className="link" onClick={() => navigate("/routine")}>
           {t("paste.title")}
           <Icon name="next" size={20} />

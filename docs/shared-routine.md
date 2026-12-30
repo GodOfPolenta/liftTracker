@@ -1,6 +1,6 @@
 # Routines from one person to another
 
-Version 0.2 (ADR 0037). Someone gives a routine to a friend, or to anybody. Who receives it looks at it first, with the loads
+Version 0.3 (ADR 0037). Someone gives a routine to a friend, or to anybody. Who receives it looks at it first, with the loads
 worked out for them, and nothing is saved until they say so.
 
 ## The ways
@@ -12,6 +12,7 @@ worked out for them, and nothing is saved until they say so.
 | The page of a friend's routine | Oneself | "Use this routine" |
 | A workout of the past | Oneself | "Create a routine from this workout" |
 | An assistant | A friend of the person it works for | A proposal, which the person reads and sends |
+| An AI that is not connected | The person who uses it | Copy and paste |
 
 All of them pass through one form in the app (`Shared` in `web/src/lib/shared.ts`) and one page to take the routine (`Take` in
 `web/src/views/TakeRoutine.tsx`).
@@ -97,9 +98,32 @@ body weight, health data, notes or how a workout felt. The page People and the p
 
 A coach neither sees nor decides these proposals: they are between the person and the friend.
 
+## With one's own AI
+
+For who keeps the data on the phone, or whose server no AI can reach: the person takes a text to Claude, ChatGPT or any other AI and pastes the
+answer in the app (`web/src/lib/ownai.ts`, page `#/ownai`). The app contacts no AI by itself, and it works the same with and without a server.
+
+**The text** holds everything, because not every AI opens links: the rules ([`own-ai.md`](../web/src/assets/own-ai.md), the short form of
+`routine_guide.md`; a change to one is checked in the other), the request of the person, and the data: equipment of the gym in use, the exercises done with the sets of the last time, the last
+workouts, up to 8 routines, and the names of the exercises to choose from. These are the common ones that the gym allows, the person's own
+and those already done. About 18,000 characters. Body weight, pain, energy and all notes go along only if the person says so, each time.
+
+**The answer** is one block of JSON: the routine content of `data-model.md`, with four differences for who writes by hand: `exercise` (a name) in place of
+`exercise_id`, `times` for equal sets, `load` in the unit of the person in place of `load_kg`, no `key`. One or more routines.
+
+- The block is found in whatever was pasted, prose included. Curly quotes and commas too many are mended. Of two routines with the same name the last one counts.
+- Every value then passes through `cleanShared`, as for a routine from a stranger. A name the app does not have is never guessed: the exercise is left out, the page names
+  it and gives a message to take back to the AI. The same for an answer that is cut or has no routine.
+- Loads come from one's own history. The one written by the AI counts only for an exercise never done, and is shown as estimated.
+- The person reads the routines, leaves out those they do not want, and adds them. They are always new ones: none is replaced.
+
+**Why not a link or a QR code written by the AI.** Tried in December 2026 with two AI models without tools: none could draw a code that a reader accepts. Of four
+links with one routine three were right and one had an error in it; they are also as long to write as the block again.
+
 ## Change log
 
 | Version | Change |
 | --- | --- |
 | 0.1 | First version |
 | 0.2 | An assistant may compare the person with a friend |
+| 0.3 | Routines from one's own AI, by copy and paste |
