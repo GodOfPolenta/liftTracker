@@ -19,7 +19,7 @@ Google also extends to all countries the rule that an app installed outside its 
 - **The watch app too**, a day after the phone. On Google Play it must have the id of its phone app, so ours went from `io.github.lifttracker.wear`
   to `io.github.lifttracker.app`, on GitHub as well: one id is simpler than two. Its version codes start from 100,000,000, because Google takes each
   code once among phone and watch.
-- **Uploaded by hand** until the account works; then a workflow can do it.
+- **Uploaded by hand** until the account works; then a workflow can do it: ADR 0042.
 
 ## Consequences
 
