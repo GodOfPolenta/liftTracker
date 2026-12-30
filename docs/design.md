@@ -486,6 +486,10 @@ percentages and VO2max are the same in both.
 - Bars, plates and dumbbells of a gym are written in the unit marked on them, also for who reads the other one: a disc that says 45 lb is
   "45 lb", not "20.41 kg".
 - Steps where the gym's loads are not known: 2.5 kg or 5 lb.
+- What an assistant wrote one by one in a gym (a leg press, a cable tower, dumbbells of one weight) is listed by name in the page of the gym, each
+  with its button to take it away, in place of the box of its kind. Nothing in a gym may be there without being seen.
+- The page of a gym begins with a search (`web/src/lib/gear.ts`) that knows equipment and accessories in English and Italian, whatever the language
+  of the app. A tap puts one in or takes it out; what has a weight gets its line and the page goes there. A name it does not know is added as an accessory.
 - New gym equipment starts from the usual sizes of the unit: a bar of 20 kg or 45 lb.
 - The technical treadmill test and the Android pages used without a server stay in metric units.
 

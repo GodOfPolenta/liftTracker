@@ -11,7 +11,7 @@ enum { S_ID, S_EX, S_LABEL, S_TYPE, S_TARGET, S_LOAD, S_REPS, S_REST, S_DONE, S_
 enum { X_NAME, X_FLAGS, X_LOAD_LABEL, X_REPS_LABEL, X_LOADS, X_GROUP }
 
 // Columns of an event.
-enum { E_SEQ, E_TYPE, E_WORKOUT, E_SET, E_AT, E_LOAD, E_REPS, E_HELD }
+enum { E_SEQ, E_TYPE, E_WORKOUT, E_SET, E_AT, E_LOAD, E_REPS, E_HELD, E_SETS }
 
 module Core {
     const X_WEIGHTED = 1;
@@ -209,6 +209,55 @@ module Core {
         return (seconds / 60).toString() + ":" + (seconds % 60).format("%02d");
     }
 
+    // A UUIDv7 of `now`, in seconds, with ten random bytes.
+    function uuid(now, bytes) {
+        // In two parts: milliseconds do not fit in 32 bits.
+        var low = now % 65536 * 1000;
+        var high = now / 65536 * 1000 + low / 65536;
+        var text = high.format("%08x") + "-" + (low % 65536).format("%04x") + "-7"
+            + ((bytes[0] & 15) * 256 + (bytes[1] & 255)).format("%03x") + "-" + ((bytes[2] & 63) + 128).format("%02x");
+        for (var i = 3; i < 10; i++) {
+            text += (i == 4 ? "-" : "") + (bytes[i] & 255).format("%02x");
+        }
+        return text;
+    }
+
+    // The workout made from a stored routine, with the id and the ids of the sets that `newId` gives.
+    function begun(routine, now, newId) {
+        var id = newId.invoke();
+        var olds = [];
+        var news = [];
+        var sets = [];
+        for (var i = 0; i < routine["s"].size(); i++) {
+            var set = routine["s"][i].slice(0, null);
+            // Entries of one set differ only after the colon: they stay together under one new id.
+            var colon = set[S_ID].find(":");
+            var whole = colon == null ? set[S_ID] : set[S_ID].substring(0, colon);
+            var part = colon == null ? "" : set[S_ID].substring(colon, set[S_ID].length());
+            var at = 0;
+            while (at < olds.size() && !olds[at].equals(whole)) {
+                at++;
+            }
+            if (at == olds.size()) {
+                olds.add(whole);
+                news.add(newId.invoke());
+            }
+            set[S_ID] = news[at] + part;
+            sets.add(set);
+        }
+        return { "i" => id, "n" => routine["n"], "r" => -1, "l" => routine["l"], "x" => routine["x"], "s" => sets, "b" => now, "e" => 1 };
+    }
+
+    // Whether an event of `type` is among them, for the workout `id` or for any when that is null.
+    function holds(events, type, id) {
+        for (var i = 0; i < events.size(); i++) {
+            if (events[i][E_TYPE].equals(type) && (id == null || events[i][E_WORKOUT].equals(id))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // The code both screens show while a new watch is allowed.
     function code(key) {
         return (key.substring(0, 4).toNumberWithBase(16) % 10000).format("%04d");
@@ -218,7 +267,7 @@ module Core {
 // The mean heart rate of windows of 5 s aligned to Unix time, and the samples not yet acknowledged.
 class Heart {
     const WINDOW = 5;
-    const LIMIT = 720;
+    const LIMIT = 1440;
     const PER_REQUEST = 60;
 
     var workout = "";
@@ -244,6 +293,19 @@ class Heart {
         }
         _sum += bpm;
         _count++;
+    }
+
+    function restore(stored) {
+        if (!(stored["h"] instanceof Lang.Array)) {
+            return;
+        }
+        workout = stored["hw"];
+        samples = stored["h"];
+        lastTime = stored["ht"];
+    }
+
+    function toStore() {
+        return { "hw" => workout, "h" => samples, "ht" => lastTime };
     }
 
     function close() {

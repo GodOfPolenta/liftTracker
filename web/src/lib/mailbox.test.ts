@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
 import { ApiFailure } from "./api";
-import { AFTER_END_MS, type Answer, LOOK_EVERY_MS, Mailbox } from "./mailbox";
+import { AFTER_END_MS, type Answer, LOOK_EVERY_MS, LOOK_IDLE_MS, Mailbox } from "./mailbox";
 
-function setup() {
+function setup(begun = false) {
   const w = {
     time: 0,
     visible: true,
@@ -27,8 +27,11 @@ function setup() {
     },
   };
   const box = new Mailbox({
+    begun,
+    wanted: () => void w.calls.push("wanted"),
+    give: async (body) => void w.calls.push(`give ${JSON.stringify(body)}`),
     async call(method, workout, snapshot) {
-      w.calls.push([method, workout, snapshot].filter(Boolean).join(" "));
+      w.calls.push([method, workout ?? "none", snapshot].filter(Boolean).join(" "));
       return w.answer();
     },
     receive: (m) => {
@@ -134,4 +137,34 @@ test("offline it tries again, an old server is left alone", async () => {
   };
   await w.pass(600_000);
   expect(w.calls).toEqual(["GET w1", "GET w1", "GET w1"]);
+});
+
+test("a phone looks for workouts begun on the watch, and gives it the routines once", async () => {
+  const { w, box } = setup(true);
+  w.answer = () => ({ connected: true, messages: [], routines: 5 });
+  box.offer(null, "empty");
+  await w.pass(0);
+  expect(w.calls).toEqual(["GET none", "wanted", "PUT none empty"]);
+  w.calls.length = 0;
+  box.offerRoutines(7, () => ({ n: 7 }));
+  await w.pass(LOOK_IDLE_MS);
+  // The server goes on saying 5: a later one, of another page, is not fought.
+  expect(w.calls).toEqual(["GET none", 'give {"n":7}', "GET none"]);
+  w.calls.length = 0;
+  box.offer("w1", "s1");
+  await w.pass(LOOK_EVERY_MS);
+  expect(w.calls).toEqual(["GET w1", "wanted", "PUT w1 s1", "GET w1"]);
+  box.offer(null, "empty");
+  await w.pass(AFTER_END_MS + 2 * LOOK_IDLE_MS);
+  expect(w.calls.at(-1)).toBe("GET none");
+});
+
+test("a phone without a watch asks once", async () => {
+  const { w, box } = setup(true);
+  w.answer = () => ({ connected: false, messages: [] });
+  box.offer(null, "empty");
+  await w.pass(600_000);
+  box.offer(null, "other");
+  await w.pass(600_000);
+  expect(w.calls).toEqual(["GET none"]);
 });

@@ -66,8 +66,17 @@ PROPOSE_GYM_CHANGE = {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "kind": {"type": "string", "enum": list(ALLOWED)},
-                        "name": {"type": "string", "description": "in the language of the person, without the kg"},
+                        "kind": {
+                            "type": "string",
+                            "enum": list(ALLOWED),
+                            "description": "a kettlebell is a fixed_weight with subkind kettlebell, one item for each "
+                            "weight; other is for accessories (dip bars, rings, ab wheel), one item for each",
+                        },
+                        "name": {
+                            "type": "string",
+                            "description": "in the language of the person, without the kg, which only an accessory "
+                            "has in its name",
+                        },
                         "quantity": {
                             "type": "integer",
                             "description": "how many identical ones; of plates all of them, both sides together",

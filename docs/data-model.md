@@ -142,7 +142,7 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 | `barbell` | `bar_kg`, `shaft_diameter_m`, `sleeve_diameter_m`, `sleeve_length_m` |
 | `plate` | `mass_kg`, `diameter_m`, `unlimited` (quantity = number of plates, both sides together) |
 | `dumbbell_handle` | `handle_kg`, `sleeve_diameter_m`, `max_plates_kg` (plate-loaded dumbbell) |
-| `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`) |
+| `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`; when it is missing, a kettlebell if the name says so, else a dumbbell) |
 | `adjustable_dumbbell` | `min_kg`, `max_kg`, `increment_kg` (selector-style) |
 | `cable_stack` | `min_kg`, `max_kg`, `increment_kg`, `ratio` (e.g. 1 for 1:1, 2 for 2:1), `addon_kg` list |
 | `machine` | `min_kg`, `max_kg`, `increment_kg`, `description` |
@@ -150,7 +150,7 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 | `rack` | `safeties`, `jammer_arms`, `pull_up_bar` |
 | `band` | `resistance_kg` (nominal) |
 | `cardio` | `type` (`treadmill`, `bike`, `rower`), `ftms` |
-| `other` | `description` |
+| `other` | `description`. An accessory: the `name` says which ("Rings", "Medicine ball 5 kg"), one item for each |
 
 **Plates that never run out.** In a commercial gym nobody counts the plates: `unlimited: true` says that there are as
 many of that size as one needs, up to 250 kg a side. `quantity` is then 8, only for versions of the app that do not
@@ -159,6 +159,14 @@ know the field. Unlimited plates in kg and in pounds are not put together on one
 **Pounds.** Weights are always stored in kg, those marked in pounds with five decimals (45 lb is `20.41166`). No field says
 the unit: a weight that is not round to 0.01 kg and is a quarter of a pound is marked in pounds. The app shows
 the equipment in its own unit, whatever the person reads for the rest.
+
+**Kettlebells.** An exercise with `equipment_kinds` = `["fixed_weight"]` alone needs a kettlebell, and a fixed dumbbell does not do; an
+exercise with dumbbells names all three of their kinds, and adds `kettlebell` when that does too (goblet squat, farmer's walk). Its loads are the kettlebells there are, except
+with two of them, where the load may be written for both or for one.
+
+**Accessories.** The app offers the common ones with a tap and takes any other name. It knows them by name, in English or Italian, so
+one written by an assistant is the same as one tapped. An exercise with `equipment_kinds` = `["other"]` does not say which accessory it
+needs: any `other` in the gym lets it through, and an assistant compares the names.
 
 Achievable loads for an exercise are computed from this inventory (for example the set
 of barbell totals reachable with the user's plates). The MCP validation uses the same
@@ -178,7 +186,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a 
 | `source` | enum | `builtin` \| `custom` |
 | `source_ref` | text? | Id in `free-exercise-db`; for the few exercises of our own (`OWN` in `backend/scripts/build_catalog.py`) the id of their animation |
 | `name_en`, `name_it` | text | |
-| `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of) |
+| `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of), or `kettlebell` |
 | `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
 | `category`, `mechanic`, `force` | text? | From the catalog. On the user's own `category` is `cardio` when logged by distance or timed and named after a cardio machine, else `strength` |
 | `tracking_type` | enum | |
@@ -493,6 +501,10 @@ user logs by hand: a body mass typed into the app stays a `body_measurement`.
 | `active_energy`, `total_energy` | `{"kcal"}` over the interval |
 | `sleep` | `{"stages": [{"stage": "awake" \| "light" \| "deep" \| "rem" \| "sleeping" \| "out_of_bed" \| "unknown", "start_at", "end_at"}]}` |
 | `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "max_speed_mps", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
+
+The Android app no longer reads `lean_mass`, `bone_mass`, `body_water_mass`, `active_energy` and `total_energy`, nor the energy of an activity:
+no screen uses them, and Google Play wants a use for each kind of data. Records already sent stay; the iPhone app still sends lean mass and
+active energy.
 
 The route of an outdoor session is not stored yet (it needs a consent per session on
 the phone).

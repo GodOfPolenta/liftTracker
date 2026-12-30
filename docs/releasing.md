@@ -96,9 +96,52 @@ Up to 100 people, invited by the address of their Google Account, install the ph
 
 ### Sending a bundle
 
-The `Release` workflow leaves `google-play-X.Y.Z` among the artifacts of its run. Unzip it: `phone-X.Y.Z.aab` goes in *Internal testing → Create new
-release* with the phones chosen at the top of the page, `watch-X.Y.Z.aab` in the same place with *Wear OS only*. Google takes each version code only
-once, so every upload needs a new release tag. The code of the watch app is the one of the phone plus 100,000,000.
+The `Release` workflow does it by itself (ADR 0042): after the GitHub release it gives phone and watch app to the testers. Write what is new for them
+in its *notes* field. Google takes each version code only once, so every upload needs a new release tag. The code of the watch app is the one of the
+phone plus 100,000,000.
+
+- **Until Google has reviewed the app** its API may take only drafts. The workflow then uploads a draft and says so with a warning: open *Testing →
+  Internal testing* in the Play Console, for the phones and for *Wear OS only*, and start each release.
+- **If it fails**, the GitHub release is out anyway. Repeat it with *Actions → Google Play → Run workflow*, giving the version and the number of the
+  `Release` run, the last part of its address.
+- **Changes saved in the Play Console** (store page, forms) may go to Google's review together with a release, as soon as *Publishing overview* lets
+  them be sent. While required steps are missing there, they stay where they are. During a review the workflow stops instead of starting it again.
+- **By hand**: `google-play-X.Y.Z`, among the artifacts of the `Release` run, holds `phone-X.Y.Z.aab` and `watch-X.Y.Z.aab`.
+
+### Letting GitHub upload (once)
+
+No key is stored anywhere: Google recognises this repository and gives a pass that lasts 20 minutes.
+
+1. Sign in to [Google Cloud Shell](https://shell.cloud.google.com/) with the account of the Play Console and accept the terms. It is free and asks for
+   no card. Accept there also the terms of [the Google Play API](https://console.cloud.google.com/terms/androidpublisher) and
+   [of all of Google's APIs](https://console.cloud.google.com/terms/universal).
+2. Paste this and press Enter. In a copy of this project, change the first line to what
+   `https://api.github.com/repos/OWNER/REPOSITORY` shows as `id`.
+
+   ```bash
+   REPO_ID=1477824614
+   PROJECT="play-upload-$RANDOM$RANDOM"
+   gcloud projects create "$PROJECT" --name="Play upload" &&
+   gcloud config set project "$PROJECT" &&
+   gcloud services enable androidpublisher.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com &&
+   gcloud iam service-accounts create play-upload --display-name="Upload to Google Play" &&
+   gcloud iam workload-identity-pools create github --location=global &&
+   gcloud iam workload-identity-pools providers create-oidc github --location=global --workload-identity-pool=github \
+     --issuer-uri="https://token.actions.githubusercontent.com" \
+     --attribute-mapping="google.subject=assertion.sub,attribute.repository_id=assertion.repository_id" \
+     --attribute-condition="assertion.repository_id == '$REPO_ID' && (assertion.ref == 'refs/heads/main' || assertion.ref.startsWith('refs/tags/v'))" &&
+   NUMBER="$(gcloud projects describe "$PROJECT" --format='value(projectNumber)')" &&
+   POOL="projects/$NUMBER/locations/global/workloadIdentityPools/github" &&
+   sleep 20 &&
+   gcloud iam service-accounts add-iam-policy-binding "play-upload@$PROJECT.iam.gserviceaccount.com" \
+     --role=roles/iam.workloadIdentityUser --member="principalSet://iam.googleapis.com/$POOL/attribute.repository_id/$REPO_ID" >/dev/null &&
+   printf '\nGOOGLE_PLAY_ACCOUNT\n%s\n\nGOOGLE_PLAY_PROVIDER\n%s\n' "play-upload@$PROJECT.iam.gserviceaccount.com" "$POOL/providers/github"
+   ```
+
+3. It ends with two names, each with its value. On GitHub: *Settings → Secrets and variables → Actions → Variables → New repository variable*, one for
+   each. They are not secret.
+4. In the Play Console: *Users and permissions → Invite new users*, with the address of `GOOGLE_PLAY_ACCOUNT`. Under *App permissions* add liftTracker
+   with only *View app information* and *Release apps to testing tracks*, then *Invite user*.
 
 The first time, add the watch in *Test and release → Advanced settings → Form factors → Add form factor → Wear OS*
 ([Google's guide](https://support.google.com/googleplay/android-developer/answer/13295490)). Publishing for everybody needs a screenshot of the
@@ -115,9 +158,9 @@ Google asks for some of these already in the internal test, for others only late
 | Category, age | Health and fitness; adults |
 | Access to the app | Everything opens without an account: the first page offers to begin. A server of one's own is optional |
 | Health features | Activity and fitness. Not a medical device, no diagnosis |
-| Health Connect, body measurements | Weight, height, fat, lean, bone and water mass: the person's trend next to the loads lifted |
+| Health Connect, body measurements | Weight, height and body fat: the person's trend next to the loads lifted |
 | Health Connect, heart | Heart rate, at rest, its variability, VO₂ max: how hard a workout was and how the person recovers |
-| Health Connect, activity | Steps, exercise, distance, elevation, speed, energy: days with sport outside the gym |
+| Health Connect, activity | Steps, exercise, distance, elevation, speed: days with sport outside the gym |
 | Health Connect, sleep | Recovery, next to the training of the day before |
 | Foreground service `connectedDevice` | Keeps the Bluetooth link to a treadmill or a watch during a workout with the screen off. Started by the person; stopping it would lose the recording |
 | Foreground service `mediaPlayback` | Plays a beep of a second at the end of a rest, if the person turned it on |

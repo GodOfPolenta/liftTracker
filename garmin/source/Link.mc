@@ -112,6 +112,11 @@ class Link {
         _next = at;
     }
 
+    // The answer was too long for the watch, or for its memory.
+    static function tooLarge(code) {
+        return code == Communications.NETWORK_RESPONSE_TOO_LARGE || code == Communications.NETWORK_RESPONSE_OUT_OF_MEMORY;
+    }
+
     // What an error of Connect IQ or of HTTP means to the person.
     static function reason(code) {
         if (code == 403) {

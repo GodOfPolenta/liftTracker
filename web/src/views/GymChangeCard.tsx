@@ -6,6 +6,7 @@ import { ApiFailure } from "../lib/api";
 import type { GymDone } from "../lib/chat";
 import { itemText } from "../lib/gyms";
 import type { MessageKey } from "../lib/messages";
+import { isKettlebell } from "../lib/plates";
 import { sync } from "../lib/store";
 import type { Equipment } from "../lib/types";
 import { Icon, navigate, useStore, useT, useUnits } from "../ui";
@@ -19,9 +20,10 @@ export interface GymAnswer {
 
 /** As in the page of a gym, so that a long list can be checked against the room. */
 function groups(items: Equipment[]): { title: MessageKey; items: Equipment[] }[] {
-  const titles: Record<string, MessageKey> = { barbell: "gym.bars", plate: "gym.plates", dumbbell_handle: "gym.dumbbells", fixed_weight: "gym.dumbbells", adjustable_dumbbell: "gym.dumbbells" };
-  const all = ["gym.bars", "gym.plates", "gym.dumbbells", "gym.other"] as const;
-  return all.map((title) => ({ title, items: items.filter((e) => (titles[e.kind] ?? "gym.other") === title) })).filter((g) => g.items.length > 0);
+  const titles: Record<string, MessageKey> = { barbell: "gym.bars", plate: "gym.plates", dumbbell_handle: "gym.dumbbells", fixed_weight: "gym.dumbbells", adjustable_dumbbell: "gym.dumbbells", other: "gym.accessories" };
+  const titleOf = (e: Equipment): MessageKey => (isKettlebell(e) ? "gym.kettlebells" : (titles[e.kind] ?? "gym.other"));
+  const all = ["gym.bars", "gym.plates", "gym.dumbbells", "gym.kettlebells", "gym.accessories", "gym.other"] as const;
+  return all.map((title) => ({ title, items: items.filter((e) => titleOf(e) === title) })).filter((g) => g.items.length > 0);
 }
 
 export function GymChangeCard(props: { done: GymDone; decide: (id: string, answer: GymAnswer) => Promise<string | null>; reload: () => void }) {

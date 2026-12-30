@@ -2,7 +2,7 @@
 import Toybox.Lang;
 
 // What the main button does now.
-enum { DO_NOTHING, DO_CONFIRM, DO_UNDO, DO_START, DO_CANCEL, DO_STOP, DO_GO_ON, DO_CONNECT }
+enum { DO_NOTHING, DO_CONFIRM, DO_UNDO, DO_START, DO_CANCEL, DO_STOP, DO_GO_ON, DO_CONNECT, DO_FINISH, DO_DISMISS, DO_BEGIN }
 
 // The workout on the watch: the last answer of the phone, the queue, and what the person is choosing.
 // `now` is Unix time in seconds, `ticks` the milliseconds of System.getTimer().
@@ -12,10 +12,15 @@ class Session {
     const QUESTION_MS = 6000;
     const ABANDONED_S = 10800;
     const LATE_S = 5;
+    const SENDING_MS = 10000;
+    // "Workout saved" can be read also when the phone answers at once.
+    const SAVED_MS = 4000;
     const PER_REQUEST = 20;
 
     // The last answer with a workout or without; null before the first one.
     var answer = null;
+    // The workout started here, shown until the page has made its own of it.
+    var own = null;
     var queue = [];
     var seq = 1;
     var view = null;
@@ -25,6 +30,8 @@ class Session {
     var repsChosen = false;
     // Set by what has to be stored or sent; the app takes it back.
     var changed = false;
+    // Id of the last workout finished here with sets in it, until the page has it; null without one.
+    var saved = null;
 
     // Numbers chosen for the set to do, kept while the planned ones stay the same: [set id, planned, chosen].
     private var _load = null;
@@ -32,34 +39,64 @@ class Session {
     // [set id, ticks] of the last confirmation, and of the open question.
     private var _confirmed = null;
     private var _question = null;
+    // Ticks since which "Finish the workout?" is open, or null.
+    private var _finishing = null;
+    // Ticks of the last change of screen: a second press at once does nothing.
+    private var _turned = null;
+    // When the workout of `saved` was finished, for SAVED_MS.
+    private var _savedAt = null;
+    private var _dismissed = false;
+    private var _workout = null;
     private var _signalled = 0;
     // What a server keeps for the page need not be sent again: the highest number it has (docs/garmin.md, "q").
     private var _kept = 0;
 
     function workout() {
-        return answer == null ? null : answer["w"];
+        return _workout;
+    }
+
+    private function acknowledged() {
+        return answer == null ? 0 : answer["a"];
+    }
+
+    // The one started here last while its `begin` is not acknowledged, else that of the phone; none once it is finished here.
+    private function pick() {
+        var left = Core.waiting(queue, acknowledged());
+        var begins = Core.holds(left, "b", null);
+        var found = begins ? own : answer == null ? null : answer["w"];
+        if (!begins && own != null) {
+            own = null;
+            changed = true;
+        }
+        return found == null || Core.holds(left, "e", found["i"]) ? null : found;
     }
 
     function restore(stored, now) {
         answer = stored["answer"];
-        queue = stored["queue"];
+        if (stored["queue"] != null) {
+            // Until 0.2 it stood here; now it comes before, in pieces.
+            queue = stored["queue"];
+        }
         seq = stored["seq"];
         used = stored["used"];
-        heart.workout = stored["hw"];
-        heart.samples = stored["h"];
-        heart.lastTime = stored["ht"];
+        saved = stored["saved"];
         // An old workout comes back only with the phone. Its queue stays.
-        if (now - used > ABANDONED_S && answer != null) {
+        if (now - used > ABANDONED_S) {
             answer = null;
+            own = null;
         }
         refresh();
     }
 
     function toStore() {
         return {
-            "answer" => answer, "queue" => queue, "seq" => seq, "used" => used,
-            "hw" => heart.workout, "h" => heart.samples, "ht" => heart.lastTime
+            "answer" => answer, "seq" => seq, "used" => used, "saved" => saved
         };
+    }
+
+    // Another server, or the phone again: it has nothing of what waits here.
+    function forgetKept() {
+        _kept = 0;
     }
 
     // Events that nobody has yet.
@@ -69,11 +106,14 @@ class Session {
 
     function request(bpm) {
         var left = unsent();
+        var events = left.size() > PER_REQUEST ? left.slice(0, PER_REQUEST) : left;
+        // The page takes samples only for a workout it knows: they wait for the `begin` before them.
+        var early = Core.holds(left, "b", heart.workout) && !Core.holds(events, "b", heart.workout);
         var body = {
             "v" => answer == null ? 0 : answer["v"],
-            "e" => left.size() > PER_REQUEST ? left.slice(0, PER_REQUEST) : left,
+            "e" => events,
             "hw" => heart.workout,
-            "h" => heart.batch()
+            "h" => early ? [] : heart.batch()
         };
         if (bpm != null) {
             body["b"] = bpm;
@@ -113,7 +153,12 @@ class Session {
     function refresh() {
         var before = current();
         var id = before == null ? "" : before[S_ID];
-        view = Core.view(workout(), answer == null ? 0 : answer["a"], queue);
+        _workout = pick();
+        view = Core.view(_workout, acknowledged(), queue);
+        if (_workout == null) {
+            _finishing = null;
+        }
+        dropSaved();
         var set = current();
         if (set == null || !set[S_ID].equals(id)) {
             repsChosen = false;
@@ -198,7 +243,16 @@ class Session {
         return set != null && timed() && set[S_START] >= 0;
     }
 
+    // One of the two questions is open.
     function asking(ticks) {
+        return _finishing != null || askingToStop(ticks);
+    }
+
+    function finishing() {
+        return _finishing != null;
+    }
+
+    private function askingToStop(ticks) {
         return _question != null && ticks - _question < QUESTION_MS;
     }
 
@@ -217,7 +271,7 @@ class Session {
 
     function action(now, ticks) {
         if (view == null) {
-            return DO_NOTHING;
+            return showsSaved() ? DO_DISMISS : DO_NOTHING;
         }
         if (asking(ticks)) {
             return DO_GO_ON;
@@ -227,7 +281,7 @@ class Session {
         }
         var set = current();
         if (set == null) {
-            return DO_NOTHING;
+            return canEnd() ? DO_FINISH : DO_NOTHING;
         }
         if (!timed()) {
             return DO_CONFIRM;
@@ -242,8 +296,24 @@ class Session {
     function press(now, ticks) {
         var what = action(now, ticks);
         used = now;
+        if (!canTurn(ticks)) {
+            return DO_NOTHING;
+        }
         if (what == DO_GO_ON) {
-            _question = null;
+            goOn();
+            return what;
+        }
+        if (what == DO_DISMISS) {
+            _dismissed = true;
+            _turned = ticks;
+            return what;
+        }
+        if (what == DO_FINISH) {
+            // The button was "Undo" until a moment ago.
+            if (_confirmed != null && ticks - _confirmed[1] < UNDO_MS + GUARD_MS) {
+                return DO_NOTHING;
+            }
+            end(now, ticks);
             return what;
         }
         if (what == DO_UNDO) {
@@ -288,14 +358,112 @@ class Session {
         return DO_CONFIRM;
     }
 
-    // "Stop" of the question. False when there is none, or right after it came up.
-    function stopRecording(now, ticks) {
-        if (!asking(ticks) || ticks - _question < GUARD_MS) {
-            return false;
+    // A workout of a stored routine: `from` is the prepared one, `newId` gives ids. No answer is awaited.
+    function begin(from, routine, now, ticks, newId) {
+        own = Core.begun(routine, now, newId);
+        var ids = [];
+        for (var i = 0; i < own["s"].size(); i++) {
+            ids.add(own["s"][i][S_ID]);
+        }
+        queue.add([seq, "b", own["i"], from, now, -1, -1, -1, ids]);
+        seq++;
+        used = now;
+        changed = true;
+        _confirmed = null;
+        _turned = ticks;
+        _signalled = 0;
+        refresh();
+    }
+
+    // Not right after the last change of screen.
+    function canTurn(ticks) {
+        return _turned == null || ticks - _turned < 0 || ticks - _turned >= GUARD_MS;
+    }
+
+    // The page knows how to finish it from here.
+    function canEnd() {
+        return workout() != null && workout()["e"] == 1;
+    }
+
+    function setsDone() {
+        var done = 0;
+        for (var i = 0; i < view[:sets].size(); i++) {
+            done += view[:sets][i][S_DONE];
+        }
+        return done;
+    }
+
+    // Minutes trained, or -1.
+    function minutes(now) {
+        var began = workout()["b"];
+        return began == null || now < began ? -1 : (now - began + 30) / 60;
+    }
+
+    function askToFinish(ticks) {
+        if (canEnd()) {
+            _question = null;
+            _finishing = ticks;
+        }
+    }
+
+    // Closes the question and changes nothing.
+    function goOn() {
+        _question = null;
+        _finishing = null;
+    }
+
+    private function end(now, ticks) {
+        var id = workout()["i"];
+        var done = setsDone() > 0;
+        // The last window would wait for a next one that does not come.
+        heart.close();
+        _turned = ticks;
+        _dismissed = false;
+        _confirmed = null;
+        put("e", "", now, -1, -1, -1);
+        saved = done ? id : null;
+        _savedAt = ticks;
+    }
+
+    // Called every second.
+    function settle(ticks) {
+        if (_savedAt != null && (ticks < _savedAt || ticks - _savedAt >= SAVED_MS)) {
+            _savedAt = null;
+            dropSaved();
+        }
+    }
+
+    private function dropSaved() {
+        if (_savedAt == null && saved != null && !Core.holds(queue, "e", saved)) {
+            saved = null;
+        }
+    }
+
+    // "Workout saved", until the page has it (for SAVED_MS at least) or the person goes on.
+    function showsSaved() {
+        return workout() == null && saved != null && !_dismissed;
+    }
+
+    // Just finished: the phone may be about to answer.
+    function sending(ticks) {
+        return _turned != null && ticks - _turned >= 0 && ticks - _turned < SENDING_MS;
+    }
+
+    // "Yes" to the open question: DO_STOP, DO_FINISH, or DO_NOTHING when there is none or right after it came up.
+    function agree(now, ticks) {
+        if (_finishing != null) {
+            if (ticks - _finishing < GUARD_MS) {
+                return DO_NOTHING;
+            }
+            end(now, ticks);
+            return DO_FINISH;
+        }
+        if (!askingToStop(ticks) || ticks - _question < GUARD_MS) {
+            return DO_NOTHING;
         }
         _question = null;
         confirm(current(), now, ticks, -1);
-        return true;
+        return DO_STOP;
     }
 
     private function confirm(set, now, ticks, held) {
