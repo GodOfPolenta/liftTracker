@@ -4,8 +4,8 @@
 import { host } from "./host";
 import { nowIso } from "./ids";
 import { getState, save } from "./store";
-import type { Workout } from "./types";
-import type { MachineKind } from "./tracking";
+import type { Exercise, Workout, WorkoutExercise, WorkoutSet } from "./types";
+import { type MachineKind, machineOf, namesMachine } from "./tracking";
 import { updateSet } from "./workout";
 
 export interface TreadmillResult {
@@ -64,18 +64,72 @@ export function reportTick(workoutId: string, setId: string, done: boolean): voi
   }
 }
 
-/** The set of this workout being recorded on a machine, and since when if the app says it; null when there is none. */
-export function recordingOf(workoutId: string): { set: string; since: number | null } | null {
+interface Recorded {
+  workout: string;
+  set: string;
+  /** When the session began (Unix time, ms), if the app says it. */
+  since?: number;
+}
+
+function askRecorded(): Recorded | null {
   try {
     const r = JSON.parse(host()?.treadmillRecording?.() || "null") as { workout?: unknown; set?: unknown; started_ms?: unknown } | null;
-    if (r?.workout !== workoutId || typeof r.set !== "string") return null;
-    return { set: r.set, since: Number.isFinite(r.started_ms) ? (r.started_ms as number) : null };
+    if (typeof r?.workout !== "string" || typeof r.set !== "string") return null;
+    return { workout: r.workout, set: r.set, since: Number.isFinite(r.started_ms) ? (r.started_ms as number) : undefined };
   } catch {
     return null;
   }
 }
 
-export const recordingSet = (workoutId: string): string | null => recordingOf(workoutId)?.set ?? null;
+/** The set of this workout being recorded on a machine, and since when; null when there is none. */
+export function recordedIn(workoutId: string): Recorded | null {
+  const r = askRecorded();
+  return r?.workout === workoutId ? r : null;
+}
+
+export const recordingSet = (workoutId: string): string | null => recordedIn(workoutId)?.set ?? null;
+
+/** The last answer of the app, for what is drawn: asking it at every change of the page would be slow. */
+let recorded: Recorded | null = null;
+const listeners = new Set<() => void>();
+export const recordedNow = (): Recorded | null => recorded;
+
+export function onRecorded(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function readRecorded(): void {
+  const next = askRecorded();
+  if (next?.workout === recorded?.workout && next?.set === recorded?.set) return;
+  recorded = next;
+  for (const listener of listeners) listener();
+}
+
+/** An exercise this device does not have is known by the name in the workout. */
+export const machineIn = (item: WorkoutExercise, known: Exercise | undefined): MachineKind | null => (known ? machineOf(known) : namesMachine(item.exercise.name, item.exercise.name_it));
+
+export interface Recording {
+  exercise: WorkoutExercise;
+  set: WorkoutSet;
+  /** Shows the app's screen where the session is running. */
+  open: () => void;
+}
+
+/**
+ * The set of `w` being recorded and the way back to its screen. It opens that very set: with another one the app would
+ * give the session to it. Null once the set is ticked, which ends the session.
+ */
+export function recordingOf(w: Workout, r: Recorded | null, exercises: ReadonlyMap<string, Exercise>): Recording | null {
+  if (r?.workout !== w.id) return null;
+  for (const exercise of w.exercises) {
+    const set = exercise.sets.find((s) => s.id === r.set);
+    if (!set) continue;
+    const show = openMachine(machineIn(exercise, exercises.get(exercise.exercise.id)));
+    return show && !set.completed ? { exercise, set, open: () => show(w.id, set.id) } : null;
+  }
+  return null;
+}
 
 /** Before finishing: the set being recorded is ticked, so that finishing keeps it and the result finds it. */
 export function closeRecording(w: Workout, now = Date.now()): Workout {
@@ -109,8 +163,10 @@ export function startTreadmill(changed: () => void): void {
   (globalThis as { LiftTrackerTreadmill?: object }).LiftTrackerTreadmill = {
     changed: () => {
       take();
+      readRecorded();
       changed();
     },
   };
   take();
+  readRecorded();
 }

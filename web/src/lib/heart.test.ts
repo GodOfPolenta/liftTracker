@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import { addHeart, change, parseWatchHeart, setMarks, type WorkoutHeart } from "./heart";
 import { fieldsOf, machineOf, namesMachine, shownDuration, storedDuration, timedText } from "./tracking";
-import { applyTreadmill, closeRecording, openMachine, parseTreadmill, recordingOf, recordingSet, reportTick } from "./treadmill";
+import { applyTreadmill, closeRecording, openMachine, parseTreadmill, recordedIn, recordingSet, reportTick } from "./treadmill";
 import type { Exercise, Workout } from "./types";
 import { finishWorkout } from "./workout";
 import { unitsOf } from "./units";
@@ -84,9 +84,9 @@ test("finishing ticks the set being recorded and tells the app, and only that on
     reportTick("w", "s", false);
     expect(calls).toEqual(["done w s", "undone w s"]);
     recording = JSON.stringify({ workout: "w", set: "s", started_ms: T0 * 1000 });
-    expect(recordingOf("w")).toEqual({ set: "s", since: T0 * 1000 });
+    expect(recordedIn("w")).toEqual({ workout: "w", set: "s", since: T0 * 1000 });
     recording = JSON.stringify({ workout: "w", set: "s" });
-    expect(recordingOf("w")).toEqual({ set: "s", since: null });
+    expect(recordedIn("w")).toEqual({ workout: "w", set: "s" });
     for (const other of ["", "broken", JSON.stringify({ workout: "other", set: "s" })]) {
       recording = other;
       expect(recordingSet("w")).toBeNull();

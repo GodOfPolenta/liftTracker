@@ -9,7 +9,7 @@ import { pausedSince, trainedS } from "../lib/pause";
 import { changeRoutineExercise, repsText } from "../lib/routine";
 import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
-import { type Fields, fieldsOf, hasRecording, isHeld, machineOf, namesMachine, shownDuration, storedDuration, timedText } from "../lib/tracking";
+import { type Fields, fieldsOf, hasRecording, isHeld, shownDuration, storedDuration, timedText } from "../lib/tracking";
 import { ask } from "../lib/question";
 import { markedIn } from "../lib/units";
 import { activeWorkout, closeReopened, discardLocalWorkout, getState, save, setActiveWorkout } from "../lib/store";
@@ -64,8 +64,8 @@ import {
   undoLighter,
   updateSet,
 } from "../lib/workout";
-import { closeRecording, openMachine, recordingSet, reportTick } from "../lib/treadmill";
-import { closesOnEnter, ExerciseTile, Fold, goBack, groupColour, Groups, GroupTag, Icon, leavePage, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useStore, useT, useUnits } from "../ui";
+import { closeRecording, machineIn, openMachine, recordingSet, reportTick } from "../lib/treadmill";
+import { closesOnEnter, ExerciseTile, Fold, goBack, groupColour, Groups, GroupTag, Icon, leavePage, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useRecording, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
@@ -155,6 +155,8 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   const rest = reopened ? null : restState(w, now);
   const next = nextSet(w);
   const nextId = next?.set.id;
+  const recording = useRecording(w);
+  const recorded = recording !== null && recording.set.id === nextId ? recording : null;
   const { turn } = props;
   const scrolledIn = useRef<string | undefined>(undefined);
   const inside = useRef<string | undefined>(undefined);
@@ -311,16 +313,16 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
         </div>
       )}
       {next && (
-        <button className="to-set" onClick={() => goToSet(next.exercise.id, next.set.id)}>
+        <button className="to-set" onClick={() => (recorded ? recorded.open() : goToSet(next.exercise.id, next.set.id))}>
           <ExerciseTile exercise={next.exercise.exercise} small />
           <span className="grow">
             <b className="name">
               {nextTag}
               {nextTitle}
             </b>
-            <span>
+            {recorded ? <span><b>{t("workout.recording")}</b></span> : <span>
               {leftSide ? t("workout.left") : t("workout.ready")} <b className="nowrap">{leftSide ? (holdGoal(next.set) ? clock(holdGoal(next.set)!) : "") : nextText}</b>
-            </span>
+            </span>}
           </span>
           <Icon name="next" size={20} />
         </button>
@@ -919,10 +921,11 @@ function ExerciseCard(props: {
   // In a superset the rest that counts is the one after the round.
   const rest = plannedRest(blockOf(w, item.id).at(-1) ?? item);
   const fields = fieldsOf(exercise);
-  // An exercise this device does not have is known by the name in the workout.
-  const machine = exercise ? machineOf(exercise) : namesMachine(item.exercise.name, item.exercise.name_it);
+  const machine = machineIn(item, exercise);
   const openRecorder = openMachine(machine);
-  const machineSet = openRecorder ? item.sets.find((s) => !s.completed) : undefined;
+  const recording = useRecording(w);
+  // One session at a time: opened from another set, the app would give it the one that is running.
+  const machineSet = openRecorder && !recording ? item.sets.find((s) => !s.completed) : undefined;
   // Which later sets take the same correction is decided when it begins, see followersOf.
   const following = useRef<{ set: string; sets: Followers } | null>(null);
   const correct = (setId: string, change: Partial<WorkoutSet>) => {
@@ -1042,6 +1045,11 @@ function ExerciseCard(props: {
             )}
           </span>
           <Icon name="next" size={20} />
+        </button>
+      )}
+      {recording?.exercise.id === item.id && (
+        <button className="big" onClick={recording.open}>
+          {t("workout.toRecording")}
         </button>
       )}
       {machineSet && (

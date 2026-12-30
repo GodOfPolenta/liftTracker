@@ -17,7 +17,7 @@ import { loadsFor } from "./plates";
 import { finished } from "./plan";
 import { loggedName, nameLocale } from "./search";
 import { closeReopened, discardLocalWorkout, getState, save, setActiveWorkout, type State, subscribe } from "./store";
-import { closeRecording, recordingOf } from "./treadmill";
+import { closeRecording, recordedIn } from "./treadmill";
 import type { Workout } from "./types";
 import { unitsOf } from "./units";
 import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, storedLoads, type WatchEvent, watchSnapshot } from "./watch";
@@ -186,7 +186,7 @@ export function recordingChanged(): void {
 
 function askRecording(): void {
   const id = getState().activeWorkoutId;
-  const session = id ? recordingOf(id) : null;
+  const session = id ? recordedIn(id) : null;
   recording = session?.set ?? null;
   recordingSince = session?.since ?? null;
 }
