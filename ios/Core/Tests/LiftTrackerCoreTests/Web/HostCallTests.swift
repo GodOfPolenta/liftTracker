@@ -18,6 +18,7 @@ struct HostCallTests {
         #expect(parse(#"{"m":"restSince","a":[970000]}"#) == .restSince(startEpochMs: 970_000))
         #expect(parse(#"{"m":"restStop","a":[]}"#) == .restStop)
         #expect(parse(#"{"m":"watchPublish","a":["{}"]}"#) == .watchPublish(json: "{}"))
+        #expect(parse(#"{"m":"watchRoutines","a":["{}"]}"#) == .watchRoutines(json: "{}"))
         #expect(parse("{\"m\":\"treadmillOpen\",\"a\":\(ids)}") == .treadmillOpen(workoutId: a, setId: b))
         #expect(parse("{\"m\":\"machineOpen\",\"a\":[\"\(a)\",\"\(b)\",\"rower\"]}")
             == .machineOpen(workoutId: a, setId: b, kind: .rower))
@@ -52,6 +53,7 @@ struct HostCallTests {
         #expect(parse(#"{"m":"treadmillOpen","a":["1","2"]}"#) == nil)
         #expect(parse("{\"m\":\"treadmillDone\",\"a\":[\"\(a)\"]}") == nil)
         #expect(parse(#"{"m":"watchPublish","a":[5]}"#) == nil)
+        #expect(parse(#"{"m":"watchRoutines","a":[""]}"#) == nil)
         let big = String(repeating: "x", count: 512 * 1024 + 1)
         #expect(parse("{\"m\":\"watchPublish\",\"a\":[\"\(big)\"]}") == nil)
     }
@@ -81,7 +83,7 @@ struct HostCallTests {
     @Test func theScriptNamesEveryMethod() {
         let page = WebOrigin(scheme: "https", host: "gym.example.org", port: 443)
         let script = hostScript(for: page, values: HostValues(token: "", result: "", recording: "", copy: ""))
-        for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
+        for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "watchRoutines", "treadmillOpen", "machineOpen",
                        "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
                        "ownTabs", "settingsOpen", "settingsSubjects", "settingsShow", "serverOpen", "units", "unsent",
                        "saveFile", "shareText",

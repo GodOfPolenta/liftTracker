@@ -5,6 +5,7 @@ import SwiftUI
 /// Wrist down: grey on black, nothing to press. The rest and a running time count here too.
 struct DimmedView: View {
     let state: WorkoutScreenState
+    let routine: RoutineScreenState?
     let metrics: Metrics
 
     var body: some View {
@@ -12,8 +13,13 @@ struct DimmedView: View {
             if let set = state.set {
                 content(set)
             } else {
-                Text(Strings.text(state.hasWorkout ? "workout_complete" : "workout_none"))
+                // The same order as with the wrist up.
+                if !state.hasWorkout, state.ended == .none, let line = routine?.face.line {
+                    Text(line).font(Metrics.text(metrics.status)).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Text(title)
                     .font(Metrics.title(metrics.name))
+                    .lineLimit(3)
             }
         }
         .multilineTextAlignment(.center)
@@ -22,6 +28,12 @@ struct DimmedView: View {
         .padding(.top, metrics.topBand)
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var title: String {
+        if state.hasWorkout { return Strings.text(state.canFinish ? "complete_all" : "workout_complete") }
+        if state.ended == .saved { return Strings.text("saved_title") }
+        return routine?.face.name ?? Strings.text("routines_none")
     }
 
     @ViewBuilder

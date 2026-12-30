@@ -13,6 +13,10 @@ private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSe
     var heart = HeartBuffer()
     var usedAtMs: Int64 = 0
     var shownWorkout: String?
+    var routines: String?
+    var own: String?
+    var begunRoutines: [String: Int64] = [:]
+    var finishLearned = false
     var appends = true
 
     var isReachable = true
@@ -35,6 +39,10 @@ private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSe
     func saveQueue(_ queue: EventQueue) { self.queue = queue }
     func loadSnapshot() -> StoredSnapshot? { snapshot }
     func saveSnapshot(_ snapshot: StoredSnapshot) { self.snapshot = snapshot }
+    func loadRoutines() -> String? { routines }
+    func saveRoutines(_ json: String) { routines = json }
+    func loadOwn() -> String? { own }
+    func saveOwn(_ json: String?) { own = json }
     func loadHeart() -> HeartBuffer { heart }
     func appendHeart(_ entry: HeartEntry) -> Bool {
         if appends { heart.append(workout: entry.workout, sample: entry.sample) }
@@ -202,6 +210,27 @@ struct WatchWorkoutControllerTests {
         controller.confirm(load: nil, reps: nil)
         #expect(watch.queue.events.last?.durationS == 34)
         #expect(watch.signals.filter { $0 == .goalReached }.count == 1)
+    }
+
+    /// Two entries of the same set (`docs/watch-protocol.md`, "Timed sets").
+    @Test func theSidesOfASetComeOneAfterTheOtherWithoutARestInBetween() {
+        let controller = controller()
+        controller.receive(snapshot: snapshot(timed: true)
+            .replacingOccurrences(of: #""id":"a","ex":0,"load":20,"reps":10,"rest_s":90"#, with: #""id":"s:right","ex":0,"rest_s":0"#)
+            .replacingOccurrences(of: #""id":"b""#, with: #""id":"s:left""#), version: 1)
+        controller.sessionStarted()
+        for (side, next) in [("s:right", "s:left"), ("s:left", "c")] {
+            #expect(controller.screenState().set?.setId == side)
+            #expect(controller.screenState().set?.rest == nil)
+            time.advance(undoWindowMs)
+            controller.start()
+            time.advance(35_000)
+            controller.confirm(load: nil, reps: nil)
+            #expect(controller.screenState().set?.setId == next)
+        }
+        #expect(watch.queue.events.map(\.set) == ["s:right", "s:right", "s:left", "s:left"])
+        #expect(watch.queue.events.compactMap(\.durationS) == [30, 30])
+        #expect(controller.screenState().set?.rest?.leftS == 90)
     }
 
     @Test func aStopBeforeASecondIsNoSet() {
@@ -464,6 +493,125 @@ struct WatchWorkoutControllerTests {
         #expect(controller.screenState().set?.shownReps == 12)
         #expect(controller.screenState().set?.shownLoad == 22.5)
     }
+
+    // MARK: Started here
+
+    private func begun() -> WatchWorkoutController {
+        watch.isReachable = false
+        let controller = controller()
+        controller.receive(routines: routinesJson())
+        controller.begin(from: "a")
+        time.advance(tapGuardMs)
+        controller.sessionStarted()
+        return controller
+    }
+
+    private var types: [WatchEventType] { watch.queue.events.map(\.type) }
+
+    @Test func aWholeWorkoutWithoutThePhone() {
+        let controller = begun()
+        let id = controller.state.view!.workout.id
+        #expect(watch.begun == [id])
+        #expect(controller.screenState().canFinish)
+        // Its samples are of this workout.
+        measure(controller, 12)
+        #expect(watch.heart.entries.first?.workout == id)
+        controller.confirm(load: 22, reps: 9)
+        time.advance(6 * 60_000)
+        #expect(controller.screenState().trainedMin == 6)
+        controller.end(workout: id)
+        #expect(types == [.begin, .done, .end])
+        #expect(watch.ends == [true])
+        #expect(controller.screenState().ended == .saved)
+        #expect(!controller.screenState().hasWorkout)
+        // The phone takes them all.
+        controller.receive(snapshot: snapshot(nil, acks: 3), version: 1)
+        #expect(controller.screenState().ended == .none)
+        #expect(watch.own == nil)
+        #expect(watch.queue.events.isEmpty)
+        #expect(!watch.signals.contains(.opened))
+    }
+
+    @Test func aWorkoutStartedHereComesBackAfterTheAppWasClosed() {
+        let first = begun()
+        first.confirm(load: 22, reps: 9)
+        let id = first.state.view?.workout.id
+        let again = controller()
+        #expect(again.state.view?.workout.id == id)
+        #expect(again.state.view?.doneSets == 1)
+        // Also with another one open on the phone, until the phone has the begin.
+        again.receive(snapshot: snapshot("w"), version: 1)
+        #expect(again.state.view?.workout.id == id)
+    }
+
+    @Test func aDoubleTapOnStartDoesNotTickTheFirstSet() {
+        let controller = controller()
+        controller.receive(routines: routinesJson())
+        controller.begin(from: "a")
+        controller.confirm(load: 20, reps: 10)
+        controller.begin(from: "b")
+        #expect(types == [.begin])
+    }
+
+    @Test func thrownAwayItsRoutineKeepsItsPlace() {
+        let controller = begun()
+        #expect(controller.state.begun == ["a"])
+        time.advance(10 * 60_000)
+        controller.end(workout: controller.state.view!.workout.id)
+        #expect(controller.state.begun == [])
+        #expect(controller.screenState().ended == .none)
+        #expect(watch.ends == [false])
+        #expect(types == [.begin, .end])
+    }
+
+    @Test func thePhoneIsWaitedForAMomentAtTheEnd() {
+        let controller = begun()
+        watch.isReachable = true
+        controller.confirm(load: 22, reps: 9)
+        controller.end(workout: controller.state.view!.workout.id)
+        #expect(controller.screenState().ended == .waiting)
+        time.advance(2_000)
+        #expect(controller.screenState().ended == .saved)
+        controller.leftFront()
+        #expect(controller.screenState().ended == .none)
+    }
+
+    @Test func onlyAWorkoutThePageCanEndIsFinishedHere() {
+        let controller = running()
+        controller.end(workout: "w")
+        #expect(types == [])
+        controller.showFinishHint()
+        #expect(!controller.screenState().hint)
+    }
+
+    @Test func aNewListIsAnsweredOnceWithWhatTheWatchHolds() {
+        let controller = controller()
+        controller.receive(routines: routinesJson(madeMs: 7))
+        controller.receive(routines: routinesJson(madeMs: 7))
+        #expect(watch.events.count == 1)
+        #expect(watch.events[0].contains(#""routines":7,"events":[]"#))
+        controller.receive(routines: routinesJson(madeMs: 6))
+        #expect(watch.routines == routinesJson(madeMs: 7))
+        controller.receive(routines: routinesJson(madeMs: 8))
+        #expect(watch.routines == routinesJson(madeMs: 8))
+    }
+
+    @Test func theHintIsShownOncePerWorkoutUntilTheQuestionWasOpened() {
+        let controller = begun()
+        controller.showFinishHint()
+        #expect(controller.screenState().hint)
+        time.advance(finishHintMs)
+        #expect(!controller.screenState().hint)
+        controller.showFinishHint()
+        #expect(!controller.screenState().hint)
+        controller.end(workout: controller.state.view!.workout.id)
+        controller.begin(from: "b")
+        controller.showFinishHint()
+        #expect(controller.screenState().hint)
+        controller.finishAsked()
+        #expect(!controller.screenState().hint)
+        #expect(watch.finishLearned)
+    }
 }
 
 @MainActor
@@ -483,6 +631,10 @@ struct WatchFileStoreTests {
         #expect(store.appendHeart(entry))
         store.usedAtMs = 11
         store.shownWorkout = "w"
+        store.saveRoutines("{\n\"r\":1}")
+        store.saveOwn("{}")
+        store.begunRoutines = ["a": 5, "b": 6]
+        store.finishLearned = true
 
         let again = WatchFileStore(folder: folder)
         #expect(again.watchId == store.watchId)
@@ -491,5 +643,13 @@ struct WatchFileStoreTests {
         #expect(again.loadHeart().entries == [entry])
         #expect(again.usedAtMs == 11)
         #expect(again.shownWorkout == "w")
+        #expect(again.loadRoutines() == "{\n\"r\":1}")
+        #expect(again.loadOwn() == "{}")
+        #expect(again.begunRoutines == ["a": 5, "b": 6])
+        #expect(again.finishLearned)
+        again.saveOwn(nil)
+        again.begunRoutines = [:]
+        #expect(WatchFileStore(folder: folder).loadOwn() == nil)
+        #expect(WatchFileStore(folder: folder).begunRoutines == [:])
     }
 }

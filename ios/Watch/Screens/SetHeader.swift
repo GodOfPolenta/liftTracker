@@ -6,13 +6,33 @@ import SwiftUI
 struct SetHeader: View {
     let set: SetToDo
     let metrics: Metrics
+    /// How to finish, in place of all the lines: neither wheels nor button move.
+    let hint: Bool
 
     var body: some View {
+        lines
+            .opacity(hint ? 0 : 1)
+            .accessibilityHidden(hint)
+            .overlay {
+                if hint {
+                    Text(Strings.text("finish_hint"))
+                        .font(Metrics.title(metrics.status))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, metrics.side)
+                }
+            }
+    }
+
+    private var lines: some View {
         VStack(spacing: 0) {
             statusLine
                 .font(Metrics.text(metrics.status))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
+                // Smaller only for want of width: the stack would squeeze it for want of height too.
+                .fixedSize(horizontal: false, vertical: true)
             if let group = set.group {
                 Text(group)
                     .font(Metrics.text(metrics.group))

@@ -18,7 +18,7 @@ struct BottomButton: View {
     let action: @MainActor () -> Void
 
     var body: some View {
-        Button(action: { action() }) {
+        Button(action: { SwipeGuard.tap(action) }) {
             label
                 .frame(maxWidth: .infinity)
                 .frame(height: metrics.buttonHeight)
@@ -43,6 +43,43 @@ struct BottomButton: View {
                 .font(Metrics.title(metrics.name + 2))
                 .lineLimit(1)
         }
+    }
+}
+
+/// The button at the bottom for what cannot be taken back: a tap in the moment after it appears does nothing.
+struct GuardedButton: View {
+    let title: String
+    let metrics: Metrics
+    let action: @MainActor () -> Void
+
+    @State private var shown = ContinuousClock.now
+
+    var body: some View {
+        BottomButton(face: .word(title), metrics: metrics) {
+            if shown.duration(to: .now) >= .milliseconds(tapGuardMs) { action() }
+        }
+        .onAppear { shown = .now }
+    }
+}
+
+/// A smaller choice above the button at the bottom. Drawn 32 high; what can be tapped is 44.
+struct SmallButton: View {
+    let title: String
+    let metrics: Metrics
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: { SwipeGuard.tap(action) }) {
+            Text(title)
+                .font(Metrics.text(metrics.status))
+                .lineLimit(1)
+                .padding(.horizontal, 18)
+                .frame(height: 32)
+                .background(Palette.panel, in: Capsule())
+                .frame(minWidth: 88, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(PressedStyle())
     }
 }
 

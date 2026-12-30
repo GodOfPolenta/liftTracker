@@ -136,6 +136,9 @@ private let hostScriptBody = #"""
       watchPublish: function (json) {
         call("watchPublish", [text(json)]);
       },
+      watchRoutines: function (json) {
+        call("watchRoutines", [text(json)]);
+      },
       treadmillOpen: ids("treadmillOpen"),
       machineOpen: function (workoutId, setId, kind) {
         call("machineOpen", [text(workoutId), text(setId), text(kind)]);

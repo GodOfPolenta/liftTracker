@@ -317,6 +317,8 @@ final class WebHost: NSObject, ObservableObject {
             // The page is surely running now, also while WebKit still waits for a picture of a silent server.
             if container.phone.link.deliver == nil { deliver(to: view) }
             container.phone.link.flush()
+        case let .watchRoutines(json):
+            container.phone.link.publishRoutines(json)
         case let .treadmillOpen(workoutId, setId):
             openMachine(workoutId, setId, .treadmill)
         case let .machineOpen(workoutId, setId, kind):
@@ -402,6 +404,7 @@ private extension HostCall {
         case .restStart: "restStart"
         case .restStop: "restStop"
         case .watchPublish: "watchPublish"
+        case .watchRoutines: "watchRoutines"
         case .treadmillOpen: "treadmillOpen"
         case .machineOpen: "machineOpen"
         case .treadmillTaken: "treadmillTaken"

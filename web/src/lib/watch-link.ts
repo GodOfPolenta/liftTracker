@@ -118,7 +118,7 @@ function prepareNow(): void {
         stepKg: unitsOf(state.profile, "en").stepKg,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       },
-    });
+    }, Date.now(), Math.max(0, ...given.lists.map((l) => l.made), ...Object.values(given.held)));
     // Also a new list after every workout: with it the watch forgets which routines were started since.
     const latest = finished(state.workouts.values()).at(0)?.id ?? "";
     const content = latest + contentOf({ message, prepared });

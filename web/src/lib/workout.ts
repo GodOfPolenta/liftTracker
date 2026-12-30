@@ -857,6 +857,12 @@ export function restAfter(w: Workout, exercise: WorkoutExercise, set: WorkoutSet
   return Math.max(own, last.sets.findLast((s) => !isWarmup(s))?.rest_planned_s ?? 0);
 }
 
+/** When the last set was ticked: the seconds of a rest change at whole steps from it. */
+export function restFrom(w: Workout): number | null {
+  const at = lastCompleted(w)?.set.ended_at;
+  return at ? Date.parse(at) : null;
+}
+
 /** The rest running after the most recently completed set; null when nothing was completed yet, in a pause, and when it ended during one. */
 export function restState(w: Workout, now = Date.now()): RestState | null {
   const last = lastCompleted(w);
@@ -867,7 +873,9 @@ export function restState(w: Workout, now = Date.now()): RestState | null {
   const plannedS = restAfter(w, last.exercise, last.set);
   const changeover = plannedS === 0 && goesOn(w, last.exercise, last.set);
   if (now - since >= plannedS * 1000 && !changeover && pausedMs(w, since, now) > 0) return null;
-  return { since, plannedS, remainingS: Math.round(plannedS - (now - since) / 1000), changeover };
+  // A second begun counts whole, as on the watches; `now` may be a little older than the set just ticked.
+  const remainingS = Math.min(plannedS, Math.ceil((since + plannedS * 1000 - now) / 1000)) || 0;
+  return { since, plannedS, remainingS, changeover };
 }
 
 /**

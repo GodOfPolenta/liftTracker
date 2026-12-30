@@ -16,6 +16,7 @@ public enum WatchPayloadError: Error, Equatable {
 public enum WatchPayload {
     public static let snapshotKey = "snapshot"
     public static let versionKey = "v"
+    public static let routinesKey = "routines"
     public static let eventsKey = "events"
     public static let heartKey = "heart"
     public static let liveKey = "live"
@@ -43,6 +44,16 @@ public enum WatchPayload {
     public static func snapshot(_ json: String, version: Int64, using compressor: Compressing) throws -> Encoded {
         let data = try pack(json, compressor)
         return Encoded(dictionary: [snapshotKey: data, versionKey: version], bytes: data.count)
+    }
+
+    /// Phone → watch: the routines ready to start.
+    public static func routines(_ json: String, using compressor: Compressing) throws -> Encoded {
+        let data = try pack(json, compressor)
+        return Encoded(dictionary: [routinesKey: data], bytes: data.count)
+    }
+
+    public static func decodeRoutines(_ dictionary: [String: Any], using compressor: Compressing) -> String? {
+        unpack(dictionary[routinesKey], compressor)
     }
 
     /// Watch → phone: the events and heart messages, nil when there is none.
