@@ -155,6 +155,8 @@ class WatchLink(
             if (!on) remove(KEY_WATCH)
         }
         _enabled.value = on
+        // Just turned on: the search without a workout has its whole time again.
+        if (on && frontSince != null) frontSince = SystemClock.elapsedRealtime()
         ensureService()
     }
 
