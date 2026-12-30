@@ -105,7 +105,7 @@ Nessuno vede gli altri finché non lo decide, nella voce **Persone** in basso, c
 - Gli **amici** dello stesso gruppo che attivano entrambi la condivisione vedono gli uni degli altri gli allenamenti e le
   schede. Mai il peso o i dati di salute. Ognuno sceglie se gli amici vedono battiti, note della scheda e note della
   sessione; queste ultime all'inizio sono spente.
-- Il **coach** è la persona che scegli per un gruppo. Chi accetta gli lascia vedere allenamenti e dati di salute,
+- Il **coach** è la persona che scegli per un gruppo, oppure chi invita da solo qualcuno in **Persone → Allena una persona**, con un codice QR o un link. Chi accetta gli lascia vedere allenamenti e dati di salute,
   scrivere le schede e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
 
 Ognuno può collegare il proprio assistente AI in **Impostazioni → Assistente AI**.

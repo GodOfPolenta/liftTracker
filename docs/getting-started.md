@@ -100,7 +100,7 @@ Nobody sees anyone else until they say so, in the tab **People**, which appears 
 
 - **Friends** in the same group who both turn on sharing see each other's workouts and routines. Never weight or health
   data. Each person chooses whether friends see heart rate, routine notes and session notes; the last are off at first.
-- **A coach** is the person you choose for a group. Whoever accepts lets the coach see workouts and health data, write
+- **A coach** is the person you choose for a group, or anyone who invites someone in **People → Coach someone**, with a QR code or a link. Whoever accepts lets the coach see workouts and health data, write
   routines and leave comments, also with the help of an AI assistant. They can stop at any time.
 
 Everyone can connect their own AI assistant in **Settings → AI assistant**.
