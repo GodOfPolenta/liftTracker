@@ -59,6 +59,7 @@ class WebAppBridge(
     private val copy: CopyBridge,
     private val speech: (language: String?) -> Unit,
     private val hasCamera: () -> Boolean,
+    private val share: (String) -> Unit,
 ) {
     private val main = Handler(Looper.getMainLooper())
 
@@ -240,6 +241,12 @@ class WebAppBridge(
     @JavascriptInterface
     fun handDone() {
         main.post { if (trusted() && copy.inApp()) copy.move.handDone() }
+    }
+
+    @JavascriptInterface
+    fun shareText(text: String?) {
+        val shared = text?.takeIf(::isShareable) ?: return
+        main.post { if (trusted()) share(shared) }
     }
 
     @JavascriptInterface

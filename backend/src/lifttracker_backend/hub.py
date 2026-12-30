@@ -509,11 +509,11 @@ def add_hub_routes(
 
     @app.get("/api/v1/proposals")
     def proposals(who: Who, status: Annotated[str | None, Query()] = None) -> dict[str, Any]:
-        return {"proposals": store.proposals(who.user_id, status)}
+        return {"proposals": store.proposals(who, status)}
 
     @app.get("/api/v1/proposals/{proposal_id}")
     def get_proposal(proposal_id: str, who: Who) -> dict[str, Any]:
-        return store.proposal(uid(proposal_id), who.user_id)
+        return store.proposal(uid(proposal_id), who)
 
     @app.post("/api/v1/proposals/{proposal_id}/decision")
     async def decide(proposal_id: str, request: Request, who: Who) -> dict[str, Any]:
