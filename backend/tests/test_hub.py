@@ -355,6 +355,13 @@ def test_mcp_propose_validate_approve(env):
     found = ok(client, h["coach"], "search_exercises", query="bench press medium")["exercises"]
     assert found[0]["id"] == BENCH
     assert ok(client, h["coach"], "search_exercises", equipment_kind="machine")["exercises"] == []
+    free = ok(client, h["coach"], "search_exercises", equipment_kind="none", query="push", limit=200)["exercises"]
+    assert free and all(e["equipment_kinds"] == [] for e in free)
+    row = ok(client, h["coach"], "search_exercises", query="band row", only_available=False)["exercises"]
+    assert "Seated Band Row" in [e["name_en"] for e in row]
+    for wrong in ({"equipment_kind": "bodyweight"}, {"muscle": "pecs"}):
+        answer = call(client, h["coach"], "search_exercises", **wrong)
+        assert answer["isError"] and "must be one of" in answer["content"][0]["text"]
     assert ok(client, h["coach"], "get_equipment")["achievable"]["barbell_totals_kg"] == [20, 30, 60, 70, 100, 110]
     bad = ok(client, h["coach"], "propose_routine", name="Upper A", content=content(load=72.5, hand=13))
     assert bad["saved"] is False and [e["code"] for e in bad["validation"]["errors"]] == ["load_not_achievable"] * 2
@@ -523,6 +530,18 @@ def test_validation_names_what_the_format_does_not_have(env):
     assert (valid["ok"], valid["errors"], valid["warnings"]) == (True, [], [])
 
 
+def test_a_goblet_squat_is_done_with_a_dumbbell_as_one_load(env):
+    client, h, _ = env
+    squat = next(e for e in builtin()[0].values() if e["source_ref"] == "Goblet_Squat")
+    adjustable = {"id": "d", "kind": "adjustable_dumbbell", "name": "Dumbbells", "quantity": 2}
+    adjustable["attributes"] = {"min_kg": 2, "max_kg": 24, "increment_kg": 2}
+    doc = gym() | {"equipment": [adjustable]}
+    client.put(f"/api/v1/gyms/{GYM}", json=doc, headers=h["alice"])
+    one = {"set_type": "normal", "reps_min": 8, "reps_max": 8, "load_kg": 20, "load_mode": "total"}
+    routine = {"exercises": [{"key": "a", "exercise_id": squat["id"], "rest_s": 90, "sets": [one]}]}
+    assert ok(client, h["coach"], "validate_routine", content=routine)["warnings"] == []
+
+
 def test_a_superset_on_one_station_is_a_warning(env):
     client, h, _ = env
 
@@ -549,7 +568,7 @@ def test_a_superset_on_one_station_is_a_warning(env):
 
 def test_exercises_with_italian_instructions_have_an_italian_name_too():
     translated = [e for e in builtin()[0].values() if e["instructions_it"]]
-    assert len(translated) == 132
+    assert len(translated) == 133
     assert all(e["name_it"] and e["instructions_en"] for e in translated)
 
 

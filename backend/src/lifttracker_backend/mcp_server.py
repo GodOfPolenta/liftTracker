@@ -222,6 +222,18 @@ def principal_in(ctx: Context) -> Principal:
     return principal
 
 
+#: What an exercise may need, as search_exercises takes it.
+EXERCISE_KINDS = (
+    "none",
+    "barbell",
+    "dumbbell_handle",
+    "adjustable_dumbbell",
+    "fixed_weight",
+    "cable_stack",
+    "machine",
+    "band",
+    "other",
+)
 #: Nothing but health data, or files that may hold it (docs/mcp.md, "Health data").
 HEALTH_TOOLS = frozenset({"get_health_overview", "get_health_summary", "list_health_records", "get_recording"})
 HEALTH_KEY = re.compile(r"health|heart|heart_rate|hr_.*|(.*_)?bpm|hrv.*|resting.*|vo2_max")
@@ -704,7 +716,13 @@ def create_mcp(
         ctx: Context,
         query: Annotated[str | None, Field(description="part of the English or Italian name")] = None,
         muscle: Annotated[str | None, Field(description="primary or secondary muscle, e.g. chest, lats")] = None,
-        equipment_kind: Annotated[str | None, Field(description="e.g. barbell, cable_stack, machine")] = None,
+        equipment_kind: Annotated[
+            str | None,
+            Field(
+                description="barbell, dumbbell_handle, adjustable_dumbbell, fixed_weight, cable_stack, machine, "
+                "band, other, or none for the exercises without equipment"
+            ),
+        ] = None,
         only_available: Annotated[bool, Field(description="only exercises the gym's equipment allows")] = True,
         gym_id: Annotated[str | None, Field(description="another gym than the user's default")] = None,
         limit: Annotated[int, Field(ge=1, le=200)] = 30,
@@ -715,16 +733,26 @@ def create_mcp(
         # A gym with nothing written down says nothing: it is not an empty room.
         gym_kinds = {e.get("kind") for e in gym["equipment"]} if gym and gym.get("equipment") else None
         words = (query or "").lower().split()
+        exercises = store.exercises(user_id)
+        muscle, equipment_kind = (muscle or "").strip().lower(), (equipment_kind or "").strip().lower()
+        # A word that is not in the catalog finds nothing, and "nothing" would read as "there is no such exercise".
+        known_muscles = {
+            m for e in exercises.values() for f in ("primary_muscles", "secondary_muscles") for m in e.get(f) or []
+        }
+        if muscle and muscle not in known_muscles:
+            raise ToolError(f"validation_failed: muscle must be one of {', '.join(sorted(known_muscles))}")
+        if equipment_kind and equipment_kind not in EXERCISE_KINDS:
+            raise ToolError(f"validation_failed: equipment_kind must be one of {', '.join(EXERCISE_KINDS)}")
         found = []
-        for e in store.exercises(user_id).values():
+        for e in exercises.values():
             names = f"{e.get('name_en') or ''} {e.get('name_it') or ''}".lower()
             kinds = e.get("equipment_kinds") or []
             muscles = [*(e.get("primary_muscles") or []), *(e.get("secondary_muscles") or [])]
             if e.get("archived") or e.get("deleted_at") or not all(w in names for w in words):
                 continue
-            if muscle and muscle.lower() not in muscles:
+            if muscle and muscle not in muscles:
                 continue
-            if equipment_kind and equipment_kind not in kinds:
+            if equipment_kind and equipment_kind not in (kinds or ["none"]):
                 continue
             if only_available and gym_kinds is not None and kinds and not set(kinds) & gym_kinds:
                 continue
@@ -743,7 +771,8 @@ def create_mcp(
         list has {"from", "to", "step"} for loads at the same distance. `other_gyms` are the ones the user can also
         train in, their own or shared with them: pass its `gym_id` here, to search_exercises and to the proposal when
         the routine is for one of those. `in_use` is the gym the app follows
-        in a workout, for warm-ups and plates. Without `can_edit` a gym is someone else's: only a copy of it can be
+        in a workout, for warm-ups and plates. `gym` null: none is chosen, or with no `other_gyms` none is written down;
+        then ask what they have. Without `can_edit` a gym is someone else's: only a copy of it can be
         changed (save_gym)."""
         user_id = user_of(ctx)
         gym = guarded(lambda: store.gym(user_id, gym_id))
@@ -763,9 +792,7 @@ def create_mcp(
             if gym is None or g["id"] != gym["id"]
         ]
         if gym is None:
-            if others:
-                return {"gym": None, "achievable": None, "other_gyms": others}
-            raise ToolError("not_found: no gym is set up yet")
+            return {"gym": None, "achievable": None, "other_gyms": others}
         achievable = {
             "barbell_totals_kg": loads.brief(loads.barbell_totals(gym)),
             "dumbbell_per_hand_kg": loads.brief(loads.dumbbell_loads(gym)),
@@ -901,9 +928,11 @@ def create_mcp(
 
     @mcp.tool(annotations=READ_ONLY)
     def get_friend_training(ctx: Context, friend_id: str) -> dict[str, Any]:
-        """What a friend has lifted in the last months, by exercise: `last` has the sets of the last days with it.
+        """What a friend has lifted in the last months, by exercise: `last` has the sets of the last days with it,
+        `first` those of the oldest day read.
 
-        Only to write a routine for that friend, when the person asks for it. No health data and no notes.
+        When the person asks for a routine for that friend, or to compare their training with the friend's: read "For a
+        friend" or "Compared with friends" in get_routine_guide. No body weight, health data or notes.
         """
         return guarded(lambda: with_friends.training(user_of(ctx), friend_id))
 
@@ -1344,7 +1373,9 @@ def create_mcp(
             ),
         ],
         rationale: Annotated[str, Field(description="why, shown to the user")],
-        name: Annotated[str | None, Field(description="to rename the routine; needed with as_new")] = None,
+        name: Annotated[
+            str | None, Field(description="to rename the routine, alone too with changes []; needed with as_new")
+        ] = None,
         gym_id: GymArg = None,
         idempotency_key: str | None = None,
         as_new: Annotated[
@@ -1370,7 +1401,8 @@ def create_mcp(
             start = routine["content"]
             if as_new:  # a variant does not take the days of the original: there would be two on the same day
                 start = {k: v for k, v in start.items() if k != "weekdays"}
-            content = apply_changes(start, changes)
+            renamed = name and name.strip() != routine["name"]
+            content = apply_changes(start, changes) if changes or not renamed else start
             if as_new:
                 content = for_once(content, once)
             title = name or routine["name"]

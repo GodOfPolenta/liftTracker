@@ -3,14 +3,14 @@ import { useEffect, useState } from "react";
 import { uuidv7 } from "../lib/ids";
 import { ApiFailure, request } from "../lib/api";
 import { decideProposal, getState, leaveOther, sync } from "../lib/store";
-import { finished, lastOf } from "../lib/plan";
+import { finished, lastOf, weekdaysOf } from "../lib/plan";
 import { other } from "../lib/other";
 import type { MessageKey } from "../lib/messages";
 import { gymInUse } from "../lib/gyms";
 import { exerciseName } from "../lib/search";
-import type { Proposal } from "../lib/types";
+import type { Proposal, RoutineContent } from "../lib/types";
 import { Icon, navigate, Page, useNameLocale, useStore, useT } from "../ui";
-import { RoutineChanges, RoutineSummary } from "./RoutineChanges";
+import { RoutineChanges, useDays } from "./RoutineChanges";
 import { ask } from "../lib/question";
 import { AssistantButton, ChatEntry } from "./Chat";
 import { useWhen } from "./Home";
@@ -18,7 +18,6 @@ import { RoutineList } from "./RoutineList";
 import { RoutineRow } from "./RoutineRow";
 import { forFriend, OUTCOMES, sendTo } from "./ShareRoutine";
 
-/** What a proposal changes, and the two buttons that decide on it. */
 /** What the check found, in the words of the app; what only helps an assistant write better is not for people. */
 const WARNINGS: Record<string, MessageKey> = { equipment_missing: "warn.equipment", equipment_unknown: "warn.unknown", same_station: "warn.station", load_mode_unusual: "warn.dumbbells" };
 
@@ -35,6 +34,23 @@ function useWarnings(p: Proposal): string[] {
   return [...new Set(texts)];
 }
 
+/** All of a routine, as the workout will follow it: nothing of it is approved, or sent, without being seen. */
+function Whole(props: { content: RoutineContent }) {
+  const { exercises } = useStore();
+  const t = useT();
+  const daysText = useDays();
+  const days = weekdaysOf(props.content);
+  const notes = props.content.notes?.trim();
+  return (
+    <>
+      {days.length > 0 && <p>{`${t("changes.days")}: ${daysText(days)}`}</p>}
+      {notes && <p className="written">{t("proposal.notes", { notes })}</p>}
+      <RoutineList content={{ ...props.content, notes: "" }} exercises={exercises} />
+    </>
+  );
+}
+
+/** What a proposal changes, and the two buttons that decide on it. */
 export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision: "approve" | "reject") => void }) {
   const state = useStore();
   const t = useT();
@@ -77,20 +93,22 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
       {p.send_to?.message && <p>{t("proposal.message", { message: p.send_to.message })}</p>}
       {current ? (
         <>
+          {p.name !== current.name && (
+            <p>
+              <span className="muted">{t("changes.name")}: </span>
+              <s>{current.name}</s>
+              <span aria-hidden="true"> → </span>
+              {p.name}
+            </p>
+          )}
           <RoutineChanges before={current.content} after={{ weekdays: current.content.weekdays, ...p.content }} />
           <details>
             <summary>{t("changes.whole")}</summary>
-            <RoutineSummary content={p.content} />
+            <Whole content={p.content} />
           </details>
         </>
-      ) : p.send_to ? (
-        // All of it, notes included: it is what leaves with the button.
-        <>
-          {p.content.notes?.trim() && <p className="written">{t("proposal.notes", { notes: p.content.notes.trim() })}</p>}
-          <RoutineList content={{ ...p.content, notes: "" }} exercises={state.exercises} />
-        </>
       ) : (
-        <RoutineSummary content={p.content} />
+        <Whole content={p.content} />
       )}
       {warnings.map((text) => (
         <p key={text}>

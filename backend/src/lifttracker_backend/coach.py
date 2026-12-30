@@ -5,6 +5,7 @@ Pure functions first, then CoachStore, which reads and writes the notes and comm
 """
 
 import copy
+import itertools
 import json
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -377,6 +378,10 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
                 item = copy.deepcopy(change.get("exercise"))
                 if not isinstance(item, dict):
                     raise _bad(f"change {number}: exercise must be an object")
+                if not item.get("key"):
+                    # Never the key of an exercise just taken out: this is another one.
+                    used = {e.get("key") for e in [*items, *content.get("exercises", [])]}
+                    item["key"] = next(k for n in itertools.count(1) if (k := f"e{n}") not in used)
             else:
                 if "after_key" not in change or after == change.get("key"):
                     raise _bad(f"change {number}: after_key must be another exercise's key, or null for first")

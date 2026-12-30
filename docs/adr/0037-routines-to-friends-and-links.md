@@ -34,4 +34,5 @@ the same server, some on another one (ADR 0026), and some have no account anywhe
 - The link depends on the public page. The app also reads the link when it is pasted, without that page.
 - The form of the data has a version, because links live longer than apps.
 - Another assistant may read what a friend shares with the person it works for. The choice to share says so.
+  From backend 0.71 it may read it also to compare the two, when the person asks: the same data, and the choice to share says this too.
 - No notifications: the routine is there when the app is opened.
