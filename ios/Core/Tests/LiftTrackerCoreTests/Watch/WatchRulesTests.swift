@@ -110,6 +110,14 @@ struct WatchPayloadTests {
         #expect(WatchPayload.decodeSnapshot(["v": 7], using: NoCompression()) == nil)
     }
 
+    @Test func routinesGoBesideTheSnapshot() throws {
+        let routines = try WatchPayload.routines("r", using: NoCompression()).dictionary
+        let both = try WatchPayload.snapshot("{}", version: 7, using: NoCompression()).dictionary.merging(routines) { $1 }
+        #expect(WatchPayload.decodeRoutines(both, using: NoCompression()) == "r")
+        #expect(WatchPayload.decodeSnapshot(both, using: NoCompression())?.json == "{}")
+        #expect(WatchPayload.decodeRoutines([:], using: NoCompression()) == nil)
+    }
+
     @Test func theMessagesOfTheWatch() throws {
         let encoded = try WatchPayload.messages(events: "e", heart: nil, using: NoCompression())
         #expect(Array(encoded.dictionary.keys) == ["events"])
@@ -179,6 +187,32 @@ struct WatchPhoneLinkTests {
         #expect(again.published?.version == time.nowMs + 2)
         again.forgetSnapshot()
         #expect(again.published == nil)
+    }
+
+    @Test func routinesGoOnlyWithTheOptionOnAndAreForgottenWithThePage() {
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var sent: [String] = []
+        link.onRoutines = { sent.append($0) }
+        link.publishRoutines("not json")
+        link.setEnabled(false)
+        link.publishRoutines(routinesJson())
+        #expect(sent == [])
+        link.setEnabled(true)
+        #expect(sent == [routinesJson()])
+        link.forgetSnapshot()
+        #expect(link.routines == nil)
+    }
+
+    @Test func aWorkoutStartedOnTheWatchDoesNotOpenIt() {
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var started = 0
+        link.onWorkoutStarted = { done in
+            started += 1
+            done(true)
+        }
+        link.publish(#"{"schema":"lifttracker.watch/1","workout":{"id":"a","begun_on":"x"}}"#)
+        #expect(started == 0)
+        #expect(link.published?.running == true)
     }
 
     @Test func aNewWorkoutIsReportedOnce() {

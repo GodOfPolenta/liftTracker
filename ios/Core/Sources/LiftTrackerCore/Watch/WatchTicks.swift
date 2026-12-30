@@ -34,8 +34,8 @@ public struct WatchTicks {
     public mutating func read(_ message: String, nowMs: Int64) -> [WatchTick] {
         guard let events = EventQueue.parseEvents(message) else { return [] }
         return events.compactMap { event in
-            // The start of a timed set ticks nothing.
-            if event.type == .start { return nil }
+            // Only these tick: the start of a timed set, `begin` and `end` do not.
+            guard event.type == .done || event.type == .undo, let set = event.set else { return nil }
             // What identifies it: the rest may be written differently when it is sent again.
             var key = event
             key.load = nil
@@ -50,7 +50,7 @@ public struct WatchTicks {
             let timely = event.atMs >= nowMs - WatchTicks.maxAgeMs && event.atMs <= nowMs + WatchTicks.maxSkewMs
             if done && !timely { return nil }
             let (ago, overflow) = nowMs.subtractingReportingOverflow(event.atMs)
-            return WatchTick(workout: event.workout, set: event.set, done: done, agoMs: overflow ? 0 : max(ago, 0))
+            return WatchTick(workout: event.workout, set: set, done: done, agoMs: overflow ? 0 : max(ago, 0))
         }
     }
 }

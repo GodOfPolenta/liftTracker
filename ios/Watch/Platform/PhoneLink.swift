@@ -7,6 +7,7 @@ import WatchConnectivity
 @MainActor
 final class PhoneLink: NSObject, WatchSending {
     var onSnapshot: ((String, Int64) -> Void)?
+    var onRoutines: ((String) -> Void)?
     var onReachability: (() -> Void)?
     var onContentDelivered: (() -> Void)?
 
@@ -146,8 +147,10 @@ extension PhoneLink: WCSessionDelegate {
     /// Decodes on the queue of the delegate; only plain values go to the main actor.
     private nonisolated func receive(_ dictionary: [String: Any]) {
         let snapshot = WatchPayload.decodeSnapshot(dictionary, using: Zlib())
+        let routines = WatchPayload.decodeRoutines(dictionary, using: Zlib())
         Task { @MainActor in
             if let snapshot { self.onSnapshot?(snapshot.json, snapshot.version) }
+            if let routines { self.onRoutines?(routines) }
             self.onContentDelivered?()
         }
     }

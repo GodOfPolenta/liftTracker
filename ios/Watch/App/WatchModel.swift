@@ -56,6 +56,7 @@ final class WatchModel: ObservableObject {
     private func wire() {
         controller.onChange = { [weak self] in self?.changed() }
         phone.onSnapshot = { [weak self] json, version in self?.controller.receive(snapshot: json, version: version) }
+        phone.onRoutines = { [weak self] json in self?.controller.receive(routines: json) }
         phone.onReachability = { [weak self] in self?.controller.reachabilityChanged() }
         health.onStarted = { [weak self] startedAtMs in self?.controller.sessionStarted(startedAtMs: startedAtMs) }
         health.onReading = { [weak self] bpm, atMs in self?.controller.heartReading(bpm: bpm, atMs: atMs) }
@@ -86,7 +87,10 @@ final class WatchModel: ObservableObject {
             cancel: { [controller] setId in controller.cancel(setId: setId) },
             turnedReps: { [controller] reps in controller.turned(reps: reps) },
             turnedLoad: { [controller] load in controller.turned(load: load) },
-            more: { [weak self] in self?.showsMore = true }
+            more: { [weak self] in self?.showsMore = true },
+            begin: { [controller] id in controller.begin(from: id) },
+            end: { [controller] id in controller.end(workout: id) },
+            leaveSaved: { [controller] in controller.leftFront() }
         )
     }
 
@@ -95,6 +99,7 @@ final class WatchModel: ObservableObject {
     func scenePhaseChanged(_ phase: ScenePhase) {
         active = phase == .active
         updateScreenOpen()
+        if phase == .background { controller.leftFront() }
         guard active else { return }
         controller.becameActive()
         Task {

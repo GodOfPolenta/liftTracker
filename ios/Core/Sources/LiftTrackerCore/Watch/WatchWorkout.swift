@@ -12,14 +12,23 @@ public struct WatchView: Equatable, Sendable {
     public var restS: Int
     /// Id of the set done last.
     public var lastDone: String?
+    /// Started on this watch and not yet acknowledged by the phone.
+    public var own: Bool
 
-    public init(workout: SnapshotWorkout, current: Int?, restEndMs: Int64?, restS: Int, lastDone: String?) {
+    public init(workout: SnapshotWorkout, current: Int?, restEndMs: Int64?, restS: Int, lastDone: String?,
+                own: Bool = false) {
         self.workout = workout
         self.current = current
         self.restEndMs = restEndMs
         self.restS = restS
         self.lastDone = lastDone
+        self.own = own
     }
+
+    /// Whether the watch offers to finish the workout.
+    public var canFinish: Bool { own || workout.canEnd }
+
+    public var doneSets: Int { workout.sets.filter(\.done).count }
 
     /// The set to do, or nil when all are done.
     public var currentSet: SnapshotSet? {
@@ -84,6 +93,8 @@ public enum WatchWorkout {
             case .done: done(index, event)
             case .undo: undo(index)
             case .start: start(index, event)
+            // Of the whole workout: what they change is in `WatchShown`.
+            case .begin, .end: break
             }
         }
 

@@ -9,4 +9,9 @@ struct WorkoutActions {
     var turnedReps: @MainActor (Int?) -> Void
     var turnedLoad: @MainActor (Double?) -> Void
     var more: @MainActor () -> Void
+    /// Starts the prepared workout with this id.
+    var begin: @MainActor (_ id: String) -> Void
+    /// Finishes the workout, or deletes it without a set done.
+    var end: @MainActor (_ workoutId: String) -> Void
+    var leaveSaved: @MainActor () -> Void
 }

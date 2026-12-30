@@ -2,10 +2,18 @@
 import LiftTrackerCore
 import SwiftUI
 
-/// One set per screen, centred and symmetrical for either wrist; the whole display, nothing scrolls.
+/// One set per screen, centred and symmetrical for either wrist; the whole display, only the list of routines scrolls.
 struct WorkoutScreen: View {
+    /// How far a finger goes to the right to go back, and how much more than up or down.
+    private static let swipeWidth: CGFloat = 45
+
     let state: WorkoutScreenState
+    let shown: WatchScreen
+    /// Nil without routines.
+    let routine: RoutineScreenState?
+    let canGoBack: Bool
     let actions: WorkoutActions
+    let moves: ScreenMoves
     /// Wrist down.
     let dimmed: Bool
 
@@ -21,6 +29,22 @@ struct WorkoutScreen: View {
         }
         .background(Palette.background.ignoresSafeArea())
         .foregroundStyle(Palette.text)
+        .contentShape(Rectangle())
+        .simultaneousGesture(swipeBack, including: swipes ? .all : .subviews)
+        .accessibilityAction(.escape) { if swipes { moves.back() } }
+    }
+
+    private var swipes: Bool { !dimmed && (state.hasWorkout ? state.canFinish : canGoBack) }
+
+    private var swipeBack: some Gesture {
+        DragGesture(minimumDistance: 15)
+            .onChanged { drag in
+                if abs(drag.translation.width) > abs(drag.translation.height) { SwipeGuard.moved() }
+            }
+            .onEnded { drag in
+                let (width, height) = (drag.translation.width, abs(drag.translation.height))
+                if width >= Self.swipeWidth && width > 2 * height { moves.back() }
+            }
     }
 
     private func content(_ metrics: Metrics) -> some View {
@@ -29,19 +53,59 @@ struct WorkoutScreen: View {
                 RestEdge(fraction: rest.fraction, cornerRadius: metrics.cornerRadius, dimmed: dimmed)
             }
             if dimmed {
-                DimmedView(state: state, metrics: metrics)
+                DimmedView(state: state, routine: routine, metrics: metrics)
             } else {
-                if let set = state.set {
-                    if set.timed {
-                        TimedSetView(state: state, set: set, metrics: metrics, actions: actions)
-                    } else {
-                        SetView(state: state, set: set, metrics: metrics, actions: actions)
-                    }
-                } else {
-                    MessageView(state: state, metrics: metrics, actions: actions)
-                }
+                screen(metrics)
             }
             HeartLine(state: state, metrics: metrics)
+            if canGoBack && !dimmed && (shown == .list || shown == .routine) {
+                BackButton(metrics: metrics, action: moves.back)
+            }
         }
+    }
+
+    @ViewBuilder
+    private func screen(_ metrics: Metrics) -> some View {
+        switch shown {
+        case .question:
+            FinishQuestion(state: state, metrics: metrics, onFinish: end, onGoOn: moves.goOn)
+        case .workout:
+            workout(metrics)
+        case .blank:
+            Color.clear
+        case .saved:
+            SavedView(metrics: metrics, onClose: actions.leaveSaved)
+        case .list:
+            if let routine { RoutineList(routine: routine, metrics: metrics, onPick: moves.pick, onMore: actions.more) }
+        case .routine:
+            if let routine {
+                RoutineHome(routine: routine, metrics: metrics, onStart: actions.begin, onOthers: moves.openList,
+                            onMore: actions.more)
+                    // Another routine is another screen: its button waits a moment again.
+                    .id(routine.face.name)
+            }
+        case .noRoutines:
+            NoRoutines(metrics: metrics, onMore: actions.more)
+        }
+    }
+
+    @ViewBuilder
+    private func workout(_ metrics: Metrics) -> some View {
+        if let set = state.set {
+            if set.timed {
+                TimedSetView(state: state, set: set, metrics: metrics, actions: actions)
+            } else {
+                SetView(state: state, set: set, metrics: metrics, actions: actions)
+            }
+        } else if state.hasWorkout && state.canFinish {
+            CompleteView(state: state, metrics: metrics, onUndo: actions.undo, onFinish: end)
+        } else {
+            MessageView(state: state, metrics: metrics, actions: actions)
+        }
+    }
+
+    private func end() {
+        if let id = state.workoutId { actions.end(id) }
+        moves.goOn()
     }
 }

@@ -5,6 +5,7 @@ import Foundation
 public enum WatchProtocol {
     public static let snapshotSchema = "lifttracker.watch/1"
     public static let eventsSchema = "lifttracker.watch-events/1"
+    public static let routinesSchema = "lifttracker.watch-routines/1"
     public static let heartSchema = "lifttracker.watch-heart/1"
     public static let liveSchema = "lifttracker.watch-live/1"
 

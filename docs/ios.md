@@ -73,20 +73,26 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
 | Direction | Keys | How |
 | --- | --- | --- |
 | Phone → watch | `snapshot`: zlib-compressed JSON (Data), `v`: number that only grows (Unix ms) | Application context at every change, and an interactive message as well when the watch app is reachable. The watch ignores a `v` not above the last one |
+| Phone → watch | `routines`: the routines ready to start, zlib-compressed JSON | In the same application context as the snapshot, which always holds the latest of both, and an interactive message as well when the watch app is reachable and the list is small enough |
 | Watch → phone | `events` and `heart`: the two messages, zlib-compressed | Interactive message when the phone is reachable, which also wakes the phone app; otherwise the latest of both in the application context |
 | Watch → phone | `live`: the live value, not compressed | Interactive message only, dropped when not reachable |
 
 - "Connected" means reachable. The rules for storing, repeating and acknowledging do not change; the watch sends its queue
   when the phone becomes reachable, not on a subscription.
 - The option "Use the watch during workouts" is **on** by default: WatchConnectivity costs nothing without a workout.
-- **Opening.** With a new workout the phone asks HealthKit to start the watch app (`startWatchApp`). It opens the
+- **Starting and finishing on the watch** ([ADR 0041](adr/0041-start-on-the-watch.md)) as on Wear OS, also without the
+  phone. The list arrives by itself once the phone app has prepared it, even with the watch app closed. A workout goes to the phone app when it is reachable
+  or woken by the message; its page makes the real workout the next time it is in front.
+- **Going back** is the swipe to the right, or the arrow at the top left among the routines. During a workout the swipe
+  asks whether to finish it.
+- **Opening.** With a new workout, unless it was started on the watch, the phone asks HealthKit to start the watch app (`startWatchApp`). It opens the
   workout screen, and the switch "Open with the workout" of the watch app is not needed. A workout counts as
   opened only once that succeeded; after a failure it is tried again when the watch app becomes installed or the
   connection is set up.
 - **Ending from the phone.** Turning the option off, removing the server or configuring one of another origin
   during a workout sends the last snapshot with `workout: null` (new `v`, same acknowledgements), so the watch
   stops showing and measuring it.
-- **Workout session.** While a snapshot holds a workout the watch app runs an `HKWorkoutSession` (traditional
+- **Workout session.** While a workout is shown the watch app runs an `HKWorkoutSession` (traditional
   strength training, indoor). It keeps the app running with the wrist down and gives the heart rate. The 5 s windows are as
   in `watch-protocol.md`, each reading at the time it was measured.
 - When the workout ends the session is saved in Apple Health if it lasted 5 minutes or more, otherwise thrown away.
@@ -152,3 +158,4 @@ server reachable.
 | 0.7 | The server's page opens also when the server is out of reach |
 | 0.8 | The page no longer waits for the app: messages in place of `window.prompt` |
 | 0.9 | Links `lifttracker://routine/…` and `shareText` |
+| 0.10 | Starting and finishing a workout on the watch: `routines` |

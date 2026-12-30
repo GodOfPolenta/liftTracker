@@ -81,7 +81,7 @@ the text size chosen in the system.
 | 680 to 899 | The same, 640 wide, panels with rounded corners |
 | From 900 | Tabs in a column on the left, two columns, the animation of an exercise beside its sets, the button under them |
 | Watch | One set per screen, everything centred and symmetrical for either wrist |
-| Square watch (Apple Watch) | The same order from top to bottom. The rest empties along the rounded edge of the screen, the button is a full-width capsule at the bottom, the two wheels fill the width |
+| Square watch (Apple Watch) | The same order from top to bottom. The rest empties along the rounded edge of the screen, the button is a full-width capsule at the bottom, the two wheels fill the width. The other routines are behind a small capsule above "Start", and lists have an arrow at the top left beside the swipe to the right |
 | Garmin watch | As the round watch, with keys in place of the wheel: see `garmin.md` |
 
 Progress has three parts, Effort, Muscles and Strength: chosen with buttons on a phone, one below the other from 900. The

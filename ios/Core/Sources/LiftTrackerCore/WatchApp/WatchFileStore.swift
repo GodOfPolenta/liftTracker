@@ -50,6 +50,16 @@ public final class WatchFileStore: WatchStoring {
         write("snapshot", "\(snapshot.version)\n\(snapshot.json)")
     }
 
+    public func loadRoutines() -> String? { read("routines.json") }
+
+    public func saveRoutines(_ json: String) { write("routines.json", json) }
+
+    public func loadOwn() -> String? { read("own.json") }
+
+    public func saveOwn(_ json: String?) {
+        if let json { write("own.json", json) } else { try? FileManager.default.removeItem(at: url("own.json")) }
+    }
+
     /// Also writes the file again, so that nothing is appended to a line broken by a kill.
     public func loadHeart() -> HeartBuffer {
         let buffer = HeartBuffer.parse(read("heart.jsonl") ?? "")
@@ -81,6 +91,26 @@ public final class WatchFileStore: WatchStoring {
     public var shownWorkout: String? {
         get { meta["shown_workout"] }
         set { setMeta("shown_workout", newValue) }
+    }
+
+    /// "time id" pairs, separated by commas.
+    public var begunRoutines: [String: Int64] {
+        get {
+            let pairs = (meta["begun_routines"] ?? "").split(separator: ",").compactMap { pair -> (String, Int64)? in
+                let parts = pair.split(separator: " ", maxSplits: 1)
+                guard parts.count == 2, let at = Int64(parts[0]) else { return nil }
+                return (String(parts[1]), at)
+            }
+            return Dictionary(pairs, uniquingKeysWith: max)
+        }
+        set {
+            setMeta("begun_routines", newValue.isEmpty ? nil : newValue.map { "\($0.value) \($0.key)" }.joined(separator: ","))
+        }
+    }
+
+    public var finishLearned: Bool {
+        get { meta["finish_learned"] == "true" }
+        set { setMeta("finish_learned", newValue ? "true" : nil) }
     }
 
     private func setMeta(_ key: String, _ value: String?) {

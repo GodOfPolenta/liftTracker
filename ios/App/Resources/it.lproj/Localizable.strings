@@ -242,7 +242,7 @@
 "upload_error_server" = "errore del server";
 "upload_error_unauthorized" = "token errato";
 "upload_error_unreachable" = "server non raggiungibile";
-"watch_desc" = "Conferma le serie dall’Apple Watch. L’allenamento arriva dall’app web.";
+"watch_desc" = "Inizia gli allenamenti e conferma le serie dall’Apple Watch.";
 "watch_state_connected" = "Orologio collegato";
 "watch_state_not_installed" = "L’app sull’orologio non è installata";
 "watch_state_not_paired" = "Nessun Apple Watch abbinato";
