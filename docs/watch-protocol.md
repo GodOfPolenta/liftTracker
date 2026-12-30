@@ -145,7 +145,7 @@ prepares every routine as the workout it would be if it started now, with loads,
 
 - It is written to `snapshot` like a snapshot, told apart by its `schema`. A watch app that does not know it drops it.
 - The phone sends it only while no workout is in progress: when the watch subscribes, and when it changes. The web app makes a new one when
-  something in it is different, at most every few seconds.
+  something in it is different and after every finished workout, at most every few seconds.
 - The watch stores it, then answers with an events message, also with no events, whose `routines` is the new `made_ms`. The web
   app keeps the prepared workouts of that list and of the later ones.
 - A routine without sets is left out; at most 30 are sent, in the order of today.
@@ -163,7 +163,7 @@ Rules for the watch:
   started again before the phone is back. Ids are UUIDv7. No answer is awaited: the workout is on the screen at once.
 - The copy is stored and shown as if it were a snapshot, with the queue on top, until the phone acknowledges its `begin`. Until then it comes before
   the workout of a snapshot. From then on the snapshot alone counts.
-- A routine started after `made_ms` goes to the end of the list, without its line, until a new list comes.
+- A routine started after `made_ms` goes to the end of the list, without its line, until a new list comes. Not if that workout was thrown away.
 - `end` finishes the workout. The watch stops showing and measuring it at once, and says that it is kept there until the phone has it.
   With no set done, the workout is thrown away: the watch asks first.
 - A workout started here does not make the watch open by itself again when it comes back in a snapshot.
@@ -269,7 +269,7 @@ The watch is the peripheral. Conventions of `ble-protocol.md` apply.
   the current snapshot, and again whenever it changes. A snapshot that changed while
   another was being written is sent once, in its latest form.
 - With the option on, the phone looks for the watch while a workout is in progress and, for the routines and for what was done on the watch, while
-  the app is on the screen: then for at most a minute after it was opened, without a notification. A link without a workout ends when the app leaves the screen.
+  the app is on the screen: then for at most a minute after it was opened or the option was turned on, without a notification. A link without a workout ends when the app leaves the screen.
 - A subscription alone does not take a waiting watch out of its waiting ("Opening by itself"): only a snapshot with a workout does. It connects to the first watch found and remembers its id; from then on only to
   that one, until the option is turned off and on again.
 

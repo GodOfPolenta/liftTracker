@@ -12,15 +12,19 @@ import java.security.SecureRandom
 
 /**
  * What the workout service keeps between starts: the watch id, the event queue with the next number, the last
- * snapshot and the setting "open with the workout". Queue and snapshot writes are synchronous (`commit`), so call
- * them off the main thread.
+ * snapshot, the routines, the workout started here and the setting "open with the workout". Queue and file writes
+ * are synchronous (`commit`), so call them off the main thread.
  */
 @SuppressLint("ApplySharedPref", "UseKtx")
+@Suppress("TooManyFunctions")
 class WorkoutStore(
     context: Context,
 ) {
     private val prefs = context.getSharedPreferences("workout", Context.MODE_PRIVATE)
     private val snapshotFile = AtomicFile(File(context.filesDir, "workout-snapshot.json"))
+
+    private val routinesFile = AtomicFile(File(context.filesDir, "workout-routines.json"))
+    private val ownFile = AtomicFile(File(context.filesDir, "workout-own.json"))
 
     init {
         // Left by the versions that counted reps.
@@ -52,6 +56,38 @@ class WorkoutStore(
     var shownWorkout: String?
         get() = prefs.getString(KEY_SHOWN, null)
         set(value) = prefs.edit().putString(KEY_SHOWN, value).apply()
+
+    /** Whether routines were received, without reading them. */
+    val hasRoutines: Boolean get() = routinesFile.baseFile.exists()
+
+    fun loadRoutines(): String? = read(routinesFile)
+
+    fun saveRoutines(json: String) = write(routinesFile, json)
+
+    /** The workout started on this watch, as a snapshot. */
+    fun loadOwn(): String? = read(ownFile)
+
+    fun saveOwn(json: String) = write(ownFile, json)
+
+    fun deleteOwn() = ownFile.delete()
+
+    /** Prepared workouts started since the routines were made: their id and when. */
+    var begun: Map<String, Long>
+        get() =
+            prefs
+                .getStringSet(KEY_BEGUN, null)
+                .orEmpty()
+                .mapNotNull { line ->
+                    line.substringBefore(' ').toLongOrNull()?.let { line.substringAfter(' ') to it }
+                }.toMap()
+        set(value) {
+            prefs.edit().putStringSet(KEY_BEGUN, value.map { (id, atMs) -> "$atMs $id" }.toSet()).commit()
+        }
+
+    /** The hint on how to finish is shown once. */
+    var finishHintShown: Boolean
+        get() = prefs.getBoolean(KEY_FINISH_HINT, false)
+        set(value) = prefs.edit().putBoolean(KEY_FINISH_HINT, value).apply()
 
     fun loadQueue(): EventQueue {
         val events =
@@ -103,5 +139,7 @@ class WorkoutStore(
         const val KEY_OPEN_WITH_WORKOUT = "open_with_workout"
         const val KEY_USED_AT = "used_at"
         const val KEY_SHOWN = "shown_workout"
+        const val KEY_BEGUN = "begun_routines"
+        const val KEY_FINISH_HINT = "finish_hint_shown"
     }
 }

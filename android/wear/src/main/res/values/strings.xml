@@ -32,10 +32,7 @@
     <string name="hr_error_permission">Allow Bluetooth and heart rate access to start.</string>
     <string name="sensor_app_name">Sensor</string>
     <string name="workout_channel">Workout</string>
-    <string name="workout_none">Start the workout on the phone</string>
     <string name="workout_complete">Workout complete, finish it on the phone</string>
-    <string name="workout_connected">Phone connected</string>
-    <string name="workout_waiting">Waiting for the phone</string>
     <string name="workout_not_connected">Phone not connected</string>
     <string name="workout_permission">Allow nearby devices for liftTracker in the watch settings.</string>
     <string name="workout_confirm">Set done</string>
@@ -58,4 +55,32 @@
     <string name="workout_started">Workout started</string>
     <string name="test_mode_title">Test mode</string>
     <string name="test_mode_desc">Records movements, heart rate and Bluetooth messages in a file on this watch, to find problems. It also shows the pages used for testing.</string>
+    <string name="routines_other">Other routines</string>
+    <string name="routines_choose">Choose a routine</string>
+    <string name="routines_start">Start</string>
+    <string name="routines_none">No routines on the watch</string>
+    <string name="routines_none_text">Open liftTracker on your phone: your routines will arrive here.</string>
+    <string name="finish_question">Finish the workout?</string>
+    <plurals name="finish_sets_done">
+        <item quantity="one">%1$d of %2$d sets done</item>
+        <item quantity="other">%1$d of %2$d sets done</item>
+    </plurals>
+    <string name="finish_and_save">Finish and save</string>
+    <string name="delete_question">Delete the workout?</string>
+    <string name="delete_no_sets">No sets done</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="finish_hint">To finish, swipe right</string>
+    <string name="complete_all">All sets done</string>
+    <plurals name="complete_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="complete_sets_in_minutes">
+        <item quantity="one">%1$d set in %2$d min</item>
+        <item quantity="other">%1$d sets in %2$d min</item>
+    </plurals>
+    <string name="complete_finish">Finish</string>
+    <string name="saved_title">Workout saved on the watch</string>
+    <string name="saved_text">It will arrive on your phone when you open liftTracker there, with the watch nearby.</string>
+    <string name="saved_close">Close</string>
 </resources>

@@ -51,6 +51,9 @@ characters.
 | `open_watch` | phone | The phone asked the watch to open. `result`: `sent`, `no watch app`, or the error |
 | `snapshot` | both | `json` as sent or received (`watch-protocol.md`) |
 | `message` | both | `json` of a message from the watch, as sent or received, live values included |
+| `routines` | both | The list of routines (`watch-protocol.md`): `count`; on the watch also `made_ms` |
+| `begin` | watch | A workout started on the watch: `workout`, `from` |
+| `end` | watch | A workout finished or deleted on the watch: `workout`, `done_sets` |
 | `written` | phone | `version` of the snapshot the watch has confirmed |
 | `treadmill` | phone | Once a second while connected: `phase`, `reconnecting`, `speed_mps`, `incline_percent`, `distance_m`, `bpm`, `bpm_source`, `control` (on), `status` |
 | `treadmill_command` | phone | `command` (`incline`, `start`, `stop`, `resistance`), `value`, `result` (null: the belt moved before the answer), `answer_ms` (5000 or more: no answer) |

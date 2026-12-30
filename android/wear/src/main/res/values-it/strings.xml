@@ -31,10 +31,7 @@
     <string name="hr_error_permission">Consenti Bluetooth e rilevamento dei battiti per avviare.</string>
     <string name="sensor_app_name">Sensore</string>
     <string name="workout_channel">Allenamento</string>
-    <string name="workout_none">Avvia l\'allenamento sul telefono</string>
     <string name="workout_complete">Allenamento completo, terminalo sul telefono</string>
-    <string name="workout_connected">Telefono collegato</string>
-    <string name="workout_waiting">In attesa del telefono</string>
     <string name="workout_not_connected">Telefono non collegato</string>
     <string name="workout_permission">Consenti i dispositivi nelle vicinanze a liftTracker dalle impostazioni dell\'orologio.</string>
     <string name="workout_confirm">Serie fatta</string>
@@ -57,4 +54,32 @@
     <string name="workout_started">Allenamento iniziato</string>
     <string name="test_mode_title">Modalità test</string>
     <string name="test_mode_desc">Registra movimenti, battito e messaggi Bluetooth in un file su questo orologio, per trovare i problemi. Mostra anche le pagine usate per le prove.</string>
+    <string name="routines_other">Altre schede</string>
+    <string name="routines_choose">Scegli una scheda</string>
+    <string name="routines_start">Inizia</string>
+    <string name="routines_none">Nessuna scheda sull\'orologio</string>
+    <string name="routines_none_text">Apri liftTracker sul telefono: le tue schede arriveranno qui.</string>
+    <string name="finish_question">Terminare l\'allenamento?</string>
+    <plurals name="finish_sets_done">
+        <item quantity="one">%1$d serie fatta su %2$d</item>
+        <item quantity="other">%1$d serie fatte su %2$d</item>
+    </plurals>
+    <string name="finish_and_save">Termina e salva</string>
+    <string name="delete_question">Eliminare l\'allenamento?</string>
+    <string name="delete_no_sets">Nessuna serie fatta</string>
+    <string name="delete_confirm">Elimina</string>
+    <string name="finish_hint">Per terminare, scorri verso destra</string>
+    <string name="complete_all">Hai fatto tutte le serie</string>
+    <plurals name="complete_sets">
+        <item quantity="one">%1$d serie</item>
+        <item quantity="other">%1$d serie</item>
+    </plurals>
+    <plurals name="complete_sets_in_minutes">
+        <item quantity="one">%1$d serie in %2$d min</item>
+        <item quantity="other">%1$d serie in %2$d min</item>
+    </plurals>
+    <string name="complete_finish">Termina</string>
+    <string name="saved_title">Allenamento salvato sull\'orologio</string>
+    <string name="saved_text">Arriverà sul telefono quando apri liftTracker lì, con l\'orologio vicino.</string>
+    <string name="saved_close">Chiudi</string>
 </resources>
