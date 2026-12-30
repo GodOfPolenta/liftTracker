@@ -47,7 +47,12 @@ import {
   setSided,
   startTimer,
   stopTimer,
+  setSidedTime,
   sided,
+  sidedTime,
+  sideToHold,
+  holdGoal,
+  HELD_ON,
   takeLighter,
   toggleSet,
   totalLoadKg,
@@ -64,7 +69,7 @@ import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
 import { ExercisePicker } from "./ExercisePicker";
-import { setText } from "./setText";
+import { setText, sidesText } from "./setText";
 
 /** Nothing of it is held one in each hand, so "per hand" would mean nothing. */
 function wholeLoad(exercise: Exercise): boolean {
@@ -120,7 +125,7 @@ const focusReps = (setId: string) => focusField(setId, "reps");
 
 /** The same for the seconds of a set held for a time and ticked without its timer. */
 function missingTime(set: WorkoutSet, exercise: Exercise | undefined): boolean {
-  return !set.completed && isHeld(exercise) && !set.duration_s;
+  return !set.completed && isHeld(exercise) && (!set.duration_s || (sideToHold(set) === "left" && !holdGoal(set)));
 }
 
 const askedLoad = new Set<string>();
@@ -164,6 +169,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
     </span>
   );
   const nextText = next ? setText(next.set, u, t, exercises.get(next.exercise.exercise.id)) : "";
+  const leftSide = next !== null && sideToHold(next.set) === "left";
   useEffect(() => {
     reportRest(restStart !== null && restEnd !== null && restEnd > Date.now() ? { startMs: restStart, endMs: restEnd, title: nextTitle, text: nextText } : null);
   }, [restStart, restEnd, nextTitle, nextText]);
@@ -198,16 +204,18 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
   };
   if (running) {
     const ms = now - Date.parse(running.set.started_at!);
-    const goal = running.set.duration_s ? t("workout.goal", { reps: clock(running.set.duration_s) }) : "";
+    const seconds = holdGoal(running.set);
+    const goal = seconds ? t("workout.goal", { reps: clock(seconds) }) : "";
+    const side = sideToHold(running.set);
     return (
       <div className="dock resting">
         <ProposedChange workout={w} onChosen={() => (tickedAt = Date.now())} />
         <div className="dock-info">
           <div className="grow" role="timer">
             <span className="count">
-              {ms < 0 ? t("workout.getReady") : t("workout.holding")} <b>{ms < 0 ? Math.ceil(-ms / 1000) : clock(Math.floor(ms / 1000))}</b>
+              {side && ms >= 0 ? <strong className="side">{t(`workout.${side}`)}</strong> : t(ms < 0 ? "workout.getReady" : "workout.holding")} <b>{ms < 0 ? Math.ceil(-ms / 1000) : clock(Math.floor(ms / 1000))}</b>
             </span>
-            <span className="coming">{[nextTitle, goal].filter(Boolean).join(" · ")}</span>
+            <span className="coming">{(ms < 0 && side ? [t(`workout.${side}`), nextTitle] : [nextTitle, goal]).filter(Boolean).join(" · ")}</span>
           </div>
           {ms >= 0 && (
             <button aria-label={t("workout.cancelTimer")} onClick={() => props.apply(cancelTimer(w))}>
@@ -310,7 +318,7 @@ function Dock(props: { workout: Workout; turn: string; apply: (next: Workout) =>
               {nextTitle}
             </b>
             <span>
-              {t("workout.ready")} <b className="nowrap">{nextText}</b>
+              {leftSide ? t("workout.left") : t("workout.ready")} <b className="nowrap">{leftSide ? (holdGoal(next.set) ? clock(holdGoal(next.set)!) : "") : nextText}</b>
             </span>
           </span>
           <Icon name="next" size={20} />
@@ -335,10 +343,11 @@ function setLabel(s: WorkoutSet, number: number, t: ReturnType<typeof useT>): st
   return s.set_type === "normal" ? String(number) : `${t(`set.${s.set_type}`).slice(0, 1)}${s.set_type === "warmup" ? number : ""}`;
 }
 
-type Column = "load" | "reps" | "time" | "distance";
+type Column = "load" | "reps" | "time" | "timeRight" | "timeLeft" | "distance";
 
-function columnsOf(fields: Fields): Column[] {
-  return [fields.weight && "load", fields.reps && "reps", fields.duration && "time", fields.distance && "distance"].filter((c) => c !== false && c !== null) as Column[];
+/** `sides`: a time for each side in the place of one. */
+function columnsOf(fields: Fields, sides: boolean): Column[] {
+  return [fields.weight && "load", fields.reps && "reps", ...(sides ? (["timeRight", "timeLeft"] as const) : [fields.duration && ("time" as const)]), fields.distance && "distance"].filter((c) => c !== false && c !== null) as Column[];
 }
 
 /** One set: closed it is a line that says what it is and whether it is done; open, its numbers, "−", "+" and the button that ticks it. */
@@ -371,7 +380,7 @@ function SetRow(props: {
   const [typing, setTyping] = useState<Column | null>(null);
   const p = props.previous;
   const load = p && p.load_kg !== null && fields.weight ? `${u.number(u.shownLoad(p.load_kg))} × ` : "";
-  const previous = p && `${load}${p.reps ?? (timedText(p, u) || "–")}`;
+  const previous = p && `${load}${p.reps ?? ((sidedTime(p) ? sidesText(p) : timedText(p, u)) || "–")}`;
   const numbered = t(s.set_type === "warmup" ? "workout.warmupN" : "workout.setN", { n: props.number });
   const kind = s.set_type === "drop" || s.set_type === "failure" ? t(`set.${s.set_type}`) : "";
   const name = [numbered, kind].filter(Boolean).join(", ");
@@ -383,12 +392,18 @@ function SetRow(props: {
     if (props.current) props.onToggle();
   };
   const minutes = fields.duration === "min";
+  const side = sideToHold(s);
   const steps: Record<Column, ((by: 1 | -1) => void) | null> = {
     load: (by) => onChange({ load_kg: stepLoad(props.loads, s.load_kg, by, props.stepKg) }),
     reps: (by) => onChange({ reps: Math.max(0, (s.reps ?? 0) + by) }),
     time: (by) => onChange({ duration_s: Math.max(0, (s.duration_s ?? 0) + (minutes ? 60 : 5) * by) || null }),
+    timeRight: (by) => onChange({ duration_right_s: Math.max(0, (s.duration_right_s ?? 0) + 5 * by) }),
+    timeLeft: (by) => onChange({ duration_left_s: Math.max(0, (s.duration_left_s ?? 0) + 5 * by) }),
     distance: null,
   };
+  const sideField = (side: "timeRight" | "timeLeft", key: "duration_right_s" | "duration_left_s") => (
+    <NumberField value={s[key] || null} integer label={`${props.names[side]}, ${name}`} placeholder="–" onChange={(v) => onChange({ [key]: v ?? 0 })} onEnter={ahead} onStep={steps[side]!} />
+  );
   const field: Record<Column, () => ReactNode> = {
     load: () => (
       <LoadField value={s.load_kg} makes={props.loads} label={`${props.names.load}, ${name}`} placeholder="–" onChange={(v) => onChange({ load_kg: v })} onEnter={ahead} onStep={steps.load!} />
@@ -407,6 +422,8 @@ function SetRow(props: {
         onStep={steps.time!}
       />
     ),
+    timeRight: () => sideField("timeRight", HELD_ON.right),
+    timeLeft: () => sideField("timeLeft", HELD_ON.left),
     distance: () => (
       <NumberField
         value={s.distance_m == null ? null : u.shownDistance(s.distance_m)}
@@ -417,8 +434,8 @@ function SetRow(props: {
       />
     ),
   };
-  const less: Record<Column, MessageKey> = { load: "a11y.less", reps: "a11y.fewer", time: minutes ? "a11y.minuteLess" : "a11y.fewerSeconds", distance: "a11y.less" };
-  const more: Record<Column, MessageKey> = { load: "a11y.more", reps: "a11y.moreReps", time: minutes ? "a11y.minuteMore" : "a11y.moreSeconds", distance: "a11y.more" };
+  const less: Record<Column, MessageKey> = { load: "a11y.less", reps: "a11y.fewer", time: minutes ? "a11y.minuteLess" : "a11y.fewerSeconds", timeRight: "a11y.fewerSeconds", timeLeft: "a11y.fewerSeconds", distance: "a11y.less" };
+  const more: Record<Column, MessageKey> = { load: "a11y.more", reps: "a11y.moreReps", time: minutes ? "a11y.minuteMore" : "a11y.moreSeconds", timeRight: "a11y.moreSeconds", timeLeft: "a11y.moreSeconds", distance: "a11y.more" };
   return (
     <div
       id={`set-${s.id}`}
@@ -443,7 +460,7 @@ function SetRow(props: {
             <span className="sr-only">{name}, </span>
             {/* Whether the load is per hand is said under the digits of the open set. */}
             <b className="grow" aria-hidden="true">
-              {setText({ ...s, load_mode: "total" }, u, t, props.exercise)}
+              {sidedTime(s) ? `${s.load_kg !== null ? `${u.number(u.shownLoad(s.load_kg))} × ` : ""}${sidesText(s)}` : setText({ ...s, load_mode: "total" }, u, t, props.exercise)}
             </b>
             <span className="sr-only">{setText(s, u, t, props.exercise)}</span>
           </>
@@ -471,7 +488,15 @@ function SetRow(props: {
               )}
               <label>
                 {field[c]()}
-                <span>{props.names[c]}</span>
+                <span>
+                  {props.names[c]}
+                  {c === "timeRight" && side === "left" && (
+                    <>
+                      <Icon name="check" size={16} className="side-done" />
+                      <span className="sr-only">, {t("workout.done")}</span>
+                    </>
+                  )}
+                </span>
               </label>
               {steps[c] && (
                 <button aria-label={t(more[c])} onClick={() => steps[c]!(1)}>
@@ -483,7 +508,7 @@ function SetRow(props: {
           {props.onStart && (
             <button className="primary big" onClick={props.onStart}>
               <Icon name="play" size={24} />
-              {t("workout.startTimer")}
+              {t(side ? (side === "right" ? "workout.startRight" : "workout.startLeft") : "workout.startTimer")}
             </button>
           )}
           <div className="set-actions">
@@ -786,7 +811,11 @@ function ExerciseOptions(props: {
   const place = w.exercises.findIndex((e) => e.id === item.id);
   const finished = item.sets.length > 0 && item.sets.every((s) => s.completed);
   const canWarm = item.sets.some((s) => s.load_kg !== null) && !item.sets.some((s) => s.set_type === "warmup");
-  const perSide = item.sets.some(sided);
+  const known = exercises.get(item.exercise.id);
+  const fields = fieldsOf(known);
+  const held = isHeld(known);
+  const perSide = item.sets.some(held ? sidedTime : sided);
+  const setSides = held ? setSidedTime : setSided;
   return (
     <Sheet title={nameOf(item)} onClosed={props.onClosed}>
       {(close) => {
@@ -829,14 +858,18 @@ function ExerciseOptions(props: {
                 </button>
               </div>
             )}
-            <h2>{t("workout.repsAre")}</h2>
-            <div className="chips">
-              {[false, true].map((side) => (
-                <button key={String(side)} aria-pressed={perSide === side} onClick={() => perSide !== side && change((now) => setSided(now, item.id, side))}>
-                  {t(side ? "workout.repsSide" : "workout.repsAll")}
-                </button>
-              ))}
-            </div>
+            {(fields.reps || held) && (
+              <>
+                <h2>{t(held ? "workout.timeIs" : "workout.repsAre")}</h2>
+                <div className="chips">
+                  {[false, true].map((side) => (
+                    <button key={String(side)} aria-pressed={perSide === side} onClick={() => perSide !== side && change((now) => setSides(now, item.id, side))}>
+                      {t(held ? (side ? "workout.timeSides" : "workout.timeOne") : side ? "workout.repsSide" : "workout.repsAll")}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <button
               className="big danger"
               onClick={() =>
@@ -925,14 +958,16 @@ function ExerciseCard(props: {
   };
   const shown = item.sets.find((s) => !s.completed) ?? item.sets.at(-1);
   const plan = (shown?.set_type === "warmup" ? work[0] : shown)?.planned;
-  const goal = repsText(plan) || timedText(plan ?? {}, u);
+  const sides = item.sets.some(sidedTime);
+  const planned = timedText(plan ?? {}, u);
+  const goal = repsText(plan) || (planned && sides ? `${planned} ${t("set.eachSide")}` : planned);
   const closedText = finished
     ? work.map((s) => setText(s, u, t, exercise).replaceAll(" ", "\u00a0")).join(" · ")
     : [doneCount > 0 ? t("workout.progress", { done: doneCount, sets: setsText(t, work.length) }) : setsText(t, work.length), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
         .filter(Boolean)
         .join(" · ");
   const openText = [goal && t("workout.goal", { reps: goal }), plateText(shown)].filter(Boolean).join(" · ");
-  const columns = columnsOf(fields);
+  const columns = columnsOf(fields, sides);
   // Should the watch take it away meanwhile, the box stays until it is closed.
   // The set to do is open until another is, one at a time; when it changes, the new one opens.
   const kept = opened.turn === props.currentSetId && (opened.set === undefined || item.sets.some((s) => s.id === opened.set));
@@ -958,6 +993,8 @@ function ExerciseCard(props: {
     load: loadMode === "total" ? u.mass : `${u.mass} ${t(loadMode === "per_side" ? "workout.sideShort" : `mode.${loadMode}`)}`,
     reps: item.sets.some(sided) ? `${t("set.reps")} ${t("set.eachSide")}` : t("set.reps"),
     time: t(fields.duration === "min" ? "set.min" : "set.s"),
+    timeRight: t("set.sRight"),
+    timeLeft: t("set.sLeft"),
     distance: u.distance,
   };
   let workIndex = 0;
@@ -1023,9 +1060,10 @@ function ExerciseCard(props: {
         >
           {item.sets.map((s) => (
             <Fragment key={s.id}>
-            {s === work[0] && previous.length > 0 && (
+            {s === work[0] && (previous.length > 0 || sides) && (
               <div className="previous-head" aria-hidden="true">
-                {t("workout.previousShort")}
+                {sides && <span className="sides">{t("workout.sidesShort")}</span>}
+                {previous.length > 0 && t("workout.previousShort")}
               </div>
             )}
             <SetRow
@@ -1056,7 +1094,7 @@ function ExerciseCard(props: {
               onToggle={() => {
                 if (missingLoad(s, exercise)) focusField(s.id, "load");
                 else if (missingReps(s, exercise)) focusReps(s.id);
-                else if (missingTime(s, exercise)) focusField(s.id, "time");
+                else if (missingTime(s, exercise)) focusField(s.id, columns.find((c) => c === (sideToHold(s) === "left" ? "timeLeft" : "timeRight")) ?? "time");
                 else if (s.started_at && !s.completed && state.reopened?.id !== w.id) props.apply(stopTimer(w));
                 else {
                   // Safari leaves the keyboard open when a button is pressed.

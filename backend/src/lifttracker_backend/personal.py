@@ -18,6 +18,7 @@ from .db import Database, next_seq, now_iso
 
 SCHEMA = "lifttracker.export/1"
 SET_FIELDS = ("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right", "duration_s", "distance_m", "rpe")
+SET_FIELDS += ("duration_left_s", "duration_right_s")
 CHUNK = 1024 * 1024
 
 

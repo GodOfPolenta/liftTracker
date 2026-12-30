@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import type { Exercise, Routine, Workout } from "./types";
 import { unitsOf } from "./units";
-import type { WatchEvent } from "./watch";
+import { applyWatchEvent, type WatchEvent } from "./watch";
 import { begunWorkout, contentOf, endedWorkout, keptLists, prepareRoutines } from "./watch-routines";
 import { setsInOrder, updateSet } from "./workout";
 
@@ -84,4 +84,18 @@ test("the lists a watch may still start from are kept", () => {
   expect(keptLists(lists, {}).map((l) => l.made)).toEqual(lists.slice(10).map((l) => l.made));
   expect(keptLists(lists, { a: 28 }).map((l) => l.made)).toEqual([28, 29]);
   expect(keptLists(lists, { a: 2, b: 28 }).map((l) => l.made)).toEqual([2, ...lists.slice(10).map((l) => l.made)]);
+});
+
+test("a set held on each side is begun on the watch as two entries of one set", () => {
+  catalog.set("bridge", { ...catalog.get("row")!, id: "bridge", tracking_type: "duration", unilateral: true });
+  const held = { ...plan("bridge"), sets: [{ set_type: "normal" as const, duration_s: 45 }] };
+  const { message, prepared } = prepare([routine("core", {}, [held as never, plan("row")])]) as any;
+  const from = prepared.workouts[0] as Workout;
+  const ids = message.routines[0].workout.sets.map((s: any) => s.id);
+  const [first] = setsInOrder(from).map(({ set }) => set.id);
+  expect(ids.slice(0, 2)).toEqual([`${first}:right`, `${first}:left`]);
+  let w = begunWorkout(event({ from: from.id, sets: ["s1:right", "s1:left", "s2", "s3"] }), [prepared], NOW)!;
+  w = applyWatchEvent(w, event({ type: "done", set: "s1:right", duration_s: 41, at_ms: NOW + 60_000 }), () => "total", NOW + HOUR);
+  w = applyWatchEvent(w, event({ type: "done", set: "s1:left", duration_s: 44, at_ms: NOW + 120_000 }), () => "total", NOW + HOUR);
+  expect(w.exercises[0]!.sets[0]).toMatchObject({ completed: true, duration_right_s: 41, duration_left_s: 44, duration_s: 41 });
 });

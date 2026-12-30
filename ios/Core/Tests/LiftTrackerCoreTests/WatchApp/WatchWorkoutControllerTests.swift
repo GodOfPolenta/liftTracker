@@ -212,6 +212,27 @@ struct WatchWorkoutControllerTests {
         #expect(watch.signals.filter { $0 == .goalReached }.count == 1)
     }
 
+    /// Two entries of the same set (`docs/watch-protocol.md`, "Timed sets").
+    @Test func theSidesOfASetComeOneAfterTheOtherWithoutARestInBetween() {
+        let controller = controller()
+        controller.receive(snapshot: snapshot(timed: true)
+            .replacingOccurrences(of: #""id":"a","ex":0,"load":20,"reps":10,"rest_s":90"#, with: #""id":"s:right","ex":0,"rest_s":0"#)
+            .replacingOccurrences(of: #""id":"b""#, with: #""id":"s:left""#), version: 1)
+        controller.sessionStarted()
+        for (side, next) in [("s:right", "s:left"), ("s:left", "c")] {
+            #expect(controller.screenState().set?.setId == side)
+            #expect(controller.screenState().set?.rest == nil)
+            time.advance(undoWindowMs)
+            controller.start()
+            time.advance(35_000)
+            controller.confirm(load: nil, reps: nil)
+            #expect(controller.screenState().set?.setId == next)
+        }
+        #expect(watch.queue.events.map(\.set) == ["s:right", "s:right", "s:left", "s:left"])
+        #expect(watch.queue.events.compactMap(\.durationS) == [30, 30])
+        #expect(controller.screenState().set?.rest?.leftS == 90)
+    }
+
     @Test func aStopBeforeASecondIsNoSet() {
         let controller = running(timed: true)
         controller.start()

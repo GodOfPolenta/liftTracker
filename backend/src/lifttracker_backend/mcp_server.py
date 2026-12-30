@@ -256,7 +256,7 @@ def what_was_done(doc: dict[str, Any]) -> dict[str, Any]:
         sets = item.get("sets") or []
         done = [
             kept(s, *("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right"))
-            | kept(s, *("duration_s", "distance_m", "rir", "rpe", "notes"))
+            | kept(s, *("duration_s", "duration_left_s", "duration_right_s", "distance_m", "rir", "rpe", "notes"))
             for s in sets
             if s.get("completed")
         ]
@@ -460,6 +460,7 @@ def create_mcp(
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
         sessions = []
         keys = ("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right", "pushes", "rpe", "rir")
+        keys += ("duration_s", "duration_left_s", "duration_right_s")
         for r in reversed(workout_rows(user_of(ctx), start, end)):
             doc = json.loads(r["document"])
             for e in doc.get("exercises", []):
@@ -758,7 +759,8 @@ def create_mcp(
             if only_available and gym_kinds is not None and kinds and not set(kinds) & gym_kinds:
                 continue
             keys = ("id", "name_en", "name_it", "equipment_kinds", "primary_muscles", "tracking_type")
-            found.append({k: e.get(k) for k in (*keys, "default_load_mode", "source")})
+            each_side = {"unilateral": True} if e.get("unilateral") else {}
+            found.append({k: e.get(k) for k in (*keys, "default_load_mode", "source")} | each_side)
         found.sort(key=lambda e: (len(e["name_en"] or ""), e["name_en"] or ""))
         return {
             "exercises": found[:limit],

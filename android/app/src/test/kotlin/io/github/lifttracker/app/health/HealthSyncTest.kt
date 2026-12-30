@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -86,6 +87,22 @@ class HealthSyncTest {
         }
 
     @Test
+    fun `the token of a version that read more types is never used again`() =
+        runTest {
+            // 0.9.2 also followed these; the update takes their permissions away.
+            source.granted = setOf(HealthType.STEPS, HealthType.LEAN_MASS, HealthType.ACTIVE_ENERGY)
+            sync.sync()
+            source.granted = setOf(HealthType.STEPS)
+            source.page = HealthChangesPage(listOf(HealthChange.Delete("gone")), "next", hasMore = false)
+            sync.sync()
+            assertEquals(emptyList<String>(), source.askedTokens)
+            assertEquals("full-2", store.savedToken)
+            assertTrue(api.bodies.none { "gone" in it })
+            sync.sync()
+            assertEquals(listOf("full-2"), source.askedTokens)
+        }
+
+    @Test
     fun `nothing happens without a server, the health store or permissions`() =
         runTest {
             config = null
@@ -122,6 +139,7 @@ class HealthSyncTest {
         var page: HealthChangesPage? = null
         var since: Instant? = null
         private var tokens = 0
+        val askedTokens = mutableListOf<String>()
 
         override fun availability() = availability
 
@@ -131,7 +149,10 @@ class HealthSyncTest {
 
         override suspend fun changesToken(types: Set<HealthType>) = "full-${++tokens}"
 
-        override suspend fun changes(token: String) = page
+        override suspend fun changes(token: String): HealthChangesPage? {
+            askedTokens += token
+            return page
+        }
 
         override suspend fun recordsSince(
             types: Set<HealthType>,

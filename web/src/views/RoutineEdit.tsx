@@ -142,6 +142,7 @@ export function RoutineEdit(props: { id: string }) {
         const exercise = state.exercises.get(item.exercise_id);
         const work = item.sets.filter((x) => x.set_type !== "warmup");
         const fields = fieldsOf(exercise);
+        const eachSide = fields.duration === "s" && exercise?.unilateral === true;
         const block = blocksOf(content.exercises).find((b) => b.includes(item))!;
         const together = block.length;
         const restLabel = t(together < 2 ? "routine.rest" : item === block.at(-1) ? "routine.restRound" : "routine.restNext");
@@ -152,7 +153,7 @@ export function RoutineEdit(props: { id: string }) {
             exercise={exercise ?? { name: item.exercise_id }}
             name={title}
             tag={tag}
-            info={[setsText(t, work.length), fields.reps ? repsText(work[0]) : work[0] ? timedText(work[0], u) : "", work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""].filter(Boolean).join(" · ")}
+            info={[setsText(t, work.length), fields.reps ? repsText(work[0]) : work[0] ? `${timedText(work[0], u)}${eachSide && work[0].duration_s ? ` ${t("set.eachSide")}` : ""}` : "", work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""].filter(Boolean).join(" · ")}
             open={open === item.key}
             onToggle={() => setOpen(open === item.key ? null : item.key)}
             exerciseId={item.exercise_id}
@@ -181,11 +182,14 @@ export function RoutineEdit(props: { id: string }) {
                     <>
                       <NumberField
                         value={shownDuration(s.duration_s, fields.duration)}
-                        label={t(`set.${fields.duration}`)}
+                        label={`${t(`set.${fields.duration}`)}${eachSide ? ` ${t("set.eachSide")}` : ""}`}
                         placeholder={t(`set.${fields.duration}`)}
                         onChange={(v) => setNumberOf(item, i, { duration_s: storedDuration(v, fields.duration!) })}
                       />
-                      <span className="x">{t(`set.${fields.duration}`)}</span>
+                      <span className="x">
+                        {t(`set.${fields.duration}`)}
+                        {eachSide && ` ${t("set.eachSide")}`}
+                      </span>
                     </>
                   )}
                   <button className="ghost" aria-label={t("workout.removeSet")} onClick={() => setSet(item.key, i, null)}>

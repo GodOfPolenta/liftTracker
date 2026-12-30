@@ -48,7 +48,7 @@ enum DemoWorkout {
             confirmation = SetConfirmation(workoutId: "demo", setId: "a", atElapsedMs: 98_000)
         case "complete", "all-done":
             allDone = true
-        case "held-goal", "held-lead", "held-running", "held-load", "dimmed-held":
+        case "held-side", "held-goal", "held-lead", "held-running", "held-load", "dimmed-held":
             exercise = SnapshotExercise(name: name == "held-load" ? "Plank zavorrato" : "Plank",
                                         weighted: name == "held-load", loadLabel: "kg", repsLabel: "",
                                         loads: nil, noReps: true, timed: true)
@@ -56,6 +56,10 @@ enum DemoWorkout {
             set.reps = nil
             set.load = name == "held-load" ? 10 : nil
             set.goalS = 60
+            if name == "held-side" {
+                exercise.name = "Plank laterale"
+                set.label = "2/3 sinistro"
+            }
             if name == "held-lead" { set.startedMs = nowMs + 3_000 }
             if name == "held-running" || name == "dimmed-held" { set.startedMs = nowMs - 34_000 }
         default:

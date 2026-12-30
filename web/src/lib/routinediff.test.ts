@@ -57,3 +57,11 @@ test("whatever the workout follows is told when it changes", () => {
   expect(diffRoutine(plan({}), plan({}, "slow"), en, say)).toMatchObject({ changes: [], notes: { before: "", after: "slow" } });
   expect(diffRoutine(plan({}), plan({}), en, say)).toEqual({ changes: [], same: 1, reordered: false, regrouped: false });
 });
+
+test("a time of one side says so", () => {
+  const sets: RoutineSet[] = [1, 2].map(() => ({ set_type: "normal", duration_s: 45 }));
+  const say = (key: MessageKey) => words[key];
+  const u = unitsOf({}, "en");
+  expect(setsText(sets, u, say, true)).toBe("2 × 0:45 each side");
+  expect(setsText(sets, u, say)).toBe("2 × 0:45");
+});
