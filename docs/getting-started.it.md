@@ -103,7 +103,7 @@ creano nella stessa pagina; una persona può stare in più gruppi, e una palestr
 Nessuno vede gli altri finché non lo decide, nella voce **Persone** in basso, che compare a chi è in un gruppo:
 
 - Gli **amici** dello stesso gruppo che attivano entrambi la condivisione vedono gli uni degli altri gli allenamenti e le
-  routine. Mai il peso o i dati di salute. Ognuno sceglie se gli amici vedono battiti, note della routine e note della
+  schede. Mai il peso o i dati di salute. Ognuno sceglie se gli amici vedono battiti, note della scheda e note della
   sessione; queste ultime all'inizio sono spente.
 - Il **coach** è la persona che scegli per un gruppo. Chi accetta gli lascia vedere allenamenti e dati di salute,
   scrivere le routine e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
