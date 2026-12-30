@@ -6,6 +6,7 @@ import type { Exercise } from "../lib/types";
 import { capital } from "../lib/format";
 import { customExercise, type CustomKind, KINDS } from "../lib/custom";
 import { MUSCLES } from "../lib/muscles";
+import { kindsIn } from "../lib/plates";
 import { save } from "../lib/store";
 import { ExerciseTile, Icon, Instructions, Media, useFocusBack, useNameLocale, useStore, useT } from "../ui";
 
@@ -41,7 +42,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
   const [preview, setPreview] = useState<string | null>(null);
   const recent = useMemo(() => timesUsed(state.workouts.values()), [state.workouts]);
   const gym = state.profile.default_gym_id ? state.gyms.get(state.profile.default_gym_id) : [...state.gyms.values()][0];
-  const kinds = useMemo(() => (gym?.equipment.length ? new Set(gym.equipment.map((e) => e.kind)) : null), [gym]);
+  const kinds = useMemo(() => (gym?.equipment.length ? kindsIn(gym) : null), [gym]);
   const found = useMemo(
     () => searchExercises(state.exercises.values(), query, recent, kinds),
     [state.exercises, query, recent, kinds],

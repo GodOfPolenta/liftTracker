@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { barbellTotals, dumbbellLoads, machineStep, platesPerSide, stepLoad } from "./plates";
+import { barbellTotals, dumbbellLoads, kindsIn, loadsFor, machineStep, platesPerSide, possibleWith, stepLoad } from "./plates";
 import type { Exercise, Gym } from "./types";
 
 const gym: Gym = {
@@ -95,4 +95,16 @@ test("plates of the two units are not mixed, counted ones go with both", () => {
   const totals = barbellTotals(gym);
   expect(totals.slice(0, 5)).toEqual([20, 30, 60, 60.82332, 70]);
   expect(totals).not.toContain(20 + 2 * (20 + lb(45)));
+});
+
+test("kettlebells are not dumbbells: what can be done with them, and their loads", () => {
+  const item = (mass_kg: number, subkind?: string) => ({ id: `${mass_kg}`, kind: "fixed_weight", name: "", quantity: 1, attributes: { mass_kg, ...(subkind && { subkind }) } });
+  const swing = { source_ref: "kettlebell-swing", equipment_kinds: ["fixed_weight"], default_load_mode: "total" } as Exercise;
+  const curl = { equipment_kinds: ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"], default_load_mode: "per_hand" } as Exercise;
+  const bells = { ...gym, equipment: [item(24, "kettlebell"), item(16, "kettlebell")] };
+  expect([possibleWith(kindsIn(bells), swing), possibleWith(kindsIn(bells), curl)]).toEqual([true, false]);
+  const dumbbells = { ...gym, equipment: [item(10)] };
+  expect([possibleWith(kindsIn(dumbbells), swing), possibleWith(kindsIn(dumbbells), curl)]).toEqual([false, true]);
+  expect(loadsFor(bells, swing)).toEqual([16, 24]);
+  expect(loadsFor(bells, { ...swing, source_ref: "Double_Kettlebell_Jerk" })).toEqual([]);
 });

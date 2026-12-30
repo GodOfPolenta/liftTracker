@@ -304,6 +304,15 @@ After a trial with an assistant that knew only what this server says.
 | `validate_routine` | No `load_mode_unusual` for one weight held with two hands (`default_load_mode` = `total`) |
 | `get_routine_guide` | A new plan is new routines; what to ask before writing; "Finding the exercises"; "Compared with friends" |
 
+## Implemented in backend 0.74
+
+| Tool | Change |
+| --- | --- |
+| `get_equipment` | `achievable.kettlebells_kg`: the weight of each kettlebell |
+| `search_exercises` | `equipment_kind` = `kettlebell`. With `only_available` kettlebells and fixed dumbbells are told apart (`data-model.md`, "Kettlebells") |
+| `validate_routine` | `equipment_missing` tells them apart too |
+| `get_progression` | The next load of an exercise with one kettlebell is the next kettlebell there is |
+
 ## Implemented in backend 0.67
 
 A routine for a friend of the person (`shared-routine.md`, "With an assistant").
@@ -556,3 +565,4 @@ Predefined prompts for recurring flows:
 | 0.34 | Backend 0.70: one connection for all the people someone coaches: `list_coached_people`, `person_id` |
 | 0.35 | Backend 0.71: `none` and an error for unknown words in `search_exercises`, no error without a gym in `get_equipment`, `first` in `get_friend_training`, a new name alone in `propose_routine_patch` |
 | 0.36 | Backend 0.72: `unilateral` in `search_exercises`; the times of a set held, and of its two sides, in what was done |
+| 0.37 | Backend 0.74: kettlebells apart from dumbbells in `get_equipment`, `search_exercises`, validation and progression |

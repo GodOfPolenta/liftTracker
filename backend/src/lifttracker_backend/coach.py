@@ -7,6 +7,7 @@ Pure functions first, then CoachStore, which reads and writes the notes and comm
 import copy
 import itertools
 import json
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -58,6 +59,10 @@ PROFILE_FIELDS = (
 Doc = dict[str, Any]
 
 
+#: Catalog ids of exercises with two kettlebells (the same rule is in web/src/lib/plates.ts).
+TWO_KETTLEBELLS = re.compile(r"^(Double|Alternating|Two-Arm)_|Two_Kettlebells|Seesaw|Thruster")
+
+
 def _bad(message: str) -> StoreError:
     return StoreError("validation_failed", message)
 
@@ -87,9 +92,13 @@ def next_load(gym: Doc | None, exercise: Doc, load_kg: float | None, load_mode: 
     if load_mode == "per_side":
         options = loads.plate_side_loads(gym)
     elif load_mode == "per_hand" and kinds & DUMBBELL_KINDS:
-        options = loads.dumbbell_loads(gym)
+        options = loads.loads_in_hand(gym, exercise)
     elif load_mode == "total" and "barbell" in kinds:
         options = loads.barbell_totals(gym)
+    elif load_mode == "total" and loads.kinds_needed(exercise) == {"kettlebell"}:
+        # With two of them the load is written for both, or for one: the weights there are do not say it.
+        two = TWO_KETTLEBELLS.search(str(exercise.get("source_ref") or ""))
+        options = [] if two else loads.kettlebell_loads(gym)
     else:
         machines = [
             e.get("attributes") or {}
