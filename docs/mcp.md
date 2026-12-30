@@ -291,7 +291,7 @@ A routine does not record the gym it was written for: its name says it. Warm-ups
 | --- | --- |
 | `get_coach_context` | `brief`: without `exercises`, and without the exercises of each routine. For a question that is not about loads or progress |
 
-## Implemented in backend 0.65
+## Implemented in backend 0.66
 
 | Tool | Change |
 | --- | --- |
@@ -503,4 +503,4 @@ Predefined prompts for recurring flows:
 | 0.29 | Backend 0.59: `pauses` in `get_workout`, `paused_s` in the statistics of a workout |
 | 0.30 | Backend 0.62: `session_notes` of the exercises in `get_workout`, `get_workout_in_progress`, `get_coach_context` and `compare_with_plan` |
 | 0.31 | Backend 0.63.0: `cardio_fitness` in `get_stats`, in place of `same_walks` |
-| 0.32 | Backend 0.65: `weekdays` of a routine, op `set_weekdays` |
+| 0.32 | Backend 0.66: `weekdays` of a routine, op `set_weekdays` |
