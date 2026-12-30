@@ -12,6 +12,7 @@ import { answerReceived, useReceived } from "../lib/received";
 import { cleanShared, dataOf, type Fitted, fitted, fromWorkout, inLetters, type Shared, toKeep, unpack, withOwn } from "../lib/shared";
 import { ask } from "../lib/question";
 import { getState, readCatalog, save, type State } from "../lib/store";
+import type { MessageKey } from "../lib/messages";
 import type { RoutineContent } from "../lib/types";
 import { unitsOf } from "../lib/units";
 import { navigate, Page, useLocale, useStore, useT } from "../ui";
@@ -38,8 +39,8 @@ function keepIt(shared: Shared, content: RoutineContent, options: { once: boolea
   return kept.routine.id;
 }
 
-/** What is in it, for this person. `onTaken`: it is among their routines; `onDecline`: they do not want it. */
-function Take(props: { shared: Shared; onTaken?: () => void; onDecline: () => void }) {
+/** What is in it, for this person. `heading`: whose it is; `onTaken`: it is among their routines; `onDecline`: they do not want it. */
+function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void; onDecline: () => void }) {
   const state = useStore();
   const t = useT();
   const { shared } = props;
@@ -55,10 +56,10 @@ function Take(props: { shared: Shared; onTaken?: () => void; onDecline: () => vo
   const loaded = mine.content.exercises.some((e) => !e.estimated && e.sets.some((s) => s.load_kg != null));
   const estimated = mine.content.exercises.some((e) => e.estimated);
   return (
-    <Page title={shared.name} back="/routines">
+    <Page narrow title={shared.name} back="/routines">
       {(name || gym || shared.message) && (
         <section className="panel">
-          {name && <b>{t("received.from", { name })}</b>}
+          {name && <b>{t(props.heading, { name })}</b>}
           {gym && <p>{t("received.gym", { gym: gym.name })}</p>}
           {shared.message && <p className="written">{shared.message}</p>}
         </section>
@@ -72,13 +73,16 @@ function Take(props: { shared: Shared; onTaken?: () => void; onDecline: () => vo
           {mine.missing.length > 0 && t(mine.missing.length === 1 ? "received.missingOne" : "received.missing", { n: mine.missing.length })}
         </p>
       )}
-      <div className="stack">
+      <div className="stays">
         <button className="primary big" onClick={() => open(`/routines/${take()}`)}>
           {t("received.add")}
         </button>
+      </div>
+      <div className="stack">
         {!LOCAL_BUILD && (
-          <button className="big" onClick={() => open(`/routines/${take(true)}`)}>
+          <button className="big twoline" onClick={() => open(`/routines/${take(true)}`)}>
             {t("received.once")}
+            <small>{t("received.onceHelp")}</small>
           </button>
         )}
         <button
@@ -122,7 +126,7 @@ export function TakeReceived(props: { id: string }) {
   const shared = useMemo(() => found && cleanShared({ ...found.routine, from: found.from.name }, exercises), [found, exercises]);
   if (!found) return <Page title={t("received.title")} back="/">{<p className="muted">{t("received.gone")}</p>}</Page>;
   const decline = async () => {
-    if (!(await ask({ text: t("received.declineConfirm"), action: t("received.decline"), danger: true }))) return;
+    if (!(await ask({ text: t("received.declineConfirm", { name: found.from.name }), action: t("received.decline"), danger: true }))) return;
     answerReceived(found.id);
     navigate("/", { replace: true });
   };
@@ -134,7 +138,7 @@ export function TakeReceived(props: { id: string }) {
       </Page>
     );
   }
-  return <Take shared={shared} onTaken={() => answerReceived(found.id)} onDecline={() => void decline()} />;
+  return <Take shared={shared} heading="received.from" onTaken={() => answerReceived(found.id)} onDecline={() => void decline()} />;
 }
 
 /** Undefined while it is being read, null when there is no routine in the link. */
@@ -153,10 +157,11 @@ function useLinked(data: string): Shared | null | undefined {
   return shared;
 }
 
-export function TakeLink(props: { data: string }) {
+/** `copy`: taken from the page of a friend, who has not sent it. */
+export function TakeLink(props: { data: string; copy: boolean }) {
   const t = useT();
   const shared = useLinked(props.data);
-  if (shared) return <Take shared={shared} onDecline={() => navigate("/routines", { replace: true })} />;
+  if (shared) return <Take shared={shared} heading={props.copy ? "received.copying" : "received.by"} onDecline={() => navigate("/routines", { replace: true })} />;
   return (
     <Page title={t("received.title")} back="/routines">
       {shared === null && <p role="alert">{t("shared.unreadable")}</p>}
@@ -217,7 +222,7 @@ export function RoutineForOthers(props: { data: string; onHere: () => void }) {
     content = (
       <>
         <h2>{shared.name}</h2>
-        {shared.from && <p>{t("received.from", { name: shared.from })}</p>}
+        {shared.from && <p>{t("received.by", { name: shared.from })}</p>}
         <RoutineList content={shared.content} exercises={withOwn(shared, state.exercises)} />
         {shared.unknown > 0 && <p className="error">{t(shared.unknown === 1 ? "shared.unknown" : "shared.unknowns", { n: shared.unknown })}</p>}
         <div className="stack">
@@ -256,11 +261,11 @@ export function FromWorkout(props: { id: string }) {
   const content = today ? mine.content : shared.content;
   const loaded = shared.content.exercises.some((e) => e.sets.some((s) => s.load_kg != null));
   return (
-    <Page title={t("past.title")} back={`/history/${w.id}`}>
+    <Page narrow title={t("past.title")} back={`/history/${w.id}`}>
       <p className="muted">{t("past.help", { name: w.name, day: day(w.started_at, locale, w.time_zone) })}</p>
       {loaded && (
         <div role="radiogroup" className="choices" aria-label={t("past.loads")}>
-          <p>{t("past.loads")}</p>
+          <h2>{t("past.loads")}</h2>
           {([true, false] as const).map((v) => (
             <label key={String(v)} className="check top">
               <input type="radio" name="loads" checked={today === v} onChange={() => setToday(v)} />

@@ -333,7 +333,7 @@ const plain = (name: string | null | undefined) => (name ?? "").trim().toLowerCa
  * The documents to save: the routine, and the exercises that this person does not have yet. Theirs with the same
  * name is used in place of the one that came.
  */
-export function toKeep(shared: Pick<Shared, "name" | "from" | "own">, content: RoutineContent, exercises: Map<string, Exercise>, o: { once: boolean; received: boolean; now?: number }): { routine: Routine; exercises: Exercise[] } {
+export function toKeep(shared: Pick<Shared, "name" | "from" | "own" | "message" | "gym">, content: RoutineContent, exercises: Map<string, Exercise>, o: { once: boolean; received: boolean; now?: number }): { routine: Routine; exercises: Exercise[] } {
   const now = o.now ?? Date.now();
   const made: Exercise[] = [];
   const ids = new Map<string, string>();
@@ -354,7 +354,7 @@ export function toKeep(shared: Pick<Shared, "name" | "from" | "own">, content: R
     position: 0,
     content: { ...rest, ...(o.once && { once: true }), exercises: content.exercises.map((e) => ({ ...e, exercise_id: ids.get(e.exercise_id) ?? e.exercise_id })) },
     comment: null,
-    ...(o.received && { received: { from: shared.from, at: nowIso(now) } }),
+    ...(o.received && { received: { from: shared.from, at: nowIso(now), ...(shared.message && { message: shared.message }), ...(shared.gym && { gym: shared.gym.name }) } }),
     updated_at: nowIso(now),
     deleted_at: null,
   };

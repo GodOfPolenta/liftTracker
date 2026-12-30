@@ -389,7 +389,13 @@ class Store:
             content = with_days(content, routine["content"])
             if isinstance(content, dict) and content.get("once") and not routine["content"].get("once"):
                 raise StoreError("validation_failed", "a routine in use cannot become one for a single workout")
-        validation = self.validate(user_id, content, gym_id)
+        # A friend who is not invited trains in a gym this person knows nothing of.
+        elsewhere = send_to is not None and not gym_id
+        validation = (
+            validate_routine(content, self.exercises(user_id), None)
+            if elsewhere
+            else self.validate(user_id, content, gym_id)
+        )
         proposal = {
             "id": str(uuid.uuid4()),
             "routine_id": routine_id,

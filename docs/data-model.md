@@ -202,7 +202,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a 
 | `name` | text | |
 | `position` | int | Order within the folder |
 | `head_revision_id` | uuid | Current version |
-| `received` | json? | It came from someone else (`shared-routine.md`): `{"from": name or null, "at": instant, "changed"?: bool}`. A routine with more than one revision counts as changed too |
+| `received` | json? | It came from someone else (`shared-routine.md`): `{"from": name or null, "at": instant, "changed"?: bool, "message"?: text, "gym"?: name of the gym of the invitation}`. A routine with more than one revision counts as changed too |
 
 The content of a routine lives in its revisions, so every change can be diffed and
 undone.

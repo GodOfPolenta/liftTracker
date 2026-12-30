@@ -17,14 +17,30 @@ import { begin } from "./Home";
 import { RoutineVersions, useDays } from "./RoutineChanges";
 import { RoutineList } from "./RoutineList";
 
-/** "Received from Ann", for a routine that someone else gave. */
+const FRESH_MS = 10_000;
+const INVITED_MS = 14 * 86_400_000;
+
+/** "Received from Ann", for a routine that someone else gave; with it her message and invitation, while they may matter. */
 function From(props: { routine: Routine }) {
   const t = useT();
   const { received, revision } = props.routine;
+  const [added] = useState(() => received !== undefined && Date.now() - Date.parse(received.at) < FRESH_MS);
   if (!received) return null;
   const changed = received.changed || (revision ?? 1) > 1;
-  const { from: name } = received;
-  return <p className="muted">{name ? t(changed ? "routine.fromChanged" : "routine.from", { name }) : t(changed ? "routine.fromLinkChanged" : "routine.fromLink")}</p>;
+  const { from: name, gym, message } = received;
+  const recent = Date.now() - Date.parse(received.at) < INVITED_MS;
+  return (
+    <>
+      <div role="status">{added && <p className="sent">{t("received.added")}</p>}</div>
+      <p className="muted">{name ? t(changed ? "routine.fromChanged" : "routine.from", { name }) : t(changed ? "routine.fromLinkChanged" : "routine.fromLink")}</p>
+      {recent && (gym || message) && (
+        <section className="panel">
+          {gym && <p>{t("received.gym", { gym })}</p>}
+          {message && <p className="written">{message}</p>}
+        </section>
+      )}
+    </>
+  );
 }
 
 export function RoutinePage(props: { routine: Routine }) {
@@ -42,7 +58,7 @@ export function RoutinePage(props: { routine: Routine }) {
   const names = missing.map((id) => exerciseName(state.exercises.get(id)!, naming)).join(", ");
   const restore = (next: RoutineContent) => save("routine", { ...routine, content: next, comment: null, updated_at: nowIso() });
   return (
-    <Page title={routine.name} back="/routines">
+    <Page narrow title={routine.name} back="/routines">
       {!seen && active && (
         <section className="panel">
           <p>{active.routine_id === routine.id ? t("routine.running") : t("routine.otherRunning", { name: active.name })}</p>
@@ -106,11 +122,11 @@ export function RoutineOnly(props: { id: string }) {
   // The page starts again as oneself, and the routine goes along in the address, as in a link.
   const copy = () =>
     pack(toShare(routine!, exercises, true), seen!.name).then(
-      (p) => leaveOther(p.link.slice(p.link.indexOf("#") + 1)),
+      (p) => leaveOther(`${p.link.slice(p.link.indexOf("#") + 1)}/copy`),
       () => setFailed(true),
     );
   return (
-    <Page title={routine?.name ?? ""} back="/routines">
+    <Page narrow title={routine?.name ?? ""} back="/routines">
       {routine && (
         <>
           <RoutineList content={routine.content} exercises={exercises} />

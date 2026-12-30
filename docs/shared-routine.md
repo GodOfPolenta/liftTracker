@@ -9,7 +9,7 @@ worked out for them, and nothing is saved until they say so.
 | --- | --- | --- |
 | The page of a routine | Friends (`api.md`, "Groups"), on this server or on the other one (ADR 0026) | Through the server |
 | The page of a routine | Anybody, also without the app or a server | A link or a QR code that holds the whole routine |
-| The page of a friend's routine | Oneself | "Copy among my routines" |
+| The page of a friend's routine | Oneself | "Use this routine" |
 | A workout of the past | Oneself | "Create a routine from this workout" |
 | An assistant | A friend of the person it works for | A proposal, which the person reads and sends |
 
@@ -41,7 +41,7 @@ has added it.
   assistant** where there is one, **decline**. To change it, it is added first: the sender's own never changes.
 - The loads come from one's own history (`stats.md`, "Loads from one's own history") on the plates of the gym of the invitation, else of the gym in use.
   Exercises never done stay empty: the load of the first set then goes to the next ones, as always.
-- The routine keeps `received`: who gave it, and whether it was changed since (`data-model.md`).
+- The routine keeps `received`: who gave it, whether it was changed since, and the message and invitation, which its page shows for two weeks (`data-model.md`).
 - To answer with an alternative one adds it, changes it and sends it back in the same way.
 - The sender is not told whether it was taken or declined.
 
@@ -87,6 +87,7 @@ An assistant may write a routine for a friend of the person it works for, throug
 For exercises the friend has done, the app of the friend works out the loads. For the others the assistant may estimate one from
 similar exercises: it marks the exercise `estimated`, keeps well under what it believes possible, and the pages say "estimated load". This is the only case in
 which loads travel: they were written for who receives them. A load on an exercise without the mark is taken away.
+The proposal is checked against the gym of the invitation; without one, against no gym, because the friend trains elsewhere. The card shows everything that will leave, notes included, and nothing else leaves.
 
 How to share the equipment between two people who train together is for the assistant to think about, from the gym, the two routines and what the person
 says; the app has no rule for it.

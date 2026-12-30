@@ -5,6 +5,7 @@ import { decideProposal, sync } from "../lib/store";
 import { finished, lastOf } from "../lib/plan";
 import { other } from "../lib/other";
 import type { MessageKey } from "../lib/messages";
+import { gymInUse } from "../lib/gyms";
 import { exerciseName } from "../lib/search";
 import type { Proposal } from "../lib/types";
 import { Icon, navigate, Page, useNameLocale, useStore, useT } from "../ui";
@@ -21,13 +22,14 @@ import { forFriend, OUTCOMES, sendTo } from "./ShareRoutine";
 const WARNINGS: Record<string, MessageKey> = { equipment_missing: "warn.equipment", equipment_unknown: "warn.unknown", same_station: "warn.station", load_mode_unusual: "warn.dumbbells" };
 
 function useWarnings(p: Proposal): string[] {
-  const { exercises } = useStore();
+  const state = useStore();
+  const { exercises, gyms } = state;
   const naming = useNameLocale();
   const t = useT();
   const texts = p.validation.warnings.flatMap((w) => {
     const text = WARNINGS[w.code];
     const known = exercises.get(p.content.exercises.find((e) => e.key === w.exercise_key)?.exercise_id ?? "");
-    return text ? [t(text, { name: known ? exerciseName(known, naming) : "" })] : [];
+    return text ? [t(text, { gym: gyms.get(p.send_to?.gym_id ?? "")?.name ?? gymInUse(state)?.name ?? "", name: known ? exerciseName(known, naming) : "" })] : [];
   });
   return [...new Set(texts)];
 }
@@ -82,12 +84,15 @@ export function ProposalCard(props: { proposal: Proposal; onDecided?: (decision:
         </>
       ) : p.send_to ? (
         // All of it, notes included: it is what leaves with the button.
-        <RoutineList content={p.content} exercises={state.exercises} />
+        <>
+          {p.content.notes?.trim() && <p className="written">{t("proposal.notes", { notes: p.content.notes.trim() })}</p>}
+          <RoutineList content={{ ...p.content, notes: "" }} exercises={state.exercises} />
+        </>
       ) : (
         <RoutineSummary content={p.content} />
       )}
       {warnings.map((text) => (
-        <p key={text} className="muted">
+        <p key={text}>
           ⚠ {text}
         </p>
       ))}

@@ -833,6 +833,10 @@ main:has(> .composer), .app:has(.restbar) main:has(> .composer) { --below: calc(
 .planned button.show { padding: 0; }
 .written { white-space: pre-wrap; overflow-wrap: anywhere; }
 button.small { align-self: center; }
+main.narrow > button.small { width: auto; }
+button.big.twoline { flex-direction: column; gap: 2px; padding-block: 10px; }
+.panel .planned button.show { background: none; }
+@media (min-width: 900px) { button.small { align-self: flex-start; } }
 .pairing.large { padding: 12px; }
 .pairing.large .qr { width: min(440px, 100%); }
 main.setup.read { padding-top: calc(24px + env(safe-area-inset-top)); }

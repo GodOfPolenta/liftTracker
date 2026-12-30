@@ -213,8 +213,8 @@ export function Home() {
           {next && <h2>{t("home.or")}</h2>}
           {!next && (
             <>
-              <p className="muted">{t("home.noRoutines")}</p>
-              <button className="primary big" onClick={() => navigate(`/routines/${uuidv7()}`)}>
+              {received.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
+              <button className={received.length === 0 ? "primary big" : "big"} onClick={() => navigate(`/routines/${uuidv7()}`)}>
                 {t("home.createFirst")}
               </button>
             </>

@@ -117,7 +117,7 @@ export function Together() {
               <button key={r.id} className="row" onClick={() => navigate(receivedPath(r))}>
                 <span className="grow">
                   <b>{r.name}</b>
-                  <small>{t("received.by", { name: r.from.name, day: pastDay(r.sent_at, locale) })}</small>
+                  <small>{t("received.byOn", { name: r.from.name, day: pastDay(r.sent_at, locale) })}</small>
                 </span>
                 <Icon name="next" size={20} />
               </button>
