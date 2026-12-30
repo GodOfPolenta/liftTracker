@@ -104,9 +104,8 @@ phone plus 100,000,000.
   Internal testing* in the Play Console, for the phones and for *Wear OS only*, and start each release.
 - **If it fails**, the GitHub release is out anyway. Repeat it with *Actions → Google Play → Run workflow*, giving the version and the number of the
   `Release` run, the last part of its address.
-- **Changes saved in the Play Console** (store page, forms) are never sent to Google's review by the workflow. If Google answers that
-  `changesNotSentForReview` must not be set, it wants to review them together with the release: when they are ready, add `--send-changes` to the
-  last step of `google-play.yml`. During a review the workflow stops instead of starting the review again.
+- **Changes saved in the Play Console** (store page, forms) may go to Google's review together with a release, as soon as *Publishing overview* lets
+  them be sent. While required steps are missing there, they stay where they are. During a review the workflow stops instead of starting it again.
 - **By hand**: `google-play-X.Y.Z`, among the artifacts of the `Release` run, holds `phone-X.Y.Z.aab` and `watch-X.Y.Z.aab`.
 
 ### Letting GitHub upload (once)
@@ -114,7 +113,8 @@ phone plus 100,000,000.
 No key is stored anywhere: Google recognises this repository and gives a pass that lasts 20 minutes.
 
 1. Sign in to [Google Cloud Shell](https://shell.cloud.google.com/) with the account of the Play Console and accept the terms. It is free and asks for
-   no card.
+   no card. Accept there also the terms of [the Google Play API](https://console.cloud.google.com/terms/androidpublisher) and
+   [of all of Google's APIs](https://console.cloud.google.com/terms/universal).
 2. Paste this and press Enter. In a copy of this project, change the first line to what
    `https://api.github.com/repos/OWNER/REPOSITORY` shows as `id`.
 
@@ -158,7 +158,7 @@ Google asks for some of these already in the internal test, for others only late
 | Category, age | Health and fitness; adults |
 | Access to the app | Everything opens without an account: the first page offers to begin. A server of one's own is optional |
 | Health features | Activity and fitness. Not a medical device, no diagnosis |
-| Health Connect, body measurements | Weight, height and body fat: the person's trend next to the loads lifted |
+| Health Connect, body measurements | Weight and body fat: the person's trend next to the loads lifted |
 | Health Connect, heart | Heart rate, at rest, its variability, VO₂ max: how hard a workout was and how the person recovers |
 | Health Connect, activity | Steps, exercise, distance, elevation, speed: days with sport outside the gym |
 | Health Connect, sleep | Recovery, next to the training of the day before |

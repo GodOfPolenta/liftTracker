@@ -88,7 +88,20 @@ Progress has three parts, Effort, Muscles and Strength: chosen with buttons on a
 calendar belongs to Effort and Muscles, so on a phone it is in both. The
 home page adds the calendar of the year from 900, where there is room for it; on a phone it is in Progress. From 1500 pages are 1240 wide instead of 1120.
 
-A tap on the tab already open goes to the top of its page. An empty page says what will be there and, where there is
+### Moving around
+
+Each tab is a place of its own (`web/src/lib/tabs.ts`):
+
+- A tab opens as it was left: the same page, at the same height, with the same filters. This lasts until the app is closed.
+  Changes to a routine or a gym are saved; a code or a text pasted and not yet used is not kept.
+- A page opens in the tab it was opened from, which stays lit, wherever that page is usually found: a routine opened from
+  Train is in Train, and going back leads to Train. Only what leads to the first page of a tab ("Other routines") opens that tab.
+- The phone's back and the arrow of a page close that page and never lead to another tab. From the first page of a tab
+  the phone's back goes to Train, and from Train it leaves the app: never through the list of everything that was looked at.
+- A tap on the tab already open goes back to its first page; when that is the page in sight, to its top.
+- The workout in progress is open in one tab only: the strip of the workout leads there.
+
+An empty page says what will be there and, where there is
 something to do about it, has the button that does it; it shows no filters and no empty tables.
 
 A chart never makes a cliff out of nothing: its axis covers at least a few units of what it measures. A chart of one
@@ -237,7 +250,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - With two or more gyms, a line above the field says for which one it writes ("Gym", "Palestra"), and a tap chooses another. With one there is nothing to choose
   and nothing is shown. A message for a gym that is not the person's own says so under its text. After six hours the chat goes back to their own.
 - The assistant has no tab of its own: the tabs are the pages about training and people, and are hidden during a workout, while it is optional, needs the network, and is most useful where it knows
-  the subject. In the chat the tab of the page it was opened from stays lit. "Personal trainer" would sound like a person, as "Coach" is.
+  the subject. "Personal trainer" would sound like a person, as "Coach" is.
 - The page of a gym ("Ask for a routine for this gym", "Chiedi una scheda per questa palestra") and that of a routine lead to it too. This opens the same chat with the first words in the field, never sent by
   themselves, and with that gym chosen. What was already written there stays.
 - A change to a gym is a card too: what is added, corrected and removed, one line each, with the weight. For the gym of someone else it says that the change goes in
@@ -482,6 +495,10 @@ percentages and VO2max are the same in both.
 - Bars, plates and dumbbells of a gym are written in the unit marked on them, also for who reads the other one: a disc that says 45 lb is
   "45 lb", not "20.41 kg".
 - Steps where the gym's loads are not known: 2.5 kg or 5 lb.
+- What an assistant wrote one by one in a gym (a leg press, a cable tower, dumbbells of one weight) is listed by name in the page of the gym, each
+  with its button to take it away, in place of the box of its kind. Nothing in a gym may be there without being seen.
+- The page of a gym begins with a search (`web/src/lib/gear.ts`) that knows equipment and accessories in English and Italian, whatever the language
+  of the app. A tap puts one in or takes it out; what has a weight gets its line and the page goes there. A name it does not know is added as an accessory.
 - New gym equipment starts from the usual sizes of the unit: a bar of 20 kg or 45 lb.
 - The technical treadmill test and the Android pages used without a server stay in metric units.
 

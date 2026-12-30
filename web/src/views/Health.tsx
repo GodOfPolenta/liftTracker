@@ -35,12 +35,15 @@ export function Health() {
   const steps = points(data?.days ?? [], (d) => d.steps);
   const sleep = points(data?.days ?? [], (d) => (d.sleep ? Math.round(d.sleep.asleep_min / 6) / 10 : null));
   const mass = points(data?.days ?? [], (d) => d.body_mass_kg);
+  const fat = points(data?.days ?? [], (d) => d.body_fat_percent).at(-1);
   const facts: [string, string | null][] = data
     ? [
         [t("health.stepsAverage"), data.trends.steps.last_7 !== null ? kg(Math.round(data.trends.steps.last_7), locale) : null],
         [t("health.sleepAverage"), data.trends.asleep_min.last_7 !== null ? minutes(data.trends.asleep_min.last_7 * 60) : null],
         [t("health.restingAverage"), data.trends.resting_hr_bpm.last_7 !== null ? `${Math.round(data.trends.resting_hr_bpm.last_7)}` : null],
-// With two readings or more the chart says it.
+        [t("health.hrvAverage"), data.trends.hrv_ms.last_7 !== null ? `${Math.round(data.trends.hrv_ms.last_7)} ms` : null],
+        [t("health.fatOn", { date: fat ? short(fat.date) : "" }), fat ? `${kg(fat.value, locale)}%` : null],
+        // With two readings or more the chart says it.
         [t("health.massOn", { date: data.body_mass ? short(data.body_mass.latest_date) : "" }), data.body_mass && mass.length < 2 ? u.weight(data.body_mass.latest_kg) : null],
       ]
     : [];
