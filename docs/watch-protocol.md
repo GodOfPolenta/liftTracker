@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.15** · Status: draft
+Contract version: **0.16** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -223,12 +223,15 @@ workout" in the watch's More, on by default).
 - **Opening.** A snapshot with a workout other than the one shown last opens the workout screen and turns the
   display on, once per workout, unless the screen is already open with the display lit. Android lets an app in the
   background do this only with "Display over other apps", which Wear OS 4 and later offer only through `adb` (see
-  `android/README.md`); the switch in More says which of the two happens. The watch also posts a notification with vibration and a full screen intent, which
+  `android/README.md`). The watch also posts a notification with vibration and a full screen intent, which
   the system may show as a card to tap; it goes away when the screen opens or the workout ends.
+- **Opened by the phone.** At the first snapshot of a workout the phone also asks the watches with our app (capability `lifttracker_workout`) to open
+  `lifttracker://watch/workout`, through Google Play services (ADR 0040). The watch then shows the workout screen and turns the display on, unless
+  its switch is off. The address carries no data: the workout comes with the snapshot.
 - **Closing.** When the workout ends, finished or discarded on the phone, or is abandoned, the workout screen
   closes by itself and the watch face is back. The service goes on: it still sends what is left. Opened by hand
   without a workout, the screen stays.
-- The phone changes nothing: it looks for the watch from the start of a workout, as before.
+- Otherwise the phone changes nothing: it looks for the watch from the start of a workout, as before.
 
 ## Change log
 
@@ -249,3 +252,4 @@ workout" in the watch's More, on by default).
 | 0.13 | `rest_beep`: the watch beeps too at the end of a rest |
 | 0.14 | `reps_follow` also with a fixed number of reps; the watch apps are unchanged |
 | 0.15 | `speed` also depends on the profile (`push_speed`); the watch apps are unchanged |
+| 0.16 | The phone asks the watch to open when a workout starts; messages unchanged |

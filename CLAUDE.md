@@ -35,7 +35,7 @@ maintainer reviews, tests in the gym and decides.
 8. **License headers.** New source files start with an SPDX line:
    `SPDX-License-Identifier: AGPL-3.0-or-later` (in `hardware/`:
    `CERN-OHL-S-2.0`). Only add dependencies whose licenses are compatible with the
-   AGPL (no "non-commercial" or proprietary libraries).
+   AGPL (no "non-commercial" or proprietary libraries; the only exception is in ADR 0040).
 
 ## Languages
 

@@ -23,7 +23,8 @@ For a Garmin watch see [`garmin/`](../garmin/).
 ## Install the watch app (Wear OS 4 or later)
 
 Invited testers install it from the Play Store, on the watch or from the phone by choosing the watch, with no PC (`docs/releasing.md`).
-Then a workout started on the phone makes the watch vibrate and shows a notification to tap; step 6 below, with a PC, makes the workout open by itself.
+When a workout starts, the phone opens it on the watch (ADR 0040); if that fails the watch vibrates and shows a notification to tap. Install both apps
+from the same place, Play Store or GitHub: otherwise the phone cannot open the one on the watch.
 
 The app of the GitHub releases is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 
@@ -37,7 +38,7 @@ The app of the GitHub releases is installed from a PC with `adb`, over Wi-Fi (Po
 4. Back in Wireless debugging the watch shows another `IP:PORT` (for connecting). On the
    PC: `adb connect IP:PORT`.
 5. `adb install -r liftTracker-wear-X.Y.Z.apk` (or the debug APK).
-6. Once only, so that the workout opens on the watch by itself when you start it on the phone:
+6. Once only, so that the workout opens on the watch even if the phone cannot open it there:
    `adb shell appops set io.github.lifttracker.app SYSTEM_ALERT_WINDOW allow`. Without it the watch may only
    show a notification to tap. (For the debug APK the name ends in `.debug`.) Then open liftTracker on the watch once.
    Some watches also pause apps while the screen is off, and the workout then opens only when it lights up. Taking liftTracker out of the battery saving may help:

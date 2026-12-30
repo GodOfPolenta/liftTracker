@@ -34,6 +34,7 @@ import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.treadmill.WatchSetTicks
 import io.github.lifttracker.app.units.UnitSettings
 import io.github.lifttracker.app.watch.WatchLink
+import io.github.lifttracker.app.watch.WatchOpener
 import io.github.lifttracker.app.web.PAGE_FOLDER
 import io.github.lifttracker.app.web.PageCopy
 import io.github.lifttracker.app.web.RestBeepSettings
@@ -88,7 +89,12 @@ class AppContainer(
 
     /** The workout in progress on the watch (docs/watch-protocol.md). */
     val watch: WatchLink by lazy {
-        WatchLink(appContext, { testMode.log }, onMessage = { watchSetTicks.receive(it) })
+        WatchLink(
+            appContext,
+            { testMode.log },
+            onMessage = { watchSetTicks.receive(it) },
+            openWatch = { WatchOpener(appContext) { testMode.log }.open() },
+        )
     }
 
     /** The same for a Garmin watch (docs/garmin.md). */

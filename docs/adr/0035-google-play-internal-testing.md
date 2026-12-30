@@ -26,7 +26,6 @@ Google also extends to all countries the rule that an app installed outside its 
 - 25 USD once. The developer's legal name, country and email are to be taken as visible to the testers.
 - An app from GitHub must be removed before the one of the Play Store is installed, and the other way round.
 - The watch app of version 0.9.0 or earlier is not updated: it has to be removed and the new one installed.
-- Installed without a PC, the watch app cannot open by itself when a workout starts: Wear OS 4 and later let only `adb` allow it. It vibrates and shows a
-  notification to tap instead, and says so in its settings.
+- Installed without a PC, the watch app may not open by itself when a workout starts: the phone opens it instead (ADR 0040).
 - Losing the release key no longer stops the updates of those who use the Play Store: Google can accept a new upload key.
 - Publishing for everybody needs more: a closed test with 12 people for 14 days, and the forms in `docs/releasing.md`.

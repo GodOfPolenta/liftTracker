@@ -47,7 +47,8 @@ characters.
 | `tap` | watch | `action` (`confirm`, `undo`, `start`), `workout`, `set`, `load`, `reps`, `duration_s` (only for a set held for a time) |
 | `turn` | watch | Reps or load turned by hand: `reps`, `load` |
 | `link` | both | `state`. Watch: `subscribed`, `unsubscribed`, `error`. Phone: the state of the watch link |
-| `opening` | watch | A new workout opened the watch by itself. `how`: `activity` (the screen was started), `notification` (only the notification) |
+| `opening` | watch | A new workout opened the watch by itself. `how`: `activity` (the screen was started), `notification` (only the notification), `phone` (the phone asked for it) |
+| `open_watch` | phone | The phone asked the watch to open. `result`: `sent`, `no watch app`, or the error |
 | `snapshot` | both | `json` as sent or received (`watch-protocol.md`) |
 | `message` | both | `json` of a message from the watch, as sent or received, live values included |
 | `written` | phone | `version` of the snapshot the watch has confirmed |

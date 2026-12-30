@@ -63,6 +63,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The phone opens it when a workout starts there (docs/watch-protocol.md). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="watch"
+                    android:path="/workout"
+                    android:scheme="lifttracker" />
+            </intent-filter>
         </activity>
 
         <activity

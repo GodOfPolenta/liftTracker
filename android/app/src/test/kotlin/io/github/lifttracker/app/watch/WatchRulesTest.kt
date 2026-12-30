@@ -39,6 +39,14 @@ class WatchRulesTest {
     }
 
     @Test
+    fun theIdOfTheWorkout() {
+        assertEquals("w", workoutId("""{"workout":{"id":"w"}}"""))
+        assertNull(workoutId("""{"workout":null}"""))
+        assertNull(workoutId("""{"workout":{"id":null}}"""))
+        assertNull(workoutId("not json"))
+    }
+
+    @Test
     fun snapshotsOverTheLimitAreRefused() {
         assertTrue(fitsWatch("a".repeat(WatchProtocol.MAX_MESSAGE_BYTES)))
         assertFalse(fitsWatch("a".repeat(WatchProtocol.MAX_MESSAGE_BYTES + 1)))

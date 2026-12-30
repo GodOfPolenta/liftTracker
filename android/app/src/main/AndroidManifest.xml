@@ -73,6 +73,10 @@
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
         </intent>
+        <!-- The app that passes on to the watch what to open (docs/adr/0040). -->
+        <intent>
+            <action android:name="com.google.android.wearable.intent.action.REMOTE_INTENT" />
+        </intent>
     </queries>
 
     <application

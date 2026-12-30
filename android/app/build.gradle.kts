@@ -145,6 +145,9 @@ dependencies {
     implementation(libs.androidx.health.connect)
     implementation(libs.kable.core)
     implementation(libs.androidx.work.runtime)
+    // Proprietary, only to open the watch app (docs/adr/0040).
+    implementation(libs.androidx.wear.remote.interactions)
+    implementation(libs.play.services.wearable)
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
