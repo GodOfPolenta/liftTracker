@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Build from the repository root: docker build -f backend/Dockerfile .
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 COPY --from=ghcr.io/astral-sh/uv:0.9 /uv /usr/local/bin/uv
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
@@ -12,7 +12,7 @@ RUN uv sync --frozen --no-dev
 # The exercise animations have their own repository, exercise-animations.
 # The commit is named exactly: change it to ship added or replaced animations (backend/animations/README.md).
 # The image holds the index and the list of files; each server downloads those it lacks (ADR 0039).
-FROM python:3.12-slim AS animations
+FROM python:3.15-slim AS animations
 ARG ANIMATIONS_COMMIT=077149b8eba511ec2826d11762cb4d3b41a8f317
 ADD https://codeload.github.com/PolentaLabs/exercise-animations/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
 RUN mkdir /animations \
@@ -30,7 +30,7 @@ RUN npm ci --no-audit --no-fund
 COPY web ./
 RUN npm run build
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 LABEL org.opencontainers.image.source="https://github.com/PolentaLabs/liftTracker" \
       org.opencontainers.image.description="liftTracker self-hosted backend" \
       org.opencontainers.image.licenses="AGPL-3.0-or-later"
