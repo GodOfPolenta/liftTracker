@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.network.LocalNetworkAccess
 import io.github.lifttracker.app.sync.SyncSnapshot
 import io.github.lifttracker.app.ui.health.HealthDataScreen
 import io.github.lifttracker.app.ui.history.HistoryScreen
@@ -50,6 +51,7 @@ import io.github.lifttracker.app.ui.web.WebAppScreen
 import io.github.lifttracker.app.ui.welcome.WelcomeScreen
 import io.github.lifttracker.app.ui.workout.WorkoutScreen
 import io.github.lifttracker.app.ui.workout.WorkoutViewModel
+import io.github.lifttracker.app.web.SettingsSubject
 import io.github.lifttracker.app.web.WebAppHost
 import io.github.lifttracker.app.web.showsBottomBar
 import io.github.lifttracker.core.model.User
@@ -77,6 +79,7 @@ fun AppNavigation(
     onSelectProfile: (String) -> Unit,
     onDeleteProfile: (String) -> Unit,
     webApp: WebAppHost,
+    localNetwork: LocalNetworkAccess,
     openWorkout: Boolean,
     onWorkoutOpened: () -> Unit,
     onUsePhonePage: () -> Unit,
@@ -91,11 +94,13 @@ fun AppNavigation(
     var showServer by rememberSaveable { mutableStateOf(false) }
     var showWorkout by rememberSaveable { mutableStateOf(false) }
     var showHealth by rememberSaveable { mutableStateOf(false) }
-    var showSettings by rememberSaveable { mutableStateOf(false) }
+    // The settings over the web app: the whole page or a part of it; null when not open.
+    var settingsPart by rememberSaveable { mutableStateOf<SettingsSubject?>(null) }
     var showOld by rememberSaveable { mutableStateOf(false) }
     var fromWelcome by rememberSaveable { mutableStateOf(false) }
 
-    OnWorkoutRequest(openWorkout) {
+    // Also after a server was left: the phone's page is on the Workout tab.
+    OnWorkoutRequest(openWorkout, leftServer = webApp.phonePageRequested) {
         showProfiles = false
         showTreadmill = false
         showProbe = false
@@ -103,10 +108,11 @@ fun AppNavigation(
         showServer = false
         showWorkout = false
         showHealth = false
-        showSettings = false
+        settingsPart = null
         showOld = false
         tab = Tab.WORKOUT.ordinal
         onWorkoutOpened()
+        webApp.phonePageShown()
     }
 
     OnTreadmillRequest(webApp) {
@@ -116,21 +122,32 @@ fun AppNavigation(
         showServer = false
         showWorkout = false
         showHealth = false
-        showSettings = false
+        settingsPart = null
         showOld = false
         showTreadmill = true
     }
 
-    OnSettingsRequest(webApp) { showSettings = true }
+    // Asked by the first screen or by the page: once connected, back lands on the server's page.
+    val openServerForPage = {
+        fromWelcome = true
+        showServer = true
+    }
+    OnServerRequest(webApp, openServerForPage)
 
     val openTreadmill = {
         webApp.treadmillOpenedByHand()
         showTreadmill = true
     }
+    OnSettingsRequest(
+        webApp = webApp,
+        onMachines = openTreadmill,
+        onHealth = { showHealth = true },
+        onSettings = { settingsPart = it },
+    )
 
     val usePhonePage = {
         onUsePhonePage()
-        showSettings = false
+        settingsPart = null
         tab = Tab.WORKOUT.ordinal
     }
 
@@ -139,10 +156,7 @@ fun AppNavigation(
         WelcomeScreen(
             hasPage = webApp.hasPage,
             onUsePhone = usePhonePage,
-            onConnect = {
-                fromWelcome = true
-                showServer = true
-            },
+            onConnect = openServerForPage,
         )
         return
     }
@@ -159,13 +173,15 @@ fun AppNavigation(
         )
         return
     }
+    val part = settingsPart
     when {
         showServer ->
             ServerSettingsScreen(
                 vm = viewModel(),
+                localNetwork = localNetwork,
                 onBack = {
                     showServer = false
-                    // Connected from the first screen: on to the server's page.
+                    // Connected from the first screen or from the page: on to the server's page.
                     tab = tabAfterServer(tab, fromWelcome, server)
                     fromWelcome = false
                 },
@@ -185,28 +201,29 @@ fun AppNavigation(
                 vm = viewModel(),
                 kind = webApp.machineKind,
                 onBack = { showTreadmill = false },
-                onOpenProbe = { showProbe = true },
                 onSavedForWorkout = {
                     showTreadmill = false
-                    showSettings = false
+                    settingsPart = null
                     tab = Tab.WORKOUT.ordinal
                     webApp.treadmillChanged()
                 },
             )
         showOld ->
             OldWorkoutsScreen(vm = viewModel(), onBack = { showOld = false }, onResume = { showWorkout = true })
-        showSettings -> {
+        part != null -> {
             // Opened from the web page; the screens opened from here come back to it.
-            BackHandler { showSettings = false }
+            BackHandler { settingsPart = null }
             MoreScreen(
+                part = part,
                 onOpenProfiles = { showProfiles = true },
                 onOpenSensors = { showSensors = true },
+                onOpenProbe = { showProbe = true },
                 onOpenServer = { showServer = true },
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
                 onUsePhonePage = usePhonePage,
                 onOpenOldWorkouts = { showOld = true },
-                onBack = { showSettings = false },
+                onBack = { settingsPart = null },
             )
         }
         // Null only for a moment, while the first profile is made.
@@ -216,10 +233,12 @@ fun AppNavigation(
                 selected = Tab.entries[tab],
                 home = home,
                 webApp = webApp,
+                localNetwork = localNetwork,
                 onSelect = { tab = it.ordinal },
                 onOpenProfiles = { showProfiles = true },
                 onOpenWorkout = { showWorkout = true },
                 onOpenSensors = { showSensors = true },
+                onOpenProbe = { showProbe = true },
                 onOpenServer = { showServer = true },
                 onOpenTreadmill = openTreadmill,
                 onOpenHealth = { showHealth = true },
@@ -270,14 +289,15 @@ private fun ProfilesPage(
     )
 }
 
-/** A tap on a notification, or a pairing that succeeded, asked for the Workout tab. */
+/** A tap on a notification, a pairing that succeeded or a server left asked for the Workout tab. */
 @Composable
 private fun OnWorkoutRequest(
     requested: Boolean,
+    leftServer: Boolean,
     open: () -> Unit,
 ) {
-    LaunchedEffect(requested) {
-        if (requested) open()
+    LaunchedEffect(requested, leftServer) {
+        if (requested || leftServer) open()
     }
 }
 
@@ -295,16 +315,39 @@ private fun OnTreadmillRequest(
     }
 }
 
-/** The page asked for the app's settings (docs/app-host.md). */
+/**
+ * The page asked for the app's settings, all or one subject (docs/app-host.md). Machines and health have a screen
+ * of their own, and back goes from it to the web page.
+ */
 @Composable
 private fun OnSettingsRequest(
     webApp: WebAppHost,
-    open: () -> Unit,
+    onMachines: () -> Unit,
+    onHealth: () -> Unit,
+    onSettings: (SettingsSubject) -> Unit,
 ) {
     LaunchedEffect(webApp.chrome.settingsRequested) {
-        if (webApp.chrome.settingsRequested) {
-            open()
+        webApp.chrome.settingsRequested?.let { subject ->
+            when (subject) {
+                SettingsSubject.MACHINES -> onMachines()
+                SettingsSubject.HEALTH -> onHealth()
+                SettingsSubject.ALL, SettingsSubject.WATCH, SettingsSubject.APP -> onSettings(subject)
+            }
             webApp.chrome.settingsShown()
+        }
+    }
+}
+
+/** The page asked for the server screen (docs/app-host.md). */
+@Composable
+private fun OnServerRequest(
+    webApp: WebAppHost,
+    open: () -> Unit,
+) {
+    LaunchedEffect(webApp.chrome.serverRequested) {
+        if (webApp.chrome.serverRequested) {
+            open()
+            webApp.chrome.serverShown()
         }
     }
 }
@@ -315,10 +358,12 @@ private fun Tabs(
     selected: Tab,
     home: Tab,
     webApp: WebAppHost,
+    localNetwork: LocalNetworkAccess,
     onSelect: (Tab) -> Unit,
     onOpenProfiles: () -> Unit,
     onOpenWorkout: () -> Unit,
     onOpenSensors: () -> Unit,
+    onOpenProbe: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenTreadmill: () -> Unit,
     onOpenHealth: () -> Unit,
@@ -345,7 +390,12 @@ private fun Tabs(
         Box(modifier) {
             when (selected) {
                 Tab.WORKOUT ->
-                    WebAppScreen(host = webApp, onOpenServer = onOpenServer, onUsePhonePage = onUsePhonePage)
+                    WebAppScreen(
+                        host = webApp,
+                        localNetwork = localNetwork,
+                        onOpenServer = onOpenServer,
+                        onUsePhonePage = onUsePhonePage,
+                    )
                 Tab.TODAY ->
                     HomeScreen(
                         user = user,
@@ -362,6 +412,7 @@ private fun Tabs(
                     MoreScreen(
                         onOpenProfiles = onOpenProfiles,
                         onOpenSensors = onOpenSensors,
+                        onOpenProbe = onOpenProbe,
                         onOpenServer = onOpenServer,
                         onOpenTreadmill = onOpenTreadmill,
                         onOpenHealth = onOpenHealth,

@@ -15,8 +15,9 @@ import { isHeld, timedText } from "../lib/tracking";
 import { type ExerciseSession, exerciseSessions, type RecordEvent } from "../lib/stats";
 import type { ExerciseRef, LoadMode, Workout, WorkoutSet } from "../lib/types";
 import type { Units } from "../lib/units";
-import { ExerciseTile, hasHowTo, HowToButton, Icon, Instructions, Media, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits, useWide } from "../ui";
+import { ExerciseTile, hasHowTo, HowToButton, Icon, Instructions, Media, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits, useWide } from "../ui";
 import { type Activity, activityPath, timeZone, YearCalendar } from "./Calendar";
+import { AssistantButton } from "./Chat";
 import { HeldLoad } from "./HeldLoad";
 import { Consistency, Strength } from "./Strength";
 import { StrengthLevel } from "./StrengthLevel";
@@ -287,7 +288,7 @@ export function ExerciseProgress(props: { id: string }) {
                         </a>
                       </td>
                       <td className="right">
-                        {isCardioExercise(exercise) ? timedText(x, u) : `${x.sets === 1 ? t("progress.setOne") : t("workout.planned", { n: x.sets })}${x.max_load_kg !== null ? ` · ${u.load(x.max_load_kg)}` : x.reps ? ` · ${x.reps} ${t("set.reps")}` : ""}`}
+                        {isCardioExercise(exercise) ? timedText(x, u) : `${setsText(t, x.sets)}${x.max_load_kg !== null ? ` · ${u.load(x.max_load_kg)}` : x.reps ? ` · ${x.reps} ${t("set.reps")}` : ""}`}
                       </td>
                       <td className="right muted">{x.e1rm_kg !== null ? u.number(u.shownWeight(x.e1rm_kg)) : ""}</td>
                     </tr>
@@ -402,9 +403,9 @@ export function Progress() {
       </div>
   );
   return (
-    <Page title={t("nav.progress")}>
+    <Page title={t("nav.progress")} actions={<AssistantButton />}>
       {failed && <p className="muted">{t(data ? "progress.stale" : "progress.offline")}</p>}
-      {data && weeks.length === 0 && <p className="muted">{t("history.empty")}</p>}
+      {data && weeks.length === 0 && <p className="muted">{t(other() ? "history.emptyOther" : "history.empty")}</p>}
       {weeks.length === 0 && (
         <>
           {body}

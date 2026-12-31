@@ -2,6 +2,7 @@
 package io.github.lifttracker.app.sync
 
 import android.content.SharedPreferences
+import io.github.lifttracker.app.web.WebOrigin
 import io.github.lifttracker.core.sync.UploadError
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,6 +20,16 @@ data class ServerConfig(
 /** Where the page inside the app is shown from (ADR 0029). It never changes: the page's data are filed under it. */
 const val PHONE_PAGE_URL = "https://lifttracker.localhost"
 
+/**
+ * Whether moving the app from [savedUrl] to [newUrl] must be asked first: the page keeps its data by
+ * origin, so the [unsent] changes of the old one would stay behind.
+ */
+fun asksBeforeMoving(
+    savedUrl: String?,
+    newUrl: String,
+    unsent: Int,
+): Boolean = unsent > 0 && savedUrl != null && !WebOrigin.same(savedUrl, newUrl)
+
 /** What is known about the uploads: the server settings and, per workout, the last result. */
 data class SyncSnapshot(
     val config: ServerConfig?,
@@ -30,6 +41,8 @@ data class SyncSnapshot(
     val recordingErrors: Map<String, UploadError> = emptyMap(),
     /** "Only this phone" was chosen; it stays while a server is connected, to come back to it. */
     val phoneOnly: Boolean = false,
+    /** Changes the server's page has not sent yet, as it last said (`unsent` of docs/app-host.md). */
+    val unsent: Int = 0,
 ) {
     /** The page the web view shows: the server's, else the phone's if chosen, else none. */
     val pageUrl: String? get() = config?.url ?: PHONE_PAGE_URL.takeIf { phoneOnly }
@@ -41,6 +54,7 @@ data class SyncSnapshot(
  * Private SharedPreferences with the server settings and the per-workout upload state. Kept out of Room on
  * purpose (no schema change); the file is excluded from backups by the data extraction rules.
  */
+@Suppress("TooManyFunctions")
 class SyncStore(
     private val prefs: SharedPreferences,
     /** False for an app built without the page: the phone page cannot be chosen. */
@@ -56,12 +70,17 @@ class SyncStore(
         url: String,
         token: String,
     ) {
-        prefs
-            .edit()
+        // The count belongs to the address: only the same origin keeps it.
+        val unsent = if (WebOrigin.same(config?.url, url)) flow.value.unsent else 0
+        val editor = prefs.edit()
+        // What was asked and moved belongs to one connection.
+        if (config != ServerConfig(url, token)) editor.forgetMove()
+        editor
             .putString(KEY_URL, url)
             .putString(KEY_TOKEN, token)
+            .putInt(KEY_UNSENT, unsent)
             .apply()
-        flow.update { it.copy(config = configOf(url, token)) }
+        flow.update { it.copy(config = configOf(url, token), unsent = unsent) }
     }
 
     fun clearConfig() {
@@ -69,8 +88,69 @@ class SyncStore(
             .edit()
             .remove(KEY_URL)
             .remove(KEY_TOKEN)
+            .remove(KEY_UNSENT)
+            .forgetMove()
             .apply()
-        flow.update { it.copy(config = null) }
+        flow.update { it.copy(config = null, unsent = 0) }
+    }
+
+    /**
+     * Leaving a server (docs/app-host.md): it is forgotten and the phone's page chosen in one step, so there is
+     * always a page to show. What was written for the phone's page is now to be read.
+     */
+    fun leaveForPhone() {
+        if (!hasPage) return
+        prefs
+            .edit()
+            .remove(KEY_URL)
+            .remove(KEY_TOKEN)
+            .remove(KEY_UNSENT)
+            .forgetMove()
+            .putBoolean(KEY_PHONE_ONLY, true)
+            .putBoolean(KEY_HAND, true)
+            .apply()
+        flow.update { it.copy(config = null, unsent = 0, phoneOnly = true) }
+    }
+
+    /** `leaveServer` went to the end and the phone's page has not yet said it stored what it was left. */
+    val handReady: Boolean get() = prefs.getBoolean(KEY_HAND, false)
+
+    fun dropHand() {
+        prefs.edit().remove(KEY_HAND).apply()
+    }
+
+    /** The question whether to upload the phone's data was answered on this connection. */
+    val phoneAsked: Boolean get() = prefs.getBoolean(KEY_ASKED, false)
+
+    /** The data of the phone are all on this server. */
+    val phoneMoved: Boolean get() = prefs.getBoolean(KEY_MOVED, false)
+
+    fun answerPhone(yes: Boolean) {
+        if (config == null) return
+        val editor = prefs.edit().putBoolean(KEY_ASKED, true)
+        // A later "not now" does not stop an upload already agreed to.
+        if (yes) editor.putBoolean(KEY_ACCEPTED, true)
+        editor.apply()
+    }
+
+    /** `copyTaken`: believed only after a yes on this connection. */
+    fun markPhoneMoved() {
+        if (config == null || !prefs.getBoolean(KEY_ACCEPTED, false)) return
+        prefs.edit().putBoolean(KEY_MOVED, true).apply()
+    }
+
+    fun markPhoneChanged() {
+        prefs.edit().remove(KEY_MOVED).apply()
+    }
+
+    private fun SharedPreferences.Editor.forgetMove() = remove(KEY_ASKED).remove(KEY_ACCEPTED).remove(KEY_MOVED)
+
+    /** What the server's page says is still to be sent; ignored without a server, as on the phone page. */
+    fun keepUnsent(count: Int) {
+        if (config == null) return
+        val unsent = count.coerceAtLeast(0)
+        prefs.edit().putInt(KEY_UNSENT, unsent).apply()
+        flow.update { it.copy(unsent = unsent) }
     }
 
     fun choosePhoneOnly() {
@@ -129,6 +209,7 @@ class SyncStore(
         return SyncSnapshot(
             phoneOnly = hasPage && prefs.getBoolean(KEY_PHONE_ONLY, false),
             config = configOf(prefs.getString(KEY_URL, null), prefs.getString(KEY_TOKEN, null)),
+            unsent = prefs.getInt(KEY_UNSENT, 0),
             uploaded =
                 all.entries
                     .filter { it.key.startsWith(UPLOADED) && it.value is Long }
@@ -161,8 +242,13 @@ class SyncStore(
 
     private companion object {
         const val KEY_PHONE_ONLY = "phone_only"
+        const val KEY_ASKED = "phone_asked"
+        const val KEY_ACCEPTED = "phone_accepted"
+        const val KEY_MOVED = "phone_moved"
+        const val KEY_HAND = "hand_ready"
         const val KEY_URL = "server_url"
         const val KEY_TOKEN = "server_token"
+        const val KEY_UNSENT = "unsent"
         const val UPLOADED = "uploaded."
         const val ERROR = "error."
         const val REC_UPLOADED = "rec_uploaded."

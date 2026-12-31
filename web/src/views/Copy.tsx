@@ -50,12 +50,13 @@ export function Copy() {
   const over = on?.problem === "disconnected" || on?.problem === "sends_copies";
 
   return (
-    <Page title={t("copy.title")} back="/more/groups" narrow>
+    <Page title={t("copy.title")} back="/people" narrow>
       {state && !state.server && <p>{t("copy.none")}</p>}
       {state?.server && (
         <>
           <p>{t("copy.help", { server })}</p>
           <p className="muted">{t("copy.what")}</p>
+          <p className="muted">{t("copy.see", { server })}</p>
           {error && <p className="error" role="alert">{t(error)}</p>}
           {on && (
             <section className="panel">
@@ -87,7 +88,7 @@ export function Copy() {
                 <li>{t("copy.step2")}</li>
                 <li>{t("copy.step3")}</li>
               </ol>
-              <input aria-label={t("copy.code")} placeholder={t("copy.code")} value={code} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value)} />
+              <input className="code" aria-label={t("copy.code")} placeholder="ABCD-EFGH" value={code} autoComplete="off" autoCapitalize="characters" spellCheck={false} onChange={(e) => setCode(e.target.value)} />
               <button className="primary big" disabled={busy || !code.trim()}>
                 {t("copy.start")}
               </button>

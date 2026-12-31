@@ -9,7 +9,7 @@ LOAD_MODES = ("total", "per_hand", "per_side")
 DUMBBELL_KINDS = {"fixed_weight", "dumbbell_handle", "adjustable_dumbbell"}
 SET_TYPES = ("warmup", "normal", "drop", "failure")
 SET_FIELDS = {"set_type", "reps_min", "reps_max", "load_kg", "load_mode", "duration_s", "distance_m", "rir", "rest_s"}
-EXERCISE_FIELDS = {"key", "exercise_id", "superset_group", "rotation_group", "rest_s", "notes", "sets"}
+EXERCISE_FIELDS = {"key", "exercise_id", "superset_group", "rotation_group", "rest_s", "notes", "sets", "estimated"}
 
 
 def _entry(code: str, key: Any, set_index: int | None, message: str, suggested: list[float] | None = None) -> dict:
@@ -68,13 +68,17 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
         }
     if not isinstance(content.get("once", False), bool):
         errors.append(_entry("invalid_content", None, None, "content.once must be true or false"))
+    days = content.get("weekdays", [])
+    if not isinstance(days, list) or any(type(d) is not int or not 1 <= d <= 7 for d in days):
+        errors.append(_entry("invalid_content", None, None, "content.weekdays must be a list of 1 (Monday) to 7"))
+    elif days and content.get("once") is True:
+        errors.append(_entry("invalid_content", None, None, "a routine for one workout has no weekdays"))
     if gym and not gym.get("equipment"):
         message = f"{gym.get('name')} has no equipment written down: exercises and loads were not checked"
         warnings.append(_entry("equipment_unknown", None, None, message))
         gym = None
-    gym_kinds = {e.get("kind") for e in gym.get("equipment", [])} if gym else set()
+    gym_kinds = loads.kinds_in(gym) if gym else set()
     bar_totals = loads.barbell_totals(gym) if gym else []
-    hand_loads = loads.dumbbell_loads(gym) if gym else []
     side_loads = loads.plate_side_loads(gym) if gym else []
     seen: set[Any] = set()
     for item in content["exercises"]:
@@ -91,12 +95,15 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             continue
         kinds = set(exercise.get("equipment_kinds") or [])
         name = exercise.get("name_en")
-        if gym and kinds and not kinds & gym_kinds:
-            warnings.append(_entry("equipment_missing", key, None, f"{name} needs {sorted(kinds)}, not in the gym"))
+        needed = loads.kinds_needed(exercise)
+        if gym and needed and not needed & gym_kinds:
+            warnings.append(_entry("equipment_missing", key, None, f"{name} needs {sorted(needed)}, not in the gym"))
         for field in sorted(set(item) - EXERCISE_FIELDS):
             warnings.append(
                 _entry("unknown_field", key, None, f"{field!r} is not a field of a routine exercise: ignored")
             )
+        if not isinstance(item.get("estimated", False), bool):
+            errors.append(_entry("invalid_content", key, None, "estimated must be true or false"))
         sets = item.get("sets")
         if not isinstance(sets, list):
             errors.append(_entry("invalid_content", key, None, "sets must be a list"))
@@ -124,7 +131,9 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             if mode not in LOAD_MODES:
                 errors.append(_entry("load_mode_missing", key, index, "load_mode is required when load_kg is set"))
                 continue
-            if kinds & DUMBBELL_KINDS and "barbell" not in kinds and mode == "total" and load > 0:
+            # One weight held with two hands, as in a goblet squat, is a total.
+            in_hands = kinds & DUMBBELL_KINDS and exercise.get("default_load_mode") != "total"
+            if in_hands and "barbell" not in kinds and mode == "total" and load > 0:
                 message = f"{name} uses dumbbells: give the load of one dumbbell with load_mode per_hand"
                 warnings.append(_entry("load_mode_unusual", key, index, message))
             if not gym or load == 0:
@@ -132,7 +141,7 @@ def validate_routine(content: Any, exercises: dict[str, dict[str, Any]], gym: di
             if "barbell" in kinds and mode == "total":
                 options, what = bar_totals, "the gym's bars and plates"
             elif kinds & DUMBBELL_KINDS and mode == "per_hand":
-                options, what = hand_loads, "the gym's dumbbells"
+                options, what = loads.loads_in_hand(gym, exercise), "the gym's dumbbells and kettlebells"
             elif mode == "per_side":
                 options, what = side_loads, "the gym's plates"
             else:

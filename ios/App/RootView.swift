@@ -15,6 +15,7 @@ struct RootView: View {
                         .background(SwipeBack())
                 }
         }
+        .modifier(PhoneQuestionAlert(host: container.web))
     }
 
     @ViewBuilder private var root: some View {
@@ -33,6 +34,8 @@ struct RootView: View {
     @ViewBuilder private func destination(_ route: Route) -> some View {
         switch route {
         case .settings: SettingsScreen(container: container)
+        case .watch: SettingsScreen(container: container, part: .watch)
+        case .phone: SettingsScreen(container: container, part: .app)
         case .server: ServerScreen(container: container, place: .settings)
         case .connect: ServerScreen(container: container, place: .welcome)
         case .health: HealthScreen(model: container.health)

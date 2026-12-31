@@ -12,6 +12,11 @@ on:
         description: "New release tag, vX.Y.Z or vX.Y.Z-suffix"
         required: true
         type: string
+      notes:
+        description: "What is new, for the testers on Google Play (English, 500 characters)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -27,6 +32,8 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+    outputs:
+      name: ${{ steps.version.outputs.name }}
     defaults:
       run:
         working-directory: android
@@ -44,7 +51,7 @@ jobs:
       # The page inside the app (docs/adr/0029).
       - name: Build the page
         env:
-          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+          ANIMATIONS_URL: https://polentalabs.github.io/liftTracker/animations/
         run: npm ci --no-audit --no-fund && npm run build:local
         working-directory: web
       - uses: gradle/actions/setup-gradle@v5
@@ -80,14 +87,14 @@ jobs:
             echo "Secret ANDROID_KEYSTORE_BASE64 is missing (see docs/releasing.md)"; exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-      - name: Build signed release APKs
+      - name: Build signed release APKs and the bundles for Google Play
         env:
           LIFTTRACKER_KEYSTORE_FILE: ${{ runner.temp }}/release.jks
           LIFTTRACKER_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           LIFTTRACKER_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           LIFTTRACKER_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: >-
-          ./gradlew :app:assembleRelease :wear:assembleRelease
+          ./gradlew :app:assembleRelease :wear:assembleRelease :app:bundleRelease :wear:bundleRelease
           -PappVersionCode=${{ steps.version.outputs.code }}
           -PappVersionName=${{ steps.version.outputs.name }}
       - name: Verify signature and collect assets
@@ -101,12 +108,25 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "$phone"
           unzip -l "$phone" | grep -q assets/web/catalog.json || { echo "The page is not inside the app"; exit 1; }
           cp wear/build/outputs/apk/release/wear-release.apk "$watch"
+          # Without it the phone never asks the watch to open; the resource shrinker has removed it once.
+          unzip -p "$watch" resources.arsc | grep -aq lifttracker_workout || { echo "The watch app lost its capability"; exit 1; }
+          unzip -p wear/build/outputs/bundle/release/wear-release.aab base/resources.pb | grep -aq lifttracker_workout \
+            || { echo "The watch bundle lost its capability"; exit 1; }
           for apk in "$phone" "$watch"; do
             "$apksigner" verify --print-certs "$apk" | head -n 3
             (cd "$RUNNER_TEMP" && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256")
           done
+          mkdir "$RUNNER_TEMP/google-play"
+          cp app/build/outputs/bundle/release/app-release.aab "$RUNNER_TEMP/google-play/phone-$NAME.aab"
+          cp wear/build/outputs/bundle/release/wear-release.aab "$RUNNER_TEMP/google-play/watch-$NAME.aab"
           echo "phone=$phone" >> "$GITHUB_OUTPUT"
           echo "watch=$watch" >> "$GITHUB_OUTPUT"
+      # Google Play takes the bundles, nobody can install them: they stay out of the release page.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: google-play-${{ steps.version.outputs.name }}
+          path: ${{ runner.temp }}/google-play/*.aab
+          if-no-files-found: error
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
@@ -123,3 +143,19 @@ jobs:
           # --target only matters for workflow_dispatch, where the tag does not exist yet.
           gh release create "$TAG" "$PHONE" "$PHONE.sha256" "$WATCH" "$WATCH.sha256" "${flags[@]}" \
             --target "$GITHUB_SHA" --repo "$GITHUB_REPOSITORY"
+
+  # After the release: if Google refuses, the APKs are out anyway and this job can be repeated alone.
+  # Not for test builds (vX.Y.Z-suffix), which have the version code of the real one.
+  google-play:
+    name: Google Play
+    needs: android
+    if: vars.GOOGLE_PLAY_ACCOUNT != '' && !contains(needs.android.outputs.name, '-')
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/google-play.yml
+    with:
+      version: ${{ needs.android.outputs.name }}
+      run_id: ${{ github.run_id }}
+      notes: ${{ inputs.notes }}

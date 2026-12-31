@@ -4,6 +4,7 @@
 from datetime import UTC, date, datetime, timedelta
 
 from test_api import workout
+from test_cardio import session as treadmill
 from test_hub import env  # noqa: F401
 from test_mcp import ok
 
@@ -222,3 +223,35 @@ def test_the_summary_is_served_over_rest_and_mcp_and_is_private(env):  # noqa: F
     assert [d["body_fat_percent"] for d in typed if d["body_fat_percent"]] == [20]
     assert client.get(url).status_code == 401
     assert client.get(url + "?days=0", headers=h["alice"]).status_code == 422
+
+
+def test_a_workout_on_hold_lasts_and_beats_without_its_pause():
+    lift = session("2026-06-30T10:00:00", "2026-06-30T10:30:00")
+    lift["pauses"] = [{"started_at": "2026-06-30T10:10:00+02:00", "ended_at": "2026-06-30T10:20:00+02:00"}]
+    got = summary([pulse("2026-06-30T10:00:00", [*[120] * 10, *[180] * 10, *[120] * 10])], [lift])["workouts"][0]
+    assert got["duration_min"] == 20
+    assert (got["heart_rate"]["avg_bpm"], got["heart_rate"]["max_bpm"], got["heart_rate"]["coverage"]) == (
+        120,
+        120,
+        1.0,
+    )
+
+
+def test_a_recording_held_by_a_workout_is_counted_once_and_still_hides_the_watch_copy(env):  # noqa: F811
+    client, h, _ = env
+    now = datetime.now(UTC).replace(microsecond=0)
+    start = now - timedelta(hours=1)
+    times = {"started_at": start.isoformat(), "ended_at": (start + timedelta(minutes=30)).isoformat()}
+    recorded = treadmill() | times
+    assert client.put(f"/api/v1/cardio/{recorded['id']}", json=recorded, headers=h["alice"]).is_success
+    # The workout was opened when the walk was nearly over: only the recording matches the watch.
+    held = workout() | {"started_at": (start + timedelta(minutes=25)).isoformat(), "ended_at": now.isoformat()}
+    held["exercises"][0]["sets"][0]["cardio_session_id"] = recorded["id"]
+    assert client.put(f"/api/v1/workouts/{held['id']}", json=held, headers=h["alice"]).is_success
+    copy = {"id": "w", "type": "exercise", "start_at": times["started_at"], "end_at": times["ended_at"]}
+    copy |= {"source": "watch.app", "data": {"exercise_type": "walking", "distance_m": 2500}}
+    assert client.post("/api/v1/health/records", json={"records": [copy]}, headers=h["alice"]).is_success
+    got = client.get("/api/v1/health/summary?days=2", headers=h["alice"]).json()
+    assert [w["id"] for w in got["workouts"]] == [held["id"]]
+    assert sum(d["workouts"] for d in got["days"]) == 1 and sum(d["workout_min"] for d in got["days"]) == 35
+    assert got["activities"] == []

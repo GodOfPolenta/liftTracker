@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { request } from "../lib/api";
-import { dates } from "../lib/format";
+import { dates, weekday } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
+import { weekdaysOf } from "../lib/plan";
 import { diffRoutine, setsText } from "../lib/routinediff";
 import { exerciseName } from "../lib/search";
 import type { RoutineContent } from "../lib/types";
-import { Page, Groups, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { Groups, GroupTag, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 function useNames(): (id: string) => string {
   const { exercises } = useStore();
@@ -17,17 +18,26 @@ function useNames(): (id: string) => string {
   };
 }
 
+/** Days of the week in a line: "Mon, Thu". */
+export function useDays(): (days: number[]) => string {
+  const locale = useLocale();
+  return (days) => days.map((n) => weekday(n, locale)).join(", ");
+}
+
 /** Every exercise of a routine with its sets, one line each; those done in turns under their name. */
 export function RoutineSummary(props: { content: RoutineContent }) {
   const u = useUnits();
   const t = useT();
   const nameOf = useNames();
+  const daysText = useDays();
+  const days = weekdaysOf(props.content);
   return (
     <ul className="summary">
+      {days.length > 0 && <li>{`${t("changes.days")}: ${daysText(days)}`}</li>}
       <Groups items={props.content.exercises} as="li" keyOf={(e) => e.key}>
-        {(e, grouped) => {
+        {(e, tag) => {
           const text = `${nameOf(e.exercise_id)}: ${setsText(e.sets.filter((s) => s.set_type !== "warmup"), u, t)}`;
-          return grouped ? <p key={e.key}>{text}</p> : <li key={e.key}>{text}</li>;
+          return tag ? <p key={e.key}><GroupTag tag={tag} />{text}</p> : <li key={e.key}>{text}</li>;
         }}
       </Groups>
     </ul>
@@ -39,6 +49,7 @@ export function RoutineChanges(props: { before: RoutineContent; after: RoutineCo
   const t = useT();
   const u = useUnits();
   const nameOf = useNames();
+  const daysText = useDays();
   const diff = diffRoutine(props.before, props.after, u, t);
   return (
     <div className="changes">
@@ -61,6 +72,14 @@ export function RoutineChanges(props: { before: RoutineContent; after: RoutineCo
           ))}
         </div>
       ))}
+      {diff.days && (
+        <div>
+          <span className="muted">{t("changes.days")}: </span>
+          <s>{daysText(diff.days.before) || t("days.rotation")}</s>
+          <span aria-hidden="true"> → </span>
+          {daysText(diff.days.after) || t("days.rotation")}
+        </div>
+      )}
       {diff.notes && (
         <div>
           <span className="muted">{t("changes.notes")}: </span>
@@ -76,7 +95,7 @@ export function RoutineChanges(props: { before: RoutineContent; after: RoutineCo
           <RoutineSummary content={props.after} />
         </>
       )}
-      {diff.changes.length === 0 && !diff.notes && !diff.reordered && !diff.regrouped && <p className="muted">{t("changes.nothing")}</p>}
+      {diff.changes.length === 0 && !diff.days && !diff.notes && !diff.reordered && !diff.regrouped && <p className="muted">{t("changes.nothing")}</p>}
       {diff.changes.length > 0 && diff.same > 0 && <p className="muted">{t(diff.same === 1 ? "changes.sameOne" : "changes.same", { n: diff.same })}</p>}
     </div>
   );
@@ -153,15 +172,5 @@ export function RoutineVersions(props: { id: string; current: number; content: R
           </div>
         ))}
     </section>
-  );
-}
-
-/** The routine of a friend: to look at, not to change. */
-export function RoutineOnly(props: { id: string }) {
-  const routine = useStore().routines.get(props.id);
-  return (
-    <Page title={routine?.name ?? ""} back="/routines">
-      {routine && <RoutineSummary content={routine.content} />}
-    </Page>
   );
 }

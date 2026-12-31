@@ -12,17 +12,21 @@ import { MAX_PICTURES, type Picture, pictureOf } from "../lib/pictures";
 import { other } from "../lib/other";
 import { ask } from "../lib/question";
 import type { Gym } from "../lib/types";
-import { getState, sync } from "../lib/store";
+import { activeWorkout, getState, sync } from "../lib/store";
 import { canListen, joined, listen } from "../lib/voice";
-import { Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
+import { forAssistant } from "../lib/workoutchange";
+import { Icon, Lines, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { type GymAnswer, GymChangeCard } from "./GymChangeCard";
 import { ProposalCard } from "./Routines";
+import { WorkoutChangeCard } from "./WorkoutChangeCard";
 
 const POLL_MS = 1500;
 const MAX_CHARS = 4000;
 /** From here on the page says how much of the month is used. */
 const NEARLY = 80;
 const POSSIBLE = !LOCAL_BUILD && import.meta.env.MODE !== "demo";
+/** Ways to begin about the workout in progress: the person completes them. */
+const BEGINNINGS = ["chat.workout.failed", "chat.workout.wrong", "chat.workout.forgot"] as const satisfies readonly MessageKey[];
 const IDEAS = ["chat.idea1", "chat.idea2", "chat.idea3"] as const satisfies readonly MessageKey[];
 
 /** The last state seen, so that a page opens as it was left, and what is written and not sent. */
@@ -113,7 +117,7 @@ function Consent(props: { onDone: (state: ChatState) => void }) {
     <>
       <p>{t("chat.about")}</p>
       <h2>{t("chat.sentTitle")}</h2>
-      <p>{t("chat.sent")}</p>
+      <Lines text={t("chat.sent")} />
       <label className="check">
         <input type="checkbox" checked={health} onChange={(e) => setHealth(e.target.checked)} />
         {t("chat.health")}
@@ -156,8 +160,10 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
   const files = useRef<HTMLInputElement>(null);
   const shot = useRef<HTMLInputElement>(null);
   const { gyms, own, chosen: gym, choose } = useGym(messages);
+  const store = useStore();
   /** They arrive after the answer and make the page longer. */
-  const proposals = useStore().proposals.length;
+  const proposals = store.proposals.length;
+  const during = activeWorkout(store);
   const here = gyms.length > 1 ? gyms.find((g) => g.id === gym) : undefined;
   const lastQuestion = messages.findLastIndex((m) => m.role === "user");
   // The proposals of an answer come with the other data of the server.
@@ -168,6 +174,22 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
     // Newer browsers return a promise here, which must not become the clean-up of the effect.
     question.current?.scrollIntoView({ block: "start" });
   }, [messages.length, proposals]);
+
+  // The buttons of a proposal stay in sight just above what is at the bottom, the field or the limit (styles.css, "decide").
+  const chat = useRef<HTMLDivElement>(null);
+  const limited = state.limit !== null;
+  useEffect(() => {
+    const bottom = chat.current?.nextElementSibling;
+    if (!(bottom instanceof HTMLElement)) return;
+    const page = document.documentElement;
+    const measured = new ResizeObserver(() => page.style.setProperty("--field", `${bottom.offsetHeight}px`));
+    // With its padding: the bar of the rest changes that alone.
+    measured.observe(bottom, { box: "border-box" });
+    return () => {
+      measured.disconnect();
+      page.style.removeProperty("--field");
+    };
+  }, [limited]);
 
   /** `again`: the message that failed, whose pictures the server still has. */
   const send = async (text: string, pictures: Picture[] = [], again?: string): Promise<boolean> => {
@@ -183,8 +205,10 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
     const before = again ? messages.find((m) => m.id === again)?.gym_id : null;
     const about = again ? (gyms.some((g) => g.id === before) ? before : null) : gym;
     const id = unsure?.text === text && unsure.pictures === pictures ? unsure.id : uuidv7();
+    // It is only on this device, so it goes with every message, as it is now.
+    const workout = activeWorkout();
     try {
-      set(await call("POST", "/messages", { id, text, ...(about && { gym_id: about }), ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
+      set(await call("POST", "/messages", { id, text, ...(workout && { workout: forAssistant(workout) }), ...(about && { gym_id: about }), ...(pictures.length > 0 && { pictures: pictures.map((p) => p.data) }) }));
       const shown = again ? sent.get(again) : pictures;
       if (shown?.length) sent.set(id, shown);
       unsure = null;
@@ -208,11 +232,11 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
 
   return (
     <>
-      <div className="chat" role="log" onMouseDown={keepKeyboard}>
+      <div ref={chat} className="chat" role="log" onMouseDown={keepKeyboard}>
         {messages.length === 0 && (
           <>
             <p className="muted">{t("chat.empty")}</p>
-            {!state.limit && (
+            {!state.limit && !during && (
               <div className="chips">
                 <button disabled={working !== null} onClick={() => attached.length < MAX_PICTURES && (cameraApart() ? shot : files).current?.click()}>
                   {t("chat.ideaPicture")}
@@ -240,7 +264,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
               {forGym(i) && <small className="muted">{t("chat.forGym", { name: forGym(i)! })}</small>}
             </div>
           ) : (
-            <Answer key={m.id} message={m} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text, [], messages[i - 1]!.id) : undefined} />
+            <Answer key={m.id} message={m} askedAt={messages[i - 1]?.at ?? null} onDecided={() => void call("GET").then(set, () => undefined)} onRetry={i === messages.length - 1 && !working && m.problem && canRetry(m.problem) ? () => void send(messages[i - 1]!.text, [], messages[i - 1]!.id) : undefined} />
           ),
         )}
         {working && <p className="muted thinking">{t(`chat.${working}`)}</p>}
@@ -248,7 +272,7 @@ function Conversation(props: { state: Exclude<ChatState, { state: "off" }>; set:
       {state.limit ? (
         <p className="composer muted">{t(`chat.limit.${state.limit}`)}</p>
       ) : (
-        <Composer gyms={gyms} gym={gym} onGym={choose} files={files} shot={shot} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
+        <Composer gyms={gyms} gym={gym} onGym={choose} files={files} shot={shot} begin={during !== undefined && !messages.some((m) => m.at > during.started_at)} busy={working !== null} used={state.used_percent} problem={error ?? (props.offline ? (working ? "chat.waitingServer" : "routines.needsServer") : null)} onSend={send} />
       )}
     </>
   );
@@ -273,7 +297,7 @@ function Text(props: { words: Words[] }) {
   return props.words.map((w, i) => (w.bold ? <b key={i}>{w.text}</b> : w.text));
 }
 
-function Answer(props: { message: ChatMessage; onDecided: () => void; onRetry?: () => void }) {
+function Answer(props: { message: ChatMessage; askedAt: string | null; onDecided: () => void; onRetry?: () => void }) {
   const t = useT();
   const { text, done = [], problem } = props.message;
   return (
@@ -295,7 +319,7 @@ function Answer(props: { message: ChatMessage; onDecided: () => void; onRetry?: 
         ),
       )}
       {done.map((d) => (
-        d.kind === "feedback" ? <FeedbackCard key={d.id} done={d} onDecided={props.onDecided} /> : d.kind === "gym" ? <GymChangeCard key={d.id} done={d} decide={decideGym} reload={props.onDecided} /> : <Left key={d.id} done={d} onDecided={props.onDecided} />
+        d.kind === "feedback" ? <FeedbackCard key={d.id} done={d} onDecided={props.onDecided} /> : d.kind === "gym" ? <GymChangeCard key={d.id} done={d} decide={decideGym} reload={props.onDecided} /> : d.kind === "workout" ? <WorkoutChangeCard key={d.id} done={d} askedAt={props.askedAt} decide={decideWorkout} reload={props.onDecided} /> : <Left key={d.id} done={d} onDecided={props.onDecided} />
       ))}
       {problem && <p className="error">{t(`chat.problem.${problem}`)}</p>}
       {props.onRetry && <button onClick={props.onRetry}>{t("chat.retry")}</button>}
@@ -310,6 +334,10 @@ async function decideGym(id: string, answer: GymAnswer): Promise<string | null> 
   const gym = (made?.kind === "gym" && made.gym_id) || null;
   if (answer.approve && gym) chosenGym = { id: gym, at: Date.now() };
   return gym;
+}
+
+async function decideWorkout(id: string, approve: boolean): Promise<void> {
+  await call("PUT", `/workout-changes/${id}`, { approve });
 }
 
 /** A proposal still to decide is decided here, where its reasons are; then it becomes a line. */
@@ -341,6 +369,17 @@ function Left(props: { done: Done; onDecided: () => void }) {
   }
   if (proposal && decided === null) return <ProposalCard proposal={proposal} onDecided={decide} />;
   const status = decided ?? done.status ?? "superseded";
+  // Sent to a friend, or not: it was never one of this person's routines.
+  if (done.send_to) {
+    return (
+      <div className="row note-saved">
+        <span className="grow">
+          <small>{t(status === "approved" ? "share.sent" : "proposal.notSent", { name: done.send_to })}</small>
+          <b>{done.name}</b>
+        </span>
+      </div>
+    );
+  }
   return (
     <button ref={row} className="row note-saved" onClick={() => navigate(status === "approved" && done.routine_id ? `/routines/${done.routine_id}` : "/routines")}>
       <span className="grow">
@@ -406,7 +445,7 @@ function FeedbackCard(props: { done: Told; onDecided: () => void }) {
   );
 }
 
-function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) => void; files: RefObject<HTMLInputElement | null>; shot: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
+function Composer(props: { /** Offers ways to begin about the workout in progress. */ begin: boolean; gyms: Gym[]; gym: string | null; onGym: (id: string) => void; files: RefObject<HTMLInputElement | null>; shot: RefObject<HTMLInputElement | null>; busy: boolean; used: number; problem: MessageKey | null; onSend: (text: string, pictures: Picture[]) => Promise<boolean> }) {
   const t = useT();
   const locale = useLocale();
   const [text, setText] = useState(draft);
@@ -454,12 +493,16 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     if (document.activeElement !== field.current) camera.current?.focus({ preventScroll: true });
     from.current?.click();
   };
-  // As tall as what is written, up to a third of the page (styles.css).
+  // As tall as what is written, up to about five lines (styles.css).
   useEffect(() => {
     const f = field.current;
-    if (!f) return;
+    const around = form.current;
+    if (!f || !around) return;
+    // The page must not get shorter while the field is measured, or it moves at every letter.
+    around.style.minHeight = `${around.offsetHeight}px`;
     f.style.height = "auto";
     f.style.height = `${f.scrollHeight}px`;
+    around.style.minHeight = "";
   }, [text]);
   useEffect(() => () => stop.current?.(), []);
   useEffect(() => {
@@ -468,19 +511,32 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
     field.current?.focus({ preventScroll: true });
     field.current?.setSelectionRange(draft.length, draft.length);
   }, []);
-  // Where the keyboard covers the page instead of making it shorter, the field moves above it.
+  // Whoever is at the end of the chat stays there when the keyboard comes or the field grows.
   useEffect(() => {
-    const seenPart = window.visualViewport;
-    if (!seenPart) return;
-    const move = () => {
-      const covered = seenPart.scale > 1 ? 0 : Math.max(0, innerHeight - seenPart.height - seenPart.offsetTop);
-      form.current?.style.setProperty("--keyboard", `${covered}px`);
+    const page = document.documentElement;
+    let atEnd = false;
+    const look = () => {
+      atEnd = page.scrollHeight - innerHeight - scrollY < 24;
     };
-    seenPart.addEventListener("resize", move);
-    seenPart.addEventListener("scroll", move);
+    const stay = () => {
+      if (atEnd) scrollTo(0, page.scrollHeight);
+    };
+    look();
+    addEventListener("scroll", look, { passive: true });
+    // Where the keyboard lies over the page, only the part in sight changes (lib/keyboard.ts).
+    const part = window.visualViewport ?? window;
+    part.addEventListener("resize", stay);
+    const grown = new ResizeObserver(stay);
+    if (form.current) grown.observe(form.current);
+    // An answer makes the page longer without moving it: whoever reads its beginning is not at the end.
+    const longer = new ResizeObserver(look);
+    const chat = form.current?.parentElement?.querySelector(".chat");
+    if (chat) longer.observe(chat);
     return () => {
-      seenPart.removeEventListener("resize", move);
-      seenPart.removeEventListener("scroll", move);
+      removeEventListener("scroll", look);
+      part.removeEventListener("resize", stay);
+      grown.disconnect();
+      longer.disconnect();
     };
   }, []);
 
@@ -581,6 +637,22 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
           </button>
         </div>
       )}
+      {props.begin && text === "" && pictures.length === 0 && !choosing && !listening && (
+        <div className="chips" onMouseDown={keepKeyboard}>
+          {BEGINNINGS.map((k) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => {
+                write(`${t(k)}: `);
+                field.current?.focus({ preventScroll: true });
+              }}
+            >
+              {t(k)}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="composer-line" onMouseDown={keepKeyboard}>
         {!listening && (
           <button ref={camera} type="button" className="ghost" aria-label={t("chat.picture.add")} aria-expanded={apart ? choosing : undefined} disabled={opening || pictures.length >= MAX_PICTURES} onClick={() => (apart ? setChoosing(!choosing) : files.current?.click())}>
@@ -627,31 +699,67 @@ function Composer(props: { gyms: Gym[]; gym: string | null; onGym: (id: string) 
   );
 }
 
-/** Opens the chat on a subject, with the first words in the field: the person completes and sends them. */
-export function AskAbout(props: { words: string; label?: string; gym?: string }) {
-  const t = useT();
+/** Opens the chat on a subject, with the first words in the field: the person completes and sends them. Null without an assistant. */
+export function useAskAssistant(): ((words: string, gym?: string) => void) | null {
   const [state] = useChat();
   if (state === null || state.state === "off" || other()) return null;
-  const open = () => {
-    if (draft === "" || draft === suggested) draft = suggested = props.words;
-    else if (!draft.includes(props.words.trim())) draft = `${draft.trimEnd()}\n${props.words}`.slice(0, MAX_CHARS);
+  return (words, gym) => {
+    if (draft === "" || draft === suggested) draft = suggested = words;
+    else if (!draft.includes(words.trim())) draft = `${draft.trimEnd()}\n${words}`.slice(0, MAX_CHARS);
     writeAtOnce = true;
-    if (props.gym) chosenGym = { id: props.gym, at: Date.now() };
+    if (gym) chosenGym = { id: gym, at: Date.now() };
     navigate("/assistant");
   };
+}
+
+export function AskAbout(props: { words: string; label?: string; gym?: string }) {
+  const t = useT();
+  const open = useAskAssistant();
+  if (!open) return null;
   return (
-    <button className="banner" onClick={open}>
+    <button className="banner" onClick={() => open(props.words, props.gym)}>
       {props.label ?? t("chat.open")}
       <Icon name="next" size={20} />
     </button>
   );
 }
 
-/** Opens the chat from the routines, where there is one. */
+/** Whether this person has the assistant. Asked once: the whole chat is not read again at every page. */
+function useHasChat(): boolean {
+  const [state, setState] = useState(seen);
+  useEffect(() => {
+    if (!POSSIBLE || other() || (seen && seen.state !== "off")) return;
+    let gone = false;
+    call("GET").then(
+      (next) => {
+        seen = next;
+        if (!gone) setState(next);
+      },
+      () => undefined,
+    );
+    return () => {
+      gone = true;
+    };
+  }, []);
+  return state !== null && state.state !== "off" && !other();
+}
+
+/** The same button at the top of the main pages and of the workout in progress, which goes with every message. */
+export function AssistantButton() {
+  const t = useT();
+  if (!useHasChat()) return null;
+  return (
+    <button className="ask" aria-label={t("chat.title")} onClick={() => navigate("/assistant")}>
+      <Icon name="chat" size={20} />
+      <span>{t("chat.title")}</span>
+    </button>
+  );
+}
+
+/** Opens the chat from the page of the routines when there is none yet. */
 export function ChatEntry() {
   const t = useT();
-  const [state] = useChat();
-  if (state === null || state.state === "off") return null;
+  if (!useHasChat()) return null;
   return (
     <button className="banner" onClick={() => navigate("/assistant")}>
       {t("chat.open")}
@@ -690,7 +798,7 @@ export function ChatSettings() {
             <input type="checkbox" checked={state.health} onChange={(e) => choose(true, e.target.checked)} />
             {t("chat.health")}
           </label>
-          <button className="link danger" onClick={() => void leave()}>
+          <button className="big danger" onClick={() => void leave()}>
             {t("chat.leave")}
           </button>
         </>

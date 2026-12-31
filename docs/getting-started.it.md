@@ -4,14 +4,14 @@
 
 Per chi non ha mai installato niente del genere. Serve circa un quarto d'ora e nessun account.
 
-**Sei solo curioso?** La [demo](https://godofpolenta.github.io/liftTracker/) è l'app vera con dati inventati. Gira nel
+**Sei solo curioso?** La [demo](https://polentalabs.github.io/liftTracker/) è l'app vera con dati inventati. Gira nel
 tuo browser, non invia niente e riparte da capo ogni volta che la apri.
 
 ## Senza server: un minuto
 
 Se ti alleni per conto tuo e ti basta un dispositivo, apri
-l'[app senza server](https://godofpolenta.github.io/liftTracker/app/) sul telefono e tocca **Comincia**. Allenamenti,
-routine e progressi restano su quel dispositivo. Su iPhone prima aggiungila alla schermata Home: Condividi, poi Aggiungi alla
+l'[app senza server](https://polentalabs.github.io/liftTracker/app/) sul telefono e tocca **Comincia**. Allenamenti,
+schede e progressi restano su quel dispositivo. Su iPhone prima aggiungila alla schermata Home: Condividi, poi Aggiungi alla
 schermata Home. Ogni tanto salva una copia dalle Impostazioni: i dati non sono in nessun altro posto.
 
 Con un server hai anche più persone, gli stessi dati su ogni dispositivo, i dati di salute e il tuo assistente AI. Puoi
@@ -42,7 +42,7 @@ Scegli uno dei due modi.
 
    ```powershell
    mkdir $HOME\lifttracker; cd $HOME\lifttracker
-   curl.exe -LO https://raw.githubusercontent.com/GodOfPolenta/liftTracker/main/backend/compose.yaml
+   curl.exe -LO https://raw.githubusercontent.com/PolentaLabs/liftTracker/main/backend/compose.yaml
    docker compose up -d
    ```
 
@@ -67,10 +67,10 @@ Scrivi il tuo nome e tocca **Comincia**. È tutto: sei dentro, e sei l'amministr
 
 ## 3. Collega il telefono
 
-1. Sul PC: **Impostazioni → Dispositivi e persone → Collega un dispositivo**. Compare un codice QR.
+1. Sul PC: **Impostazioni → Dispositivi → Collega un dispositivo**. Compare un codice QR.
 2. Inquadralo con la fotocamera del telefono e apri il link.
 3. **Android**: tocca **Apri nell'app** e conferma. Se non hai l'app, il pulsante apre la
-   [pagina per scaricarla](https://github.com/GodOfPolenta/liftTracker/releases): prendi il file `.apk` che non ha
+   [pagina per scaricarla](https://github.com/PolentaLabs/liftTracker/releases): prendi il file `.apk` che non ha
    `wear` nel nome, installalo e inquadra di nuovo il codice. Puoi anche toccare **Usala nel browser** e non
    installarla mai.
 4. **iPhone**: tocca prima **Condividi → Aggiungi alla schermata Home**, apri l'app da lì e scrivi il codice che sta
@@ -83,30 +83,32 @@ Un codice vale una volta sola, per dieci minuti. Se è scaduto, chiedine un altr
 Creato il profilo, l'app ti suggerisce queste cose. Puoi saltarle tutte.
 
 - **Descrivi la tua palestra**: bilancieri, dischi e manubri. L'app propone poi solo carichi che puoi comporre.
-- **Scrivi una routine**: gli esercizi che fai, con serie e ripetizioni.
+- **Scrivi una scheda**: gli esercizi che fai, con serie e ripetizioni.
 - **Porta qui il tuo storico** dal file CSV di un'altra app, in **Impostazioni → Dati e copie**.
 
-Poi tocca **Allenati**, scegli una routine e spunta ogni serie quando la finisci.
+Poi tocca **Allenati**, scegli una scheda e spunta ogni serie quando la finisci.
 
 ## 5. Le altre persone, i gruppi e il coach
 
-In **Impostazioni → Dispositivi e persone** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
+In **Impostazioni → Persone su questo server** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
 inquadra il codice QR, che vale 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
 aprila e attiva la condivisione: gli altri la usano così com'è o se ne fanno una copia da modificare, a meno che tu non
 lasci modificare anche la tua. A chi è registrato ma non è in un gruppo con te basta
-**Condividi una copia con un codice QR**, nella stessa pagina.
+**Condividi una copia con un codice QR**, nella stessa pagina. In fondo, **Passa la proprietà** affida a un altro una palestra
+condivisa.
 
 Un server può ospitare più **gruppi** che non sanno nulla l'uno dell'altro, per esempio la famiglia e alcuni amici. Si
 creano nella stessa pagina; una persona può stare in più gruppi, e una palestra si condivide con i gruppi che scegli.
 
-Nessuno vede gli altri finché non lo decide, in **Impostazioni → Amici e coach**:
+Nessuno vede gli altri finché non lo decide, nella voce **Persone** in basso, che compare quando sul server c'è più di una persona:
 
-- Gli **amici** dello stesso gruppo che attivano entrambi la condivisione vedono gli uni degli altri gli allenamenti,
-  con battito e note, e le routine. Mai il peso o i dati di salute.
-- Il **coach** è la persona che scegli per un gruppo. Chi accetta gli lascia vedere allenamenti e dati di salute,
-  scrivere le routine e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
+- Gli **amici** dello stesso gruppo che attivano entrambi la condivisione vedono gli uni degli altri gli allenamenti e le
+  schede. Mai il peso o i dati di salute. Ognuno sceglie se gli amici vedono battiti, note della scheda e note della
+  sessione; queste ultime all'inizio sono spente.
+- Il **coach** è la persona che scegli per un gruppo, oppure chi invita da solo qualcuno in **Persone → Allena una persona**, con un codice QR o un link. Chi accetta gli lascia vedere allenamenti e dati di salute,
+  scrivere le schede e lasciare commenti, anche con l'aiuto di un assistente AI. Può smettere quando vuole.
 
-Ognuno può collegare il proprio assistente AI dalla stessa pagina.
+Ognuno può collegare il proprio assistente AI in **Impostazioni → Assistente AI**.
 
 ## Tenerla in ordine
 
@@ -114,10 +116,10 @@ Ognuno può collegare il proprio assistente AI dalla stessa pagina.
   README del backend.
 - **Backup:** `docker compose cp backend:/data ./backup` copia tutto nella cartella `backup`. Tienine una copia su un
   altro disco.
-- **Telefono perso:** scollegalo da **Impostazioni → Dispositivi e persone**.
+- **Telefono perso:** scollegalo da **Impostazioni → Dispositivi**.
 - **I tuoi dati:** **Impostazioni → Dati e copie** crea un file ZIP con tutto quello che il server conserva di te. Da lì
   una persona può anche eliminare il proprio profilo; chi gestisce il server può eliminare un'altra persona da
-  **Dispositivi e persone**. I tuoi backup conservano i dati eliminati finché non cancelli anche quelli.
+  **Persone su questo server**. I tuoi backup conservano i dati eliminati finché non cancelli anche quelli.
 - **Fuori casa:** la pagina ha bisogno del server. Per installarla come app che funziona anche senza rete, e per
   raggiungerla da fuori in sicurezza, vedi "HTTPS" nel [README del backend](../backend/README.it.md). Non aprire mai la
   porta sul router.
@@ -132,4 +134,4 @@ Ognuno può collegare il proprio assistente AI dalla stessa pagina.
 | L'app non si apre dal codice QR | Installa l'ultima versione, oppure scrivi l'indirizzo e il codice nelle sue impostazioni del server |
 | Non è rimasto nessun dispositivo collegato | Crea un token da riga di comando: vedi il [README del backend](../backend/README.it.md) |
 
-Altro? [Apri una segnalazione](https://github.com/GodOfPolenta/liftTracker/issues/new/choose).
+Altro? [Apri una segnalazione](https://github.com/PolentaLabs/liftTracker/issues/new/choose).

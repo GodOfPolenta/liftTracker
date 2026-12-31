@@ -28,7 +28,7 @@ struct TreadmillHandoffTests {
     @Test func withoutASetThereIsNoResult() {
         handoff.started("a")
         #expect(!handoff.saved(header("a")))
-        #expect(handoff.take() == "")
+        #expect(handoff.result == "")
     }
 
     @Test func aNewerCallReplacesTheWaitingOneAndANullDistanceIsKept() {
@@ -36,9 +36,13 @@ struct TreadmillHandoffTests {
         handoff.open(second, runningId: nil)
         handoff.started("a")
         #expect(handoff.saved(header("a")))
-        let result = handoff.take()
+        let result = handoff.result
         #expect(result.contains(second.setId))
         #expect(result.contains("\"distance_m\":null"))
+        handoff.taken("an older one")
+        #expect(handoff.result == result)
+        handoff.taken(result)
+        #expect(handoff.result == "")
     }
 
     @Test func openingByHandAndDiscardingClearTheWaitingSet() {
@@ -70,6 +74,24 @@ struct TreadmillHandoffTests {
 
         #expect(TreadmillMemory(values).range == HeartRange(lowBpm: 130, highBpm: 150, maxInclinePercent: 6))
         #expect(TreadmillMemory(values).treadmill == RememberedTreadmill(id: "id", name: nil))
+    }
+
+    @Test func theRangeIsChosenByChangingOrConfirmingItsValues() {
+        let memory = TreadmillMemory(values)
+        #expect(!memory.rangeChosen)
+        memory.range = memory.range.withMaxIncline(5, machineMaxPercent: 15)
+        #expect(!memory.rangeChosen)
+        #expect(memory.range.maxInclinePercent == 5)
+        memory.confirmRange()
+        #expect(TreadmillMemory(values).rangeChosen)
+        #expect(memory.range == HeartRange(maxInclinePercent: 5))
+    }
+
+    @Test func changingTheRangeChoosesIt() {
+        let memory = TreadmillMemory(values)
+        memory.range = memory.range.withLow(120)
+        #expect(memory.rangeChosen)
+        #expect(memory.range.lowBpm == 120)
     }
 
     @Test func theDevicesOfAScanPutFitnessMachinesFirst() {

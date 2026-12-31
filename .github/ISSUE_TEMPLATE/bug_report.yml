@@ -6,7 +6,7 @@ body:
     id: component
     attributes:
       label: Component
-      options: [Android app, Wear OS app, Sensor firmware, Sensor hardware / case, Backend / MCP, Deploy, Docs]
+      options: [Web app, Android app, iPhone app, Apple Watch app, Wear OS app, Garmin app, Sensor firmware, Sensor hardware / case, Backend / MCP, Deploy, Docs]
     validations:
       required: true
   - type: textarea

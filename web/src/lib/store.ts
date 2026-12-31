@@ -2,9 +2,9 @@
 // App state: documents kept in memory and in IndexedDB, an outbox of changes to send, and the
 // sync engine that talks to the backend when it can (ADR 0016).
 
-import { ApiFailure, request } from "./api";
+import { ApiFailure, type ApiResult, NOT_JSON, request } from "./api";
 import { other, type Other, databaseOf, restartAs } from "./other";
-import { type Backup, type Restored, toRestore } from "./backup";
+import { type Backup, makeBackup, type Restored, toAdd, toRestore } from "./backup";
 import { forgetOthers, idb, writeKv } from "./idb";
 import { nowIso, uuidv7 } from "./ids";
 import { host } from "./host";
@@ -16,6 +16,8 @@ import type { DocKind, Exercise, Gym, Measurement, Profile, Proposal, Routine, W
 export interface Me {
   id: string;
   name: string;
+  /** As it was when this device signed in. */
+  role?: string;
   token: { scope: string; actor: string };
 }
 
@@ -45,6 +47,8 @@ export interface State {
   sync: { status: SyncStatus; message: string | null; at: number | null };
   /** When the last backup file was made on this device. */
   backupAt: number | null;
+  /** What the phone app handed over is still on its way to the server (docs/app-host.md). */
+  phoneMoving: boolean;
 }
 
 type Doc = Workout | Routine | Gym | Profile | Exercise | Measurement;
@@ -67,6 +71,7 @@ let state: State = {
   activeWorkoutId: null,
   sync: { status: "idle", message: null, at: null },
   backupAt: null,
+  phoneMoving: false,
 };
 const listeners = new Set<() => void>();
 
@@ -155,6 +160,7 @@ export async function load(): Promise<void> {
       activeWorkoutId: (values.get("activeWorkoutId") as string | undefined) ?? null,
       reopened: (values.get("reopened") as Workout | undefined) ?? null,
       backupAt: (values.get("backupAt") as number | undefined) ?? null,
+      phoneMoving: values.get("phoneMoving") === true,
       pending: new Set(outbox.filter(([, v]) => !v.error).map(([k]) => k)),
       failed: new Map(outbox.filter(([, v]) => v.error).map(([k, v]) => [k, v.error!])),
     });
@@ -171,6 +177,8 @@ export async function signIn(token: string): Promise<void> {
   const { profile, ...me } = result.body;
   await idb.set("kv", "token", token);
   await idb.set("kv", "me", me);
+  // Workouts recorded away from home wait here for the server: the browser should not empty the storage meanwhile.
+  void navigator.storage?.persist?.().catch(() => false);
   set({ token, me, profile: state.pending.has(docKey("profile", me.id)) ? state.profile : profile });
   void sync();
 }
@@ -246,8 +254,12 @@ export async function signOut(): Promise<void> {
     reopened: null,
     sync: { status: "idle", message: null, at: null },
     backupAt: null,
+    phoneMoving: false,
   });
 }
+
+/** What someone new starts with, as `_first_profile` of the backend (docs/data-model.md, `user`). */
+const NEW_PROFILE: Profile = { animation_gear: "gym", push_speed: false };
 
 /** Begins without a server: this device becomes the only place of the data (docs/local-mode.md).
  *  `kept`: the backup is the copy of the phone app, which is not a file somewhere else. */
@@ -257,12 +269,13 @@ export async function startLocal(name: string, backup?: Backup, kept = false): P
   const me: Me = { id: uuidv7(), name: name || backup?.name || "", token: { scope: "read_write", actor: "user" } };
   // The browser may still say no; then it can empty the storage when the disk is full.
   void navigator.storage?.persist?.().catch(() => false);
+  const profile: Profile = backup ? backup.profile : { ...NEW_PROFILE, id: me.id, updated_at: nowIso() };
   const kv = { me, token: LOCAL_TOKEN, ...(backup && !kept && { backupAt: Date.parse(backup.created_at) || Date.now() }) };
   await take(backup ? toRestore(backup, state, nowIso()) : [], false, [
     ...Object.entries(kv).map(([key, value]): Write => ["kv", key, value]),
-    ...(backup ? [["docs", docKey("profile", me.id), backup.profile] as Write] : []),
+    ["docs", docKey("profile", me.id), profile],
   ]);
-  set({ ...kv, ...(backup && { profile: backup.profile }) });
+  set({ ...kv, profile });
   await sync();
 }
 
@@ -296,6 +309,56 @@ export async function restoreBackup(backup: Backup): Promise<number> {
   return docs.length;
 }
 
+/** Adds what is on the phone to this server's data, and remembers that it is on its way. */
+export async function takePhone(copy: Backup): Promise<void> {
+  await take(toAdd(copy, state, nowIso(), state.activeWorkoutId, state.me?.id), true, [["kv", "phoneMoving", true]]);
+  set({ phoneMoving: true });
+  scheduleSync(0);
+}
+
+/** Everything went: the phone's data count as moved. */
+async function phoneMoved(): Promise<void> {
+  if (!state.phoneMoving || state.pending.size > 0 || state.failed.size > 0) return;
+  host()?.copyTaken?.();
+  set({ phoneMoving: false });
+  await idb.delete("kv", "phoneMoving");
+}
+
+/** Everything of this person for a phone without a server, after a sync. `complete`: the server gave all it has. */
+export async function takeAway(): Promise<{ backup: Backup; complete: boolean }> {
+  await sync();
+  // The one that was running may have begun before the last change.
+  if (state.pending.size > 0) await sync();
+  const measurements = new Map(state.measurements);
+  let complete = state.sync.status === "idle";
+  try {
+    // Only those typed on this device are here.
+    const list = (await ask<{ measurements: Measurement[] }>(state.token!, "GET", "/api/v1/measurements")).body.measurements;
+    for (const m of list) if (!measurements.has(m.id) || !state.pending.has(docKey("measurement", m.id))) measurements.set(m.id, m);
+  } catch {
+    complete = false;
+  }
+  return { backup: makeBackup({ ...state, measurements }, state.me?.name ?? "", nowIso()), complete };
+}
+
+/** Stores what a server left for this phone, before anything is read or shown. False when it must be added after `load`. */
+export async function beginWith(backup: Backup, replace: boolean): Promise<boolean> {
+  const [begun, busy, known] = await Promise.all([idb.get<string>("kv", "token"), idb.get<string>("kv", "activeWorkoutId"), idb.get<Me>("kv", "me")]);
+  if (begun && (busy || !replace)) return false;
+  const me: Me = { id: known?.id ?? uuidv7(), name: backup.name || known?.name || "", token: { scope: "read_write", actor: "user" } };
+  const none = { workouts: new Map(), routines: new Map(), gyms: new Map(), exercises: new Map(), measurements: new Map() };
+  void navigator.storage?.persist?.().catch(() => false);
+  await idb.replaceAll([
+    ...toRestore(backup, none, nowIso()).map(([kind, doc]): Write => ["docs", docKey(kind, doc.id), doc]),
+    ["docs", docKey("profile", me.id), backup.profile],
+    ["kv", "me", me],
+    ["kv", "token", LOCAL_TOKEN],
+    // The server has them too.
+    ["kv", "backupAt", Date.parse(backup.created_at) || Date.now()],
+  ]);
+  return true;
+}
+
 /** Adds what the copy of the phone app has and this page lost: a save that failed left the page behind it. */
 export async function addKept(copy: Backup): Promise<void> {
   const here = { workout: state.workouts, routine: state.routines, gym: state.gyms, exercise: state.exercises, measurement: state.measurements };
@@ -318,14 +381,15 @@ export async function openOther(person: Other): Promise<void> {
   if (!state.token) return;
   const token = { scope: "read_write", actor: person.level };
   await writeKv(databaseOf(person), { token: state.token, me: { id: person.id, name: person.name, token } });
-  restartAs(person, "/routines");
+  // A coach comes to write the routines, a friend to see what was done.
+  restartAs(person, person.level === "coach" ? "/routines" : "/history");
 }
 
 /** Back to oneself. What was read of the person is deleted from this device. */
-export async function leaveOther(): Promise<void> {
+export async function leaveOther(path = "/people"): Promise<void> {
   await idb.clear();
   localStorage.removeItem(LEFT);
-  restartAs(null, "/more/groups");
+  restartAs(null, path);
 }
 
 /** What a coach may write for someone else (docs/api.md, "Seeing someone else"); a friend nothing. */
@@ -367,6 +431,13 @@ export function activeWorkout(s: State = state): Workout | undefined {
   return w?.deleted_at ? undefined : w;
 }
 
+/** What only this device has: changes not stored by the server and the workout in progress. */
+export function unsent(s: State = state): number {
+  const only = new Set([...s.pending, ...s.failed.keys()]);
+  if (activeWorkout(s)) only.add(docKey("workout", s.activeWorkoutId!));
+  return only.size;
+}
+
 /** Opens a finished workout again to correct it. It stays as it was on the server until it is finished again. */
 export function reopenWorkout(w: Workout): void {
   set({ reopened: w });
@@ -391,8 +462,9 @@ export function discardLocalWorkout(id: string): void {
   }
   const workouts = new Map(state.workouts);
   workouts.delete(id);
-  set({ workouts, activeWorkoutId: state.activeWorkoutId === id ? null : state.activeWorkoutId });
-  Promise.all([idb.delete("docs", docKey("workout", id)), idb.delete("kv", "activeWorkoutId")]).catch(persistError);
+  const wasActive = state.activeWorkoutId === id;
+  set({ workouts, activeWorkoutId: wasActive ? null : state.activeWorkoutId });
+  Promise.all([idb.delete("docs", docKey("workout", id)), ...(wasActive ? [idb.delete("kv", "activeWorkoutId")] : [])]).catch(persistError);
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -445,9 +517,27 @@ async function settle(key: string, error?: string): Promise<void> {
   set({ pending, failed });
 }
 
+const SYNC_TIMEOUT_MS = 30_000;
+
+/**
+ * A request of the sync. On another network the server's address may be some other device, whose answer must not
+ * be taken for "stored" or "refused": the server always answers with JSON.
+ */
+async function ask<T>(token: string, method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<ApiResult<T>> {
+  let result: ApiResult<T>;
+  try {
+    result = await request<T>(token, method, path, body, headers, SYNC_TIMEOUT_MS);
+  } catch (e) {
+    if (e instanceof ApiFailure && e.code === NOT_JSON) throw new ApiFailure(null, "offline", "something else answered");
+    throw e;
+  }
+  if (result.status !== 304 && (result.body === null || typeof result.body !== "object")) throw new ApiFailure(null, "offline", "something else answered");
+  return result;
+}
+
 async function download(token: string, kind: DocKind, id: string): Promise<void> {
   const path = kind === "profile" ? "/api/v1/me" : endpoint(kind, id);
-  const result = await request<Record<string, unknown>>(token, "GET", path);
+  const result = await ask<Record<string, unknown>>(token, "GET", path);
   const doc = (kind === "profile" ? result.body.profile : result.body) as Doc;
   set(placeDoc(kind, doc));
   await idb.set("docs", docKey(kind, id), doc);
@@ -465,7 +555,7 @@ async function push(token: string): Promise<void> {
     let status: number | null;
     let message = "";
     try {
-      status = (await request(token, "PUT", endpoint(kind, id), doc)).status;
+      status = (await ask(token, "PUT", endpoint(kind, id), doc)).status;
     } catch (e) {
       if (!(e instanceof ApiFailure)) throw e;
       status = e.status;
@@ -482,6 +572,12 @@ async function push(token: string): Promise<void> {
       set({ measurements });
       await idb.delete("docs", key);
       await settle(key);
+    } else if (outcome === "replace" && kind === "exercise") {
+      // The server's own comes with the catalog, read whole again.
+      await idb.delete("docs", key);
+      await idb.delete("kv", "catalogEtag");
+      catalogChecked = false;
+      await settle(key);
     } else if (outcome === "replace") {
       await download(token, kind, id);
       await settle(key);
@@ -496,7 +592,7 @@ async function push(token: string): Promise<void> {
 async function refreshCatalog(token: string): Promise<void> {
   const etag = await idb.get<string>("kv", "catalogEtag");
   const headers: Record<string, string> = etag && state.exercises.size > 0 ? { "If-None-Match": etag } : {};
-  const result = await request<{ exercises: Exercise[] }>(token, "GET", "/api/v1/exercises", undefined, headers);
+  const result = await ask<{ exercises: Exercise[] }>(token, "GET", "/api/v1/exercises", undefined, headers);
   if (result.status === 304) return;
   const list = result.body.exercises.filter((e) => !e.deleted_at);
   // One made here that the server does not have yet stays.
@@ -508,7 +604,7 @@ async function refreshCatalog(token: string): Promise<void> {
 
 async function refreshProposals(token: string): Promise<void> {
   if (other()?.level === "friend") return;
-  const result = await request<{ proposals: Proposal[] }>(token, "GET", "/api/v1/proposals?status=pending");
+  const result = await ask<{ proposals: Proposal[] }>(token, "GET", "/api/v1/proposals?status=pending");
   set({ proposals: result.body.proposals });
   await idb.set("kv", "proposals", result.body.proposals);
 }
@@ -519,7 +615,7 @@ async function pull(token: string): Promise<void> {
   let catalog = first || !catalogChecked || state.exercises.size === 0;
   let proposals = first;
   for (;;) {
-    const page = await request<{ changes: Change[]; next: number; more: boolean }>(
+    const page = await ask<{ changes: Change[]; next: number; more: boolean }>(
       token,
       "GET",
       `/api/v1/changes?since=${cursor}&limit=500`,
@@ -540,7 +636,7 @@ async function pull(token: string): Promise<void> {
 }
 
 /** Without a server the catalog is a file of the app, read again when an update brings another one. */
-async function readCatalog(): Promise<void> {
+export async function readCatalog(): Promise<void> {
   if (state.exercises.size > 0 && (await idb.get("kv", "catalogEtag")) === import.meta.env.VITE_CATALOG) return;
   const response = await fetch(`${import.meta.env.BASE_URL}catalog.json`);
   if (!response.ok) throw new ApiFailure(null, "offline", "the catalog cannot be read");
@@ -563,6 +659,7 @@ async function runSync(): Promise<void> {
     await push(token);
     await pull(token);
     set({ sync: { status: "idle", message: null, at: Date.now() } });
+    await phoneMoved();
   } catch (e) {
     if (other() && e instanceof ApiFailure && (e.status === 401 || e.code === "not_shared")) {
       // The person has taken the consent back, or this device has been disconnected.

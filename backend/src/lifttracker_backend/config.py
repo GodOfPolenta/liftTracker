@@ -16,7 +16,7 @@ class Settings:
     data_dir: Path
     max_recording_bytes: int
     web_dir: Path | None = None
-    #: The project's own exercise animations, shipped inside the image (docs/api.md, "Exercise media").
+    #: The exercise animations (docs/api.md, "Exercise media"): the files, or the list of those to download.
     animations_dir: Path | None = None
     #: Where events for home automations go (docs/automations.md); a secret, so kept out of repr().
     webhook_url: str | None = field(default=None, repr=False)
@@ -50,6 +50,16 @@ class Settings:
     def media_dir(self) -> Path:
         """Exercise media installed on this instance (docs/api.md, "Exercise media")."""
         return self.data_dir / "media"
+
+    @property
+    def animations_manifest(self) -> Path | None:
+        """The list of animations to download; none when the folder holds the animations themselves."""
+        path = self.animations_dir / "manifest.json" if self.animations_dir else None
+        return path if path and path.is_file() else None
+
+    @property
+    def animations_files_dir(self) -> Path | None:
+        return self.data_dir / "animations" if self.animations_manifest else self.animations_dir
 
     @property
     def user_media_dir(self) -> Path:

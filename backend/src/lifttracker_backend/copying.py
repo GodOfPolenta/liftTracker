@@ -18,8 +18,9 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from .coaching import PERSON_HEADER, allowed, shown_workout
+from .coaching import CHOICES, PERSON_HEADER, allowed, shown_workout
 from .db import FRIEND, OWN, Database, Principal, now_iso
+from .store import StoreError, parse_time
 
 #: Marks a copy, so that a profile that sends copies never takes any: two servers would never stop.
 COPY_HEADER = "x-copy"
@@ -29,6 +30,7 @@ PAGE = 50
 MAX_ANSWER = 64 * 1024
 MAX_READ = 20 * 1024 * 1024
 MAX_IDLE = 6
+MAX_RECEIVED = 30
 #: Friends of the other server are named with this before their id, which may look like one of ours.
 AWAY = "away:"
 _AWAY_ID = re.compile(r"away:([0-9a-f-]{36})")
@@ -44,9 +46,33 @@ PATHS = {
     "cardio": "cardio",
 }
 #: What the other server decides by itself.
-LOCAL = {"routine": {"revision"}, "gym": {"shared", "others_can_edit", "group_ids", "owner_user_id"}}
+LOCAL = {"routine": {"revision", "received"}, "gym": {"shared", "others_can_edit", "group_ids", "owner_user_id"}}
 
 log = logging.getLogger("uvicorn.error")
+
+
+def _last(value: Any) -> dict[str, Any] | None:
+    """What a friend did last, as the other server says it: only what our pages know how to show."""
+    if not isinstance(value, dict) or not isinstance(value.get("name"), str):
+        return None
+    try:
+        parse_time(value.get("started_at"))
+    except StoreError:
+        return None
+    sets, exercise, kind = value.get("sets_per_muscle"), value.get("exercise"), value.get("kind")
+    shown = exercise if isinstance(exercise, dict) and isinstance(exercise.get("name"), str) else None
+    return {
+        "name": value["name"][:200],
+        "started_at": value["started_at"],
+        "kind": kind[:40] if isinstance(kind, str) else None,
+        "sets_per_muscle": {
+            k[:40]: v
+            for k, v in (sets if isinstance(sets, dict) else {}).items()
+            if isinstance(v, int | float) and not isinstance(v, bool)
+        },
+        "exercise": shown
+        and {k: v[:200] if isinstance(v := shown.get(k), str) else None for k in ("name", "name_it", "source_ref")},
+    }
 
 
 class Unreachable(Exception):
@@ -118,7 +144,9 @@ def outgoing(kind: str, doc: dict[str, Any]) -> dict[str, Any] | None:
         return {**{k: doc[k] for k in kept if k in doc}, "name": "", "exercises": [], "heart_rate": None}
     if not doc.get("ended_at"):
         return None
-    return {**shown_workout(Principal("", "", "read", "friend", FRIEND), doc), "recordings": []}
+    # Whole, but for how the person felt: what friends see of it is chosen over there.
+    everything = Principal("", "", "read", "friend", FRIEND, sees=frozenset(CHOICES))
+    return {**shown_workout(everything, doc), "recordings": []}
 
 
 NOT_SHARED = Answer(403, {"error": "not_shared", "message": "this person does not share anything with you"})
@@ -191,11 +219,11 @@ class Copier:
         # Refused there is not refused here: a 401 would tell the app that its own token is wrong.
         return NOT_SHARED if answer.status == 401 else answer
 
-    def friends(self, user_id: str) -> list[dict[str, str]]:
+    def friends(self, user_id: str) -> list[dict[str, Any]]:
         answer = self.read(user_id, "/me/groups")
         found = answer.body.get("friends") if answer.status == 200 else None
         return [
-            {"id": AWAY + f["id"], "name": f["name"][:60]}
+            {"id": AWAY + f["id"], "name": f["name"][:60], "last": _last(f.get("last"))}
             for f in (found if isinstance(found, list) else [])
             if isinstance(f, dict)
             and isinstance(f.get("name"), str)
@@ -203,8 +231,52 @@ class Copier:
             and _AWAY_ID.fullmatch(AWAY + f["id"])
         ]
 
+    def _write(self, user_id: str, method: str, path: str, doc: Any) -> Answer:
+        """One of the few things written over there that are not copies: what the person does with their friends."""
+        with self._db.connect() as c:
+            row = c.execute("SELECT token, problem FROM copies WHERE user_id = ?", (user_id,)).fetchone()
+        if row is None or row["problem"] == "disconnected":
+            return NOT_SHARED
+        remote = Remote(self._url, row["token"])
+        try:
+            answer = remote.send(method, path, doc)
+        finally:
+            remote.close()
+        return NOT_SHARED if answer.status == 401 else answer
+
+    def send_routine(self, user_id: str, person: str, doc: dict[str, Any]) -> Answer:
+        named = _AWAY_ID.fullmatch(person)
+        return self._write(user_id, "POST", f"/friends/{named[1]}/routines", doc) if named else NOT_SHARED
+
+    def received(self, user_id: str) -> list[dict[str, Any]]:
+        """Routines that friends sent to the profile over there. The app reads their content with care."""
+        answer = self.read(user_id, "/me/received")
+        found = answer.body.get("routines") if answer.status == 200 else None
+        return [
+            {
+                "id": AWAY + r["id"],
+                "from": {"id": AWAY + sender["id"], "name": sender["name"][:60]},
+                "sent_at": r["sent_at"],
+                "routine": r["routine"],
+            }
+            for r in (found if isinstance(found, list) else [])[:MAX_RECEIVED]
+            if isinstance(r, dict)
+            and isinstance(r.get("routine"), dict)
+            and isinstance(r.get("sent_at"), str)
+            and isinstance(r.get("id"), str)
+            and _AWAY_ID.fullmatch(AWAY + r["id"])
+            and isinstance(sender := r.get("from"), dict)
+            and isinstance(sender.get("name"), str)
+            and isinstance(sender.get("id"), str)
+            and _AWAY_ID.fullmatch(AWAY + sender["id"])
+        ]
+
+    def received_done(self, user_id: str, sent_id: str) -> bool:
+        named = _AWAY_ID.fullmatch(sent_id)
+        return named is not None and self._write(user_id, "DELETE", f"/me/received/{named[1]}", {}).status == 200
+
     def feedback_done(self, user_id: str, feedback_id: str) -> bool:
-        """The only thing asked over there that is neither reading nor a copy: feedback off the list."""
+        """Takes feedback off the list over there."""
         named = _AWAY_ID.fullmatch(feedback_id)
         with self._db.connect() as c:
             row = c.execute("SELECT token FROM copies WHERE user_id = ?", (user_id,)).fetchone()

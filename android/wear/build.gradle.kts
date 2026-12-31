@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val firstWatchVersionCode = 100_000_000
+
 android {
     namespace = "io.github.lifttracker.wear"
     compileSdk {
@@ -16,11 +18,13 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.lifttracker.wear"
+        // The same as the phone app: Google Play wants one id for both (docs/adr/0035).
+        applicationId = "io.github.lifttracker.app"
         // Wear OS 4 or later (BLE notification API of Android 13).
         minSdk = 33
         targetSdk = 37
-        versionCode = (findProperty("appVersionCode") as String?)?.toInt() ?: 1
+        // Google Play takes each code once among phone and watch: ours start far above the phone's.
+        versionCode = firstWatchVersionCode + ((findProperty("appVersionCode") as String?)?.toInt() ?: 1)
         versionName = (findProperty("appVersionName") as String?) ?: "0.0.0-dev"
     }
 
@@ -57,6 +61,13 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Both languages in every install, as in the phone app.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
 }
 

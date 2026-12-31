@@ -15,7 +15,7 @@ struct TimedSetView: View {
         VStack(spacing: 3) {
             VStack(spacing: 0) {
                 Color.clear.frame(height: metrics.topBand)
-                SetHeader(set: set, metrics: metrics)
+                SetHeader(set: set, metrics: metrics, hint: state.hint)
             }
             middle
                 .padding(.horizontal, metrics.side)

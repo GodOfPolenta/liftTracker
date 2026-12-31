@@ -8,6 +8,7 @@ import { appLink, isToken, platformOf } from "../lib/pairing";
 import { addKept, claimCode, createFirst, followHost, type SetupState, setupState, signIn, startLocal } from "../lib/store";
 import { ask } from "../lib/question";
 import { keptCopy } from "../local/copy";
+import { openServer } from "../local/hand";
 import { Icon, navigate, useLocale, useStore, useT } from "../ui";
 import { BackupPicker } from "./Backup";
 
@@ -66,10 +67,12 @@ export function Begin() {
     if ((copy ?? keptCopy()) && !(await ask({ text: t("local.copyDrop"), action: t("setup.begin"), danger: true }))) return;
     if (!(await run(() => startLocal(name.trim())))) return;
     host()?.copyKeep?.("");
-    navigate("/welcome", { replace: true });
+    // Whoever came for a routine finds it again.
+    if (!location.hash.startsWith("#/routine/")) navigate("/welcome", { replace: true });
   };
   return (
     <Frame title={t("setup.first")} help={t("local.help")} error={error}>
+      {location.hash.startsWith("#/routine/") && <p className="panel">{t("open.after")}</p>}
       {!installed && !host() && platformOf(navigator.userAgent, navigator.maxTouchPoints) === "ios" && <p className="panel">{t("local.ios")}</p>}
       {copy && (
         <div className="panel">
@@ -101,7 +104,12 @@ export function Begin() {
           navigate("/", { replace: true });
         }}
       />
-      {host()?.settingsOpen ? <AppSettings /> : <p className="muted">{t("local.server")}</p>}
+      {host()?.serverOpen ? (
+        <button className="banner" onClick={openServer}>
+          {t("local.connect")}
+          <Icon name="next" size={20} />
+        </button>
+      ) : <p className="muted">{t("local.server")}</p>}
     </Frame>
   );
 }

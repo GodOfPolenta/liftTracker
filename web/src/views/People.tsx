@@ -2,8 +2,10 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import type { MessageKey } from "../lib/messages";
+import { ask } from "../lib/question";
+import { at } from "../lib/settings";
 import { getState } from "../lib/store";
-import { Icon, useLocale, useStore, useT } from "../ui";
+import { Icon, Page, useLocale, useStore, useT } from "../ui";
 import { type Code, ShownCode } from "./Devices";
 import { DeletePerson } from "./MyData";
 
@@ -26,7 +28,16 @@ function call<T>(method: string, path: string, body?: unknown): Promise<T> {
 }
 
 /** For the administrator: who uses this server, and who shares with whom. */
-export function People() {
+export function PeoplePage() {
+  const t = useT();
+  return (
+    <Page title={t("people.server")} back="/more" narrow>
+      <People />
+    </Page>
+  );
+}
+
+function People() {
   const t = useT();
   const locale = useLocale();
   const me = useStore().me?.id;
@@ -74,7 +85,7 @@ export function People() {
 
   return (
     <>
-      <h2>{t("people.title")}</h2>
+      <h2 {...at("addPerson")}>{t("people.title")}</h2>
       {error && <p className="error" role="alert">{t(error)}</p>}
       <p className="muted">{t("people.help")}</p>
       <div className="rows">
@@ -121,7 +132,7 @@ export function People() {
                 )}
                 {p.id !== me && (
                   <>
-                    <button onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
+                    <button className="big" onClick={() => void run(async () => setShown({ made: await call<Code>("POST", `/people/${p.id}/pairings`), name: p.name }))}>
                       {t("people.code")}
                     </button>
                     <DeletePerson
@@ -167,7 +178,7 @@ export function People() {
         </label>
       )}
 
-      <h2>{t("people.groups")}</h2>
+      <h2 {...at("groups")}>{t("people.groups")}</h2>
       <p className="muted">{t("people.groupsHelp")}</p>
       <div className="rows">
         {groups.map((g) => (
@@ -206,7 +217,9 @@ export function People() {
                   />
                 </label>
                 {groups.length > 1 && !people.some((p) => p.group_ids.includes(g.id)) && (
-                  <button className="link danger" onClick={() => void run(() => call("DELETE", `/groups/${g.id}`))}>
+                  <button className="big danger" onClick={async () => {
+                    if (await ask({ text: t("people.deleteGroupConfirm", { name: nameOf(g) }), action: t("people.deleteGroup"), danger: true })) void run(() => call("DELETE", `/groups/${g.id}`));
+                  }}>
                     {t("people.deleteGroup")}
                   </button>
                 )}

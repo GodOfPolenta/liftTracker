@@ -1,6 +1,6 @@
 # The assistant inside the app
 
-Version 0.5. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
+Version 0.7. A chat in the web app with an AI that knows the person's training and prepares routines, by typing or by
 voice (ADR 0031). It is optional: without a key on the server nothing of it is shown.
 
 It is one of two ways to have an AI. Each person can use either, both or none:
@@ -44,9 +44,10 @@ It uses the tools of the MCP server, inside the server, as an assistant of that 
 
 - **Read:** `get_coach_context`, `list_workouts`, `get_workout`, `get_exercise_history`, `get_stats`, `list_cardio_sessions`,
   `search_exercises`, `get_equipment`, `list_routines`, `get_routine`, `get_progression`, `compare_with_plan`,
-  `list_proposals`, `validate_routine`; `get_health_summary` with the second yes.
-- **Write:** `propose_routine`, `propose_routine_patch`, `save_coach_note`.
-- **Only here, not in the MCP server:** `draft_feedback` ("Feedback on the app").
+  `list_proposals`, `validate_routine`, `list_friends`, `get_friend_training`; `get_health_summary` with the second yes.
+- **Write:** `propose_routine`, `propose_routine_patch`, `propose_routine_for_friend`, `save_coach_note`.
+- **Only here, not in the MCP server:** `draft_feedback` ("Feedback on the app"), `propose_gym_change` ("Equipment of a gym") and
+  `propose_workout_change` ("A workout").
 
 Reading is most of the cost of an answer, so in this chat the results of the reading tools are shorter than in MCP: nothing for what
 is empty, and a list of three or more alike things as a table, `{"columns": ["date", "best.reps"], "rows": [["2026-01-05", 8]]}`. A
@@ -60,8 +61,8 @@ A tool added to the MCP server is not available here until it is added to this l
 A text can always try to give orders to an AI ("ignore the previous instructions"), and no filter of words stops all of
 them. So the limits do not depend on the AI obeying:
 
-1. **Whose data.** The person is taken from the token of the request, never from the conversation. No tool has an argument
-   that names another person, and it does not work while looking at someone else.
+1. **Whose data.** The person is taken from the token of the request, never from the conversation. No tool changes the data of another person: a routine for a friend
+   (`shared-routine.md`) names one who shares with the person, reads only what that friend shares, and is sent by the person; and the chat does not work while looking at someone else.
 2. **Nothing changes without a tap.** What it writes for a routine is a proposal, approved in the app where the differences are shown.
    This holds also when the person lets their own assistant apply changes (`ai_can_apply`).
 3. **No way out.** It has no internet, no files, no code and no messages to anyone. Its answers are shown as text: no
@@ -87,13 +88,40 @@ A person can train in more than one gym: at home, at a friend's who shares their
 - Adapting a routine to a gym makes a new routine. The first one stays for when the person is back where it was made for.
 - The page of a gym and that of a routine open the chat with the first words already written. The person completes and sends them.
 
+## A workout
+
+During a workout the person can say what went differently (a set failed, one logged wrong, some forgotten) and have it corrected, or
+have what is left changed. The same holds for a finished workout.
+
+1. The workout in progress is only on the device that logs it. The app sends it with every message while it is open, without heart rate, bar speed
+   and answers on how the person feels. The server keeps the one of the last message only, until the next message or a new conversation. The AI gets its id next to the
+   message, and reads it with `get_workout`. A finished workout is read from the server.
+2. The assistant writes the change down with `propose_workout_change`: values of sets that are there (`set_type`, `load_kg`, `load_mode`, `reps`,
+   `duration_s`, `distance_m`, `rir`, `done`), sets to add or remove, exercises to add, replace or remove. A set done without reps, time or
+   distance is refused, and so is a new load for a set still to do that the gym cannot make. What was already lifted is written as it was.
+3. The app shows what would change in the workout **as it is now** on that device, worked out from the workout before and after. Nothing changes until the person
+   approves. A new change for the same workout takes the place of the one still waiting.
+4. On approval the app applies it to the workout of that moment, so a set done in the meantime stays exactly as it was logged, whatever the change says; what is no longer there is left out. Applied twice it
+   changes nothing more. Then it tells the server only what was chosen. On another device the card says that the workout is not there.
+5. A set marked done afterwards has no `ended_at`: nobody knows when it was. The exception is the set to do, when it is the only one told: it was done when the
+   person wrote, and its rest runs from there. A finished workout keeps its start and end, and never gets sets still to do.
+
+6. When what is left changes, the assistant writes a `note`: in one line, what was changed and the reason the person gave. It is on the card, and on approval
+   it is added to the notes of the workout, where whoever reviews the routines later finds it. How to adapt is in `routine_guide.md`,
+   "Changing today's workout".
+
+An assistant that the person connected can do the same from its own chat (`mcp.md`, "Implemented in backend 0.58"). Its change is shown in the workout.
+
+Only that workout changes. For the next times the assistant proposes a change to the routine, if the person wants it.
+
 ## Equipment of a gym
 
 A gym can be described to the assistant, in words or with pictures, instead of filling in its page: a new one, or what is missing or
 wrong in one that is there.
 
 1. The assistant writes it down with `propose_gym_change`: a `name`, equipment to `add`, to `change` and to `remove`. A bar, a plate or a dumbbell without
-   its weight is refused, so it has to ask. It can write names, quantities and weights, all shown on the card, and no other field. The tool exists only in this chat; an assistant from outside uses `save_gym` (`mcp.md`).
+   its weight is refused, so it has to ask. It can write names, quantities, weights that a weight is a kettlebell (`subkind`) and that a size of plates is not counted (`unlimited`), all shown on the card, and no other field. The tool exists only in this chat; an assistant from outside uses `save_gym` (`mcp.md`).
+   An accessory is an `other` with its name; what has no kind of its own is written the same way.
 2. The chat shows what would change in the gym **as it is now**. Nothing is saved until the person approves, and only what they saw is saved. A new change for the same gym takes the place of
    the one still waiting.
 3. On approval only those pieces change: what was edited by hand in the meantime stays.
@@ -146,10 +174,11 @@ Under `/api/v1`, only for a `read_write` token of the person themselves (`403` f
 | --- | --- |
 | `GET /assistant` | The state, below |
 | `PUT /assistant/choices` | `{"agreed": bool, "health": bool}`. Withdrawing `agreed` also deletes the conversation |
-| `POST /assistant/messages` | `{"id": <UUID>, "text", "pictures"?, "gym_id"?}`; `gym_id` is the gym the message is about (`404` `gym_not_found` when the person cannot use it); `pictures` is a list of JPEG files in base64, and with them `text` may be empty. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange, and keeps its pictures |
+| `POST /assistant/messages` | `{"id": <UUID>, "text", "pictures"?, "gym_id"?, "workout"?}`; `workout` is the document of the workout in progress (`data-model.md`), of at most 200 kB, `400` when it is not valid; `gym_id` is the gym the message is about (`404` `gym_not_found` when the person cannot use it); `pictures` is a list of JPEG files in base64, and with them `text` may be empty. Answers `202` with the state; the answer is written in the background, so it arrives also if the app is closed. The same `id` again changes nothing. The same text right after an answer with a `problem` takes the place of that exchange, and keeps its pictures |
 | `DELETE /assistant/messages` | Starts a new conversation: the old one is deleted. Proposals and notes stay |
 | `PUT /assistant/feedback/{id}` | `{"send": bool}`: sends a draft or drops it. `409` `already_decided` after the first answer |
 | `PUT /assistant/gym-changes/{id}` | `{"approve": bool, "seen", "copy_name"?}`; to approve, `seen` is the one of the `change` that was shown. `409` `gym_changed` when the gym is no longer like that, `409` `already_decided` after the first answer |
+| `PUT /assistant/workout-changes/{id}` | `{"approve": bool}`: what the person chose, once the app has applied it. The same answer again changes nothing; the other one is `409` `already_decided` |
 | `PUT /people/{id}/assistant` | Administrator: `{"enabled": bool}` |
 | `GET /feedback` | Administrator: `{"feedback": [Feedback], "away": null or {"server", "feedback": [Feedback] or null}}`, only what is still to handle, newest first. `away` is the other server, with `null` when it does not answer. It is `null` where there is none or the person is not administrator there |
 | `PUT /feedback/{id}` | Administrator: `{"done": true}` takes it off the list. The `id` of the other server starts with `away:` |
@@ -171,6 +200,9 @@ key for the assistant.
 - `done` can also have `{"kind": "feedback", "id", "name", "status"}`: `name` is the whole text, `status` is `draft`, `sent`, `dismissed` or `done`.
 - `done` can also have `{"kind": "gym", "id", "name", "status", "gym_id", "change"}`: `status` is `pending`, `approved` or `dismissed`; `gym_id` is the gym that has
   the change once approved. `change` is there while it is pending: `{"new", "copy", "gym", "name", "add": [equipment], "change": [{"before", "after"}], "remove": [equipment], "seen"}`.
+- `done` can also have `{"kind": "workout", "id", "name", "status", "workout_id", "change"}`: `status` as for a gym. `change` is there while it is pending:
+  `{"sets": {<id>: values}, "remove_sets": [id], "add_sets": [{"exercise", "sets"}], "add_exercises": [{"id", "exercise_id", "in_place_of", "sets"}], "remove": [id]}`,
+  where the values are those of `workout_set` and new sets and exercises have the `id` they will keep.
 - `state`: `off` (no key on the server, or not switched on for the person; nothing else is returned), `ask` (the person has
   not agreed yet) or `ready`.
 - `working`: while an answer is being written, what it is doing: `thinking`, `reading` or `writing`. The app asks again every second and a half.

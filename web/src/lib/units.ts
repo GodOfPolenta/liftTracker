@@ -26,6 +26,13 @@ function kilograms(kg: number): number {
   return Math.abs(kg - to(kg, 3)) < 1e-9 ? kg : to(kg, 2);
 }
 
+/** The unit a weight is marked in, told from its value: round in kg, or a quarter of a pound. Null when it is neither. */
+export function markedIn(kg: number): System | null {
+  if (Math.abs(kg - to(kg, 2)) < 1e-6) return "metric";
+  const quarters = (kg / KG_PER_LB) * 4;
+  return Math.abs(quarters - Math.round(quarters)) < 1e-3 ? "imperial" : null;
+}
+
 export interface Units {
   system: System;
   locale: string;
@@ -47,6 +54,8 @@ export interface Units {
   weight(kg: number): string;
   /** "60 kg", "135 lb"; `total` for volumes, where decimals say nothing. */
   load(kg: number): string;
+  /** A piece of equipment as it is marked, whatever the person reads: "45 lb" for a plate in pounds. */
+  marked(kg: number): string;
   shownTotal(kg: number): number;
   total(kg: number): string;
   /** The volume of several weeks, short enough for a small space: "86.4 t", "190k lb". */
@@ -86,6 +95,10 @@ export function unitsOf(profile: Pick<Profile, "unit_system">, locale: string): 
     shownWeight,
     weight: (kg) => `${number(shownWeight(kg))} ${mass}`,
     load: (kg) => `${number(shownLoad(kg))} ${mass}`,
+    marked: (kg) => {
+      const pounded = (markedIn(kg) ?? (imperial ? "imperial" : "metric")) === "imperial";
+      return `${number(pounded ? pounds(kg) : kilograms(kg))} ${pounded ? "lb" : "kg"}`;
+    },
     shownTotal,
     total: (kg) => `${number(shownTotal(kg))} ${mass}`,
     sum: (kg) => {

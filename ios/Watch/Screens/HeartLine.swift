@@ -3,14 +3,16 @@ import LiftTrackerCore
 import SwiftUI
 
 /// Heart rate at the top left, across from the system clock, with a dot when the phone is gone. It takes no
-/// room from the set, and the middle of the screen stays symmetrical.
+/// room from the set, and the middle of the screen stays symmetrical. Not said again beside a large heart rate.
 struct HeartLine: View {
     let state: WorkoutScreenState
     let metrics: Metrics
+    /// Something else covers the large heart rate.
+    var coversLarge = false
 
     var body: some View {
         HStack(spacing: 4) {
-            if state.bpm != nil || state.heartMissing {
+            if (coversLarge || state.largeBpm == nil) && (state.bpm != nil || state.heartMissing) {
                 Text(text)
                     .font(Metrics.text(metrics.status - 1))
                     .foregroundStyle(Palette.muted)

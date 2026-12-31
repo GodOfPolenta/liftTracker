@@ -6,14 +6,12 @@ import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.aggregate.AggregateMetric
 import androidx.health.connect.client.changes.DeletionChange
 import androidx.health.connect.client.changes.UpsertionChange
-import androidx.health.connect.client.records.ActiveCaloriesBurnedRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ElevationGainedRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.Record
 import androidx.health.connect.client.records.SpeedRecord
 import androidx.health.connect.client.records.StepsRecord
-import androidx.health.connect.client.records.TotalCaloriesBurnedRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ChangesTokenRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
@@ -40,7 +38,7 @@ class HealthConnectSource(
 
     override suspend fun grantedTypes(): Set<HealthType> {
         val granted = client.permissionController.getGrantedPermissions()
-        return HealthType.entries.filter { it.readPermission in granted }.toSet()
+        return readTypes.filter { it.readPermission in granted }.toSet()
     }
 
     override suspend fun grantedMetrics(): Set<SessionMetric> {
@@ -124,8 +122,6 @@ class HealthConnectSource(
                 ),
             )
         return SessionTotals(
-            activeKcal = result[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories,
-            totalKcal = result[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories,
             steps = result[StepsRecord.COUNT_TOTAL],
             distanceM = result[DistanceRecord.DISTANCE_TOTAL]?.inMeters,
             elevationGainM = result[ElevationGainedRecord.ELEVATION_GAINED_TOTAL]?.inMeters,

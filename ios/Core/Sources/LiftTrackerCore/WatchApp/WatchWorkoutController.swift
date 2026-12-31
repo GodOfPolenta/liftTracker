@@ -13,6 +13,8 @@ public final class WatchWorkoutController {
     private static let lateLimitMs: Int64 = 5_000
     private static let sameSignalMs: Int64 = 1_000
     private static let maxTimedMs: Int64 = 30 * 60 * 1_000
+    /// A walk can be far longer than a hold: as long as the heart rate is measured at most.
+    private static let maxCardioMs: Int64 = maxMeasureMs
     /// A workout left open is not measured for ever.
     private static let maxMeasureMs: Int64 = 4 * 60 * 60 * 1_000
     private static let motionCheckMs: Int64 = 2_000
@@ -21,6 +23,8 @@ public final class WatchWorkoutController {
     private static let savedSessionMs: Int64 = 5 * 60 * 1_000
     /// The web app refuses a whole message holding more.
     private static let maxBpm = 300.0
+    /// How long the phone is waited for before saying that a finished workout is on the watch only.
+    private static let ackWaitMs: Int64 = 2_000
 
     private enum SessionPhase: Equatable {
         case starting
@@ -56,6 +60,8 @@ public final class WatchWorkoutController {
     private var snapshot: WatchSnapshot?
     private var version: Int64 = .min
     private var queue: EventQueue
+    /// The workout started here, until the phone has its `begin`.
+    private var own: SnapshotWorkout?
     private var heart: HeartBuffer
     private var sampler: HeartSampler
     private var latest: LiveReading?
@@ -79,12 +85,13 @@ public final class WatchWorkoutController {
     private var restTimer: Cancellable?
     private var restScheduled: Int64?
     private var restSignalled: Int64?
-    private var timer: (startedMs: Int64, goalS: Int?)?
+    private var timer: (startedMs: Int64, goalS: Int?, cardio: Bool)?
     private var timerDue: Cancellable?
     private var timerSignalled: Int64?
     private var alerts: [WatchAlert: Int64] = [:]
     private var redraws: [Cancellable] = []
     private var cancelledAt: Int64?
+    private var hintOver: Cancellable?
 
     public init(scheduler: Scheduler, store: WatchStoring, sender: WatchSending, buzzer: WatchBuzzing,
                 session: WatchSessioning, alerting: WatchAlerting, motion: WatchMotionSensing,
@@ -105,10 +112,15 @@ public final class WatchWorkoutController {
             snapshot = WatchSnapshot.parse(stored.json)
             version = stored.version
         }
+        own = store.loadOwn().flatMap(WatchSnapshot.parse)?.workout
+        state.routines = store.loadRoutines().flatMap(WatchRoutines.parse)
+        state.begun = Set(store.begunRoutines.keys)
         lastUsed = scheduler.elapsedMs
+        dropOwn()
+        let stored = shown() != nil
         abandoned = WatchLifetime.startsAbandoned(
-            hasWorkout: snapshot?.workout != nil, usedAtMs: store.usedAtMs, nowMs: scheduler.nowMs)
-        if !abandoned, snapshot?.workout != nil {
+            hasWorkout: stored, usedAtMs: store.usedAtMs, nowMs: scheduler.nowMs)
+        if !abandoned, stored {
             // Counted from the last use, not from this start.
             lastUsed -= max(scheduler.nowMs - store.usedAtMs, 0)
         }
@@ -149,6 +161,8 @@ public final class WatchWorkoutController {
             queue = left
             store.saveQueue(left)
         }
+        dropOwn()
+        if let ended = state.ended { state.ended = ended.acknowledged(queue) }
         let heartLeft = acknowledgeHeart(parsed.heartAcks[watch])
         let before = state.view?.workout.id
         if parsed.workout != nil && abandoned { revive() }
@@ -171,6 +185,19 @@ public final class WatchWorkoutController {
                 self?.sendHeart()
             }
         }
+    }
+
+    /// The routines of the phone; the same list again changes nothing, and one that comes late takes the place of no newer one.
+    public func receive(routines json: String) {
+        guard let list = WatchRoutines.parse(json), list.madeMs > state.routines?.madeMs ?? .min else { return }
+        log?.event("routines", [("count", .of(list.routines.count)), ("made_ms", .int(list.madeMs))])
+        store.saveRoutines(json)
+        store.begunRoutines = begunSince(store.begunRoutines, madeMs: list.madeMs)
+        state.routines = list
+        state.begun = Set(store.begunRoutines.keys)
+        onChange?()
+        // Answered even without events: it says which list the watch holds.
+        sendQueue(answer: true)
     }
 
     /// Sends what waits now, without the gap: the app is about to be suspended.
@@ -209,6 +236,97 @@ public final class WatchWorkoutController {
         refresh()
     }
 
+    /// The app left the front: what was said of a workout finished here is not said again.
+    public func leftFront() {
+        guard state.ended != nil else { return }
+        state.ended = nil
+        onChange?()
+    }
+
+    // MARK: Start and finish
+
+    /// Starts a workout from the prepared one `from`, with or without the phone.
+    public func begin(from: String) {
+        // Also a second tap: a workout is already shown.
+        guard state.view == nil, let routine = state.routines?.find(from) else { return }
+        let now = scheduler.nowMs
+        guard let copy = OwnWorkout.copy(routine, watch: watch, atMs: now) else { return }
+        log?.event("begin", [("workout", .string(copy.workout.id)), ("from", .string(from))])
+        // The copy before its `begin`: a kill in between leaves a copy nobody shows, never a `begin` without one.
+        store.saveOwn(copy.snapshot)
+        own = copy.workout
+        store.begunRoutines[from] = now
+        store.shownWorkout = copy.workout.id
+        abandoned = false
+        used()
+        state.begun = Set(store.begunRoutines.keys)
+        state.begunAtElapsedMs = scheduler.elapsedMs
+        state.ended = nil
+        clearSet()
+        redraw(after: [tapGuardMs])
+        commit(queue.begin(workout: copy.workout.id, from: from, sets: copy.setIds, atMs: now))
+        buzzer.buzz(.confirm)
+    }
+
+    /// Finishes the workout, or throws it away without a set done.
+    public func end(workout: String) {
+        guard let view = state.view, view.workout.id == workout, view.canFinish else { return }
+        let deleted = view.doneSets == 0
+        log?.event("end", [("workout", .string(workout)), ("done_sets", .of(view.doneSets))])
+        used()
+        if deleted && (view.own || view.workout.begunOn == watch), let last = store.begunRoutines.max(by: { $0.value < $1.value }) {
+            // Its routine takes its place again.
+            store.begunRoutines[last.key] = nil
+            state.begun = Set(store.begunRoutines.keys)
+        }
+        // Before the workout goes: the screen must know why it went.
+        let wait = sender.isReachable ? Self.ackWaitMs : 0
+        state.ended = EndedHere(workoutId: workout, seq: queue.nextSeq, deleted: deleted,
+                                waitUntilElapsedMs: scheduler.elapsedMs + wait)
+        clearSet()
+        redraw(after: [wait])
+        commit(queue.end(workout: workout, atMs: scheduler.nowMs))
+        buzzer.buzz(.confirm)
+        // Its last samples, after the events.
+        resendHeart?.cancel()
+        sendHeart()
+    }
+
+    /// The question on finishing was opened: the hint has done its work.
+    public func finishAsked() {
+        if !store.finishLearned { store.finishLearned = true }
+        state.hintAtElapsedMs = nil
+        onChange?()
+    }
+
+    /// Shows how to finish for a moment, once per workout until the question was opened once.
+    public func showFinishHint() {
+        guard let view = state.view, view.canFinish, view.current != nil, state.hintWorkout != view.workout.id,
+              !store.finishLearned else { return }
+        state.hintWorkout = view.workout.id
+        state.hintAtElapsedMs = scheduler.elapsedMs
+        hintOver?.cancel()
+        hintOver = scheduler.after(finishHintMs) { [weak self] in self?.onChange?() }
+        onChange?()
+    }
+
+    private func clearSet() {
+        state.confirmation = nil
+        state.turned = nil
+        state.turnedLoad = nil
+    }
+
+    /// Once its `begin` is acknowledged the copy is of no more use.
+    private func dropOwn() {
+        guard let own, !WatchShown.ownPending(own, snapshot: snapshot, queue: queue, watch: watch) else { return }
+        self.own = nil
+        store.saveOwn(nil)
+    }
+
+    private func shown() -> WatchView? {
+        WatchShown.view(snapshot: snapshot, own: own, queue: queue, watch: watch)
+    }
+
     // MARK: Taps
 
     /// Ticks the set to do, or stops its running time. Ignored while the button is the undo one, without reps
@@ -216,15 +334,18 @@ public final class WatchWorkoutController {
     public func confirm(load: Double?, reps: Int?, setId: String? = nil) {
         guard let (view, target) = tapped(setId) else { return }
         let exercise = view.workout.exercises[target.ex]
-        // A timed set is only ticked by stopping its time.
+        // A timed or cardio set is only ticked by stopping its time.
         if exercise.timed && target.startedMs == nil { return }
-        if !exercise.timed && !exercise.noReps && reps == nil { return }
+        if exercise.cardio && !WatchCardio.running(target) { return }
+        if !exercise.timed && !exercise.cardio && !exercise.noReps && reps == nil { return }
         if undoNow() != .none || lockedTimer(target) { return }
         used()
         let now = scheduler.nowMs
-        let durationS = target.startedMs.flatMap { WatchWorkout.heldSeconds(startedMs: $0, nowMs: now) }
+        // A recorded cardio set has its time from the machine.
+        let startedMs = exercise.cardio && target.recording ? nil : target.startedMs
+        let durationS = startedMs.flatMap { WatchWorkout.heldSeconds(startedMs: $0, nowMs: now) }
         // Stopped before a full second: no set.
-        if target.startedMs != nil && durationS == nil {
+        if startedMs != nil && durationS == nil {
             undoSet(view.workout.id, target)
             return
         }
@@ -250,10 +371,12 @@ public final class WatchWorkoutController {
         undoSet(view.workout.id, target)
     }
 
-    /// Starts the time of a timed set.
+    /// Starts the time of a timed or cardio set; only the first needs time to get into position.
     public func start(setId: String? = nil) {
-        guard let (view, target) = tapped(setId), view.workout.exercises[target.ex].timed,
-              target.startedMs == nil, undoNow() == .none else { return }
+        guard let (view, target) = tapped(setId), undoNow() == .none else { return }
+        let exercise = view.workout.exercises[target.ex]
+        guard exercise.timed || exercise.cardio, target.startedMs == nil,
+              !(exercise.cardio && target.recording) else { return }
         // The second tap of a double tap on Cancel.
         if let cancelledAt, scheduler.elapsedMs - cancelledAt < tapGuardMs { return }
         used()
@@ -261,7 +384,7 @@ public final class WatchWorkoutController {
         state.confirmation = nil
         redraw(after: [tapGuardMs])
         commit(queue.start(workout: view.workout.id, set: target.id,
-                           atMs: scheduler.nowMs + WatchWorkout.timerLeadMs))
+                           atMs: scheduler.nowMs + (exercise.timed ? WatchWorkout.timerLeadMs : 0)))
         buzzer.buzz(.confirm)
     }
 
@@ -292,6 +415,8 @@ public final class WatchWorkoutController {
     }
 
     private func tapped(_ setId: String?) -> (WatchView, SnapshotSet)? {
+        // The second tap of a double tap on "Start" of the routine.
+        if let begun = state.begunAtElapsedMs, scheduler.elapsedMs - begun < tapGuardMs { return nil }
         guard let view = state.view, let set = view.currentSet, setId == nil || setId == set.id else { return nil }
         return (view, set)
     }
@@ -333,10 +458,10 @@ public final class WatchWorkoutController {
         sendQueue()
     }
 
-    private func sendQueue() {
-        if queue.events.isEmpty { return }
+    private func sendQueue(answer: Bool = false) {
+        if queue.events.isEmpty && !answer { return }
         lastSentAt = scheduler.elapsedMs
-        let message = queue.message(watch: watch)
+        let message = queue.message(watch: watch, routinesMadeMs: state.routines?.madeMs)
         log?.event("message", [("json", .string(message))])
         sender.send(events: message, heart: nil)
     }
@@ -410,7 +535,7 @@ public final class WatchWorkoutController {
             session = nil
             if current.phase == .starting || current.phase == .running {
                 let long = current.phase == .running && scheduler.nowMs - current.sinceMs >= Self.savedSessionMs
-                endSession(current, phase: current.phase, save: long && !abandoned)
+                endSession(current, phase: current.phase, save: long && !abandoned && state.ended?.deleted != true)
             }
         }
         if session == nil, let workout {
@@ -552,13 +677,16 @@ public final class WatchWorkoutController {
     // MARK: Showing
 
     private func refresh() {
-        state.view = abandoned ? nil : WatchWorkout.view(snapshot: snapshot, queue: queue, watch: watch)
+        state.view = abandoned ? nil : shown()
+        // Another workout: what was said of the one finished here is over.
+        if let now = state.view?.workout.id, now != state.ended?.workoutId { state.ended = nil }
         updateSession()
         updateMotion()
         runTimers(state.view != nil)
         scheduleRest(state.view?.restEndMs)
         let timed = WatchWorkout.running(state.view)
-        time(timed?.startedMs, timed?.goalS)
+        time(timed?.startedMs, timed?.goalS, cardio: WatchWorkout.cardioRuns(state.view))
+        signalDistanceGoal()
         updateAlerts()
         onChange?()
     }
@@ -616,23 +744,31 @@ public final class WatchWorkoutController {
         buzzer.buzz(.restOver)
     }
 
-    /// The time of a timed set; nil `startedMs` when none runs. The same times again change nothing.
-    private func time(_ startedMs: Int64?, _ goalS: Int?) {
+    /// A distance goal comes with a snapshot, not at a time: signalled with the first one that has it.
+    private func signalDistanceGoal() {
+        guard WatchWorkout.cardioRuns(state.view), let set = state.view?.currentSet,
+              WatchCardio.distanceGoalDue(set, signalled: store.goalSignalled == set.id) else { return }
+        store.goalSignalled = set.id
+        buzzer.buzz(.goalReached)
+    }
+
+    /// The time of a timed or cardio set, the latter signalled only at its goal; nil `startedMs` when none runs. The same times again change nothing.
+    private func time(_ startedMs: Int64?, _ goalS: Int?, cardio: Bool) {
         if startedMs == timer?.startedMs && (startedMs == nil || goalS == timer?.goalS) { return }
         timerDue?.cancel()
         timerDue = nil
-        timer = startedMs.map { ($0, goalS) }
+        timer = startedMs.map { ($0, goalS, cardio) }
         armTimer()
     }
 
     private func armTimer() {
-        guard let (startedMs, goalS) = timer else { return }
+        guard let (startedMs, goalS, cardio) = timer else { return }
         let now = scheduler.nowMs
-        if let past = WatchWorkout.signalTimes(startedMs: startedMs, goalS: goalS).last(where: { $0 <= now }) {
+        if let past = WatchWorkout.signalTimes(startedMs: startedMs, goalS: goalS, atStart: !cardio).last(where: { $0 <= now }) {
             signalTimer(past)
         }
-        guard let next = WatchWorkout.nextSignalMs(startedMs: startedMs, goalS: goalS, nowMs: now),
-              next - now <= Self.maxTimedMs else { return }
+        guard let next = WatchWorkout.nextSignalMs(startedMs: startedMs, goalS: goalS, nowMs: now, atStart: !cardio),
+              next - now <= (cardio ? Self.maxCardioMs : Self.maxTimedMs) else { return }
         timerDue?.cancel()
         timerDue = scheduler.after(next - now) { [weak self] in
             self?.signalTimer(next)

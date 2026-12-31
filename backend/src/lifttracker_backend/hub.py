@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse
 
 from . import activity, cardio, catalog, importer, lifts, loads, progress, stats
 from .coach import CoachStore
-from .coaching import shown_profile
+from .coaching import shown_cardio, shown_heart, shown_profile, shown_routine
 from .config import Settings
 from .db import FRIEND, Database, Principal, now_iso
 from .guard import MAX_IMPORT
@@ -173,7 +173,7 @@ def add_hub_routes(
 
     def animation_styles() -> list[str]:
         """Styles with at least one shipped file; `drawn` is the default one."""
-        folder = settings.animations_dir
+        folder = settings.animations_files_dir
         if folder is None:
             return []
         return [style for style, sub in ANIMATION_STYLES.items() if next((folder / sub).glob("*.webp"), None)]
@@ -190,7 +190,7 @@ def add_hub_routes(
 
         An exercise that lacks the style asked for is shown in the one it has, and one that exists on a
         single kind of equipment is shown on that. The woman is sent where she exists, the man elsewhere."""
-        folder = settings.animations_dir
+        folder = settings.animations_files_dir
         if folder is None:
             return None
         names: set[str] = set()
@@ -200,15 +200,22 @@ def add_hub_routes(
             doc = store.exercises(user_id).get(exercise_id) or store.exercise_in_workouts(user_id, exercise_id) or {}
             names = {str(doc[k]).strip().lower() for k in ("name_en", "name", "name_it") if doc.get(k)}
         profile = store.profile(user_id)
-        wanted = gear or profile.get("animation_gear") or "home"
+        chosen = profile.get("animation_gears")
+        wanted = gear or (chosen.get(source_ref) if isinstance(chosen, dict) else None)
+        wanted = wanted or profile.get("animation_gear") or "home"
         model = model or profile.get("figure_model") or ("woman" if profile.get("sex") == "female" else "man")
         # A stable sort: with the same exercise at home and in a gym, the one for this profile comes first.
         for key, entry in sorted(animations().items(), key=lambda e: e[1].get("gear", "home") != wanted):
             if not (
-                exercise_id in entry.get("exercise_ids", [])
+                key == source_ref
+                or exercise_id in entry.get("exercise_ids", [])
                 or source_ref in entry.get("free_exercise_db", [])
                 or names & set(entry.get("names", []))
             ):
+                continue
+            # Marked "home", it is not the machine: nothing is better than the wrong equipment. An own exercise
+            # named after that equipment means it.
+            if wanted == "gym" and source_ref and entry.get("gear") == "home":
                 continue
             if not MEDIA_RE.match(key):
                 return None
@@ -330,15 +337,15 @@ def add_hub_routes(
 
     @app.get("/api/v1/routines")
     def routines(who: Who) -> dict[str, Any]:
-        return {"routines": store.all("routine", who.user_id)}
+        return {"routines": [shown_routine(who, r) for r in store.all("routine", who.user_id)]}
 
     @app.get("/api/v1/routines/{routine_id}")
     def get_routine(routine_id: str, who: Who) -> dict[str, Any]:
-        return found(store.get("routine", uid(routine_id), who.user_id), "routine")
+        return shown_routine(who, found(store.get("routine", uid(routine_id), who.user_id), "routine"))
 
     @app.put("/api/v1/routines/{routine_id}")
     async def put_routine(routine_id: str, request: Request, who: Who) -> dict[str, Any]:
-        if not store.profile(who.user_id).get("ai_can_apply"):
+        if not (who.direct and store.profile(who.user_id).get("ai_can_apply")):
             person(who, "changing a routine without a proposal")
         return store.put("routine", uid(routine_id), who, await body(request))
 
@@ -380,11 +387,12 @@ def add_hub_routes(
         from_: Annotated[str | None, Query(alias="from")] = None,
         to: Annotated[str | None, Query()] = None,
     ) -> dict[str, Any]:
-        return {"sessions": cardio_list(who.user_id, when(from_, "from"), when(to, "to"))}
+        sessions = cardio_list(who.user_id, when(from_, "from"), when(to, "to"))
+        return {"sessions": [shown_cardio(who, s) for s in sessions]}
 
     @app.get("/api/v1/cardio/{session_id}")
     def cardio_session(session_id: str, who: Who) -> dict[str, Any]:
-        return found(store.get("cardio", uid(session_id), who.user_id), "cardio session")
+        return shown_cardio(who, found(store.get("cardio", uid(session_id), who.user_id), "cardio session"))
 
     @app.put("/api/v1/cardio/{session_id}")
     async def put_cardio_session(session_id: str, request: Request, who: Who) -> dict[str, Any]:
@@ -435,7 +443,7 @@ def add_hub_routes(
         workouts = history(who.user_id)
         result = found(stats.workout_stats(workouts, uid(workout_id), store.exercises(who.user_id)), "workout")
         document = next(w for w in workouts if str(w.get("id", "")).lower() == uid(workout_id))
-        return result | {"heart": HeartReader(db, who.user_id).workout(document)}
+        return result | {"heart": shown_heart(who, HeartReader(db, who.user_id).workout(document))}
 
     @app.get("/api/v1/stats/heart")
     def heart_stats(who: Who) -> dict[str, Any]:
@@ -508,11 +516,11 @@ def add_hub_routes(
 
     @app.get("/api/v1/proposals")
     def proposals(who: Who, status: Annotated[str | None, Query()] = None) -> dict[str, Any]:
-        return {"proposals": store.proposals(who.user_id, status)}
+        return {"proposals": store.proposals(who, status)}
 
     @app.get("/api/v1/proposals/{proposal_id}")
     def get_proposal(proposal_id: str, who: Who) -> dict[str, Any]:
-        return store.proposal(uid(proposal_id), who.user_id)
+        return store.proposal(uid(proposal_id), who)
 
     @app.post("/api/v1/proposals/{proposal_id}/decision")
     async def decide(proposal_id: str, request: Request, who: Who) -> dict[str, Any]:

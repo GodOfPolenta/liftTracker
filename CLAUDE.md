@@ -12,7 +12,7 @@ maintainer reviews, tests in the gym and decides.
    by" line, no first names, no details about the people who use the maintainer's
    instance. Their gym equipment is described by type (rack, treadmill), without
    brands or models. Configuration
-   only through environment variables (`.env`, with `.env.example` committed).
+   only through environment variables (`backend/.env`, with `backend/.env.example` committed).
    Anonymous sensor sample dumps in `tools/samples/` are allowed.
 2. **No third-party protected media.** Only data and artwork that may be
    redistributed, kept with their licence and credit: the exercise data of
@@ -35,7 +35,7 @@ maintainer reviews, tests in the gym and decides.
 8. **License headers.** New source files start with an SPDX line:
    `SPDX-License-Identifier: AGPL-3.0-or-later` (in `hardware/`:
    `CERN-OHL-S-2.0`). Only add dependencies whose licenses are compatible with the
-   AGPL (no "non-commercial" or proprietary libraries).
+   AGPL (no "non-commercial" or proprietary libraries; the only exception is in ADR 0040).
 
 ## Languages
 
@@ -50,8 +50,8 @@ maintainer reviews, tests in the gym and decides.
 | Area | Choice |
 | --- | --- |
 | Android | Kotlin, Jetpack Compose, multi-module Gradle (`:core` pure Kotlin/JVM, `:app`, `:wear`), manual DI (`AppContainer`), Room, Kable for BLE |
-| iPhone, Apple Watch (`ios/`, ADR 0022) | Swift, SwiftUI, no third-party code; rules in the package `ios/Core`, tested on Linux too; project made by XcodeGen; built unsigned in CI |
-| Garmin watches (`garmin/`, ADR 0033, on trial) | Monkey C, Connect IQ; no Garmin library in the Android app; logic tested with Node.js, app built on a PC with Garmin's kit |
+| iPhone, Apple Watch (`ios/`, ADR 0022) | Swift, SwiftUI, no third-party code; rules in the package `ios/Core`, tested on Linux too; project made by XcodeGen; built unsigned in CI, signed there only for TestFlight (ADR 0034) |
+| Garmin watches (`garmin/`, ADR 0033 and 0036, on trial) | Monkey C, Connect IQ; no Garmin library in the Android app; logic tested with Node.js, app built on a PC with Garmin's kit |
 | Firmware | PlatformIO, Arduino framework, NimBLE-Arduino, own MPU-6050 register driver |
 | Tools / backend / case | Python 3.12, uv, ruff, pytest; FastAPI; build123d |
 | Web app (`web/`, ADR 0016) | TypeScript (strict), React, Vite, Vitest; no other runtime dependency; logic in `web/src/lib` with tests; served by the backend |
@@ -65,6 +65,8 @@ kept portable to Kotlin Multiplatform.
 - One branch and one PR per unit of work; small, working commits.
 - Conventional commit style: `feat(android): …`, `fix(firmware): …`, `docs: …`,
   `chore(ci): …`. PR labels drive the generated changelog (`.github/release.yml`).
+- `docs/checks.md` says what is checked on a change, by which test or reviewer, and how many times. Follow it for every
+  change without being asked. A remark of the maintainer that holds for more than one page becomes a test or a written rule in the same PR.
 - CI must be green before merging. Never skip, disable or weaken a test to get green.
 - Every folder has a README explaining how to build, flash or run it **from Windows**
   (PowerShell), assuming nothing is installed yet.
@@ -73,7 +75,7 @@ kept portable to Kotlin Multiplatform.
   GitHub Secrets, NAS setup), stop and write step-by-step instructions.
 - New decisions that are hard to reverse get a short ADR in `docs/adr/`.
 - Ideas and requests not yet scheduled become GitHub issues labelled `backlog` and a
-  priority (`priority-medium`, `priority-low`), summarised in `docs/backlog.md`.
+  priority (`priority-medium`, `priority-low`), linked from `docs/backlog.md`.
 
 ## Delegation and model choice ("Delega e scelta del modello")
 
@@ -87,6 +89,8 @@ subagents in `.claude/agents/`:
 | `android-dev` | sonnet | Any change in `android/` larger than a trivial one-file edit |
 | `algorithm-dev` | sonnet | Rep/set detection and VBT, Kotlin–Python parity, golden tests |
 | `rules-checker` | haiku | Once per PR, before opening or updating it |
+| `screen-reviewer` | sonnet | New or changed screens, before the maintainer sees them |
+| `text-reader` | sonnet | New or changed texts of the apps |
 
 Rules:
 
@@ -125,7 +129,7 @@ Rules:
 | `.claude/agents/` | Subagents for delegated work (see above) |
 | `.claude/hooks/` | Hook scripts used by subagents |
 | `docs/adr/` | Architecture decision records |
-| `docs/backlog.md` | Roadmap by phase and backlog |
+| `docs/backlog.md` | Roadmap: what works, what is on trial, what may come |
 | `docs/data-model.md` | Data model contract (app DB, backend, MCP) |
 | `docs/mcp.md` | MCP server contract |
 | `backend/src/lifttracker_backend/routine_guide.md` | Rules for assistants that write routines, served by the MCP server. Update it when the app reads routines differently |
@@ -134,9 +138,11 @@ Rules:
 | `docs/algorithm.md` | Rep / set detection and VBT algorithm spec |
 | `docs/push-speed.md` | How the watch measures the speed of barbell pushes (on trial) |
 | `docs/stats.md` | Rules for records, volume, e1RM and session timing |
+| `docs/checks.md` | What is checked on a change: by itself, by reviewers, and how many times. Read it before any UI work |
 | `docs/design.md` | Look and behaviour of every screen: web, Android, watch. Read it before any UI work |
 | `docs/health-summary.md` | Rules for daily health data, trends and heart rate per workout |
-| `docs/api.md` | Backend REST API (phase 4) |
+| `docs/shared-routine.md` | Routines given to a friend or to anybody: link, QR code, what travels, loads, with an assistant |
+| `docs/api.md` | Backend REST API |
 | `docs/local-mode.md` | The app without a server: what works, where the data are, the backup file |
 | `docs/app-host.md` | What the Android app gives the web app it shows |
 | `docs/test-mode.md` | Test mode: what the apps write down during a test, and where |
@@ -146,6 +152,7 @@ Rules:
 | `docs/assistant.md` | The assistant inside the app: who can use it, what it may do, protections, spending limits |
 | `docs/automations.md` | Events for home automations: one webhook, example with a smart plug |
 | `docs/watch-protocol.md` | Workout on the watch: snapshots, events, Bluetooth |
-| `docs/garmin.md` | Garmin watches: how they reach the Android app, form of the messages, what differs from the other watches |
+| `docs/privacy.md` | What the apps keep, where, and who sees it; the stores link to it. Update it with any new data, permission or recipient |
+| `docs/garmin.md` | Garmin watches: how they reach the Android app or the server, form of the messages, what differs from the other watches |
 
 Files listed here may not exist yet; they are created by the PR that introduces them.

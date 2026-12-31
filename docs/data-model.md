@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.34** (draft) · Status: under review
+Contract version: **0.46** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -76,8 +76,11 @@ device, recording (sensor dumps), change_log, api_token
 | `default_gym_id` | uuid? | See "Equipment" |
 | `role` | enum | Backend only: `admin` \| `member`. The first user is the administrator (`api.md`, "Access") |
 | `ai_can_apply` | bool | When true, an AI token may apply routine changes without a proposal (default false) |
+| `rest_beep_phone`, `rest_beep_watch` | bool? | At the end of a rest the phone, or the Wear OS watch, beeps even on vibrate or silent (`app-host.md`, "The beep"); absent means false |
 | `animation_style` | enum? | `drawn` \| `3d`: which exercise animations to show; absent means `drawn` |
-| `animation_gear` | enum? | `home` \| `gym`: for the exercises animated both on home equipment and on a gym machine, which one to show, with its icon and its points; absent means `home`. A new person starts with `gym` |
+| `animation_gear` | enum? | `home` \| `gym`: for the exercises animated both on home equipment and on a gym machine, which one to show, with its icon and its points, when `animation_gears` does not say; absent means `home`. A new person starts with `gym`. No setting changes it any more |
+| `animation_gears` | object? | The same chosen for single exercises: `source_ref` → `home` \| `gym`. It changes only pictures and points: loads and records are of the exercise |
+| `push_speed` | bool? | On trial (`push-speed.md`): the watch measures the speed of barbell pushes; absent means true. A new person starts with false, and no setting changes it during the trial |
 | `figure_style` | enum? | `drawn` \| `3d`: the body of the muscle map, of the workout icons and of the exercise icons; absent means `3d` |
 | `figure_model` | enum? | `man` \| `woman`: who shows the exercises, on the muscle map and on the icons, in the `3d` style (the drawing has only the man); absent follows `sex`: `female` means `woman`, anything else `man` |
 
@@ -101,7 +104,7 @@ people who train in the same place keep one inventory instead of two copies.
 | Field | Type | Notes |
 | --- | --- | --- |
 | `id` | uuid | |
-| `owner_user_id` | uuid | User who created it |
+| `owner_user_id` | uuid | User who created it, or to whom it was passed (`api.md`, "Gyms") |
 | `name` | text | e.g. "Home" |
 | `shared` | bool | When true, the people of `group_ids` can see and use it |
 | `others_can_edit` | bool | When true, they can also change it; otherwise only the owner. Default false |
@@ -137,9 +140,9 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 | `kind` | `attributes` |
 | --- | --- |
 | `barbell` | `bar_kg`, `shaft_diameter_m`, `sleeve_diameter_m`, `sleeve_length_m` |
-| `plate` | `mass_kg`, `diameter_m` (quantity = number of plates) |
+| `plate` | `mass_kg`, `diameter_m`, `unlimited` (quantity = number of plates, both sides together) |
 | `dumbbell_handle` | `handle_kg`, `sleeve_diameter_m`, `max_plates_kg` (plate-loaded dumbbell) |
-| `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`) |
+| `fixed_weight` | `mass_kg` (fixed dumbbell or kettlebell; `subkind`: `dumbbell` \| `kettlebell`; when it is missing, a kettlebell if the name says so, else a dumbbell) |
 | `adjustable_dumbbell` | `min_kg`, `max_kg`, `increment_kg` (selector-style) |
 | `cable_stack` | `min_kg`, `max_kg`, `increment_kg`, `ratio` (e.g. 1 for 1:1, 2 for 2:1), `addon_kg` list |
 | `machine` | `min_kg`, `max_kg`, `increment_kg`, `description` |
@@ -147,7 +150,23 @@ bench, treadmill). Two exercises on the same station cannot be paired in a super
 | `rack` | `safeties`, `jammer_arms`, `pull_up_bar` |
 | `band` | `resistance_kg` (nominal) |
 | `cardio` | `type` (`treadmill`, `bike`, `rower`), `ftms` |
-| `other` | `description` |
+| `other` | `description`. An accessory: the `name` says which ("Rings", "Medicine ball 5 kg"), one item for each |
+
+**Plates that never run out.** In a commercial gym nobody counts the plates: `unlimited: true` says that there are as
+many of that size as one needs, up to 250 kg a side. `quantity` is then 8, only for versions of the app that do not
+know the field. Unlimited plates in kg and in pounds are not put together on one bar; a gym that has both makes the loads of each.
+
+**Pounds.** Weights are always stored in kg, those marked in pounds with five decimals (45 lb is `20.41166`). No field says
+the unit: a weight that is not round to 0.01 kg and is a quarter of a pound is marked in pounds. The app shows
+the equipment in its own unit, whatever the person reads for the rest.
+
+**Kettlebells.** An exercise with `equipment_kinds` = `["fixed_weight"]` alone needs a kettlebell, and a fixed dumbbell does not do; an
+exercise with dumbbells names all three of their kinds, and adds `kettlebell` when that does too (goblet squat, farmer's walk). Its loads are the kettlebells there are, except
+with two of them, where the load may be written for both or for one.
+
+**Accessories.** The app offers the common ones with a tap and takes any other name. It knows them by name, in English or Italian, so
+one written by an assistant is the same as one tapped. An exercise with `equipment_kinds` = `["other"]` does not say which accessory it
+needs: any `other` in the gym lets it through, and an assistant compares the names.
 
 Achievable loads for an exercise are computed from this inventory (for example the set
 of barbell totals reachable with the user's plates). The MCP validation uses the same
@@ -167,11 +186,11 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a 
 | `source` | enum | `builtin` \| `custom` |
 | `source_ref` | text? | Id in `free-exercise-db`; for the few exercises of our own (`OWN` in `backend/scripts/build_catalog.py`) the id of their animation |
 | `name_en`, `name_it` | text | |
-| `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of) |
+| `equipment_kinds` | list\<enum> | Equipment `kind`s needed (any of), or `kettlebell` |
 | `primary_muscles`, `secondary_muscles` | list\<text> | Muscle keys from the catalog |
 | `category`, `mechanic`, `force` | text? | From the catalog. On the user's own `category` is `cardio` when logged by distance or timed and named after a cardio machine, else `strength` |
 | `tracking_type` | enum | |
-| `unilateral` | bool | Reps are logged per side |
+| `unilateral` | bool | Held for a time on one side and then on the other (side plank): each side is timed on its own. In the catalog only on exercises counted in seconds; for reps the person chooses during the workout |
 | `default_load_mode` | enum | |
 | `vbt_capable` | bool | Sensor metrics make sense for this exercise |
 | `instructions_en`, `instructions_it` | text? | One step per line. Italian exists for the built-in exercises that have an animation; without it the English text is shown |
@@ -193,6 +212,7 @@ Built-in exercises come from `yuhonas/free-exercise-db` (public domain), plus a 
 | `name` | text | |
 | `position` | int | Order within the folder |
 | `head_revision_id` | uuid | Current version |
+| `received` | json? | It came from someone else (`shared-routine.md`): `{"from": name or null, "at": instant, "changed"?: bool, "message"?: text, "gym"?: name of the gym of the invitation}`. A routine with more than one revision counts as changed too |
 
 The content of a routine lives in its revisions, so every change can be diffed and
 undone.
@@ -238,6 +258,10 @@ Immutable snapshot of a routine.
 - `once` (optional, true or false): the routine is made for one workout. The app says so and proposes it first for three
   days. When the server receives a finished workout with its id, it deletes the routine (`deleted_at`); the workout and
   the plan it is compared with stay. The app without a server never makes one, and does not delete one found in a backup.
+- `weekdays` (optional, a list of 1 = Monday to 7): the fixed days of the routine. Without it, or empty, the routine goes in
+  rotation. A routine with `once` has none.
+- `estimated` (optional, on an exercise, true or false): an assistant guessed its loads for a person who had never done it. The app says so until the
+  exercise is changed or done with other loads.
 - `key` is stable across revisions so diffs can match exercises after reordering.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
@@ -257,6 +281,22 @@ Immutable snapshot of a routine.
   60%, 80%; rounded to what the gym can load), so a routine keeps working as the
   working load grows.
 
+### Which routine is next
+
+The home page and `next_routine_id` of `mcp.md` propose the first of these, in the time zone of the device (for
+`next_routine_id`, that of the last workout):
+
+1. a routine made for one workout, for three days (not in `next_routine_id`);
+2. a routine with today among its `weekdays`, not done yet today. Two on the same day: the one done longest ago;
+3. one skipped: not done since its last planned day, in the six days before today. The oldest day first. A
+   routine changed after that day does not count as skipped, because it may have had other days;
+4. one without days, done in the last four weeks: the one done longest ago (the rotation);
+5. one with days, by its next planned day;
+6. on the home page, those without days never done or not done for four weeks, in the user's own order.
+
+A workout done on another day counts: a Monday routine done on Tuesday is not proposed again until Monday. This is only an order:
+any routine can be started on any day. Blocks of weeks ("program" below) are planned, not built.
+
 ### `routine_proposal`
 
 A change proposed by the AI (or by the user on another device) that waits for
@@ -269,6 +309,7 @@ approval.
 | `base_revision_id` | uuid? | Revision the proposal was made against |
 | `content` | json | Full proposed content |
 | `rationale` | text? | Explanation shown to the user |
+| `send_to` | json? | The routine is for a friend: `{"id", "name", "message", "gym_id"}`. The person sends it, and approving creates no routine (`shared-routine.md`) |
 | `status` | enum | `pending`, `approved`, `rejected`, `superseded` |
 | `validation` | json | Result of the dry-run validation |
 | `author` | enum | |
@@ -315,6 +356,7 @@ history, and stored on the workout when it starts.
 | `feedback` | json? | How it went, answered by the person after the workout; every field optional: `{"pain": 0–10, "pain_where": text, "energy": 1–5}` (`pain` 0 = none, `energy` 1 = drained, 5 = fresh). How hard an exercise was is the `rir` of its last working set |
 | `source` | enum | `app`, `import`, `mcp` |
 | `planned_duration_s` | int? | Estimated from the routine |
+| `pauses` | json? | Times the workout was put on hold, in order and without overlaps: `[{"started_at": <instant>, "ended_at": <instant>}]`, at most 200. `ended_at` is null only on the last one while it is on; one never ended lasts until the end of the workout. Absent when there was none. Its time is not training (`stats.md`) |
 | `heart_rate` | json? | `{"source": "watch", "started_at": <instant>, "t_s": [0, 5, …], "bpm": [96, 98.5, …]}`: two columns of equal length, `t_s` in seconds from its own `started_at`, strictly increasing, at most 20000. A `PUT` without the key leaves the stored one as it is; `null` removes it |
 
 ### `workout_exercise`
@@ -325,7 +367,8 @@ history, and stored on the workout when it starts.
 | `position` | int | |
 | `planned_key` | text? | `key` of the routine exercise it came from |
 | `superset_group` | int? | |
-| `notes` | text? | |
+| `notes` | text? | Those of the routine exercise when the workout started, or as corrected from the workout, which changes the routine too; of an imported workout, what was written that day |
+| `session_notes` | text? | Written by the person for this workout only: the next one starts without them. Absent when there are none |
 
 ### `workout_set`
 
@@ -339,12 +382,13 @@ history, and stored on the workout when it starts.
 | `reps` | int? | Bilateral exercises |
 | `reps_left`, `reps_right` | int? | Set logged per side (one arm or leg at a time): reps **per side**. `reps` then holds the lower of the two, so a reader that knows only `reps` still sees the set |
 | `duration_s`, `distance_m` | real? | |
+| `duration_left_s`, `duration_right_s` | int? | Set held on each side: seconds **per side**, 0 for a side that was not held; null when one time for the whole set was chosen. `duration_s` then holds the lower of the times held, so a reader that knows only `duration_s` still sees the set |
 | `cardio_session_id` | uuid? | The cardio session this set was filled in from |
 | `rpe` | real? | 1–10, half steps |
 | `rir` | int? | |
 | `notes` | text? | |
 | `completed` | bool | |
-| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set held for a time, `started_at` is when its timer began (while not `completed`, the timer is running); on a set recorded by the treadmill, the end and the duration of its session |
+| `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set held for a time, `started_at` is when its timer began (while not `completed`, the timer is running), with two sides that of the first one; on a set recorded by the treadmill, the end and the duration of its session |
 | `planned` | json? | Targets copied from the routine and the progression rule |
 | `rest_planned_s` | int? | |
 | `origin` | enum | `manual` by default. `auto_detected`: the reps are those a sensor counted; `auto_corrected`: a sensor counted, the user changed the number |
@@ -458,8 +502,12 @@ user logs by hand: a body mass typed into the app stays a `body_measurement`.
 | `sleep` | `{"stages": [{"stage": "awake" \| "light" \| "deep" \| "rem" \| "sleeping" \| "out_of_bed" \| "unknown", "start_at", "end_at"}]}` |
 | `exercise` | `{"exercise_type", "title", "distance_m", "active_kcal", "total_kcal", "elevation_gain_m", "max_speed_mps", "steps"}`; every field but `exercise_type` may be null. `exercise_type` is the store's own name in lower case (`running_treadmill`, `snowboarding`, `strength_training`, …) |
 
+The Android app no longer reads `height`, `lean_mass`, `bone_mass`, `body_water_mass`, `active_energy` and `total_energy`, nor the energy of an activity:
+no screen uses them, and Google Play wants a use for each kind of data. Records already sent stay; the iPhone app still sends height, lean mass and
+active energy.
+
 The route of an outdoor session is not stored yet (it needs a consent per session on
-the phone; backlog step C9).
+the phone).
 
 ## Coaching
 
@@ -502,19 +550,24 @@ both versions.
 
 | Table | Purpose |
 | --- | --- |
-| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `hash`, `last_used_at`, `revoked_at` |
+| `api_token` | Per-user tokens: `id`, `user_id`, `name`, `scope` (`read`, `read_write`), `actor` (`user` for the person's own devices, `ai` for an assistant: decides the `author` of what the token writes), `health` (whether an assistant may read health data, `mcp.md`), `coached` (whether it may work for the people its owner coaches), `hash`, `last_used_at`, `revoked_at` |
+| `users` | People of the server. Among its columns, what their friends see (`api.md`, "Groups"): `friends_heart_rate` and `friends_routine_notes` (on at first), `friends_session_notes` (off at first) |
+| `received_routines` | Routines sent by a friend that wait for an answer (`shared-routine.md`): `id`, `user_id`, `from_id`, `name`, `document`, `sent_at`. The row goes with the answer, or with either person |
 | `change_log` | Every direct correction made through MCP (`mcp.md`): `id`, `user_id`, `at`, `actor`, `tool`, `kind` (`workout`, `gym`, `coach_note`), `doc_id`, `note`, `before` (the document as it was, for undo). Routine changes are kept as revisions instead |
 | `oauth_client` | Assistants that asked to connect with a sign-in (`mcp.md`): `id`, `document` (its registration), `created_at`, `used_at` |
 | `oauth_token` | Short-lived tokens of a connection: `hash`, `kind` (`access`, `refresh`), `connection` (an `api_token`), `user_id`, `client_id`, `expires_at`, `replaced_at` |
 | `pairing` | Codes that connect a device: `user_id`, `code_hash`, `expires_at`; the row goes when the code is used (`api.md`, "Access") |
 | `group` | `id`, `name`, `coach_id` (a user), `created_at` (`api.md`, "Groups") |
 | `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
-| `coaching` | Consent of a user to the coach of a group of theirs: `user_id`, `coach_id`, `accepted_at` |
+| `coaching` | Consent of a user to a coach: `user_id`, `coach_id`, `accepted_at`, `invited` (accepted by invitation, needs no group) |
+| `coach_invitations` | Open invitations: `code_hash`, `user_id` (the coach), `expires_at`; the row goes when one is accepted (`api.md`, "Groups") |
 | `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
 | `assistant_people` | The assistant inside the app (`assistant.md`), per person: `user_id`, `enabled` (empty: on for the administrator only), `agreed_at`, `health` |
 | `assistant_messages` | Its conversation: `n`, `user_id`, `id`, `at`, `role`, `text`, `pictures` (how many came with it), `gym_id` (the gym a question is about), `done` (proposals, notes and feedback made), `problem`; `sent`, `api`, `tokens` and `key` say what the model still gets of it |
 | `assistant_pictures` | Pictures the model may still need, at most 24 hours: `user_id`, `message_id`, `n`, `at`, `jpeg` |
 | `feedback` | What people said about the app: `id`, `user_id`, `at`, `kind` (`problem`, `idea`), `text`, `version`, `status` (`draft`, `sent`, `dismissed`, `done`) |
+| `workout_changes` | Changes to a workout written in the chat: `id`, `user_id`, `at`, `workout_id`, `change`, `status` (`pending`, `approved`, `dismissed`), `outside` (written through MCP). The app applies them |
+| `workouts_in_progress` | Copy of the workout in progress of a person with a connected assistant: `user_id`, `at`, `workout` (`api.md`) |
 | `gym_changes` | Changes to a gym written in the chat: `id`, `user_id`, `at`, `gym_id` (empty for a new one), `change`, `status` (`pending`, `approved`, `dismissed`) |
 | `assistant_usage` | `user_id`, `month` (UTC), `micro_usd`: millionths of USD used by a person |
 | `assistant_spending` | `month`, `micro_usd`: the same for the whole server. It does not shrink when a person is deleted |
@@ -577,3 +630,15 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.32 | Backend table `gym_code` |
 | 0.33 | `gym_id` of the messages of the assistant |
 | 0.34 | Backend table `gym_changes` |
+| 0.35 | `owner` of a `gym_code`; a gym can pass to another owner |
+| 0.36 | Backend table `workout_changes`; `workout` of the messages of the assistant |
+| 0.37 | Backend table `workouts_in_progress`; `outside` in `workout_changes` |
+| 0.38 | `pauses` of a workout |
+| 0.39 | `session_notes` of a workout exercise |
+| 0.40 | `weekdays` in the routine content; which routine is next |
+| 0.41 | `received` of a routine; `estimated` in the routine content; `send_to` of a proposal; backend table `received_routines` |
+| 0.42 | `invited` in the backend table `coaching`; table `coach_invitations` |
+| 0.43 | `push_speed` on the user; a new person starts with gym machines also without a server |
+| 0.44 | `animation_gears`: the version shown is chosen on each exercise |
+| 0.45 | `api_token.coached` |
+| 0.46 | `duration_left_s` and `duration_right_s` on a set held on each side; `unilateral` in the catalog |

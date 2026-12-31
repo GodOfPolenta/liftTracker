@@ -1,6 +1,6 @@
 # The app without a server
 
-Version 0.5. The web app built with `npm run build:local` keeps everything on the device and needs no server
+Version 0.7. The web app built with `npm run build:local` keeps everything on the device and needs no server
 (ADR 0027). It is the same app: same pages, same documents (`data-model.md`), same rules (`stats.md`).
 
 ## What works
@@ -11,6 +11,8 @@ Version 0.5. The web app built with `npm run build:local` keeps everything on th
 | Routines, own exercises, the gym and its equipment | The same data on several devices |
 | Records, progress, calendar, muscles, held load | Health data, heart rate, recorded cardio sessions |
 | Backup to a file, and back | An assistant through MCP, its notes and comments |
+| A routine shared or received with a link or QR code (`shared-routine.md`) | Sending it to a friend |
+| Routines written by one's own AI, by copy and paste (`shared-routine.md`) | |
 | Use with no network | Earlier versions of a routine, import from other apps |
 
 **In the phone apps** (ADR 0029) the same page is inside each app and has also the watch, the treadmill for a set of a workout
@@ -20,6 +22,9 @@ treadmill page and go to a server if one is connected later.
 ## First start
 
 The first page explains where the data are and has two ways on: **begin**, or **load a backup**. A name is optional.
+Inside the phone apps there is a third, **connect a server** (`serverOpen` in `app-host.md`): the page is also what one sees after
+"Delete everything", when the app no longer asks where to keep the data. The same line is in Settings, so nothing has to be deleted
+first: the app offers to upload the workouts of the phone to the server ("To a server and back"). In a browser the page says to open the server's address.
 On an iPhone the page first says to add the app to the Home Screen: Safari keeps the data of a page and those of the
 app on the Home Screen apart, and may delete the data of a page not opened for some time.
 
@@ -56,6 +61,19 @@ files. A page that starts with nothing and finds that copy offers to take it bac
 one that finds there newer documents, because a save of its own had failed, takes them by itself before it writes the copy again. "Delete everything" empties the copy too.
 It is no replacement for the backup: deleting the app deletes both. On the iPhone it is part of the phone's own backup.
 
+## To a server and back
+
+Inside the phone apps nobody has to touch a file (`app-host.md`, "Moving between the phone and a server"):
+
+- **Connecting a server** asks once whether to upload what is on the phone, to which server and in whose profile. "Not now" leaves a line in
+  "Data and copies". The upload goes on by itself after a lost connection. The phone's own data stay where they were.
+- **"Disconnect from the server"**, in the settings, syncs, asks, and leaves workouts, routines, gym, own exercises and body weights on
+  the phone. Health data, recorded cardio sessions and notes stay on the server.
+- **From one server to another** is the two in a row.
+- **Animations:** connecting frees the ones downloaded, which a server gives by itself. Coming back, the page asks once whether to download those of the routines.
+
+In a browser the way is the backup file.
+
 ## Animations
 
 Taken from the site one file at a time, about 1 MB for each exercise and side, and kept on the device (Cache Storage
@@ -66,7 +84,7 @@ Taken from the site one file at a time, about 1 MB for each exercise and side, a
 - **When opened:** any other exercise, and the other side when it is asked for. From then on they work with no network.
 - **Corrected ones** are noticed by `versions.json`, a mark for each file, read once after each start; a file kept with another
   mark is taken again and shown the next time.
-- Settings show how much space they take and can free it. Icons are part of the app.
+- Settings, Exercise pictures, show how much space they take and can free it. Icons are part of the app.
 
 The address is `ANIMATIONS_URL` when the app is built; by default `../animations/`, next to the app. The phone apps use the
 public site.
@@ -104,6 +122,8 @@ One JSON file, `lifttracker-<date>.json`:
 
 | Version | Change |
 | --- | --- |
-| 0.1 | First version, in the browser: <https://godofpolenta.github.io/liftTracker/app/> |
+| 0.1 | First version, in the browser: <https://polentalabs.github.io/liftTracker/app/> |
 | 0.2 | Inside the Android app; corrected animations noticed by one list |
 | 0.3 | Inside the iPhone app; a second copy kept by the apps |
+| 0.6 | "Connect a server" on the first page and in Settings of the phone apps |
+| 0.7 | To a server and back without files, inside the phone apps |

@@ -52,7 +52,7 @@ struct PrimaryButton: View {
     }
 }
 
-/// Any other button: panel colour, no border.
+/// Any other button: panel colour, no border. `danger` for one that deletes.
 struct SecondaryButton: View {
     @Environment(\.onPanel) private var onPanel
     private let title: String
@@ -87,12 +87,10 @@ struct SecondaryButton: View {
 /// A button that is only words.
 struct TextAction: View {
     private let title: String
-    private let danger: Bool
     private let action: () -> Void
 
-    init(_ title: String, danger: Bool = false, action: @escaping () -> Void) {
+    init(_ title: String, action: @escaping () -> Void) {
         self.title = title
-        self.danger = danger
         self.action = action
     }
 
@@ -104,7 +102,7 @@ struct TextAction: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12)
                 .frame(minWidth: 48, minHeight: 48)
-                .foregroundStyle(danger ? Palette.danger : Palette.text)
+                .foregroundStyle(Palette.text)
                 .contentShape(Rectangle())
         }
         .buttonStyle(PlainPressStyle())

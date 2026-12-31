@@ -5,7 +5,9 @@ Pure functions first, then CoachStore, which reads and writes the notes and comm
 """
 
 import copy
+import itertools
 import json
+import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -57,6 +59,10 @@ PROFILE_FIELDS = (
 Doc = dict[str, Any]
 
 
+#: Catalog ids of exercises with two kettlebells (the same rule is in web/src/lib/plates.ts).
+TWO_KETTLEBELLS = re.compile(r"^(Double|Alternating|Two-Arm)_|Two_Kettlebells|Seesaw|Thruster")
+
+
 def _bad(message: str) -> StoreError:
     return StoreError("validation_failed", message)
 
@@ -86,9 +92,13 @@ def next_load(gym: Doc | None, exercise: Doc, load_kg: float | None, load_mode: 
     if load_mode == "per_side":
         options = loads.plate_side_loads(gym)
     elif load_mode == "per_hand" and kinds & DUMBBELL_KINDS:
-        options = loads.dumbbell_loads(gym)
+        options = loads.loads_in_hand(gym, exercise)
     elif load_mode == "total" and "barbell" in kinds:
         options = loads.barbell_totals(gym)
+    elif load_mode == "total" and loads.kinds_needed(exercise) == {"kettlebell"}:
+        # With two of them the load is written for both, or for one: the weights there are do not say it.
+        two = TWO_KETTLEBELLS.search(str(exercise.get("source_ref") or ""))
+        options = [] if two else loads.kettlebell_loads(gym)
     else:
         machines = [
             e.get("attributes") or {}
@@ -201,6 +211,8 @@ def progression(content: Doc, routine_id: str, workouts: list[Doc], exercises: d
                                     "load_kg": s.get("load_kg"),
                                     "reps": stats.reps_of(s),
                                     "duration_s": s.get("duration_s"),
+                                    "duration_left_s": s.get("duration_left_s"),
+                                    "duration_right_s": s.get("duration_right_s"),
                                     "rpe": s.get("rpe"),
                                     "rir": s.get("rir"),
                                 }.items()
@@ -221,7 +233,7 @@ def compare_with_plan(workout: Doc, content: Doc, exercises: dict[str, Doc]) -> 
 
     def done_sets(entries: list[Doc]) -> list[Doc]:
         sets = [s for e in entries for s in _working(e.get("sets", []))]
-        keys = ("load_kg", "load_mode", "rpe", "rir", "duration_s", "notes")
+        keys = ("load_kg", "load_mode", "rpe", "rir", "duration_s", "duration_left_s", "duration_right_s", "notes")
         return [{"reps": stats.reps_of(s)} | {k: s[k] for k in keys if s.get(k) is not None} for s in sets]
 
     entries = sorted(workout.get("exercises", []), key=lambda e: e.get("position", 0))
@@ -328,6 +340,9 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
         raise _bad("changes must be a list with at least one change")
     result = copy.deepcopy(content)
     items: list[Doc] = result.setdefault("exercises", [])
+    # Every key there is or was here, and those that come with a change: a new one is none of them.
+    new = [c["exercise"] for c in changes if isinstance(c, dict) and isinstance(c.get("exercise"), dict)]
+    used = {str(e.get("key")) for e in [*items, *new]}
 
     def find(key: Any) -> int:
         index = next((i for i, e in enumerate(items) if e.get("key") == key), None)
@@ -365,6 +380,10 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
             if not isinstance(fields, dict) or not fields or not set(fields) <= PATCH_FIELDS:
                 raise _bad(f"change {number}: fields must be some of {', '.join(sorted(PATCH_FIELDS))}")
             items[find(change.get("key"))].update(copy.deepcopy(fields))
+        elif op == "set_weekdays":
+            if not isinstance(change.get("weekdays"), list):
+                raise _bad(f"change {number}: weekdays must be a list of 1 (Monday) to 7, empty for the rotation")
+            result["weekdays"] = change["weekdays"]
         elif op == "remove":
             items.pop(find(change.get("key")))
         elif op in ("add", "move"):
@@ -373,6 +392,9 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
                 item = copy.deepcopy(change.get("exercise"))
                 if not isinstance(item, dict):
                     raise _bad(f"change {number}: exercise must be an object")
+                if not item.get("key"):
+                    item["key"] = next(k for n in itertools.count(1) if (k := f"e{n}") not in used)
+                    used.add(item["key"])
             else:
                 if "after_key" not in change or after == change.get("key"):
                     raise _bad(f"change {number}: after_key must be another exercise's key, or null for first")
@@ -384,11 +406,20 @@ def apply_changes(content: Doc, changes: Any) -> Doc:
             else:
                 items.insert(0 if after is None else find(after) + 1, item)
         else:
-            raise _bad(f"change {number}: op is set_load, update, update_set, add, remove or move")
+            raise _bad(f"change {number}: op is set_load, update, update_set, set_weekdays, add, remove or move")
     return result
 
 
 # Notes, comments and the context.
+
+
+def session_notes(workout: Doc) -> list[Doc]:
+    """What the person wrote about single exercises for that workout only."""
+    return [
+        {"exercise": (e.get("exercise") or {}).get("name"), "note": e["session_notes"]}
+        for e in sorted(workout.get("exercises") or [], key=lambda e: e.get("position", 0))
+        if e.get("session_notes")
+    ]
 
 
 class CoachStore:
@@ -401,6 +432,12 @@ class CoachStore:
             rows = c.execute("SELECT document FROM live_workouts WHERE user_id = ?", (user_id,)).fetchall()
         documents = (json.loads(r["document"]) for r in rows)
         return stats.ordered([d for d in documents if not d.get("deleted_at")])
+
+    def waiting(self, user_id: str, routine_id: str) -> bool:
+        """Whether a proposal for this routine is still to be decided."""
+        query = "SELECT 1 FROM proposals WHERE user_id = ? AND routine_id = ? AND status = 'pending'"
+        with self.db.connect() as c:
+            return c.execute(query, (user_id, routine_id)).fetchone() is not None
 
     def notes(self, user_id: str) -> list[Doc]:
         newest = sorted(self.store.all("coach_note", user_id), key=lambda n: n.get("updated_at", ""), reverse=True)
@@ -557,6 +594,7 @@ class CoachStore:
             "routine": routine.get("name"),
             "revision": number,
             "notes": workout.get("notes"),
+            "session_notes": session_notes(workout),
             "feedback": workout.get("feedback"),
             **compare_with_plan(workout, revision["content"], self.store.exercises(user_id)),
         }
@@ -587,6 +625,7 @@ class CoachStore:
                 **stats.summary(w, exercises),
                 "routine_id": w.get("routine_id"),
                 "notes": w.get("notes"),
+                "session_notes": session_notes(w),
                 "feedback": w.get("feedback"),
                 "records": [
                     {k: e.get(k) for k in ("exercise", "kind", "value", "previous")}
@@ -616,6 +655,7 @@ class CoachStore:
                     "name": r.get("name"),
                     "revision": r.get("revision"),
                     "once": r["content"].get("once") is True,
+                    "weekdays": weekdays(r["content"]),
                     "last_done_at": done[-1].get("started_at") if done else None,
                     "times_done": sum(1 for w in done if w.get("id") in recent_ids),
                     "exercises": [
@@ -626,7 +666,7 @@ class CoachStore:
             )
         revisions = {r["id"]: r.get("revision") for r in routines}
         pending, decided = [], []
-        for p in self.store.proposals(user_id):
+        for p in self.store.proposals(principal):
             item = {k: p[k] for k in ("id", "routine_id", "name", "rationale", "status", "created_at", "decided_at")}
             if p["status"] == "pending":
                 item["outdated"] = p["routine_id"] is not None and revisions.get(p["routine_id"]) != p["base_revision"]
@@ -667,7 +707,7 @@ class CoachStore:
             "weeks": rows,
             "recent_workouts": latest,
             "routines": sorted(plans, key=lambda r: r["name"] or ""),
-            "next_routine_id": _next_routine(plans, now),
+            "next_routine_id": _next_routine(plans, {r["id"]: r for r in routines}, zone, now),
             "exercises": exercise_trends(workouts, since, held),
             "proposals": {"pending": pending, "decided": decided},
             "health": health,
@@ -695,10 +735,42 @@ def leg_workouts(activity: Doc, workouts: list[Doc], exercises: dict[str, Doc]) 
     return rows
 
 
-def _next_routine(plans: list[Doc], now: datetime) -> str | None:
-    """Of the routines in use (done in the last four weeks), the one done longest ago, as the app proposes."""
-    in_use = [(at, p["id"]) for p in plans if (at := stats._instant(p["last_done_at"])) and now - at < IN_USE]
-    return min(in_use)[1] if in_use else None
+def weekdays(content: Doc) -> list[int]:
+    """Fixed days of a routine, 1 = Monday; none when it goes in rotation or is made for one workout."""
+    days = content.get("weekdays")
+    return [] if content.get("once") or not isinstance(days, list) else [d for d in range(1, 8) if d in days]
+
+
+def _next_routine(plans: list[Doc], routines: dict[str, Doc], zone: str, now: datetime) -> str | None:
+    """The routine the app proposes, as in web/src/lib/plan.ts (docs/data-model.md, "Which routine is next")."""
+    try:
+        here = ZoneInfo(zone)
+    except (KeyError, ValueError, OSError):
+        here = ZoneInfo("UTC")
+    today = now.astimezone(here).date()
+    order = []
+    for p in plans:
+        at = stats._instant(p["last_done_at"])
+        last = at.timestamp() if at else 0.0
+        done = at.astimezone(here).date() if at else date.min
+        stored = routines.get(p["id"], {})
+        place = (stored.get("position") or 0, str(stored.get("name") or ""))
+        if not p["weekdays"]:
+            if at and now - at < IN_USE and not p["once"]:
+                order.append((2, 0, last, *place, p["id"]))
+            continue
+        changed = stats._instant(stored.get("updated_at"))
+        ago = next((n for n in range(7) if (today - timedelta(days=n)).isoweekday() in p["weekdays"]), 0)
+        if today.isoweekday() in p["weekdays"] and done < today:
+            order.append((0, 0, last, *place, p["id"]))
+            continue
+        skipped = today - timedelta(days=ago)
+        if ago and done < skipped and changed and changed.astimezone(here).date() <= skipped:
+            order.append((1, -ago, last, *place, p["id"]))
+            continue
+        ahead = next(n for n in range(1, 8) if (today + timedelta(days=n)).isoweekday() in p["weekdays"])
+        order.append((3, ahead, last, *place, p["id"]))
+    return min(order)[-1] if order else None
 
 
 def _since(doc: Doc, since: datetime) -> bool:
@@ -711,7 +783,7 @@ def _implausible(workouts: list[Doc], cardio: list[Doc]) -> list[str]:
     found = []
     for w in workouts:
         start, end = stats._instant(w.get("started_at")), stats._instant(w.get("ended_at"))
-        if start and end and not timedelta(0) <= end - start <= MAX_WORKOUT:
+        if start and end and not (end >= start and (stats._duration(w) or 0) <= MAX_WORKOUT.total_seconds()):
             found.append(f"{str(w.get('started_at'))[:10]} {w.get('name')}: duration")
     for c in cardio:
         speed = (c.get("summary") or {}).get("max_speed_mps") or (c.get("summary") or {}).get("avg_speed_mps")

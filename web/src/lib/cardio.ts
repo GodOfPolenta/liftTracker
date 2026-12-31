@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // What is cardio and what is weights, by the rules of docs/stats.md ("Cardio and weights"). Pure functions.
 
+import { trainedS } from "./pause";
 import { round } from "./round";
 import type { Exercise, Workout, WorkoutExercise } from "./types";
 
@@ -31,7 +32,7 @@ export function cardioPart(w: Workout, exercises: Exercises): CardioPart | null 
   const sets = cardio.flatMap((e) => e.sets.filter((s) => s.completed));
   const only = cardio.length === done.length;
   const seconds = sets.reduce((sum, s) => sum + (s.duration_s ?? 0), 0);
-  const whole = only && w.ended_at ? Math.max(0, (Date.parse(w.ended_at) - Date.parse(w.started_at)) / 1000) : 0;
+  const whole = only && w.ended_at ? trainedS(w) : 0;
   return { exercises: cardio, only, durationS: round(seconds || whole), distanceM: round(sets.reduce((sum, s) => sum + (s.distance_m ?? 0), 0)) };
 }
 

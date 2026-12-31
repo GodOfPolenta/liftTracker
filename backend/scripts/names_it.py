@@ -385,4 +385,8 @@ NAMES_IT = {
     "One-Arm_Kettlebell_Clean": "Girata a un braccio con kettlebell",
     "One-Arm_Kettlebell_Snatch": "Strappo a un braccio con kettlebell",
     "Kettlebell_Windmill": "Windmill con kettlebell",
+    "Speed_Band_Overhead_Triceps": "Estensioni tricipiti sopra la testa con elastico",
+    "Squats_-_With_Bands": "Squat con elastico",
+    "Floor_Glute-Ham_Raise": "Nordic curl a terra",
+    "Incline_Push-Up_Medium": "Piegamenti con le mani rialzate, altezza media",
 }

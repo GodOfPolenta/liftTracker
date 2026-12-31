@@ -25,6 +25,7 @@ from test_hub import content
 from test_mcp import call, ok
 
 from lifttracker_backend import assistant as module
+from lifttracker_backend import catalog
 from lifttracker_backend.app import create_app
 from lifttracker_backend.assistant import HEALTH_READS, READS, SYSTEM, WRITES, clean, cost, short
 from lifttracker_backend.config import Settings, load_settings
@@ -182,7 +183,7 @@ def test_only_the_tools_of_the_list(chat):
     chat.start("carla")
     chat.write("carla", "Hi", say("Hello"))
     offered = [t["name"] for t in chat.model.sent[0]["tools"]]
-    assert offered == [*sorted(READS | WRITES), "draft_feedback", "propose_gym_change"]
+    assert offered == [*sorted(READS | WRITES), "draft_feedback", "propose_gym_change", "propose_workout_change"]
     known = {t.name for t in asyncio.run(chat.client.app.state.assistant.mcp.list_tools())}
     assert known >= READS | WRITES | HEALTH_READS
     others = [n for n in sorted(known - set(offered))] + ["bash", "get_routine_guide "]
@@ -858,6 +859,27 @@ def test_a_broken_shared_gym_does_not_break_the_chat(chat: Chat):
     assert chat.ask("PUT", path, "carla", answer).status_code == 409
 
 
+def test_plates_that_nobody_counts(chat: Chat):
+    chat.start("carla")
+    plate = {"kind": "plate", "name": "Plate", "attributes": {"mass_kg": 20, "unlimited": True}}
+    counted = plate | {"attributes": {"mass_kg": 20, "unlimited": False}}
+    wrong = {"name": "Club", "add": [counted]}
+    chat.write("carla", "x", use_all(("propose_gym_change", wrong)), say("No."))
+    assert chat.model.results()[-1]["is_error"] is True
+    card = proposed(
+        chat.write("carla", "y", use_all(("propose_gym_change", {"name": "Club", "add": [plate]})), say("Look."))
+    )
+    path, seen = f"/assistant/gym-changes/{card['id']}", card["change"]["seen"]
+    gym = proposed(chat.ok("PUT", path, "carla", {"approve": True, "seen": seen}))["gym_id"]
+    kept = chat.ok("GET", f"/gyms/{gym}", "carla")["equipment"][0]
+    assert (kept["quantity"], kept["attributes"]) == (8, {"mass_kg": 20, "unlimited": True})
+    # A number says that they are counted after all.
+    change = {"gym_id": gym, "change": [{"id": kept["id"], "quantity": 4}]}
+    card = proposed(chat.write("carla", "z", use("propose_gym_change", **change), say("Look.")))
+    after = card["change"]["change"][0]["after"]
+    assert (after["quantity"], after["attributes"]) == (4, {"mass_kg": 20})
+
+
 def test_a_new_gym_and_what_is_refused(chat: Chat):
     chat.start("carla")
     other = gym_of(chat, "bruno")
@@ -895,6 +917,143 @@ def test_a_new_gym_and_what_is_refused(chat: Chat):
     chat.ok("DELETE", "/assistant/messages", "carla")
     with chat.db.connect() as c:
         assert c.execute("SELECT COUNT(*) FROM gym_changes").fetchone()[0] == 0
+
+
+OPEN = "0192f3a4-0000-7000-8000-0000000000aa"
+
+
+def open_workout(**more) -> dict:
+    """The workout in progress, as the app sends it: one set done, two to do."""
+    press = {"id": BENCH, "name": "Bench press", "source": "builtin"}
+    base = {"set_type": "normal", "load_kg": 60, "load_mode": "total", "reps": 8}
+    planned = {"reps_min": 8, "reps_max": 8, "load_kg": 60}
+    sets = [base | {"id": f"s{n}", "position": n, "completed": n == 1, "planned": planned} for n in (1, 2, 3)]
+    return {
+        "id": OPEN,
+        "name": "Push",
+        "started_at": "2026-12-29T17:00:00Z",
+        "ended_at": None,
+        "heart_rate": {"bpm": [99]},
+        "feedback": {"pain": 7},
+        "exercises": [{"id": "e1", "position": 1, "exercise": press, "sets": sets}],
+    } | more
+
+
+def bench() -> str:
+    return next(i for i, e in catalog.builtin()[0].items() if e["name_en"] == "Barbell Bench Press - Medium Grip")
+
+
+BENCH = bench()
+
+
+def workout_change(state: dict) -> dict:
+    return next(d for d in state["messages"][-1]["done"] if d["kind"] == "workout")
+
+
+def test_the_workout_in_progress_comes_with_the_question_and_stays_on_the_phone(chat: Chat):
+    chat.start("carla")
+    change = {"workout_id": OPEN, "sets": [{"id": "s2", "reps": 5, "done": True}, {"id": "s3", "load_kg": 55}]}
+    change["note"] = "Lighter\U000e0041:\n failed at 5 reps"
+    state = chat.write(
+        "carla",
+        "I failed",
+        use("get_workout", workout_id=OPEN),
+        use("propose_workout_change", **change),
+        say("Look."),
+        workout=open_workout(),
+    )
+    question = chat.model.sent[0]["messages"][-1]["content"]
+    assert question[0]["text"].endswith(f"Workout: {OPEN} (in progress)")
+    read = chat.model.results()[0]["content"]
+    assert '"s2"' in read and "Bench press" in read
+    # Heart rate and how the person feels are not sent.
+    assert "99" not in read and "pain" not in read
+    card = workout_change(state)
+    assert (card["name"], card["status"], card["workout_id"]) == ("Push", "pending", OPEN)
+    assert card["change"]["sets"] == {"s2": {"reps": 5, "completed": True}, "s3": {"load_kg": 55}}
+    assert card["change"]["note"] == "Lighter: failed at 5 reps"
+    assert card["change"]["done"] == ["s1"]
+    # The server has no such workout: the app applies the change.
+    assert chat.ask("GET", f"/workouts/{OPEN}", "carla").status_code == 404
+    path = f"/assistant/workout-changes/{card['id']}"
+    assert chat.ask("PUT", path, "bruno", {"approve": True}).status_code in (403, 404)
+    assert "change" not in workout_change(chat.ok("PUT", path, "carla", {"approve": True}))
+    assert chat.ok("PUT", path, "carla", {"approve": True})
+    assert chat.ask("PUT", path, "carla", {"approve": False}).json()["error"] == "already_decided"
+    # The next question without a workout has none, and the old one is not kept.
+    chat.write("carla", "And now?", use("get_workout", workout_id=OPEN), say("None."))
+    assert chat.model.results()[-1]["is_error"] is True
+    with chat.db.connect() as c:
+        assert c.execute("SELECT COUNT(*) FROM assistant_messages WHERE workout IS NOT NULL").fetchone()[0] == 0
+    chat.ok("DELETE", "/assistant/messages", "carla")
+    with chat.db.connect() as c:
+        assert c.execute("SELECT COUNT(*) FROM workout_changes").fetchone()[0] == 0
+
+
+def test_a_finished_workout_is_corrected_too_and_only_ones_own(chat: Chat):
+    chat.start("carla")
+    mine, other = str(uuid.uuid4()), str(uuid.uuid4())
+    chat.ok("PUT", f"/workouts/{mine}", "carla", workout(wid=mine))
+    chat.ok("PUT", f"/workouts/{other}", "bruno", workout(wid=other))
+    exercise = workout()["exercises"][0]
+    first, second = (s["id"] for s in exercise["sets"])
+    asked = {"add_sets": [{"exercise": exercise["id"], "sets": [{"reps": 6, "load_kg": 40, "done": True}]}]}
+    refused = use("propose_workout_change", workout_id=other, **asked)
+    chat.write("carla", "x", refused, say("No."))
+    assert chat.model.results()[-1]["content"] == "workout not found"
+    for wrong in (
+        {"sets": [{"id": first, "done": False}]},
+        {"remove_sets": [first, second]},
+        {"remove_exercises": [exercise["id"]]},
+    ):
+        chat.write("carla", "x", use("propose_workout_change", workout_id=mine, **wrong), say("No."))
+        assert chat.model.results()[-1]["is_error"] is True, wrong
+    earlier = chat.write("carla", "x", use("propose_workout_change", workout_id=mine, **asked), say("Look."))
+    assert workout_change(earlier)["change"]["add_sets"][0]["sets"][0]["completed"] is True
+    state = chat.write("carla", "x", use("propose_workout_change", workout_id=mine, remove_sets=[first]), say("Look."))
+    stands = [d["status"] for m in state["messages"] for d in m.get("done", [])]
+    assert stands == ["dismissed", "pending"]
+
+
+def test_what_a_change_to_a_workout_cannot_be(chat: Chat):
+    chat.start("carla")
+    gym_of(chat, "carla")
+    one = {"reps": 5, "done": True}
+    for wrong, why in (
+        ({}, "nothing changes"),
+        ({"sets": [{"id": "s1", "reps": 8}]}, "nothing changes"),
+        ({"sets": [{"id": "s9", "reps": 8}]}, "not in this workout"),
+        ({"sets": [{"id": ["s1"], "reps": 8}]}, "not in this workout"),
+        ({"sets": [{"id": "s2", "reps": -1}]}, "reps must be"),
+        ({"sets": [{"id": "s2", "reps": 5.5}]}, "reps must be"),
+        ({"sets": [{"id": "s2", "load_kg": "60"}]}, "load_kg must be"),
+        ({"sets": [{"id": "s2", "ended_at": "x"}]}, "has no ended_at"),
+        ({"sets": [{"id": "s2", "load_kg": 57}]}, "cannot be made"),
+        ({"remove_exercises": ["s1"]}, "not in this workout"),
+        ({"sets": [{"id": "s2", "load_kg": 20}]}, "write in note"),
+        ({"remove_sets": ["s2"]}, "write in note"),
+        ({"sets": [{"id": "s2", "load_kg": 20}], "note": "x" * 301}, "at most 300"),
+        ({"add_sets": [{"exercise": "e1", "sets": []}]}, "sets must be"),
+        ({"add_sets": [{"exercise": "e1", "sets": [{"done": True}]}]}, "ask the person"),
+        ({"add_exercises": [{"exercise_id": "nothing", "sets": [one]}]}, "not in the catalog"),
+        (
+            {
+                "remove_exercises": ["e1"],
+                "add_exercises": [{"exercise_id": BENCH, "in_place_of": "e1", "sets": [one]}],
+            },
+            "name it once",
+        ),
+    ):
+        asked = use("propose_workout_change", workout_id=OPEN, **wrong)
+        chat.write("carla", "x", asked, say("No."), workout=open_workout())
+        result = chat.model.results()[-1]
+        assert result["is_error"] is True and why in result["content"], (wrong, result)
+    # What was lifted is written as it was, even if the gym on record cannot make it.
+    asked = use("propose_workout_change", workout_id=OPEN, sets=[{"id": "s1", "load_kg": 57}])
+    assert workout_change(chat.write("carla", "x", asked, say("Look."), workout=open_workout()))
+    body = {"id": str(uuid.uuid4()), "text": "x"}
+    for broken in ([], {"id": OPEN}, open_workout(exercises=[{"id": "e1"}]), open_workout(name="x" * 300_000)):
+        assert chat.ask("POST", "/assistant/messages", "carla", body | {"workout": broken}).status_code == 400
 
 
 def test_results_are_sent_shorter():

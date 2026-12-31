@@ -21,6 +21,7 @@ const val HEART_FRESH_MS = 10_000L
 const val TIMER_AWAKE_MS = 10 * 60 * 1_000L
 
 private const val MS_PER_S = 1_000L
+private const val MS_PER_MIN = 60_000L
 
 /** `sets[].type` of a warm-up set in the snapshot. */
 private const val WARMUP_TYPE = "warmup"
@@ -118,6 +119,8 @@ data class SetToDo(
     val timer: HeldTimer? = null,
     /** A machine session is being recorded for it. */
     val recording: Boolean = false,
+    /** Of a set of a cardio exercise, which has its own screen. */
+    val cardio: CardioState? = null,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 
@@ -157,7 +160,22 @@ data class WorkoutScreenState(
     val heartMissing: Boolean = false,
     /** The time of day, as the watch is set to show it. */
     val time: String = "",
+    /** The watch offers to finish the workout. */
+    val canFinish: Boolean = false,
+    val doneSets: Int = 0,
+    val totalSets: Int = 0,
+    /** Minutes trained, or null when the start is not known. */
+    val trainedMin: Long? = null,
+    /** "To finish, swipe right", once. */
+    val hint: Boolean = false,
+    /** Just started from this watch: the button where "Start" was takes no tap yet. */
+    val justBegun: Boolean = false,
+    /** What is left to say of a workout finished here. Part of the state, so that it changes with the clock. */
+    val ended: EndedScreen = EndedScreen.NONE,
 )
+
+/** How long the hint on how to finish stands in place of the lines on top. */
+const val HINT_MS = 6_000L
 
 /** "18:05", or "6:05" on a watch set to 12 hours: without AM and PM, as its own clock. */
 fun timeOfDay(
@@ -173,8 +191,8 @@ fun undoButton(
     nowElapsedMs: Long,
 ): UndoButton {
     if (confirmation == null || view == null || confirmation.workoutId != view.workout.id) return UndoButton.NONE
-    // While a time runs the button stops it.
-    if (WatchWorkout.running(view) != null) return UndoButton.NONE
+    // While a time runs the button stops it, as while a cardio set is recorded.
+    if (WatchWorkout.running(view) != null || cardioRecorded(view)) return UndoButton.NONE
     // The phone or an earlier tap may have unticked it already.
     if (view.workout.sets.none { it.id == confirmation.setId && it.done }) return UndoButton.NONE
     val since = nowElapsedMs - confirmation.atElapsedMs
@@ -201,7 +219,28 @@ fun workoutScreenState(
         bpm = state.heart?.takeIf { state.view != null && nowElapsedMs - it.atElapsedMs < HEART_FRESH_MS }?.bpm,
         heartMissing = heartMissing(state, nowElapsedMs),
         time = time,
+        canFinish = state.view?.canFinish == true,
+        doneSets = state.view?.doneSets ?: 0,
+        totalSets =
+            state.view
+                ?.workout
+                ?.sets
+                ?.size ?: 0,
+        trainedMin =
+            state.view
+                ?.workout
+                ?.startedMs
+                ?.let { (nowMs - it).coerceAtLeast(0) / MS_PER_MIN },
+        hint = state.view?.canFinish == true && within(state.hintAtElapsedMs, nowElapsedMs, HINT_MS),
+        justBegun = within(state.begunAtElapsedMs, nowElapsedMs, TAP_GUARD_MS),
+        ended = endedScreen(state.ended, state.view != null, nowElapsedMs),
     )
+
+private fun within(
+    sinceElapsedMs: Long?,
+    nowElapsedMs: Long,
+    spanMs: Long,
+): Boolean = sinceElapsedMs != null && nowElapsedMs - sinceElapsedMs < spanMs
 
 /** Counted from the last reading, or from when measuring began if that is later. */
 private fun heartMissing(
@@ -246,11 +285,12 @@ private fun setToDo(
         rest = rest,
         shownReps = if (handReps != null) handReps.reps else set.reps,
         shownLoad = if (handLoad != null) handLoad.load else set.load,
-        noReps = exercise.noReps || exercise.timed,
+        noReps = exercise.noReps || exercise.timed || exercise.cardio,
         group = exercise.group,
         timed = exercise.timed,
         goalS = set.goalS,
         timer = set.startedMs?.takeIf { exercise.timed }?.let { heldTimer(it, nowMs) },
         recording = set.recording,
+        cardio = if (exercise.cardio) cardioState(set, exercise, nowMs) else null,
     )
 }

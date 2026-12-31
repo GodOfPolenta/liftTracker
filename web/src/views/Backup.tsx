@@ -7,8 +7,9 @@ import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { ask } from "../lib/question";
+import { at } from "../lib/settings";
 import { backupMade, getState, restoreBackup, signOut, sync } from "../lib/store";
-import { useStore, useT } from "../ui";
+import { Lines, useStore, useT } from "../ui";
 import { share } from "./MyData";
 
 /** Chooses a backup file and hands over what is in it. */
@@ -89,9 +90,9 @@ export function BackupCard() {
   };
   return (
     <>
-      <h2>{t("backup.title")}</h2>
-      <p className="muted">{t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")}</p>
-      <div className="tools">
+      <h2 {...at("backup")}>{t("backup.title")}</h2>
+      <Lines text={t(LOCAL_BUILD ? "backup.help" : "backup.helpServer")} muted />
+      <div className="stack">
         {file ? (
             <a
               className="button primary"
@@ -114,7 +115,9 @@ export function BackupCard() {
       {taken !== null && <p role="status">{t(taken === 0 ? "backup.nothingNew" : taken === 1 ? "backup.takenOne" : "backup.taken", { n: taken })}</p>}
       {LOCAL_BUILD && (
         <button
-          className="link danger"
+          {...at("erase")}
+          tabIndex={0}
+          className="big danger"
           onClick={async () => {
             if (await ask({ text: t("backup.eraseConfirm"), action: t("backup.erase"), danger: true })) void signOut();
           }}

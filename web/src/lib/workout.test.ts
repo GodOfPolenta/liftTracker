@@ -3,20 +3,28 @@ import { expect, test } from "vitest";
 import type { Exercise, Routine, Workout } from "./types";
 import {
   addExercise,
+  setsInOrder,
+  setNumber,
   cancelTimer,
   addSet,
   addWarmups,
   leaveSuperset,
-  linkNext,
+  setRest,
+  setNote,
+  plannedRest,
+  makeSuperset,
   doNow,
   replaceExercise,
   adjustRest,
   nextSet,
+  pauseWorkout,
+  resumeWorkout,
   warmupRamp,
   e1rm,
   finishWorkout,
   followersOf,
   lastPerformance,
+  lighterLoad,
   restState,
   runningSet,
   setLoadMode,
@@ -28,10 +36,12 @@ import {
   stopTimer,
   summarize,
   timeline,
+  takeLighter,
   toggleSet,
   totalLoadKg,
   totalReps,
-  updateSet,
+  undoLighter,
+  updateSet, holdGoal, sideToHold, sidedTime, setSidedTime,
 } from "./workout";
 import { exerciseSessions } from "./stats";
 
@@ -233,12 +243,12 @@ test("a correction to a set follows down the sets still to do, not the ones alre
   expect(w.exercises[0]!.sets.map((s) => s.load_kg)).toEqual([60, 105, 105]);
 });
 
-test("corrected reps stay on their set, the first ones typed fill the sets that have none", () => {
+test("corrected reps go down to the sets that had the same, the first ones typed fill the sets that have none", () => {
   let w = start();
   const id = w.exercises[0]!.id;
   const [, a, b] = w.exercises[0]!.sets.map((s) => s.id);
   w = updateSet(w, id, a!, { reps: 4 }, "total", min(1));
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 4, 5]);
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 4, 4]);
   w = updateSet(w, id, b!, { reps: null }, "total", min(2));
   w = updateSet(w, id, a!, { reps: null }, "total", min(2));
   // Typed one digit at a time.
@@ -249,7 +259,25 @@ test("corrected reps stay on their set, the first ones typed fill the sets that 
   }
   expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 12, 12]);
   w = updateSet(w, id, a!, { reps: 10 }, "total", min(4));
-  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 10, 12]);
+  expect(w.exercises[0]!.sets.map((s) => s.reps)).toEqual([5, 10, 10]);
+});
+
+test("the last set done passes on its correction, a warm-up and a set with others done after it do not", () => {
+  const reps = (x: Workout) => x.exercises[0]!.sets.map((s) => s.reps);
+  let w = start();
+  const { id, sets } = w.exercises[0]!;
+  const [a, b, c] = sets.map((s) => s.id);
+  w = updateSet(w, id, a!, { set_type: "warmup" }, "total", min(1));
+  expect(reps(updateSet(w, id, a!, { reps: 3 }, "total", min(1)))).toEqual([3, 5, 5]);
+  w = toggleSet(toggleSet(w, id, a!, min(1)), id, b!, min(3));
+  // Ticked first, corrected after: the goal of the plan stays.
+  w = updateSet(w, id, b!, { reps: 4 }, "total", min(4));
+  expect(reps(w)).toEqual([5, 4, 4]);
+  expect(w.exercises[0]!.sets[2]!.planned).toEqual(sets[2]!.planned);
+  // The next was corrected by hand: it no longer follows.
+  expect(reps(updateSet(updateSet(w, id, c!, { reps: 6 }, "total", min(5)), id, b!, { reps: 3 }, "total", min(6)))).toEqual([5, 3, 6]);
+  w = addSet(toggleSet(w, id, c!, min(7)), id, min(8));
+  expect(reps(updateSet(w, id, b!, { reps: 2 }, "total", min(9)))).toEqual([5, 2, 4, 4]);
 });
 
 test("a value that passes by another set's own value does not attach that set", () => {
@@ -343,7 +371,7 @@ test("a superset is done round by round and rests only after the round", () => {
   const [sq, cu] = w.exercises;
   w = addSet(w, cu!.id, min(0));
   expect(nextSet(w)).toMatchObject({ exercise: { id: sq!.id }, set: { position: 1 } });
-  w = linkNext(w, sq!.id, min(0));
+  w = makeSuperset(w, w.exercises.slice(0, 2).map((e) => e.id), min(0));
   expect(w.exercises.map((e) => e.superset_group)).toEqual([1, 1]);
   // The warm-up comes before the rounds, with its own rest.
   w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(0));
@@ -357,6 +385,13 @@ test("a superset is done round by round and rests only after the round", () => {
   expect(restState(w, min(2))).toMatchObject({ changeover: false, plannedS: 120 });
   w = adjustRest(w, 15, min(2));
   expect(restState(w, min(2))!.plannedS).toBe(135);
+  // The number of the watches: a second begun counts whole, and it is over at the end, not before.
+  const left = (ms: number) => restState(w, min(2) + ms)!.remainingS;
+  expect([-300, 0, 1, 999, 1000, 1001, 134_999, 135_000, 135_999, 136_000].map(left)).toEqual([135, 135, 135, 135, 134, 134, 1, 0, 0, -1]);
+  // Over by 3 s it gives 12 more; over by much more it still gives 15 from now.
+  const over = (s: number) => min(2) + (135 + s) * 1000;
+  expect(restState(adjustRest(w, 15, over(3)), over(3))!.remainingS).toBe(12);
+  expect(restState(adjustRest(w, 15, over(40)), over(40))!.remainingS).toBe(15);
   w = leaveSuperset(w, sq!.id, min(3));
   // Nobody is left in a superset alone.
   expect(w.exercises.map((e) => e.superset_group)).toEqual([null, null]);
@@ -384,6 +419,44 @@ function restsOf(w: Workout): [number, boolean][] {
   }
   return rests;
 }
+
+test("a superset made half way goes in rounds with the sets left", () => {
+  let w = pair(0, 90, 4, 3);
+  const [a, b] = w.exercises.map((e) => e.id) as [string, string];
+  w = leaveSuperset(w, a, min(0));
+  for (let m = 1; m <= 3; m++) w = toggleSet(w, a, nextSet(w)!.set.id, min(m));
+  w = makeSuperset(w, [a, b], min(4));
+  const left = (x: Workout) => setsInOrder(x).filter((n) => !n.set.completed).map((n) => `${n.exercise.id === a ? "a" : "b"}${setNumber(n.exercise, n.set)}`);
+  expect(left(w)).toEqual(["a3", "b1", "a4", "b2", "b3"]);
+  w = toggleSet(w, a, nextSet(w)!.set.id, min(5));
+  expect(restState(w, min(5))!.changeover).toBe(true);
+  expect(left(w)).toEqual(["b1", "a4", "b2", "b3"]);
+  // Half way through a round, a third one joins it.
+  let c = addExercise(w, curl, [], 60, min(5));
+  const third = c.exercises.at(-1)!.id;
+  c = makeSuperset(c, [a, b, third], min(6));
+  expect(nextSet(c)!.exercise.id).toBe(b);
+  expect(setsInOrder(c).filter((n) => !n.set.completed)[1]!.exercise.id).toBe(third);
+  // Alone again it has no memory of it, nor has the finished workout.
+  expect(leaveSuperset(w, b, min(6)).exercises.some((e) => "before_group" in e)).toBe(false);
+  expect(finishWorkout(w, min(7)).exercises.some((e) => "before_group" in e)).toBe(false);
+});
+
+test("the rest of an exercise is changed for the sets left and for the one that runs", () => {
+  let w = pair(0, 90, 3, 3);
+  const [a, b] = w.exercises.map((e) => e.id) as [string, string];
+  // The round: the warm-up before it is rested as long.
+  w = setRest(w, b, 150, false, min(0));
+  expect(restsOf(w).slice(0, 3)).toEqual([[150, false], [0, true], [150, false]]);
+  for (let m = 1; m <= 3; m++) w = toggleSet(w, nextSet(w)!.exercise.id, nextSet(w)!.set.id, min(m));
+  w = setRest(w, b, 60, false, min(3));
+  expect(restState(w, min(3))!.plannedS).toBe(60);
+  // One that is over is history.
+  const over = setRest(w, a, 30, false, min(9));
+  expect(over.exercises[0]!.sets.map((s) => s.rest_planned_s)).toEqual([150, 0, 30, 30]);
+  expect(plannedRest(over.exercises[0]!)).toBe(30);
+  expect(plannedRest(over.exercises[0]!, true)).toBeNull();
+});
 
 test("a rest planned inside a superset is taken, and the warm-up has the full one", () => {
   expect(restsOf(pair(75, 120))).toEqual([[120, false], [75, false], [120, false], [75, false], [120, false]]);
@@ -504,4 +577,233 @@ test("a set held for a time is started and stopped, and the rest waits meanwhile
   const done = finishWorkout(w, T0 + 90_000);
   const later = addExercise({ ...start(), exercises: [] }, plank, [done], 60, min(60));
   expect(later.exercises[0]!.sets[0]!.duration_s).toBe(41);
+});
+
+test("a set held on each side takes the right time and then the left one", () => {
+  const plank: Exercise = { ...exercise("ex-side", "Side Bridge"), tracking_type: "duration", category: "strength", unilateral: true };
+  const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: plank.id, rest_s: 60, sets: [30, 30].map((duration_s) => ({ set_type: "normal" as const, duration_s })) }] } };
+  const begin = (history: Workout[] = [], e = plank) => startWorkout({ routine: plan, exercises: new Map([[e.id, e]]), history, timeZone: "Europe/Rome", name: "x", now: T0 });
+  let w = begin();
+  const e = w.exercises[0]!;
+  const [a, b] = e.sets.map((s) => s.id) as [string, string];
+  const first = () => w.exercises[0]!.sets[0]!;
+  expect(first()).toMatchObject({ duration_s: 30, duration_right_s: 30, duration_left_s: 30 });
+
+  w = stopTimer(startTimer(w, e.id, a, T0 + 5_000, T0), T0 + 25_000);
+  expect(first()).toMatchObject({ completed: false, started_at: null, duration_right_s: 20, duration_left_s: 30, duration_s: 20 });
+  expect([sideToHold(first()), holdGoal(first())]).toEqual(["left", 30]);
+  expect([nextSet(w)!.set.id, runningSet(w), restState(w, T0 + 26_000)]).toEqual([a, null, null]);
+
+  w = stopTimer(startTimer(w, e.id, a, T0 + 30_000, T0 + 26_000), T0 + 65_000);
+  expect(first()).toMatchObject({ completed: true, duration_right_s: 20, duration_left_s: 35, duration_s: 20 });
+  // The set lasts from its first side to the end of the second.
+  expect([Date.parse(first().started_at!), Date.parse(first().ended_at!)]).toEqual([T0 + 5_000, T0 + 65_000]);
+  expect(restState(w, T0 + 65_000)!.remainingS).toBe(60);
+  expect(nextSet(w)!.set.id).toBe(b);
+
+  // Unticked, both sides can be held again.
+  expect(sideToHold(toggleSet(w, e.id, a, T0 + 66_000).exercises[0]!.sets[0]!)).toBe("right");
+
+  // Between the two sides the rest of the set before does not come back.
+  const between = stopTimer(startTimer(w, e.id, b, T0 + 75_000, T0 + 70_000), T0 + 85_000);
+  expect(restState(between, T0 + 86_000)).toBeNull();
+
+  const done = finishWorkout(w, T0 + 90_000);
+  expect(done.exercises[0]!.sets).toHaveLength(1);
+  expect(done.exercises[0]!.sets[0]).not.toHaveProperty("right_since");
+  expect(addExercise({ ...start(), exercises: [] }, plank, [done], 60, min(60)).exercises[0]!.sets[0]).toMatchObject({ duration_s: 20, duration_right_s: 20, duration_left_s: 20 });
+
+  // One of the person's own is timed on each side again when it was the last time.
+  const own = { ...plank, unilateral: false };
+  expect(sidedTime(begin([], own).exercises[0]!.sets[0])).toBe(false);
+  expect(sidedTime(begin([done], own).exercises[0]!.sets[0])).toBe(true);
+});
+
+test("the times of the two sides can be typed, added and taken away", () => {
+  const plank: Exercise = { ...exercise("ex-side", "Side Bridge"), tracking_type: "duration", category: "strength" };
+  let w = addExercise({ ...start(), exercises: [] }, plank, [], 60, T0);
+  const { id, sets } = w.exercises[0]!;
+  const first = () => w.exercises[0]!.sets[0]!;
+  expect(sidedTime(first())).toBe(false);
+  w = setSidedTime(w, id, true, T0);
+  expect([sidedTime(first()), holdGoal(first()), first().duration_s]).toEqual([true, null, null]);
+  w = updateSet(w, id, sets[0]!.id, { duration_right_s: 40 });
+  expect(first()).toMatchObject({ duration_right_s: 40, duration_left_s: 0, duration_s: 40 });
+  w = updateSet(w, id, sets[0]!.id, { duration_left_s: 25 });
+  expect(first().duration_s).toBe(25);
+  w = addSet(w, id);
+  expect(w.exercises[0]!.sets[1]).toMatchObject({ duration_right_s: 25, duration_left_s: 25, duration_s: 25 });
+  w = setSidedTime(w, id, false);
+  expect(first()).toMatchObject({ duration_right_s: null, duration_left_s: null, duration_s: 25 });
+  // One time was chosen: it stays so the next time, whatever the catalog says.
+  const done = finishWorkout(toggleSet(w, id, sets[0]!.id, min(2)), min(3));
+  const again = addExercise({ ...start(), exercises: [] }, { ...plank, unilateral: true }, [done], 60, min(9));
+  expect(again.exercises[0]!.sets[0]).toMatchObject({ duration_s: 25, duration_left_s: null });
+  expect(addSet(again, again.exercises[0]!.id).exercises[0]!.sets[1]!.duration_left_s).toBeNull();
+});
+
+test("a pause stops the time, hides the rest and ends with resume", () => {
+  let w = start();
+  const [sq] = w.exercises;
+  w = toggleSet(w, sq!.id, sq!.sets[0]!.id, min(3));
+  w = pauseWorkout(w, min(4));
+  expect(pauseWorkout(w, min(5))).toBe(w);
+  expect(restState(w, min(4))).toBeNull();
+  // A short pause: what is left of the three minutes goes on.
+  expect(restState(resumeWorkout(w, min(5)), min(5))?.remainingS).toBe(60);
+  w = resumeWorkout(w, min(34));
+  expect(w.pauses).toHaveLength(1);
+  // A long one: the rest is over, and nobody is told by how much.
+  expect(restState(w, min(34))).toBeNull();
+  w = toggleSet(w, sq!.id, sq!.sets[1]!.id, min(36));
+  expect(restState(w, min(41))?.remainingS).toBe(-120);
+  const done = finishWorkout(w, min(40));
+  expect(summarize(done).durationS).toBe(10 * 60);
+  expect(timeline(done).map((r) => r.sincePreviousS)).toEqual([180, 180]);
+});
+
+test("a set done ends the pause, one done before it does not", () => {
+  let w = start();
+  const [sq] = w.exercises;
+  const [a, b] = sq!.sets;
+  w = pauseWorkout(w, min(5));
+  const late = updateSet(w, sq!.id, a!.id, { completed: true, ended_at: new Date(min(4)).toISOString() }, "total", min(6));
+  expect(late.pauses!.at(-1)!.ended_at).toBeNull();
+  const after = toggleSet(late, sq!.id, b!.id, min(20));
+  expect(after.pauses).toEqual([{ started_at: new Date(min(5)).toISOString(), ended_at: new Date(min(20)).toISOString() }]);
+  // A set with its own start ends the pause there; one that ran across its beginning takes the pause away.
+  const timed = (from: number) => updateSet(w, sq!.id, a!.id, { completed: true, started_at: new Date(min(from)).toISOString(), ended_at: new Date(min(20)).toISOString() }, "total", min(20));
+  expect(timed(12).pauses!.at(-1)!.ended_at).toBe(new Date(min(12)).toISOString());
+  expect(timed(2).pauses).toEqual([]);
+  // Correcting a number is not training.
+  expect(updateSet(w, sq!.id, b!.id, { reps: 4 }, "total", min(7)).pauses!.at(-1)!.ended_at).toBeNull();
+});
+
+test("pauses never overlap, whatever the clock and the timers say", () => {
+  const w = start();
+  const [sq] = w.exercises;
+  const first = sq!.sets[0]!.id;
+  // The timer of the set begins 5 s ahead, and a new pause comes before that.
+  const timed = startTimer(pauseWorkout(w, min(5)), sq!.id, first, min(10) + 5000, min(10));
+  const again = pauseWorkout(timed, min(10) + 2000);
+  expect(again.pauses!.map((p) => p.ended_at)).toEqual([new Date(min(10)).toISOString(), null]);
+  const back = pauseWorkout(resumeWorkout(pauseWorkout(w, min(5)), min(8)), min(6));
+  expect(back.pauses!.at(-1)!.started_at).toBe(new Date(min(8)).toISOString());
+});
+
+test("a workout finished during a pause ended when the pause began", () => {
+  const w = finishWorkout(pauseWorkout(doAll(start()), min(18)), min(900));
+  expect([w.ended_at, w.pauses]).toEqual([new Date(min(18)).toISOString(), []]);
+  expect(pauseWorkout(w, min(901))).toBe(w);
+});
+
+test("a set unticked and ticked again keeps its time, unless it was done again", () => {
+  let w = start();
+  const [sq] = w.exercises;
+  const [a, b] = sq!.sets.map((s) => s.id);
+  const set = (x: Workout, id: string) => x.exercises.flatMap((e) => e.sets).find((s) => s.id === id)!;
+  w = toggleSet(w, sq!.id, a!, min(3));
+  const first = set(w, a!);
+  w = toggleSet(w, sq!.id, b!, min(7));
+  const rest = restState(w, min(8));
+
+  // Others were done after it: however late, the rest that runs is still theirs.
+  w = toggleSet(w, sq!.id, a!, min(8));
+  expect(set(w, a!)).toMatchObject({ completed: false, ended_at: null, load_kg: first.load_kg, reps: first.reps });
+  expect(restState(w, min(8))).toEqual(rest);
+  w = toggleSet(w, sq!.id, a!, min(9));
+  expect(set(w, a!)).toEqual(first);
+  expect(restState(w, min(9))?.since).toBe(rest!.since);
+
+  // The last one, ticked again at once: the rest goes on. A minute later it was done again.
+  w = toggleSet(toggleSet(w, sq!.id, b!, min(9)), sq!.id, b!, min(9) + 5_000);
+  expect(restState(w, min(9))?.since).toBe(min(7));
+  w = toggleSet(toggleSet(w, sq!.id, b!, min(9)), sq!.id, b!, min(10));
+  expect(restState(w, min(10))?.since).toBe(min(10));
+
+  // Ticked too early, before the one that comes first: when it is really done, its rest begins.
+  let early = start();
+  const [other] = early.exercises;
+  const [before, then] = other!.sets.map((s) => s.id);
+  early = toggleSet(early, other!.id, then!, min(1));
+  early = toggleSet(early, other!.id, then!, min(1) + 3_000);
+  early = toggleSet(early, other!.id, before!, min(2));
+  early = toggleSet(early, other!.id, then!, min(5));
+  expect(restState(early, min(5))?.since).toBe(min(5));
+
+  // Correcting the numbers of a set that is done moves nothing.
+  const fixed = updateSet(w, sq!.id, a!, { reps: 3, load_kg: 50 }, "total", min(11));
+  expect(set(fixed, a!)).toMatchObject({ completed: true, reps: 3, load_kg: 50, ended_at: first.ended_at });
+  expect(restState(fixed, min(11))?.since).toBe(min(10));
+});
+
+test("ticking in a workout that is over says no time, and a pause survives a correction", () => {
+  const w = start();
+  const [sq] = w.exercises;
+  const [a, b] = sq!.sets.map((s) => s.id);
+  const set = (x: Workout, id: string) => x.exercises.flatMap((e) => e.sets).find((s) => s.id === id)!;
+  const done = toggleSet(w, sq!.id, a!, min(3));
+  const later = min(5000);
+  expect(set(toggleSet(done, sq!.id, b!, later, false), b!)).toMatchObject({ completed: true, ended_at: null });
+  const again = toggleSet(toggleSet(done, sq!.id, a!, later, false), sq!.id, a!, later + 60_000, false);
+  expect(set(again, a!)).toEqual(set(done, a!));
+
+  const paused = pauseWorkout(done, min(4));
+  const back = toggleSet(toggleSet(paused, sq!.id, a!, min(5)), sq!.id, a!, min(5) + 2_000);
+  expect(back.pauses).toEqual(paused.pauses);
+});
+
+test("a lighter load is offered after a set well under its goal, and taken by the sets left", () => {
+  const sets = [1, 2, 3].map(() => ({ set_type: "normal" as const, reps_min: 6, reps_max: 8, load_kg: 72.5, load_mode: "total" as const }));
+  const plan = { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, sets }] } };
+  const w = startWorkout({ routine: plan, exercises: catalog, history: [], timeZone: "Europe/Rome", name: "x", now: T0 });
+  const e = w.exercises[0]!;
+  const [a, b, c] = e.sets.map((s) => s.id);
+  const did = (x: Workout, id: string, reps: number, m: number) => toggleSet(updateSet(x, e.id, id, { reps }, "total", min(m)), e.id, id, min(m));
+  const loads = [60, 62.5, 65, 67.5, 70, 72.5, 75];
+  const offered = (x: Workout, from = loads) => lighterLoad(x, from)?.load_kg ?? null;
+  expect(offered(w)).toBeNull();
+  expect([6, 5, 4, 3, 1].map((reps) => offered(did(w, a!, reps, 1)))).toEqual([null, null, 67.5, 67.5, 62.5]);
+  // One rep under, twice in a row.
+  expect(offered(did(did(w, a!, 5, 1), b!, 5, 4))).toBe(70);
+  // One step at least; nothing when the next load is far too light; without a gym, steps of 2.5.
+  expect(offered(did(w, a!, 4, 1), [60, 72.5])).toBe(60);
+  expect(offered(did(w, a!, 4, 1), [50, 72.5])).toBeNull();
+  expect(offered(did(w, a!, 4, 1), [])).toBe(67.5);
+  // The same set in a gym with other plates.
+  expect(offered(did(w, a!, 4, 1), [62.5, 65, 70, 72.5])).toBe(70);
+  // Never more than a fifth less, however many reps were missing.
+  const long = startWorkout({ routine: { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, sets: sets.map((s) => ({ ...s, reps_min: 20, reps_max: 20, load_kg: 50 })) }] } }, exercises: catalog, history: [], timeZone: "Europe/Rome", name: "x", now: T0 });
+  const f = long.exercises[0]!;
+  const few = toggleSet(updateSet(long, f.id, f.sets[0]!.id, { reps: 2 }, "total", min(1)), f.id, f.sets[0]!.id, min(1));
+  expect(offered(few, [30, 35, 40, 45, 50])).toBe(40);
+  expect(offered(did(w, a!, 4, 1), [72.5])).toBeNull();
+
+  const low = did(w, a!, 4, 1);
+  const taken = takeLighter(low, lighterLoad(low, loads)!, min(2));
+  expect(taken.exercises[0]!.sets.map((s) => [s.load_kg, s.reps])).toEqual([[72.5, 4], [67.5, 6], [67.5, 6]]);
+  expect(taken.exercises[0]!.sets[1]!.planned).toEqual(sets[1]);
+  expect(offered(taken)).toBeNull();
+  const back = undoLighter(taken, lighterLoad(low, loads)!, min(3));
+  expect(back.exercises).toEqual(low.exercises);
+  expect(offered(did(did(did(w, a!, 8, 1), b!, 8, 4), c!, 3, 7))).toBeNull();
+  // The help of a machine works the other way round.
+  const helped = { ...low, exercises: [{ ...low.exercises[0]!, exercise: { ...low.exercises[0]!.exercise, name: "Assisted dip" } }] };
+  expect(offered(helped)).toBeNull();
+});
+
+test("the note of the session stays in its workout, the one of the routine comes back", () => {
+  let w = pair(0, 90);
+  const id = w.exercises[0]!.id;
+  w = setNote(setNote(w, id, "notes", "Seat at 4 "), id, "session_notes", "Shoulder stiff");
+  expect(w.exercises[0]).toMatchObject({ notes: "Seat at 4", session_notes: "Shoulder stiff" });
+  for (let m = 1; m <= 3; m++) w = toggleSet(w, nextSet(w)!.exercise.id, nextSet(w)!.set.id, min(m));
+  expect(finishWorkout(w, min(9)).exercises[0]!.session_notes).toBe("Shoulder stiff");
+  // Of one that was skipped the reason stays.
+  const skipped = finishWorkout({ ...setNote(w, w.exercises[1]!.id, "session_notes", "Machine taken"), exercises: setNote(w, w.exercises[1]!.id, "session_notes", "Machine taken").exercises.map((e, i) => (i === 1 ? { ...e, sets: e.sets.map((s) => ({ ...s, completed: false })) } : e)) }, min(9));
+  expect(skipped.notes).toBe("Curl: Machine taken");
+  const next = startWorkout({ routine: { ...routine, content: { exercises: [{ key: "e1", exercise_id: squat.id, notes: "Seat at 4", sets: [{ set_type: "normal" }] }] } }, exercises: catalog, history: [w], timeZone: "UTC", name: "x", now: T0 });
+  expect(next.exercises[0]!.notes).toBe("Seat at 4");
+  expect(next.exercises[0]).not.toHaveProperty("session_notes");
+  expect(setNote(w, id, "session_notes", " ").exercises[0]).not.toHaveProperty("session_notes");
 });

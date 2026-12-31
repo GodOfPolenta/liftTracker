@@ -34,6 +34,9 @@ public final class WatchPhoneLink {
     public private(set) var published: PublishedSnapshot?
     public private(set) var live: LiveHeart?
 
+    /// The routines of the page, to go to the watch while the option is on.
+    public private(set) var routines: String?
+    public var onRoutines: ((String) -> Void)?
     /// A snapshot to send to the watch.
     public var onPublish: ((PublishedSnapshot) -> Void)?
     /// A workout not opened before is in progress: the app starts the watch app and reports whether it did.
@@ -56,6 +59,8 @@ public final class WatchPhoneLink {
     private var generation = 0
     /// The last snapshot of the page, also while the option is off.
     private var page: String?
+    /// What goes into it while a set is recorded.
+    private var distance: RecordedDistance?
     /// The workout the watch app was last asked to open for.
     private var attempted: String?
     /// The version of the last snapshot made here to end a workout: it stays to be sent.
@@ -75,9 +80,18 @@ public final class WatchPhoneLink {
         if !on {
             live = nil
             withdraw()
-        } else if let page, let running = workoutRunning(page) {
-            send(page, running: running)
+        } else {
+            if let page, let running = workoutRunning(page) { send(page, running: running) }
+            if let routines { onRoutines?(routines) }
         }
+    }
+
+    /// The routines of the page; a text that is none, or too large, is ignored.
+    public func publishRoutines(_ json: String) {
+        guard fitsWatch(json), let list = WatchRoutines.parse(json) else { return }
+        log?.event("routines", [("count", .of(list.routines.count))])
+        routines = json
+        if enabled { onRoutines?(json) }
     }
 
     /// The snapshot of the page; one that is no snapshot, or too large, is ignored.
@@ -88,9 +102,23 @@ public final class WatchPhoneLink {
         if enabled { send(json, running: running) }
     }
 
+    /// The metres covered for the set being recorded, or nil. They go out with the latest snapshot, only when that
+    /// changes it; without a distance nothing is sent, the next snapshot of the page has none.
+    public func tellDistance(_ recorded: RecordedDistance?) {
+        distance = recorded
+        guard recorded != nil, enabled, let page, let last = published, last.running else { return }
+        if withDistance(page) != last.json { send(page, running: true) }
+    }
+
+    private func withDistance(_ json: String) -> String {
+        guard let distance else { return json }
+        return WatchCardio.withDistance(json, ref: distance.ref, metres: distance.metres)
+    }
+
     /// There is no page any more that the snapshot would belong to: the watch is told that the workout is over.
     public func forgetSnapshot() {
         page = nil
+        routines = nil
         withdraw()
     }
 
@@ -101,7 +129,8 @@ public final class WatchPhoneLink {
         open(published, again: true)
     }
 
-    private func send(_ json: String, running: Bool) {
+    private func send(_ page: String, running: Bool) {
+        let json = withDistance(page)
         let next = PublishedSnapshot(version: nextVersion(), json: json, running: running)
         published = next
         values.set(Self.endKey, running ? withoutWorkout(json) ?? "" : "")
@@ -179,7 +208,7 @@ public final class WatchPhoneLink {
     /// The workout counts as opened only once the watch app was started.
     private func open(_ snapshot: PublishedSnapshot, again: Bool) {
         let workout = runningWorkoutId(snapshot.json)
-        guard let workout, let onWorkoutStarted, again || workout != attempted,
+        guard let workout, let onWorkoutStarted, !begunOnWatch(snapshot.json), again || workout != attempted,
               WatchOpening.shouldOpen(enabled: true, workout: workout,
                                       lastShown: values.string(Self.workoutKey), screenOpen: false) else { return }
         attempted = workout

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import LiftTrackerCore
 import SwiftUI
 
 @main
@@ -14,6 +15,10 @@ struct LiftTrackerApp: App {
                 .font(AppFont.text(16))
                 .onOpenURL { url in
                     if url == RestAttributes.openURL { delegate.container.router.toRoot() }
+                    if let path = linkPath(url.absoluteString) {
+                        delegate.container.router.toRoot()
+                        delegate.container.web.openLink(path)
+                    }
                 }
         }
         .onChange(of: scenePhase) { _, phase in

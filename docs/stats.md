@@ -1,6 +1,6 @@
 # Statistics, records and session timing
 
-Version 0.12. The rules behind every aggregate the backend computes
+Version 0.15. The rules behind every aggregate the backend computes
 (`backend/src/lifttracker_backend/stats.py`). The web app (`api.md`, "Statistics") and
 the assistant (`mcp.md`, `get_stats`) read the same numbers from there.
 
@@ -18,7 +18,7 @@ Warm-ups move weight too, but they are written down on some days and not on othe
 harder: in totals and trends they would look like growth. The page of a workout shows their volume apart, beside that of the sets that count.
 
 - **Reps** are `reps`; for a set logged per side, the lower of `reps_left` and
-  `reps_right`.
+  `reps_right`. In the same way the time of a set held on each side is the lower of the two.
 - **Volume** of a set is `load_kg × reps`, doubled when `load_mode` is `per_hand` or
   `per_side` (the bar of a `per_side` load is unknown and left out). A set without a
   load has no volume. A set logged per side has done `reps_left + reps_right` reps, each
@@ -76,6 +76,27 @@ it), in the order the sets ended:
   first and after the last set, the five longest gaps, and the totals per exercise.
 
 Workouts without set times (imports, old data) have `timing = null`.
+
+**Pauses.** The time in the `pauses` of a workout is not training. It is left out of the duration, of every gap above
+and of the time after the last set; `paused_s` says how much it was. Heart rate readings taken in a pause do not count,
+and are not missed in the coverage either.
+
+## How long a workout takes
+
+The home page says how long the next routine should take ("about 1 h 30"). It is computed in the web app only
+(`web/src/lib/estimate.ts`), in two steps:
+
+1. **Theory:** for every set 4 s per rep (its own time when it is held or done by time, that of both sides when it has two) and 30 s to get into position,
+   put the weight back and tick it; the planned rest after each set but the last; 2 min per exercise to set it up.
+   Cardio planned without a time or a distance lasts as it did the last time; when it was never done, no length is shown.
+2. **How it really goes:** each of the last 4 times this routine was done (without pauses) is divided by the theory
+   of what was done that time, within 0.5 and 2. The theory is multiplied by `(n × median + 1) / (n + 1)`, `n` being how many
+   times there are: the theory weighs as much as one time.
+
+The last time alone is a bad guide: one long chat or a phone call and it is wrong by an hour. A ratio, unlike a
+duration, still holds when an exercise is added or taken away. The median forgives one odd day. A workout whose rests are not known (imported)
+is left out. The result is shown to the nearest 5 minutes. On 21 past workouts of four routines the typical error was
+about 9 minutes, against 18 for the last time alone; the constants were chosen on the same workouts, so expect a little more.
 
 ## Periods
 
@@ -180,7 +201,7 @@ fall between its start and end, when they give at least one reading every 2 minu
 average (`source` is then `health`). Fewer than 12 readings give `null`.
 
 - **Whole workout:** average, highest and lowest bpm.
-- **Coverage:** the share of the workout with readings. A pause between two readings over 30 s, the start
+- **Coverage:** the share of the workout with readings. A gap between two readings over 30 s, the start
   and the end of the workout included, counts as lost: a watch on the wrist can lose the pulse for minutes
   during weights. `null` when the source is `health`, whose readings are sparse by nature. Below 70 %
   `enough` is false: the workout has no recovery, stays out of the averages over time, and the app
@@ -198,25 +219,55 @@ average (`source` is then `health`). Fewer than 12 readings give `null`.
 - **Recovery of the workout:** the median over its sets, when at least 3 have one and the coverage is enough.
 - **Series:** the readings averaged into at most 240 points, for the chart.
 
-## The same walk over time
+## Cardio fitness
 
-Whether the same work costs fewer beats (`heart.py`). A number that mixes speed, incline and
-heart rate was tried first (oxygen per heartbeat) and dropped: part of the pulse is there at rest, so at the same
-fitness it is higher the harder the walk.
+Whether the same effort costs fewer beats, in one result for all the cardio (`fitness.py`). Sessions of different
+activities are never compared with each other: each is compared with those of its own kind, and the changes are put together.
+Oxygen per heartbeat was tried first and dropped: part of the pulse is there at rest, so at the same
+fitness it is higher the harder the walk. Here the resting pulse is taken off before any proportion is made.
 
-- **Steady** part of a treadmill session (never of another machine): from minute 10, with the belt moving (0.5 m/s or more), over at least 10 minutes.
-  Speed and incline are their medians there. It counts when at least 80 % of the rows stay within 0.2 km/h and
-  0.5 % of them, and at least 80 % of those rows have a heart rate; `avg_bpm` is the mean of the minutes.
-- **Not trusted:** when the mean of a minute is more than 15 bpm below the one before and speed and incline did not change, the
-  watch lost the pulse: the session has no `steady`.
-- **After weights** (started within 60 minutes from the end of a weights workout): left out of the comparison.
-- **Groups:** sessions within 0.2 km/h and 0.5 % of the latest one, then the same with those left.
-- **Change:** median of the last 4 sessions of the group minus the median of the 4 before; `null` below 8.
-  It is a real change from 5 bpm (`changed`): less is within what sleep, heat and coffee do. The 5 bpm are provisional,
-  from a few walks of one person.
+**One session.** Only minutes 10 to 20, the time with movement, averaged minute by minute. The minutes are the same for all, because the pulse
+drifts upwards during a session and a longer one would look worse. *Effort* above rest:
+
+| Session | Effort | Compared with, always on the same machine |
+| --- | --- | --- |
+| Treadmill, median speed under 2 m/s | `v × (0.1 + 1.8 × incline)`, v in m/min (ACSM, walking) | Walks within 0.1 m/s |
+| Treadmill, from 2 m/s | `v × (0.2 + 0.9 × incline)` (ACSM, running) | Runs within 0.2 m/s |
+| Bike, elliptical, rower with power | `W + 25`, on the rower `W + 65` | The same activity |
+| Rower without power | W is `2.8 × speed³` | The same |
+| Bike, elliptical, stepper with cadence and resistance | The cadence, in the minutes at the median resistance | The same resistance, cadence within 10 % |
+| Stepper with step rate only | The step rate | Within 10 % |
+
+The watts added are what moving the body costs with no load; they are indicative and matter little, since only efforts close to each other are compared.
+The formulas are right about small differences of incline and less about speed, hence the narrow limits on it. Two machines rarely measure alike.
+
+A session is left out, with its `reason`:
+
+- `short`: ended before minute 20, or fewer than 8 minutes of movement from minute 10;
+- `no_heart_rate`: no reading there; `gaps`: readings in less than 80 % of it;
+- `no_effort`: the machine did not send what the table asks for;
+- `uneven`: fewer than 8 minutes within 20 % of the median effort;
+- `lost`: a minute is more than 15 bpm away from one of the 3 before it while the effort did not change (10 %) and nobody stopped; from minute 5 to 10 only
+  downwards. Or the whole session is more than 20 bpm below the median of the two before and the two after in its group. The watch read a wrong pulse;
+- `not_recorded`: only a workout logged by hand, or outdoors. Hills, wind and stops are not known.
+
+**Groups.** Sessions of the last 180 days (counted from the latest) that are compared with each other as in the table, both or neither *after weights* (started
+after the first set with weights of a workout and within 60 minutes from its end), and with an effort within 25 % of the latest one; then the same with those left.
+`same_effort_bpm` brings each to the effort of the latest of its group: `rest + (bpm − rest) × latest effort / its effort`, because above rest the pulse
+grows about in proportion to the effort. `rest` is the median of the last 30 daily resting heart rates, 60 without any.
+
+**Result.** In each group, the median of the last n sessions minus the median of the n before, n being half of the sessions and 4 at most.
+`change_bpm` is the mean of the groups, weighted by the sessions `compared` (2n). With 2 sessions there is a first number, provisional: `changed` stays `null` below 8 in all.
+
+From 8, `changed` says whether it is more than the normal swings of this person, the larger of 5 bpm and `2 × s × √(8 / compared)`, where `s` is the standard deviation
+of the sessions around the mean of their half, all groups together, with a usual 3.5 bpm counted as 4 more degrees of freedom.
+When the median effort differs between the halves, 0.2 bpm are added for every percent (0.4 without a known resting pulse), for what the correction may get wrong.
+Simulated without any real change, with sessions that swing by 3 to 5 bpm, this says "better" by mistake in 0.5 to 2.5 % of the cases.
+
+`left_out` holds the latest 10 sessions left out.
 
 The trend lists, oldest first: per workout average and highest bpm and recovery; per cardio
-session heart rate, `steady` and `after_weights`, workouts of cardio only included (without `steady`); and per day the resting heart rate and VO₂ max of the
+session heart rate and `after_weights`, workouts of cardio only included; and per day the resting heart rate and VO₂ max of the
 health records (the last of the day).
 
 There is no automatic heart rate range. Formulas from the age miss a single person by about 20 bpm either way, more than the
@@ -252,6 +303,41 @@ did not reach `increase`: 2 means the same load was missed twice. `increases_in_
 counts the latest sessions that each used more load than the one before: a lift that
 goes up every time, without a pause, deserves a second look even when every set was done.
 
+### Lighter load during a workout
+
+`lighterLoad` in `web/src/lib/workout.ts`. During the rest the app offers less load for the sets left of the exercise when the last
+normal set was 2 reps or more under `reps_min` (else `reps_max`), or when it and the one before it, at the same load, were both under it.
+
+- **How much**: the reps done say what could be lifted for the reps asked, with Epley as in the e1RM: `load × (30 + done) / (30 + asked)`,
+  never under 80% of the load. 72.5 kg for 4 reps instead of 6 gives 68.5 kg.
+- **Rounded** to the nearest load that the gym in use (`default_gym_id`) can make with its bars, plates and dumbbells, or with the
+  `increment_kg` of its machines, one step lower at least. A gym that does not say: steps of 2.5 kg or 5 lb. A workout and a routine belong to no gym.
+- Nothing is offered when the nearest lighter load is more than a quarter lighter.
+
+The sets left at the old load take it, with the reps of their minimum. It is only an offer. Never for warm-ups, drop sets and sets to
+failure, without a load, or on machines that help ("assisted"), where the number is the help. Load added to the body counts alone, so there
+the step is small. The plan does not change: a session with a lowered load is never an `increase`.
+
+### Loads from one's own history
+
+`ownLoads` in `web/src/lib/ownloads.ts`: for a routine that comes from somebody else, or from a workout of the past "for today" (`shared-routine.md`).
+
+- **From what**: the working sets, drop sets aside, of the last three days with that exercise, within 90 days of the newest one, all with the same load mode.
+- **How much**: the best of `load × (30 + done) / (30 + asked)` (Epley, as in the e1RM), where `asked` are the most reps of the range plus the `rir` planned. When fewer reps are asked than were done,
+  at most 12 done reps count, and when more are asked, 1.5% less for each beyond five more: at both ends the formula promises too much. Reps kept in reserve that day count as
+  done: the `rir` written, else the planned one if the planned reps were reached.
+- **With the body** (exercises whose equipment is only `other` or `band`) the load is added to a weight nobody wrote down: 80 kg are counted with it when more reps are asked, and the
+  result can be 0.
+- **Kept back**: 2.5%, because the best set of that day was one and the plan asks for several. Without the exercise for more than
+  28 days 10% more, 90 days 20%, 180 days 35%.
+- **Rounded down** to a load the gym can make: the gym of the invitation, else the one in use, else steps of 2.5 kg or 5 lb and the loads already lifted. Where that takes away more than 5%, because the loads are far apart, the next load
+  up is taken if it is within what was possible before the 2.5%.
+- A set without reps to aim at, as the last one to failure, takes the load of the set before.
+- A drop set gets 80% of the set before. Warm-up sets stay without a load and follow the first working set.
+- **Left empty**: exercises never done, machines that help ("assisted"), and what was done with the body weight alone the last time. An exercise whose only equipment is a band or
+  nothing is not named among those without a load.
+- Loads estimated by an assistant (`estimated`) hold only for exercises never done, and are rounded down in the same way; on a machine that helps, up.
+
 ## Later
 
 Velocity records and load-velocity profiles (with sensor data), adherence to a
@@ -271,3 +357,6 @@ program, body measurements.
 | 0.9 | Held load; activity; the same walk over time in place of the efficiency; no `increase` after lowering the load |
 | 0.10 | Coverage of the heart rate of a workout; below 70 % no recovery and no place in the trend |
 | 0.11 | Rules also in the web app, for use without a server; no rule changed |
+| 0.13 | Pauses of a workout are not training; how long a workout takes |
+| 0.14 | Cardio fitness, one result for all the machines, in place of the same walk over time |
+| 0.15 | Loads from one's own history, for routines received and from past workouts |

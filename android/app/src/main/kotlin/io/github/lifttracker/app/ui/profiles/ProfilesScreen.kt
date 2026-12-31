@@ -24,6 +24,8 @@ import io.github.lifttracker.app.R
 import io.github.lifttracker.app.ui.components.AppTextField
 import io.github.lifttracker.app.ui.components.Avatar
 import io.github.lifttracker.app.ui.components.BottomBar
+import io.github.lifttracker.app.ui.components.DestroyButton
+import io.github.lifttracker.app.ui.components.DialogBackButton
 import io.github.lifttracker.app.ui.components.LocalOnPanel
 import io.github.lifttracker.app.ui.components.PageMargin
 import io.github.lifttracker.app.ui.components.PageScaffold
@@ -85,13 +87,13 @@ fun ProfilesScreen(
             title = { Text(stringResource(R.string.profiles_delete_title)) },
             text = { Text(stringResource(R.string.profiles_delete_text)) },
             confirmButton = {
-                TextAction(stringResource(R.string.action_delete), danger = true, onClick = {
+                DestroyButton(stringResource(R.string.action_delete), onClick = {
                     onDelete(id)
                     toDelete = null
                 })
             },
             dismissButton = {
-                TextAction(stringResource(R.string.action_back), onClick = { toDelete = null })
+                DialogBackButton(onClick = { toDelete = null })
             },
         )
     }

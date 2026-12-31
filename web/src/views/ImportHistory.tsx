@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ApiFailure, type ImportReport, importHistory } from "../lib/api";
 import { day } from "../lib/format";
+import { at } from "../lib/settings";
 import { sync } from "../lib/store";
-import { useLocale, useStore, useT } from "../ui";
+import { setsText, useLocale, useStore, useT } from "../ui";
 
 /** One-off import of a history exported by another app: preview first, then confirm. */
 export function ImportHistory() {
@@ -40,31 +41,35 @@ export function ImportHistory() {
   };
 
   const unmatched = preview?.exercises.filter((e) => !e.matched) ?? [];
+  const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      <h2 id="import">{t("import.title")}</h2>
+      <h2 id="import" {...at("import")}>{t("import.title")}</h2>
       <p className="muted">{t("import.help")}</p>
+      <button disabled={busy} onClick={() => input.current?.click()}>
+        {t(busy ? "import.reading" : "import.choose")}
+      </button>
       <input
+        ref={input}
         type="file"
         accept=".csv,text/csv"
-        aria-label={t("import.choose")}
-        disabled={busy}
+        hidden
         onChange={(e) => {
           const chosen = e.target.files?.[0] ?? null;
+          e.target.value = "";
           setFile(chosen);
           setPreview(null);
           if (chosen) void run(chosen, true);
         }}
       />
-      {busy && <p className="muted">{t("import.reading")}</p>}
-      {message && <p className={message.error ? "error" : "muted"}>{message.text}</p>}
+      {message && <p className={message.error ? "error" : "muted"} role={message.error ? "alert" : "status"}>{message.text}</p>}
       {preview && (
         <div className="panel">
           {preview.first_started_at && preview.last_started_at && (
             <p>
               {t("import.summary", {
                 workouts: preview.workouts === 1 ? t("history.countOne") : t("history.count", { n: preview.workouts }),
-                sets: preview.sets,
+                sets: setsText(t, preview.sets),
                 first: day(preview.first_started_at, locale),
                 last: day(preview.last_started_at, locale),
               })}
@@ -78,7 +83,7 @@ export function ImportHistory() {
             </>
           )}
           {preview.new > 0 && file && (
-            <button disabled={busy} onClick={() => void run(file, false)}>
+            <button className="primary" disabled={busy} onClick={() => void run(file, false)}>
               {preview.new === 1 ? t("import.confirmOne") : t("import.confirm", { n: preview.new })}
             </button>
           )}

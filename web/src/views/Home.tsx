@@ -1,22 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { askingCoaches, useAround } from "../lib/around";
 import { cardioPart } from "../lib/cardio";
 import { backupDue } from "../lib/backup";
 import { reportEvent } from "../lib/events";
 import { LOCAL_BUILD } from "../lib/local";
-import { capital, dates, minutes, pastDay, time } from "../lib/format";
+import { capital, dates, minutes, nearDay, pastDay, time } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
+import { gymInUse } from "../lib/gyms";
 import { muscleSets } from "../lib/muscles";
-import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, weekDays } from "../lib/plan";
+import { expectedS, roundedS } from "../lib/estimate";
+import { pausedSince } from "../lib/pause";
+import { finished, lastOf, plannedMuscles, routinesInTurn, sameDay, turnOf, weekDays } from "../lib/plan";
 import { loadsFor } from "../lib/plates";
+import { receivedPath, useReceived } from "../lib/received";
 import { activeWorkout, getState, save, setActiveWorkout } from "../lib/store";
 import type { Routine, Workout } from "../lib/types";
 import { unitsOf } from "../lib/units";
-import { startWorkout, summarize } from "../lib/workout";
-import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT, useWide } from "../ui";
+import { resumeWorkout, startWorkout } from "../lib/workout";
+import { exerciseCount, Icon, navigate, Page, setsText, useLocale, useStore, useT, useWide } from "../ui";
 import { MainFigure } from "./BodyMap";
 import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
-import { newCoaches, useAround } from "./Groups";
+import { AssistantButton } from "./Chat";
 import { RoutineRow } from "./RoutineRow";
 import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
 
@@ -27,7 +32,7 @@ export function begin(routine: Routine | undefined, name: string): void {
     exercises: s.exercises,
     history: [...s.workouts.values()],
     defaultRestS: s.profile.default_rest_s,
-    loadsFor: (e) => loadsFor(s.profile.default_gym_id ? s.gyms.get(s.profile.default_gym_id) : [...s.gyms.values()][0], e),
+    loadsFor: (e) => loadsFor(gymInUse(s), e),
     stepKg: unitsOf(s.profile, "en").stepKg,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     name,
@@ -117,23 +122,35 @@ export function Home() {
   const locale = useLocale();
   const when = useWhen();
   const active = activeWorkout(state);
-  const around = useAround();
-  const coach = newCoaches(around)[0];
-  // Whom one can look at: who has not said yes to their coach is not among them.
-  const people = around ? [...new Set([...around.athletes.filter((p) => p.accepted), ...around.friends].map((p) => p.name))] : [];
+  const coach = askingCoaches(useAround().around)[0];
+  const received = useReceived();
   const wide = useWide();
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
+  const label = (r: Routine) => {
+    const { why, day } = turnOf(r, done);
+    if (why === "today") return t("home.today");
+    if (why === "missed") return t("home.missed", { day: nearDay(day!, locale) });
+    return why === "planned" ? t("home.planned", { day: nearDay(day!, locale) }) : t("home.next");
+  };
   const last = next && lastOf(next, done);
-  const lastTime = last && summarize(last).durationS;
+  const expected = next && !active ? expectedS(next, done, { exercises: state.exercises, defaultRestS: state.profile.default_rest_s }) : null;
+  const onHold = active && !correcting ? pausedSince(active) : null;
+  const resume = () => {
+    if (active && onHold !== null) save("workout", resumeWorkout(active), { local: true });
+    navigate("/workout");
+  };
   return (
     <Page
       title={`${capital(new Date().toLocaleDateString(dates(locale), { weekday: "long" }))} ${new Date().getDate()}`}
       actions={
-        <button className="ghost narrow-only" aria-label={t("more.title")} onClick={() => navigate("/more")}>
-          <Icon name="settings" />
-        </button>
+        <>
+          <AssistantButton />
+          <button className="ghost narrow-only" aria-label={t("more.title")} onClick={() => navigate("/more")}>
+            <Icon name="settings" />
+          </button>
+        </>
       }
     >
       {DEMO && <p className="muted">{t("demo.note")}</p>}
@@ -152,30 +169,36 @@ export function Home() {
           <Icon name="next" size={20} />
         </button>
       )}
-      {around && (coach || people.length > 0) && (
-        <button className="banner" onClick={() => navigate("/more/groups")}>
-          {coach ? t("groups.coachAsks", { name: coach.name }) : `${t("groups.title")}: ${people.join(", ")}`}
+      {coach && (
+        <button className="banner" onClick={() => navigate("/people")}>
+          {t("groups.coachAsks", { name: coach.name })}
+          <Icon name="next" size={20} />
+        </button>
+      )}
+      {received.length > 0 && (
+        <button className="banner" onClick={() => navigate(received.length === 1 ? receivedPath(received[0]!) : "/people")}>
+          {received.length === 1 ? t("received.one", { name: received[0]!.from.name, routine: received[0]!.name }) : t("received.many", { n: received.length })}
           <Icon name="next" size={20} />
         </button>
       )}
       {active ? (
         <Hero
-          label={capital(correcting ? t("home.correcting", { day: pastDay(active.started_at, locale) }) : t("home.started", { time: time(active.started_at, locale) }))}
+          label={capital(correcting ? t("home.correcting", { day: pastDay(active.started_at, locale) }) : onHold !== null ? t("home.paused", { time: time(new Date(onHold).toISOString(), locale) }) : t("home.started", { time: time(active.started_at, locale) }))}
           name={active.name}
           sets={activeMuscles(active, state.exercises)}
           lines={[]}
           action={t(correcting ? "home.resumeCorrecting" : "home.resume")}
-          onAction={() => navigate("/workout")}
+          onAction={resume}
         />
       ) : (
           next && (
             <Hero
-              label={t("home.next")}
+              label={label(next)}
               name={next.name}
               sets={plannedMuscles(next, state.exercises)}
               lines={[
-                `${exerciseCount(t, next)}, ${setCount(next)} ${t("home.sets")}`,
-                ...(lastTime ? [t("home.about", { time: minutes(lastTime) })] : []),
+                `${exerciseCount(t, next)}, ${setsText(t, setCount(next))}`,
+                ...(expected ? [t("home.about", { time: minutes(roundedS(expected)) })] : []),
                 next.content.once ? capital(t("routines.once")) : when(last),
               ]}
               action={t("home.start")}
@@ -190,8 +213,8 @@ export function Home() {
           {next && <h2>{t("home.or")}</h2>}
           {!next && (
             <>
-              <p className="muted">{t("home.noRoutines")}</p>
-              <button className="primary big" onClick={() => navigate(`/routines/${uuidv7()}`)}>
+              {received.length === 0 && <p className="muted">{t("home.noRoutines")}</p>}
+              <button className={received.length === 0 ? "primary big" : "big"} onClick={() => navigate(`/routines/${uuidv7()}`)}>
                 {t("home.createFirst")}
               </button>
             </>

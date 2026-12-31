@@ -15,6 +15,12 @@ test("equal sets read together", () => {
   expect(setsText([{ set_type: "normal", duration_s: 30 }], en, say)).toBe("1 × 0:30");
 });
 
+test("fixed days that change are told; none and an empty list are the same", () => {
+  const same = [ex("e1", "squat", [set(6, 80)])];
+  expect(diffRoutine({ exercises: same }, { exercises: same, weekdays: [1, 4] }, en, say).days).toEqual({ before: [], after: [1, 4] });
+  expect(diffRoutine({ exercises: same }, { exercises: same, weekdays: [] }, en, say).days).toBeUndefined();
+});
+
 test("only what changes is told, before and after", () => {
   const before = { exercises: [ex("e1", "squat", [set(5, 40, "warmup"), set(6, 80), set(6, 80)]), ex("e2", "curl", [set(8, 20)]), ex("e3", "plank", [set(8, null)])] };
   const after = { exercises: [ex("e1", "squat", [set(5, 40, "warmup"), set(6, 82.5), set(6, 82.5)], 180), ex("e2", "curl", [set(8, 20)]), ex("e4", "row", [set(8, 50)])] };
@@ -50,4 +56,12 @@ test("whatever the workout follows is told when it changes", () => {
   expect(after({ rest_s: 0 })).toBe("1 × 5–7 · 70 kg · Rest 0:00");
   expect(diffRoutine(plan({}), plan({}, "slow"), en, say)).toMatchObject({ changes: [], notes: { before: "", after: "slow" } });
   expect(diffRoutine(plan({}), plan({}), en, say)).toEqual({ changes: [], same: 1, reordered: false, regrouped: false });
+});
+
+test("a time of one side says so", () => {
+  const sets: RoutineSet[] = [1, 2].map(() => ({ set_type: "normal", duration_s: 45 }));
+  const say = (key: MessageKey) => words[key];
+  const u = unitsOf({}, "en");
+  expect(setsText(sets, u, say, true)).toBe("2 × 0:45 each side");
+  expect(setsText(sets, u, say)).toBe("2 × 0:45");
 });

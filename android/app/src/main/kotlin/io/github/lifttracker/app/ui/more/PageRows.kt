@@ -26,10 +26,10 @@ fun ProfilesRow(onOpenProfiles: () -> Unit) {
     )
 }
 
-/** The server, and what goes with the app's own pages giving way to the web app. */
+/** What goes with the app's own pages giving way to the web app, and the server unless [onOpenServer] is null. */
 @Composable
 fun PageRows(
-    onOpenServer: () -> Unit,
+    onOpenServer: (() -> Unit)?,
     onUsePhonePage: () -> Unit,
     onOpenOldWorkouts: () -> Unit,
 ) {
@@ -53,6 +53,7 @@ fun PageRows(
             onClick = onUsePhonePage,
         )
     }
+    if (onOpenServer == null) return
     val description = if (snapshot.showsPhonePage) R.string.more_server_phone_desc else R.string.more_server_desc
     SettingsRow(stringResource(R.string.server_title), stringResource(description), onClick = onOpenServer)
 }

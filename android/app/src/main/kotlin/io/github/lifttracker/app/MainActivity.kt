@@ -18,19 +18,26 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import io.github.lifttracker.app.data.deviceLocale
+import io.github.lifttracker.app.network.LocalNetworkAccess
 import io.github.lifttracker.app.ui.AppNavigation
 import io.github.lifttracker.app.ui.pairing.PairingActions
 import io.github.lifttracker.app.ui.pairing.PairingDialog
 import io.github.lifttracker.app.ui.pairing.PairingViewModel
 import io.github.lifttracker.app.ui.profiles.ProfilesViewModel
 import io.github.lifttracker.app.ui.theme.LiftTrackerTheme
+import io.github.lifttracker.app.ui.web.PhoneDialog
 import io.github.lifttracker.app.web.WebAppHost
+import io.github.lifttracker.app.web.linkPath
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
+@Suppress("TooManyFunctions") // Mostly the overrides of the activity.
 class MainActivity : ComponentActivity() {
     private val webApp = WebAppHost(this)
+    private val localNetwork = LocalNetworkAccess(this)
+    private var connecting: Job? = null
 
-    /** Set by a tap on the rest notification until the Workout tab is shown. */
+    /** Set by a tap on the rest notification or by a link to a page until the Workout tab is shown. */
     private var openWorkout by mutableStateOf(false)
 
     private val pairing: PairingViewModel by viewModels {
@@ -42,6 +49,7 @@ class MainActivity : ComponentActivity() {
         return PairingActions(
             currentServer = { container.sync.config?.url },
             onPhonePage = { container.sync.snapshot.value.showsPhonePage },
+            unsent = { container.sync.snapshot.value.unsent },
             claim = container::claimPairing,
             save = container.sync::saveConfig,
             ensureProfile = { name -> container.profiles.ensureActive(name, deviceLocale()) },
@@ -57,17 +65,44 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** A pairing link only opens a question: any web page can send one. */
-    private fun openPairingLink(intent: Intent) {
+    /** The system's question comes first, when the server is on the home network. */
+    private fun connectPairing() {
+        val server =
+            pairing.state.value
+                ?.link
+                ?.server ?: return
+        if (connecting?.isActive == true) return
+        connecting =
+            lifecycleScope.launch {
+                localNetwork.ask(server)
+                // Another link, or a cancel, may have arrived in the meantime.
+                if (pairing.state.value
+                        ?.link
+                        ?.server == server
+                ) {
+                    pairing.connect()
+                }
+            }
+    }
+
+    /** Any web page can send a link: a pairing one only opens a question, another only shows a page. */
+    private fun openLink(intent: Intent) {
         if (intent.action != Intent.ACTION_VIEW) return
         // Reopening from the recent apps repeats the link, whose code is spent.
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
-        intent.dataString?.let(pairing::open)
+        val link = intent.dataString ?: return
+        val path = linkPath(link)
+        if (path == null) {
+            pairing.open(link)
+        } else {
+            webApp.openLink(path)
+            openWorkout = true
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openPairingLink(intent)
+        openLink(intent)
         if (intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
     }
@@ -99,6 +134,13 @@ class MainActivity : ComponentActivity() {
         // Health Connect can only be read in the foreground; throttled inside.
         container.syncHealth(onlyIfDue = true)
         container.syncCardio()
+        container.watch.screenOn()
+    }
+
+    override fun onStop() {
+        // A recreation is not leaving the app.
+        if (!isChangingConfigurations) (application as LiftTrackerApplication).container.watch.screenOff()
+        super.onStop()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -107,7 +149,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as LiftTrackerApplication).container
         if (savedInstanceState == null && intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (savedInstanceState == null && intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
-        if (savedInstanceState == null) openPairingLink(intent)
+        if (savedInstanceState == null) openLink(intent)
         setContent {
             LiftTrackerTheme {
                 val vm: ProfilesViewModel =
@@ -130,11 +172,15 @@ class MainActivity : ComponentActivity() {
                     onSelectProfile = vm::select,
                     onDeleteProfile = vm::delete,
                     webApp = webApp,
+                    localNetwork = localNetwork,
                     openWorkout = openWorkout,
                     onWorkoutOpened = { openWorkout = false },
                     onUsePhonePage = ::usePhonePage,
                 )
-                question?.let { PairingDialog(it, onConnect = pairing::connect, onCancel = pairing::cancel) }
+                webApp.phone.question?.let { PhoneDialog(it, onAnswer = webApp.phone::answer) }
+                question?.let {
+                    PairingDialog(it, localNetwork, onConnect = ::connectPairing, onCancel = pairing::cancel)
+                }
             }
         }
     }

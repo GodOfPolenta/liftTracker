@@ -97,7 +97,7 @@ struct TreadmillOnePressTests {
         #expect(recording.state.finished == nil)
         #expect(rig.saved == [true])
         #expect(filled == 1)
-        #expect(rig.handoff.take().contains("\"set\":\"\(setId)\""))
+        #expect(rig.handoff.result.contains("\"set\":\"\(setId)\""))
         #expect(recording.state.stoppingBelt)
         rig.speed = 0.0
         rig.run(1)
@@ -151,6 +151,7 @@ struct TreadmillOnePressTests {
         #expect(rig.control.stops == 1)
         #expect(try rig.session().endedAtMs == trainingStartMs + tickedMs)
         #expect(recordedSetJson(set) == "{\"workout\":\"\(workoutId)\",\"set\":\"\(setId)\"}")
+        #expect(recordedSetJson(set, startedAtMs: 5).hasSuffix(#"","started_ms":5}"#))
         #expect(recordedSetJson(recording.recordedSet()) == "")
     }
 

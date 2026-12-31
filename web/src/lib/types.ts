@@ -21,6 +21,8 @@ export interface Exercise {
   primary_muscles: string[];
   secondary_muscles: string[];
   tracking_type: TrackingType;
+  /** Held for a time on one side and then on the other. Only in the catalog. */
+  unilateral?: boolean;
   category?: string | null;
   default_load_mode: LoadMode;
   instructions_en?: string | null;
@@ -49,6 +51,8 @@ export interface RoutineExercise {
   superset_group?: number | null;
   rest_s?: number | null;
   notes?: string;
+  /** The loads are a guess of the assistant, from similar exercises: this one was never done. */
+  estimated?: boolean;
   sets: RoutineSet[];
 }
 
@@ -56,6 +60,8 @@ export interface RoutineContent {
   notes?: string;
   /** Made for one workout: the server deletes the routine when that is finished. */
   once?: boolean;
+  /** Fixed days, 1 = Monday; none: it goes in rotation. */
+  weekdays?: number[];
   exercises: RoutineExercise[];
 }
 
@@ -67,6 +73,8 @@ export interface Routine {
   content: RoutineContent;
   comment?: string | null;
   revision?: number;
+  /** Who gave it to this person, when it came from someone else; `changed` once it was edited. */
+  received?: { from: string | null; at: string; changed?: boolean; message?: string; gym?: string };
   updated_at: string;
   deleted_at?: string | null;
 }
@@ -98,6 +106,11 @@ export interface WorkoutSet {
   reps_left?: number | null;
   reps_right?: number | null;
   duration_s?: number | null;
+  /** Set only on a set held on each side, 0 where there is no time; `duration_s` then holds the lower of the two. */
+  duration_left_s?: number | null;
+  duration_right_s?: number | null;
+  /** When the time of the right side began, once that side is done. Only during the workout, never sent. */
+  right_since?: string;
   distance_m?: number | null;
   /** The session on a cardio machine the values come from. */
   cardio_session_id?: string | null;
@@ -119,7 +132,11 @@ export interface WorkoutExercise {
   exercise: ExerciseRef;
   planned_key?: string | null;
   superset_group?: number | null;
+  /** Working sets done before its group was made, during the workout only: the rounds begin after them. */
+  before_group?: number;
   notes: string | null;
+  /** For this workout only; `notes` are those of the routine. */
+  session_notes?: string;
   sets: WorkoutSet[];
 }
 
@@ -155,6 +172,8 @@ export interface Workout {
   recordings: unknown[];
   /** Exercise brought before its turn. Only while the workout is in progress on this device, never sent. */
   now_id?: string | null;
+  /** Times it was put on hold, in order; `ended_at` null on the last one while it is. Absent when it never was. */
+  pauses?: { started_at: string; ended_at: string | null }[];
   heart_rate?: HeartRate | null;
   updated_at: string;
   deleted_at?: string | null;
@@ -205,6 +224,8 @@ export interface Proposal {
   author: string;
   created_at: string;
   decided_at: string | null;
+  /** For a friend: the app sends it when the person approves it, and nothing is added to their own routines. */
+  send_to?: { id: string; name: string; message?: string | null; gym_id?: string | null };
 }
 
 /** Exercise animations: drawn by code, or rendered from a 3D model. */
@@ -225,8 +246,15 @@ export interface Profile {
   default_gym_id?: string | null;
   ai_can_apply?: boolean;
   default_rest_s?: number;
+  /** The end of a rest beeps even on vibrate or silent; absent means no. */
+  rest_beep_phone?: boolean;
+  rest_beep_watch?: boolean;
   animation_style?: AnimationStyle;
   animation_gear?: AnimationGear;
+  /** Chosen for single exercises, by `source_ref`. */
+  animation_gears?: Record<string, AnimationGear>;
+  /** The watch measures the speed of barbell pushes (docs/push-speed.md, on trial); absent means yes. */
+  push_speed?: boolean;
   /** Body of the muscle map; the rendered one unless told otherwise. */
   figure_style?: AnimationStyle;
   /** Absent: the woman when `sex` is female, else the man. */

@@ -57,6 +57,16 @@ function catalog(): Plugin {
   };
 }
 
+/** The page where a Garmin watch is connected to a server (docs/garmin.md): a file of the public site, on its own. */
+function garminPage(): Plugin {
+  return {
+    name: "lifttracker-garmin-page",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "garmin/index.html", source: readFileSync("demo/garmin/index.html") });
+    },
+  };
+}
+
 /** `--mode serverless`: the app without a server (docs/local-mode.md), served from a folder of a site. */
 const local = () => ({
   base: "./",
@@ -75,9 +85,19 @@ const demo = {
   resolve: { alias: [{ find: /^\.\/idb$/, replacement: fileURLToPath(new URL("demo/idb.ts", import.meta.url)) }] },
 };
 
-export default defineConfig(({ mode }) => ({
-  ...(mode === "demo" ? demo : mode === "serverless" ? local() : {}),
-  plugins: mode === "demo" ? [react()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
-  server: { proxy: { "/api": "http://127.0.0.1:8000" } },
-  test: { include: ["src/**/*.test.ts"] },
-}));
+/** The page of a server: one script, because the iPhone app keeps the page as one file (docs/ios.md). */
+const served = { build: { rolldownOptions: { output: { codeSplitting: false } } } };
+
+/** Shown in the settings, under "About". */
+const version = { "import.meta.env.VITE_VERSION": JSON.stringify(JSON.parse(readFileSync(new URL("package.json", import.meta.url), "utf8")).version) };
+
+export default defineConfig(({ mode }) => {
+  const kind = mode === "demo" ? demo : mode === "serverless" ? local() : served;
+  return {
+    ...kind,
+    define: { ...("define" in kind ? kind.define : {}), ...version },
+    plugins: mode === "demo" ? [react(), garminPage()] : [react(), serviceWorker(), ...(mode === "serverless" ? [catalog()] : [])],
+    server: { proxy: { "/api": "http://127.0.0.1:8000" } },
+    test: { include: ["src/**/*.test.ts"] },
+  };
+});

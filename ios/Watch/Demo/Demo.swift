@@ -24,10 +24,18 @@ struct DemoView: View {
             .ignoresSafeArea()
         } else {
             let now = Int64(Date().timeIntervalSince1970 * 1000)
+            let stored = DemoWorkout.state(name, nowMs: now)
+            let state = workoutScreenState(stored, nowMs: now, nowElapsedMs: 100_000)
+            let nav = RoutineNav(listOpen: name == "list" || name == "picked", picked: name == "picked" ? "c" : nil)
+            let routine = routineScreenState(stored.routines, begun: [], date: "2026-12-30", nav: nav)
             WorkoutScreen(
-                state: workoutScreenState(DemoWorkout.state(name, nowMs: now), nowMs: now, nowElapsedMs: 100_000),
+                state: state,
+                shown: watchScreen(state, asked: name == "finish" || name == "delete", routine: routine == nil ? nil : nav),
+                routine: routine,
+                canGoBack: nav.back() != nil,
                 actions: WorkoutActions(confirm: { _, _, _ in }, undo: {}, start: { _ in }, cancel: { _ in },
-                                        turnedReps: { _ in }, turnedLoad: { _ in }, more: {}),
+                                        turnedReps: { _ in }, turnedLoad: { _ in }, more: {}, begin: { _ in }, end: { _ in }, leaveSaved: {}),
+                moves: ScreenMoves(pick: { _ in }, openList: {}, back: {}, goOn: {}),
                 dimmed: name.hasPrefix("dimmed")
             )
         }

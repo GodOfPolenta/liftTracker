@@ -20,14 +20,13 @@ Start with `git diff --name-status origin/main...HEAD` and
 `git log --oneline origin/main..HEAD`, then read only the changed files.
 
 Check only these (CI already runs gitleaks, markdownlint, actionlint, ktlint and
-detekt: do not repeat them):
+detekt, and the tests listed in `docs/checks.md`: do not repeat them):
 
 1. **SPDX:** every new source file (`.kt`, `.kts`, `.py`, `.cpp`, `.h`, `.ino`, `.sh`,
    workflow scripts) starts with `SPDX-License-Identifier: AGPL-3.0-or-later`, or
    `CERN-OHL-S-2.0` under `hardware/`.
 2. **Hard-coded strings:** no user-visible text literals in Compose or Android code
-   (`Text("...")`, `contentDescription = "..."`, toasts, notifications); every new
-   key in `res/values/strings.xml` also exists in `res/values-it/strings.xml`.
+   (`Text("...")`, `contentDescription = "..."`, toasts, notifications).
 3. **README.it:** a changed top-level or per-folder `README.md` aimed at end users has
    its `README.it.md` updated in the same branch.
 4. **Trademarks:** no commercial product or brand names (for example commercial

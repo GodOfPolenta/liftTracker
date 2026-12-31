@@ -17,13 +17,14 @@ import type { WorkoutHeart } from "../lib/heart";
 import { e1rm, summarize, timeline } from "../lib/workout";
 import { BodyMap } from "./BodyMap";
 import { partLine, useCardio } from "./Cardio";
+import { AskAbout, AssistantButton } from "./Chat";
 import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
 import { recordText, useStats } from "./Progress";
 import { SetTable, showsSpeed } from "./SetTable";
 import { WeekMap, weekTitle } from "./WeekMap";
-import { ExerciseTile, Groups, Icon, navigate, Page, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { ExerciseTile, Groups, GroupTag, Icon, Lines, navigate, Page, setsText, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 interface WorkoutStats {
   records: RecordEvent[];
@@ -35,8 +36,8 @@ const FILTERS = ["all", "weights", "cardio"] as const;
 
 type Entry = { started_at: string } & Done;
 
-/** Where the list was when a workout was opened from it, to come back to the same place. */
-let left: { filter: (typeof FILTERS)[number]; week: number | null } | null = null;
+/** What the list shows, kept while its workouts and the other tabs are looked at. */
+let left: { filter: (typeof FILTERS)[number]; week: number | null } = { filter: "all", week: null };
 
 /**
  * Weights and cardio in one list, week by week. A workout with both is under both filters. The panel
@@ -47,15 +48,11 @@ export function History() {
   const t = useT();
   const locale = useLocale();
   const cardio = useCardio();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(left?.filter ?? "all");
-  const [chosen, setChosen] = useState<number | null>(left?.week ?? null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>(left.filter);
+  const [chosen, setChosen] = useState<number | null>(left.week);
   useEffect(() => {
-    left = null;
-  }, []);
-  const open = (path: string) => {
     left = { filter, week: chosen };
-    navigate(path);
-  };
+  }, [filter, chosen]);
   const workouts = [...state.workouts.values()].filter((w) => !w.deleted_at && w.id !== state.activeWorkoutId);
   const entries: Entry[] = [
     ...workouts
@@ -78,7 +75,7 @@ export function History() {
   const spent = ofWeek.reduce((sum, e) => sum + seconds(e), 0);
   const weekday = (iso: string) => capital(new Date(iso).toLocaleDateString(dates(locale), { weekday: "short", day: "numeric" }));
   return (
-    <Page title={t("nav.history")}>
+    <Page title={t("nav.history")} actions={<AssistantButton />}>
       {(entries.length > 0 || filter !== "all") && (
         <div className="chips">
           {FILTERS.map((f) => (
@@ -88,7 +85,7 @@ export function History() {
           ))}
         </div>
       )}
-      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t(LOCAL_BUILD ? "local.noCardio" : "cardio.empty") : t("history.empty")}</p>}
+      {entries.length === 0 && <p className="muted">{filter === "cardio" ? t(LOCAL_BUILD ? "local.noCardio" : "cardio.empty") : t(other() ? "history.emptyOther" : "history.empty")}</p>}
       {cardio.failed && filter !== "weights" && <p className="muted">{t("history.cardioOffline")}</p>}
       {entries.length > 0 && (
         <div className="with-map">
@@ -122,7 +119,7 @@ export function History() {
                       item={entry}
                       day={weekday(entry.started_at)}
                       cardio={filter === "cardio"}
-                      onOpen={open}
+                      onOpen={navigate}
                     />
                   ))}
                 </div>
@@ -159,7 +156,6 @@ export function WorkoutDetail(props: { id: string }) {
   return (
     <Page
       title={w.name}
-      long
       back="/history"
       actions={
         // One at a time: another workout may be in progress, or this one still waiting to be sent.
@@ -216,12 +212,12 @@ export function WorkoutDetail(props: { id: string }) {
         <p className="muted">
           {t("history.previous", {
             duration: stats.previous_same_routine.duration_s !== null ? minutes(stats.previous_same_routine.duration_s) : "–",
-            sets: stats.previous_same_routine.sets,
+            sets: setsText(t, stats.previous_same_routine.sets),
             volume: u.total(stats.previous_same_routine.volume_kg),
           })}
         </p>
       )}
-      {w.notes && <p>{w.notes}</p>}
+      {other() && w.notes && <p>{w.notes}</p>}
       {stats && stats.records.length > 0 && (
         <section className="panel">
           <b className="tag">{t("record.title")}</b>
@@ -241,7 +237,7 @@ export function WorkoutDetail(props: { id: string }) {
       <h2>{t("history.sets")}</h2>
       <div className="rows">
         <Groups items={w.exercises} keyOf={(e) => e.id}>
-        {(e) => {
+        {(e, tag) => {
           const best = e1rm(e.sets);
           const name = loggedName(e.exercise, state.exercises, naming);
           return (
@@ -250,18 +246,45 @@ export function WorkoutDetail(props: { id: string }) {
               <button className="row">
                 <ExerciseTile exercise={e.exercise} />
                 <span className="grow">
-                  <b>{name}</b>
+                  <b>
+                    <GroupTag tag={tag} />
+                    {name}
+                  </b>
                   {best !== null && <small>{t("history.e1rm", { load: u.weight(best) })}</small>}
                 </span>
                 <Icon name="next" size={20} />
               </button>
+              {/* Without a routine the note was written that day: it needs no name. */}
+              {e.notes && (
+                <p className="session-note">
+                  {e.planned_key && <small>{t("workout.noteRoutineShort")}</small>} {e.notes}
+                </p>
+              )}
+              {e.session_notes && (
+                <p className="session-note">
+                  <small>{t("workout.noteSessionShort")}</small> {e.session_notes}
+                </p>
+              )}
               <SetTable item={e} name={name} />
             </div>
           );
         }}
         </Groups>
       </div>
-      {w.exercises.some(showsSpeed) && <p className="muted">{t("history.pushHelp")}</p>}
+      {w.ended_at && !other() && !part?.only && (
+        <button className="big" onClick={() => navigate(`/history/${w.id}/routine`)}>
+          {t("past.title")}
+        </button>
+      )}
+      {w.exercises.some(showsSpeed) && (
+        <div>
+          <p className="muted">{t("history.push")}</p>
+          <details>
+            <summary>{t("history.pushHow")}</summary>
+            <Lines text={t("history.pushHelp")} />
+          </details>
+        </div>
+      )}
       {recordings.map((x) => (
         <button key={x.id} className="banner" onClick={() => navigate(`/cardio/${x.cardio_session_id}`)}>
           {t("history.recording")} · {timedText(x, u)}
@@ -280,14 +303,19 @@ export function WorkoutDetail(props: { id: string }) {
             <tbody>
               {rows.map((r) => {
                 const over = r.plannedRestS !== null && !r.changeover ? r.sincePreviousS - r.plannedRestS : 0;
+                const detail = [
+                  r.warmup && t("set.warmup"),
+                  r.changeover && t("history.changeover"),
+                  over > 60 && t("history.over", { time: clock(over) }),
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
                 return (
                   <tr key={r.setId} className={over > 60 ? "slow" : ""}>
                     <td>{time(r.endedAt, locale, w.time_zone)}</td>
                     <td>
                       {state.exercises.has(r.exerciseId) || refs.has(r.exerciseId) ? loggedName(refs.get(r.exerciseId)!, state.exercises, naming) : r.exerciseName} {r.number}
-                      {r.warmup && <small className="muted"> · {t("set.warmup")}</small>}
-                      {r.changeover && <small className="muted"> · {t("history.changeover")}</small>}
-                      {over > 60 && <small> · {t("history.over", { time: clock(over) })}</small>}
+                      {detail && <small className={`detail${over > 60 ? "" : " muted"}`}>{detail}</small>}
                     </td>
                     <td className="right">{clock(r.sincePreviousS)}</td>
                   </tr>
@@ -298,20 +326,19 @@ export function WorkoutDetail(props: { id: string }) {
         </section>
       )}
       </div>
+      {correctable && synced && <AskAbout label={t("chat.openWorkout")} words={t("chat.aboutWorkout", { name: w.name, day: day(w.started_at, locale, w.time_zone) })} />}
       {correctable && (
-        <div className="tools">
-          <button
-            className="danger"
-            onClick={async () => {
-              if (!(await ask({ text: t("history.deleteConfirm"), action: t("history.delete"), danger: true }))) return;
-              const now = nowIso();
-              save("workout", { ...(getState().workouts.get(w.id) ?? w), updated_at: now, deleted_at: now });
-              navigate("/history", { replace: true });
-            }}
-          >
-            {t("history.delete")}
-          </button>
-        </div>
+        <button
+          className="big danger"
+          onClick={async () => {
+            if (!(await ask({ text: t("history.deleteConfirm"), action: t("history.delete"), danger: true }))) return;
+            const now = nowIso();
+            save("workout", { ...(getState().workouts.get(w.id) ?? w), updated_at: now, deleted_at: now });
+            navigate("/history", { replace: true });
+          }}
+        >
+          {t("history.delete")}
+        </button>
       )}
     </Page>
   );

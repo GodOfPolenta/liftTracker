@@ -2,6 +2,7 @@
 import { iconSlug } from "./art";
 import { en, it, type MessageKey } from "./messages";
 import type { Locale } from "./i18n";
+import { possibleWith } from "./plates";
 import type { Exercise, ExerciseRef, Profile, Workout } from "./types";
 
 /** The language of the exercise names: the person's own choice, otherwise that of the app. */
@@ -19,7 +20,7 @@ export function loggedName(ref: ExerciseRef, exercises: ReadonlyMap<string, Exer
   return exerciseName(exercises.get(ref.id) ?? ref, locale);
 }
 
-function fold(text: string): string {
+export function fold(text: string): string {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }
 
@@ -137,10 +138,10 @@ const names = (e: Exercise) => {
   return `${name} ${spelled(name)}`;
 };
 
-const wordsOf = (query: string) => fold(query).split(/\s+/).filter(Boolean);
+export const wordsOf = (query: string) => fold(query).split(/\s+/).filter(Boolean);
 
 /** Whether every word begins a word of the text: "rdl" is not what "hurdle" means. */
-function startsWords(text: string, words: readonly string[]): boolean {
+export function startsWords(text: string, words: readonly string[]): boolean {
   const starts = ` ${text.replace(/[^a-z0-9]+/g, " ")}`;
   return words.every((w) => starts.includes(` ${w.replace(/[^a-z0-9]+/g, " ").trim()}`));
 }
@@ -193,7 +194,7 @@ export function searchExercises(
     if (words.every((w) => all.includes(w) || SAME[w]?.some((other) => all.includes(other)))) found.push(e);
   }
   const available = (e: Exercise) =>
-    gymKinds === null || e.equipment_kinds.length === 0 || e.equipment_kinds.some((k) => gymKinds.has(k));
+    gymKinds === null || possibleWith(gymKinds, e);
   return found
     .sort(
       (a, b) =>

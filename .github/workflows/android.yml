@@ -50,7 +50,7 @@ jobs:
       # The page inside the app (docs/adr/0029).
       - name: Build the page
         env:
-          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+          ANIMATIONS_URL: https://polentalabs.github.io/liftTracker/animations/
         run: npm ci --no-audit --no-fund && npm run build:local
         working-directory: web
       - uses: gradle/actions/setup-gradle@v5
@@ -62,6 +62,11 @@ jobs:
         run: |
           ./gradlew :app:assembleDebug :wear:assembleDebug
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -q assets/web/catalog.json
+      # What the release workflow sends to Google Play, here without a signature.
+      - name: Build the bundles for Google Play
+        run: |
+          ./gradlew :app:bundleRelease :wear:bundleRelease
+          unzip -l app/build/outputs/bundle/release/app-release.aab | grep -q assets/web/catalog.json
       - name: Check Room schema is committed
         run: test -z "$(git status --porcelain -- app/schemas)" || { git status --porcelain -- app/schemas; echo "Commit the generated Room schema"; exit 1; }
       - uses: actions/upload-artifact@v7

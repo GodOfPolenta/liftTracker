@@ -16,7 +16,7 @@ export function strings(language) {
 
 export class Watch {
   constructor({ size = 260, height = size, amoled = false, buttons = true, language = "en", storage = new Map(), now = 1_797_955_000 } = {}) {
-    Object.assign(this, { size, height, storage, now, ticks: 5000, vibrations: 0, requests: [], views: [], closed: false });
+    Object.assign(this, { size, height, storage, now, ticks: 5000, vibrations: 0, randoms: 0, requests: [], signIns: [], views: [], closed: false });
     const watch = this;
     const Strings = strings(language);
     const settings = {
@@ -46,16 +46,26 @@ export class Watch {
       Rez: { Strings: Object.fromEntries(Object.keys(Strings).map((k) => [k, k])) },
       Application: {
         AppBase: Base,
-        Storage: { getValue: (k) => (storage.has(k) ? fromJson(JSON.parse(storage.get(k))) : null), setValue: (k, v) => void storage.set(k, JSON.stringify(toJson(v))) },
+        Storage: { getValue: (k) => (storage.has(k) ? fromJson(JSON.parse(storage.get(k))) : null), setValue: (k, v) => {
+          const text = JSON.stringify(toJson(v));
+          // Numbers take 5 bytes there, so the real limit of 32 kB comes sooner than here.
+          if (this.full || text.length > 20_000) throw new Error("storage");
+          storage.set(k, text);
+        }, deleteValue: (k) => void storage.delete(k) },
       },
       Attention: { VibeProfile: class {}, vibrate: () => void this.vibrations++ },
       Communications: {
         ...K(["HTTP_REQUEST_METHOD_POST", "REQUEST_CONTENT_TYPE_JSON", "HTTP_RESPONSE_CONTENT_TYPE_JSON"]),
         BLE_CONNECTION_UNAVAILABLE: -104,
+        NETWORK_RESPONSE_TOO_LARGE: -402,
+        NETWORK_RESPONSE_OUT_OF_MEMORY: -403,
+        OAUTH_RESULT_TYPE_URL: 0,
+        registerForOAuthMessages: (callback) => void (this.signedIn = (data) => callback.invoke({ data: data && fromJson(data), responseCode: 200 })),
+        makeOAuthRequest: (url, params, result, type, keys) => void this.signIns.push([url, toJson(params), result, type, toJson(keys)]),
         makeWebRequest: (url, body, options, callback) =>
           void this.requests.push({ url, body: toJson(body), key: options.get(Symbol.for("headers")).get("X-LiftTracker-Key"), reply: (code, data) => callback.invoke(code, data === null ? null : fromJson(data), options.get(Symbol.for("context"))) }),
       },
-      Cryptography: { randomBytes: (n) => Uint8Array.from({ length: n }, (_, i) => i * 7 + 3) },
+      Cryptography: { randomBytes: (n) => Uint8Array.from({ length: n }, (_, i) => (i * 7 + 3 + 31 * this.randoms++) % 256) },
       Graphics: {
         ...Object.fromEntries(Object.keys(FONTS).map((f) => [f, f])),
         ...K(["TEXT_JUSTIFY_CENTER", "TEXT_JUSTIFY_LEFT", "ARC_CLOCKWISE"]),
@@ -67,12 +77,19 @@ export class Watch {
       System: {
         SCREEN_SHAPE_ROUND: 1,
         BUTTON_INPUT_UP: 8,
+        println: () => {},
         getTimer: () => this.ticks,
         getClockTime: () => ({ hour: 18, min: 5 }),
         getDeviceSettings: () => settings,
         exit: () => void (this.closed = true),
       },
-      Time: { now: () => ({ value: () => this.now }) },
+      Time: { now: () => ({ value: () => this.now }), FORMAT_SHORT: 0 },
+      Gregorian: {
+        info: () => {
+          const d = new Date(this.now * 1000);
+          return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };
+        },
+      },
       Timer: { Timer: class { start(callback) { watch.timer = callback; } stop() { watch.timer = null; } } },
       WatchUi: {
         View: Base,

@@ -32,10 +32,14 @@ import io.github.lifttracker.app.treadmill.TreadmillOutputs
 import io.github.lifttracker.app.treadmill.TreadmillRecording
 import io.github.lifttracker.app.treadmill.TreadmillRecordingService
 import io.github.lifttracker.app.treadmill.WatchSetTicks
+import io.github.lifttracker.app.treadmill.feedDistance
+import io.github.lifttracker.app.treadmill.recordedDistance
 import io.github.lifttracker.app.units.UnitSettings
 import io.github.lifttracker.app.watch.WatchLink
+import io.github.lifttracker.app.watch.WatchOpener
 import io.github.lifttracker.app.web.PAGE_FOLDER
 import io.github.lifttracker.app.web.PageCopy
+import io.github.lifttracker.app.web.RestBeepSettings
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.PairingClaim
 import io.github.lifttracker.core.testlog.TestMode
@@ -67,6 +71,11 @@ class AppContainer(
         UnitSettings(PrefsKeyValues(appContext.getSharedPreferences("lifttracker", Context.MODE_PRIVATE)))
     }
 
+    /** Whether the end of a rest also beeps, as the page last said. */
+    val restBeep: RestBeepSettings by lazy {
+        RestBeepSettings(PrefsKeyValues(appContext.getSharedPreferences("lifttracker", Context.MODE_PRIVATE)))
+    }
+
     /** Sensor connection and recording, kept alive across screens. */
     val sensorSession: SensorSessionController by lazy {
         SensorSessionController(
@@ -82,7 +91,12 @@ class AppContainer(
 
     /** The workout in progress on the watch (docs/watch-protocol.md). */
     val watch: WatchLink by lazy {
-        WatchLink(appContext, { testMode.log }, onMessage = { watchSetTicks.receive(it) })
+        WatchLink(
+            appContext,
+            { testMode.log },
+            onMessage = { watchSetTicks.receive(it) },
+            openWatch = WatchOpener(appContext) { testMode.log }::onSnapshot,
+        )
     }
 
     /** The same for a Garmin watch (docs/garmin.md). */
@@ -112,6 +126,9 @@ class AppContainer(
 
     /** The second copy of the data of the page inside the app (docs/app-host.md). */
     val pageCopy: PageCopy by lazy { PageCopy(File(appContext.noBackupFilesDir, "page-copy.json")) }
+
+    /** What a server that is left hands to the phone's page; kept and excluded from backups as the copy is. */
+    val pageHand: PageCopy by lazy { PageCopy(File(appContext.noBackupFilesDir, "page-hand.json")) }
 
     /** Claims a pairing code under the phone's model name. */
     suspend fun claimPairing(
@@ -192,7 +209,10 @@ class AppContainer(
                     // Also after a press that saved a result for a set: that set is recorded no more.
                     onRecordedSet = { treadmillPage?.invoke() },
                 ),
-        )
+        ).also { recording ->
+            // For the watch: the snapshot says how far the set being recorded has got.
+            scope.launch { feedDistance(recording.state, recording::recordedDistance, watch::tellDistance) }
+        }
     }
 
     /** Saved treadmill sessions and their upload. */

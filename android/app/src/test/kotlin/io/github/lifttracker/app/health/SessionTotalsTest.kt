@@ -44,6 +44,13 @@ class SessionTotalsTest {
     }
 
     @Test
+    fun `energy, lean, bone and water are not asked for`() {
+        val dropped = listOf("CALORIES", "LEAN", "BONE", "WATER")
+        assertEquals(emptyList<String>(), requestedPermissions.filter { p -> dropped.any { it in p } })
+        assertEquals(readTypes.size + SessionMetric.entries.size, requestedPermissions.size)
+    }
+
+    @Test
     fun `distance, elevation gain and maximum speed are sent in SI units`() {
         val data = exercise(SessionTotals(distanceM = 5230.5, elevationGainM = 84.0, maxSpeedMps = 16.4))
         assertEquals(5230.5, data.distanceM!!, 0.0)

@@ -14,8 +14,11 @@ extension WebHost: WKNavigationDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async
         -> WKNavigationActionPolicy {
         guard let url = navigationAction.request.url, let loaded else { return .cancel }
-        if url.scheme?.lowercased() == "about" || WebOrigin.same(loaded.url, url.absoluteString) { return .allow }
         let mainFrame = navigationAction.targetFrame?.isMainFrame ?? true
+        if url.scheme?.lowercased() == "about" || WebOrigin.same(loaded.url, url.absoluteString) {
+            if mainFrame, navigationAction.navigationType == .reload { prepare(webView.configuration.userContentController) }
+            return .allow
+        }
         if mainFrame, let scheme = url.scheme?.lowercased(), externalSchemes.contains(scheme) {
             UIApplication.shared.open(url, options: [:], completionHandler: nil)
         }
@@ -34,11 +37,15 @@ extension WebHost: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        pageGone()
+        loadStarted(navigation)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        loadCommitted()
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        pageReady(webView)
+        pageReady(webView, navigation)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {

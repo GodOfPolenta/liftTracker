@@ -33,7 +33,7 @@ struct StopQuestion: View {
     private var stopButton: some View {
         Button {
             // Close to where the finger just was: a second touch at once does nothing.
-            if asked.duration(to: .now) >= .milliseconds(tapGuardMs) { onStop() }
+            if asked.duration(to: .now) >= .milliseconds(tapGuardMs) { SwipeGuard.tap(onStop) }
         } label: {
             Text(Strings.text("workout_stop"))
                 .font(Metrics.title(metrics.name + 2))

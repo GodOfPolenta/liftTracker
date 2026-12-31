@@ -28,6 +28,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The beep at the end of a rest. Android 17 silences an app in the background unless its foreground service
+         was started from the screen, which the one started at boot was not, or it has this and plays as an alarm. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Waiting for the phone after a restart, and opening the screen when a workout starts on it. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -55,10 +58,21 @@
         <activity
             android:name=".WorkoutActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop"
+            android:theme="@style/WorkoutScreen">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The phone opens it when a workout starts there (docs/watch-protocol.md). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:host="watch"
+                    android:path="/workout"
+                    android:scheme="lifttracker" />
             </intent-filter>
         </activity>
 

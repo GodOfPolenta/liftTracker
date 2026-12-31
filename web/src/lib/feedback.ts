@@ -6,7 +6,8 @@ import type { Workout, WorkoutExercise, WorkoutFeedback, WorkoutSet } from "./ty
 
 /** Reps in reserve offered as buttons; the last one means "this many or more". */
 export const RIR = [0, 1, 2, 3, 4] as const;
-export const PAIN = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+/** After "Any pain?" has been answered with yes; no is stored as 0. */
+export const PAIN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const ENERGY = [1, 2, 3, 4, 5] as const;
 
 const ASK_FOR_MS = 48 * 3_600_000;

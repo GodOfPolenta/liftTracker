@@ -23,6 +23,7 @@ from starlette.routing import Route
 
 from . import __version__
 from .access import add_access_routes
+from .animations import keep_updated
 from .assistant import Assistant
 from .coaching import PERSON_HEADER, acting, allowed, shown_workout
 from .config import Settings, load_settings
@@ -30,11 +31,14 @@ from .copying import COPY_HEADER, AwayMiddleware, Copier, sends_copies
 from .db import Database, Principal, next_seq, now_iso
 from .events import add_event_routes
 from .feedback import Feedback
+from .garmin import add_garmin_routes
 from .guard import GuardMiddleware
 from .health import add_health_routes
 from .heart import problem as heart_problem
 from .hub import add_hub_routes
+from .in_progress import InProgress, add_in_progress_routes
 from .mcp_server import AuthMiddleware, create_mcp
+from .stats import pauses_problem
 from .store import Store, check_numbers
 from .web import add_web_routes
 
@@ -106,7 +110,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     copier = Copier(db, settings.copy_url) if settings.copy_url else None
     feedback = Feedback(db, copier)
-    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError, feedback)
+    in_progress = InProgress(db)
+    mcp = create_mcp(db, settings, save_workout_for_mcp, ApiError, feedback, in_progress, copier)
     # Stateless JSON responses: no session state to keep; Host checks are off because the
     # bearer token (checked by AuthMiddleware) is what protects the endpoint.
     mcp_app = mcp.streamable_http_app(
@@ -121,8 +126,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         cleaning = asyncio.create_task(app.state.assistant.keep_clean())
         if copier is not None:
             threading.Thread(target=copier.run, name="copies", daemon=True).start()
+        stop = threading.Event()
+        if settings.animations_manifest is not None:
+            threading.Thread(target=keep_updated, args=(settings, stop), name="animations", daemon=True).start()
         async with mcp.session_manager.run():
             yield
+        stop.set()
         cleaning.cancel()
         if copier is not None:
             copier.stop()
@@ -161,7 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if COPY_HEADER in request.headers and sends_copies(db, principal.user_id):
             raise ApiError(409, "sends_copies", "a profile that sends copies does not take any")
         person = request.headers.get(PERSON_HEADER)
-        if person is None:
+        if not person:
             return principal
         other = acting(db, principal, person)
         if other is None:
@@ -191,7 +200,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if doc.id.lower() != workout_id:
             raise ApiError(400, "id_mismatch", "the document id differs from the path")
         check_numbers(raw)
-        wrong = heart_problem(raw.get("heart_rate"))
+        wrong = heart_problem(raw.get("heart_rate")) or pauses_problem(raw.get("pauses"))
         if wrong:
             raise ApiError(400, "invalid_document", wrong)
         updated_at = doc.updated_at.isoformat()
@@ -240,6 +249,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     add_hub_routes(app, db, settings, current_principal, ApiError, save_workout)
     add_health_routes(app, db, current_principal, ApiError)
     add_event_routes(app, settings, current_principal, ApiError)
+    add_in_progress_routes(app, in_progress, current_principal, ApiError)
+    add_garmin_routes(app, db, app.state.attempts, current_principal, ApiError)
 
     @app.get("/healthz")
     def health() -> dict[str, str]:

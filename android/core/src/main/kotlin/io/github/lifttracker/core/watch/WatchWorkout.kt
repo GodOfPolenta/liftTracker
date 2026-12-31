@@ -12,7 +12,14 @@ data class WatchView(
     val restS: Int,
     /** Id of the set done last. */
     val lastDone: String?,
-)
+    /** Started on this watch and not yet acknowledged by the phone. */
+    val own: Boolean = false,
+) {
+    /** Whether the watch offers to finish the workout. */
+    val canFinish: Boolean get() = own || workout.canEnd
+
+    val doneSets: Int get() = workout.sets.count { it.done }
+}
 
 /** The set whose pushes the watch is to measure; [reps] are those filled in, null when not set. */
 data class SetToMeasure(
@@ -75,6 +82,8 @@ object WatchWorkout {
                 WatchEventType.DONE -> done(index, event)
                 WatchEventType.UNDO -> undo(index)
                 WatchEventType.START -> start(index, event)
+                // Of the whole workout: they have no set, and what they change is in [WatchShown].
+                WatchEventType.BEGIN, WatchEventType.END -> Unit
             }
         }
 
@@ -141,18 +150,24 @@ object WatchWorkout {
         nowMs: Long,
     ): Int? = (nowMs - startedMs).floorDiv(MS_PER_S).toInt().takeIf { it >= 1 }
 
-    /** When a timed set signals: at its start and, with a goal, when that is reached. */
+    /**
+     * When a running time signals: at its start, unless [atStart] is false as for a cardio set, and, with a
+     * goal, when that is reached.
+     */
     fun signalTimes(
         startedMs: Long,
         goalS: Int?,
-    ): List<Long> = listOfNotNull(startedMs, goalS?.takeIf { it > 0 }?.let { startedMs + it * MS_PER_S })
+        atStart: Boolean = true,
+    ): List<Long> =
+        listOfNotNull(startedMs.takeIf { atStart }, goalS?.takeIf { it > 0 }?.let { startedMs + it * MS_PER_S })
 
     /** The next signal after [nowMs], or null when none is left or nothing runs. */
     fun nextSignalMs(
         startedMs: Long?,
         goalS: Int?,
         nowMs: Long,
-    ): Long? = startedMs?.let { start -> signalTimes(start, goalS).firstOrNull { it > nowMs } }
+        atStart: Boolean = true,
+    ): Long? = startedMs?.let { start -> signalTimes(start, goalS, atStart).firstOrNull { it > nowMs } }
 
     /**
      * The loads the picker offers: those the gym can make ([list]) and the current one. Without a list, steps

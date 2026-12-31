@@ -40,19 +40,25 @@ CREATE TABLE IF NOT EXISTS gym_shares (
     group_id TEXT NOT NULL REFERENCES groups(id),
     PRIMARY KEY (gym_id, group_id)
 );
--- Codes that give a copy of a gym while they last (docs/api.md, "Gyms").
+-- Codes that give a copy of a gym, or with `owner` the gym itself, while they last (docs/api.md, "Gyms").
 CREATE TABLE IF NOT EXISTS gym_codes (
     code_hash TEXT PRIMARY KEY,
     gym_id TEXT NOT NULL,
     user_id TEXT NOT NULL REFERENCES users(id),
     expires_at TEXT NOT NULL
 );
--- Who said yes to the coach of a group of theirs (docs/api.md, "Groups").
+-- Who said yes to a coach: of a group of theirs, or with `invited` one who invited them (docs/api.md, "Groups").
 CREATE TABLE IF NOT EXISTS coaching (
     user_id TEXT NOT NULL REFERENCES users(id),
     coach_id TEXT NOT NULL REFERENCES users(id),
     accepted_at TEXT NOT NULL,
     PRIMARY KEY (user_id, coach_id)
+);
+-- Invitations of `user_id`, who would like to be the coach of whoever accepts one, once.
+CREATE TABLE IF NOT EXISTS coach_invitations (
+    code_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    expires_at TEXT NOT NULL
 );
 -- Whose data also goes to another server (docs/api.md, "Copy to another server"). The token is a key to the
 -- profile there; changes up to done_seq have been sent, and since_seq is where things were at the start.
@@ -64,6 +70,15 @@ CREATE TABLE IF NOT EXISTS copies (
     done_seq INTEGER NOT NULL,
     copied_at TEXT,
     problem TEXT
+);
+-- Routines sent by a friend that still wait for an answer (docs/shared-routine.md).
+CREATE TABLE IF NOT EXISTS received_routines (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    from_id TEXT NOT NULL REFERENCES users(id),
+    name TEXT NOT NULL,
+    document TEXT NOT NULL,
+    sent_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS tokens (
     token_hash TEXT PRIMARY KEY,
@@ -186,7 +201,9 @@ CREATE TABLE IF NOT EXISTS proposals (
     created_at TEXT NOT NULL,
     decided_at TEXT,
     idempotency_key TEXT,
-    seq INTEGER NOT NULL
+    seq INTEGER NOT NULL,
+    -- {id, name, message, gym_id}: for a friend, sent by the app when the person approves it.
+    send_to TEXT
 );
 CREATE INDEX IF NOT EXISTS proposals_user ON proposals(user_id, status);
 
@@ -244,6 +261,70 @@ CREATE TABLE IF NOT EXISTS gym_changes (
     change TEXT NOT NULL,
     status TEXT NOT NULL
 );
+-- Changes to a workout written in the chat; the app applies them, and the server keeps what was chosen.
+CREATE TABLE IF NOT EXISTS workout_changes (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    at TEXT NOT NULL,
+    workout_id TEXT NOT NULL,
+    change TEXT NOT NULL,
+    status TEXT NOT NULL
+);
+-- The workout in progress of a person who connected an assistant, as the app last sent it (docs/api.md).
+CREATE TABLE IF NOT EXISTS workouts_in_progress (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    at TEXT NOT NULL,
+    workout TEXT NOT NULL
+);
+-- The workout in progress for a Garmin watch, and what the watch sent and no page has taken (docs/garmin.md).
+CREATE TABLE IF NOT EXISTS garmin_watches (
+    watch TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    seq INTEGER NOT NULL DEFAULT 0,
+    heart_at INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS garmin_snapshots (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    workout_id TEXT NOT NULL,
+    at TEXT NOT NULL,
+    snapshot TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS garmin_messages (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    watch TEXT NOT NULL,
+    workout_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    n INTEGER NOT NULL,
+    at TEXT NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (watch, kind, n)
+);
+-- The routines a Garmin watch can start: the latest list, the workouts prepared for the last lists, and those begun.
+CREATE TABLE IF NOT EXISTS garmin_routines (
+    user_id TEXT PRIMARY KEY REFERENCES users(id),
+    made INTEGER NOT NULL,
+    listed TEXT NOT NULL,
+    texts TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS garmin_prepared (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    id TEXT NOT NULL,
+    made INTEGER NOT NULL,
+    body TEXT NOT NULL,
+    PRIMARY KEY (user_id, id)
+);
+CREATE TABLE IF NOT EXISTS garmin_lists_used (
+    watch TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    made INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS garmin_begun (
+    user_id TEXT NOT NULL REFERENCES users(id),
+    workout_id TEXT NOT NULL,
+    at TEXT NOT NULL,
+    prepared TEXT,
+    PRIMARY KEY (user_id, workout_id)
+);
 -- Millionths of USD. The total has its own table: it must not shrink when a person is deleted.
 CREATE TABLE IF NOT EXISTS assistant_usage (
     user_id TEXT NOT NULL REFERENCES users(id),
@@ -267,12 +348,24 @@ MIGRATIONS = (
     ("tokens", "health", "INTEGER NOT NULL DEFAULT 1"),
     ("assistant_messages", "pictures", "INTEGER NOT NULL DEFAULT 0"),
     ("assistant_messages", "gym_id", "TEXT"),
+    ("assistant_messages", "workout", "TEXT"),
+    ("gym_codes", "owner", "INTEGER NOT NULL DEFAULT 0"),
+    ("workout_changes", "outside", "INTEGER NOT NULL DEFAULT 0"),
+    ("coaching", "invited", "INTEGER NOT NULL DEFAULT 0"),
+    # What friends see besides workouts and routines (docs/api.md, "Groups").
+    ("users", "friends_heart_rate", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "friends_routine_notes", "INTEGER NOT NULL DEFAULT 1"),
+    ("users", "friends_session_notes", "INTEGER NOT NULL DEFAULT 0"),
+    ("proposals", "send_to", "TEXT"),
+    ("tokens", "coached", "INTEGER NOT NULL DEFAULT 0"),
 )
 
 TOKEN_PREFIX = "lt_"  # noqa: S105 (a prefix, not a secret)
 #: Of a connection made with a sign-in: good for /mcp only, never for the rest of the API.
 ACCESS_PREFIX = "lto_"
 DEVICE_ID_LENGTH = 16
+#: The start of the hash of a watch's key names it in what it sends (docs/garmin.md).
+WATCH_ID_LENGTH = 12
 
 
 OWN, COACH, FRIEND = "own", "coach", "friend"
@@ -283,12 +376,16 @@ class Principal:
     user_id: str
     user_name: str
     scope: str  # read | read_write
-    actor: str  # user | ai | coach | friend
+    actor: str  # user | ai | coach | friend | watch
     #: Who is asking: the user (or their assistant), a coach or a friend (docs/api.md, "Seeing someone else").
     level: str = OWN
     #: An assistant the person did not allow to read health data: heart rate, sleep, body mass (docs/mcp.md).
     health: bool = True
-    #: False for the assistant inside the app: what it writes always waits for the person (docs/assistant.md).
+    #: An assistant that may work, one at a time, for all the people its owner coaches (docs/mcp.md, "For a coach").
+    coached: bool = False
+    #: What a friend sees besides workouts and routines, of `coaching.CHOICES`.
+    sees: frozenset[str] = frozenset()
+    #: False for the assistant inside the app and for that of a coach: what they write always waits (docs/assistant.md).
     direct: bool = True
 
     @property
@@ -321,6 +418,12 @@ class Database:
             for table, column, definition in MIGRATIONS:
                 if column not in {r["name"] for r in c.execute(f"PRAGMA table_info({table})")}:
                     c.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                    if (table, column) == ("tokens", "coached"):
+                        # Keys made before could be used for the people of a coach with `X-Person`; sign-ins could not.
+                        c.execute(
+                            "UPDATE tokens SET coached = 1 WHERE actor = 'ai' "
+                            "AND token_hash NOT IN (SELECT connection FROM oauth_tokens)"
+                        )
             # A server older than the roles: who was created first installed it.
             c.execute(
                 "UPDATE users SET role = 'admin' WHERE NOT EXISTS (SELECT 1 FROM users WHERE role = 'admin') "
@@ -428,7 +531,7 @@ class Database:
             )
         return expires
 
-    def claim_pairing(self, code: str, label: str) -> tuple[str, str, str] | None:
+    def claim_pairing(self, code: str, label: str, actor: str = "user") -> tuple[str, str, str] | None:
         """Uses a code up: token, user id and name, or None. Deleting the row is what makes it work once."""
         with self.connect() as c:
             row = c.execute(
@@ -438,7 +541,7 @@ class Database:
             if row is None:
                 return None
             name = c.execute("SELECT name FROM users WHERE id = ?", (row["user_id"],)).fetchone()["name"]
-            token = self.insert_token(c, row["user_id"], label, "read_write", "user")
+            token = self.insert_token(c, row["user_id"], label, "read_write", actor)
         return token, row["user_id"], name
 
     def devices(self, user_id: str, current: str) -> list[dict[str, Any]]:
@@ -484,20 +587,32 @@ class Database:
             ).fetchall()
 
     def create_token(
-        self, user_id: str, label: str, scope: str = "read_write", actor: str = "user", health: bool = True
+        self,
+        user_id: str,
+        label: str,
+        scope: str = "read_write",
+        actor: str = "user",
+        health: bool = True,
+        coached: bool = False,
     ) -> str:
         with self.connect() as c:
-            return self.insert_token(c, user_id, label, scope, actor, health)
+            return self.insert_token(c, user_id, label, scope, actor, health, coached)
 
     @staticmethod
     def insert_token(
-        c: sqlite3.Connection, user_id: str, label: str, scope: str, actor: str, health: bool = True
+        c: sqlite3.Connection,
+        user_id: str,
+        label: str,
+        scope: str,
+        actor: str,
+        health: bool = True,
+        coached: bool = False,
     ) -> str:
         token = TOKEN_PREFIX + secrets.token_urlsafe(32)
         c.execute(
-            "INSERT INTO tokens (token_hash, user_id, label, created_at, scope, actor, health) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (hash_token(token), user_id, label, now_iso(), scope, actor, int(health)),
+            "INSERT INTO tokens (token_hash, user_id, label, created_at, scope, actor, health, coached) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (hash_token(token), user_id, label, now_iso(), scope, actor, int(health), int(coached)),
         )
         return token
 
@@ -518,7 +633,8 @@ class Database:
         with self.connect() as c:
             return c.execute(query, args).rowcount
 
-    def principal_for_token(self, token: str, mcp: bool = False) -> Principal | None:
+    def principal_for_token(self, token: str, mcp: bool = False, watch: bool = False) -> Principal | None:
+        """Who a token belongs to. The key of a watch counts only where one is expected, and there nothing else does."""
         with self.connect() as c:
             key = hash_token(token)
             if token.startswith(ACCESS_PREFIX):
@@ -530,15 +646,19 @@ class Database:
                     return None
                 key = found["connection"]
             row = c.execute(
-                "SELECT t.user_id, t.scope, t.actor, t.health, u.name FROM tokens t JOIN users u ON u.id = t.user_id "
+                "SELECT t.user_id, t.scope, t.actor, t.health, t.coached, u.name "
+                "FROM tokens t JOIN users u ON u.id = t.user_id "
                 "WHERE t.token_hash = ? AND t.revoked_at IS NULL",
                 (key,),
             ).fetchone()
+            if row is not None and (row["actor"] == "watch") != watch:
+                return None
             if row is not None:
                 self._mark_used(c, key)
         if row is None:
             return None
-        return Principal(row["user_id"], row["name"], row["scope"], row["actor"], health=bool(row["health"]))
+        may = {"health": bool(row["health"]), "coached": bool(row["coached"])}
+        return Principal(row["user_id"], row["name"], row["scope"], row["actor"], **may)
 
     @staticmethod
     def _mark_used(c: sqlite3.Connection, key: str) -> None:
@@ -589,10 +709,11 @@ def _join(c: sqlite3.Connection, group_id: str, user_id: str) -> None:
 
 
 def _first_profile(c: sqlite3.Connection, user_id: str) -> None:
-    """New people see the machines of a gym; profiles older than this choice keep the home equipment.
+    """New people see the machines of a gym and are left out of the trial of the speed on the watch; profiles older
+    than these choices keep the home equipment and the speed. As NEW_PROFILE in web/src/lib/store.ts.
 
     Dated 1970, so that whatever a device sends replaces it."""
-    doc = {"id": user_id, "animation_gear": "gym", "updated_at": "1970-01-01T00:00:00Z"}
+    doc = {"id": user_id, "animation_gear": "gym", "push_speed": False, "updated_at": "1970-01-01T00:00:00Z"}
     c.execute(
         "INSERT INTO docs (kind, id, user_id, updated_at, document, seq) VALUES ('profile', ?, ?, ?, ?, ?)",
         (user_id, user_id, doc["updated_at"], json.dumps(doc), next_seq(c)),

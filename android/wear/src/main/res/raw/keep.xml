@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<!-- Read by Google Play services, not by our code: without this the release build removes it, and the phone
+     cannot find the watch to open it. The shrinker reads `tools:keep` only from here, not from `values/`. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@array/android_wear_capabilities" />

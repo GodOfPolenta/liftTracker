@@ -13,7 +13,7 @@ from .store import Store, StoreError, can_edit_gym
 #: them all (web/src/lib/gyms.ts): nothing is saved that the person has not seen.
 ALLOWED = {
     "barbell": ("bar_kg",),
-    "plate": ("mass_kg",),
+    "plate": ("mass_kg", "unlimited"),
     "dumbbell_handle": ("handle_kg", "max_plates_kg"),
     "fixed_weight": ("mass_kg", "subkind"),
     "adjustable_dumbbell": ("min_kg", "max_kg", "increment_kg"),
@@ -32,7 +32,9 @@ NEEDED = {
     "fixed_weight": ("mass_kg",),
     "adjustable_dumbbell": ("min_kg", "max_kg", "increment_kg"),
 }
-NUMBERS = sorted({k for keys in ALLOWED.values() for k in keys} - {"subkind"})
+NUMBERS = sorted({k for keys in ALLOWED.values() for k in keys} - {"subkind", "unlimited"})
+#: What is written as the quantity of unlimited plates, for the versions of the app that only count them.
+ENOUGH = 8
 MAX_ITEMS = 80
 MAX_NAME = 80
 MAX_KG = 1000
@@ -42,7 +44,13 @@ _ATTRIBUTES = {
     "description": "kg: bar_kg of a barbell, mass_kg of a plate or of one fixed weight, handle_kg of a handle to load "
     "with plates, min_kg, max_kg and increment_kg of dumbbells with a range (per hand), of a cable or of a machine",
     "properties": {k: {"type": "number"} for k in NUMBERS}
-    | {"subkind": {"type": "string", "enum": ["dumbbell", "kettlebell"]}},
+    | {
+        "subkind": {"type": "string", "enum": ["dumbbell", "kettlebell"]},
+        "unlimited": {
+            "type": "boolean",
+            "description": "of plates: as many as one needs, as in a commercial gym; leave quantity out",
+        },
+    },
 }
 PROPOSE_GYM_CHANGE = {
     "name": "propose_gym_change",
@@ -58,8 +66,17 @@ PROPOSE_GYM_CHANGE = {
                 "items": {
                     "type": "object",
                     "properties": {
-                        "kind": {"type": "string", "enum": list(ALLOWED)},
-                        "name": {"type": "string", "description": "in the language of the person, without the kg"},
+                        "kind": {
+                            "type": "string",
+                            "enum": list(ALLOWED),
+                            "description": "a kettlebell is a fixed_weight with subkind kettlebell, one item for each "
+                            "weight; other is for accessories (dip bars, rings, ab wheel), one item for each",
+                        },
+                        "name": {
+                            "type": "string",
+                            "description": "in the language of the person, without the kg, which only an accessory "
+                            "has in its name",
+                        },
                         "quantity": {
                             "type": "integer",
                             "description": "how many identical ones; of plates all of them, both sides together",
@@ -109,6 +126,9 @@ def _attributes(kind: str, value: Any) -> dict[str, Any]:
         if key == "subkind":
             if v not in ("dumbbell", "kettlebell"):
                 raise Refused("subkind must be dumbbell or kettlebell")
+        elif key == "unlimited":
+            if not isinstance(v, bool):
+                raise Refused("unlimited must be true or false")
         elif isinstance(v, bool) or not isinstance(v, int | float) or not 0 < v <= MAX_KG:
             raise Refused(f"{key} must be a number of kg above 0, at most {MAX_KG}")
         kept[key] = v
@@ -127,6 +147,10 @@ def _fields(kind: str, item: dict[str, Any]) -> dict[str, Any]:
         kept["quantity"] = n
     if "attributes" in item:
         kept["attributes"] = _attributes(kind, item["attributes"])
+        if kept["attributes"].get("unlimited"):
+            kept["quantity"] = ENOUGH
+        elif kept["attributes"].pop("unlimited", None) is False and "quantity" not in kept:
+            raise Refused("plates that are not unlimited need their quantity: ask the person")
     return kept
 
 
@@ -150,6 +174,9 @@ def _changed(item: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
     attributes = {**(item.get("attributes") or {}), **fields.get("attributes", {})}
     # The app's own mark of "there is one, nothing else is known" (web/src/lib/gymform.ts).
     attributes.pop("form_flag", None)
+    # A number for plates that nobody counted: now they are counted.
+    if "quantity" in fields and not fields.get("attributes", {}).get("unlimited"):
+        attributes.pop("unlimited", None)
     return {**item, **fields, "attributes": attributes}
 
 

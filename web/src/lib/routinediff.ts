@@ -3,6 +3,7 @@
 
 import { blocksOf } from "./groups";
 import { clock } from "./format";
+import { weekdaysOf } from "./plan";
 import { repsText } from "./routine";
 import { timedText } from "./tracking";
 import type { MessageKey } from "./messages";
@@ -28,15 +29,17 @@ export interface RoutineDiff {
   regrouped: boolean;
   /** Notes of the whole routine, when they differ. */
   notes?: { before: string; after: string };
+  /** Fixed days, when they differ. */
+  days?: { before: number[]; after: number[] };
 }
 
 type Say = (key: MessageKey) => string;
 
 /** Everything of a set that the workout follows: what is not written here changes without anyone seeing it. */
-function setText(s: RoutineSet, u: Units, say: Say): string {
+function setText(s: RoutineSet, u: Units, say: Say, eachSide: boolean): string {
   const mode = s.load_mode && s.load_mode !== "total" ? ` ${say(`mode.${s.load_mode}`)}` : "";
   return [
-    repsText(s) || timedText(s, u) || "–",
+    repsText(s) || (eachSide && s.duration_s ? `${timedText(s, u)} ${say("set.eachSide")}` : timedText(s, u)) || "–",
     ...(s.load_kg != null ? [`${u.load(s.load_kg)}${mode}`] : []),
     ...(s.rir != null ? [`RIR ${s.rir}`] : []),
     ...(s.set_type === "drop" || s.set_type === "failure" ? [say(`set.${s.set_type}`)] : []),
@@ -44,11 +47,11 @@ function setText(s: RoutineSet, u: Units, say: Say): string {
   ].join(" · ");
 }
 
-/** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". */
-export function setsText(sets: RoutineSet[], u: Units, say: Say): string {
+/** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". `eachSide`: their time is of one side. */
+export function setsText(sets: RoutineSet[], u: Units, say: Say, eachSide = false): string {
   const groups: { text: string; n: number }[] = [];
   for (const s of sets) {
-    const text = setText(s, u, say);
+    const text = setText(s, u, say, eachSide);
     const last = groups.at(-1);
     if (last?.text === text) last.n++;
     else groups.push({ text, n: 1 });
@@ -108,5 +111,6 @@ export function diffRoutine(before: RoutineContent, after: RoutineContent, u: Un
   const place = (e: RoutineExercise) => (pairs.has(e) ? before.exercises.indexOf(pairs.get(e)!) : before.exercises.length + after.exercises.indexOf(e));
   const regrouped = groups(before.exercises, (e) => before.exercises.indexOf(e)) !== groups(after.exercises, place);
   const notes = { before: before.notes ?? "", after: after.notes ?? "" };
-  return { ...(notes.before !== notes.after && { notes }), changes, same, regrouped, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
+  const days = { before: weekdaysOf(before), after: weekdaysOf(after) };
+  return { ...(days.before.join() !== days.after.join() && { days }), ...(notes.before !== notes.after && { notes }), changes, same, regrouped, reordered: kept.some((at, i) => i > 0 && at < kept[i - 1]!) };
 }

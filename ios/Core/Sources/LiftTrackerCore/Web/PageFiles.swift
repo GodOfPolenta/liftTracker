@@ -35,13 +35,20 @@ public func safeFileName(_ name: String) -> String {
     return String(clean.prefix(maxName - suffix.count)) + suffix
 }
 
-/// The second copy of the data of the page inside the app (`copyKeep`, `copyRead`), in one private file. It is part of the
-/// phone's own backup.
+/// A backup of the web app in one private file: the second copy of the data of the page inside the app (`copyKeep`,
+/// `copyRead`), part of the phone's own backup, or what a server that is left hands to that page (`handRead`).
 public final class PageCopy {
     private let file: URL
+    private let inBackups: Bool
 
     public init(folder: URL) {
         file = folder.appendingPathComponent("page-copy.json")
+        inBackups = true
+    }
+
+    public init(handIn folder: URL) {
+        file = folder.appendingPathComponent("page-hand.json")
+        inBackups = false
     }
 
     /// Puts `text` in place of the copy before: whole, or not at all. An empty text deletes the copy.
@@ -49,7 +56,7 @@ public final class PageCopy {
         if text.isEmpty {
             if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
         } else {
-            try PrivateFile.write(Data(text.utf8), to: file, inBackups: true)
+            try PrivateFile.write(Data(text.utf8), to: file, inBackups: inBackups)
         }
     }
 

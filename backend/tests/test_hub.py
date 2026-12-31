@@ -283,6 +283,12 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     index["bench-press"] = {"main": "back", "free_exercise_db": [builtin()[0][BENCH]["source_ref"]], "names": []}
     (folder / "index.json").write_text(json.dumps(index))
     assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
+    # An exercise of the project's own is named after its animation.
+    (folder / "kettlebell-swing-front.webp").write_bytes(b"swing")
+    (folder / "index.json").write_text(json.dumps(index | {"kettlebell-swing": {"main": "front", "names": []}}))
+    swing = next(e["id"] for e in builtin()[0].values() if e["source_ref"] == "kettlebell-swing")
+    assert client.get(f"/api/v1/media/{swing}", headers=h["alice"]).content == b"swing"
+    (folder / "index.json").write_text(json.dumps(index))
     # A second style: used when asked for, and each exercise falls back to the style it has.
     assert client.get("/api/v1/me", headers=h["alice"]).json()["animation_styles"] == ["drawn"]
     (folder / "3d").mkdir()
@@ -316,12 +322,25 @@ def test_shipped_animation_by_catalog_id_and_by_custom_name(env):
     index["bench-machine"] = {**index["bench-press"], "main": "front", "gear": "gym"}
     (folder / "index.json").write_text(json.dumps(index))
     (folder / "bench-machine-front.webp").write_bytes(b"machine")
-    assert client.get("/api/v1/me", headers=h["alice"]).json()["profile"]["animation_gear"] == "gym"  # someone new
+    someone_new = client.get("/api/v1/me", headers=h["alice"]).json()["profile"]
+    assert (someone_new["animation_gear"], someone_new["push_speed"]) == ("gym", False)
     assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"machine"
     assert client.get(f"/api/v1/media/{BENCH}?gear=home", headers=h["alice"]).content == b"bench-press-back"
     client.put("/api/v1/me/profile", json={"locale": "it", "updated_at": T1}, headers=h["alice"])
     assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"bench-press-back"
     assert client.get(f"/api/v1/media/{BENCH}?gear=gym", headers=h["alice"]).content == b"machine"
+    # Chosen for this exercise only, it wins over the profile.
+    only_here = {"animation_gears": {"Barbell_Bench_Press_-_Medium_Grip": "gym"}, "updated_at": T2}
+    client.put("/api/v1/me/profile", json=only_here, headers=h["alice"])
+    assert client.get(f"/api/v1/media/{BENCH}", headers=h["alice"]).content == b"machine"
+    client.put("/api/v1/me/profile", json={"locale": "it", "updated_at": T3}, headers=h["alice"])
+    # Marked "home", it is not sent to whoever asks for the machine.
+    marked = {**index, "bench-press": {**index["bench-press"], "gear": "home"}}
+    del marked["bench-machine"]
+    (folder / "index.json").write_text(json.dumps(marked))
+    assert client.get(f"/api/v1/media/{BENCH}?gear=gym", headers=h["alice"]).status_code == 404
+    assert client.get(f"/api/v1/media/{BENCH}?gear=home", headers=h["alice"]).content == b"bench-press-back"
+    (folder / "index.json").write_text(json.dumps(index))
     assert client.get(f"/api/v1/media/{own}?gear=gym", headers=h["alice"]).content == b"curl-21-front"
     # A set installed on the instance still wins over the shipped animation.
     (data / "media").mkdir()
@@ -336,6 +355,13 @@ def test_mcp_propose_validate_approve(env):
     found = ok(client, h["coach"], "search_exercises", query="bench press medium")["exercises"]
     assert found[0]["id"] == BENCH
     assert ok(client, h["coach"], "search_exercises", equipment_kind="machine")["exercises"] == []
+    free = ok(client, h["coach"], "search_exercises", equipment_kind="none", query="push", limit=200)["exercises"]
+    assert free and all(e["equipment_kinds"] == [] for e in free)
+    row = ok(client, h["coach"], "search_exercises", query="band row", only_available=False)["exercises"]
+    assert "Seated Band Row" in [e["name_en"] for e in row]
+    for wrong in ({"equipment_kind": "bodyweight"}, {"muscle": "pecs"}):
+        answer = call(client, h["coach"], "search_exercises", **wrong)
+        assert answer["isError"] and "must be one of" in answer["content"][0]["text"]
     assert ok(client, h["coach"], "get_equipment")["achievable"]["barbell_totals_kg"] == [20, 30, 60, 70, 100, 110]
     bad = ok(client, h["coach"], "propose_routine", name="Upper A", content=content(load=72.5, hand=13))
     assert bad["saved"] is False and [e["code"] for e in bad["validation"]["errors"]] == ["load_not_achievable"] * 2
@@ -504,6 +530,18 @@ def test_validation_names_what_the_format_does_not_have(env):
     assert (valid["ok"], valid["errors"], valid["warnings"]) == (True, [], [])
 
 
+def test_a_goblet_squat_is_done_with_a_dumbbell_as_one_load(env):
+    client, h, _ = env
+    squat = next(e for e in builtin()[0].values() if e["source_ref"] == "Goblet_Squat")
+    adjustable = {"id": "d", "kind": "adjustable_dumbbell", "name": "Dumbbells", "quantity": 2}
+    adjustable["attributes"] = {"min_kg": 2, "max_kg": 24, "increment_kg": 2}
+    doc = gym() | {"equipment": [adjustable]}
+    client.put(f"/api/v1/gyms/{GYM}", json=doc, headers=h["alice"])
+    one = {"set_type": "normal", "reps_min": 8, "reps_max": 8, "load_kg": 20, "load_mode": "total"}
+    routine = {"exercises": [{"key": "a", "exercise_id": squat["id"], "rest_s": 90, "sets": [one]}]}
+    assert ok(client, h["coach"], "validate_routine", content=routine)["warnings"] == []
+
+
 def test_a_superset_on_one_station_is_a_warning(env):
     client, h, _ = env
 
@@ -530,7 +568,7 @@ def test_a_superset_on_one_station_is_a_warning(env):
 
 def test_exercises_with_italian_instructions_have_an_italian_name_too():
     translated = [e for e in builtin()[0].values() if e["instructions_it"]]
-    assert len(translated) == 132
+    assert len(translated) == 161
     assert all(e["name_it"] and e["instructions_en"] for e in translated)
 
 
@@ -540,3 +578,21 @@ def test_the_catalog_holds_the_reviewed_instructions(lang):
     reviewed = json.loads(source.read_text(encoding="utf-8"))
     catalog = {e["source_ref"]: e[f"instructions_{lang}"] for e in builtin()[0].values()}
     assert {ref: catalog[ref] for ref in reviewed} == {ref: "\n".join(steps) for ref, steps in reviewed.items()}
+
+
+def test_plates_that_never_run_out() -> None:
+    def gym(bar: float, masses: list[float], *more: dict) -> dict:
+        plates = [{"kind": "plate", "quantity": 8, "attributes": {"mass_kg": m, "unlimited": True}} for m in masses]
+        return {"equipment": [{"kind": "barbell", "attributes": {"bar_kg": bar}}, *plates, *more]}
+
+    totals = loads.barbell_totals(gym(20, [20, 15, 10, 5, 2.5, 1.25]))
+    assert (totals[:3], totals[-1], len(totals)) == ([20, 22.5, 25], 520, 201)
+    assert loads.brief(totals) == [{"from": 20, "to": 520, "step": 2.5}]
+    pounds = [round(v * loads.KG_PER_LB, 5) for v in (45, 35, 25, 10, 5, 2.5)]
+    totals = loads.barbell_totals(gym(pounds[0], pounds))
+    assert len(totals) == 221
+    assert [round(v / loads.KG_PER_LB, 2) for v in totals[:4]] == [45, 50, 55, 60]
+    counted = {"kind": "plate", "quantity": 2, "attributes": {"mass_kg": 5}}
+    # The two units are not put on the same bar; plates that are counted go with both.
+    assert loads.barbell_totals(gym(20, [20, pounds[0]], counted))[:5] == [20, 30, 60, 60.82332, 70]
+    assert loads.brief([1, 2, 3]) == [1, 2, 3]

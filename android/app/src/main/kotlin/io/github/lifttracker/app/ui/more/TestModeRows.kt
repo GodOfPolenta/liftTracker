@@ -4,6 +4,8 @@ package io.github.lifttracker.app.ui.more
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,15 +17,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.lifttracker.app.LiftTrackerApplication
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.treadmill.TreadmillPhase
 import io.github.lifttracker.app.ui.components.AppSwitch
+import io.github.lifttracker.app.ui.components.DestroyButton
+import io.github.lifttracker.app.ui.components.DialogBackButton
+import io.github.lifttracker.app.ui.components.PageMargin
+import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.SettingsRow
-import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.core.testlog.TestMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -33,12 +41,29 @@ import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** The test mode switch and, once there are files, what can be done with them. */
+/** Whether the test mode is on: the pages used for testing are offered only then. */
 @Composable
-fun TestModeRows() {
+fun testModeEnabled(): Boolean {
     val context = LocalContext.current
     val mode = remember { (context.applicationContext as LiftTrackerApplication).container.testMode }
     val enabled by mode.enabled.collectAsStateWithLifecycle()
+    return enabled
+}
+
+/**
+ * The test mode switch, the pages used for testing while it is on and, once there are files, what can
+ * be done with them.
+ */
+@Composable
+fun TestModeRows(
+    onOpenSensors: () -> Unit,
+    onOpenProbe: () -> Unit,
+) {
+    val context = LocalContext.current
+    val container = remember { (context.applicationContext as LiftTrackerApplication).container }
+    val mode = container.testMode
+    val enabled by mode.enabled.collectAsStateWithLifecycle()
+    val treadmill by container.treadmill.state.collectAsStateWithLifecycle()
     var changes by remember { mutableIntStateOf(0) }
     val hasFiles by produceState(false, enabled, changes) {
         value =
@@ -56,16 +81,32 @@ fun TestModeRows() {
         onClick = { mode.setEnabled(!enabled) },
         trailing = { AppSwitch(checked = enabled, onCheckedChange = mode::setEnabled) },
     )
+    if (enabled) {
+        SettingsRow(
+            stringResource(R.string.more_sensors),
+            stringResource(R.string.more_sensors_desc),
+            onClick = onOpenSensors,
+        )
+        // The test page makes its own connection: not offered while a machine is connected or recording.
+        if (treadmill.phase == TreadmillPhase.IDLE) {
+            SettingsRow(
+                stringResource(R.string.treadmill_open_probe),
+                stringResource(R.string.treadmill_open_probe_desc),
+                onClick = onOpenProbe,
+            )
+        }
+    }
     if (hasFiles) {
         SettingsRow(
             stringResource(R.string.test_mode_share),
             stringResource(R.string.test_mode_share_desc),
             onClick = { scope.launch { share(context, mode) } },
         )
-        SettingsRow(
+        SecondaryButton(
             stringResource(R.string.test_mode_delete),
-            stringResource(R.string.test_mode_delete_desc),
             onClick = { confirmDelete = true },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = PageMargin, vertical = 10.dp),
+            danger = true,
         )
     }
     if (confirmDelete) {
@@ -74,9 +115,8 @@ fun TestModeRows() {
             title = { Text(stringResource(R.string.test_mode_delete)) },
             text = { Text(stringResource(R.string.test_mode_delete_confirm)) },
             confirmButton = {
-                TextAction(
+                DestroyButton(
                     stringResource(R.string.action_delete),
-                    danger = true,
                     onClick = {
                         confirmDelete = false
                         scope.launch {
@@ -86,9 +126,7 @@ fun TestModeRows() {
                     },
                 )
             },
-            dismissButton = {
-                TextAction(stringResource(R.string.action_back), onClick = { confirmDelete = false })
-            },
+            dismissButton = { DialogBackButton(onClick = { confirmDelete = false }) },
         )
     }
 }

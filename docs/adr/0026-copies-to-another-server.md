@@ -19,6 +19,7 @@ let the friends' side reach it.
 
 1. **The server at home opens every connection**, to send copies and to read. The other one has no key and no address
    to come back with. Copies go one way: nothing over there changes the data at home.
+   (2026-12-30: it also sends a routine to a friend there, and reads the routines that wait for the person. ADR 0037.)
 2. **Off by default, and the address comes from whoever runs the server** (`LIFTTRACKER_COPY_URL`), as in
    ADR 0023: a server that called addresses typed in by its users could be used to reach its own network.
    Redirects are not followed. `https://` is required.
@@ -26,6 +27,7 @@ let the friends' side reach it.
    no new way to get in: over there the copies are one more device, which can be disconnected.
 4. **The friend level, always.** Workouts with their heart rate, routines and what they need: own exercises and
    gyms. Health data, measurements and how one felt have no path in the code, not a setting.
+   Notes and heart rate are copied, and whether friends see them is chosen on the other server (2026-12-30).
 5. **The original wins later, not at once.** The newest `updated_at` stays, as in every other sync. Changes
    made over there are not brought back.
 6. **Looking comes with the copies.** While they are on, the app at home shows the friends of the other server like

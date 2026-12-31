@@ -8,21 +8,25 @@ Kotlin + Jetpack Compose app, single multi-module Gradle project:
 | `:app` | Phone / tablet app: Compose UI, Room database, manual dependency injection (`AppContainer`). |
 | `:wear` | Wear OS app: the workout on the wrist (ADR 0017), the liftTracker BLE sensor (ADR 0013) and a heart rate strap. |
 
-**Status:** project skeleton, the full database schema of `docs/data-model.md`, a
-profile screen, treadmill recording with a heart rate range held by the incline, and the
-watch sensor app. Workouts and routines come next.
+**Status:** in use on phone and watch. The app shows the [web app](../web/), of your server or the one it carries, and adds what a
+browser cannot do: the rest notification, the watch, treadmill and other cardio machines, Health Connect. What is still on trial
+is in the [roadmap](../docs/backlog.md).
 
 ## Install the APK (no build needed)
 
-Signed APKs will be attached to every [GitHub Release](https://github.com/GodOfPolenta/liftTracker/releases). Until the first
-release, each CI run of a pull request publishes a debug APK as the `android-build`
-artifact.
+Take `liftTracker-X.Y.Z.apk` from the latest [release](https://github.com/PolentaLabs/liftTracker/releases); the one with `wear` in its
+name is for the watch. [Obtainium](https://github.com/ImranR98/Obtainium) keeps it up to date: add the address of this repository and turn on
+"Include prereleases". Each CI run of a pull request also publishes a debug APK, as the `android-build` artifact.
 
 For a Garmin watch see [`garmin/`](../garmin/).
 
 ## Install the watch app (Wear OS 4 or later)
 
-The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
+Invited testers install it from the Play Store, on the watch or from the phone by choosing the watch, with no PC (`docs/releasing.md`).
+When a workout starts, the phone opens it on the watch (ADR 0040); if that fails the watch vibrates and shows a notification to tap. Install both apps
+from the same place, Play Store or GitHub: otherwise the phone cannot open the one on the watch.
+
+The app of the GitHub releases is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 
 1. Install the Android platform tools: `winget install Google.PlatformTools`, then
    reopen PowerShell.
@@ -34,24 +38,39 @@ The watch app is installed from a PC with `adb`, over Wi-Fi (PowerShell):
 4. Back in Wireless debugging the watch shows another `IP:PORT` (for connecting). On the
    PC: `adb connect IP:PORT`.
 5. `adb install -r liftTracker-wear-X.Y.Z.apk` (or the debug APK).
-6. Once only, so that the workout opens on the watch by itself when you start it on the phone:
-   `adb shell appops set io.github.lifttracker.wear SYSTEM_ALERT_WINDOW allow`. Without it the watch may only
+6. Once only, so that the workout opens on the watch even if the phone cannot open it there:
+   `adb shell appops set io.github.lifttracker.app SYSTEM_ALERT_WINDOW allow`. Without it the watch may only
    show a notification to tap. (For the debug APK the name ends in `.debug`.) Then open liftTracker on the watch once.
+   Some watches also pause apps while the screen is off, and the workout then opens only when it lights up. Taking liftTracker out of the battery saving may help:
+   `adb shell dumpsys deviceidle whitelist +io.github.lifttracker.app`.
 7. Turn Wireless debugging off again to save battery.
+
+Up to version 0.9.0 the watch app had the id `io.github.lifttracker.wear`, so later ones do not update it: remove it first with
+`adb uninstall io.github.lifttracker.wear`, then install the new one and repeat step 6. The recordings of the test mode go away with it.
 
 The watch app adds one entry to the app list, **liftTracker**: the workout in progress on the
 phone, to confirm sets from the wrist (see below). When no workout is in progress, **More**
-opens its two other uses:
+opens its other uses:
 
-- **Sensor**: tap **Start sensor** and allow nearby devices and notifications. The phone
-  then finds the watch like any liftTracker sensor;
-- **HR strap**: broadcasts the heart rate like a Bluetooth chest strap.
+- **HR strap**: broadcasts the heart rate like a Bluetooth chest strap;
+- **Sensor** (for testing, shown under the **Test mode** switch only while it is on): tap
+  **Start sensor** and allow nearby devices and notifications. The phone then finds the watch
+  like any liftTracker sensor.
+
+## Pages used for testing
+
+On the phone, turning on **Test mode** (in **More**) also shows two rows under the switch:
+
+- **Movement sensors (test)**: records the raw movements of the watch or of a sensor. The
+  sensor line of the phone's own workout pages appears only in test mode too.
+- **Cardio machine test**: shows what a machine sends over Bluetooth and lets you try the commands.
+  The row is hidden while the app is connected to a machine or recording it.
 
 ## Connect the app to your server (optional)
 
 No token has to be typed.
 
-1. In the web app of your server, on a device that is already connected, open **Settings → Devices and people →
+1. In the web app of your server, on a device that is already connected, open **Settings → Devices →
    Connect a device**. It shows a QR code and an 8-character code, valid for 10 minutes.
 2. Scan the QR code with the phone's camera, open the page and choose to open the app. Check the
    address the app shows and tap **Connect**.
@@ -66,10 +85,10 @@ With a server configured (More → Server), the app can copy what other apps and
 store in [Health Connect](https://developer.android.com/health-and-fitness/health-connect)
 to your own server, read only:
 
-- body mass, lean, bone and body water mass, body fat, height;
+- body mass, body fat;
 - heart rate, resting heart rate, heart rate variability, VO₂ max;
-- sleep with its stages, steps, active and total energy;
-- activities (type, title and, when the recording app wrote them, energy, steps, distance,
+- sleep with its stages, steps;
+- activities (type, title and, when the recording app wrote them, steps, distance,
   elevation gain and maximum speed). Routes are not read.
 - distance, elevation gain and speed are read only as totals of an activity (for speed, only
   the maximum).
@@ -103,6 +122,9 @@ the screen off. Allow notifications when asked (Android 13 and later): without t
 gives no signal in the background. Sound and vibration can be changed per channel in the
 phone's notification settings.
 
+For a phone kept on vibrate or silent, the page's Settings, "Gym and rest", can turn on a beep:
+two short tones at the volume of the alarms, instead of the notification's sound (off at first).
+
 ## Log sets from the watch (optional)
 
 The workout of the **Workout** tab can be followed and ticked off on a Wear OS watch
@@ -116,7 +138,7 @@ watch app and Bluetooth on both; no pairing is needed for it.
 3. Start a workout on the phone. The watch shows the set to do: turn the crown or bezel to
    change the selected number (tap the other one to select it), then tap the check mark.
    For a few seconds the button undoes the confirmation. The watch vibrates when the rest
-   ends.
+   ends; on Wear OS it can also beep, on vibrate or silent too (Settings, "Gym and rest").
 
 In squat, bench press and overhead press with a barbell the watch also measures how fast each
 rep goes up (rules: [`docs/push-speed.md`](../docs/push-speed.md)). There is nothing to do or to
@@ -124,8 +146,10 @@ look at: it appears in the finished workout. It needs at least 3 reps, confirmed
 just after the set. The accelerometer stays on while such a set is due, at most 4 hours per
 workout.
 
-Sets confirmed with the phone out of range are kept on the watch and sent later. Start and
-finish the workout on the phone. The phone remembers the first watch it finds; turn the
+Sets confirmed with the phone out of range are kept on the watch and sent later. The phone connects
+during a workout, also with the screen off; without one, only while the app is on the screen, searching for at most
+a minute after it was opened and with no notification, to send the routines and receive what was done on the watch.
+A workout can be started and finished on either. The phone remembers the first watch it finds; turn the
 option off and on to use another one.
 
 With the permission, the watch measures the heart rate while a workout is in progress,
@@ -161,12 +185,13 @@ screen connects to it by itself, and another one can be picked from the list.
   speed stays on the console. It turns itself off if you change the incline on the console.
   **Stop the belt** stops the treadmill. This is a training aid, not a safety system: use the
   treadmill's safety key.
+- The range starts at 100–115 beats per minute, with an incline of at most 3 %, the same for everybody. Turning it on without
+  ever having changed or confirmed it first asks whether it is right for you.
 - Opened from a cardio set of the web app, saving fills in and ticks that set.
 
 Saved sessions stay on the phone and, with a server configured (More → Server), are uploaded
 to it; the ones still waiting are retried when the Treadmill screen or the app is opened.
-Deleting one on the phone does not delete it on the server. The previous test screen is under
-**Bluetooth test** on the same page.
+Deleting one on the phone does not delete it on the server.
 
 ### Gym test
 
@@ -202,7 +227,7 @@ You need about 10 GB of free disk space.
 
    ```powershell
    cd $HOME
-   git clone https://github.com/GodOfPolenta/liftTracker.git
+   git clone https://github.com/PolentaLabs/liftTracker.git
    ```
 
 4. In Android Studio choose **Open** and select the `liftTracker\android` folder (not the
@@ -223,7 +248,7 @@ all the same, but only offers to connect a server.
    ```powershell
    cd $HOME\liftTracker\web
    npm ci
-   $env:ANIMATIONS_URL = "https://godofpolenta.github.io/liftTracker/animations/"
+   $env:ANIMATIONS_URL = "https://polentalabs.github.io/liftTracker/animations/"
    npm run build:local
    Remove-Item Env:ANIMATIONS_URL
    ```
@@ -247,6 +272,5 @@ From PowerShell, inside `liftTracker\android`:
   (Italian).
 - The Room schema JSON in `app/schemas/` is committed; a schema change bumps the database
   version and adds a tested migration, never a destructive one.
-- Package and application ids: `io.github.lifttracker.app` (phone) and
-  `io.github.lifttracker.wear` (watch), fixed: changing them would stop updates of
-  installed apps. Debug builds add `.debug`.
+- Application id: `io.github.lifttracker.app` for phone and watch, as Google Play wants, fixed: changing it would stop updates of
+  installed apps. Debug builds add `.debug`. The code of the watch app stays in the package `io.github.lifttracker.wear`.

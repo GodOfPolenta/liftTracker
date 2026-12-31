@@ -10,22 +10,28 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.lifttracker.app.R
+import io.github.lifttracker.app.network.LocalNetworkAccess
+import io.github.lifttracker.app.ui.components.LocalNetworkNotice
 import io.github.lifttracker.app.ui.components.TextAction
+import io.github.lifttracker.app.ui.components.rememberBlocked
 import io.github.lifttracker.core.sync.ClaimResult
 
 @Composable
 fun PairingDialog(
     state: PairingState,
+    localNetwork: LocalNetworkAccess,
     onConnect: () -> Unit,
     onCancel: () -> Unit,
 ) {
+    val blocked = rememberBlocked(localNetwork, state.link.server, state.failure == ClaimResult.Unreachable)
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text(stringResource(R.string.pair_title)) },
-        text = { PairingText(state) },
+        text = { PairingText(state, blocked) },
         confirmButton = {
             TextAction(stringResource(R.string.pair_connect), onClick = onConnect, enabled = !state.connecting)
         },
@@ -36,7 +42,10 @@ fun PairingDialog(
 }
 
 @Composable
-private fun PairingText(state: PairingState) {
+private fun PairingText(
+    state: PairingState,
+    blocked: Boolean,
+) {
     val error = MaterialTheme.colorScheme.error
     Column(
         modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -45,10 +54,17 @@ private fun PairingText(state: PairingState) {
         Text(state.link.server, style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.pair_text))
         state.replaces?.let { Text(stringResource(R.string.pair_replaces, it)) }
+        if (state.unsent > 0) {
+            Text(pluralStringResource(R.plurals.server_move_unsent, state.unsent, state.unsent), color = error)
+        }
         if (state.leavesPhonePage) Text(stringResource(R.string.server_phone_stays))
         if (state.cleartextWarning) Text(stringResource(R.string.server_cleartext_warning), color = error)
         if (state.connecting) Text(stringResource(R.string.pair_connecting))
-        state.failure?.let { Text(claimFailureText(it), color = error) }
+        if (blocked) {
+            LocalNetworkNotice()
+        } else {
+            state.failure?.let { Text(claimFailureText(it), color = error) }
+        }
     }
 }
 

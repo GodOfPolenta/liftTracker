@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.wear
 
+import io.github.lifttracker.core.watch.WatchRoutines
 import io.github.lifttracker.core.watch.WatchView
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -45,6 +46,19 @@ data class WorkoutState(
     val measuringSinceElapsedMs: Long? = null,
     val turned: TurnedReps? = null,
     val turnedLoad: TurnedLoad? = null,
+    /** The service has read what is stored: before that nothing is known about routines. */
+    val loaded: Boolean = false,
+    val routines: WatchRoutines? = null,
+    /** Ids of the prepared workouts started since the list was made. */
+    val begun: Set<String> = emptySet(),
+    /** The workout finished from this watch, until the screen has said so. */
+    val ended: EndedHere? = null,
+    /** Since when (`elapsedRealtime`) the hint on how to finish is shown. */
+    val hintAtElapsedMs: Long? = null,
+    /** Id of the workout it was shown for. */
+    val hintWorkout: String? = null,
+    /** When (`elapsedRealtime`) a workout was started here: the button under the finger waits a moment. */
+    val begunAtElapsedMs: Long? = null,
 )
 
 /** State shared by [WorkoutService] and [WorkoutActivity] (same process). */

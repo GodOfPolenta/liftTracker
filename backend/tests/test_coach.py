@@ -7,8 +7,9 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from test_mcp import call, env, ok  # noqa: F401 (env is a fixture)
 
-from lifttracker_backend import coach, lifts
+from lifttracker_backend import coach, lifts, loads
 from lifttracker_backend.admin import main as admin_main
+from lifttracker_backend.for_friends import by_exercise
 from lifttracker_backend.mcp_server import INSTRUCTIONS, ROUTINE_GUIDE
 from lifttracker_backend.store import StoreError
 
@@ -120,8 +121,9 @@ def test_increases_in_a_row():
 def test_next_routine_skips_the_ones_out_of_use():
     now = datetime(2026, 12, 23, tzinfo=UTC)
     dates = {"old": "2026-10-01T18:00:00Z", "a": "2026-12-20T18:00:00Z", "b": "2026-12-22T18:00:00Z", "new": None}
-    assert coach._next_routine([{"id": k, "last_done_at": v} for k, v in dates.items()], now) == "a"
-    assert coach._next_routine([{"id": "new", "last_done_at": None}], now) is None
+    plans = [{"id": k, "last_done_at": v, "weekdays": [], "once": False} for k, v in dates.items()]
+    assert coach._next_routine(plans, {}, "UTC", now) == "a"
+    assert coach._next_routine(plans[-1:], {}, "UTC", now) is None
 
 
 def test_implausible_sessions_are_named():
@@ -146,6 +148,13 @@ def test_compare_with_plan_tells_skipped_partial_and_added():
     assert [a["done"][0]["reps"] for a in result["added"]] == [10]
 
 
+def test_session_notes_are_told_with_their_exercise():
+    done = session("2026-12-20", [8])
+    assert coach.session_notes(done) == []
+    done["exercises"][0] |= {"notes": "Seat at 4", "session_notes": "Shoulder stiff"}
+    assert [n["note"] for n in coach.session_notes(done)] == ["Shoulder stiff"]
+
+
 def test_progression_without_history_or_target():
     assert status([])["status"] == "no_history"
     plank = {"set_type": "normal", "duration_s": 60}
@@ -156,6 +165,40 @@ def test_progression_prefers_sessions_of_the_same_routine():
     own, other = session("2026-12-18", [8, 8, 8]), session("2026-12-20", [4, 4, 4], routine=OTHER)
     assert status([own, other])["status"] == "increase"
     assert status([other])["sessions"][0]["workout_id"] == other["id"]
+
+
+def test_kettlebells_are_not_dumbbells():
+    def item(kg, **more):
+        return {"kind": "fixed_weight", "quantity": 1, "attributes": {"mass_kg": kg, **more}}
+
+    bells = {"equipment": [item(24, subkind="kettlebell"), item(16, subkind="kettlebell")]}
+    swing = {"source_ref": "kettlebell-swing", "equipment_kinds": ["fixed_weight"]}
+    curl = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"]}
+    assert (loads.kettlebell_loads(bells), loads.dumbbell_loads(bells)) == ([16, 24], [])
+    assert loads.kinds_needed(swing) & loads.kinds_in(bells)
+    assert not loads.kinds_needed(curl) & loads.kinds_in(bells)
+    dumbbells = {"equipment": [item(10)]}
+    assert not loads.kinds_needed(swing) & loads.kinds_in(dumbbells)
+    assert loads.kinds_needed(curl) & loads.kinds_in(dumbbells)
+    assert coach.next_load(bells, swing, 16, "total") == 24
+    assert coach.next_load(bells, swing, 24, "total") is None
+    assert coach.next_load(bells, {**swing, "source_ref": "Double_Kettlebell_Jerk"}, 16, "total") is None
+
+
+def test_a_load_in_one_hand_can_be_a_kettlebell():
+    gym = {
+        "equipment": [
+            {"kind": "fixed_weight", "name": "Kettlebell 16", "attributes": {"mass_kg": 16}},
+            {"kind": "adjustable_dumbbell", "attributes": {"min_kg": 2, "max_kg": 10, "increment_kg": 2}},
+        ]
+    }
+    jerk = {"source_ref": "Double_Kettlebell_Jerk", "equipment_kinds": ["fixed_weight"]}
+    walk = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell", "kettlebell"]}
+    curl = {"equipment_kinds": ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"]}
+    assert loads.loads_in_hand(gym, jerk) == [16]
+    assert loads.loads_in_hand(gym, walk) == [2, 4, 6, 8, 10, 16]
+    assert loads.loads_in_hand(gym, curl) == [2, 4, 6, 8, 10]
+    assert loads.kinds_needed(walk) & {"kettlebell"}
 
 
 def test_next_load_is_never_invented():
@@ -300,6 +343,68 @@ def test_context_brings_everything_together(hub):
     assert {g["code"] for g in context["gaps"]} == {"no_limitations", "no_effort"}
 
 
+def test_next_routine_follows_the_fixed_days():
+    now = datetime(2026, 12, 23, 23, 30, tzinfo=UTC)  # already Thursday in Rome
+    old = "2026-12-01T12:00:00Z"
+
+    def plan(name: str, days: list[int], done: str | None) -> dict:
+        return {"id": name, "weekdays": days, "last_done_at": done, "once": False}
+
+    def following(*plans: dict, updated: str = old) -> str | None:
+        return coach._next_routine(
+            list(plans),
+            {p["id"]: {"updated_at": updated, "position": -i} for i, p in enumerate(plans)},
+            "Europe/Rome",
+            now,
+        )
+
+    monday, thursday = plan("mon", [1], None), plan("thu", [4], None)
+    saturday = plan("sat", [6], "2026-12-19T10:00:00Z")
+    free = plan("free", [], "2026-12-20T18:00:00Z")
+    assert following(free, monday, thursday, saturday) == "thu"
+    assert following(free, monday, saturday) == "mon"
+    assert following(free, monday, saturday, updated="2026-12-22T12:00:00Z") == "free"
+    assert following(saturday, plan("mon", [1], "2026-12-22T18:00:00Z")) == "sat"
+    assert following(plan("a", [4], None), plan("b", [4], None)) == "b"  # by position, as in the app
+    assert following(plan("never", [], None)) is None
+
+
+def test_an_assistant_sets_the_days_and_does_not_lose_them(hub):
+    client, _, ai, _ = hub
+    days = [{"op": "set_weekdays", "weekdays": [1, 4]}]
+    patch = ok(client, ai, "propose_routine_patch", routine_id=RT, rationale="Twice a week", changes=days)
+    assert patch["content"]["weekdays"] == [1, 4] and patch["content"]["exercises"]
+    ok(client, ai, "withdraw_proposal", proposal_id=patch["id"])
+    assert (
+        coach.apply_changes(content() | {"weekdays": [1]}, [{"op": "set_weekdays", "weekdays": []}])["weekdays"] == []
+    )
+    bad = ok(client, ai, "validate_routine", content=content() | {"weekdays": [0]})
+    assert not bad["ok"] and "weekdays" in bad["errors"][0]["message"]
+    assert not ok(client, ai, "validate_routine", content=content() | {"weekdays": [1], "once": True})["ok"]
+
+
+def test_a_new_version_keeps_the_days_and_a_variant_does_not_take_them(hub):
+    client, me, ai, _ = hub
+    doc = {"name": "Upper", "content": content() | {"weekdays": [1, 4]}, "updated_at": "2026-12-29T08:00:00Z"}
+    assert client.put(f"/api/v1/routines/{RT}", json=doc | {"id": RT}, headers=me).status_code == 200
+    assert ok(client, ai, "list_routines")["routines"][0]["weekdays"] == [1, 4]
+    assert ok(client, ai, "get_coach_context")["routines"][0]["weekdays"] == [1, 4]
+    whole = ok(client, ai, "propose_routine", name="Upper", routine_id=RT, content=content())
+    assert whole["content"]["weekdays"] == [1, 4]
+    # Days chosen while a proposal that does not speak of them waits are kept by approving it.
+    client.put(f"/api/v1/routines/{RT}", json=doc | {"id": RT, "content": content()}, headers=me)
+    whole = ok(client, ai, "propose_routine", name="Upper", routine_id=RT, content=content())
+    client.put(f"/api/v1/routines/{RT}", json=doc | {"id": RT, "updated_at": "2026-12-29T09:00:00Z"}, headers=me)
+    approve = client.post(f"/api/v1/proposals/{whole['id']}/decision", json={"decision": "approve"}, headers=me)
+    assert approve.status_code == 200
+    assert client.get(f"/api/v1/routines/{RT}", headers=me).json()["content"]["weekdays"] == [1, 4]
+    change = [{"op": "set_load", "key": "e1", "load_kg": 62.5}]
+    other = ok(
+        client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=change, as_new=True, name="Travel"
+    )
+    assert "weekdays" not in other["content"]
+
+
 def test_compare_uses_the_revision_that_was_trained(hub):
     client, me, ai, bob = hub
     wid = put_session(client, me, session(recent(1), [8, 8, 8]) | {"routine_revision": 1})
@@ -382,6 +487,35 @@ def test_patch_becomes_the_only_pending_proposal(hub):
     mine = {"id": RT, "name": "Upper", "content": content([planned(8, 10)]), "updated_at": "2030-01-01T00:00:00Z"}
     assert client.put(f"/api/v1/routines/{RT}", json=mine, headers=me).is_success
     assert ok(client, ai, "get_coach_context")["proposals"]["pending"][0]["outdated"] is True
+
+
+def test_an_added_exercise_gets_a_key_that_was_never_used():
+    start = {"exercises": [{"key": "e1"}, {"key": "e2"}]}
+    changes = [{"op": "remove", "key": "e2"}, {"op": "add", "exercise": {"exercise_id": EX, "sets": []}}]
+    changes.append({"op": "add", "exercise": {"key": "e3", "exercise_id": EX, "sets": []}})
+    assert [e["key"] for e in coach.apply_changes(start, changes)["exercises"]] == ["e1", "e4", "e3"]
+
+
+def test_a_new_name_alone_is_a_change_of_the_same_routine(hub):
+    client, _, ai, _ = hub
+    renamed = ok(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[], name="Light legs")
+    assert (renamed["routine_id"], renamed["name"]) == (RT, "Light legs")
+    assert renamed["content"] == ok(client, ai, "get_routine", routine_id=RT)["content"]
+    assert call(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[])["isError"]
+    # It would take the place of the change that waits, and lose it.
+    assert call(client, ai, "propose_routine_patch", routine_id=RT, rationale="x", changes=[], name="Legs")["isError"]
+
+
+def test_the_oldest_day_of_a_friend_shows_how_it_is_going():
+    def day(n: int) -> dict:
+        done = {"set_type": "normal", "reps": 5, "load_kg": 50 + n, "load_mode": "total", "completed": True}
+        entry = {"exercise": {"id": "a"}, "sets": [done]}
+        return {"started_at": f"2026-12-{n:02d}T10:00:00Z", "exercises": [entry, entry]}
+
+    (four,) = by_exercise([day(n) for n in (9, 7, 5, 3, 1)])
+    assert [d["on"][-2:] for d in four["last"]] == ["09", "07", "05"]
+    assert (four["days"], four["first"]["sets"][0]["load_kg"]) == (5, 51)
+    assert "first" not in by_exercise([day(1)])[0]
 
 
 def test_a_patch_changes_one_set_and_leaves_the_others(hub):

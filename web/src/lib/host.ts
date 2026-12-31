@@ -8,7 +8,11 @@ export interface Host {
   restSince?: (startEpochMs: number) => void;
   restStart?: (endEpochMs: number, title: string, text: string) => void;
   restStop?: () => void;
+  /** "yes": the end of a rest beeps on vibrate or silent too. An app that has it also has a watch app that can. */
+  restBeep?: (on: string) => void;
   watchPublish?: (json: string) => void;
+  /** The routines ready to start on the watch. */
+  watchRoutines?: (json: string) => void;
   treadmillOpen?: (workoutId: string, setId: string) => void;
   machineOpen?: (workoutId: string, setId: string, kind: string) => void;
   treadmillTake?: () => string;
@@ -17,12 +21,31 @@ export interface Host {
   treadmillUndone?: (workoutId: string, setId: string) => void;
   ownTabs?: () => void;
   settingsOpen?: () => void;
+  /** For a server's page: whether this phone holds something not yet moved to a server. Empty when the app has no page inside. */
+  phoneState?: () => string;
+  /** The app asks whether to upload it; the answer comes through lib/phone.ts. */
+  phoneAsk?: (name: string, again: string) => void;
+  copyTaken?: () => void;
+  /** The app asks, keeps the backup for the page inside it and forgets the server. */
+  leaveServer?: (json: string, complete: string) => void;
+  /** Only for the page inside the app: what `leaveServer` left for it. */
+  handRead?: () => string;
+  handDone?: () => void;
+  /** Ids with a space between; without it the app's settings are one line. */
+  settingsSubjects?: () => string;
+  settingsShow?: (subject: string) => void;
+  /** Where a server's address and code are typed. */
+  serverOpen?: () => void;
   saveFile?: (name: string, json: string) => void;
+  /** Opens the phone's list of apps to send a text to. */
+  shareText?: (text: string) => void;
   copyKeep?: (json: string) => void;
   copyRead?: () => string;
   /** Opens the system's page that turns speech into text; the answer comes through lib/voice.ts. */
   listen?: (language: string) => void;
   units?: (system: string) => void;
+  /** How many changes only this page has. */
+  unsent?: (count: number) => void;
   /** "yes" when a file input with `capture` opens the camera of the phone. */
   camera?: () => string;
 }
@@ -43,6 +66,16 @@ export function reportRest(rest: { startMs: number; endMs: number; title: string
     } else h?.restStop?.();
   } catch {
     // The page keeps its own countdown.
+  }
+}
+
+/** The subjects of the app's settings that go among those of the page. Empty in a browser and in an older app. */
+export function settingsSubjects(): ReadonlySet<string> {
+  try {
+    const app = host();
+    return new Set(app?.settingsShow ? (app.settingsSubjects?.() ?? "").split(" ").filter(Boolean) : []);
+  } catch {
+    return new Set();
   }
 }
 

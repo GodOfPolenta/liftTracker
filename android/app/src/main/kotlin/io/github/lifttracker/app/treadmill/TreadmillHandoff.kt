@@ -23,16 +23,23 @@ fun setRef(
     return SetRef(workoutId, setId)
 }
 
-/** What `treadmillRecording` answers (docs/app-host.md). */
-fun recordedSetJson(ref: SetRef?): String =
+/** What `treadmillRecording` answers (docs/app-host.md); [startedAtMs] is when the session began. */
+fun recordedSetJson(
+    ref: SetRef?,
+    startedAtMs: Long? = null,
+): String =
     if (ref == null) {
         ""
     } else {
         buildJsonObject {
             put("workout", ref.workoutId)
             put("set", ref.setId)
+            startedAtMs?.let { put("started_ms", it) }
         }.toString()
     }
+
+/** [recordedSetJson] of the running session. */
+fun TreadmillRecording.recordedSetAnswer(): String = recordedSetJson(recordedSet(), state.value.startedAtMs)
 
 /**
  * Follows a set from `treadmillOpen` to `treadmillTake` (docs/app-host.md). The reference waits

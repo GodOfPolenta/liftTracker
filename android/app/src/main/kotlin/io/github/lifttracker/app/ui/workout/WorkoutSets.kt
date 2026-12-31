@@ -36,7 +36,6 @@ import io.github.lifttracker.app.ui.components.PrimaryButton
 import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.StatusChip
 import io.github.lifttracker.app.ui.components.StatusTone
-import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.app.ui.components.formatElapsed
 import io.github.lifttracker.app.ui.theme.extraColors
 import io.github.lifttracker.app.ui.theme.tabular
@@ -160,7 +159,14 @@ fun SetForm(
             }
         }
         PrimaryButton(stringResource(R.string.action_save), onClick = { onSave(parseReps(reps), parseKg(load), type) })
-        if (onDelete != null) TextAction(stringResource(R.string.action_delete), onClick = onDelete, danger = true)
+        if (onDelete != null) {
+            SecondaryButton(
+                stringResource(R.string.action_delete),
+                onClick = onDelete,
+                modifier = Modifier.fillMaxWidth(),
+                danger = true,
+            )
+        }
     }
 }
 

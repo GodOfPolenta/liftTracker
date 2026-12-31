@@ -2,7 +2,7 @@
 // Connecting devices without a token (docs/api.md, "Access"; ADR 0024).
 
 /** Where the Android app is downloaded from, for who opens the link without having it. */
-export const ANDROID_APP = "https://github.com/GodOfPolenta/liftTracker/releases";
+export const ANDROID_APP = "https://github.com/PolentaLabs/liftTracker/releases";
 
 /** What the QR code says: a page of this server. The code is after the #, so it is not in its logs. */
 export function pairAddress(origin: string, code: string): string {
@@ -14,10 +14,67 @@ export function gymAddress(origin: string, code: string): string {
   return `${origin}/#/gym/${code}`;
 }
 
+/** An invitation to be coached: a page of the coach's server. */
+export function coachAddress(origin: string, code: string): string {
+  return `${origin}/#/coach/${code}`;
+}
+
+/** Opens the phone app on an invitation. It works on one server only, so the address of that goes with the code. */
+export function coachLink(platform: Platform, origin: string, code: string): string {
+  const server = btoa(origin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  return pageLink(platform, `coach/${code}-${server}`);
+}
+
+export interface Invitation {
+  code: string;
+  /** Where it was made, when it says so. */
+  server: string | null;
+}
+
+/** An invitation as it is typed or pasted: the code, the link with it, or what `coachLink` gives the app. */
+export function invitationOf(text: string): Invitation {
+  const link = /(https?:\/\/[^\s#]+)#\/coach\/([\w-]+)/.exec(text);
+  if (link) return { code: codeIn(link[2]!), server: originOf(() => link[1]!) };
+  const given = /^\s*(\w{4}-\w{4})-([\w-]+)\s*$/.exec(text);
+  if (!given) return { code: codeIn(text), server: null };
+  return { code: given[1]!, server: originOf(() => atob(given[2]!.replace(/-/g, "+").replace(/_/g, "/"))) };
+}
+
+/** What cannot be a code is none: whoever writes a link must not choose words that the page then shows. */
+function codeIn(text: string): string {
+  const code = text.replace(/\s/g, "");
+  return /^\w{4}-?\w{4}$/.test(code) ? code : "";
+}
+
+function originOf(address: () => string): string | null {
+  try {
+    const { protocol, origin } = new URL(address());
+    return /^https?:$/.test(protocol) ? origin : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The line to paste on the page that Garmin Connect opens (docs/garmin.md, "Connecting"). */
+export function garminLine(origin: string, code: string): string {
+  return `${origin} ${code}`;
+}
+
 /** Opens the Android app on the question whether to connect; without the app, the page to download it. */
 export function appLink(origin: string, code: string): string {
   const query = `server=${encodeURIComponent(origin)}&code=${encodeURIComponent(code)}`;
   return `intent://pair?${query}#Intent;scheme=lifttracker;package=io.github.lifttracker.app;S.browser_fallback_url=${encodeURIComponent(ANDROID_APP)};end`;
+}
+
+/** Opens the phone app on a routine that came in a link: `data` is what the link holds (docs/shared-routine.md). */
+export function routineLink(platform: Platform, data: string): string {
+  return pageLink(platform, `routine/${data}`);
+}
+
+/** Opens the phone app on a page of ours. */
+function pageLink(platform: Platform, page: string): string {
+  if (platform !== "android") return `lifttracker://${page}`;
+  return `intent://${page}#Intent;scheme=lifttracker;package=io.github.lifttracker.app;S.browser_fallback_url=${encodeURIComponent(ANDROID_APP)};end`;
 }
 
 export type Platform = "android" | "ios" | "other";

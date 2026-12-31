@@ -1,9 +1,9 @@
 # backend
 
 Backend di liftTracker da installare in casa: il punto unico per **allenamenti,
-routine, attrezzatura della palestra e registrazioni dei sensori** (ADR 0015). API:
+schede, attrezzatura della palestra e registrazioni dei sensori** (ADR 0015). API:
 [`docs/api.md`](../docs/api.md) (in inglese). Espone anche un server MCP (sotto), così
-un assistente AI può leggere i tuoi allenamenti e scrivere le routine. Dalla versione
+un assistente AI può leggere i tuoi allenamenti e scrivere le schede. Dalla versione
 0.4 lo stesso container serve anche la [web app](../web/README.it.md) su `/`: apri
 `http://<indirizzo del server>:8000/` dal telefono o dal PC. Parti da zero?
 Comincia da [Per iniziare](../docs/getting-started.it.md).
@@ -12,7 +12,7 @@ Comincia da [Per iniziare](../docs/getting-started.it.md).
   delle registrazioni).
 - Ogni richiesta richiede un token personale. Un dispositivo riceve il suo quando lo colleghi con un codice; il
   server ne salva solo l'hash.
-- Immagine: `ghcr.io/godofpolenta/lifttracker-backend` (amd64 e arm64), costruita dalla
+- Immagine: `ghcr.io/polentalabs/lifttracker-backend` (amd64 e arm64), costruita dalla
   CI. Il tag `latest` segue `main`; le release hanno un tag di versione come `0.1.0`.
 
 ## Installazione su NAS o su qualsiasi host Docker
@@ -33,7 +33,7 @@ Container Station, Unraid, TrueNAS o un PC Linux).
 4. Apri `http://<indirizzo del NAS>:8000/` e scrivi il tuo nome: il primo profilo è il tuo e sei
    l'amministratore. Se altri possono raggiungere il server prima di te (a noleggio, non in casa), imposta prima
    `LIFTTRACKER_SETUP_CODE` in `.env`: la pagina lo chiederà.
-5. Collega il telefono: **Impostazioni → Dispositivi e persone → Collega un dispositivo**, poi inquadra il codice QR
+5. Collega il telefono: **Impostazioni → Dispositivi → Collega un dispositivo**, poi inquadra il codice QR
    con la sua fotocamera. Nella stessa pagina si aggiungono le altre persone.
 
 La riga di comando fa lo stesso e altro, per esempio se hai perso tutti i dispositivi:
@@ -51,7 +51,7 @@ container → Terminale → Crea → `bash` e togli `docker compose exec backend
    ```yaml
    services:
      backend:
-       image: ghcr.io/godofpolenta/lifttracker-backend:latest
+       image: ghcr.io/polentalabs/lifttracker-backend:latest
        pull_policy: always
        restart: unless-stopped
        user: "568:568"
@@ -84,15 +84,16 @@ container → Terminale → Crea → `bash` e togli `docker compose exec backend
    rotto aggiungi una **Replication Task** verso un altro.
 
 **Aggiornamento:** `docker compose pull && docker compose up -d` (Container Manager:
-Progetto → Azione → Compila / Aggiorna immagine).
+Progetto → Azione → Compila / Aggiorna immagine). Le animazioni degli esercizi non fanno parte dell'immagine: il server le scarica da GitHub
+in `/data/animations`, circa 1 GB la prima volta e poi solo quelle nuove o cambiate, mentre è già in funzione.
 
 **Backup:** i dati sono nel volume Docker `lifttracker_lifttracker-data`. Includi nel
 backup la cartella dei volumi Docker del NAS, oppure copiali fuori con
-`docker compose cp backend:/data ./backup`.
+`docker compose cp backend:/data ./backup`. La cartella `animations` si può escludere: il server la scarica di nuovo.
 
 ## Assistente dentro l'app
 
-Facoltativo: una chat, scritta o a voce, che legge gli allenamenti di una persona e propone routine, anche dalla foto di una scheda su carta,
+Facoltativo: una chat, scritta o a voce, che legge gli allenamenti di una persona e propone schede, anche dalla foto di una scheda su carta,
 e raccoglie le segnalazioni sull'app per l'amministratore
 (contratto e protezioni: [`docs/assistant.md`](../docs/assistant.md), in inglese). La paga chi gestisce il server.
 
@@ -100,7 +101,7 @@ e raccoglie le segnalazioni sull'app per l'amministratore
 2. Crea una chiave API in quel workspace. Scrivila solo nel file `.env` accanto a `compose.yaml` (su TrueNAS, nelle variabili d'ambiente
    dell'app), come `LIFTTRACKER_AI_KEY`. Non metterla mai nell'app, in una chat o in un repository.
 3. Riavvia il backend. Deve poter raggiungere `api.anthropic.com`.
-4. L'amministratore trova la chat in **Routine**. Per gli altri si attiva in **Impostazioni → Dispositivi e persone**,
+4. L'amministratore trova la chat in **Schede**. Per gli altri si attiva in **Impostazioni → Persone su questo server**,
    dove si vede anche il consumo del mese. Ognuno accetta prima che venga inviato qualcosa.
 
 Di base una persona può usare 5 USD al mese e tutto il server 20 USD: si cambiano con `LIFTTRACKER_AI_PERSON_USD` e
@@ -175,7 +176,7 @@ Il backend espone anche un server [MCP](https://modelcontextprotocol.io) su `/mc
 (contratto: [`docs/mcp.md`](../docs/mcp.md), in inglese). Un assistente AI può così
 elencare i tuoi allenamenti, leggere serie e storico di un esercizio, decodificare le
 registrazioni dei sensori e, dalla versione 0.3, cercare nel catalogo degli esercizi,
-leggere l'attrezzatura della palestra e scrivere le routine. Una routine scritta
+leggere l'attrezzatura della palestra e scrivere le schede. Una scheda scritta
 dall'assistente aspetta la tua approvazione, a meno che tu non attivi le modifiche
 dirette nel profilo. Usa lo stesso tipo di token dell'app e vede solo i dati
 dell'utente del token.
@@ -186,7 +187,7 @@ Claude e ChatGPT mandano le richieste da internet, quindi non lo raggiungono.
 **Su un server con un indirizzo HTTPS pubblico** imposta `LIFTTRACKER_PUBLIC_URL` con quell'indirizzo, per esempio
 `https://lift.example.org`, e riavvialo. Ognuno può allora collegare il proprio assistente: **Impostazioni → Assistente AI**
 mostra l'indirizzo da dargli e dove. L'assistente riporta la persona su liftTracker, dove sceglie se può modificare i dati e
-leggere quelli di salute. Vede solo i dati di chi l'ha collegato e si scollega da **Dispositivi e persone**.
+leggere quelli di salute. Vede solo i dati di chi l'ha collegato e si scollega da **Dispositivi**.
 Quello che legge arriva all'azienda che lo gestisce. Quali assistenti possono farlo:
 [`docs/mcp.md`](../docs/mcp.md), "Connecting with a sign-in".
 
@@ -218,12 +219,12 @@ Con Claude Code in casa:
    per esempio, "elenca i miei allenamenti liftTracker di questa settimana".
 
 Dalla versione 0.39 il server dà a ogni assistente anche le
-[regole per scrivere le routine](src/lifttracker_backend/routine_guide.md) (in inglese): recuperi, superset,
+[regole per scrivere le schede](src/lifttracker_backend/routine_guide.md) (in inglese): recuperi, superset,
 riscaldamento, carichi. Quello che vale solo per te va nelle note dell'assistente, nell'app.
 
 Per togliere l'accesso: `lifttracker-admin revoke <nome> --label claude-pc`.
 
-Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Assistente AI**. Si scollega da **Dispositivi e persone**, come ogni dispositivo. L'assistente di un coach può lavorare
+Dalla versione 0.36 il comando del passo 3 lo prepara l'app, senza shell: **Impostazioni → Assistente AI**. Si scollega da **Dispositivi**, come ogni dispositivo. L'assistente di un coach può lavorare
 anche per chi ha accettato quel coach, una persona alla volta (vedi "For a coach" in [`docs/mcp.md`](../docs/mcp.md)).
 
 Un assistente per due atleti: crea un token `--ai` per ciascun utente e registra il
@@ -231,7 +232,7 @@ server una volta per token con nomi diversi (`lifttracker-anna`, `lifttracker-br
 L'assistente lavora così sui dati di entrambi dallo stesso PC, e il nome del server dice
 di chi sono i dati che uno strumento tocca.
 
-Con un token di questo tipo l'assistente legge tutto, propone le routine (le approvi tu
+Con un token di questo tipo l'assistente legge tutto, propone le schede (le approvi tu
 nell'app) e può correggere direttamente un allenamento registrato o l'attrezzatura
 della palestra; ogni correzione è conservata con la copia precedente (`list_changes`),
 così si può annullare.
@@ -239,7 +240,7 @@ così si può annullare.
 Dalla versione 0.18 l'assistente ha anche ciò che serve a un coach: un quadro da cui
 partire (settimane recenti, esercizi pronti per più carico, che cosa ancora non sa),
 note che restano tra una conversazione e l'altra (obiettivi, limiti, decisioni),
-commenti su un allenamento e piccole modifiche a una routine. In Claude Code le
+commenti su un allenamento e piccole modifiche a una scheda. In Claude Code le
 richieste già pronte `weekly_review` e `next_block` compaiono tra i comandi `/` del
 server.
 
@@ -251,13 +252,13 @@ tuo, che quindi resta chiuso.
 
 1. Sul tuo server imposta `LIFTTRACKER_COPY_URL` con l'indirizzo dell'altro, per esempio `https://lift.example.org`, e
    riavvialo.
-2. Sull'altro server, nel tuo profilo: **Impostazioni → Dispositivi e persone → Collega un dispositivo**. Annota il
-   codice. In **Impostazioni → Amici e coach** attiva la condivisione con il gruppo.
-3. Sul tuo server: **Impostazioni → Amici e coach → Copia su un altro server**, e scrivi lì il codice.
+2. Sull'altro server, nel tuo profilo: **Impostazioni → Dispositivi → Collega un dispositivo**. Annota il
+   codice. In **Persone** attiva la condivisione con il gruppo.
+3. Sul tuo server: **Persone → Copia su un altro server**, e scrivi lì il codice.
 
-Si copiano gli allenamenti finiti con battito e note, le sessioni sul tapis roulant, le routine, i tuoi esercizi e la
+Si copiano gli allenamenti finiti con battito e note, le sessioni sul tapis roulant, le schede, i tuoi esercizi e la
 tua palestra. Mai il peso, le misure, il sonno e gli altri dati di salute, né come ti sei sentito. Ogni persona del tuo
-server decide per sé. I tuoi amici compaiono in **Amici e coach** del tuo server. Per smettere usa la stessa pagina; quello che è già stato copiato si elimina sull'altro server.
+server decide per sé. I tuoi amici compaiono in **Persone** del tuo server. Per smettere usa la stessa pagina; quello che è già stato copiato si elimina sull'altro server.
 
 ## HTTPS (per installare la web app e usarla senza rete)
 
@@ -278,13 +279,24 @@ Il nome del certificato compare nei registri pubblici dei certificati; il server
 irraggiungibile da fuori. Senza HTTPS la web app funziona comunque in una scheda del
 browser quando sei a casa.
 
+**Fuori casa senza VPN.** Quando un telefono ha aperto l'app all'indirizzo HTTPS, lì la apre anche se il server non è
+raggiungibile: gli allenamenti si registrano sul telefono e partono quando torni sulla rete di casa con l'app aperta. Il server
+resta chiuso a internet. Senza il server mancano: salute, animazioni non tenute dal telefono, assistente.
+
+**Spostare un telefono dall'indirizzo `http` a quello nuovo.** L'app tiene i dati sul telefono divisi per indirizzo, quindi fallo a casa:
+
+1. Termina l'allenamento in corso, apri l'app e aspetta che **Impostazioni → Dati e copie** dica "Aggiornato", senza niente da inviare.
+2. App Android o iPhone: nelle impostazioni dell'app, **Server**, cambia solo l'indirizzo e salva. Il token resta lo stesso.
+   Nel browser: apri il nuovo indirizzo e collegalo con un codice, poi aggiungilo alla schermata Home.
+3. Lascia l'app aperta un minuto, così scarica lo storico. Poi provala una volta in modalità aereo.
+
 ## Sicurezza
 
 - Lascia la porta raggiungibile **solo dalla rete di casa**: non aprirla sul router.
 - Per raggiungerlo da fuori usa una VPN (WireGuard, Tailscale) o un tunnel HTTPS
   (Cloudflare Tunnel, Tailscale Funnel), mai HTTP in chiaro su internet. Il token è
   comunque obbligatorio, ma senza HTTPS viaggia in chiaro.
-- Se perdi il telefono, scollegalo subito da un altro dispositivo: **Impostazioni → Dispositivi e persone**.
+- Se perdi il telefono, scollegalo subito da un altro dispositivo: **Impostazioni → Dispositivi**.
   L'elenco mostra anche l'ultimo uso di ciascuno: scollega quelli che non usa più nessuno.
 - Finché non esiste il primo profilo, lo crea chi apre per primo la pagina. In casa sei tu; altrove imposta
   `LIFTTRACKER_SETUP_CODE`.

@@ -35,6 +35,7 @@ final class PhoneLink: NSObject, ObservableObject {
         super.init()
         status.supported = session != nil
         link.onPublish = { [weak self] snapshot in self?.send(snapshot) }
+        link.onRoutines = { [weak self] routines in self?.send(nil, routines: routines) }
         link.onWorkoutStarted = { [weak self] done in self?.startWatchApp(done) }
     }
 
@@ -54,14 +55,36 @@ final class PhoneLink: NSObject, ObservableObject {
         return ms > 0 ? Date(timeIntervalSince1970: ms / 1000) : nil
     }
 
-    private func send(_ snapshot: PublishedSnapshot) {
+    /// What changed goes as a message to a watch app that is open; the context always holds the latest of both.
+    private func send(_ snapshot: PublishedSnapshot?, routines: String? = nil) {
         guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled
         else { return }
         do {
-            let encoded = try WatchPayload.snapshot(snapshot.json, version: snapshot.version, using: Zlib())
-            try session.updateApplicationContext(encoded.dictionary)
-            if session.isReachable && encoded.fitsInteractive {
-                Self.sendMessage(session, encoded.dictionary, log)
+            var context: [String: Any] = [:]
+            var messages: [WatchPayload.Encoded] = []
+            if let latest = snapshot ?? link.published {
+                let encoded = try WatchPayload.snapshot(latest.json, version: latest.version, using: Zlib())
+                context.merge(encoded.dictionary) { $1 }
+                if snapshot != nil { messages.append(encoded) }
+            }
+            // Until the page has prepared them again, those the watch may not have had yet.
+            if link.enabled, let before = session.applicationContext[WatchPayload.routinesKey] {
+                context[WatchPayload.routinesKey] = before
+            }
+            if link.enabled, let latest = routines ?? link.routines {
+                // A list too large is no reason to keep the workout from the watch.
+                do {
+                    let encoded = try WatchPayload.routines(latest, using: Zlib())
+                    context.merge(encoded.dictionary) { $1 }
+                    if routines != nil { messages.append(encoded) }
+                } catch {
+                    log.error(where: "watch", message: "routines: \(error)")
+                }
+            }
+            guard !context.isEmpty else { return }
+            try session.updateApplicationContext(context)
+            for message in messages where session.isReachable && message.fitsInteractive {
+                Self.sendMessage(session, message.dictionary, log)
             }
         } catch {
             log.error(where: "watch", message: error.localizedDescription)
@@ -106,7 +129,11 @@ final class PhoneLink: NSObject, ObservableObject {
         // What was published before the session was ready, or while the watch was away.
         let ready = next.installed && (!was.installed || (next.reachable && !was.reachable))
         // With the option off only the end of a workout is left to send.
-        if ready, let published = link.published, link.enabled || !published.running { send(published) }
+        if ready {
+            let snapshot = link.published.flatMap { link.enabled || !$0.running ? $0 : nil }
+            let routines = link.enabled ? link.routines : nil
+            if snapshot != nil || routines != nil { send(snapshot, routines: routines) }
+        }
         if next.installed && (!was.installed || !was.activated && next.activated) { link.retryOpen() }
         if next.reachable { link.flush() }
     }

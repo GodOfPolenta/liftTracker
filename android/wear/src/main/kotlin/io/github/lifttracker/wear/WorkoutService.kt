@@ -18,7 +18,9 @@ import io.github.lifttracker.core.watch.EventQueue
 import io.github.lifttracker.core.watch.HeartSampler
 import io.github.lifttracker.core.watch.Outgoing
 import io.github.lifttracker.core.watch.SnapshotSet
+import io.github.lifttracker.core.watch.WatchCardio
 import io.github.lifttracker.core.watch.WatchLifetime
+import io.github.lifttracker.core.watch.WatchRoutines
 import io.github.lifttracker.core.watch.WatchSnapshot
 import io.github.lifttracker.core.watch.WatchView
 import io.github.lifttracker.core.watch.WatchWorkout
@@ -45,6 +47,7 @@ class WorkoutService :
     private lateinit var heart: WorkoutHeartRate
     private lateinit var motion: WorkoutMotion
     private lateinit var opening: WorkoutOpening
+    private lateinit var own: WorkoutOwn
 
     private var snapshot: WatchSnapshot? = null
     private var queue = EventQueue()
@@ -91,17 +94,18 @@ class WorkoutService :
         lastStartId = startId
         // By the system after a kill, or after a restart of the watch or an update.
         val background = intent == null || intent.action == ACTION_WAIT
-        val quiet = background && store.openWithWorkout && WorkoutStatus.state.value.view == null
         // With `health` the sensor can be read with the screen off. The system refuses it, for one, to a
         // service restarted in the background: the next start from the screen upgrades it.
-        val health = (intent?.action != ACTION_WAIT || healthType) && enterHealthForeground(quiet)
-        if (!health && !enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, quiet)) {
-            // The Bluetooth permission was taken away.
+        val health = (intent?.action != ACTION_WAIT || healthType) && enterHealthForeground()
+        if (!health && !enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) {
+            // The Bluetooth permission was taken away, and `health` alone is not allowed either.
             stopSelf()
             return START_NOT_STICKY
         }
         handler.post {
             heart.allowed = health
+            // Nothing when already open; opens it when the Bluetooth permission was given meanwhile.
+            gatt.open()
             if (background) {
                 startInBackground()
             } else {
@@ -115,21 +119,16 @@ class WorkoutService :
         return START_STICKY
     }
 
-    private fun enterHealthForeground(quiet: Boolean): Boolean =
-        checkSelfPermission(heartRatePermission) == PackageManager.PERMISSION_GRANTED &&
-            enterForeground(
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH,
-                quiet,
-            )
+    private fun enterHealthForeground(): Boolean {
+        if (checkSelfPermission(heartRatePermission) != PackageManager.PERMISSION_GRANTED) return false
+        // Without the Bluetooth permission the system refuses `connectedDevice`: a workout can still be kept.
+        val nearby = if (nearbyDevicesAllowed(this)) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
+        return enterForeground(nearby or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
+    }
 
-    private fun enterForeground(
-        type: Int,
-        quiet: Boolean,
-    ): Boolean =
+    private fun enterForeground(type: Int): Boolean =
         try {
-            val shown =
-                if (quiet) notification.buildWaiting() else notification.build(WorkoutStatus.state.value.view)
-            startForeground(WorkoutNotification.ID, shown, type)
+            startForeground(WorkoutNotification.ID, notification.build(WorkoutStatus.state.value.view), type)
             healthType = type and ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH != 0
             true
         } catch (_: SecurityException) {
@@ -158,6 +157,9 @@ class WorkoutService :
         watch = store.watchId.toHexString()
         queue = store.loadQueue()
         snapshot = store.loadSnapshot()?.let(WatchSnapshot::parse)
+        own = WorkoutOwn(store, watch)
+        own.dropAcknowledged(snapshot, queue)
+        WorkoutStatus.update { it.copy(loaded = true, routines = own.routines, begun = own.begun) }
         buzzer = WorkoutBuzzer(this, handler) { showNotification() }
         gatt = WorkoutGattServer(this, handler, store.watchId, this)
         heart =
@@ -182,7 +184,7 @@ class WorkoutService :
         val wait =
             WatchLifetime.startsWaiting(
                 openWithWorkout = store.openWithWorkout,
-                hasWorkout = snapshot?.workout != null,
+                hasWorkout = own.view(snapshot, queue) != null,
                 usedAtMs = store.usedAtMs,
                 nowMs = System.currentTimeMillis(),
             )
@@ -198,7 +200,7 @@ class WorkoutService :
         WorkoutOpening.cancel(this)
         refresh()
         // Gives up the `health` type, if it had it.
-        enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE, quiet = true)
+        enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
     }
 
     /** Leaves waiting: shows and measures the stored workout, and runs the timers. */
@@ -209,7 +211,7 @@ class WorkoutService :
         lastUsed = lastActive
         gatt.lowPower = false
         // The system may refuse it in the background; then the next start from the screen gets it.
-        if (!heart.allowed) heart.allowed = enterHealthForeground(quiet = false)
+        if (!heart.allowed) heart.allowed = enterHealthForeground()
         refresh()
         handler.postDelayed(lifetime, LIFETIME_PERIOD_MS)
         handler.post(heartTicker)
@@ -254,7 +256,21 @@ class WorkoutService :
     // region Taps
 
     private fun onAction(intent: Intent?) {
-        val action = intent?.action ?: return
+        when (val action = intent?.action) {
+            null -> Unit
+            ACTION_BEGIN -> intent.getStringExtra(EXTRA_FROM)?.let(::beginWorkout)
+            ACTION_END ->
+                view
+                    ?.takeIf { it.workout.id == intent.getStringExtra(EXTRA_WORKOUT) && it.canFinish }
+                    ?.let(::endWorkout)
+            else -> onSetAction(action, intent)
+        }
+    }
+
+    private fun onSetAction(
+        action: String,
+        intent: Intent,
+    ) {
         val current = view ?: return
         val workout = intent.getStringExtra(EXTRA_WORKOUT)
         val set = intent.getStringExtra(EXTRA_SET)
@@ -263,6 +279,58 @@ class WorkoutService :
         val target = current.workout.sets.find { it.id == set } ?: return
         used()
         act(action, intent, current, target)
+    }
+
+    private fun beginWorkout(from: String) {
+        // Also a second tap: a workout is already shown.
+        if (view != null) return
+        val now = System.currentTimeMillis()
+        val copy = own.begin(from, now) ?: return
+        WearTestMode.log?.event("begin") {
+            put("workout", copy.workout.id)
+            put("from", from)
+        }
+        used()
+        WorkoutStatus.update {
+            it.copy(
+                begun = own.begun,
+                begunAtElapsedMs = lastUsed,
+                ended = null,
+                confirmation = null,
+                turned = null,
+                turnedLoad = null,
+            )
+        }
+        commit(queue.begin(copy.workout.id, from, copy.setIds, now))
+        buzzer.tick()
+    }
+
+    private fun endWorkout(current: WatchView) {
+        val id = current.workout.id
+        val deleted = current.doneSets == 0
+        WearTestMode.log?.event("end") {
+            put("workout", id)
+            put("done_sets", current.doneSets)
+        }
+        used()
+        lastActive = lastUsed
+        val ended =
+            EndedHere(
+                workoutId = id,
+                seq = queue.nextSeq,
+                deleted = deleted,
+                waitUntilElapsedMs = if (gatt.subscribed) lastUsed + ACK_WAIT_MS else lastUsed,
+            )
+        if (deleted && (current.own || current.workout.begunOn == watch)) own.forgetLastBegun()
+        // Before the workout goes: the screen must know why it went.
+        WorkoutStatus.update {
+            it.copy(ended = ended, begun = own.begun, confirmation = null, turned = null, turnedLoad = null)
+        }
+        commit(queue.end(id, System.currentTimeMillis()))
+        buzzer.tick()
+        // Its last samples, after the events.
+        handler.removeCallbacks(resendHeart)
+        sendHeart()
     }
 
     private fun act(
@@ -274,25 +342,39 @@ class WorkoutService :
         val workout = current.workout.id
         val set = target.id
         val timed = current.workout.exercises[target.ex].timed
-        val running = target.startedMs != null
+        val cardio = current.workout.exercises[target.ex].cardio
+        val running = runs(target, cardio)
+        // A timed or cardio set is started first, and only ticked by stopping its time.
+        val held = timed || cardio
         when {
-            action == ACTION_START && !target.done && timed && !running -> start(current, set)
-            // A timed set is only ticked by stopping its time.
-            action == ACTION_CONFIRM && !target.done && (!timed || running) -> confirm(intent, workout, target)
-            action == ACTION_UNDO && (target.done || running) -> undo(workout, set)
+            // Without the time to get into position of a timed set.
+            action == ACTION_START && !target.done && held && !running -> start(current, set, leadMs(timed))
+            action == ACTION_CONFIRM && !target.done && (!held || running) ->
+                confirm(intent, workout, target, recorded = cardio && target.recording)
+            action == ACTION_UNDO && (target.done || target.startedMs != null) -> undo(workout, set)
         }
     }
+
+    /** A recorded cardio set runs too, also without its start. */
+    private fun runs(
+        set: SnapshotSet,
+        cardio: Boolean,
+    ): Boolean = if (cardio) WatchCardio.running(set) else set.startedMs != null
+
+    /** The time to get into position is only that of a timed set. */
+    private fun leadMs(timed: Boolean): Long = if (timed) WatchWorkout.TIMER_LEAD_MS else 0
 
     private fun start(
         current: WatchView,
         set: String,
+        leadMs: Long,
     ) {
         // Only the set to do can run.
         if (current.current?.let(current.workout.sets::get)?.id != set) return
         val workout = current.workout.id
         logTap("start", workout, set, null, null)
         WorkoutStatus.update { it.copy(confirmation = null) }
-        commit(queue.start(workout, set, System.currentTimeMillis() + WatchWorkout.TIMER_LEAD_MS))
+        commit(queue.start(workout, set, System.currentTimeMillis() + leadMs))
         buzzer.tick()
     }
 
@@ -300,12 +382,15 @@ class WorkoutService :
         intent: Intent,
         workout: String,
         target: SnapshotSet,
+        recorded: Boolean,
     ) {
         val set = target.id
         val now = System.currentTimeMillis()
-        val durationS = target.startedMs?.let { WatchWorkout.heldSeconds(it, now) }
+        // A recorded cardio set has its time from the machine.
+        val startedMs = target.startedMs.takeUnless { recorded }
+        val durationS = startedMs?.let { WatchWorkout.heldSeconds(it, now) }
         // Stopped before a full second: no set.
-        if (target.startedMs != null && durationS == null) {
+        if (startedMs != null && durationS == null) {
             undo(workout, set)
             return
         }
@@ -373,7 +458,11 @@ class WorkoutService :
 
     override fun onSnapshot(json: String) {
         WearTestMode.log?.event("snapshot") { put("json", json) }
-        val parsed = WatchSnapshot.parse(json) ?: return
+        val parsed = WatchSnapshot.parse(json)
+        if (parsed == null) {
+            WatchRoutines.parse(json)?.let { onRoutines(it, json) }
+            return
+        }
         store.saveSnapshot(json)
         snapshot = parsed
         val left = queue.acknowledge(parsed.acks[watch])
@@ -381,6 +470,8 @@ class WorkoutService :
             queue = left
             store.saveQueue(left)
         }
+        own.dropAcknowledged(snapshot, queue)
+        WorkoutStatus.update { it.copy(ended = it.ended?.acknowledged(queue)) }
         val heartLeft = heart.acknowledge(parsed.heartAcks[watch])
         val before = view?.workout?.id
         // Without a workout a waiting watch goes on waiting.
@@ -402,11 +493,25 @@ class WorkoutService :
         }
     }
 
+    private fun onRoutines(
+        list: WatchRoutines,
+        json: String,
+    ) {
+        WearTestMode.log?.event("routines") {
+            put("count", list.routines.size)
+            put("made_ms", list.madeMs)
+        }
+        own.receive(list, json)
+        WorkoutStatus.update { it.copy(routines = list, begun = own.begun) }
+        // Answered even without events: it says which list the watch holds.
+        sendQueue(answer = true)
+    }
+
     private fun gapLeft(sentAt: Long) = (sentAt + RESEND_GAP_MS - SystemClock.elapsedRealtime()).coerceAtLeast(0)
 
     override fun onSubscriber(subscribed: Boolean) {
-        used()
-        if (subscribed) activate()
+        // A subscription alone leaves a waiting watch waiting, and is no use of an abandoned workout.
+        if (!waiting) used()
         logLink(if (subscribed) "subscribed" else "unsubscribed")
         WorkoutStatus.update { it.copy(connected = subscribed, error = null) }
         if (subscribed) {
@@ -434,10 +539,10 @@ class WorkoutService :
 
     private val resend = Runnable { sendQueue() }
 
-    private fun sendQueue() {
-        if (queue.events.isEmpty() || !gatt.subscribed) return
+    private fun sendQueue(answer: Boolean = false) {
+        if ((queue.events.isEmpty() && !answer) || !gatt.subscribed) return
         lastSentAt = SystemClock.elapsedRealtime()
-        send(Outgoing.EVENTS, queue.message(watch))
+        send(Outgoing.EVENTS, queue.message(watch, own.routines?.madeMs))
     }
 
     // endregion
@@ -472,20 +577,42 @@ class WorkoutService :
     // endregion
 
     private fun refresh() {
-        view = if (waiting) null else WatchWorkout.view(snapshot, queue, watch)
+        view = if (waiting) null else own.view(snapshot, queue)
         if (view != null) lastActive = SystemClock.elapsedRealtime()
-        WorkoutStatus.update { it.copy(view = view) }
+        val shown = view?.workout?.id
+        WorkoutStatus.update { state ->
+            // Another workout: what was said about the one finished here is over.
+            state.copy(view = view, ended = state.ended?.takeIf { shown == null || shown == it.workoutId })
+        }
         updateHeart()
         motion.update(view?.workout?.id, WatchWorkout.setToMeasure(view))
-        buzzer.schedule(view?.restEndMs)
+        buzzer.schedule(view?.restEndMs, view?.workout?.restBeep == true)
         val timed = WatchWorkout.running(view)
-        buzzer.time(timed?.startedMs, timed?.goalS)
+        val cardio =
+            timed != null &&
+                view
+                    ?.workout
+                    ?.exercises
+                    ?.get(timed.ex)
+                    ?.cardio == true
+        buzzer.time(timed?.startedMs, timed?.goalS, cardio)
+        signalDistanceGoal()
         showNotification()
     }
 
+    /** A distance goal comes with a snapshot, not at a time: signalled with the first one that has it. */
+    private fun signalDistanceGoal() {
+        val current = view ?: return
+        val set = current.current?.let(current.workout.sets::get) ?: return
+        if (!current.workout.exercises[set.ex].cardio) return
+        val signalled = store.goalsSignalled
+        if (!WatchCardio.distanceGoalDue(set, set.id in signalled)) return
+        store.goalsSignalled = signalled + set.id
+        buzzer.goal()
+    }
+
     private fun showNotification() {
-        val shown = if (waiting) notification.buildWaiting() else notification.build(view)
-        getSystemService(NotificationManager::class.java).notify(WorkoutNotification.ID, shown)
+        getSystemService(NotificationManager::class.java).notify(WorkoutNotification.ID, notification.build(view))
     }
 
     private val lifetime: Runnable =
@@ -522,6 +649,10 @@ class WorkoutService :
         private const val ACTION_UNDO = "io.github.lifttracker.wear.UNDO"
         private const val ACTION_START = "io.github.lifttracker.wear.START"
         private const val ACTION_WAIT = "io.github.lifttracker.wear.WAIT"
+        private const val ACTION_BEGIN = "io.github.lifttracker.wear.BEGIN"
+        private const val ACTION_END = "io.github.lifttracker.wear.END"
+        private const val EXTRA_FROM = "from"
+        private const val ACK_WAIT_MS = 2_000L
         private const val EXTRA_WORKOUT = "workout"
         private const val EXTRA_SET = "set"
         private const val EXTRA_LOAD = "load"
@@ -538,6 +669,24 @@ class WorkoutService :
         /** A start in the background, to wait for the phone. */
         fun startWaiting(context: Context) {
             context.startForegroundService(Intent(context, WorkoutService::class.java).setAction(ACTION_WAIT))
+        }
+
+        /** Starts a workout from the prepared one [from]. */
+        fun beginWorkout(
+            context: Context,
+            from: String,
+        ) {
+            val intent = Intent(context, WorkoutService::class.java).setAction(ACTION_BEGIN).putExtra(EXTRA_FROM, from)
+            context.startForegroundService(intent)
+        }
+
+        /** Finishes the workout, or throws it away without a set done. */
+        fun endWorkout(
+            context: Context,
+            workout: String,
+        ) {
+            val intent = Intent(context, WorkoutService::class.java).setAction(ACTION_END)
+            context.startForegroundService(intent.putExtra(EXTRA_WORKOUT, workout))
         }
 
         fun confirm(

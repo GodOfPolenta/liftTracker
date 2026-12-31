@@ -8,13 +8,13 @@ from datetime import UTC, datetime
 from typing import Any
 
 from . import catalog
-from .db import Database, Principal, next_seq, now_iso
+from .db import OWN, Database, Principal, next_seq, now_iso
 from .validation import validate_routine
 
 KINDS = ("routine", "folder", "exercise", "gym", "measurement", "profile", "cardio", "coach_note", "coach_comment")
 
 
-def _with_deleted_workouts(c: sqlite3.Connection, user_id: str) -> set[str]:
+def of_deleted_workouts(c: sqlite3.Connection, user_id: str) -> set[str]:
     """Ids of the cardio sessions that were part of a deleted workout and of no other: they leave with it."""
     ids: dict[bool, set[str]] = {True: set(), False: set()}
     rows = c.execute("SELECT document FROM workouts WHERE user_id = ?", (user_id,)).fetchall()
@@ -76,6 +76,14 @@ def can_edit_gym(gym: dict[str, Any], user_id: str) -> bool:
     return gym.get("owner_user_id") == user_id or bool(gym.get("others_can_edit"))
 
 
+def with_days(content: Any, current: dict[str, Any]) -> Any:
+    """The new content with the fixed days of the current one, when it does not speak of them: an assistant that does
+    not know the days must not lose them. An empty list takes them away."""
+    if not isinstance(content, dict) or "weekdays" in content or content.get("once") or not current.get("weekdays"):
+        return content
+    return {**content, "weekdays": current["weekdays"]}
+
+
 class Store:
     def __init__(self, db: Database) -> None:
         self.db = db
@@ -96,7 +104,7 @@ class Store:
             query += " AND deleted = 0"
         with self.db.connect() as c:
             rows = c.execute(query + " ORDER BY id", (kind, user_id, user_id)).fetchall()
-            gone = _with_deleted_workouts(c, user_id) if kind == "cardio" and not include_deleted else set()
+            gone = of_deleted_workouts(c, user_id) if kind == "cardio" and not include_deleted else set()
         return [
             _for(user_id, d) for r in rows if str((d := json.loads(r["document"])).get("id", "")).lower() not in gone
         ]
@@ -306,9 +314,18 @@ class Store:
         item.pop("user_id", None)
         item["content"] = json.loads(item["content"])
         item["validation"] = json.loads(item["validation"])
+        # Only there when it is for a friend: the others keep the form they had.
+        send_to = item.pop("send_to", None)
+        if send_to:
+            item["send_to"] = json.loads(send_to)
         return item
 
-    def proposals(self, user_id: str, status: str | None = None) -> list[dict[str, Any]]:
+    def proposals(self, who: Principal, status: str | None = None) -> list[dict[str, Any]]:
+        """What the person has for a friend, with the message in it, is not for their coach."""
+        found = self._proposals(who.user_id, status)
+        return [p for p in found if who.level == OWN or not p.get("send_to")]
+
+    def _proposals(self, user_id: str, status: str | None = None) -> list[dict[str, Any]]:
         query, args = "SELECT * FROM proposals WHERE user_id = ?", [user_id]
         if status:
             query += " AND status = ?"
@@ -316,10 +333,12 @@ class Store:
         with self.db.connect() as c:
             return [self._proposal(r) for r in c.execute(query + " ORDER BY created_at DESC", args).fetchall()]
 
-    def proposal(self, proposal_id: str, user_id: str) -> dict[str, Any]:
+    def proposal(self, proposal_id: str, who: Principal) -> dict[str, Any]:
         with self.db.connect() as c:
-            row = c.execute("SELECT * FROM proposals WHERE id = ? AND user_id = ?", (proposal_id, user_id)).fetchone()
-        if row is None:
+            row = c.execute(
+                "SELECT * FROM proposals WHERE id = ? AND user_id = ?", (proposal_id, who.user_id)
+            ).fetchone()
+        if row is None or (row["send_to"] and who.level != OWN):
             raise StoreError("not_found", "proposal not found")
         return self._proposal(row)
 
@@ -345,8 +364,9 @@ class Store:
         rationale: str | None = None,
         gym_id: str | None = None,
         idempotency_key: str | None = None,
+        send_to: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Validates and stores a proposal; applies it at once when the user allows that."""
+        """Validates and stores a proposal; applies it at once when the user allows that, unless it is for a friend."""
         if not principal.can_write:
             raise StoreError("forbidden", "this token cannot write")
         user_id = principal.user_id
@@ -356,6 +376,8 @@ class Store:
                     "SELECT * FROM proposals WHERE user_id = ? AND idempotency_key = ?", (user_id, idempotency_key)
                 ).fetchone()
             if row is not None:
+                if row["send_to"] and principal.level != OWN:
+                    raise StoreError("conflict", "this idempotency_key is already used")
                 return self._proposal(row)
         if not isinstance(name, str) or not name.strip():
             raise StoreError("validation_failed", "name is required")
@@ -366,9 +388,20 @@ class Store:
             if routine is None or routine.get("deleted_at"):
                 raise StoreError("not_found", "routine not found")
             base = routine.get("revision")
+            content = with_days(content, routine["content"])
             if isinstance(content, dict) and content.get("once") and not routine["content"].get("once"):
                 raise StoreError("validation_failed", "a routine in use cannot become one for a single workout")
-        validation = self.validate(user_id, content, gym_id)
+        # A friend who is not invited trains in a gym this person knows nothing of.
+        elsewhere = send_to is not None and not gym_id
+        validation = (
+            validate_routine(content, self.exercises(user_id), None)
+            if elsewhere
+            else self.validate(user_id, content, gym_id)
+        )
+        if routine_id and content == routine["content"]:
+            # Only the name changes: what the gym cannot make was there before.
+            found = [*validation["errors"], *validation["warnings"]]
+            validation = {"ok": True, "errors": [], "warnings": found}
         proposal = {
             "id": str(uuid.uuid4()),
             "routine_id": routine_id,
@@ -381,6 +414,7 @@ class Store:
             "author": principal.actor,
             "created_at": now_iso(),
             "decided_at": None,
+            **({"send_to": send_to} if send_to else {}),
         }
         if not validation["ok"]:
             return {**proposal, "id": None, "status": "rejected", "saved": False}
@@ -398,7 +432,8 @@ class Store:
                     )
             c.execute(
                 "INSERT INTO proposals (id, user_id, routine_id, base_revision, name, content, rationale, validation, "
-                "status, author, created_at, idempotency_key, seq) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "status, author, created_at, idempotency_key, seq, send_to) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     proposal["id"],
                     user_id,
@@ -413,9 +448,11 @@ class Store:
                     proposal["created_at"],
                     idempotency_key,
                     next_seq(c),
+                    json.dumps(send_to, ensure_ascii=False) if send_to else None,
                 ),
             )
-        if principal.direct and self.profile(user_id).get("ai_can_apply"):
+        # What goes to someone else is always read by the person first.
+        if principal.direct and not send_to and self.profile(user_id).get("ai_can_apply"):
             return self.decide(principal, proposal["id"], "approve", author=principal.actor)
         return proposal
 
@@ -428,18 +465,18 @@ class Store:
         status = {"approve": "approved", "reject": "rejected", "withdraw": "superseded"}.get(decision)
         if status is None:
             raise StoreError("validation_failed", "decision must be approve or reject")
-        proposal = self.proposal(proposal_id, principal.user_id)
+        proposal = self.proposal(proposal_id, principal)
         if proposal["status"] != "pending":
             raise StoreError("conflict", f"the proposal is already {proposal['status']}")
         result: dict[str, Any] = {}
-        if status == "approved":
+        if status == "approved" and not proposal.get("send_to"):
             routine_id = proposal["routine_id"] or str(uuid.uuid4())
             current = self.get("routine", routine_id, principal.user_id) or {"folder_id": None, "position": 0}
             doc = {
                 **current,
                 "id": routine_id,
                 "name": proposal["name"],
-                "content": proposal["content"],
+                "content": with_days(proposal["content"], current.get("content") or {}),
                 "comment": proposal["rationale"],
                 "updated_at": now_iso(),
                 "deleted_at": None,
@@ -454,4 +491,4 @@ class Store:
                 "WHERE id = ?",
                 (status, decided, result.get("routine_id"), next_seq(c), proposal_id),
             )
-        return {**self.proposal(proposal_id, principal.user_id), **result}
+        return {**self.proposal(proposal_id, principal), **result}

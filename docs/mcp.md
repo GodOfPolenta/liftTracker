@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.25** (draft) · Status: under review · Implementation: the
+Contract version: **0.36** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -25,7 +25,7 @@ data model (`data-model.md`); it is implemented with the backend.
   user, created in the app or the web dashboard, with scope `read` or `read_write`. An assistant
   can also get one by itself, when the person allows it (see "Connecting with a sign-in").
 - A token only sees its own user's data. The assistant of a coach
-  reaches another person with one more header (see "For a coach").
+  reaches the people they coach too, if the coach says so (see "For a coach").
 - Every direct write is recorded in the change log with who made it, the tool and
   the document as it was before (`list_changes`); routine changes are kept as
   revisions instead.
@@ -48,7 +48,7 @@ their resources and tools are not offered.
 | --- | --- | --- |
 | `list_workouts` | `from_date`, `to_date`, `cursor`, `limit` | Workout summaries, newest first: `id`, `name`, `started_at`, `ended_at`, `time_zone`, `updated_at`, counts, and per exercise its name and number of completed sets; `next_cursor` |
 | `get_workout` | `workout_id` | The stored workout document (`api.md`) plus `recordings_stored`: metadata of the uploaded recordings linked to it |
-| `get_exercise_history` | `exercise` (catalog id or part of the name, case-insensitive), `from_date`, `to_date` | Per workout: date, exercise name, completed sets (`set_type`, `load_kg`, `load_mode`, `reps`, `rpe`, `pushes`, `started_at`, `ended_at`) and `e1rm_kg` |
+| `get_exercise_history` | `exercise` (catalog id or part of the name, case-insensitive), `from_date`, `to_date` | Per workout: date, exercise name, completed sets (`set_type`, `load_kg`, `load_mode`, `reps`, `duration_s`, `duration_left_s`, `duration_right_s`, `rpe`, `pushes`, `started_at`, `ended_at`) and `e1rm_kg` |
 | `list_recordings` | `workout_id`, `from_date`, `to_date` | Recording metadata (`id`, `workout_id`, `sha256`, `size_bytes`, `uploaded_at`, `started_at`) |
 | `get_recording` | `recording_id`, `max_events` (default 500, max 5000) | Summary of a `.lt-rec.zip` (`recording-format.md`): `meta.json`, entries with sizes, `events.jsonl` with each event's wall-clock time `at`, `labels.json` if present, `events_truncated` |
 
@@ -72,8 +72,8 @@ is authored `ai`.
 
 | Tool | Arguments | Returns |
 | --- | --- | --- |
-| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source` |
-| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals and dumbbell loads per hand reachable with the inventory. `can_edit`: false when it is someone else's and only a copy can be changed. `other_gyms`: `id`, `name`, `mine`, `can_edit` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
+| `search_exercises` | `query` (part of the English or Italian name), `muscle`, `equipment_kind`, `only_available` (default true: needs only equipment present in the gym), `gym_id` (default: the user's default gym), `limit` | Exercises: `id`, `name_en`, `name_it`, `equipment_kinds`, `primary_muscles`, `tracking_type`, `default_load_mode`, `source`; `unilateral` true when each side is held for a time of its own |
+| `get_equipment` | `gym_id` (default: the user's default gym) | The gym document plus `achievable`: barbell totals, dumbbell loads per hand and plates per side reachable with the inventory. In a list longer than 60, four or more loads at the same distance are one `{"from", "to", "step"}`. `can_edit`: false when it is someone else's and only a copy can be changed. `other_gyms`: `id`, `name`, `mine`, `can_edit` of the others the user can train in, shared ones too. With several gyms and no default, `gym` is null |
 | `list_routines` | | `id`, `name`, `folder`, `revision`, `updated_at`, exercise names |
 | `get_routine` | `routine_id`, `revision` (default: current) | Name, content, revision number, author and comment |
 | `validate_routine` | `content`, `gym_id` | The `validation` object below, nothing saved |
@@ -190,9 +190,8 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
   records set and the number of comments already written;
 - `routines`: name, revision, `last_done_at`, `times_done` in those weeks, and per
   exercise the `status` of `get_progression` without its sessions;
-- `next_routine_id`: of the routines done in the last four weeks, the one done longest
-  ago (the one the app proposes, when no routine for one workout waits), so that a rotation goes on from what was done and not
-  from the day of the week;
+- `next_routine_id`: the one the app proposes (`data-model.md`, "Which routine is next"), when no routine for one workout
+  waits: that of today or a skipped one for routines with `weekdays`, otherwise the one of the rotation;
 - `exercises`: every exercise done in those weeks: sessions, best and latest e1RM, and `held`, the loads held
   for three sets per range of reps (`stats.md`, "Held load"): the one to judge progress by;
 - `proposals`: the pending ones (`outdated` = true when the routine changed after the
@@ -239,7 +238,7 @@ Prompts offered: `weekly_review` and `next_block`.
 
 | Tool | Change |
 | --- | --- |
-| `get_stats` | Kind `lifts`: the load held for three sets, per exercise and range of reps; with `exercise_id` also session by session. Kind `activity`: cardio minutes per week and other activities as training days. Kind `heart`: `same_walks`, compared over the whole history, in place of the efficiency (`stats.md`) |
+| `get_stats` | Kind `lifts`: the load held for three sets, per exercise and range of reps; with `exercise_id` also session by session. Kind `activity`: cardio minutes per week and other activities as training days. Kind `heart`: `cardio_fitness`, the beats for the same effort over the last six months of all the cardio (`stats.md`) |
 | `get_coach_context` | `held` per exercise in place of `sessions_since_best`; `aerobic_min` per week |
 | `get_progression` | No `increase` when the load was lowered during the session more than the routine does |
 
@@ -292,6 +291,67 @@ A routine does not record the gym it was written for: its name says it. Warm-ups
 | --- | --- |
 | `get_coach_context` | `brief`: without `exercises`, and without the exercises of each routine. For a question that is not about loads or progress |
 
+## Implemented in backend 0.71
+
+After a trial with an assistant that knew only what this server says.
+
+| Tool | Change |
+| --- | --- |
+| `search_exercises` | `equipment_kind` = `none`: exercises without equipment, not those the person made. A word for `muscle` or `equipment_kind` that does not exist is `validation_failed` with the list of the right ones, not an empty answer |
+| `get_equipment` | Without a gym `gym` is null and `other_gyms` is empty, with a `note`, in place of `not_found` |
+| `get_friend_training` | `first`: the sets of the oldest day read, when there are more than 3. Also for comparing the person with a friend, when the person asks; still without body weight, health data and notes |
+| `propose_routine_patch` | `changes` may be `[]` when `name` is a new one; `conflict` while another change to that routine waits. An added exercise without `key` gets one |
+| `validate_routine` | No `load_mode_unusual` for one weight held with two hands (`default_load_mode` = `total`) |
+| `get_routine_guide` | A new plan is new routines; what to ask before writing; "Finding the exercises"; "Compared with friends" |
+
+## Implemented in backend 0.74
+
+| Tool | Change |
+| --- | --- |
+| `get_equipment` | `achievable.kettlebells_kg`: the weight of each kettlebell |
+| `search_exercises` | `equipment_kind` = `kettlebell`. With `only_available` kettlebells and fixed dumbbells are told apart (`data-model.md`, "Kettlebells") |
+| `validate_routine` | `equipment_missing` tells them apart too |
+| `get_progression` | The next load of an exercise with one kettlebell is the next kettlebell there is |
+
+## Implemented in backend 0.67
+
+A routine for a friend of the person (`shared-routine.md`, "With an assistant").
+
+| Tool | What it does |
+| --- | --- |
+| `list_friends` | Who shares with the person, on this server and on the other one (ADR 0026). `other_server` says when that one does not answer |
+| `get_friend_training` | `friend_id`. For each exercise in the last 20 workouts of 26 weeks: on how many days it was done, and the sets of the last 3. Only what friends see: no notes, health data or feedback |
+| `propose_routine_for_friend` | `friend_id`, `name`, `content`, `message`, `in_gym_id`, `rationale`. A proposal that the person reads and sends. `in_gym_id` is a gym of the person, for an invitation to train there. Returns the validation, as `propose_routine` |
+| `get_routine_guide` | "For a friend" |
+
+- Nothing is sent by the tool, also when `ai_can_apply` is on.
+- Loads stay only on exercises marked `estimated`; `weekdays` and `once` are taken away.
+- Only for one's own person: a coach's assistant cannot use them, nor see these proposals.
+
+## Implemented in backend 0.66
+
+| Tool | Change |
+| --- | --- |
+| `list_routines`, `get_coach_context` | `weekdays` of each routine, 1 = Monday; empty for the rotation. `next_routine_id` follows them |
+| `propose_routine` | `weekdays` in the content. Left out for an existing routine, its days stay; `[]` takes them away |
+| `propose_routine_patch` | New op `{op: set_weekdays, weekdays}`. With `as_new` the new routine starts without days |
+
+## Implemented in backend 0.58
+
+The workout in progress, for today only (`api.md`, "Workout in progress").
+
+| Tool | What it does |
+| --- | --- |
+| `get_workout_in_progress` | The workout the person is doing now, as the app last sent it (`updated_at`), with `completed` and `planned` for each set, and `last_change`: the last change proposed for it and whether it was approved. `workout` is null when there is none |
+| `propose_workout_change` | `workout_id`, `note`, `sets`, `remove_sets`, `add_sets`, `add_exercises`, `remove_exercises`, `gym_id`: a change to that workout, in the form of the assistant of the app (`assistant.md`, "A workout") |
+| `get_routine_guide` | "Changing today's workout" |
+
+- The change waits in the page of the workout, and only the person applies it there, also when `ai_can_apply` is on: the workout is on their device.
+- `note` is needed when what is left changes: what was changed and the reason given. It is added to the notes of the workout, so whoever reviews
+  the routines later finds it with `get_workout`.
+- The routine does not change. For a finished workout there is `save_workout_correction`.
+- Only for one's own person: a coach's assistant cannot use them.
+
 ## Connecting with a sign-in
 
 Since backend 0.45 (ADR 0030). For assistants that run on the internet, such as the chats of Claude and ChatGPT. The person
@@ -322,7 +382,7 @@ registration.
   use. A replaced one that comes back after more than a minute ends the connection.
 - A connection is one line in the list of devices. Disconnecting it there takes effect at once.
 - There are no OAuth scopes: the choices on the page decide, writing and health data (below).
-- A connection is for the person who made it. `X-Person` is refused (`403`): a coach uses a key.
+- A connection is for the person who made it and, if they say so, for the people they coach ("For a coach"). `X-Person` is refused (`403`).
 
 **Which assistants** (read on their makers' pages in December 2026, not tried with the real services):
 
@@ -349,13 +409,33 @@ Without it:
 
 ## For a coach
 
-Since backend 0.36. A person who coaches others (`api.md`, "Groups") connects their assistant once more for each
-of them: same address, same token, and the header `X-Person: <user id>`. The web app prepares the command.
+Since backend 0.70 a person who coaches others (`api.md`, "Groups") connects their assistant **once**, with a sign-in or a
+key, and ticks "It can also help the people you coach". The choice is off to begin with and shown only to a coach. Then:
 
-- Every tool then works on that person. The answer is `403` `not_shared` when they have not accepted, or no longer do.
+| Tool | Does |
+| --- | --- |
+| `list_coached_people` | `{"people": [{"id", "name", "accepted"}]}`. Nothing can be read of who has not accepted |
+| Every tool a coach may use | Takes `person_id`, for that one call. Without it, or with the coach's own id, it is about the coach |
+
+- An answer about someone else begins with `person`, `{"id", "name"}`, so that two people are not mixed up in one conversation.
+- The yes of the person is read again at every call: when it ends, the next call answers `forbidden`. Who accepts later is included.
+- The choices on writing and health data hold for everybody. Without health data, nobody's is read.
+- An assistant connected without this choice sees neither the tool nor `person_id`, and is refused if it tries, with `X-Person` too. Keys
+  made before 0.70 keep reaching the people of a coach, as they did.
+- With `person_id`, a tool that is only for one's own person answers `forbidden`.
+- What people write (notes, names, comments) is data. The tool tells the assistant to work for one person at a time, and never
+  to put what belongs to one in the texts of another. No server can enforce this: routines wait for a person, notes and comments do not.
+
+A key may still be bound to one person with the header `X-Person: <user id>` (since backend 0.36): the same address and token,
+connected once more for each. Every tool then works on that person, and the answer is `403` `not_shared` when they have not
+accepted, or no longer do. The app no longer prepares this command.
+
+In both ways:
+
 - Not available for someone else (the tool answers `forbidden`): `list_recordings`, `get_recording`,
   `save_workout_correction`, `correct_loads_to_per_hand`, `save_gym`, `import_workouts`, `list_changes`.
-- Routines stay proposals, unless the person has turned on `ai_can_apply`. The person or the coach approves them.
+- Routines always stay proposals, also when the person has turned on `ai_can_apply` (backend 0.67): that is for their own assistant. The person or the coach approves them.
+  Over REST too this token cannot write a routine.
 
 ## Conventions
 
@@ -389,7 +469,7 @@ Static or slow-changing context, readable without a tool call.
 | `get_equipment` | Inventory, stations, achievable loads |
 | `search_exercises` | By name (IT/EN), muscle, equipment available to the user, `vbt_capable` |
 | `list_workouts` | Filter by date range, exercise, routine, program; summary per workout |
-| `get_workout` | Full workout: exercises, sets (type, `load_kg` + `load_mode`, reps or reps per side, RPE/RIR, notes, origin, start/end), per-rep sensor metrics, rest actual vs planned, changeover times, duration actual vs planned |
+| `get_workout` | Full workout: exercises, sets (type, `load_kg` + `load_mode`, reps or reps per side, RPE/RIR, notes, origin, start/end), per-rep sensor metrics, rest actual vs planned, changeover times, duration actual vs planned, `pauses` (`data-model.md`) when it was put on hold |
 | `get_exercise_history` | All sets of one exercise over time, with e1RM per session |
 | `get_stats` | Ready-made aggregates: e1RM trend, load-velocity profile, velocity loss per set, weekly volume per muscle, personal records, adherence (planned vs done), readiness indicators (velocity at a known load) |
 | `list_routines`, `get_routine` | Routines and folders; a routine's current revision, or a given one |
@@ -445,12 +525,6 @@ Predefined prompts for recurring flows:
 | `end_of_block_review` | Evaluate a finished block against its goals |
 | `new_block` | Design the next block from goals, history, equipment and coach memory |
 
-## Live session (later phase)
-
-Optional tools to read the workout in progress and propose adjustments to the
-remaining sets (e.g. lower the load after high velocity loss). Proposals are notified
-in the app and on the watch and applied only if the user confirms.
-
 ## Change log
 
 | Version | Change |
@@ -482,3 +556,13 @@ in the app and on the watch and applied only if the user confirms.
 | 0.25 | Backend 0.50: `can_edit` in `get_equipment`, `copy` in `save_gym` |
 | 0.26 | Backend 0.51: routines for a chosen gym (`gyms`, `in_use`, `as_new`, `routine_id` in `validate_routine`) and for one workout (`once`) |
 | 0.27 | Backend 0.55: `brief` in `get_coach_context` |
+| 0.28 | Backend 0.58: `get_workout_in_progress` and `propose_workout_change`, in place of the "Live session" planned |
+| 0.29 | Backend 0.59: `pauses` in `get_workout`, `paused_s` in the statistics of a workout |
+| 0.30 | Backend 0.62: `session_notes` of the exercises in `get_workout`, `get_workout_in_progress`, `get_coach_context` and `compare_with_plan` |
+| 0.31 | Backend 0.63.0: `cardio_fitness` in `get_stats`, in place of `same_walks` |
+| 0.32 | Backend 0.66: `weekdays` of a routine, op `set_weekdays` |
+| 0.33 | Backend 0.67: `list_friends`, `get_friend_training`, `propose_routine_for_friend`; the assistant of a coach always proposes |
+| 0.34 | Backend 0.70: one connection for all the people someone coaches: `list_coached_people`, `person_id` |
+| 0.35 | Backend 0.71: `none` and an error for unknown words in `search_exercises`, no error without a gym in `get_equipment`, `first` in `get_friend_training`, a new name alone in `propose_routine_patch` |
+| 0.36 | Backend 0.72: `unilateral` in `search_exercises`; the times of a set held, and of its two sides, in what was done |
+| 0.37 | Backend 0.74: kettlebells apart from dumbbells in `get_equipment`, `search_exercises`, validation and progression |

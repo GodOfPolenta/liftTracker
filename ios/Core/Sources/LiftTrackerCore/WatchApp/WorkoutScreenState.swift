@@ -95,6 +95,16 @@ public struct WorkoutState: Equatable, Sendable {
     public var measuringSinceElapsedMs: Int64?
     public var turned: TurnedReps?
     public var turnedLoad: TurnedLoad?
+    public var routines: WatchRoutines?
+    /// Ids of the prepared workouts started since the list was made.
+    public var begun: Set<String> = []
+    /// The workout finished on this watch, until the screen has said so.
+    public var ended: EndedHere?
+    /// Since when (monotonic) the hint on how to finish is shown, and for which workout.
+    public var hintAtElapsedMs: Int64?
+    public var hintWorkout: String?
+    /// When (monotonic) a workout was started here: the button under the finger waits a moment.
+    public var begunAtElapsedMs: Int64?
 
     public init(view: WatchView? = nil, connected: Bool = false, confirmation: SetConfirmation? = nil,
                 permissionMissing: Bool = false, error: String? = nil, heart: HeartReading? = nil,
@@ -201,6 +211,8 @@ public struct SetToDo: Equatable, Sendable {
     public var timer: HeldTimer?
     /// A machine session is being recorded for it.
     public var recording: Bool
+    /// Of a set of a cardio exercise, which has its own screen.
+    public var cardio: CardioState?
 
     public func missingReps(_ picked: Int?) -> Bool { !noReps && picked == nil }
 
@@ -232,12 +244,27 @@ public struct WorkoutScreenState: Equatable, Sendable {
     public var bpm: Int?
     /// Measuring, but nothing was read for too long: the strap is likely loose.
     public var heartMissing: Bool
+    /// The watch offers to finish the workout.
+    public var canFinish: Bool
+    public var workoutId: String?
+    public var doneSets: Int
+    public var totalSets: Int
+    /// Minutes trained, or nil when the start is not known.
+    public var trainedMin: Int?
+    /// How to finish, for a moment, in place of the lines above the wheels.
+    public var hint: Bool
+    /// Just started on this watch: the button where "Start" was takes no tap yet.
+    public var justBegun: Bool
+    public var ended: EndedScreen
+
+    /// The heart rate, when it is the large number of the screen: on cardio, but while a rest counts down.
+    public var largeBpm: Int? { self.set?.cardio != nil && (self.set?.rest?.leftS ?? 0) <= 0 ? bpm : nil }
 }
 
 public func undoButton(_ confirmation: SetConfirmation?, view: WatchView?, nowElapsedMs: Int64) -> UndoButton {
     guard let confirmation, let view, confirmation.workoutId == view.workout.id else { return .none }
-    // While a time runs the button stops it.
-    if WatchWorkout.running(view) != nil { return .none }
+    // While a time runs the button stops it, as while a cardio set is recorded.
+    if WatchWorkout.running(view) != nil || WatchWorkout.cardioRuns(view) { return .none }
     // The phone or an earlier tap may have unticked it already.
     if !view.workout.sets.contains(where: { $0.id == confirmation.setId && $0.done }) { return .none }
     let since = nowElapsedMs - confirmation.atElapsedMs
@@ -258,8 +285,20 @@ public func workoutScreenState(_ state: WorkoutState, nowMs: Int64, nowElapsedMs
         permissionMissing: state.permissionMissing,
         error: state.error,
         bpm: bpm,
-        heartMissing: heartMissing(state, nowElapsedMs)
+        heartMissing: heartMissing(state, nowElapsedMs),
+        canFinish: state.view?.canFinish ?? false,
+        workoutId: state.view?.workout.id,
+        doneSets: state.view?.doneSets ?? 0,
+        totalSets: state.view?.workout.sets.count ?? 0,
+        trainedMin: state.view?.workout.startedMs.map { Int(clamping: max(nowMs &- $0, 0) / 60_000) },
+        hint: state.view?.canFinish == true && within(state.hintAtElapsedMs, nowElapsedMs, finishHintMs),
+        justBegun: state.view != nil && within(state.begunAtElapsedMs, nowElapsedMs, tapGuardMs),
+        ended: endedScreen(state.ended, hasWorkout: state.view != nil, nowElapsedMs: nowElapsedMs)
     )
+}
+
+private func within(_ since: Int64?, _ now: Int64, _ span: Int64) -> Bool {
+    since.map { now - $0 < span } ?? false
 }
 
 /// Counted from the last reading, or from when measuring began if that is later.
@@ -298,14 +337,16 @@ private func setToDo(_ view: WatchView, _ nowMs: Int64, _ turnedReps: TurnedReps
         reps: set.reps,
         loadOptions: loadOptions,
         repsOptions: WatchWorkout.repsOptions(current: set.reps),
-        rest: rest,
+        // A recording without its start leaves the rest of the snapshot as it is.
+        rest: exercise.cardio && WatchCardio.running(set) ? nil : rest,
         shownReps: shownReps,
         shownLoad: shownLoad,
-        noReps: exercise.noReps || exercise.timed,
+        noReps: exercise.noReps || exercise.timed || exercise.cardio,
         group: exercise.group,
         timed: exercise.timed,
         goalS: set.goalS,
         timer: exercise.timed ? set.startedMs.map { HeldTimer(startedMs: $0, nowMs: nowMs) } : nil,
-        recording: set.recording
+        recording: set.recording,
+        cardio: exercise.cardio ? CardioState(set, exercise, nowMs: nowMs) : nil
     )
 }

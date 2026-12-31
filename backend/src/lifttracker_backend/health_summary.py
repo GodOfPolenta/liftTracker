@@ -2,9 +2,12 @@
 """Days, trends and heart rate per workout from health records (docs/health-summary.md). Pure functions."""
 
 from collections import defaultdict
+from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from statistics import mean, pstdev
 from typing import Any
+
+from .stats import _paused_s, pauses
 
 Record = dict[str, Any]
 Span = tuple[datetime, datetime]
@@ -178,8 +181,9 @@ def body_mass_trend(values: dict[date, float], today: date) -> dict[str, Any] | 
     }
 
 
-def heart_rate_in(span: Span, records: list[Record]) -> dict[str, Any] | None:
-    """Heart rate inside a workout, from the source that covers most of it; None without any sample."""
+def heart_rate_in(span: Span, records: list[Record], held: Sequence[Span] = ()) -> dict[str, Any] | None:
+    """Heart rate inside a workout, from the source that covers most of it; None without any sample. The time it was
+    on hold does not count."""
     minutes: dict[Any, dict[int, list[float]]] = defaultdict(lambda: defaultdict(list))
     for r in records:
         if r["type"] != "heart_rate":
@@ -189,13 +193,15 @@ def heart_rate_in(span: Span, records: list[Record]) -> dict[str, Any] | None:
             continue
         for s in r["data"].get("samples", []):
             at = _at(s.get("at"))
-            if at and span[0] <= at < span[1]:
+            if at and span[0] <= at < span[1] and not any(a <= at < b for a, b in held):
                 minutes[r.get("source")][int((at - span[0]).total_seconds() // 60)].append(s["bpm"])
     if not minutes:
         return None
     source, covered = max(minutes.items(), key=lambda item: len(item[1]))
-    length = max(1, -int(-(span[1] - span[0]).total_seconds() // 60))
-    coverage = len(covered) / length
+    trained = (span[1] - span[0]).total_seconds() - sum((b - a).total_seconds() for a, b in held)
+    length = max(1, -int(-trained // 60))
+    # A pause within a minute leaves samples in the minutes at both its ends.
+    coverage = min(1.0, len(covered) / length)
     averages = [mean(v) for v in covered.values()]
     enough = coverage >= MIN_COVERAGE
     return {
@@ -226,7 +232,7 @@ def other_activities(sessions: list[dict[str, Any]], records: list[Record]) -> l
 
 def _sessions(sessions: list[dict[str, Any]], records: list[Record]) -> tuple[list[Any], list[Any]]:
     """Logged sessions with their heart rate, and the device's activities that match none of them."""
-    logged = [(s, span) for s in sessions if (span := _span(s))]
+    logged = [(s, span) for s in sessions if not s.get("in_workout") and (span := _span(s))]
     activities = _activities(records)
     rows = []
     for s, span in logged:
@@ -241,9 +247,9 @@ def _sessions(sessions: list[dict[str, Any]], records: list[Record]) -> tuple[li
                 "kind": s["kind"],
                 "name": s.get("name"),
                 "started_at": s["started_at"],
-                "duration_min": round((span[1] - span[0]).total_seconds() / 60),
+                "duration_min": round(((span[1] - span[0]).total_seconds() - _paused_s(s, *span)) / 60),
                 "distance_m": next((d for d in distances if d is not None), None),
-                "heart_rate": heart_rate_in(span, records),
+                "heart_rate": heart_rate_in(span, records, pauses(s)),
             }
         )
     others = []
@@ -274,7 +280,8 @@ def summarize(
     now: datetime,
     days: int,
 ) -> dict[str, Any]:
-    """`sessions` are workouts and cardio sessions with a `kind`; `status` is HealthStore.status()["types"]."""
+    """`sessions` are workouts and cardio sessions with a `kind`; those with `in_workout` belong to a workout
+    of the list and only serve to recognise the device's copies. `status` is HealthStore.status()["types"]."""
     newest = max((at for r in records if (at := _at(r["start_at"])) and at <= now), default=None)
     today = now.astimezone(newest.tzinfo if newest else UTC).date()
     first = today - timedelta(days=days - 1)
@@ -291,7 +298,8 @@ def summarize(
             continue
         day = at.astimezone(zone).date()
         span = _span(s)
-        trained[day].append((span[1] - span[0]).total_seconds() / 60 if span else 0)
+        if not s.get("in_workout"):
+            trained[day].append((span[1] - span[0]).total_seconds() / 60 if span else 0)
         if first <= day <= today:
             recent.append(s)
     rows = []

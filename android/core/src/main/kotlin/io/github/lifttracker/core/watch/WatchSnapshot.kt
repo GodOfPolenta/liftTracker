@@ -33,6 +33,14 @@ data class SnapshotWorkout(
     val loads: List<List<Double>>,
     val exercises: List<SnapshotExercise>,
     val sets: List<SnapshotSet>,
+    /** At the end of a rest the watch also beeps (`rest_beep`). */
+    val restBeep: Boolean = false,
+    /** When the workout began (`started_ms`), moved forward by its pauses. */
+    val startedMs: Long? = null,
+    /** The web app knows the event `end` (`can_end`), so the watch may offer to finish. */
+    val canEnd: Boolean = false,
+    /** Id of the watch it was started on (`begun_on`); null for one started on the phone. */
+    val begunOn: String? = null,
 )
 
 data class SnapshotExercise(
@@ -50,6 +58,11 @@ data class SnapshotExercise(
     val group: String? = null,
     /** Its sets are held for a time: the watch starts and stops them. */
     val timed: Boolean = false,
+    /** Walking, running, a machine: the watch shows the heart rate large and starts and stops the time. */
+    val cardio: Boolean = false,
+    /** Of a cardio exercise: the unit a distance is shown in, ready to show, and how many metres it is. */
+    val distanceLabel: String? = null,
+    val distanceUnitM: Double? = null,
 )
 
 data class SnapshotSet(
@@ -64,12 +77,16 @@ data class SnapshotSet(
     val done: Boolean,
     /** The planned reps are a range (`reps_follow`): the confirmed ones carry to the later sets. */
     val repsFollow: Boolean = false,
-    /** Seconds to hold, of a timed set with a goal. */
+    /** Seconds to hold or to go on for, of a timed or cardio set with a goal. */
     val goalS: Int? = null,
-    /** When the time of a timed set starts or started (Unix time, ms); null when it is not running. */
+    /** When the time of a timed or cardio set starts or started (Unix time, ms); null when it is not running. */
     val startedMs: Long? = null,
     /** A machine session is being recorded for this set (`recording`): confirming it would end it. */
     val recording: Boolean = false,
+    /** Metres to cover, of a cardio set with a distance goal. */
+    val goalM: Double? = null,
+    /** Metres covered so far, known only while a machine is recorded for the set. */
+    val distanceM: Double? = null,
 )
 
 private fun read(root: JsonObject): WatchSnapshot {
@@ -94,9 +111,10 @@ private fun numbers(
         .orEmpty()
 
 /** `name/1` and `name/1.2` are both `name/1`. */
-private fun majorOf(schema: String) = schema.substringBefore('/') to schema.substringAfter('/', "").substringBefore('.')
+internal fun majorOf(schema: String) =
+    schema.substringBefore('/') to schema.substringAfter('/', "").substringBefore('.')
 
-private fun workout(o: JsonObject): SnapshotWorkout {
+internal fun workout(o: JsonObject): SnapshotWorkout {
     val exercises = o.array("exercises").map { exercise(it.obj()) }
     val sets = o.array("sets").map { set(it.obj()) }
     require(sets.all { it.ex in exercises.indices }) { "ex" }
@@ -110,6 +128,10 @@ private fun workout(o: JsonObject): SnapshotWorkout {
             } ?: emptyList(),
         exercises = exercises,
         sets = sets,
+        restBeep = o.flag("rest_beep") ?: false,
+        startedMs = o.number("started_ms")?.toLong(),
+        canEnd = o.flag("can_end") ?: false,
+        begunOn = o.text("begun_on"),
     )
 }
 
@@ -124,6 +146,9 @@ private fun exercise(o: JsonObject) =
         speed = o.flag("speed") ?: false,
         group = o.text("group"),
         timed = o.flag("timed") ?: false,
+        cardio = o.flag("cardio") ?: false,
+        distanceLabel = o.text("distance_label"),
+        distanceUnitM = o.number("distance_unit_m"),
     )
 
 private fun set(o: JsonObject) =
@@ -141,4 +166,6 @@ private fun set(o: JsonObject) =
         goalS = o.number("goal_s")?.toInt(),
         startedMs = o.number("started_ms")?.toLong(),
         recording = o.flag("recording") ?: false,
+        goalM = o.number("goal_m"),
+        distanceM = o.number("distance_m"),
     )

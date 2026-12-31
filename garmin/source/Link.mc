@@ -6,9 +6,13 @@ import Toybox.PersistedContent;
 // What the last request came to.
 enum { LINK_NEW, LINK_OK, LINK_NO_PHONE, LINK_NO_APP, LINK_NOT_ALLOWED }
 
-// Asks the phone, one request at a time (docs/garmin.md). `ticks` are the milliseconds of System.getTimer().
+// Asks the phone or the server, one request at a time (docs/garmin.md). `ticks` are the milliseconds of System.getTimer().
 class Link {
-    const URL = "http://127.0.0.1:28761/garmin/1";
+    const PHONE = "http://127.0.0.1:28761/garmin/1";
+    // Garmin Connect opens it on the phone, to be told a server: a page of the project, the same for all of them.
+    const SIGN_IN = "https://polentalabs.github.io/liftTracker/garmin/";
+    // What the server sends that page to, with the address and the key.
+    const SIGNED_IN = "https://localhost";
     const WORKOUT_MS = 5000;
     const IDLE_MS = 10000;
     const AGAIN_MS = 2000;
@@ -18,6 +22,8 @@ class Link {
     var state = LINK_NEW;
     // Of the last answer, to tell on the screen what went wrong. 0 without one.
     var lastCode = 0;
+    // Null for the app on the phone, or the address of a server without https://.
+    var server = null;
     private var _key;
     private var _onAnswer;
     private var _next = 0;
@@ -28,6 +34,21 @@ class Link {
     function initialize(key, onAnswer) {
         _key = key;
         _onAnswer = onAnswer;
+    }
+
+    // From now on asks there. An answer still on its way from elsewhere is ignored.
+    function follow(address, key, ticks) {
+        server = address;
+        _key = key;
+        state = LINK_NEW;
+        lastCode = 0;
+        _sentAt = null;
+        _pause = 0;
+        plan(ticks);
+    }
+
+    function signIn() {
+        Communications.makeOAuthRequest(SIGN_IN, {}, SIGNED_IN, Communications.OAUTH_RESULT_TYPE_URL, { "address" => "address", "key" => "key" });
     }
 
     function due(ticks) {
@@ -49,7 +70,7 @@ class Link {
 
     function send(body, ticks) {
         _sentAt = ticks;
-        Communications.makeWebRequest(URL, body, {
+        Communications.makeWebRequest(server == null ? PHONE : "https://" + server + "/garmin/1", body, {
             :method => Communications.HTTP_REQUEST_METHOD_POST,
             :headers => {
                 "Content-Type" => Communications.REQUEST_CONTENT_TYPE_JSON,
@@ -89,6 +110,11 @@ class Link {
 
     private function plan(at) {
         _next = at;
+    }
+
+    // The answer was too long for the watch, or for its memory.
+    static function tooLarge(code) {
+        return code == Communications.NETWORK_RESPONSE_TOO_LARGE || code == Communications.NETWORK_RESPONSE_OUT_OF_MEMORY;
     }
 
     // What an error of Connect IQ or of HTTP means to the person.

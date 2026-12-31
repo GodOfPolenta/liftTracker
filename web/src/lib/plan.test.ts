@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { byWeek, plannedMuscles, routinesInTurn, weekDays, weeksAgo } from "./plan";
+import { byWeek, plannedMuscles, routinesInTurn, turnOf, weekDays, weekdaysOf, weeksAgo } from "./plan";
 import type { Exercise, Routine, Workout } from "./types";
 
 const now = Date.parse("2026-12-23T12:00:00Z");
@@ -18,6 +18,33 @@ test("a routine made for one workout comes first for a few days, then after the 
   const done = [workout("legs", "2026-12-21")];
   expect(routinesInTurn([routine("legs"), once("2026-12-23T08:00:00Z")], done, now).map((r) => r.id)).toEqual(["today", "legs"]);
   expect(routinesInTurn([routine("legs"), routine("new"), once("2026-12-10T08:00:00Z")], done, now).map((r) => r.id)).toEqual(["legs", "new", "today"]);
+});
+
+test("fixed days: today first, then the skipped one, the rotation, the next days", () => {
+  const on = (id: string, weekdays: number[], more = {}) => routine(id, 0, { content: { exercises: [], weekdays }, updated_at: "2026-12-01T12:00:00Z", ...more });
+  // 23 December 2026 is a Wednesday.
+  const all = [on("sat", [6]), routine("free"), routine("new"), on("thu", [4]), on("tue", [2]), on("mon", [1, 5]), on("wed", [3])];
+  const done = [workout("free", "2026-12-20"), workout("thu", "2026-12-17"), workout("sat", "2026-12-19")];
+  const order = (w: Workout[], at = now) => routinesInTurn(all, w, at).map((r) => r.id);
+  expect(order(done)).toEqual(["wed", "mon", "tue", "free", "thu", "sat", "new"]);
+  // Done today, and Monday's caught up on Tuesday: both wait for their next day.
+  expect(order([workout("wed", "2026-12-23"), workout("mon", "2026-12-22"), ...done])).toEqual(["tue", "free", "thu", "mon", "sat", "wed", "new"]);
+  expect(turnOf(all[5]!, done, now)).toEqual({ why: "missed", day: new Date(2026, 11, 21) });
+  // Days chosen after Monday do not make Monday a skipped one.
+  expect(turnOf(on("mon", [1], { updated_at: "2026-12-22T12:00:00Z" }), done, now)).toEqual({ why: "planned", day: new Date(2026, 11, 28) });
+  // Done today and planned every week on this day: next week.
+  expect(turnOf(all[6]!, [workout("wed", "2026-12-23")], now)).toEqual({ why: "planned", day: new Date(2026, 11, 30) });
+});
+
+test("days written badly are left out, and read in order", () => {
+  const read = (weekdays: unknown) => weekdaysOf({ exercises: [], weekdays: weekdays as number[] });
+  expect([read([4, 1]), read([9, 2]), read(1), read(undefined)]).toEqual([[1, 4], [2], [], []]);
+});
+
+test("two routines on the same day: the one done longest ago first; one for a single workout has no days", () => {
+  const on = (id: string, more = {}) => routine(id, 0, { content: { exercises: [], weekdays: [3], ...more }, updated_at: "2026-12-01T12:00:00Z" });
+  const done = [workout("a", "2026-12-16"), workout("b", "2026-12-09")];
+  expect(routinesInTurn([on("a"), on("b"), on("c", { once: true })], done, now).map((r) => r.id)).toEqual(["b", "a", "c"]);
 });
 
 test("with no history the user's order holds", () => {

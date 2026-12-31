@@ -1,6 +1,6 @@
 # Backend REST API
 
-Version 0.27. Interface between the web app, the Android app, tools and the self-hosted
+Version 0.35. Interface between the web app, the Android app, tools and the self-hosted
 backend: workouts and sensor recordings (0.1), and since 0.3 the exercise catalog,
 gyms, routines, proposals and the sync feed the web app (ADR 0015) works from. The MCP
 server is described in `mcp.md`.
@@ -64,10 +64,10 @@ A new code for a person cancels the one before it.
 | `POST /pairings` | the user | A code for another device of the same user, valid 10 minutes: `{"code", "expires_at"}` |
 | `GET /devices` | the user | `{"devices": [{"id", "label", "scope", "actor", "created_at", "last_used_at", "current"}]}` of this user |
 | `DELETE /devices/{id}` | the user | Revokes that device's token |
-| `POST /assistants` | the user | `{"label", "write"?, "health"?}` returns `{"token"}`, a token with `actor` `ai`, shown this once. It is listed among the devices. `write` and `health` are `true` unless given |
+| `POST /assistants` | the user | `{"label", "write"?, "health"?, "coached"?}` returns `{"token"}`, a token with `actor` `ai`, shown this once. It is listed among the devices. `write` and `health` are `true` unless given, `coached` is `false`: whether it may work for the people the user coaches (`mcp.md`, "For a coach") |
 | `GET /connections` | the user | `{"url"}`: the address to give to an assistant that signs in, `null` when the server has no public address |
 | `GET /connections/requests/{id}` | the user | Who asks to connect: `{"name", "host", "on_this_computer", "says"}`. `name` only for addresses the server knows, `says` is what the assistant calls itself. `404` when it is over |
-| `POST /connections/requests/{id}` | the user | `{"allow", "write", "health"}` answers it and returns `{"redirect"}`, where the browser goes next |
+| `POST /connections/requests/{id}` | the user | `{"allow", "write", "health", "coached"?}` answers it and returns `{"redirect"}`, where the browser goes next |
 | `GET /people` | administrator | `{"people": [{"id", "name", "role", "group_ids", "created_at", "devices", "assistant"}]}`. `assistant` is `{"enabled", "used_usd"}`, or `null` on a server without one (`assistant.md`) |
 | `PUT /people/{id}/assistant` | administrator | `{"enabled": bool}`: the assistant inside the app for that person. `403 not_available` without a key on the server |
 | `POST /people` | administrator | `{"name", "group_id"?}` creates a user, in the first group unless told otherwise, and returns `{"id", "name", "code", "expires_at"}`, a code valid 24 hours. `409` `name_taken` |
@@ -85,6 +85,9 @@ A new code for a person cancels the one before it.
 **QR code.** `<server address>/#/pair/<code>`. The page asks before it uses the code. On Android it also
 offers the app, through `lifttracker://pair?server=<server address, percent-encoded>&code=<code>`.
 
+**A Garmin watch** gets its token with `POST /garmin/connect`, outside `/api/v1`, from the same kind of code (`garmin.md`, "Connecting"). Its `actor` is `watch`
+and it opens only `/garmin/1`. It is listed among the devices.
+
 ### Groups
 
 People who share something belong to the same **group** (ADR 0025). A person can be in several groups, or in
@@ -97,26 +100,47 @@ none. Being in a group shows nothing of a person by itself: not their data, and 
 | `PATCH /groups/{id}` | administrator | `{"name"?, "coach_id"?}`: the coach is anyone of the server, `null` for none. Returns the group |
 | `DELETE /groups/{id}` | administrator | Only an empty one (`409` `not_empty`) |
 | `PUT`, `DELETE /groups/{id}/members/{user id}` | administrator | A person joins or leaves. Who leaves takes along the gyms they had shared with that group; copies stay on the devices that already had them |
-| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends": [{"id", "name"}], "coaches": [{"id", "name", "accepted"}], "athletes": [{"id", "name", "accepted"}]}` |
+| `GET /me/groups` | the user | `{"groups": [{"id", "name", "friends"}], "friends_see": {"heart_rate", "routine_notes", "session_notes"}, "friends": [{"id", "name", "last"}], "coaches": [{"id", "name", "accepted", "accepted_at", "invited"}], "athletes": [{"id", "name", "accepted", "accepted_at", "invited", "last"}], "others": bool}` |
 | `PUT /me/groups/{id}` | the user | `{"friends": bool}`: shares as a friend with that group, or stops. Answers like `GET /me/groups` |
-| `PUT /me/coaches/{user id}` | the user | `{"accepted": bool}`: the answer to the coach of a group of theirs, which can be changed at any time. Answers like `GET /me/groups` |
+| `PUT /me/friends-see` | the user | `{"heart_rate"?, "routine_notes"?, "session_notes"?}`, each true or false: what friends see besides workouts and routines (below). Answers like `GET /me/groups` |
+| `PUT /me/coaches/{user id}` | the user | `{"accepted": bool}`: the answer to a coach of theirs, which can be changed at any time. Answers like `GET /me/groups` |
+| `DELETE /me/athletes/{user id}` | the coach | Stops coaching someone who had accepted an invitation; `404` for the others. Answers like `GET /me/groups` |
+| `POST /me/coach-invitations` | the coach | `{"code", "expires_at"}`: an invitation, for one person and 7 days. With more than 20 open the oldest ends |
+| `DELETE /me/coach-invitations/{code}` | the coach | Cancels it |
+| `POST /coach-invitations` | the user | `{"code"}`: who invites, `{"coach": {"id", "name"}}`. Changes nothing. Errors: `404` `wrong_code`, `409` `own_invitation`, `429` `too_many_attempts` (ten wrong codes of the same person in a minute) |
+| `POST /coach-invitations/accept` | the user | `{"code"}`: accepts, and the code ends. Answers like `GET /me/groups`. Same errors |
 
 There are two levels of sharing, both off until the person turns them on.
 
 - **Friends** see each other: two people who both share as friends with the same group. Who does not share does not
   see the others either, so everyone sees who can look at them.
+  Each person chooses, for all their friends, three things more. What is off is taken out by the server from every answer:
+  - `heart_rate` (on at first): heart rate of workouts and cardio sessions, with the range that was held.
+  - `routine_notes` (on at first): notes of a routine and of its exercises, also in the workouts done with it.
+  - `session_notes` (off at first): notes of a workout, of its sets and of a cardio session, `session_notes` of an exercise, and
+    `notes` of an exercise that comes from no routine.
 - **Coach.** A group has at most one. The coach sees a person of the group who has accepted, and writes their
   routines. The answer holds as long as the two have a group in common with that coach; afterwards the person is
   asked again. `athletes` are the people the user is the coach of.
+- **Coach by invitation** (ADR 0038). Anyone with a profile can invite someone, who accepts: the same level, with no group and no administrator. `invited` is true. It holds
+  until one of the two ends it. The link is `https://<server>/#/coach/<code>`. To a phone app it goes as `lifttracker://coach/<code>-<server>`, with the
+  address of the server in base64url without padding.
+
+`others` says whether anybody else has a profile on this server.
+
+`last` is what the person did last, a finished workout or a cardio session recorded on its own: `{"name", "started_at", "kind",
+"sets_per_muscle", "exercise"}`, null when there is nothing or the person has not accepted. `kind` is the machine of a cardio session,
+else null. `exercise` (`name`, `name_it`, `source_ref`) is there when the workout had one exercise only, or no known muscles.
 
 ### Seeing someone else
 
-A friend or a coach sends their own token and `X-Person: <user id>`. The endpoint then answers as for that person,
+A friend or a coach sends their own token and `X-Person: <user id>`. The endpoint then answers as for that person (an empty value is oneself),
 whose id and name `GET /me` returns, within these limits; the rest is `403` `forbidden`.
 
 | | Friend | Coach |
 | --- | --- | --- |
-| Workouts, with heart rate and notes; cardio sessions; statistics | read | read |
+| Workouts, cardio sessions, statistics | read | read |
+| Their heart rate, notes of the routines, notes of the session | what the person chose (above) | read |
 | Feedback of a workout (effort, energy, pain) | no | read |
 | Routines, folders, own exercises | read | read and write |
 | Gyms, exercise catalog and media | read | read |
@@ -127,7 +151,7 @@ whose id and name `GET /me` returns, within these limits; the rest is `403` `for
 - Without a consent, or after it ends, every request is `403` `not_shared`.
 - What a coach writes has `author` `coach`; what the assistant of a coach writes has `ai` (`mcp.md`, "For a coach").
   The assistant of a friend is refused.
-- The administrator has no other way in: they choose the coach, and only the person can accept.
+- The administrator has no other way in: they choose the coach of a group, and only the person can accept.
 
 ### Copy to another server
 
@@ -141,7 +165,7 @@ setting and never learns the address of the first one from it.
 | --- | --- |
 | `GET /me/copy` | `{"server": url or null, "connected": null or {"name", "copied_at", "problem"}}`; `name` is the profile over there |
 | `PUT /me/copy` | `{"code", "label"}`: uses a pairing code of the other server and starts from the whole history. Errors: `409` `copy_off`, `404` `wrong_code`, `429` `too_many_attempts`, `502` `unreachable` |
-| `GET /me/copy/friends` | `{"friends": [{"id", "name"}]}` who shares with that profile over there; empty without a connection. `502` `unreachable` |
+| `GET /me/copy/friends` | `{"friends": [{"id", "name", "last"}]}` who shares with that profile over there; empty without a connection. `last` is null while that server is older than 0.64. `502` `unreachable` |
 | `DELETE /me/copy` | Stops and forgets the key. What was copied stays over there |
 
 - Within about a minute of a change the server sends, with the ordinary `PUT` of each document: finished workouts
@@ -243,7 +267,7 @@ for one workout (`once`, `data-model.md`), the server deletes that routine. The 
 }
 ```
 
-- Set fields not listed above (`duration_s`, `distance_m`, `rir`, `notes`,
+- Set fields not listed above (`duration_s`, `duration_left_s`, `duration_right_s`, `distance_m`, `rir`, `notes`,
   `planned`, `rest_planned_s`) may be present with the meaning in `data-model.md`.
 - The exercise is embedded by value (id, name, source, catalog reference), so the
   server does not need the app's catalog. An optional `name_it` carries the Italian
@@ -349,11 +373,14 @@ exercise with `PUT /api/v1/exercises/{exercise_id}/media` (raw body, image or vi
 at most 50 MB); it is private to that user and wins over the installed set.
 
 When neither exists, an exercise id falls back to the **shipped animations**: the
-project's own drawings, a folder inside the image (`LIFTTRACKER_ANIMATIONS_DIR`,
-default `/app/animations`) with `<animation>-front.webp`, `<animation>-back.webp` and
+project's own drawings. The image holds only their index and the list of files, `manifest.json`
+(`{"source": "<address>", "files": {"<path>": "<sha256>"}}`): at every start the server downloads the missing and
+changed ones from the project's public repository into `/data/animations` and deletes those no longer listed
+(ADR 0039). Until one has arrived, that exercise has no animation. A folder without `manifest.json` in
+`LIFTTRACKER_ANIMATIONS_DIR` (default `/app/animations`) is used as it is, with nothing downloaded. It holds `<animation>-front.webp`, `<animation>-back.webp` and
 an `index.json` of `{"<animation>": {"main": "front" | "back", "free_exercise_db": [...],
 "exercise_ids": [...], "names": [...]}}`. A catalog exercise is matched by its
-`source_ref` in `free_exercise_db` or by its id in `exercise_ids` (either list may be
+`source_ref` in `free_exercise_db`, by the name of the entry when that is its `source_ref` (the exercises of our own), or by its id in `exercise_ids` (either list may be
 missing), a custom one by its name in lower case, taken from the user's workouts when the
 exercise itself is not stored (imported history). The answer carries `X-Media-View` (the side sent) and `X-Media-Views` (the
 sides that exist); `?view=front|back` asks for one side, otherwise `main` is sent.
@@ -366,8 +393,8 @@ The subfolder `3d-woman/` holds the `3d` style with the female figure, same name
 drawn style has only the man.
 Some exercises exist twice, on the equipment of a gym at home and on the machine of a commercial
 gym (a walk on the treadmill is uphill at home, flat in the gym): the entry of the second has `"gear": "gym"` in the index. `?gear=home|gym` asks for one;
-without it the profile's `animation_gear` decides. An exercise that exists once is sent whatever
-is asked.
+without it the profile's `animation_gears` for that exercise decides, then its `animation_gear`. An exercise that exists once is sent whatever
+is asked, unless its entry says `"gear": "home"`: a built-in exercise is then not sent to who asks for the machine.
 Without the folder the fallback is simply absent.
 
 ## Gyms
@@ -402,7 +429,9 @@ access to the gym, to who owns it or to anything else of theirs.
 | --- | --- | --- |
 | `POST /gyms/{id}/code` | the owner | `{"code", "expires_at"}`, valid 24 hours for anyone of this server, in the place of any other code of that gym |
 | `DELETE /gyms/{id}/code` | the owner | Ends the code |
-| `POST /gym-codes` | the user | `{"code"}` returns `{"gym": {"name", "notes", "stations", "equipment"}}`, which the app stores as a new gym. `404` `wrong_code`; `429` as for the other codes ("Access") |
+| `POST /gyms/{id}/owner-code` | the owner | The same, but the code passes the gym itself, once |
+| `POST /gym-codes` | the user | `{"code"}` returns `{"gym": {"name", "notes", "stations", "equipment"}, "owner": bool}`. The app stores the gym as a new one, or with `owner` asks whether to become its owner. `404` `wrong_code`; `429` as for the other codes ("Access") |
+| `POST /gym-codes/owner` | the new owner | `{"code"}` of an `owner-code`: the gym becomes theirs, with the same `id`, and stays shared with those of its groups they are in. Returns `{"id"}`. `409` `not_shared` when none of those groups has both people in it, `409` `already_owner` |
 
 Assistants cannot use these. The QR code is `<server address>/#/gym/<code>`; the page shows the gym before it takes the copy.
 
@@ -434,6 +463,17 @@ the server appends a revision (author from the token's `actor`) and returns
 `GET /api/v1/folders` and `PUT /api/v1/folders/{folder_id}` (`{"id", "name",
 "position", "updated_at", "deleted_at"}`).
 
+### Routines sent to a friend
+
+`shared-routine.md` has the rules. All for the user's own token, never an assistant's, and never with `X-Person`.
+
+| Endpoint | Meaning |
+| --- | --- |
+| `POST /friends/{id}/routines` | `{"name", "content", "exercises"?, "message"?, "gym"?}` to someone of `friends` in `GET /me/groups`, or to an `away:` friend of the other server. `exercises` are those of the sender in the routine; `gym` is `{"name", "loads"}`, `loads` a list of achievable loads for each exercise by position. Returns `{"id"}`. Errors: `400` `invalid_document` (over 128 KB, 60 exercises, 120 characters of name or 500 of message), `403` `not_shared`, `409` `too_many`, `502` `unreachable` |
+| `GET /me/received` | `{"routines": [{"id", "from": {"id", "name"}, "sent_at", "routine"}]}`, newest first; `routine` as it was sent |
+| `GET /me/copy/received` | The same, of the other server, ids with `away:`; empty without a connection. `502` `unreachable` |
+| `DELETE /me/received/{id}` | The person has answered, whatever the answer: it stops waiting. Works with an `away:` id |
+
 ## Proposals
 
 Routine changes written by an assistant through MCP (`mcp.md`) wait here unless the
@@ -441,12 +481,13 @@ user's `ai_can_apply` is on.
 
 - `GET /api/v1/proposals?status=pending` lists them: `{"id", "routine_id",
   "base_revision", "name", "content", "rationale", "validation", "status", "author",
-  "created_at", "decided_at"}`.
+  "created_at", "decided_at", "send_to"}`. `send_to` is null, or for a routine to send to a friend
+  `{"id", "name", "message", "gym_id"}`; a coach does not get these (`404`).
 - `POST /api/v1/proposals/{proposal_id}/decision` with `{"decision": "approve" |
   "reject"}`. Approving stores the content as the routine's next revision (creating the
   routine if it is new) and answers with the routine `id` and `revision`. A proposal
   that is not `pending` answers `409`. A new proposal for a routine turns the pending
-  ones for the same routine into `superseded`.
+  ones for the same routine into `superseded`. With `send_to` the app first sends the routine, then approves: nothing is stored among the routines.
 
 ## Coach notes and comments
 
@@ -510,7 +551,7 @@ nothing is stored. The answer is the report:
 Read-only aggregates computed by the backend with the rules of `stats.md`.
 
 - `GET /api/v1/stats/workouts/{workout_id}`: `{"workout_id", "name", "started_at",
-  "duration_s", "exercises", "sets", "reps", "volume_kg", "cardio": {"only", "duration_s",
+  "duration_s", "paused_s", "exercises", "sets", "reps", "volume_kg", "cardio": {"only", "duration_s",
   "distance_m"} | null, "records": [...],
   "first_time": [<exercise names>], "timing": {...} | null, "previous_same_routine":
   {<the same summary fields>} | null}`. A record is `{"exercise_id", "exercise",
@@ -545,9 +586,10 @@ Read-only aggregates computed by the backend with the rules of `stats.md`.
   or `null`; `series.t_s` counts from the start of the workout.
 - `GET /api/v1/stats/heart`: `{"workouts": [{"workout_id", "name", "started_at", "avg_bpm",
   "max_bpm", "recovery_bpm"}], "cardio": [{"session_id", "kind", "workout_id", "name", "started_at", "duration_s",
-  "distance_m", "avg_bpm", "max_bpm", "steady": {"speed_mps",
-  "incline_percent", "avg_bpm"} | null, "after_weights"}], "same_walks": [{"speed_mps", "incline_percent",
-  "sessions": [{"started_at", "avg_bpm"}], "sessions_needed", "change_bpm", "changed"}], "resting": [{"date", "bpm"}], "vo2_max":
+  "distance_m", "avg_bpm", "max_bpm", "after_weights"}], "cardio_fitness": {"resting_bpm", "compared", "needed", "change_bpm" | null, "changed" | null,
+  "groups": [{"activity": "walk" | "run" | "bike" | "elliptical" | "rower" | "climber", "after_weights", "speed_mps", "incline_percent", "power_w",
+  "cadence_per_min", "resistance", "sessions": [{"session_id", "started_at", "avg_bpm", "same_effort_bpm"}], "compared", "change_bpm" | null}],
+  "left_out": [{"session_id" | null, "name", "started_at", "reason"}]}, "resting": [{"date", "bpm"}], "vo2_max":
   [{"date", "ml_per_kg_min"}]}`, oldest first; only what has a heart rate.
 
 - `GET /api/v1/stats/lifts?time_zone=<IANA name>` ("Held load"): `{"today", "sets": 3, "exercises": [{"exercise_id",
@@ -653,6 +695,33 @@ configured; the answer does not wait for the webhook, whose failures are only lo
 read-write token of the user (`403` for an assistant's). `400 invalid_document` for an unknown
 name. Clients send once and ignore any failure.
 
+## Workout in progress
+
+The workout in progress is on the device that logs it (`data-model.md`). While the person has an assistant of their own connected
+(`mcp.md`), the app keeps a copy of it on the server, so that the assistant can read it and propose a change for today. Without such an
+assistant nothing is kept. Only a device of the person, with a read-write token: `403` for an assistant, a coach or a friend.
+
+- `GET /api/v1/workout-in-progress/{workout_id}` answers `{"wanted": <bool>, "change": <change or null>}`. `wanted` says
+  whether an assistant is connected; when it is not, the copy is deleted.
+- `PUT` of the same path, with the workout document, stores the copy and answers in the same way. The app leaves out heart rate, bar speed, recordings and the
+  answers on how the person feels, and the server drops them too. `400 invalid_document` for what is not a workout or is over 200 kB.
+- `DELETE` of the same path ends it: at the end of the workout or when it is discarded. The copy goes away with what was proposed for it. One
+  that nobody refreshed for 12 hours, or of a workout already saved, is no longer shown.
+- `change` is the one waiting: `{"id", "at", "workout_id", "change"}`. `change` inside it has `sets` (values by id of the set), `remove_sets`, `add_sets`,
+  `add_exercises`, `remove`, `done` (the sets done when it was written) and `note`.
+- `PUT /api/v1/workout-changes/{change_id}` with `{"approve": <bool>}`, after the app has applied it or the person has refused it. `404` when another took its place,
+  `409 already_decided` when it was decided differently.
+
+This is all in the web app, which the Android and iPhone apps show, so they need no change of their own. It asks when the workout begins, when its page is in sight again and every 15 seconds, and sends the copy two seconds after a change.
+
+**Sets done in the meantime are safe.** A set completed when the change is applied and not in `done` stays exactly as it was logged, whatever the change says,
+and so does its exercise. The app applies a change only after the person has seen what it does to the workout of that moment.
+
+## Workout on a Garmin watch
+
+`GET` and `PUT /watch-workout/{workout_id}`: the page leaves the workout in progress for a Garmin watch connected to the server, and takes what the watch
+sent. `PUT /watch-routines`: the routines the watch can start. The user's own devices only. Form and rules: `garmin.md`, "Through the server".
+
 ## Change log
 
 - 0.1 (2026-12-01): workout and recording upload/download, per-user tokens.
@@ -682,3 +751,11 @@ name. Clients send once and ignore any failure.
 - 0.25 (2026-12-28): `others_can_edit` of a gym; without it only the owner changes a shared gym.
 - 0.26 (2026-12-28): a finished workout ends the routine made only for it.
 - 0.27 (2026-12-28): a copy of a gym with a code.
+- 0.28 (2026-12-29): a gym passes to another owner with a code.
+- 0.29 (2026-12-29): the workout in progress for a connected assistant, and the changes it proposes.
+- 0.30 (2026-12-29): `paused_s` of a workout; `pauses` is checked when a workout is stored.
+- 0.31 (2026-12-29): `watch-workout` and the token of a Garmin watch.
+- 0.32 (2026-12-30): `cardio_fitness` in `stats/heart` takes the place of `steady` and `same_walks`.
+- 0.33 (2026-12-30): routines sent to a friend; `send_to` of a proposal.
+- 0.34 (2026-12-30): `coached` for assistants and connections.
+- 0.35 (2026-12-30): `watch-routines`; `begun`, `routines` and `prepared` of `watch-workout`.

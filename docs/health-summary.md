@@ -1,6 +1,6 @@
 # Health summary
 
-Version 0.2. How the backend turns the health records copied from the phone
+Version 0.3. How the backend turns the health records copied from the phone
 (`data-model.md`, "Health records") into something a person or an assistant can use:
 one row per day, trends against the user's own normal, heart rate per workout. The rules
 live here and in `backend/src/lifttracker_backend/health_summary.py`; the web app
@@ -34,7 +34,7 @@ right after a trip. The current day is `partial`.
 | `sleep` | Belongs to the day of waking up. Of several sources the one with the longest sleep wins; its records are merged so that overlaps count once. `asleep_min` leaves out `awake` and `out_of_bed` stages; without stages it is the length of the record. `started_at` and `ended_at` are those of the longest record |
 | `resting_hr_bpm`, `hrv_ms` | Average of the day's readings |
 | `body_mass_kg`, `body_fat_percent` | First reading of the day, including the ones typed into the app |
-| `workouts`, `workout_min` | Logged workouts and cardio sessions that started that day, in the UTC offset of the newest health record (UTC without any) |
+| `workouts`, `workout_min` | Logged workouts and cardio sessions that started that day, in the UTC offset of the newest health record (UTC without any). A cardio session that belongs to a workout (`docs/stats.md`) is counted with it, not again |
 
 ## Trends
 
@@ -49,10 +49,11 @@ that span at least 14 days, otherwise it is `null`.
 
 ## Workouts
 
-For every logged workout and cardio session with a start and an end, the heart rate
-samples of the health store that fall inside it:
+For every logged workout, and every cardio session that belongs to none, with a start and
+an end, the heart rate samples of the health store that fall inside it:
 
-- samples outside the workout are cut off, because some apps keep recording afterwards;
+- samples outside the workout are cut off, because some apps keep recording afterwards, and so is the time in its
+  `pauses`, which is not in `duration_min` either;
 - samples are averaged per minute; `avg_bpm` is the average of the minutes and `max_bpm`
   the highest minute, so that one wrong reading does not become the maximum;
 - `coverage` is the share of the workout's minutes that have a sample. Below 0.5
@@ -109,3 +110,4 @@ shares every type.
 | --- | --- |
 | 0.1 | First version |
 | 0.2 | Sleep, resting heart rate and HRV are optional and never listed as missing or stale; activities with heart rate, maximum speed and `loads_legs`; snow sports never merged with a workout |
+| 0.3 | A cardio session that belongs to a workout is not counted a second time |

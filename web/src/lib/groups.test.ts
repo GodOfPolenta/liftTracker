@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { blocksOf, canLink, fromBlocks, keep, link, move, roundsOf, unlink } from "./groups";
+import { blocksOf, canLink, fromBlocks, gather, groupTags, keep, link, move, roundsOf, unlink } from "./groups";
 
 type Item = { id: string; superset_group?: number | null };
 /** "a b1 c1": exercise a on its own, b and c in group 1. */
@@ -58,4 +58,15 @@ test("the round being done is the first with a working set left", () => {
   expect(roundsOf([sets(true, false), sets(false, false)])).toEqual({ n: 2, now: 1 });
   expect(roundsOf([sets(true, false), sets(true, false)])).toEqual({ n: 2, now: 2 });
   expect(roundsOf([sets(true, true), sets(true, true)])).toEqual({ n: 2, now: null });
+});
+
+test("the chosen ones come together where the highest of them is", () => {
+  const list = [{ id: "a" }, { id: "b" }, { id: "c", superset_group: 1 }, { id: "d", superset_group: 1 }, { id: "e", superset_group: 1 }, { id: "f" }] as Item[];
+  const pick = (ids: string) => list.filter((x) => ids.includes(x.id));
+  expect(gather(list, pick("bf")).map((x) => x.id).join("")).toBe("abfcde");
+  // One taken from another group leaves it whole.
+  const taken = gather(list, pick("bd"));
+  expect(blocksOf(taken).map((b) => b.map((x) => x.id).join(""))).toEqual(["a", "bd", "ce", "f"]);
+  expect([...groupTags(taken).values()].map((x) => x.tag)).toEqual(["A1", "A2", "B1", "B2"]);
+  expect(gather(list, pick("b"))).toBe(list);
 });

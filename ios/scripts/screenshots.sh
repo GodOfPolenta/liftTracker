@@ -46,6 +46,17 @@ done
 if [[ -f build/demo-token ]]; then
   shoot "$phone" $app phone-web 25 -demo web -server http://127.0.0.1:8000 -token "$(cat build/demo-token)" -AppleLanguages "(it)" -AppleLocale it_IT
   grep -q "host ownTabs" "$out/phone-web.log" || { echo "::error::the page did not reach the app"; failed=1; }
+  # The server that does not answer, then the one that is gone: the page kept on the phone opens, with the person still
+  # connected (without the server only its own data can tell it).
+  server=$(pgrep -f 'uvicorn lifttracker_backend')
+  for how in STOP KILL; do
+    # shellcheck disable=SC2086
+    kill -$how $server
+    shoot "$phone" $app "phone-web-$how" 30 -demo web -server http://127.0.0.1:8000 -token "$(cat build/demo-token)" -AppleLanguages "(it)" -AppleLocale it_IT
+    for line in "host saved page" "host ownTabs"; do
+      grep -q "$line" "$out/phone-web-$how.log" || { echo "::error::server $how: no '$line'"; failed=1; }
+    done
+  done
 fi
 if [[ -f build/page/web/index.html ]]; then
   # The check in App/Demo/DemoPhonePage.swift begins, reloads the page and says how it went. The second start finds the data
@@ -74,8 +85,10 @@ for size in 'SE.*40mm' 'SE.*44mm'; do
   name="watch-$(sed 's/.*\*//' <<<"$size")"
   xcrun simctl boot "$watch"; xcrun simctl bootstatus "$watch" -b >/dev/null
   xcrun simctl install "$watch" build/simwatch/Build/Products/Debug-watchsimulator/LiftTrackerWatch.app
-  for screen in none set rest rest-over superset warmup bodyweight long undo complete held-goal held-lead held-running \
-    held-load stop dimmed dimmed-held more; do
+  for screen in none set rest rest-over superset warmup bodyweight long undo complete held-goal held-side held-lead held-running \
+    held-load cardio cardio-idle cardio-goal cardio-free cardio-far cardio-far-set cardio-rest cardio-no-heart dimmed-cardio \
+    stop dimmed dimmed-held more home home-long home-one list picked finish delete hint all-done saved \
+    dimmed-home; do
     shoot "$watch" $app.watchkitapp "$name-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
   done
   xcrun simctl shutdown "$watch"

@@ -28,8 +28,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import io.github.lifttracker.app.R
 
 /** True inside a panel or a dialog, where panel-coloured controls take the page colour instead. */
 val LocalOnPanel = compositionLocalOf { false }
@@ -115,22 +117,45 @@ fun SecondaryButton(
     SecondaryButton(onClick = onClick, modifier = modifier, enabled = enabled, danger = danger) { Text(text) }
 }
 
-/** A button that is only words. */
+/** The confirming button of a dialog that deletes, discards or disconnects. */
+@Composable
+fun DestroyButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Button(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        colors =
+            ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.error,
+                contentColor = MaterialTheme.colorScheme.onError,
+            ),
+        modifier = modifier.heightIn(min = 48.dp),
+    ) { Text(text) }
+}
+
+/** "Back" beside a [DestroyButton]: a dialog has the panel colour, so it takes the page colour. */
+@Composable
+fun DialogBackButton(onClick: () -> Unit) {
+    CompositionLocalProvider(LocalOnPanel provides true) {
+        SecondaryButton(stringResource(R.string.action_back), onClick = onClick)
+    }
+}
+
+/** A button that is only words. Never for one that deletes. */
 @Composable
 fun TextAction(
     text: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    danger: Boolean = false,
 ) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
-        colors =
-            ButtonDefaults.textButtonColors(
-                contentColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            ),
+        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
         modifier = modifier.heightIn(min = 48.dp),
     ) { Text(text) }
 }

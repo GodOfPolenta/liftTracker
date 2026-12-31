@@ -88,6 +88,8 @@ def workouts(seed: int) -> list[dict[str, Any]]:
                 {"id": identifier(4, len(out) * 10 + position), "position": position, "exercise": ref, "sets": sets}
             )
         length = timedelta(seconds=rnd.randrange(1500, 6000))
+        held = [(300, 500), (900, 1400 if len(out) % 8 else None)] if len(out) % 4 == 0 else []
+        clock = [(begun + timedelta(seconds=a), b and begun + timedelta(seconds=b)) for a, b in held]
         out.append(
             {
                 "id": identifier(2, len(out) + 1),
@@ -97,6 +99,7 @@ def workouts(seed: int) -> list[dict[str, Any]]:
                 "time_zone": place,
                 "routine_id": rnd.choice([None, identifier(5, 1), identifier(5, 2)]),
                 "exercises": exercises,
+                "pauses": [{"started_at": a.isoformat(), "ended_at": b and b.isoformat()} for a, b in clock],
             }
         )
         day += timedelta(days=rnd.choices([0, 1, 2, 3, 5, 30], [1, 4, 10, 8, 3, 0.7])[0])

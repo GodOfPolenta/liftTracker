@@ -9,7 +9,7 @@ from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, Query, Request
 
-from . import health_summary
+from . import health_summary, stats
 from .db import Database, Principal, now_iso
 from .store import Store
 
@@ -216,8 +216,10 @@ class HealthStore:
             if m.get("kind") in typed and m.get("measured_at") and isinstance(value, int | float):
                 kind, field, factor = typed[m["kind"]]
                 records.append({"type": kind, "start_at": m["measured_at"], "data": {field: value * factor}})
-        sessions = [json.loads(r["document"]) | {"kind": "workout"} for r in logged]
-        sessions += [d | {"kind": "cardio"} for d in store.all("cardio", user_id)]
+        workouts, cardio = [json.loads(r["document"]) for r in logged], store.all("cardio", user_id)
+        separate = {c["id"] for c in stats.separate_sessions(workouts, cardio, store.exercises(user_id))}
+        sessions = [w | {"kind": "workout"} for w in workouts]
+        sessions += [c | {"kind": "cardio", "in_workout": c["id"] not in separate} for c in cardio]
         return health_summary.summarize(records, sessions, self.status(user_id)["types"], now, days)
 
 

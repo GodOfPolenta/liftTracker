@@ -17,7 +17,7 @@ light or dark theme of the device.
 
 Phone and PC run the same app: on a wide screen the tabs move to the left, pages use two
 columns and the picture of an exercise stands beside its sets. If the server ships two
-styles of exercise animations, **Settings → Language and look** lets you choose one. The language, Italian or English, is there too.
+styles of exercise animations, **Settings → Exercise pictures** lets you choose one. The language, Italian or English, is under Language and units.
 
 A workout is one page with all its exercises folded: the one in progress is open, the
 next one opens by itself, and a tap opens or closes any of them.
@@ -42,7 +42,7 @@ Where the server has its own assistant, **Routines → Ask the assistant** opens
 1. Install or update the backend (version 0.4 or later): see
    [`backend/README.md`](../backend/README.md).
 2. Open `http://<server address>:8000/`. On a new server it asks your name and creates the first profile;
-   on any other it asks for the code shown by a device already connected (**Settings → Devices and people →
+   on any other it asks for the code shown by a device already connected (**Settings → Devices →
    Connect a device**).
 3. In **Settings** (the icon at the top right of **Train**), under **Gym and rest**, enter your bars, plates and dumbbells once. People
    on the same server can share one gym.
@@ -77,7 +77,7 @@ format is in [`docs/api.md`](../docs/api.md) ("Import").
 Each exercise shows an icon from `public/exercise-icons/` (this project's own renders of a
 MakeHuman body, CC0; the icons are AGPL), else the muscle figure with its muscles. `exercise-icons/drawn/` holds the same icons for who picks
 the drawn figure in **Settings**, taken from the drawn animations of
-[exercise-animations](https://github.com/GodOfPolenta/exercise-animations) (AGPL).
+[exercise-animations](https://github.com/PolentaLabs/exercise-animations) (AGPL).
 `exercise-icons/woman/` holds them with the woman, from the same place.
 `src/lib/art.ts` says which picture belongs
 to which exercise; to add pictures or use another set, change the files and its table. Photos or clips installed on the server (`docs/api.md`, "Exercise media")
@@ -101,7 +101,7 @@ Black and white, so that colour always means something: red-orange for worked mu
 data, green for a set that is done. The colours of both themes are the variables at the top
 of `src/styles.css`. Pictures of exercises sit on a light panel in both themes. The font is
 [Barlow](https://github.com/jpt/barlow) by Jeremy Tribby, under the SIL Open Font License
-(`public/licenses/barlow-OFL.txt`), bundled with the app. Icons are drawn in `src/ui.tsx`.
+(`src/assets/fonts/barlow-OFL.txt`), bundled with the app. Icons are drawn in `src/ui.tsx`.
 
 ## Develop on Windows (PowerShell)
 
@@ -149,13 +149,24 @@ There the exercises show their icons: the animations come from `../animations/`,
 and `demo/idb.ts` keeps its data in memory, so every visit starts again. The data are invented by `demo/seed.py`,
 in Italian and English, and moved so that they always end today. `.github/workflows/demo.yml` builds it and
 publishes it on GitHub Pages from `main`. To see it on your PC, from `backend/`, with the
-[exercise-animations](https://github.com/GodOfPolenta/exercise-animations) repository cloned beside this one:
+[exercise-animations](https://github.com/PolentaLabs/exercise-animations) repository cloned beside this one:
 
 ```powershell
 cd ..\web; npm run build:demo; cd ..\backend
 uv run python ..\web\demo\seed.py it ..\..\exercise-animations\animations ..\web\dist-demo
 uv run python ..\web\demo\seed.py en ..\..\exercise-animations\animations ..\web\dist-demo
 uv run python -m http.server 8080 --directory ..\web\dist-demo   # http://localhost:8080
+```
+
+## Walk through the app
+
+`npm run walk` opens every page of the built demo in Chrome, on the size of a phone and of a PC, and tries the way back: what it looks for is in
+[`docs/checks.md`](../docs/checks.md). `npm run screens` saves pictures of the pages in `walk/screens/`, for who reviews them. Both need Google
+Chrome installed, or another Chromium at `$env:CHROME_PATH`, and the demo built as above. From this folder:
+
+```powershell
+npm run walk
+npm run screens -- /history /more/training   # only these pages; --en for English
 ```
 
 ## Layout
@@ -168,6 +179,7 @@ uv run python -m http.server 8080 --directory ..\web\dist-demo   # http://localh
 | `src/lib/update.ts` | Moves an open page to the version the server has now |
 | `src/lib/pairing.ts`, `qr.ts` | Connecting a device with a code, and the QR code that shows it |
 | `src/local/` | What a server would answer, for the app without one |
+| `walk/` | Every page and the way back, tried in a browser |
 | `demo/` | The public demo: invented data and the answers of the server |
 | `src/sw.template.js` | Service worker; the build fills in the list of files |
 

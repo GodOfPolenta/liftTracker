@@ -30,7 +30,7 @@ import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import io.github.lifttracker.core.testlog.TestMode
 
-/** The other uses of the watch: sensor and heart rate strap. */
+/** The other uses of the watch: heart rate strap and, in test mode, sensor. */
 class MoreActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,10 +51,6 @@ private fun MoreScreen() {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.workout_more), style = MaterialTheme.typography.titleMedium)
-        Button(
-            onClick = { context.startActivity(Intent(context, MainActivity::class.java)) },
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.sensor_app_name)) }
         Button(
             onClick = { context.startActivity(Intent(context, HeartRateActivity::class.java)) },
             modifier = Modifier.fillMaxWidth(),
@@ -90,6 +86,7 @@ private fun OpenWithWorkoutSwitch() {
 
 @Composable
 private fun TestModeSwitch(mode: TestMode) {
+    val context = LocalContext.current
     val on by mode.enabled.collectAsStateWithLifecycle()
     SwitchButton(
         checked = on,
@@ -103,4 +100,10 @@ private fun TestModeSwitch(mode: TestMode) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
     )
+    if (on) {
+        Button(
+            onClick = { context.startActivity(Intent(context, MainActivity::class.java)) },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(R.string.sensor_app_name)) }
+    }
 }

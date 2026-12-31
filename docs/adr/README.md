@@ -38,3 +38,13 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0031](0031-an-assistant-inside-the-app.md) | An assistant inside the app, with limits that do not depend on it | Accepted |
 | [0032](0032-pictures-and-feedback-in-the-chat.md) | Pictures and feedback in the chat, and a server that reaches only the AI | Accepted |
 | [0033](0033-garmin-watches-through-a-local-address.md) | Garmin watches through an address inside the phone | On trial |
+| [0034](0034-testflight.md) | iPhone and Apple Watch apps through TestFlight | Accepted |
+| [0035](0035-google-play-internal-testing.md) | Android app to testers through Google Play's internal test | Accepted |
+| [0036](0036-garmin-watches-with-an-iphone.md) | Garmin watches with an iPhone, through the server | On trial |
+| [0037](0037-routines-to-friends-and-links.md) | Routines sent to friends, and links that hold a routine | Accepted |
+| [0038](0038-coach-by-invitation.md) | A coach by invitation, without a group | Accepted |
+| [0039](0039-animations-downloaded-by-the-server.md) | Animations downloaded by the server, only the differences | Accepted |
+| [0040](0040-open-the-watch-app-from-the-phone.md) | The phone opens the watch app, through Google Play services | Accepted |
+| [0041](0041-start-on-the-watch.md) | Starting and finishing a workout on the watch | On trial |
+| [0042](0042-automatic-upload-to-google-play.md) | Releases go to Google Play by themselves | On trial |
+| [0043](0043-routines-on-garmin-watches.md) | Routines on Garmin watches | On trial |

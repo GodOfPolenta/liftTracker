@@ -1,6 +1,6 @@
 ## What
 
-<!-- What does this PR change and why? Link the issue or backlog step (e.g. L5). -->
+<!-- What does this PR change and why? Link the issue. -->
 
 ## Contracts
 
@@ -14,3 +14,4 @@
 - [ ] READMEs updated (build / flash / run from Windows)
 - [ ] No secrets, personal data, LAN addresses or real training data
 - [ ] UI strings in Italian and English
+- [ ] Screens and texts read by the reviewers of `docs/checks.md`, or nothing seen has changed

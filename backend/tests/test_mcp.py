@@ -89,6 +89,7 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
     assert {t["name"] for t in tools} == {
         "list_workouts",
         "get_workout",
+        "get_workout_in_progress",
         "get_exercise_history",
         "get_stats",
         "list_cardio_sessions",
@@ -103,11 +104,15 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
         "list_routines",
         "get_routine",
         "get_routine_guide",
+        "list_friends",
+        "get_friend_training",
+        "propose_routine_for_friend",
         "validate_routine",
         "propose_routine",
         "list_proposals",
         "withdraw_proposal",
         "save_workout_correction",
+        "propose_workout_change",
         "save_gym",
         "correct_loads_to_per_hand",
         "import_workouts",
@@ -126,8 +131,10 @@ def test_tools_are_listed_and_only_the_routine_writers_are_not_read_only(env):
     writers = {t["name"] for t in tools if not t["annotations"]["readOnlyHint"]}
     assert writers == {
         "propose_routine",
+        "propose_routine_for_friend",
         "withdraw_proposal",
         "save_workout_correction",
+        "propose_workout_change",
         "save_gym",
         "correct_loads_to_per_hand",
         "import_workouts",
@@ -263,7 +270,7 @@ def test_corrections_to_a_workout_and_a_gym_are_saved_and_logged(env):
 
 def test_a_routine_can_be_for_a_gym_that_someone_shares(env):
     client, h = env
-    assert call(client, h["bob"], "get_equipment")["isError"] is True
+    assert ok(client, h["bob"], "get_equipment")["note"]
 
     def add(n: str, who: str, kind: str) -> str:
         gym_id = f"0193a1b2-0000-7000-8000-00000000000{n}"

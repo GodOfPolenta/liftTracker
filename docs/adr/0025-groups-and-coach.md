@@ -1,6 +1,6 @@
 # 0025. Groups, friends and coaches on one server
 
-Date: 2026-12-26 · Status: Accepted
+Date: 2026-12-26 · Status: Accepted, extended by [0038](0038-coach-by-invitation.md)
 
 ## Context
 
@@ -20,6 +20,8 @@ every right.
 3. **Two levels of sharing**, each turned on by the person whose data it is, and off again whenever they like.
    A *friend* sees workouts, their heart rate and routines. A *coach* also sees health data and writes the
    routines. Two levels everyone can name were preferred to a list of permissions.
+   (2026-12-30: each person also chooses whether friends see heart rate, routine notes and session notes; the last are
+   off at first. `../api.md`, "Groups".)
 4. **Friends see each other, or neither sees the other.** So nobody can look without being seen, and the list of
    one's friends is exactly the list of who is looking.
 5. **A group has at most one coach**, chosen by the administrator among the people of the server, also from
@@ -31,6 +33,7 @@ every right.
 7. **What a coach writes is there at once.** The person has already said yes, and can go back to an earlier
    version of a routine. What the assistant of a coach writes stays a proposal, which the coach or the person
    approves.
+   (2026-12-30: also when the person lets their own assistant change routines alone, and over REST too.)
 
 ## Consequences
 
@@ -39,3 +42,5 @@ every right.
 - Whoever has the disk of the server can still read everything.
 - To share with a single person, make a group of two.
 - An assistant connects once for every person it works for, with the same token and another header.
+  (2026-12-30: one connection is enough, also with a sign-in, when the coach allows it; the person is chosen at each call.
+  `../mcp.md`, "For a coach".)

@@ -8,42 +8,52 @@ struct HostCallTests {
     private let b = "0192f3a4-0000-7000-8000-000000000002"
 
     private func parse(_ text: String) -> HostCall? {
-        HostCall.parse(prompt: "lifttracker-host", defaultText: text)
+        HostCall.parse(text)
     }
 
     @Test func everyMethodOfTheContract() {
         let ids = "[\"\(a)\",\"\(b)\"]"
-        #expect(parse(#"{"m":"token","a":[]}"#) == .token)
         #expect(parse(#"{"m":"restStart","a":[1090000,"Squat","x 5"]}"#)
             == .restStart(endEpochMs: 1_090_000, title: "Squat", text: "x 5"))
         #expect(parse(#"{"m":"restSince","a":[970000]}"#) == .restSince(startEpochMs: 970_000))
         #expect(parse(#"{"m":"restStop","a":[]}"#) == .restStop)
         #expect(parse(#"{"m":"watchPublish","a":["{}"]}"#) == .watchPublish(json: "{}"))
+        #expect(parse(#"{"m":"watchRoutines","a":["{}"]}"#) == .watchRoutines(json: "{}"))
         #expect(parse("{\"m\":\"treadmillOpen\",\"a\":\(ids)}") == .treadmillOpen(workoutId: a, setId: b))
         #expect(parse("{\"m\":\"machineOpen\",\"a\":[\"\(a)\",\"\(b)\",\"rower\"]}")
             == .machineOpen(workoutId: a, setId: b, kind: .rower))
         #expect(parse("{\"m\":\"machineOpen\",\"a\":[\"\(a)\",\"\(b)\",\"sled\"]}") == nil)
-        #expect(parse(#"{"m":"treadmillTake","a":[]}"#) == .treadmillTake)
-        #expect(parse(#"{"m":"treadmillRecording","a":[]}"#) == .treadmillRecording)
+        #expect(parse(#"{"m":"treadmillTaken","a":["{}"]}"#) == .treadmillTaken(result: "{}"))
         #expect(parse("{\"m\":\"treadmillDone\",\"a\":\(ids)}") == .treadmillDone(workoutId: a, setId: b))
         #expect(parse("{\"m\":\"treadmillUndone\",\"a\":\(ids)}") == .treadmillUndone(workoutId: a, setId: b))
         #expect(parse(#"{"m":"ownTabs","a":[]}"#) == .ownTabs)
         #expect(parse(#"{"m":"settingsOpen"}"#) == .settingsOpen)
+        #expect(parse(#"{"m":"serverOpen","a":[]}"#) == .serverOpen)
+        #expect(parse(#"{"m":"settingsShow","a":["watch"]}"#) == .settingsShow(.watch))
+        #expect(parse(#"{"m":"settingsShow","a":["later"]}"#) == .settingsShow(nil))
+        #expect(parse(#"{"m":"settingsShow"}"#) == .settingsShow(nil))
         #expect(parse(#"{"m":"units","a":["imperial"]}"#) == .units(system: "imperial"))
         #expect(parse(#"{"m":"saveFile","a":["a.json","{}"]}"#) == .saveFile(name: "a.json", json: "{}"))
         #expect(parse(#"{"m":"copyKeep","a":["{}"]}"#) == .copyKeep(json: "{}"))
         #expect(parse(#"{"m":"copyKeep","a":[""]}"#) == .copyKeep(json: ""))
-        #expect(parse(#"{"m":"copyRead","a":[]}"#) == .copyRead)
+        #expect(parse(#"{"m":"phoneAsk","a":["Alex",""]}"#) == .phoneAsk(name: "Alex", again: false))
+        #expect(parse(#"{"m":"phoneAsk","a":["Alex","yes"]}"#) == .phoneAsk(name: "Alex", again: true))
+        #expect(parse(#"{"m":"copyTaken","a":[]}"#) == .copyTaken)
+        #expect(parse(#"{"m":"leaveServer","a":["{}","yes"]}"#) == .leaveServer(json: "{}", complete: true))
+        #expect(parse(#"{"m":"leaveServer","a":["[]",""]}"#) == .leaveServer(json: nil, complete: false))
+        #expect(parse(#"{"m":"handDone","a":[]}"#) == .handDone)
+        #expect(parse(#"{"m":"unsent","a":[3]}"#) == .unsent(count: 3))
+        #expect(parse(#"{"m":"unsent","a":[-1]}"#) == .unsent(count: 0))
+        #expect(parse(#"{"m":"unsent","a":[null]}"#) == nil)
     }
 
-    @Test func otherPromptsAndBadArgumentsAreRefused() {
-        #expect(HostCall.parse(prompt: "Your name?", defaultText: #"{"m":"token"}"#) == nil)
-        #expect(HostCall.parse(prompt: "lifttracker-host", defaultText: nil) == nil)
+    @Test func unknownMethodsAndBadArgumentsAreRefused() {
         #expect(parse("not json") == nil)
         #expect(parse(#"{"m":"format","a":[]}"#) == nil)
         #expect(parse(#"{"m":"treadmillOpen","a":["1","2"]}"#) == nil)
         #expect(parse("{\"m\":\"treadmillDone\",\"a\":[\"\(a)\"]}") == nil)
         #expect(parse(#"{"m":"watchPublish","a":[5]}"#) == nil)
+        #expect(parse(#"{"m":"watchRoutines","a":[""]}"#) == nil)
         let big = String(repeating: "x", count: 512 * 1024 + 1)
         #expect(parse("{\"m\":\"watchPublish\",\"a\":[\"\(big)\"]}") == nil)
     }
@@ -70,17 +80,16 @@ struct HostCallTests {
         #expect(end.isNaN && title == "")
     }
 
-    @Test func onlyTheReadsReturnAValue() {
-        #expect(HostCall.token.returnsValue && HostCall.treadmillTake.returnsValue)
-        #expect(HostCall.treadmillRecording.returnsValue && !HostCall.restStop.returnsValue)
-        #expect(HostCall.copyRead.returnsValue && !HostCall.copyKeep(json: "").returnsValue)
-    }
-
     @Test func theScriptNamesEveryMethod() {
-        for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "treadmillOpen", "machineOpen",
+        let page = WebOrigin(scheme: "https", host: "gym.example.org", port: 443)
+        let script = hostScript(for: page, values: HostValues(token: "", result: "", recording: "", copy: ""))
+        for method in ["token", "restSince", "restStart", "restStop", "watchPublish", "watchRoutines", "treadmillOpen", "machineOpen",
                        "treadmillTake", "treadmillRecording", "treadmillDone", "treadmillUndone",
-                       "ownTabs", "settingsOpen", "units", "saveFile", "copyKeep", "copyRead"] {
-            #expect(hostScript.contains("\n      \(method): "))
+                       "ownTabs", "settingsOpen", "settingsSubjects", "settingsShow", "serverOpen", "units", "unsent",
+                       "saveFile", "shareText",
+                       "copyKeep", "copyRead", "phoneState", "phoneAsk", "copyTaken", "leaveServer", "handRead", "handDone"] {
+            #expect(script.contains("\n      \(method): "))
         }
+        #expect(script.contains(#"return "watch machines health app";"#))
     }
 }

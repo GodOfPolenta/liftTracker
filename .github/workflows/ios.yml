@@ -44,12 +44,12 @@ jobs:
   # One job on a Mac, not one per product: GitHub has few of these runners and cancels a job that waits 15 minutes.
   mac:
     name: App and simulator
-    # Intel: GitHub is often out of the Apple silicon ones for hours. The apps are built for arm64 all the same.
-    runs-on: macos-26-intel
+    # The image with Xcode 27: from April 2027 Apple takes no app made with an older SDK. Apple silicon only.
+    runs-on: xcode-27
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
-      - run: brew install xcodegen
+      - run: scripts/install-xcodegen.sh
       - name: Rules on Apple's Foundation
         run: swift test --package-path Core
       - uses: astral-sh/setup-uv@v7
@@ -61,7 +61,7 @@ jobs:
       # The page inside the app (docs/adr/0029).
       - name: Build the page
         env:
-          ANIMATIONS_URL: https://godofpolenta.github.io/liftTracker/animations/
+          ANIMATIONS_URL: https://polentalabs.github.io/liftTracker/animations/
         run: npm ci --no-audit --no-fund && npm run build:local
         working-directory: web
       - name: Build the unsigned app

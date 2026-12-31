@@ -145,7 +145,7 @@ function AboutMe(props: { sex: Sex | null; weighed: Weighed | null; onDone: () =
       <button className="primary" disabled={!sex || !fits} onClick={store}>
         {t("level.save")}
       </button>
-      {props.onCancel && <button onClick={props.onCancel}>{t("level.cancel")}</button>}
+      {props.onCancel && <button onClick={props.onCancel}>{t("common.back")}</button>}
     </div>
   );
 }

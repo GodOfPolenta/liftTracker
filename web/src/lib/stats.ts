@@ -3,6 +3,7 @@
 // backend/src/lifttracker_backend/stats.py and activity.py: stats-examples.json checks both. Pure functions.
 
 import { cardioPart, isCardio } from "./cardio";
+import { trainedS } from "./pause";
 import { round, sum } from "./round";
 import type { Exercise, Workout, WorkoutSet } from "./types";
 import { setVolumeKg } from "./workout";
@@ -184,8 +185,8 @@ export function records(workouts: Iterable<Workout>): { best: Map<string, Record
 }
 
 function durationS(w: Workout): number | null {
-  const seconds = w.ended_at ? (Date.parse(w.ended_at) - Date.parse(w.started_at)) / 1000 : NaN;
-  return seconds >= 0 ? round(seconds) : null;
+  if (!w.ended_at || !(Date.parse(w.ended_at) >= Date.parse(w.started_at))) return null;
+  return round(trainedS(w));
 }
 
 /** Totals of a workout; cardio is in the duration only. */

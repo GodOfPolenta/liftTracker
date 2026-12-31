@@ -84,7 +84,7 @@ final class CardioMachineTests {
         run(10)
 
         #expect(store.sessions().count == 2)
-        #expect(handoff.take().contains("\"set\":\"\(setId)\""))
+        #expect(handoff.result.contains("\"set\":\"\(setId)\""))
         #expect(!recording.state.stoppingBelt)
         #expect(control.stops == 0 && control.starts == 0 && control.commands.isEmpty && control.levels.isEmpty)
         #expect(warnings.count == 0)

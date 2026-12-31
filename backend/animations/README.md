@@ -1,13 +1,16 @@
 # Exercise animations
 
-Animations of the exercises, front and back, shipped inside the backend image and shown by
+Animations of the exercises, front and back, downloaded by the server and shown by
 the web app when an exercise has no clip of the user's own and no media set is installed on
 the instance (`docs/api.md`, "Exercise media").
 
 The files are not here. They have their own repository,
-[exercise-animations](https://github.com/GodOfPolenta/exercise-animations), with the scripts that make
+[exercise-animations](https://github.com/PolentaLabs/exercise-animations), with the scripts that make
 them and a guide to change them. `backend/Dockerfile` names the exact commit of that
-repository the image is built from (`ANIMATIONS_COMMIT`), and copies its `animations/` folder:
+repository this version uses (`ANIMATIONS_COMMIT`). The image holds the index and a list of the files. At
+every start the server compares the list with its folder `/data/animations`, downloads from GitHub only the files that are
+missing or changed, and deletes those no longer listed (ADR 0039). The first time that is about 1 GB, in the
+background. The folder `animations/` of that repository holds:
 
 - `<animation>-front.webp`, `<animation>-back.webp`: animated WebP, 560 px, transparent
   background, drawn for a light panel.
@@ -23,14 +26,14 @@ repository the image is built from (`ANIMATIONS_COMMIT`), and copies its `animat
 1. Merge the change in `exercise-animations`.
 2. Put the new commit in `ANIMATIONS_COMMIT` in `backend/Dockerfile`, with a pull request here.
 
-The image build checks that every exercise the index names is in the catalog and that every
+The checks of the pull request download them and make sure that every exercise the index names is in the catalog and that every
 file is there. The icons in `web/public/exercise-icons/` are copies of that repository's
 `icons/`: when one changes, copy it too. Those in `exercise-icons/drawn/` have the same names and are
 a frame of the drawn animation from its main side, half way through, cropped to the man (288 × 288).
 
 ## Animations for your own gym
 
-The bundled animations show the equipment of one home gym (see the main README). If yours
+The bundled animations show the equipment of one home gym ([the example](../../docs/example-home-gym.md)). If yours
 is different, for example a leg press of another shape, you can replace or add single
 exercises on your own server, without changing the code.
 
@@ -40,7 +43,7 @@ private to that user and wins over the bundled animation.
 
 **A set for the whole server.** Give the backend your own copy of the animations folder:
 
-1. Download the folder `animations/` of [exercise-animations](https://github.com/GodOfPolenta/exercise-animations)
+1. Download the folder `animations/` of [exercise-animations](https://github.com/PolentaLabs/exercise-animations)
    and put it next to your `compose.yaml`.
 2. Draw the exercise with any tool that can export frames, or change the scripts of that
    repository: its guide explains how. Show the start position, the end position and your
@@ -58,4 +61,20 @@ private to that user and wins over the bundled animation.
          - ./animations:/app/animations:ro
    ```
 
+A folder of your own is used as it is: the server downloads and deletes nothing.
+
 Only share artwork you made yourself or that its licence lets you share.
+
+## A server that cannot reach the internet
+
+The app works, without animations. To add them, run this from a machine that can reach GitHub, with the same data folder,
+at the first installation and after each update:
+
+```bash
+docker run --rm --user 568:568 -v /path/to/data:/data ghcr.io/polentalabs/lifttracker-backend:latest lifttracker-admin update-animations
+```
+
+For a server closed on purpose, keep the folder out of its reach: give this command a folder of its own, mounted on
+`/data/animations`, and mount the same folder there in the server, read only (`:ro`).
+
+`568:568` is the user the server runs as: change it if yours is another.

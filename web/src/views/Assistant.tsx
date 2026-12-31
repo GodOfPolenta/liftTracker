@@ -3,11 +3,11 @@ import { useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import { connectCommand } from "../lib/assistant";
 import type { MessageKey } from "../lib/messages";
+import { at } from "../lib/settings";
 import { getState } from "../lib/store";
-import { Icon, navigate, Page, useStore, useT } from "../ui";
+import { Icon, navigate, Page, useT } from "../ui";
 import { ChatSettings } from "./Chat";
 import { type Allowed, Permissions } from "./Connect";
-import { useAround } from "./Groups";
 import { useProfile } from "./More";
 import { useStats } from "./Progress";
 
@@ -19,7 +19,7 @@ export function Assistant() {
   return (
     <Page title={t("assistant.title")} back="/more" narrow>
       <ChatSettings />
-      <div className="rows">
+      <div {...at("notes")} className="rows">
         <button className="row" onClick={() => navigate("/more/coach")}>
           <span className="grow">
             <b>{t("coach.notes")}</b>
@@ -53,7 +53,7 @@ function Ways() {
   const url = data?.url;
   return (
     <>
-      <h2>{t("assistant.connect")}</h2>
+      <h2 {...at("connectAi")}>{t("assistant.connect")}</h2>
       <p>{t("assistant.help")}</p>
       <WithoutAsking />
       {url ? (
@@ -90,7 +90,7 @@ function Ways() {
   );
 }
 
-function Copyable(props: { label: string; copy: MessageKey; text: string; rows?: number }) {
+export function Copyable(props: { label: string; copy: MessageKey; text: string; rows?: number; primary?: boolean }) {
   const t = useT();
   const [copied, setCopied] = useState(false);
   const field = { readOnly: true, className: "command", "aria-label": props.label, value: props.text };
@@ -98,28 +98,24 @@ function Copyable(props: { label: string; copy: MessageKey; text: string; rows?:
     <>
       {props.rows ? <textarea {...field} rows={props.rows} onFocus={(e) => e.target.select()} /> : <input {...field} onFocus={(e) => e.target.select()} />}
       {/* Browsers give the clipboard only to pages with HTTPS; the text can be selected by hand. */}
-      {navigator.clipboard && <button onClick={() => void navigator.clipboard.writeText(props.text).then(() => setCopied(true))}>{t(copied ? "assistant.copied" : props.copy)}</button>}
+      {navigator.clipboard && <button className={props.primary ? "primary big" : undefined} onClick={() => void navigator.clipboard.writeText(props.text).then(() => setCopied(true))}>{t(copied ? "assistant.copied" : props.copy)}</button>}
       <span className="sr-only" role="status">{copied && t("assistant.copied")}</span>
     </>
   );
 }
 
-/** A key for a program: for this person's data, or for someone they coach (docs/mcp.md, "For a coach"). */
+/** A key for a program: for this person's data and, if they want, for the people they coach (docs/mcp.md, "For a coach"). */
 function Key() {
   const t = useT();
-  const me = useStore().me;
-  const people = (useAround()?.athletes ?? []).filter((a) => a.accepted);
-  const [chosen, setChosen] = useState("");
-  const [allowed, setAllowed] = useState<Allowed>({ write: true, health: false });
+  const [allowed, setAllowed] = useState<Allowed>({ write: true, health: false, coached: false });
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<MessageKey | null>(null);
-  const person = people.find((p) => p.id === chosen);
 
   const connect = async () => {
     setError(null);
     try {
-      const label = person ? t("assistant.labelFor", { name: person.name }) : t("assistant.label");
-      setToken((await request<{ token: string }>(getState().token, "POST", "/api/v1/assistants", { label: label.slice(0, 60), ...allowed })).body.token);
+      const label = t("assistant.label");
+      setToken((await request<{ token: string }>(getState().token, "POST", "/api/v1/assistants", { label, ...allowed })).body.token);
     } catch (e) {
       setError(e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
     }
@@ -129,29 +125,15 @@ function Key() {
       <section className="panel">
         <p>{t("assistant.secret")}</p>
         <p>{t("assistant.run")}</p>
-        <Copyable label={t("assistant.command")} copy="assistant.copyCommand" text={connectCommand(location.origin, token, person)} rows={7} />
+        <Copyable label={t("assistant.command")} copy="assistant.copyCommand" text={connectCommand(location.origin, token)} rows={7} />
         <p>{t("assistant.limits", { address: `${location.origin}/mcp` })}</p>
         <Copyable label={t("assistant.key")} copy="assistant.copyKey" text={token} />
-        {person && <p className="muted">{t("assistant.person", { header: `X-Person: ${person.id}` })}</p>}
       </section>
     );
   }
   return (
     <div className="stack">
-      {people.length > 0 && (
-        <label className="field">
-          {t("assistant.for")}
-          <select value={chosen} onChange={(e) => setChosen(e.target.value)}>
-            <option value="">{me?.name}</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <Permissions value={allowed} onChange={setAllowed} forOther={person !== undefined} />
+      <Permissions value={allowed} onChange={setAllowed} />
       {error && <p className="error" role="alert">{t(error)}</p>}
       <button className="primary big" onClick={() => void connect()}>
         {t("assistant.create")}

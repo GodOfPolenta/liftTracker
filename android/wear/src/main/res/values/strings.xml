@@ -32,10 +32,7 @@
     <string name="hr_error_permission">Allow Bluetooth and heart rate access to start.</string>
     <string name="sensor_app_name">Sensor</string>
     <string name="workout_channel">Workout</string>
-    <string name="workout_none">Start the workout on the phone</string>
     <string name="workout_complete">Workout complete, finish it on the phone</string>
-    <string name="workout_connected">Phone connected</string>
-    <string name="workout_waiting">Waiting for the phone</string>
     <string name="workout_not_connected">Phone not connected</string>
     <string name="workout_permission">Allow nearby devices for liftTracker in the watch settings.</string>
     <string name="workout_confirm">Set done</string>
@@ -51,11 +48,44 @@
     <string name="workout_bpm_description">Heart rate %1$d</string>
     <string name="workout_bpm_missing">♥ --</string>
     <string name="workout_bpm_missing_description">No heart rate: tighten the watch strap</string>
+    <string name="workout_goal">Goal %1$s</string>
+    <string name="workout_of_goal">of %1$s</string>
+    <string name="workout_goal_reached">Goal reached</string>
+    <string name="workout_rest">Rest</string>
+    <string name="workout_minutes">%1$s min</string>
     <string name="workout_more">More</string>
     <string name="open_with_workout_title">Open with the workout</string>
-    <string name="open_with_workout_desc">The watch stays reachable and opens by itself when you start a workout on the phone.</string>
+    <string name="open_with_workout_desc">When you start a workout on the phone, the watch opens it by itself. If it cannot, it vibrates and shows a notification: tap the notification to open the workout.</string>
     <string name="workout_waiting_start">Waiting for a workout</string>
     <string name="workout_started">Workout started</string>
     <string name="test_mode_title">Test mode</string>
-    <string name="test_mode_desc">Records movements, heart rate and Bluetooth messages in a file on this watch, to find problems.</string>
+    <string name="test_mode_desc">Records movements, heart rate and Bluetooth messages in a file on this watch, to find problems. It also shows the pages used for testing.</string>
+    <string name="routines_other">Other routines</string>
+    <string name="routines_choose">Choose a routine</string>
+    <string name="routines_start">Start</string>
+    <string name="routines_none">No routines on the watch</string>
+    <string name="routines_none_text">Open liftTracker on your phone, with the watch nearby. If the routines do not arrive, turn on the watch in the settings of the app.</string>
+    <string name="finish_question">Finish the workout?</string>
+    <plurals name="finish_sets_done">
+        <item quantity="one">%1$d of %2$d sets done</item>
+        <item quantity="other">%1$d of %2$d sets done</item>
+    </plurals>
+    <string name="finish_and_save">Finish and save</string>
+    <string name="delete_question">Delete the workout?</string>
+    <string name="delete_no_sets">No sets done</string>
+    <string name="delete_confirm">Delete</string>
+    <string name="finish_hint">Swipe right to finish</string>
+    <string name="complete_all">All sets done</string>
+    <plurals name="complete_sets">
+        <item quantity="one">%1$d set</item>
+        <item quantity="other">%1$d sets</item>
+    </plurals>
+    <plurals name="complete_sets_in_minutes">
+        <item quantity="one">%1$d set in %2$d min</item>
+        <item quantity="other">%1$d sets in %2$d min</item>
+    </plurals>
+    <string name="complete_finish">Finish</string>
+    <string name="saved_title">Workout saved on the watch</string>
+    <string name="saved_text">Open liftTracker on your phone, with the watch nearby, to have it there too.</string>
+    <string name="saved_close">Close</string>
 </resources>

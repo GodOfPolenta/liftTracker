@@ -76,3 +76,9 @@ test("the volume of several weeks is shortened from ten thousand on", () => {
   expect(imperial.sum(20_000)).toBe("44.1k lb");
   expect(imperial.sum(86_400)).toBe("190k lb");
 });
+
+test("equipment is written as it is marked, whatever the person reads", () => {
+  const kg = unitsOf({ unit_system: "metric" }, "en");
+  expect([kg.marked(20), kg.marked(20.41166), kg.marked(1.13398), kg.marked(1.25)]).toEqual(["20 kg", "45 lb", "2.5 lb", "1.25 kg"]);
+  expect(unitsOf({ unit_system: "imperial" }, "en").marked(20)).toBe("20 kg");
+});

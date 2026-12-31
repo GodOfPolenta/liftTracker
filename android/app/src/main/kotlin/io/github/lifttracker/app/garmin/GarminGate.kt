@@ -7,7 +7,9 @@ import io.github.lifttracker.core.garmin.GarminKey
 import io.github.lifttracker.core.garmin.GarminProtocol
 import io.github.lifttracker.core.garmin.GarminRead
 import io.github.lifttracker.core.garmin.GarminRequest
+import io.github.lifttracker.core.garmin.GarminRoutines
 import io.github.lifttracker.core.garmin.GarminStatus
+import io.github.lifttracker.core.watch.EventQueue
 
 private const val KEY_ALLOWED = "key"
 
@@ -32,6 +34,8 @@ class GarminGate(
     private val nowMs: () -> Long,
     /** The snapshot of the page, or null. */
     private val snapshot: () -> String?,
+    /** The routines message of the page, or null. */
+    private val routines: () -> String?,
     /** Takes a message of the watch. */
     private val receive: (String) -> Unit,
 ) {
@@ -43,6 +47,13 @@ class GarminGate(
     private var ask: Ask? = null
     private val refused = HashMap<String, Long>()
     private var seenMs: Long? = null
+
+    /** The routines of the page as last seen, and what they are for the watch. */
+    private var routinesJson: String? = null
+    private var forWatch: GarminRoutines? = null
+
+    /** `u` as last told to the page. */
+    private var told: Long? = null
 
     /** The code of the watch that asks to connect, or null. */
     val asking: String?
@@ -70,10 +81,32 @@ class GarminGate(
         val read =
             GarminRequest.parse(request.body, watch, nowMs()) ?: return GarminReply(GarminStatus.BAD_REQUEST)
         seenMs = elapsedMs()
+        readRoutines()
         read.messages.forEach(receive)
         // Without the page nothing is known: "no workout" would take the one in progress off the watch.
         val known = snapshot() ?: return GarminReply(GarminStatus.UNAVAILABLE)
-        return GarminReply(GarminStatus.OK, GarminAnswer.body(known, watch, read.v))
+        tellInUse(watch, read)
+        val body = GarminAnswer.body(known, watch, read.v, read.listReceived, read.missing, forWatch)
+        return GarminReply(GarminStatus.OK, body)
+    }
+
+    /** Made again only when the page has other routines: then it is told anew which list the watch uses. */
+    private fun readRoutines() {
+        val json = routines()
+        if (json == routinesJson) return
+        routinesJson = json
+        forWatch = json?.let(GarminRoutines::parse)
+        told = null
+    }
+
+    /** The page hears of the list in use when it changes, with the events or by itself. */
+    private fun tellInUse(
+        watch: String,
+        read: GarminRequest,
+    ) {
+        val inUse = read.routinesMadeMs ?: return
+        if (!read.hasEvents && inUse != told) receive(EventQueue().message(watch, inUse))
+        told = inUse
     }
 
     /** "Connect": the watch showing [code] replaces the one allowed before. */
@@ -82,6 +115,7 @@ class GarminGate(
         values.set(KEY_ALLOWED, asked.key)
         ask = null
         seenMs = null
+        told = null
     }
 
     /** "Back": the watch showing [code] does not ask again for a while. */
@@ -97,6 +131,7 @@ class GarminGate(
         ask = null
         refused.clear()
         seenMs = null
+        told = null
     }
 
     /** One question at a time: it is not replaced while its watch goes on asking. */

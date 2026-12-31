@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 E1RM_MAX_REPS = 12
 Exercises = dict[str, dict[str, Any]]
 RECORD_KINDS = ("max_load", "e1rm", "set_volume", "session_volume", "reps_at_load")
+MAX_PAUSES = 200
 Workout = dict[str, Any]
 
 
@@ -202,6 +203,35 @@ def records(workouts: list[Workout]) -> tuple[dict[str, dict[str, Any]], list[di
     return best, events
 
 
+def pauses(w: Workout) -> list[tuple[datetime, datetime]]:
+    """When the workout was on hold; a pause without an end lasts until the end of the workout."""
+    found = [
+        (_instant(p.get("started_at")), _instant(p.get("ended_at") or w.get("ended_at"))) for p in w.get("pauses") or []
+    ]
+    return [(start, end) for start, end in found if start and end and end > start]
+
+
+def pauses_problem(value: Any) -> str | None:
+    """Why `pauses` of a workout document cannot be stored, or None."""
+    if value is None:
+        return None
+    if not isinstance(value, list) or len(value) > MAX_PAUSES or not all(isinstance(p, dict) for p in value):
+        return f"pauses must be a list of at most {MAX_PAUSES} pauses"
+    previous = None
+    for i, p in enumerate(value):
+        start, end = _instant(p.get("started_at")), _instant(p.get("ended_at"))
+        running = p.get("ended_at") is None and i == len(value) - 1
+        if start is None or (end is None and not running) or (end and end < start) or (previous and start < previous):
+            return "pauses need started_at and ended_at, in order; only the last one can be without its end"
+        previous = end
+    return None
+
+
+def _paused_s(w: Workout, start: datetime, end: datetime) -> float:
+    """Seconds in pause between two instants."""
+    return sum(max(0.0, (min(b, end) - max(a, start)).total_seconds()) for a, b in pauses(w))
+
+
 def timing(w: Workout) -> dict[str, Any] | None:
     """Where the time of a session went, from the end time of each set. None when no set has one."""
     rows = sorted(
@@ -221,7 +251,7 @@ def timing(w: Workout) -> dict[str, Any] | None:
     previous_end, previous_entry, previous_rest = start, None, None
     for end, begun, e, s in rows:
         name = (e.get("exercise") or {}).get("name")
-        gap = max(0, round((end - previous_end).total_seconds()))
+        gap = max(0, round((end - previous_end).total_seconds() - _paused_s(w, previous_end, end)))
         changeover = previous_entry is not None and previous_entry != e.get("id")
         kind = "start" if previous_entry is None else "changeover" if changeover else "rest"
         row = {
@@ -257,7 +287,9 @@ def timing(w: Workout) -> dict[str, Any] | None:
         "rest_over_planned_s": sum(b["over_planned_s"] for b in per_exercise.values()),
         "changeover_total_s": sum(changes),
         "changeover_median_s": round(median(changes)) if changes else None,
-        "after_last_set_s": max(0, round((ended - previous_end).total_seconds())) if ended else None,
+        "after_last_set_s": max(0, round((ended - previous_end).total_seconds() - _paused_s(w, previous_end, ended)))
+        if ended
+        else None,
         "longest": sorted(gaps[1:], key=lambda g: -g["since_previous_s"])[:5],
         "per_exercise": list(per_exercise.values()),
         "sets": gaps,
@@ -270,8 +302,9 @@ def _span(w: Workout) -> tuple[datetime, datetime] | None:
 
 
 def _duration(w: Workout) -> int | None:
+    """Seconds from the start to the end, without the pauses."""
     span = _span(w)
-    return round((span[1] - span[0]).total_seconds()) if span else None
+    return round((span[1] - span[0]).total_seconds() - _paused_s(w, *span)) if span else None
 
 
 def summary(w: Workout, exercises: Exercises) -> dict[str, Any]:
@@ -283,6 +316,7 @@ def summary(w: Workout, exercises: Exercises) -> dict[str, Any]:
         "name": w.get("name"),
         "started_at": w.get("started_at"),
         "duration_s": _duration(w),
+        "paused_s": round(_paused_s(w, *span)) if (span := _span(w)) else 0,
         "exercises": sum(1 for e in w.get("exercises", []) if any(counted(s) for s in e.get("sets", []))),
         "sets": len(sets),
         "reps": sum(reps_of(s) or 0 for s in sets),

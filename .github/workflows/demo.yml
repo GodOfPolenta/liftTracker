@@ -51,7 +51,7 @@ jobs:
         run: |
           commit="$(sed -n 's/^ARG ANIMATIONS_COMMIT=//p' backend/Dockerfile)"
           mkdir "$RUNNER_TEMP/animations"
-          curl -fsSL "https://codeload.github.com/GodOfPolenta/exercise-animations/tar.gz/$commit" \
+          curl -fsSL "https://codeload.github.com/PolentaLabs/exercise-animations/tar.gz/$commit" \
             | tar -xz -C "$RUNNER_TEMP/animations" --strip-components=2 --wildcards '*/animations/*'
           cd backend
           uv sync --frozen
@@ -65,6 +65,10 @@ jobs:
           mv ../web/dist-local ../web/dist-demo/app
           test -s ../web/dist-demo/app/catalog.json
           test -s ../web/dist-demo/data.it.json && test -s ../web/dist-demo/data.en.json
+      # Every page and the way back, in the Chrome of the runner (docs/checks.md).
+      - name: Walk through the app
+        run: npm run walk
+        working-directory: web
       # Until Pages is turned on in the settings of the repository there is nowhere to publish.
       - id: pages
         if: github.ref == 'refs/heads/main'

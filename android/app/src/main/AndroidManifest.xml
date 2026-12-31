@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 and later: a server on the home network cannot be reached without it (Nearby devices). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- Treadmill session: a foreground service keeps the Bluetooth link with the screen off. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -40,22 +42,18 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The beep at the end of a rest is played by a foreground service of a second (RestBeepService). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <!-- Health Connect, read only and optional: one permission per record type that is uploaded, plus
          the ones whose totals are added to an activity. -->
     <uses-permission android:name="android.permission.health.READ_WEIGHT" />
-    <uses-permission android:name="android.permission.health.READ_LEAN_BODY_MASS" />
-    <uses-permission android:name="android.permission.health.READ_BONE_MASS" />
-    <uses-permission android:name="android.permission.health.READ_BODY_WATER_MASS" />
     <uses-permission android:name="android.permission.health.READ_BODY_FAT" />
-    <uses-permission android:name="android.permission.health.READ_HEIGHT" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
     <uses-permission android:name="android.permission.health.READ_VO2_MAX" />
     <uses-permission android:name="android.permission.health.READ_STEPS" />
-    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
-    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
     <uses-permission android:name="android.permission.health.READ_DISTANCE" />
@@ -68,6 +66,10 @@
         <!-- To offer the camera for a picture only when there is an app for it. -->
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <!-- The app that passes on to the watch what to open (docs/adr/0040). -->
+        <intent>
+            <action android:name="com.google.android.wearable.intent.action.REMOTE_INTENT" />
         </intent>
     </queries>
 
@@ -106,6 +108,11 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
 
+        <service
+            android:name=".web.RestBeepService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+
         <receiver
             android:name=".web.RestOverReceiver"
             android:exported="false" />
@@ -115,9 +122,11 @@
             android:exported="false" />
 
         <!-- Not recreated on rotation and the like, so the web view of a workout in progress stays.
-             singleTask: a link opened from the browser reaches this same activity (onNewIntent). -->
+             singleTask: a link opened from the browser reaches this same activity (onNewIntent).
+             Upright on phones; from Android 16 the system ignores this on large screens. -->
         <activity
             android:name=".MainActivity"
+            android:screenOrientation="portrait"
             android:launchMode="singleTask"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true">
@@ -125,7 +134,8 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- lifttracker://pair?server=…&code=…, from the server's own page (ADR 0024). -->
+            <!-- lifttracker://pair?server=…&code=…, from the server's own page (ADR 0024), and
+                 lifttracker://routine/<data>, a shared routine (docs/app-host.md). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -133,12 +143,19 @@
                 <data
                     android:host="pair"
                     android:scheme="lifttracker" />
+                <data
+                    android:host="routine"
+                    android:scheme="lifttracker" />
+                <data
+                    android:host="coach"
+                    android:scheme="lifttracker" />
             </intent-filter>
         </activity>
 
         <!-- Why health data is read; Health Connect links here (Android 13 and older). -->
         <activity
             android:name=".health.PermissionsRationaleActivity"
+            android:screenOrientation="portrait"
             android:exported="true">
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />

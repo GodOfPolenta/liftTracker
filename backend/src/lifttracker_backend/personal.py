@@ -18,6 +18,7 @@ from .db import Database, next_seq, now_iso
 
 SCHEMA = "lifttracker.export/1"
 SET_FIELDS = ("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right", "duration_s", "distance_m", "rpe")
+SET_FIELDS += ("duration_left_s", "duration_right_s")
 CHUNK = 1024 * 1024
 
 
@@ -67,6 +68,15 @@ def _data(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
         ),
         "coaching": coaching,
         "copies": _rows(c, "SELECT name, copied_at FROM copies WHERE user_id = ?", user_id),
+        "received_routines": [
+            {"from": r["sender"], "sent_at": r["sent_at"], "routine": json.loads(r["document"])}
+            for r in _rows(
+                c,
+                "SELECT u.name AS sender, r.sent_at, r.document FROM received_routines r "
+                "JOIN users u ON u.id = r.from_id WHERE r.user_id = ? ORDER BY r.sent_at",
+                user_id,
+            )
+        ],
         "workouts": [json.loads(r["document"]) for r in workouts],
         "documents": documents,
         "routine_revisions": revisions,
@@ -178,6 +188,7 @@ def delete(db: Database, settings: Settings, user_id: str) -> None:
         )
         c.execute("UPDATE groups SET coach_id = NULL WHERE coach_id = ?", (user_id,))
         c.execute("DELETE FROM coaching WHERE coach_id = ?", (user_id,))
+        c.execute("DELETE FROM received_routines WHERE from_id = ?", (user_id,))
         # Every table that names a person, so that one added later is not forgotten.
         tables = [r["name"] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
         for table in tables:

@@ -110,6 +110,14 @@ struct WatchPayloadTests {
         #expect(WatchPayload.decodeSnapshot(["v": 7], using: NoCompression()) == nil)
     }
 
+    @Test func routinesGoBesideTheSnapshot() throws {
+        let routines = try WatchPayload.routines("r", using: NoCompression()).dictionary
+        let both = try WatchPayload.snapshot("{}", version: 7, using: NoCompression()).dictionary.merging(routines) { $1 }
+        #expect(WatchPayload.decodeRoutines(both, using: NoCompression()) == "r")
+        #expect(WatchPayload.decodeSnapshot(both, using: NoCompression())?.json == "{}")
+        #expect(WatchPayload.decodeRoutines([:], using: NoCompression()) == nil)
+    }
+
     @Test func theMessagesOfTheWatch() throws {
         let encoded = try WatchPayload.messages(events: "e", heart: nil, using: NoCompression())
         #expect(Array(encoded.dictionary.keys) == ["events"])
@@ -181,6 +189,32 @@ struct WatchPhoneLinkTests {
         #expect(again.published == nil)
     }
 
+    @Test func routinesGoOnlyWithTheOptionOnAndAreForgottenWithThePage() {
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var sent: [String] = []
+        link.onRoutines = { sent.append($0) }
+        link.publishRoutines("not json")
+        link.setEnabled(false)
+        link.publishRoutines(routinesJson())
+        #expect(sent == [])
+        link.setEnabled(true)
+        #expect(sent == [routinesJson()])
+        link.forgetSnapshot()
+        #expect(link.routines == nil)
+    }
+
+    @Test func aWorkoutStartedOnTheWatchDoesNotOpenIt() {
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var started = 0
+        link.onWorkoutStarted = { done in
+            started += 1
+            done(true)
+        }
+        link.publish(#"{"schema":"lifttracker.watch/1","workout":{"id":"a","begun_on":"x"}}"#)
+        #expect(started == 0)
+        #expect(link.published?.running == true)
+    }
+
     @Test func aNewWorkoutIsReportedOnce() {
         let link = WatchPhoneLink(scheduler: time, values: values)
         var started = 0
@@ -219,6 +253,25 @@ struct WatchPhoneLinkTests {
         link.setEnabled(true)
         #expect(started == 1 && sent == 1)
         #expect(WatchPhoneLink(scheduler: time, values: values).enabled)
+    }
+
+    @Test func theDistanceGoesOutWithTheLatestSnapshotAndEndsWithTheSession() throws {
+        let ref = try #require(setRef("0193f000-0000-7000-8000-000000000001", "0193f000-0000-7000-8000-000000000002"))
+        let page = #"{"schema":"lifttracker.watch/1","workout":{"id":"\#(ref.workoutId)","sets":[{"id":"\#(ref.setId)"}]}}"#
+        let link = WatchPhoneLink(scheduler: time, values: values)
+        var sent: [String] = []
+        link.onPublish = { sent.append($0.json) }
+        link.tellDistance(RecordedDistance(ref: ref, metres: 5))
+        #expect(sent.isEmpty)
+        link.publish(page)
+        link.tellDistance(RecordedDistance(ref: ref, metres: 5))
+        link.tellDistance(RecordedDistance(ref: ref, metres: 12))
+        #expect(sent.count == 2)
+        #expect(sent[0].contains(#""distance_m":5}"#) && sent[1].contains(#""distance_m":12}"#))
+        link.tellDistance(nil)
+        #expect(sent.count == 2)
+        link.publish(page)
+        #expect(sent.last == page)
     }
 
     private func workout(of link: WatchPhoneLink) -> String? {

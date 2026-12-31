@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
-import { appLink, deviceLabel, isToken, onlyHere, pairAddress, platformOf } from "./pairing";
+import { appLink, coachAddress, coachLink, deviceLabel, garminLine, invitationOf, isToken, onlyHere, pairAddress, platformOf } from "./pairing";
 
 const PIXEL = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1";
@@ -27,4 +28,29 @@ test("a token is not a code", () => {
 test("an address that only this device can open", () => {
   expect(["localhost", "127.0.0.1", "[::1]"].every(onlyHere)).toBe(true);
   expect(["192.168.1.5", "gym.example.org"].some(onlyHere)).toBe(false);
+});
+
+test("the line for a Garmin watch is what its page reads", () => {
+  const page = readFileSync("demo/garmin/index.html", "utf8");
+  const script = /<script>([\s\S]*)<\/script>/.exec(page)![1]!;
+  const parts = new Function(`${/function parts[\s\S]*?\n {4}}\n/.exec(script)![0]}; return parts;`)() as (text: string) => string[] | null;
+  expect(parts(garminLine("https://gym.example.org:8001", "ABCD-EFGH"))).toEqual(["https://gym.example.org:8001", "ABCD-EFGH"]);
+  expect(parts("  https://gym.example.org/lift/\n abcd efgh ")).toEqual(["https://gym.example.org/lift", "abcdefgh"]);
+  for (const wrong of ["", "ABCD-EFGH", "http://gym.example.org ABCD-EFGH", "https://gym.example.org", "https://a@b ABCD-EFGH", "https://gym.example.org?x ABCD-EFGH"]) expect(parts(wrong)).toBeNull();
+});
+
+test("an invitation to be coached is read from the code, the link and what the app is given", () => {
+  const server = "https://lift.example.org:8443";
+  const code = "7KQ4-M2XD";
+  expect(invitationOf(` ${code} `)).toEqual({ code, server: null });
+  expect(invitationOf(`I would like to be your coach\n${coachAddress(server, code)}`)).toEqual({ code, server });
+  const link = coachLink("ios", server, code);
+  expect(link).toMatch(/^lifttracker:\/\/coach\/7KQ4-M2XD-[\w-]+$/);
+  expect(invitationOf(link.replace("lifttracker://coach/", ""))).toEqual({ code, server });
+  expect(coachLink("android", server, code)).toContain("intent://coach/7KQ4-M2XD-");
+  // Not an address: only the code is used.
+  for (const odd of [`${code}-zzz`, `${code}-${btoa("javascript:alert(1)").replace(/=/g, "")}`, `https://[/#/coach/${code}`]) expect(invitationOf(odd)).toEqual({ code, server: null });
+  expect(invitationOf(" 7kq4 m2xd").code).toBe("7kq4m2xd");
+  // Not a code: the page would show it as one.
+  for (const odd of ["Call 555 0100", "x#Intent;end", "", "https://evil.example"]) expect(invitationOf(odd).code).toBe("");
 });

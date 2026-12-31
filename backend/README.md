@@ -12,7 +12,7 @@ Italian: [README.it.md](README.it.md).
 - One Docker container, data in a Docker volume (SQLite database + recording files).
 - Every request needs a personal token. A device gets its own when it is connected with a code; the server
   stores only hashes.
-- Image: `ghcr.io/godofpolenta/lifttracker-backend` (amd64 and arm64), built by CI.
+- Image: `ghcr.io/polentalabs/lifttracker-backend` (amd64 and arm64), built by CI.
   The `latest` tag follows `main`; releases get a version tag such as `0.1.0`.
 
 ## Install on a NAS or any Docker host
@@ -32,7 +32,7 @@ Container Station, Unraid, TrueNAS or a Linux PC).
 4. Open `http://<NAS address>:8000/` and write your name: the first profile is yours, and you are the
    administrator. On a server that others can reach before you do (rented, not at home) set
    `LIFTTRACKER_SETUP_CODE` in `.env` first: the page then asks for it.
-5. Connect the phone: **Settings → Devices and people → Connect a device**, then point its camera at the QR code.
+5. Connect the phone: **Settings → Devices → Connect a device**, then point its camera at the QR code.
    Other people are added on the same page.
 
 The command line does the same and more, for example when every device is lost:
@@ -50,7 +50,7 @@ printed **only once** and can be typed where the app asks for a code. On Synolog
    ```yaml
    services:
      backend:
-       image: ghcr.io/godofpolenta/lifttracker-backend:latest
+       image: ghcr.io/polentalabs/lifttracker-backend:latest
        pull_policy: always
        restart: unless-stopped
        user: "568:568"
@@ -82,11 +82,12 @@ printed **only once** and can be typed where the app asks for a code. On Synolog
    disks: for a copy that survives a broken pool, add a **Replication Task** to another one.
 
 **Updating:** `docker compose pull && docker compose up -d` (Container Manager:
-Project → Action → Build / Update image).
+Project → Action → Build / Update image). The exercise animations are not part of the image: the server downloads them from GitHub
+into `/data/animations`, about 1 GB the first time and then only the new and changed ones, while it is already in use.
 
 **Backup:** the data lives in the Docker volume `lifttracker_lifttracker-data`. Back
 up the NAS's Docker volumes folder, or copy it out with
-`docker compose cp backend:/data ./backup`.
+`docker compose cp backend:/data ./backup`. The folder `animations` can be left out: the server downloads it again.
 
 ## Assistant inside the app
 
@@ -98,7 +99,7 @@ and takes feedback on the app for the administrator
 2. Create an API key in that workspace. Write it only in the `.env` file next to `compose.yaml` (on TrueNAS, in the environment of the
    app), as `LIFTTRACKER_AI_KEY`. Never put it in the app, in a chat or in a repository.
 3. Restart the backend. It must be able to reach `api.anthropic.com`.
-4. The administrator finds the chat in **Routines**. For anyone else, switch it on in **Settings → Devices and people**,
+4. The administrator finds the chat in **Routines**. For anyone else, switch it on in **Settings → People on this server**,
    where the use of the month is shown. Each person agrees before anything is sent.
 
 By default a person can use 5 USD a month and the whole server 20 USD: `LIFTTRACKER_AI_PERSON_USD` and `LIFTTRACKER_AI_SERVER_USD`
@@ -182,7 +183,7 @@ and ChatGPT send their requests from the internet, so they cannot reach it.
 **On a server with a public HTTPS address** set `LIFTTRACKER_PUBLIC_URL` to that address, for example
 `https://lift.example.org`, and start it again. Each person can then connect their own assistant: **Settings → AI assistant**
 shows the address to give it and where. The assistant sends them back to liftTracker, where they choose whether it may
-change data and read health data. It sees only the data of who connected it, and is disconnected from **Devices and people**.
+change data and read health data. It sees only the data of who connected it, and is disconnected from **Devices**.
 What it reads goes to the company that runs it. Which assistants can do it:
 [`docs/mcp.md`](../docs/mcp.md), "Connecting with a sign-in".
 
@@ -219,7 +220,7 @@ for you goes in the notes of the assistant, in the app.
 
 To stop access: `lifttracker-admin revoke <name> --label claude-pc`.
 
-From version 0.36 the app prepares the command of step 3 by itself, without the shell: **Settings → AI assistant**. It disconnects from **Devices and people**, like any device. A coach's assistant can also
+From version 0.36 the app prepares the command of step 3 by itself, without the shell: **Settings → AI assistant**. It disconnects from **Devices**, like any device. A coach's assistant can also
 work for the people who accepted that coach, one at a time (see "For a coach" in [`docs/mcp.md`](../docs/mcp.md)).
 
 One assistant for two athletes: create an `--ai` token for each user and register the
@@ -244,13 +245,13 @@ reach. Yours sends copies there and shows you their workouts. It opens every con
 
 1. On your server set `LIFTTRACKER_COPY_URL` to the address of the other one, for example `https://lift.example.org`,
    and start it again.
-2. On the other server, in your profile: **Settings → Devices and people → Connect a device**. Note the code.
-   In **Settings → Friends and coach** turn on sharing with the group.
-3. On your server: **Settings → Friends and coach → Copy to another server**, and write the code there.
+2. On the other server, in your profile: **Settings → Devices → Connect a device**. Note the code.
+   In **People** turn on sharing with the group.
+3. On your server: **People → Copy to another server**, and write the code there.
 
 Copied: finished workouts with heart rate and notes, treadmill sessions, routines, your exercises and your gym. Never
 weight, measurements, sleep or other health data, nor how you felt. Each person of your server decides for themselves.
-Your friends appear in **Friends and coach** of your
+Your friends appear in **People** of your
 own server. To stop, use the same page; what was already copied is deleted on the other server.
 
 ## HTTPS (to install the web app and use it offline)
@@ -273,6 +274,17 @@ The name of the certificate appears in public certificate logs; the server stays
 unreachable from outside. Without HTTPS the web app still works in a browser tab at
 home.
 
+**Away from home without the VPN.** Once a phone has opened the app at the HTTPS address, it opens there also with the server
+out of reach: workouts are recorded on the phone and sent when it is back on the home network with the app open. The server
+stays closed to the internet. Not available without the server: health, animations not kept by the phone, the assistant.
+
+**Moving a phone from the `http` address to the new one.** The app keeps its data on the phone by address, so do it at home:
+
+1. Finish the workout in progress, open the app and wait until **Settings → Data and copies** says "Up to date" with nothing to send.
+2. Android or iPhone app: in the app's settings, **Server**, change only the address and save. The token stays the same.
+   In a browser: open the new address and connect it with a code, then add it to the Home Screen.
+3. Leave the app open for a minute, so that it downloads your history. Then try it once in airplane mode.
+
 ## Security
 
 - The web app's own files are served without a token (they hold no data); everything
@@ -282,7 +294,7 @@ home.
 - To reach it from outside, use a VPN (WireGuard, Tailscale) or an HTTPS tunnel
   (Cloudflare Tunnel, Tailscale Funnel) in front of it, never plain HTTP on the
   internet. The token is required anyway, but without HTTPS it travels in clear.
-- If a phone is lost, disconnect it at once from another device: **Settings → Devices and people**. The list
+- If a phone is lost, disconnect it at once from another device: **Settings → Devices**. The list
   also shows when each one was last used: disconnect the ones nobody uses any more.
 - Until the first profile exists, whoever opens the page first creates it. At home that is you; elsewhere set
   `LIFTTRACKER_SETUP_CODE`.

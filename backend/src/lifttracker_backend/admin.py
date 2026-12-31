@@ -5,6 +5,7 @@
 import argparse
 import sys
 
+from .animations import update as update_animations
 from .config import load_settings
 from .db import Database
 
@@ -26,8 +27,17 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("list-users", help="list users and their active token count")
     p = sub.add_parser("list-tokens", help="list a user's active tokens: label, rights, when last used")
     p.add_argument("name")
+    sub.add_parser("update-animations", help="download the exercise animations that are missing or changed")
     args = parser.parse_args(argv)
 
+    if args.command == "update-animations":
+        try:
+            downloaded, deleted = update_animations(load_settings())
+        except OSError as e:
+            print(f"animations not complete: {e}", file=sys.stderr)
+            return 1
+        print(f"animations: {downloaded} downloaded, {deleted} old ones deleted")
+        return 0
     db = Database(load_settings().db_path)
     if args.command == "list-users":
         for row in db.list_users():

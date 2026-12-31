@@ -5,8 +5,11 @@ import { App } from "./App";
 import { answerInPage } from "./lib/api";
 import { other } from "./lib/other";
 import { host } from "./lib/host";
+import { watchKeyboard } from "./lib/keyboard";
 import { LOCAL_BUILD } from "./lib/local";
 import { followHost, getState, load, sync } from "./lib/store";
+import { followWorkout } from "./lib/live";
+import { startPhone } from "./lib/phone";
 import { startTreadmill } from "./lib/treadmill";
 import { startUpdates } from "./lib/update";
 import { recordingChanged, startWatch } from "./lib/watch-link";
@@ -38,13 +41,30 @@ const begin = prepared.then(async () => {
   show(<App />);
 });
 
-void begin.then(load).then(async () => {
-  if (import.meta.env.MODE === "serverless") await (await import("./local/copy")).followPage();
+watchKeyboard();
+/** What a server left for the page inside the phone app (docs/app-host.md). */
+let arrived: (() => Promise<void>) | null = null;
+
+void begin.then(async () => {
+  startPhone();
+  if (import.meta.env.MODE === "serverless") {
+    const hand = await import("./local/hand");
+    hand.listenLeaving();
+    arrived = await hand.takeHand();
+  }
+  await load();
+  if (import.meta.env.MODE === "serverless") {
+    await (await import("./local/copy")).followPage();
+    // What cannot be stored stays with the app until the next start.
+    await arrived?.().catch(() => undefined);
+  }
+  if (!LOCAL_BUILD && import.meta.env.MODE !== "demo") followWorkout();
   if (getState().token && !other()) void followHost(host()?.token?.());
   startTreadmill(recordingChanged);
   void startWatch();
   if (!(LOCAL_BUILD && host())) startUpdates();
-  return sync();
+  await sync();
+  if (import.meta.env.MODE === "serverless" && arrived) await (await import("./local/hand")).offerAnimations();
 });
 addEventListener("online", () => void sync());
 document.addEventListener("visibilitychange", () => {
