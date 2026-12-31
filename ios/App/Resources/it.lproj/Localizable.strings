@@ -258,7 +258,7 @@
 "web_error_phone" = "La pagina si è interrotta. I tuoi dati sono ancora su questo telefono.";
 "web_retry" = "Riprova";
 "welcome_invited" = "Ho un invito, o l’ho già accettato";
-"welcome_invited_text" = "Inquadra di nuovo il codice o riapri il link dell’invito: riprendi da dove eri. Oppure scrivi qui l’indirizzo e il codice che ti mostra. Da qui colleghi anche un tuo server.";
+"welcome_invited_text" = "Inquadra di nuovo il codice o riapri il link nello stesso browser: riprendi da dove eri. Oppure tocca qui per scrivere l’indirizzo e il codice che vedi nella pagina dell’invito. Da qui puoi anche collegare un server tuo.";
 "welcome_uninvited" = "Comincia senza invito";
 "welcome_uninvited_text" = "Gli allenamenti restano solo su questo telefono: ogni tanto salvane una copia, per non perderli. Potrai accettare un invito anche dopo.";
 "server_move_q" = "Cambiare indirizzo?";

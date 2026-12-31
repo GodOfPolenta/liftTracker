@@ -374,7 +374,7 @@
     <string name="profiles_default_name">Io</string>
     <string name="welcome_phone">Solo questo telefono</string>
     <string name="welcome_invited">Ho un invito, o l\'ho già accettato</string>
-    <string name="welcome_invited_text">Inquadra di nuovo il codice o riapri il link dell\'invito: riprendi da dove eri. Oppure scrivi qui l\'indirizzo e il codice che ti mostra. Da qui colleghi anche un tuo server.</string>
+    <string name="welcome_invited_text">Inquadra di nuovo il codice o riapri il link nello stesso browser: riprendi da dove eri. Oppure tocca qui per scrivere l\'indirizzo e il codice che vedi nella pagina dell\'invito. Da qui puoi anche collegare un server tuo.</string>
     <string name="welcome_uninvited">Comincia senza invito</string>
     <string name="welcome_uninvited_text">Gli allenamenti restano solo su questo telefono: ogni tanto salvane una copia, per non perderli. Potrai accettare un invito anche dopo.</string>
     <string name="more_phone_page">Usa la nuova app su questo telefono</string>

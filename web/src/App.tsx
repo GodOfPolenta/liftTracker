@@ -107,7 +107,7 @@ export function App() {
   if (LOCAL_BUILD && !connected && section === "routine" && id && !here) return <RoutineForOthers key={id} data={id} onHere={() => setHere(true)} />;
   if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
-  if (section === "join" && id && !connected) return <JoinNew key={id} secret={id} />;
+  if (section === "join" && id && !connected) return <><JoinNew key={id} secret={id} /><Questions /></>;
   if (section === "gym" && id && !connected) return <GymForOthers code={id} />;
   if (section === "coach" && id && !connected && !here) return <InviteForOthers data={id} onHere={() => setHere(true)} />;
   const connecting = section === "connect" && id;

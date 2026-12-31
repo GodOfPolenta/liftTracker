@@ -53,6 +53,11 @@ def add_invitation_routes(
         )
         return json.loads(row["document"]) if row else None
 
+    def given_gym(c: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any] | None:
+        """None once it has passed to another owner, who has not invited anybody."""
+        gym = gym_of(c, row["gym_id"])
+        return gym if gym and gym.get("owner_user_id") == row["created_by"] else None
+
     def group_of(c: sqlite3.Connection, group_id: str | None) -> sqlite3.Row | None:
         return c.execute("SELECT id, name, coach_id FROM groups WHERE id = ?", (group_id,)).fetchone()
 
@@ -75,7 +80,7 @@ def add_invitation_routes(
         return row
 
     def shown(c: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
-        gym, group = gym_of(c, row["gym_id"]), group_of(c, row["group_id"])
+        gym, group = given_gym(c, row), group_of(c, row["group_id"])
         people = c.execute(
             "SELECT u.id, u.name, a.arrived_at FROM invitation_arrivals a JOIN users u ON u.id = a.user_id "
             "WHERE a.invitation_id = ? AND a.removed_at IS NULL ORDER BY a.arrived_at DESC, u.name",
@@ -98,12 +103,8 @@ def add_invitation_routes(
     def invitations(_: Admin) -> dict[str, Any]:
         with db.connect() as c:
             rows = c.execute("SELECT * FROM invitations ORDER BY created_at DESC, rowid DESC").fetchall()
-            # One for a single person is over once used. A sign stays as long as somebody came in with it.
-            return {
-                "invitations": [
-                    doc for r in rows if (doc := shown(c, r))["open"] or (r["max_people"] > 1 and doc["people"])
-                ]
-            }
+            # One that is over stays as long as there is somebody to take the gym or the group from.
+            return {"invitations": [doc for r in rows if (doc := shown(c, r))["open"] or doc["people"]]}
 
     @app.post("/api/v1/invitations")
     async def invite(request: Request, who: Admin) -> dict[str, Any]:
@@ -195,7 +196,7 @@ def add_invitation_routes(
         return row
 
     def gives(c: sqlite3.Connection, row: sqlite3.Row) -> dict[str, Any]:
-        gym, group = gym_of(c, row["gym_id"]), group_of(c, row["group_id"])
+        gym, group = given_gym(c, row), group_of(c, row["group_id"])
         inviter = c.execute("SELECT name FROM users WHERE id = ?", (row["created_by"],)).fetchone()
         return {
             "from": gym["name"] if gym and row["max_people"] > 1 else inviter["name"] if inviter else None,
@@ -206,7 +207,7 @@ def add_invitation_routes(
 
     def give(c: sqlite3.Connection, row: sqlite3.Row, user_id: str, group: bool, key_hash: str | None) -> str | None:
         """The gym and the group, and who came. Returns the gym."""
-        gym = gym_of(c, row["gym_id"])
+        gym = given_gym(c, row)
         gym_added = group_added = False
         if gym and gym.get("owner_user_id") != user_id:
             came = (gym["id"], user_id, now_iso())
@@ -238,7 +239,7 @@ def add_invitation_routes(
         doc = await body(request)
         with db.connect() as c:
             row = by_secret(c, doc)
-            gym = gym_of(c, row["gym_id"]) if is_open(row) else None
+            gym = given_gym(c, row) if is_open(row) else None
             if gym is None:
                 raise not_valid()
             return {"gym": {k: gym[k] for k in GIVEN if k in gym}}
@@ -266,6 +267,9 @@ def add_invitation_routes(
                     raise api_error(409, "already_in", "this person already has a device connected")
                 user_id, name = came["id"], came["name"]
             else:
+                if flag(doc, "again"):
+                    # Its profile was deleted, or never made: nobody comes in just by opening the page.
+                    raise api_error(404, "unknown_key", "nobody came in from this page")
                 name = text(doc, "name")
                 if not is_open(row):
                     raise not_valid()
@@ -276,7 +280,7 @@ def add_invitation_routes(
                 ).fetchone()[0]
                 if today >= PER_DAY:
                     raise api_error(429, "too_many_today", "too many people came in today, try again tomorrow")
-                gym = gym_of(c, row["gym_id"])
+                gym = given_gym(c, row)
                 user_id, name = new_person(c, name, gym["id"] if gym else None)
                 give(c, row, user_id, group, hash_token(key))
                 c.execute("UPDATE invitations SET used = used + 1 WHERE id = ?", (row["id"],))
@@ -295,15 +299,17 @@ def add_invitation_routes(
         doc = await body(request)
         with db.connect() as c:
             row = by_secret(c, doc)
-            came = arrival(c, row, who)
-            if came is None and not is_open(row):
+            came, offer = arrival(c, row, who), gives(c, row)
+            gym = given_gym(c, row)
+            has_gym = gym is not None and sees(c, gym, who.user_id)
+            has_group = _member(c, row["group_id"], who.user_id)
+            if came and came["group_added"] and not has_group:
+                # Somebody took them out of it: the same invitation is no way back.
+                offer["group"] = None
+            missing = (offer["gym"] and not has_gym) or (offer["group"] and not has_group)
+            if not is_open(row) and (came is None or missing):
                 raise not_valid()
-            gym = gym_of(c, row["gym_id"])
-            return {
-                **gives(c, row),
-                "has_gym": gym is not None and sees(c, gym, who.user_id),
-                "has_group": _member(c, row["group_id"], who.user_id),
-            }
+            return {**offer, "has_gym": has_gym, "has_group": has_group}
 
     @app.post("/api/v1/me/invitations/accept")
     async def accept_as(request: Request, who: Own) -> dict[str, Any]:
@@ -313,10 +319,12 @@ def add_invitation_routes(
             c.execute("BEGIN IMMEDIATE")
             row = by_secret(c, doc)
             came = arrival(c, row, who)
+            if not is_open(row):
+                raise not_valid()
             if came is None:
-                if not is_open(row):
-                    raise not_valid()
                 c.execute("UPDATE invitations SET used = used + 1 WHERE id = ?", (row["id"],))
+            elif came["group_added"]:
+                group = False
             return {"gym_id": give(c, row, who.user_id, group, None)}
 
     def arrival(c: sqlite3.Connection, row: sqlite3.Row, who: Principal) -> sqlite3.Row | None:

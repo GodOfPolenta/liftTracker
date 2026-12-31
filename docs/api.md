@@ -97,7 +97,7 @@ not in the logs, and the page sends it in the body.
 
 | Endpoint | Who | Meaning |
 | --- | --- | --- |
-| `GET /invitations` | administrator | `{"invitations": [invitation]}`: the open ones, and those for several people that let somebody in |
+| `GET /invitations` | administrator | `{"invitations": [invitation]}`: the open ones, and those over with somebody in `people` |
 | `POST /invitations` | administrator | `{"many"?, "gym_id"?, "group_id"?}` creates one and returns it. The gym must be the administrator's own. `many` false: one person, once, 7 days. True: 100 people, 90 days |
 | `GET /invitations/{id}` | administrator | One invitation |
 | `PATCH /invitations/{id}` | administrator | `{"max_people"?, "days"?}` for one with `many`: 2 to 1000 people, 1 to 365 days from now. The secret stays. `409` `not_changeable` |
@@ -105,14 +105,16 @@ not in the logs, and the page sends it in the body.
 | `DELETE /invitations/{id}/people/{user id}` | administrator | Takes away the gym and the group, only if this invitation gave them. The profile stays, and this invitation does not work again for that person |
 | `POST /invitations/read` | no token | `{"secret"}` returns `{"from", "many", "gym": name or null, "group": {"name", "coach": bool} or null}`. `from` is the gym when `many`, else the person who invites. Changes nothing |
 | `POST /invitations/gym` | no token | `{"secret"}` returns `{"gym": {"name", "notes", "stations", "equipment"}}`, for who takes a copy |
-| `POST /invitations/accept` | no token | `{"secret", "name", "key", "group"?}` creates the profile and returns `{"code", "expires_at", "user": {"id", "name"}, "iphone_app"}`. The code works as any other (`POST /pairings/claim`), for 24 hours. `group` (false unless given): whether to join it too |
+| `POST /invitations/accept` | no token | `{"secret", "name", "key", "group"?, "again"?}` creates the profile and returns `{"code", "expires_at", "user": {"id", "name"}, "iphone_app"}`. The code works as any other (`POST /pairings/claim`), for 24 hours. `group` (false unless given): whether to join it too |
 | `POST /me/invitations` | the user | As `read`, for someone with a profile here, with `has_gym` and `has_group` |
 | `POST /me/invitations/accept` | the user | `{"secret", "group"?}` adds what is missing. Returns `{"gym_id"}` |
 
 - An invitation is `{"id", "secret", "max_people", "used", "created_at", "expires_at", "open", "gym": {"id", "name"}, "group": {"id", "name"}, "people": [{"id", "name", "arrived_at"}]}`.
 - `404` `not_valid`: unknown, expired, closed or used up. `429` `too_many_today`: 100 new people in 24 hours with the same one.
 - `key` is made by the page, at least 20 characters, and kept there. The same key gives the same profile with a new code, also after the invitation is over,
-  until a device is connected: then `409` `already_in`.
+  until a device is connected: then `409` `already_in`. With `again` true, which the page sends when it is only opened again, an unknown key is `404` `unknown_key` and makes nobody.
+- An invitation gives its gym only while the gym belongs to who made it. When a gym passes to another owner, who had it from an invitation loses it.
+- It is no way back: who was taken out of the group does not join again with the same one.
 - A new person is in no group unless the invitation gives one. A name already taken gets a number after it.
 - `iphone_app` is `LIFTTRACKER_IPHONE_APP`, the page that installs the iPhone app, or null.
 - Opened from the phone app of another server, or of none, the page passes `lifttracker://join/<data>`: `z`, then base64url without padding of the raw deflate of

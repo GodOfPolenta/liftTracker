@@ -63,7 +63,7 @@ export function Invitations() {
             {all.map((made) => (
               <button key={made.id} className="row" onClick={() => navigate(`${PEOPLE}/invite/${made.id}`)}>
                 <span className="grow">
-                  <b>{t(isMany(made) ? "invitation.many" : "invitation.one")}</b>
+                  <b>{!isMany(made) && made.people[0] ? t("invitation.oneFor", { name: made.people[0].name }) : t(isMany(made) ? "invitation.many" : "invitation.one")}</b>
                   <small>{gives(t, made)}</small>
                   <small>
                     {made.open ? t("invitation.until", { day: wholeDay(made.expires_at, locale) }) : t("invitation.closed")}
@@ -195,7 +195,7 @@ export function InvitationPage(props: { id: string }) {
   };
   return (
     <Page title={t(many ? "invitation.many" : "invitation.one")} back={PEOPLE} narrow>
-      <p>{gives(t, made)}</p>
+      <p>{t("invitation.receives", { what: gives(t, made) })}</p>
       {made.open ? (
         <>
           <p className="muted">{t("invitation.scan")}</p>
@@ -214,16 +214,20 @@ export function InvitationPage(props: { id: string }) {
           <Poster link={link} gym={made.gym?.name ?? null} />
         </>
       ) : (
-        <p>{t(many ? "invitation.closedMany" : "invitation.closedOne")}</p>
+        <>
+          <p>{t(many ? "invitation.closedMany" : "invitation.closedOne")}</p>
+          <button className="big" onClick={() => navigate(`${PEOPLE}/invite`)}>{t("invitation.makeNew")}</button>
+        </>
       )}
       {error && <p className="error" role="alert">{t(error)}</p>}
+      {!many && made.people.length > 0 && <div className="rows"><Came made={made} read={read} /></div>}
       {many && (
         <div className="rows">
           <div>
             <button className="row person" aria-expanded={part === "people"} onClick={() => toggle("people")}>
               <span className="grow">
-                <b>{t(made.people.length === 1 ? "invitation.cameOne" : "invitation.came", { n: made.people.length })}</b>
-                <small>{t("invitation.cameHelp")}</small>
+                <b>{t(made.people.length === 1 ? "invitation.usedOne" : "invitation.used", { n: made.people.length })}</b>
+                <small>{t(made.gym || made.group ? "invitation.cameHelp" : "invitation.cameCode")}</small>
               </span>
               <Icon name="next" size={20} />
             </button>
@@ -251,7 +255,6 @@ export function InvitationPage(props: { id: string }) {
           <button className="big danger" disabled={busy} onClick={() => void close()}>
             {t("invitation.close")}
           </button>
-          <p className="muted">{t(many ? "invitation.closeMany" : "invitation.closeOne")}</p>
         </>
       )}
     </Page>
@@ -266,8 +269,10 @@ function Came(props: { made: Made; read: () => Promise<void> }) {
   const [open, setOpen] = useState<string | null>(null);
   const [shown, setShown] = useState<{ code: Code; id: string; name: string } | null>(null);
   const { busy, error, run } = useCall();
+  const what = [made.gym?.name, made.group && (made.group.name || t("groups.main"))].filter(Boolean).join(", ");
+  const remove = made.gym && made.group ? "invitation.takeBoth" : made.gym ? "invitation.takeGym" : "invitation.takeGroup";
   const takeAway = async (id: string, name: string) => {
-    if (!(await ask({ text: t("invitation.takeAwayAsk", { name }), action: t("invitation.takeAway"), danger: true }))) return;
+    if (!(await ask({ text: t("invitation.takeAwayAsk", { name, what }), action: t(remove), danger: true }))) return;
     void run(async () => {
       await call("DELETE", `/invitations/${made.id}/people/${id}`);
       await props.read();
@@ -275,7 +280,7 @@ function Came(props: { made: Made; read: () => Promise<void> }) {
   };
   if (made.people.length === 0) return <p className="muted">{t("invitation.nobody")}</p>;
   return (
-    <div className="person-more">
+    <div>
       {error && <p className="error" role="alert">{t(error)}</p>}
       {made.people.map(({ id, name, arrived_at }) => (
         <div key={id}>
@@ -286,17 +291,19 @@ function Came(props: { made: Made; read: () => Promise<void> }) {
             </span>
             <Icon name="next" size={20} />
           </button>
-          {open === id && <div className="person-more">
-          <button className="big" disabled={busy} onClick={() => void run(async () => setShown({ code: await call<Code>("POST", `/people/${id}/pairings`), id, name }))}>
-            {t("people.code")}
-          </button>
-          {shown?.id === id && <ShownCode key={shown.code.code} made={shown.code} name={name} />}
-          {(made.gym || made.group) && (
-            <button className="big danger" disabled={busy} onClick={() => void takeAway(id, name)}>
-              {t("invitation.takeAway")}
-            </button>
+          {open === id && (
+            <div className="person-more">
+              <button className="big" disabled={busy} onClick={() => void run(async () => setShown({ code: await call<Code>("POST", `/people/${id}/pairings`), id, name }))}>
+                {t("people.code")}
+              </button>
+              {shown?.id === id && <ShownCode key={shown.code.code} made={shown.code} name={name} />}
+              {(made.gym || made.group) && (
+                <button className="big danger" disabled={busy} onClick={() => void takeAway(id, name)}>
+                  {t(remove)}
+                </button>
+              )}
+            </div>
           )}
-          </div>}
         </div>
       ))}
     </div>

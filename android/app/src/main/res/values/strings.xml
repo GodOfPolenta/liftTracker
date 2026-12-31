@@ -375,7 +375,7 @@
     <string name="profiles_default_name">Me</string>
     <string name="welcome_phone">Only this phone</string>
     <string name="welcome_invited">I have an invitation, or I have accepted one</string>
-    <string name="welcome_invited_text">Scan the code or open the link of the invitation again: you go on from where you were. Or type here the address and the code it shows. You also connect a server of your own from here.</string>
+    <string name="welcome_invited_text">Scan the code or open the link again in the same browser: you go on from where you were. Or tap here to type the address and the code shown on the invitation page. You can also connect your own server from here.</string>
     <string name="welcome_uninvited">Start without an invitation</string>
     <string name="welcome_uninvited_text">Your workouts stay only on this phone: save a copy now and then, so you do not lose them. You can accept an invitation later too.</string>
     <string name="more_phone_page">Use the new app on this phone</string>

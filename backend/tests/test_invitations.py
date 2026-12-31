@@ -72,9 +72,11 @@ def test_an_invitation_for_one_person_works_once(server: Server):  # noqa: F811
     assert server.ok("GET", "/me/groups", "Marco")["groups"][0]["friends"] is False  # sharing is asked later
     assert come(server, made["secret"], "Luca", "z" * 22).status_code == 404
     assert post(server, "/invitations/read", {"secret": made["secret"]}).status_code == 404
-    assert server.ok("GET", "/invitations", "anna")["invitations"] == []
+    # It is over, but there is still somebody to take the group from.
+    assert [i["open"] for i in server.ok("GET", "/invitations", "anna")["invitations"]] == [False]
     # Deleting the person does not make it good again.
     delete(server.db, server.settings, server.ids["Marco"])
+    assert server.ok("GET", "/invitations", "anna")["invitations"] == []
     assert come(server, made["secret"], "Luca", "z" * 22).status_code == 404
 
 
@@ -175,3 +177,39 @@ def test_the_gym_can_be_copied_without_a_profile(server: Server):  # noqa: F811
     assert post(server, "/invitations/gym", {"secret": made["secret"]}).json() == {
         "gym": {"name": "Centro", "stations": [], "equipment": []}
     }
+
+
+def test_an_old_invitation_is_no_way_back_into_a_group(server: Server):  # noqa: F811
+    group = server.ok("POST", "/groups", "anna", {"name": "friends"})["id"]
+    made = server.ok("POST", "/invitations", "anna", {"group_id": group, "many": True})
+    connect(server, come(server, made["secret"], group=True).json())
+    me = next(p["id"] for p in server.ok("GET", "/people", "anna")["people"] if p["name"] == "Marco")
+    server.ok("DELETE", f"/groups/{group}/members/{me}", "anna")
+    assert server.ok("POST", "/me/invitations", "Marco", {"secret": made["secret"]})["group"] is None
+    server.ok("POST", "/me/invitations/accept", "Marco", {"secret": made["secret"], "group": True})
+    assert server.ok("GET", "/me/groups", "Marco")["groups"] == []
+    server.ok("DELETE", f"/invitations/{made['id']}", "anna")
+    body = {"secret": made["secret"], "group": True}
+    assert server.ask("POST", "/me/invitations/accept", "Marco", body).status_code == 404
+
+
+def test_a_deleted_person_does_not_come_back_by_opening_the_page(server: Server):  # noqa: F811
+    made = server.ok("POST", "/invitations", "anna", {"many": True})
+    again = post(
+        server, "/invitations/accept", {"secret": made["secret"], "name": "Marco", "key": "k" * 32, "again": True}
+    )
+    assert (again.status_code, again.json()["error"]) == (404, "unknown_key")
+
+
+def test_a_gym_that_passed_to_another_owner_is_no_longer_given(server: Server):  # noqa: F811
+    group = server.groups["friends"]
+    server.ok("PUT", f"/groups/{group}/members/{server.ids['anna']}", "anna")
+    gym = own_gym(server, shared=True, group_ids=[group])
+    made = server.ok("POST", "/invitations", "anna", {"many": True, "gym_id": gym})
+    connect(server, come(server, made["secret"]).json())
+    assert [g["id"] for g in server.ok("GET", "/gyms", "Marco")["gyms"]] == [gym]
+    code = server.ok("POST", f"/gyms/{gym}/owner-code", "anna")["code"]
+    server.ok("POST", "/gym-codes/owner", "bruno", {"code": code})
+    assert server.ok("GET", "/gyms", "Marco")["gyms"] == []
+    assert post(server, "/invitations/gym", {"secret": made["secret"]}).status_code == 404
+    assert post(server, "/invitations/read", {"secret": made["secret"]}).json()["gym"] is None

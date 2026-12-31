@@ -901,6 +901,7 @@ main:has(> .composer) .offer .decide { bottom: calc(max(var(--below), var(--keyb
 .gym-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 
 .panel a.button { background: var(--bg); }
+a.button.big { min-height: 56px; border-radius: 16px; font-size: 1.1rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 a.button.primary, .panel a.button.primary { background: var(--action); color: var(--action-text); }
 
 /* The sign with an invitation: only on paper, and then nothing else. */

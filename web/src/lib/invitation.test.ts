@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { cleanGym, forget, isSecret, keepNew, kept, packJoin, unpackJoin } from "./invitation";
+import { cleanGym, forget, isSecret, keepNew, kept, markInstalling, packJoin, unpackJoin } from "./invitation";
 
 const SECRET = "kT3vQ9xZ1mB7wLr2_-aB4c";
 const GYM = {
@@ -22,6 +22,10 @@ test("the page of an invitation remembers who came in with that one only", () =>
   const made = keepNew(SECRET, "Marco", store);
   expect(made.key.length).toBeGreaterThanOrEqual(20);
   expect(kept(SECRET, store)).toEqual(made);
+  // No answer, and the button again: the same key, or there would be two profiles.
+  expect(keepNew(SECRET, "Marco Rossi", store).key).toBe(made.key);
+  markInstalling(SECRET, store);
+  expect(kept(SECRET, store)).toEqual({ ...made, name: "Marco Rossi", installing: true });
   expect(kept(SECRET.replace("k", "K"), store)).toBeNull();
   forget(store);
   expect(kept(SECRET, store)).toBeNull();

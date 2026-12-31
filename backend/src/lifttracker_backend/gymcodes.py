@@ -126,6 +126,8 @@ def add_gym_code_routes(
             now = max(now_iso(), str(doc["updated_at"]))
             doc |= {"owner_user_id": who.user_id, "group_ids": groups, "updated_at": now}
             c.execute("DELETE FROM gym_shares WHERE gym_id = ?", (used["gym_id"],))
+            # Who had it by an invitation was invited by the owner before; the new one could not take it back.
+            c.execute("DELETE FROM gym_people WHERE gym_id = ?", (used["gym_id"],))
             c.executemany(
                 "INSERT INTO gym_shares (gym_id, group_id) VALUES (?, ?)", [(used["gym_id"], g) for g in groups]
             )

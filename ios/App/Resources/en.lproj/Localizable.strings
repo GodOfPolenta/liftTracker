@@ -258,7 +258,7 @@
 "web_error_phone" = "The page stopped working. Your data are still on this phone.";
 "web_retry" = "Retry";
 "welcome_invited" = "I have an invitation, or I have accepted one";
-"welcome_invited_text" = "Scan the code or open the link of the invitation again: you go on from where you were. Or type here the address and the code it shows. You also connect a server of your own from here.";
+"welcome_invited_text" = "Scan the code or open the link again in the same browser: you go on from where you were. Or tap here to type the address and the code shown on the invitation page. You can also connect your own server from here.";
 "welcome_uninvited" = "Start without an invitation";
 "welcome_uninvited_text" = "Your workouts stay only on this phone: save a copy now and then, so you do not lose them. You can accept an invitation later too.";
 "server_move_q" = "Change the address?";

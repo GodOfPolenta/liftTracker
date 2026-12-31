@@ -3,13 +3,15 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
 import { readAround } from "../lib/around";
-import { chooseGym, type GymContents, gymInUse, saveCopy } from "../lib/gyms";
+import { chooseGym, type GymContents, gymInUse, isMine, saveCopy } from "../lib/gyms";
 import { host } from "../lib/host";
-import { forget, isSecret, type Join, type Kept, keepNew, kept, type Offer, packJoin, unpackJoin } from "../lib/invitation";
+import { nowIso } from "../lib/ids";
+import { forget, isSecret, type Join, type Kept, keepNew, kept, markInstalling, type Offer, packJoin, unpackJoin } from "../lib/invitation";
 import { LOCAL_BUILD } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
 import { ANDROID_APP, appLink, joinLink, platformOf } from "../lib/pairing";
-import { claimCode, getState, sync } from "../lib/store";
+import { ask } from "../lib/question";
+import { claimCode, getState, save, sync } from "../lib/store";
 import { navigate, Page, useStore, useT } from "../ui";
 import { Contents } from "./GymEdit";
 
@@ -53,20 +55,23 @@ export function JoinNew(props: { secret: string }) {
   const [offer, setOffer] = useState<Offer | null>(null);
   const [name, setName] = useState("");
   const [group, setGroup] = useState(true);
+  /** Has chosen a new profile here: the name is what is left to write. */
+  const [moving, setMoving] = useState(false);
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
 
-  /** Asks for the profile, or for a new code when this page has already made it. */
+  /** Asks for the profile, or for a new code when this page has already made it: then `again` is what to show if it is no longer there. */
   const enter = useCallback(
-    async (who: Kept, group: boolean) => {
+    async (who: Kept, group: boolean, again?: "offer" | "over") => {
       try {
-        const { code, user, iphone_app } = await post<{ code: string; user: { name: string }; iphone_app: string | null }>(null, "/invitations/accept", { ...who, group });
+        const { code, user, iphone_app } = await post<{ code: string; user: { name: string }; iphone_app: string | null }>(null, "/invitations/accept", { secret: who.secret, key: who.key, name: who.name, group, again: again !== undefined });
         setStep({ code, name: user.name, store: platform() === "ios" ? iphone_app : platform() === "android" ? ANDROID_APP : null });
       } catch (e) {
         if (e instanceof ApiFailure && e.code === "already_in") return setStep("in");
         // Refused for sure: nobody came in. Without an answer somebody may have.
         if (e instanceof ApiFailure && e.status !== null && e.status < 500) forget();
         if (isOver(e)) return setStep("over");
+        if (e instanceof ApiFailure && e.code === "unknown_key" && again) return setStep(again);
         throw e;
       }
     },
@@ -83,7 +88,7 @@ export function JoinNew(props: { secret: string }) {
         throw e;
       });
       setOffer(found);
-      if (before) await enter(before, true);
+      if (before) await enter(before, false, found ? "offer" : "over");
       else setStep("offer");
     } catch (e) {
       if (isOver(e)) setStep("over");
@@ -110,7 +115,8 @@ export function JoinNew(props: { secret: string }) {
       </Frame>
     );
   }
-  const another = () => {
+  const another = async () => {
+    if (!(await ask({ text: t("join.notMeAsk"), action: t("join.goOn"), danger: true }))) return;
     forget();
     void read();
   };
@@ -119,14 +125,14 @@ export function JoinNew(props: { secret: string }) {
       <Frame title={t("join.in")}>
         <p>{t("join.inHelp")}</p>
         <button className="big" onClick={away}>{t("join.phone")}</button>
-        <button className="big" onClick={another}>{t("join.another")}</button>
+        <button className="big" onClick={() => void another()}>{t("join.another")}</button>
       </Frame>
     );
   }
-  if (typeof step === "object") return <Enter {...step} onAnother={another} />;
+  if (typeof step === "object") return <Enter {...step} secret={secret} onAnother={() => void another()} />;
   if (!offer) return null;
   const from = offer.from ?? t("join.someone");
-  if (step === "elsewhere") return <Elsewhere secret={secret} offer={offer} onMove={() => setStep("offer")} />;
+  if (step === "elsewhere") return <Elsewhere secret={secret} offer={offer} onBack={() => setStep("offer")} onMove={() => { setMoving(true); setStep("offer"); }} />;
   const accept = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
@@ -154,11 +160,11 @@ export function JoinNew(props: { secret: string }) {
         <p>{t("join.where", { host: location.host })}</p>
         <label className="field">
           {t(offer.many ? "join.fullName" : "setup.name")}
-          <input autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
+          <input autoFocus={moving} autoComplete="name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
         </label>
         <button className="primary big" disabled={busy || name.trim() === ""}>{t("join.accept")}</button>
       </form>
-      <button className="big" onClick={() => setStep("elsewhere")}>{t("join.already")}</button>
+      {!moving && <button className="big" onClick={() => setStep("elsewhere")}>{t("join.already")}</button>}
       <button className="big" onClick={away}>{t("join.phone")}</button>
     </Frame>
   );
@@ -179,13 +185,18 @@ function GroupTick(props: { group: NonNullable<Offer["group"]>; checked: boolean
 }
 
 /** Accepted: the app, or this browser. The code is an ordinary one, asked for again each time the page opens. */
-function Enter(props: Came & { onAnother: () => void }) {
+function Enter(props: Came & { secret: string; onAnother: () => void }) {
   const t = useT();
   const { code, store } = props;
   // Someone with the same name was already here, or it is long: the first word is enough to greet.
   const name = props.name.split(" ")[0]!;
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
+  const [installing, setInstalling] = useState(() => kept(props.secret)?.installing === true);
+  const installed = () => {
+    markInstalling(props.secret);
+    setInstalling(true);
+  };
   const on = platform();
   const app = store !== null && !host();
   const here = async () => {
@@ -206,12 +217,12 @@ function Enter(props: Came & { onAnother: () => void }) {
           <section className="panel">
             <b>{t("join.install")}</b>
             <p>{t("join.installHelp")}</p>
-            <a className="button primary" href={store} target="_blank" rel="noreferrer">{t("join.installApp")}</a>
+            <a className={installing ? "button big" : "button big primary"} href={store} target="_blank" rel="noreferrer" onClick={installed}>{t("join.installApp")}</a>
           </section>
           <section className="panel">
             <b>{t("join.return")}</b>
             <p>{t("join.returnHelp")}</p>
-            <button onClick={() => location.assign(appLink(on, location.origin, code))}>{t("join.openApp")}</button>
+            <button className={installing ? "primary big" : "big"} onClick={() => location.assign(appLink(on, location.origin, code))}>{t("join.openApp")}</button>
           </section>
         </>
       )}
@@ -230,7 +241,7 @@ function Enter(props: Came & { onAnother: () => void }) {
 }
 
 /** Already uses the app with another server or with none: a copy of the gym there, or from now on here. */
-function Elsewhere(props: { secret: string; offer: Offer; onMove: () => void }) {
+function Elsewhere(props: { secret: string; offer: Offer; onBack: () => void; onMove: () => void }) {
   const t = useT();
   const { secret, offer } = props;
   const [data, setData] = useState<string | null>(null);
@@ -252,7 +263,7 @@ function Elsewhere(props: { secret: string; offer: Offer; onMove: () => void }) 
           <b>{t("join.copy")}</b>
           <p>{t("join.copyHelp", { gym: offer.gym })}</p>
           {wanted ? (
-            <button className="primary" disabled={!data} onClick={() => location.assign(joinLink(on, data!))}>{t("join.copyOpen")}</button>
+            <button className="primary big" disabled={!data} onClick={() => location.assign(joinLink(on, data!))}>{t("join.copyOpen")}</button>
           ) : (
             <p>{t("join.copyPhone")}</p>
           )}
@@ -262,9 +273,9 @@ function Elsewhere(props: { secret: string; offer: Offer; onMove: () => void }) 
         <b>{t("join.move")}</b>
         <p>{t("join.moveHelp", { host: location.host })}</p>
         <p>{t("join.moveOld")}</p>
-        <button onClick={props.onMove}>{t("join.moveGo")}</button>
+        <button className="big" onClick={props.onMove}>{t("join.moveGo")}</button>
       </section>
-      <button className="big" onClick={props.onMove}>{t("join.back")}</button>
+      <button className="big" onClick={props.onBack}>{t("join.back")}</button>
     </Frame>
   );
 }
@@ -328,14 +339,23 @@ function Over(props: { text: string }) {
 function TakeCopy(props: { gym: GymContents }) {
   const t = useT();
   const { gym } = props;
+  const { gyms, me } = useStore();
+  // Taken before: the same gym again would only be one more in the list.
+  const mine = [...gyms.values()].find((g) => !g.deleted_at && isMine(g, me?.id) && g.name === gym.name);
   const take = () => {
     saveCopy(gym, gym.name);
     navigate("/more/training", { replace: true });
   };
+  const update = () => {
+    save("gym", { ...mine!, stations: gym.stations, equipment: gym.equipment, notes: gym.notes ?? null, updated_at: nowIso() });
+    chooseGym(mine!.id);
+    navigate("/more/training", { replace: true });
+  };
   return (
     <Page title={gym.name} back="/" narrow>
-      <p>{t("join.copyHere")}</p>
-      <button className="primary big" onClick={take}>{t("gym.take")}</button>
+      <p>{t(mine ? "join.copyAgain" : "join.copyHere")}</p>
+      {mine && <button className="primary big" onClick={update}>{t("join.copyUpdate")}</button>}
+      <button className={mine ? "big" : "primary big"} onClick={take}>{t(mine ? "join.copyNew" : "gym.take")}</button>
       <button className="big" onClick={() => navigate("/", { replace: true })}>{t("invite.refuse")}</button>
       <Contents gym={gym} />
     </Page>

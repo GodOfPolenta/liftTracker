@@ -43,6 +43,8 @@ export interface Kept {
   /** Says to the server that it is the same page. */
   key: string;
   name: string;
+  /** The page of the store was opened: next comes the app. */
+  installing?: boolean;
 }
 
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -50,17 +52,25 @@ type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export function kept(secret: string, store: Store = localStorage): Kept | null {
   try {
     const v = JSON.parse(store.getItem(KEPT) ?? "null") as Partial<Kept> | null;
-    return v?.secret === secret && typeof v.key === "string" && typeof v.name === "string" ? { secret, key: v.key, name: v.name } : null;
+    return v?.secret === secret && typeof v.key === "string" && typeof v.name === "string" ? { secret, key: v.key, name: v.name, ...(v.installing === true && { installing: true }) } : null;
   } catch {
     return null;
   }
 }
 
-/** Kept before asking: an answer that is lost on the way must not make a second profile. */
+/** Kept before asking: an answer that is lost on the way must not make a second profile, so a second try has the same key. */
 export function keepNew(secret: string, name: string, store: Store = localStorage): Kept {
   // crypto.randomUUID is missing on an http address, which a server at home may have.
-  const key = toBase64(crypto.getRandomValues(new Uint8Array(24)));
-  const made = { secret, key, name };
+  const key = kept(secret, store)?.key ?? toBase64(crypto.getRandomValues(new Uint8Array(24)));
+  return put({ secret, key, name }, store);
+}
+
+export function markInstalling(secret: string, store: Store = localStorage): void {
+  const before = kept(secret, store);
+  if (before) put({ ...before, installing: true }, store);
+}
+
+function put(made: Kept, store: Store): Kept {
   try {
     store.setItem(KEPT, JSON.stringify(made));
   } catch {
