@@ -82,8 +82,9 @@ A new code for a person cancels the one before it.
 - `role` is `admin` or `member`. The first user is the administrator; on a server older than 0.32, the
   user created first. It gives no access to the data of others through the API.
 
-**QR code.** `<server address>/#/pair/<code>`. The page asks before it uses the code. On Android it also
-offers the app, through `lifttracker://pair?server=<server address, percent-encoded>&code=<code>`.
+**QR code and link.** `<server address>/#/pair/<code>`, to scan or to send. The page asks before it uses the code. On a phone it also
+offers the app, through `lifttracker://pair?server=<server address, percent-encoded>&code=<code>`: the app shows the address, says what
+connecting means and uses the code only after a yes. A malformed link is ignored.
 
 **A Garmin watch** gets its token with `POST /garmin/connect`, outside `/api/v1`, from the same kind of code (`garmin.md`, "Connecting"). Its `actor` is `watch`
 and it opens only `/garmin/1`. It is listed among the devices.
@@ -759,3 +760,4 @@ sent. `PUT /watch-routines`: the routines the watch can start. The user's own de
 - 0.33 (2026-12-30): routines sent to a friend; `send_to` of a proposal.
 - 0.34 (2026-12-30): `coached` for assistants and connections.
 - 0.35 (2026-12-30): `watch-routines`; `begun`, `routines` and `prepared` of `watch-workout`.
+- 0.36 (2026-12-31): the link to connect opens the iPhone app too.

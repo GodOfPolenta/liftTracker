@@ -18,6 +18,44 @@ public enum PairingCode {
     }
 }
 
+/// What a `lifttracker://pair` link asks for (docs/api.md, "Access").
+public struct PairingLink: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible, CustomReflectable {
+    public let server: String
+    public let code: String
+
+    /// `lifttracker://pair?server=<percent-encoded address>&code=<code>`; nil for anything malformed.
+    public init?(_ link: String) {
+        let maxLength = 2048
+        guard link.utf8.count <= maxLength,
+              let start = link.prefixMatch(of: #/lifttracker://pair/?\?/#.ignoresCase()),
+              let values = Self.parameters(link[start.range.upperBound...]),
+              // An address with a name before `@` could pass for another host: `normalize` refuses it.
+              let server = values["server"].flatMap(ServerUrl.normalize),
+              let code = values["code"].flatMap(PairingCode.normalize)
+        else { return nil }
+        self.server = server
+        self.code = code
+    }
+
+    /// The decoded parameters; nil when one is repeated or badly encoded, or when something follows them.
+    private static func parameters(_ query: Substring) -> [String: String]? {
+        guard !query.contains("#") else { return nil }
+        var values: [String: String] = [:]
+        for part in query.split(separator: "&", omittingEmptySubsequences: false) {
+            let pair = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            guard pair.count == 2, let value = String(pair[1]).removingPercentEncoding,
+                  values.updateValue(value, forKey: String(pair[0])) == nil
+            else { return nil }
+        }
+        return values
+    }
+
+    // The default text would print the code.
+    public var description: String { "PairingLink(server=\(server), code=***)" }
+    public var debugDescription: String { description }
+    public var customMirror: Mirror { Mirror(self, children: ["server": server]) }
+}
+
 /// What the code field of the server settings holds.
 public enum Credential: Equatable, Sendable, CustomStringConvertible, CustomDebugStringConvertible {
     case token(String)

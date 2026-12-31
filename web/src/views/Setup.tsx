@@ -242,30 +242,31 @@ export function Pair(props: { code: string; connected: boolean }) {
   const platform = platformOf(navigator.userAgent, navigator.maxTouchPoints);
   const inApp = host() !== undefined;
   const installed = matchMedia("(display-mode: standalone)").matches;
-  const android = platform === "android" && !inApp;
+  const app = platform !== "other" && !inApp && !installed;
   const here = async () => {
     if (await run(() => claimCode(props.code))) navigate("/", { replace: true });
   };
   return (
     <Frame
       title={t(props.connected ? "pair.already" : "pair.title", { name: me?.name ?? "" })}
-      help={android ? t("pair.androidHelp") : platform === "ios" && !installed && !props.connected ? t("pair.iosHelp", { code: props.code }) : undefined}
+      help={app ? t(platform === "android" ? "pair.androidHelp" : "pair.iosHelp", { server: location.origin, code: props.code }) : undefined}
       error={error}
     >
-      {android && (
-        <button className="primary big" onClick={() => location.assign(appLink(location.origin, props.code))}>
+      {app && (
+        <button className="primary big" onClick={() => location.assign(appLink(platform, location.origin, props.code))}>
           {t("pair.openApp")}
         </button>
       )}
       {props.connected ? (
-        <button className={android ? "big" : "primary big"} onClick={() => navigate("/", { replace: true })}>
+        <button className={app ? "big" : "primary big"} onClick={() => navigate("/", { replace: true })}>
           {t("pair.goOn")}
         </button>
       ) : (
-        <button className={android ? "big" : "primary big"} disabled={busy} onClick={() => void here()}>
-          {t(android ? "pair.useBrowser" : "pair.connect")}
+        <button className={app ? "big" : "primary big"} disabled={busy} onClick={() => void here()}>
+          {t(app ? "pair.useBrowser" : "pair.connect")}
         </button>
       )}
+      {app && platform === "ios" && !props.connected && <p className="muted">{t("pair.iosHome", { code: props.code })}</p>}
     </Frame>
   );
 }

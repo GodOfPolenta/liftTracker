@@ -46,7 +46,8 @@ export function ShownCode(props: { made: Code; name?: string }) {
   const t = useT();
   const { code, expires_at } = props.made;
   const left = Math.ceil((Date.parse(expires_at) - useNow()) / 60_000);
-  const here = platformOf(navigator.userAgent, navigator.maxTouchPoints) === "android" && !host() && !props.name;
+  const platform = platformOf(navigator.userAgent, navigator.maxTouchPoints);
+  const here = platform !== "other" && !host() && !props.name;
   if (left <= 0) return <p className="muted">{t("devices.over")}</p>;
   return (
     <section className="pairing">
@@ -54,9 +55,15 @@ export function ShownCode(props: { made: Code; name?: string }) {
       <QrCode text={pairAddress(location.origin, code)} label={t("devices.qr")} />
       <p className="muted">{t("devices.orType", { address: location.origin })}</p>
       <p className="code">{code}</p>
+      {props.name && (
+        <>
+          <p className="muted">{t("devices.sendLink")}</p>
+          <Copyable label={t("devices.link")} copy="devices.copyLink" text={pairAddress(location.origin, code)} />
+        </>
+      )}
       <p className="muted">{left > 60 ? t("devices.hours", { n: Math.ceil(left / 60) }) : t("devices.minutes", { n: left })}</p>
       {onlyHere(location.hostname) && <p className="error">{t("devices.onlyHere")}</p>}
-      {here && <button onClick={() => location.assign(appLink(location.origin, code))}>{t("pair.openApp")}</button>}
+      {here && <button onClick={() => location.assign(appLink(platform, location.origin, code))}>{t("pair.openApp")}</button>}
     </section>
   );
 }

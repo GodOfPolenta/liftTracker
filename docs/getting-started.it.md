@@ -73,8 +73,8 @@ Scrivi il tuo nome e tocca **Comincia**. È tutto: sei dentro, e sei l'amministr
    [pagina per scaricarla](https://github.com/PolentaLabs/liftTracker/releases): prendi il file `.apk` che non ha
    `wear` nel nome, installalo e inquadra di nuovo il codice. Puoi anche toccare **Usala nel browser** e non
    installarla mai.
-4. **iPhone**: tocca prima **Condividi → Aggiungi alla schermata Home**, apri l'app da lì e scrivi il codice che sta
-   sotto il QR.
+4. **iPhone**: se hai l'app liftTracker, tocca **Apri nell'app** e conferma. Se non ce l'hai, tocca
+   **Condividi → Aggiungi alla schermata Home**, apri liftTracker da lì e scrivi il codice che vedi nella pagina.
 
 Un codice vale una volta sola, per dieci minuti. Se è scaduto, chiedine un altro.
 
@@ -91,7 +91,7 @@ Poi tocca **Allenati**, scegli una scheda e spunta ogni serie quando la finisci.
 ## 5. Le altre persone, i gruppi e il coach
 
 In **Impostazioni → Persone su questo server** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
-inquadra il codice QR, che vale 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
+inquadra il codice QR, oppure apre il link che gli mandi: valgono 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
 aprila e attiva la condivisione: gli altri la usano così com'è o se ne fanno una copia da modificare, a meno che tu non
 lasci modificare anche la tua. A chi è registrato ma non è in un gruppo con te basta
 **Condividi una copia con un codice QR**, nella stessa pagina. In fondo, **Passa la proprietà** affida a un altro una palestra

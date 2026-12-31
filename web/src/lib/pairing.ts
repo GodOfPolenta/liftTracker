@@ -60,10 +60,9 @@ export function garminLine(origin: string, code: string): string {
   return `${origin} ${code}`;
 }
 
-/** Opens the Android app on the question whether to connect; without the app, the page to download it. */
-export function appLink(origin: string, code: string): string {
-  const query = `server=${encodeURIComponent(origin)}&code=${encodeURIComponent(code)}`;
-  return `intent://pair?${query}#Intent;scheme=lifttracker;package=io.github.lifttracker.app;S.browser_fallback_url=${encodeURIComponent(ANDROID_APP)};end`;
+/** Opens the phone app on the question whether to connect. Without the app Android opens the page to download it, an iPhone nothing. */
+export function appLink(platform: Platform, origin: string, code: string): string {
+  return pageLink(platform, `pair?server=${encodeURIComponent(origin)}&code=${encodeURIComponent(code)}`);
 }
 
 /** Opens the phone app on a routine that came in a link: `data` is what the link holds (docs/shared-routine.md). */

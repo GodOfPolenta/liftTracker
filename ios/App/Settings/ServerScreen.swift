@@ -118,7 +118,7 @@ struct ServerScreen: View {
 
     @ViewBuilder private var claimResults: some View {
         if model.claiming { Paragraph(L("pair_connecting")) }
-        if let failure = model.claimFailure { Paragraph(text(failure), color: Palette.danger) }
+        if let failure = model.claimFailure { Paragraph(claimFailureText(failure, local: model.mayNeedLocalNetwork), color: Palette.danger) }
     }
 
     @ViewBuilder private var results: some View {
@@ -132,17 +132,6 @@ struct ServerScreen: View {
         if model.mayNeedLocalNetwork {
             Paragraph(L("server_local_network"), color: Palette.muted, small: true)
             SecondaryButton(L("open_settings")) { openAppSettings() }
-        }
-    }
-
-    private func text(_ failure: ClaimResult) -> String {
-        switch failure {
-        case .wrongCode: L("pair_wrong_code")
-        case .tooManyAttempts: L("pair_too_many")
-        case .serverTooOld: L("pair_server_too_old")
-        case .unreachable: L(model.mayNeedLocalNetwork ? "server_unreachable_local" : "server_test_unreachable")
-        case let .unexpected(code): L("server_test_other", String(code))
-        case .connected: L("server_test_ok")
         }
     }
 

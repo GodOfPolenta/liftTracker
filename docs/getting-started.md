@@ -71,8 +71,8 @@ Write your name and tap **Begin**. That is all: you are in, and you are the admi
 3. **Android**: tap **Open in the app** and confirm. If you do not have the app, the button opens the
    [download page](https://github.com/PolentaLabs/liftTracker/releases): take the `.apk` file without `wear` in its
    name, install it, then scan the code again. You can also tap **Use it in the browser** and never install it.
-4. **iPhone**: tap **Share → Add to Home Screen** first, open the app from the Home Screen and type the code written
-   below the QR code.
+4. **iPhone**: with the liftTracker app installed, tap **Open in the app** and confirm. Without it, tap
+   **Share → Add to Home Screen**, open liftTracker from the Home Screen and type the code written on the page.
 
 A code works once, for ten minutes. If it has expired, ask for another one.
 
@@ -89,7 +89,7 @@ Then tap **Train**, choose a routine and tick each set when you finish it.
 ## 5. Other people, groups and a coach
 
 In **Settings → People on this server**, write the name of the person and tap **Add**. Their phone scans the QR code,
-which works for 24 hours. Everyone has their own workouts and sees only those. To use the same gym, open it and turn
+or opens the link that you send them: both work for 24 hours. Everyone has their own workouts and sees only those. To use the same gym, open it and turn
 on sharing: the others can use it as it is or make a copy to change, unless you let them change yours too.
 For someone registered here but in no group with you, **Share a copy with a QR code** on the same page. At the bottom of it, **Pass it to another owner** hands over a shared gym.
 
