@@ -68,6 +68,12 @@ class WorkoutService :
     @Volatile
     private var lastStartId = 0
 
+    /** Both threads post the notification: a stale view must not bring a finished workout back. */
+    private val notificationLock = Any()
+
+    /** The id the foreground notification is under, guarded by [notificationLock]. */
+    private var shownId = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -115,6 +121,8 @@ class WorkoutService :
                 onAction(intent)
             }
             updateHeart()
+            // The view may have changed since the notification of this start.
+            showNotification()
         }
         return START_STICKY
     }
@@ -126,16 +134,22 @@ class WorkoutService :
         return enterForeground(nearby or ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH)
     }
 
+    /** With another id than before, the system removes the previous notification. */
     private fun enterForeground(type: Int): Boolean =
-        try {
-            startForeground(WorkoutNotification.ID, notification.build(WorkoutStatus.state.value.view), type)
-            healthType = type and ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH != 0
-            true
-        } catch (_: SecurityException) {
-            false
-        } catch (_: IllegalStateException) {
-            // ForegroundServiceStartNotAllowedException.
-            false
+        synchronized(notificationLock) {
+            val current = WorkoutStatus.state.value.view
+            val id = notification.id(current)
+            try {
+                startForeground(id, notification.build(current, id), type)
+                healthType = type and ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH != 0
+                shownId = id
+                true
+            } catch (_: SecurityException) {
+                false
+            } catch (_: IllegalStateException) {
+                // ForegroundServiceStartNotAllowedException.
+                false
+            }
         }
 
     override fun onDestroy() {
@@ -177,10 +191,7 @@ class WorkoutService :
     // region Waiting
 
     private fun startInBackground() {
-        if (!waiting) {
-            showNotification()
-            return
-        }
+        if (!waiting) return
         val wait =
             WatchLifetime.startsWaiting(
                 openWithWorkout = store.openWithWorkout,
@@ -612,7 +623,18 @@ class WorkoutService :
     }
 
     private fun showNotification() {
-        getSystemService(NotificationManager::class.java).notify(WorkoutNotification.ID, notification.build(view))
+        synchronized(notificationLock) {
+            if (notification.id(view) != shownId && moveNotification()) return
+            getSystemService(NotificationManager::class.java).notify(shownId, notification.build(view, shownId))
+        }
+    }
+
+    private fun moveNotification(): Boolean {
+        if (enterForeground(foregroundServiceType)) return true
+        // A finished workout needs no sensor: the next start from the screen gets `health` back.
+        if (view != null || !enterForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)) return false
+        heart.allowed = healthType
+        return true
     }
 
     private val lifetime: Runnable =
