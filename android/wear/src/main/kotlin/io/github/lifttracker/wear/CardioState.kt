@@ -29,8 +29,8 @@ data class CardioState(
     val locked: Boolean = false,
 )
 
-private const val KILOMETRE_LABEL = "km"
-private const val KILOMETRE_M = 1_000.0
+internal const val KILOMETRE_LABEL = "km"
+internal const val KILOMETRE_M = 1_000.0
 
 internal fun cardioState(
     set: SnapshotSet,

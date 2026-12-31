@@ -184,7 +184,7 @@ fun BoxScope.CompleteContent(
     onFinish: () -> Unit,
 ) {
     Column(
-        modifier = Modifier.align(Alignment.Center),
+        modifier = Modifier.align(Alignment.Center).offersList(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

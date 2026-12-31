@@ -1,6 +1,6 @@
 # Workout on the watch
 
-Contract version: **0.18** · Status: draft
+Contract version: **0.20** · Status: draft
 
 How the workout in progress reaches a Wear OS watch and how sets confirmed there come
 back (ADR 0017). Three parts implement it: the web app (`web/src/lib/watch.ts`) makes
@@ -26,7 +26,7 @@ JSON, always complete: a new one replaces the previous one.
     "rest_end_ms": 1797955200000,
     "loads": [[2, 4, 6, 8]],
     "exercises": [
-      { "name": "Dumbbell bench press", "weighted": true, "load_label": "kg per hand", "reps_label": "reps", "loads": 0, "speed": false }
+      { "name": "Dumbbell bench press", "weighted": true, "load_label": "kg per hand", "reps_label": "reps", "loads": 0, "speed": false, "icon": "dumbbell-bench-press" }
     ],
     "sets": [
       {
@@ -57,6 +57,7 @@ JSON, always complete: a new one replaces the previous one.
 | `exercises[].cardio` | `true`: walking, running, a machine: the watch shows the heart rate large and starts and stops the time ("Cardio" below). Absent: `false`. Never with `timed`, always with `count: false` |
 | `exercises[].distance_label`, `exercises[].distance_unit_m` | Only with `cardio`: the unit a distance is shown in, ready to show (`km` or `mi`), and how many metres it is |
 | `exercises[].group` | For an exercise done in turns with others: name of the group, its letter and the place in it, ready to show ("Superset A1", "Circuit B3"). Absent for one on its own |
+| `exercises[].icon` | File of its icon, without `.webp`, in `web/public/exercise-icons/`: `back-squat`, or `woman/back-squat` for who has the woman as figure. The watch apps carry those files; one they do not have, or no field, shows no icon. Only letters, digits, `-` and one `/` are accepted. Not sent to Garmin watches |
 | `load_label`, `reps_label` | Ready to show, in the user's language. `load_label` begins with the unit, `kg` or `lb` |
 | `sets` | In the order they are done, supersets already interleaved (warm-ups first, then the working sets in rounds), an exercise begun before its turn ahead of the ones not begun, and one asked for on the phone ahead of all. The set to do is the first with `done` false |
 | `sets[].id` | Id to send back in the events: of a set, or of one side of it ("Timed sets" below) |
@@ -124,6 +125,38 @@ Rules for the web app:
 - A `done` for a workout that was finished in the meantime puts the set back into it:
   finishing drops the sets not ticked, so the page keeps the last workout as it was
   before finishing.
+
+## Next exercise and list of the workout
+
+Both are only read, and come from the snapshot with the queue on top: nothing new is sent, and they work without the phone. The rules are the same
+in `android/core`, `ios/Core` and `garmin/source/Core.mc`, each with the same cases in its tests.
+
+**Next exercise.** After the set to do, the first set not done in `sets`. When it is of another exercise, its name is the next exercise, with its place in the
+group, if any, before it: the last word of `group` ("A2" of "Superset A2"). When it is of the same exercise, or there is none, nothing is said.
+
+**List.** One row for each of `exercises` that has sets, in that order.
+
+- Entries of `sets` with the same part of the `id` before a colon are one set, done when all of them are. A load or reps are those of the first.
+- Warm-ups are left out, unless the exercise has nothing else.
+- The row that holds the set to do is the current one. A row is **done** when all its sets are, **begun** when some are, else **to do**.
+- Rows next to each other whose `group` is the same without the digits at its end ("Superset A") stand under it as a heading, and each has its place ("A1") before the name.
+- **Runs.** Sets next to each other with the same load are a run: `22 kg × 10, 10, 9 reps`, the unit being the first word of `load_label`, and `reps_label` after the last of the
+  reps ("rep" for a single 1 when the label begins with "reps"). Without a load, or with `weighted` false, only the values: `8, 8 reps`. A value that is not
+  known is left out, and with it a run left empty; a load without values is said alone (`22 kg`). With more than one run, each has its own line, and so has the count before them ("3 sets:", "1 of 4 done:").
+
+| Row | Lines under the name |
+| --- | --- |
+| done | the runs of its sets, with their reps |
+| begun | "1 of 4 done: " and the runs of the sets done |
+| to do | "3 sets · " and the runs, with `target`, or else `reps`; when all the sets are alike the value is said once: `3 sets · 8 kg × 12–15 reps` |
+
+For a `timed` or `cardio` exercise, or one with `count` false, the snapshot does not say what was done. So a row done says "3 sets" and one begun "1 of 3 done", without values. A row
+to do has the goal: `goal_s` as `1:00` or `30:00`, else `goal_m` as `3 km`, with the load before it if any: `3 sets · 10 kg × 1:00`. Without a goal
+it says "3 sets", with the load if any.
+
+"5 sets of 20 done" above the list counts the entries of `sets`, as the question on finishing does.
+
+How it opens, closes and looks is in `design.md`.
 
 ## Routines on the watch
 
@@ -339,8 +372,8 @@ workout" in the watch's More, on by default).
 | 0.4 | Heart rate readings count at the time they were measured, not when they arrive |
 | 0.5 | `reps_follow`: corrected reps of a planned range go down to the later sets |
 | 0.6 | No reps are counted: `each_side`, `counted` and `started_ms` removed, `count` only `false`. Speed of the pushes: `speed` and `pushes` |
-| 0.7 | The Android app reads `done` and `undo` of the set recorded on the treadmill; messages unchanged |
-| 0.8 | The watch waits for the phone in low power mode and opens by itself with a new workout; messages unchanged |
+| 0.7 | The Android app reads `done` and `undo` of the set recorded on the treadmill; no other change to the messages than the optional `exercises[].icon` |
+| 0.8 | The watch waits for the phone in low power mode and opens by itself with a new workout; no other change to the messages than the optional `exercises[].icon` |
 | 0.9 | `group`: place of an exercise in its superset or circuit |
 | 0.10 | Timed sets: `timed`, `goal_s`, `started_ms`, the event `start`, `duration_s` in `done` |
 | 0.11 | Loads are in the unit the person reads, kg or pounds; the watch app is unchanged |
@@ -348,7 +381,8 @@ workout" in the watch's More, on by default).
 | 0.13 | `rest_beep`: the watch beeps too at the end of a rest |
 | 0.14 | `reps_follow` also with a fixed number of reps; the watch apps are unchanged |
 | 0.15 | `speed` also depends on the profile (`push_speed`); the watch apps are unchanged |
-| 0.16 | The phone asks the watch to open when a workout starts; messages unchanged |
+| 0.16 | The phone asks the watch to open when a workout starts; no other change to the messages than the optional `exercises[].icon` |
 | 0.17 | Routines on the watch, `begin` and `end`, `started_ms`, `can_end`, `begun_on`: a workout started and finished on the watch, also without the phone. Wear OS only for now |
 | 0.18 | A set held on each side is two entries, `<id>:right` and `<id>:left`; the watch apps are unchanged |
 | 0.19 | Cardio: `cardio`, `distance_label`, `distance_unit_m`, `goal_m`, `distance_m`; `goal_s`, `started_ms` and `start` also for it. An older watch app goes on as it did |
+| 0.20 | Next exercise and list of the workout on the watch; no other change to the messages than the optional `exercises[].icon` |

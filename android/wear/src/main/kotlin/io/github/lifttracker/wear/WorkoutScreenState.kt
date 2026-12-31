@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.wear
 
+import io.github.lifttracker.core.watch.NextExercise
+import io.github.lifttracker.core.watch.WatchList
 import io.github.lifttracker.core.watch.WatchView
 import io.github.lifttracker.core.watch.WatchWorkout
 import java.time.Instant
@@ -121,6 +123,8 @@ data class SetToDo(
     val recording: Boolean = false,
     /** Of a set of a cardio exercise, which has its own screen. */
     val cardio: CardioState? = null,
+    /** The exercise of the set after this one, when it is another. */
+    val next: NextExercise? = null,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 
@@ -172,9 +176,13 @@ data class WorkoutScreenState(
     val justBegun: Boolean = false,
     /** What is left to say of a workout finished here. Part of the state, so that it changes with the clock. */
     val ended: EndedScreen = EndedScreen.NONE,
+    /** "Swipe left to see the exercises", until the list has been opened once. */
+    val listHint: Boolean = false,
+    /** The list has just closed by itself: the button takes no tap yet. */
+    val listJustClosed: Boolean = false,
 )
 
-/** How long the hint on how to finish stands in place of the lines on top. */
+/** How long a hint stands in place of the lines on top. */
 const val HINT_MS = 6_000L
 
 /** "18:05", or "6:05" on a watch set to 12 hours: without AM and PM, as its own clock. */
@@ -231,9 +239,14 @@ fun workoutScreenState(
                 ?.workout
                 ?.startedMs
                 ?.let { (nowMs - it).coerceAtLeast(0) / MS_PER_MIN },
-        hint = state.view?.canFinish == true && within(state.hintAtElapsedMs, nowElapsedMs, HINT_MS),
+        hint =
+            !state.hintOfList &&
+                state.view?.canFinish == true &&
+                within(state.hintAtElapsedMs, nowElapsedMs, HINT_MS),
         justBegun = within(state.begunAtElapsedMs, nowElapsedMs, TAP_GUARD_MS),
         ended = endedScreen(state.ended, state.view != null, nowElapsedMs),
+        listHint = state.hintOfList && within(state.hintAtElapsedMs, nowElapsedMs, HINT_MS),
+        listJustClosed = within(state.listClosedAtElapsedMs, nowElapsedMs, TAP_GUARD_MS),
     )
 
 private fun within(
@@ -292,5 +305,6 @@ private fun setToDo(
         timer = set.startedMs?.takeIf { exercise.timed }?.let { heldTimer(it, nowMs) },
         recording = set.recording,
         cardio = if (exercise.cardio) cardioState(set, exercise, nowMs) else null,
+        next = WatchList.next(view),
     )
 }

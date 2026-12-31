@@ -75,6 +75,15 @@
     <string name="delete_no_sets">No sets done</string>
     <string name="delete_confirm">Delete</string>
     <string name="finish_hint">Swipe right to finish</string>
+    <string name="list_hint">Swipe left to see the exercises</string>
+    <string name="list_open">See the exercises</string>
+    <string name="list_done">Done</string>
+    <plurals name="list_begun">
+        <item quantity="one">%1$d of %2$d done</item>
+        <item quantity="other">%1$d of %2$d done</item>
+    </plurals>
+    <string name="workout_then">Then</string>
+    <string name="workout_then_place">Then %1$s</string>
     <string name="complete_all">All sets done</string>
     <plurals name="complete_sets">
         <item quantity="one">%1$d set</item>

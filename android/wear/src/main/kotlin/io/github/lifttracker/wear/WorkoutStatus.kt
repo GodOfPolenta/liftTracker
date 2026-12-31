@@ -53,10 +53,14 @@ data class WorkoutState(
     val begun: Set<String> = emptySet(),
     /** The workout finished from this watch, until the screen has said so. */
     val ended: EndedHere? = null,
-    /** Since when (`elapsedRealtime`) the hint on how to finish is shown. */
+    /** Since when (`elapsedRealtime`) a hint is shown: at most one in a workout. */
     val hintAtElapsedMs: Long? = null,
     /** Id of the workout it was shown for. */
     val hintWorkout: String? = null,
+    /** The hint is the one on the list, not the one on how to finish. */
+    val hintOfList: Boolean = false,
+    /** When (`elapsedRealtime`) the list of the workout closed by itself. */
+    val listClosedAtElapsedMs: Long? = null,
     /** When (`elapsedRealtime`) a workout was started here: the button under the finger waits a moment. */
     val begunAtElapsedMs: Long? = null,
 )

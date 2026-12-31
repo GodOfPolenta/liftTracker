@@ -94,6 +94,11 @@ class WorkoutStore(
         get() = prefs.getBoolean(KEY_FINISH_LEARNED, false)
         set(value) = prefs.edit().putBoolean(KEY_FINISH_LEARNED, value).apply()
 
+    /** The person has opened the list of the workout: its hint is no longer needed. */
+    var listLearned: Boolean
+        get() = prefs.getBoolean(KEY_LIST_LEARNED, false)
+        set(value) = prefs.edit().putBoolean(KEY_LIST_LEARNED, value).apply()
+
     fun loadQueue(): EventQueue {
         val events =
             prefs
@@ -146,6 +151,7 @@ class WorkoutStore(
         const val KEY_SHOWN = "shown_workout"
         const val KEY_BEGUN = "begun_routines"
         const val KEY_FINISH_LEARNED = "finish_learned"
+        const val KEY_LIST_LEARNED = "list_learned"
         const val KEY_GOALS = "cardio_goals"
         const val GOALS_KEPT = 20
     }

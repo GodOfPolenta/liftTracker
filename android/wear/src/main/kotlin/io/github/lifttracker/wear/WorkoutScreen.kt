@@ -4,6 +4,10 @@ package io.github.lifttracker.wear
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -14,8 +18,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,7 +35,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -39,6 +49,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -57,6 +68,8 @@ import androidx.wear.compose.material3.PickerGroup
 import androidx.wear.compose.material3.PickerState
 import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
+import io.github.lifttracker.core.watch.NextExercise
+import io.github.lifttracker.core.watch.WatchList
 import kotlinx.coroutines.flow.drop
 import java.text.NumberFormat
 
@@ -72,6 +85,28 @@ private const val HINT_WIDTH = 0.6f
 private const val MAX_FONT_SCALE = 1f
 private val DOT = 6.dp
 private val TOP_GAP = 6.dp
+private const val THEN_WIDTH = 0.76f
+private const val AMBIENT_VALUES_WIDTH = 0.86f
+
+/** What the button takes at the bottom. */
+private val BUTTON_ROOM = 59.dp
+private val THEN_AIR = 2.dp
+private val ROOMY_SIDE = 200.dp
+
+/** The empty top of the names over the wheels. */
+private val OVERLAP_UNSEEN = 4.dp
+private val AMBIENT_PADDING = 24.dp
+private val THEN_HEIGHT = 14.dp
+
+/** Of the lines on top, of the one of a superset, and of the names over the wheels. */
+private val HEADER_ROOM = 37.dp
+private val GROUP_ROOM = 12.dp
+private val LABEL_ROOM = 16.dp
+private val SWIPE_LEAST = 30.dp
+private const val FADE_OUTSIDE = 1.8f
+
+/** Past half the window, what is left of the values around: no more, or a turn would take a long drag. */
+private val NEIGHBOUR_REACH = 18.dp
 
 /** Everything is centred and symmetrical, for either hand and either wrist. */
 @Composable
@@ -85,20 +120,30 @@ fun WorkoutScreen(
     onLoadTurned: (TurnedLoad) -> Unit,
     onMore: () -> Unit,
     onFinish: () -> Unit,
+    onList: () -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-        val side = maxWidth
-        val set = state.set
-        when {
-            set?.cardio != null ->
-                CardioContent(state, set, set.cardio, side, onConfirm, onUndo, onStart)
-            set?.timed == true -> TimedContent(state, set, side, onConfirm, onUndo, onStart, onCancel, onLoadTurned)
-            set != null -> SetContent(state, set, side, onConfirm, onUndo, onRepsTurned, onLoadTurned)
-            state.hasWorkout && state.canFinish -> CompleteContent(state, side, onUndo, onFinish)
-            else -> MessageContent(state, side, onUndo, onMore)
+    // Just back from the list, which closed by itself: the finger may still be on its way.
+    val taps = !state.listJustClosed
+    val confirm = { load: Double?, reps: Int? -> if (taps) onConfirm(load, reps) }
+    val undo = { if (taps) onUndo() }
+    val start = { if (taps) onStart() }
+    val cancel = { if (taps) onCancel() }
+    val openList = onList.takeIf { state.hasWorkout }
+    CompositionLocalProvider(LocalOpenList provides openList) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).swipeLeft(openList)) {
+            val side = maxWidth
+            val set = state.set
+            when {
+                set?.cardio != null ->
+                    CardioContent(state, set, set.cardio, side, confirm, undo, start)
+                set?.timed == true -> TimedContent(state, set, side, confirm, undo, start, cancel, onLoadTurned)
+                set != null -> SetContent(state, set, side, confirm, undo, onRepsTurned, onLoadTurned)
+                state.hasWorkout && state.canFinish -> CompleteContent(state, side, undo, onFinish)
+                else -> MessageContent(state, side, undo, onMore)
+            }
+            // A cardio set draws its own: what it says depends on what is large below it.
+            if (set?.cardio == null) TopLine(state, side)
         }
-        // A cardio set draws its own: what it says depends on what is large below it.
-        if (set?.cardio == null) TopLine(state, side)
     }
 }
 
@@ -138,7 +183,7 @@ private fun BoxScope.SetContent(
         return
     }
 
-    SetHeader(set, side, state.hint)
+    SetHeader(set, side, hintText(state))
     if (set.weighted || !set.noReps) {
         ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
     }
@@ -146,7 +191,7 @@ private fun BoxScope.SetContent(
     ConfirmButton(
         undo = state.undo,
         onConfirm = {
-            if (state.justBegun) return@ConfirmButton
+            if (state.justBegun || state.listJustClosed) return@ConfirmButton
             val reps = pickedReps()
             when (set.checkTap(reps)) {
                 // The reps column is selected instead.
@@ -159,33 +204,49 @@ private fun BoxScope.SetContent(
     )
 }
 
-/** The rest along the edge, and on top the set and the exercise. */
+/** The rest along the edge, on top the set and the exercise, and above the button the exercise that follows. */
 @Composable
 private fun BoxScope.SetHeader(
     set: SetToDo,
     side: Dp,
-    hint: Boolean,
+    hint: Int?,
 ) {
     // Open at the bottom, where the button is.
     set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
+    set.next?.let { ThenLine(it, side) }
     LimitedTextSize {
         Column(
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = side * HEADER_TOP).width(side * TEXT_WIDTH),
+            modifier =
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = side * HEADER_TOP)
+                    .width(side * TEXT_WIDTH)
+                    .offersList(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // The hint takes the place of all the lines above the wheels: neither numbers nor button move.
-            if (hint) {
+            // A hint takes the place of lines above the wheels: neither numbers nor button move.
+            if (hint == R.string.finish_hint) {
                 Text(
-                    stringResource(R.string.finish_hint),
+                    stringResource(hint),
                     // Clear of the rest along the edge.
                     modifier = Modifier.width(side * HINT_WIDTH),
                     style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                )
+                return@Column
+            }
+            Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            // The one on the list leaves the line on the set: only group and name give way.
+            if (hint != null) {
+                Text(
+                    stringResource(hint),
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, lineHeight = 12.sp),
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                 )
                 return@Column
             }
-            Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
             GroupLine(set)
             Text(
                 set.exercise,
@@ -227,7 +288,7 @@ private fun BoxScope.TimedContent(
     onCancel: () -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
 ) {
-    SetHeader(set, side, state.hint)
+    SetHeader(set, side, hintText(state))
     val timer = set.timer
     when {
         timer == null -> {
@@ -276,7 +337,8 @@ private fun BoxScope.LoadAndTime(
     FollowLoad(set, loadState, onLoadTurned)
     val loadText = rememberLoadText(set)
     val width = side * PICKER_WIDTH
-    Column(modifier = Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+    val wheels = wheels(set, side)
+    Column(modifier = wheels.modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             PickerLabel(set.loadLabel, width)
             Spacer(Modifier.width(width))
@@ -288,7 +350,7 @@ private fun BoxScope.LoadAndTime(
             PickerGroup(
                 selectedPickerState = loadState,
                 // It would take the whole width otherwise.
-                modifier = Modifier.width(width).height(side * PICKER_HEIGHT),
+                modifier = Modifier.width(width).wheelRoom(wheels),
                 autoCenter = false,
             ) {
                 PickerGroupItem(
@@ -297,16 +359,139 @@ private fun BoxScope.LoadAndTime(
                     onSelected = {},
                     modifier = Modifier.width(width),
                     contentDescription = { "${set.loadLabel}: ${loadText(loadState.selectedOptionIndex)}" },
+                    verticalSpacing = wheels.spacing,
                 ) { index, selected -> PickerValue(loadText(index), selected) }
             }
-            // Half the screen is left to it: smaller than alone.
+            // Half the screen is left to it: smaller than alone, and not taller than shorter wheels.
             val style =
-                if (time.length > LONG_VALUE) {
+                if (time.length > LONG_VALUE || wheels.shrunk) {
                     MaterialTheme.typography.numeralSmall
                 } else {
                     MaterialTheme.typography.numeralMedium
                 }
             Text(time, modifier = Modifier.width(width), style = style, textAlign = TextAlign.Center, maxLines = 1)
+        }
+    }
+}
+
+/** Where the wheels stand, and how tall they are. */
+private data class Wheels(
+    val modifier: Modifier,
+    val height: Dp,
+    /** Between a value and its neighbours. */
+    val spacing: Dp = 0.dp,
+    /** A window on the chosen value: the ones around it do not fit whole, and are not shown. */
+    val shrunk: Boolean = false,
+)
+
+/**
+ * A short window is cut out of taller wheels: their fade, a third of their height at each end, stays off the chosen
+ * value, and the ones around it are pushed outside.
+ */
+private fun Modifier.wheelRoom(wheels: Wheels): Modifier =
+    if (wheels.shrunk) {
+        height(wheels.height)
+            .clipToBounds()
+            // The clip takes the size of the layout inside it: this one keeps the height of the window.
+            .wrapContentHeight(unbounded = true)
+            .height(wheels.height * FADE_OUTSIDE)
+    } else {
+        height(wheels.height)
+    }
+
+/**
+ * In the middle. With the line on the next exercise under them, where the name of an exercise of a superset would
+ * reach them, and on a small screen, they take what is left between the name and what is below.
+ */
+private fun BoxScope.wheels(
+    set: SetToDo,
+    side: Dp,
+): Wheels {
+    val usual = side * PICKER_HEIGHT
+    val small = side < ROOMY_SIDE
+    // On a small screen the room of the superset line is always kept: a hint needs it, and nothing moves.
+    val group = if (set.group == null && !small) 0.dp else GROUP_ROOM
+    val top = side * HEADER_TOP + HEADER_ROOM + group
+    val fitsInMiddle = top - (side - usual - LABEL_ROOM) / 2 <= OVERLAP_UNSEEN
+    if (set.next == null && fitsInMiddle && !small) return Wheels(Modifier.align(Alignment.Center), usual)
+    val below = if (set.next == null) 0.dp else THEN_HEIGHT + thenAir(side)
+    val room = side - BUTTON_ROOM - below - top - LABEL_ROOM
+    val height = minOf(usual, room)
+    return Wheels(
+        Modifier.align(Alignment.TopCenter).padding(top = top + (room - height) / 2),
+        height,
+        spacing = (height / 2 - NEIGHBOUR_REACH).coerceAtLeast(0.dp),
+        shrunk = true,
+    )
+}
+
+/** Between the line on the next exercise and the button, where there is room for it. */
+private fun thenAir(side: Dp): Dp = if (side < ROOMY_SIDE) 0.dp else THEN_AIR
+
+/** "Then A2 Pull-up", just above the button: the name gives way, never the place. */
+@Composable
+private fun BoxScope.ThenLine(
+    next: NextExercise,
+    side: Dp,
+) {
+    val then =
+        next.place?.let { stringResource(R.string.workout_then_place, it) } ?: stringResource(R.string.workout_then)
+    LimitedTextSize {
+        Row(
+            modifier =
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = BUTTON_ROOM + thenAir(side))
+                    .widthIn(max = side * THEN_WIDTH)
+                    .semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            val style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, lineHeight = 14.sp)
+            Text(then, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(
+                next.name,
+                modifier = Modifier.weight(1f, fill = false),
+                style = style,
+                // Not a second title.
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** What stands in place of the lines on top, if anything. */
+internal fun hintText(state: WorkoutScreenState): Int? =
+    when {
+        state.hint -> R.string.finish_hint
+        state.listHint -> R.string.list_hint
+        else -> null
+    }
+
+/** A swipe to the left; the one to the right is left to the box that dismisses the screen. */
+@Composable
+private fun Modifier.swipeLeft(onSwipe: (() -> Unit)?): Modifier {
+    if (onSwipe == null) return this
+    val swiped by rememberUpdatedState(onSwipe)
+    return pointerInput(Unit) {
+        val least = SWIPE_LEAST.toPx()
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var moved = 0f
+            val start =
+                awaitHorizontalTouchSlopOrCancellation(down.id) { change, over ->
+                    if (over < 0) {
+                        change.consume()
+                        moved = over
+                    }
+                } ?: return@awaitEachGesture
+            val lifted =
+                horizontalDrag(start.id) {
+                    moved += it.positionChange().x
+                    it.consume()
+                }
+            if (lifted && moved <= -least) swiped()
         }
     }
 }
@@ -426,8 +611,9 @@ private fun BoxScope.ValuePickers(
     val loadText = rememberLoadText(set)
     val repsText = { index: Int -> set.repsOptions.getOrNull(index)?.toString() ?: none }
     val width = side * PICKER_WIDTH
+    val wheels = wheels(set, side)
     Column(
-        modifier = Modifier.align(Alignment.Center),
+        modifier = wheels.modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -436,7 +622,7 @@ private fun BoxScope.ValuePickers(
         }
         PickerGroup(
             selectedPickerState = if (loadActive) loadState else repsState,
-            modifier = Modifier.height(side * PICKER_HEIGHT),
+            modifier = Modifier.wheelRoom(wheels),
             autoCenter = false,
         ) {
             if (set.weighted) {
@@ -446,6 +632,7 @@ private fun BoxScope.ValuePickers(
                     onSelected = { onRepsSelected(false) },
                     modifier = Modifier.width(width),
                     contentDescription = { "${set.loadLabel}: ${loadText(loadState.selectedOptionIndex)}" },
+                    verticalSpacing = wheels.spacing,
                 ) { index, selected -> PickerValue(loadText(index), selected) }
             }
             if (!set.noReps) {
@@ -455,6 +642,7 @@ private fun BoxScope.ValuePickers(
                     onSelected = { onRepsSelected(true) },
                     modifier = Modifier.width(width),
                     contentDescription = { "${set.repsLabel}: ${repsText(repsState.selectedOptionIndex)}" },
+                    verticalSpacing = wheels.spacing,
                 ) { index, selected -> PickerValue(repsText(index), selected) }
             }
         }
@@ -545,7 +733,7 @@ private fun BoxScope.MessageContent(
     // Without a workout only the missing permission is said here: the rest is in RoutineScreens.kt.
     val message = stringResource(if (state.hasWorkout) R.string.workout_complete else R.string.workout_permission)
     Column(
-        modifier = Modifier.align(Alignment.Center).width(side * MESSAGE_WIDTH),
+        modifier = Modifier.align(Alignment.Center).width(side * MESSAGE_WIDTH).offersList(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -670,18 +858,60 @@ private fun restText(rest: RestCountdown): String =
         clockText(rest.leftS)
     }
 
-/** Load and reps on one line, or null for an exercise with neither. */
+/**
+ * Load and reps on one line, or nothing for an exercise with neither. With their units, smaller than the numbers,
+ * where they fit on it, if need be with smaller numbers; else the numbers alone.
+ */
 @Composable
-private fun ambientValues(set: SetToDo): String? {
+private fun AmbientValues(
+    set: SetToDo,
+    width: Dp,
+) {
+    if (set.noReps && !set.weighted) return
+    val measurer = rememberTextMeasurer()
+    val room = with(LocalDensity.current) { width.roundToPx() }
+    val withUnits = ambientText(set, MaterialTheme.typography.labelMedium.toSpanStyle())
+    val numbers = MaterialTheme.typography.numeralSmall
+    val fitting =
+        listOf(numbers, MaterialTheme.typography.numeralExtraSmall).firstOrNull {
+            measurer.measure(withUnits, it, softWrap = false, maxLines = 1).size.width <= room
+        }
+    Text(
+        if (fitting == null) ambientText(set, null) else withUnits,
+        modifier = Modifier.requiredWidth(width),
+        color = Color.White,
+        style = fitting ?: numbers,
+        textAlign = TextAlign.Center,
+    )
+}
+
+/** "22 kg × 10 reps" with the units in [unit], or "22 × 10" without one. An unknown value has no unit. */
+@Composable
+private fun ambientText(
+    set: SetToDo,
+    unit: SpanStyle?,
+): AnnotatedString {
     val locale = LocalConfiguration.current.locales[0]
     val format = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
     val none = stringResource(R.string.workout_no_value)
-    val reps = set.shownReps?.toString() ?: none
-    val load = set.shownLoad?.let(format::format) ?: none
-    return when {
-        set.noReps -> load.takeIf { set.weighted }
-        set.weighted -> "$load × $reps"
-        else -> reps
+    val load = set.shownLoad
+    val reps = set.shownReps
+    // "reps" of "reps each side": there is no room for more.
+    val word = set.repsLabel.substringBefore(' ')
+    val repsUnit = if (reps == 1) WatchList.singular(word) else word
+    return buildAnnotatedString {
+        fun value(
+            number: String?,
+            label: String,
+        ) {
+            append(number ?: none)
+            if (unit != null && number != null && label.isNotEmpty()) withStyle(unit) { append("\u00A0$label") }
+        }
+        if (set.weighted) value(load?.let(format::format), set.loadLabel.substringBefore(' '))
+        if (!set.noReps) {
+            if (set.weighted) append(" × ")
+            value(reps?.toString(), repsUnit)
+        }
     }
 }
 
@@ -689,6 +919,7 @@ private fun ambientValues(set: SetToDo): String? {
 @Composable
 fun AmbientWorkoutScreen(state: WorkoutScreenState) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+        val side = maxWidth
         state.set?.takeIf(::hasAmbientCardio)?.let {
             AmbientCardioContent(state, it, maxWidth)
             return@BoxWithConstraints
@@ -700,7 +931,7 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
         if (rest != null && rest.leftS > 0) {
             RestRing(rest, startAngle = -90f, endAngle = 270f, color = MaterialTheme.colorScheme.primaryDim)
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(AMBIENT_PADDING)) {
             if (set == null) {
                 val message =
                     when {
@@ -728,9 +959,11 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
                 fontFamily = BarlowSemiCondensed,
                 fontWeight = FontWeight.Bold,
                 maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
             )
-            ambientValues(set)?.let { Text(it, color = Color.White, style = MaterialTheme.typography.numeralSmall) }
+            // Wider than the rest: it is in the middle of the round screen.
+            AmbientValues(set, side * AMBIENT_VALUES_WIDTH)
             set.timer?.let {
                 Text(
                     if (it.leadS > 0) it.leadS.toString() else clockText(it.heldS),

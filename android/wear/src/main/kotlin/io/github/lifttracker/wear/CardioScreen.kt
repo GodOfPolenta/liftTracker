@@ -51,6 +51,7 @@ private const val DRAWN_SIDE = 225f
 /** What the button takes at the bottom, whatever the screen: the lines above it have to fit in the rest. */
 private const val BUTTON_ROOM = 59f
 private const val NAME_WIDTH = 0.66f
+private const val HINT_TEXT_WIDTH = 0.62f
 private const val VALUE_WIDTH = 0.86f
 private const val SECONDS_PER_MINUTE = 60
 private const val HEART_SIZE = 0.42f
@@ -113,7 +114,7 @@ internal fun BoxScope.CardioContent(
     val bpm = state.bpm.takeUnless { counting }
     CardioRing(cardio, rest)
     LimitedTextSize {
-        CardioHeader(set, cardio, rest, state.hint, side)
+        CardioHeader(set, cardio, rest, hintText(state), side)
         when {
             rest != null && counting -> Big(clockText(rest.leftS), side, BIG_TIME)
             bpm != null -> HeartAndGoal(bpm, cardio, side)
@@ -124,7 +125,13 @@ internal fun BoxScope.CardioContent(
     CardioButton(
         state = state,
         running = cardio.running,
-        onStop = { if (!cardio.locked) question = StopQuestion(SystemClock.elapsedRealtime()) },
+        onStop = {
+            if (!cardio.locked &&
+                !state.listJustClosed
+            ) {
+                question = StopQuestion(SystemClock.elapsedRealtime())
+            }
+        },
         onUndo = onUndo,
         onStart = onStart,
     )
@@ -168,11 +175,11 @@ private fun BoxScope.CardioHeader(
     set: SetToDo,
     cardio: CardioState,
     rest: RestCountdown?,
-    hint: Boolean,
+    hint: Int?,
     side: Dp,
 ) {
-    if (hint) {
-        Line(HINT, side, NAME_WIDTH, lines = 2) { style -> HintText(style) }
+    if (hint != null) {
+        Line(HINT, side, NAME_WIDTH, lines = 2) { style -> HintText(hint, style, side * HINT_TEXT_WIDTH) }
         return
     }
     val label = set.label.takeUnless { it == ONLY_SET }
@@ -196,8 +203,19 @@ private fun BoxScope.CardioHeader(
 }
 
 @Composable
-private fun HintText(style: TextStyle) {
-    Text(stringResource(R.string.finish_hint), style = style, textAlign = TextAlign.Center, maxLines = 2)
+private fun HintText(
+    text: Int,
+    style: TextStyle,
+    width: Dp,
+) {
+    // The line it stands on does not bound it: without a width it would not wrap.
+    Text(
+        stringResource(text),
+        modifier = Modifier.width(width),
+        style = style,
+        textAlign = TextAlign.Center,
+        maxLines = 3,
+    )
 }
 
 @Composable
@@ -210,7 +228,7 @@ private fun BoxScope.Name(
     Line(NAME, side, NAME_WIDTH) {
         Text(
             name,
-            modifier = modifier,
+            modifier = modifier.offersList(),
             style = it.copy(fontFamily = BarlowSemiCondensed, fontWeight = FontWeight.Bold),
             color = color,
             maxLines = 1,

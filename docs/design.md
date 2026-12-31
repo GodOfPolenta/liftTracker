@@ -432,7 +432,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   flat: 4 thick, round ends, text colour on line colour, the same part left.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
-  counting on. Name of the exercise on one line, no pictures, no charts.
+  counting on. Name of the exercise on one line, no charts, and the icon of the exercise only in the two places below.
 - On the treadmill one press ends everything: "Stop and save" on its screen, or the tick of its set on the
   phone or on the watch. The belt starts only from its screen, after a large countdown with "Cancel".
 - On the watch a set held for a time shows its goal large, then the seconds in its place; the button says "Start", "Cancel", "Stop".
@@ -447,6 +447,20 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   The only set of an exercise has no "1/1". With the wrist down the same in grey, with whole minutes ("12 / 30 min").
 - For an exercise of a superset or circuit the watch shows a small grey line above its name, "Superset A1" or
   "Circuit B3", as on the phone. No bar and no colour beside it: the edge is for the rest and the goal of cardio.
+- When the set after this one is of another exercise, the watch says it in one small line above the button: "Then A2 Pull-up" ("Poi A2 Trazioni alla sbarra"), "Then" and
+  the place in the superset in grey, the name in the text colour. The place is always whole, a long name ends in "…". Not on cardio, whose middle is full, nor with the wrist down.
+- **The rest on the watch**, before a set with load, reps or a time to hold: in the middle the icon of the exercise to do, 54 dp, with the time left large beside it, the two centred
+  together; under them the load and reps to do ("22 kg × 10 reps"), or "Goal 1:00" ("Obiettivo 1:00") with the load before it. The first line has the set and the reps aimed at, without the
+  time. A tap anywhere in that middle, or the crown, brings back the numbers to change, with the time left in the first line, until the end of that rest; the first step of the crown only does that. They are there from the start
+  when a value is missing. The button is the one of the set. When the rest ends, icon, time and line fade while the numbers fade in, 300 ms in all, the icon getting a little smaller; "Go" is there at once, and
+  with animations turned off the change is immediate. Without an icon the time stands alone in the middle. Where room is short, the icon gets smaller, then goes: never the time, the load or the "Then" line. Not with the wrist down, which has no icon. Not on Garmin.
+- The icons on the watch are the ones of the app, on `stage`, square with corners of about a quarter of the side: a circle cuts bars and machines. They are inside the watch app, so nothing more travels during a workout.
+- **The whole workout on the watch.** Swiping left during a workout opens the list of its exercises, on the one to do; the crown or the finger scrolls it. Above it "5 sets of 20 done". Each exercise has its
+  icon at the left (32 dp; without one its place stays empty; not on Garmin), its name, on two lines if needed, and what was done or is to do under it, one line for each load (`watch-protocol.md`, "Next exercise and list of the workout"): done ones with the green tick, the one to do in a thin grey
+  frame, those begun with the line in the text colour. It is only for looking: rows have no ground and cannot be pressed. The edge of a rest goes on around it.
+  Swiping right goes back to the set, without the question on finishing. It also goes back by itself when the rest ends and when the wrist goes down, not while every set is done; the button then takes no tap for 0.8 s.
+  Until it has been opened once, a line says so for 6 s at a workout, "Swipe left to see the exercises" ("Scorri a sinistra per vedere gli esercizi"), never in the same workout as
+  the one on finishing. On Apple Watch the arrow at the top left goes back too. On Garmin watches it is "Exercises" ("Esercizi") in the menu.
 - The watch shows the heart rate and the time of day small and grey at the very top, on every screen of the
   workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
   has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows
