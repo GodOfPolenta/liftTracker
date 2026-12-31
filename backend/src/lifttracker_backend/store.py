@@ -58,18 +58,26 @@ def check_numbers(doc: Any) -> None:
         raise StoreError("invalid_document", "numbers must be finite") from e
 
 
-#: Own documents, and the gyms shared with a group of this person. Takes the user id twice.
-VISIBLE = (
-    "(user_id = ? OR (shared = 1 AND id IN (SELECT s.gym_id FROM gym_shares s "
-    "JOIN memberships m ON m.group_id = s.group_id WHERE m.user_id = ?)))"
-)
+#: Own documents, and the gyms of others this person sees. Takes the user id twice.
+VISIBLE = "(user_id = ? OR (kind = 'gym' AND id IN (SELECT gym_id FROM seen_gyms WHERE user_id = ?)))"
 
 
-def _for(user_id: str, doc: dict[str, Any]) -> dict[str, Any]:
-    """Only the owner of a gym knows with which groups it is shared."""
-    if "group_ids" in doc and doc.get("owner_user_id") != user_id:
-        return {k: v for k, v in doc.items() if k != "group_ids"}
+def _for(c: sqlite3.Connection, user_id: str, doc: dict[str, Any]) -> dict[str, Any]:
+    """Only the owner of a gym knows with which groups it is shared, and only people of those groups may change it."""
+    if "owner_user_id" not in doc or doc["owner_user_id"] == user_id:
+        return doc
+    doc = {k: v for k, v in doc.items() if k != "group_ids"}
+    if doc.get("others_can_edit"):
+        doc["others_can_edit"] = _in_its_groups(c, doc["id"], user_id)
     return doc
+
+
+def _in_its_groups(c: sqlite3.Connection, gym_id: str, user_id: str) -> bool:
+    query = (
+        "SELECT 1 FROM gym_shares s JOIN memberships m ON m.group_id = s.group_id "
+        "WHERE s.gym_id = ? AND m.user_id = ? LIMIT 1"
+    )
+    return c.execute(query, (gym_id, user_id)).fetchone() is not None
 
 
 def can_edit_gym(gym: dict[str, Any], user_id: str) -> bool:
@@ -96,7 +104,7 @@ class Store:
                 f"SELECT document FROM docs WHERE kind = ? AND id = ? AND {VISIBLE}",  # noqa: S608 (a constant)
                 (kind, doc_id, user_id, user_id),
             ).fetchone()
-        return _for(user_id, json.loads(row["document"])) if row is not None else None
+            return _for(c, user_id, json.loads(row["document"])) if row is not None else None
 
     def all(self, kind: str, user_id: str, include_deleted: bool = False) -> list[dict[str, Any]]:
         query = f"SELECT document FROM docs WHERE kind = ? AND {VISIBLE}"  # noqa: S608 (a constant)
@@ -105,9 +113,8 @@ class Store:
         with self.db.connect() as c:
             rows = c.execute(query + " ORDER BY id", (kind, user_id, user_id)).fetchall()
             gone = of_deleted_workouts(c, user_id) if kind == "cardio" and not include_deleted else set()
-        return [
-            _for(user_id, d) for r in rows if str((d := json.loads(r["document"])).get("id", "")).lower() not in gone
-        ]
+            docs = (json.loads(r["document"]) for r in rows)
+            return [_for(c, user_id, d) for d in docs if str(d.get("id", "")).lower() not in gone]
 
     def put(self, kind: str, doc_id: str, principal: Principal, doc: Any) -> dict[str, Any]:
         """Stores a document (newest updated_at wins). Returns {"id", "updated_at"} plus "revision" for routines."""
@@ -140,7 +147,7 @@ class Store:
                 shared = int(doc["shared"])
                 doc["others_can_edit"] = bool(doc.get("others_can_edit", stored.get("others_can_edit")))
                 if owner != user_id:
-                    if not can_edit_gym(stored, user_id):
+                    if not can_edit_gym(_for(c, user_id, stored), user_id):
                         raise StoreError("forbidden", "only the owner can change this gym")
                     if not shared or doc.get("deleted_at"):
                         raise StoreError("forbidden", "only the owner can unshare or delete a gym")

@@ -20,6 +20,7 @@ from .copying import add_copy_routes
 from .db import Database, Principal
 from .feedback import add_feedback_routes
 from .gymcodes import add_gym_code_routes
+from .invitations import add_invitation_routes
 from .oauth import add_oauth_routes
 from .sharing import add_sharing_routes
 
@@ -164,6 +165,7 @@ def add_access_routes(
     add_coaching_routes(app, db, own_device, administrator, body, text, api_error)
 
     add_gym_code_routes(app, db, own_device, body, api_error)
+    add_invitation_routes(app, db, settings, own_device, administrator, body, text, api_error, PERSON_CODE_LIFE)
     add_copy_routes(app, db, app.state.copier, own_device, body, api_error)
     add_sharing_routes(app, db, app.state.copier, own_device, body, api_error)
     add_feedback_routes(app, app.state.feedback, administrator, body, api_error)

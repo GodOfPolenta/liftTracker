@@ -259,6 +259,36 @@ def end_old_answers(c: sqlite3.Connection) -> None:
     c.execute(f"DELETE FROM coaching WHERE invited = 0 AND (user_id, coach_id) NOT IN {COACHED}")  # noqa: S608 (a constant)
 
 
+def join_group(c: sqlite3.Connection, group_id: str, user_id: str) -> bool:
+    """False when the person was in it already."""
+    row = (group_id, user_id)
+    joined = c.execute("INSERT OR IGNORE INTO memberships (group_id, user_id) VALUES (?, ?)", row).rowcount
+    # The gyms that come into sight are older than what the devices have already read.
+    for gym in c.execute("SELECT gym_id FROM gym_shares WHERE group_id = ?", (group_id,)).fetchall():
+        c.execute("UPDATE docs SET seq = ? WHERE kind = 'gym' AND id = ?", (next_seq(c), gym["gym_id"]))
+    return bool(joined)
+
+
+def leave_group(c: sqlite3.Connection, group_id: str, user_id: str) -> None:
+    c.execute("DELETE FROM memberships WHERE group_id = ? AND user_id = ?", (group_id, user_id))
+    # The gyms the person had shared with this group go with them.
+    gyms = c.execute(
+        "SELECT d.id, d.document FROM gym_shares s JOIN docs d ON d.kind = 'gym' AND d.id = s.gym_id "
+        "WHERE s.group_id = ? AND d.user_id = ?",
+        (group_id, user_id),
+    ).fetchall()
+    for gym in gyms:
+        doc = json.loads(gym["document"])
+        doc["group_ids"] = [g for g in doc.get("group_ids", []) if g != group_id]
+        doc["shared"] = bool(doc["group_ids"])
+        c.execute("DELETE FROM gym_shares WHERE gym_id = ? AND group_id = ?", (gym["id"], group_id))
+        c.execute(
+            "UPDATE docs SET document = ?, shared = ?, seq = ? WHERE kind = 'gym' AND id = ?",
+            (json.dumps(doc, ensure_ascii=False), int(doc["shared"]), next_seq(c), gym["id"]),
+        )
+    end_old_answers(c)
+
+
 def acting(db: Database, who: Principal, person_id: str) -> Principal | None:
     """This user in the place of another one, as their coach or their friend; None when neither."""
     person_id = person_id.strip().lower()
@@ -355,33 +385,14 @@ def add_coaching_routes(
     def add_member(group_id: str, user_id: str, _: Admin) -> dict[str, str]:
         with db.connect() as c:
             check_member(c, group_id, user_id)
-            c.execute("INSERT OR IGNORE INTO memberships (group_id, user_id) VALUES (?, ?)", (group_id, user_id))
-            # The gyms that come into sight are older than what the devices have already read.
-            for gym in c.execute("SELECT gym_id FROM gym_shares WHERE group_id = ?", (group_id,)).fetchall():
-                c.execute("UPDATE docs SET seq = ? WHERE kind = 'gym' AND id = ?", (next_seq(c), gym["gym_id"]))
+            join_group(c, group_id, user_id)
         return {"group_id": group_id, "user_id": user_id}
 
     @app.delete("/api/v1/groups/{group_id}/members/{user_id}")
     def remove_member(group_id: str, user_id: str, _: Admin) -> dict[str, str]:
         with db.connect() as c:
             check_member(c, group_id, user_id)
-            c.execute("DELETE FROM memberships WHERE group_id = ? AND user_id = ?", (group_id, user_id))
-            # The gyms the person had shared with this group go with them.
-            gyms = c.execute(
-                "SELECT d.id, d.document FROM gym_shares s JOIN docs d ON d.kind = 'gym' AND d.id = s.gym_id "
-                "WHERE s.group_id = ? AND d.user_id = ?",
-                (group_id, user_id),
-            ).fetchall()
-            for gym in gyms:
-                doc = json.loads(gym["document"])
-                doc["group_ids"] = [g for g in doc.get("group_ids", []) if g != group_id]
-                doc["shared"] = bool(doc["group_ids"])
-                c.execute("DELETE FROM gym_shares WHERE gym_id = ? AND group_id = ?", (gym["id"], group_id))
-                c.execute(
-                    "UPDATE docs SET document = ?, shared = ?, seq = ? WHERE kind = 'gym' AND id = ?",
-                    (json.dumps(doc, ensure_ascii=False), int(doc["shared"]), next_seq(c), gym["id"]),
-                )
-            end_old_answers(c)
+            leave_group(c, group_id, user_id)
         return {"group_id": group_id, "user_id": user_id}
 
     def around(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
