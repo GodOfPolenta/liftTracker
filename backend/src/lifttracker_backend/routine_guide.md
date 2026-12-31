@@ -267,6 +267,9 @@ exercise and, when there are more than three, `first`, the oldest of the days re
 
 - `get_progression` describes the past and does not know the notes. `increase` is not an order: first read the notes,
   the pain in the last feedback and `increases_in_a_row`.
+- After a workout the app itself offers the next load the gym can make, and the person writes it in the routine with a tap. Leave
+  `increase_kg` out unless there is a reason: a number for the smallest increase wanted (5 for a hip thrust), 0 for an exercise whose load
+  must not rise, such as one done around pain. It is not the step of the plates: the app knows the gym.
 - One bad session is not a trend. `no_history` is not a stall, and a workout without a routine is not a skipped one.
 - Be wary of implausible data (listed in the gaps): ask, do not build on it.
 - If a note says that someone else decides the progression, bring them the data instead of deciding.

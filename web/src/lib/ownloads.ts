@@ -24,7 +24,7 @@ const MOST_REPS = 12;
 const MORE_REPS = 5;
 const LESS_FOR_EACH = 0.015;
 /** Lifted along with a load added to the body, in kg: for more reps the load alone would be too much. */
-const BODY_KG = 80;
+export const BODY_KG = 80;
 const EPS = 1e-6;
 /** Done with the body or with a band as a rule: no load to look for. */
 const WITHOUT_LOADS = ["other", "band"];
@@ -76,7 +76,7 @@ function possible(sets: WorkoutSet[], asked: number, added: boolean): number {
 }
 
 export const assisted = (e: Exercise): boolean => [e.name_en, e.name_it].some((n) => /assist/i.test(n ?? ""));
-const withoutLoads = (e: Exercise): boolean => e.equipment_kinds.every((k) => WITHOUT_LOADS.includes(k));
+export const withoutLoads = (e: Exercise): boolean => e.equipment_kinds.every((k) => WITHOUT_LOADS.includes(k));
 
 /** Loads for every exercise done before; `missing` are those with a load that were never done. */
 export function ownLoads(content: RoutineContent, o: OwnLoadsOptions): { content: RoutineContent; missing: string[] } {

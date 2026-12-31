@@ -53,6 +53,8 @@ export interface RoutineExercise {
   notes?: string;
   /** The loads are a guess of the assistant, from similar exercises: this one was never done. */
   estimated?: boolean;
+  /** Smallest increase of the load to propose, in the load mode of its sets; 0: never propose one; absent: the next load the gym can make. */
+  increase_kg?: number | null;
   sets: RoutineSet[];
 }
 

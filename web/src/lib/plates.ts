@@ -190,6 +190,12 @@ export function machineStep(gym: Gym | undefined, exercise: Exercise | undefined
   return step !== null && step > 0 ? step : null;
 }
 
+/** The most that machine or cable can hold, when the gym says it. */
+export function machineTop(gym: Gym | undefined, exercise: Exercise): number {
+  const tops = gym?.equipment.filter((e) => ["cable_stack", "machine"].includes(e.kind) && exercise.equipment_kinds.includes(e.kind)).flatMap((e) => num(e.attributes.max_kg) ?? []);
+  return tops?.length ? Math.max(...tops) : Infinity;
+}
+
 const DUMBBELL = ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"];
 
 /** With two kettlebells the load is written for both, or for one: the weights there are do not say it. */

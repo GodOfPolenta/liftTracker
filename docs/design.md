@@ -204,6 +204,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   Under "for one workout only" stands that the routine is then deleted. The home page does not push to create a first routine while one waits.
   The same page for a link, a code and a friend.
 - A load an assistant guessed has "(estimated weight)" ("(peso stimato)") beside it. A missing one says so.
+- While changing a routine, "Suggested increase" ("Aumento proposto") on an exercise says what is proposed after a workout: automatic unless
+  the person chooses a smallest increase or never.
 - A proposal of the assistant for a friend is a card with the name of the friend on it and the button "Send to …" ("Invia a …"), never "Approve": the button says what happens.
 
 ## People
@@ -392,6 +394,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
   asks how it went. Pain is first a yes or no, and the scale from 1 to 10 comes only after yes: beside energy, where low is bad, a scale
   where low is good is misread. The answers given (energy, pain, reps left) stand there once the questions are closed.
+- Before those questions, "Weights for next time" ("Pesi per la prossima volta"): one line per exercise that is ready for more, old and new
+  load and why, a tick to leave one out when there are more, and one button that changes the routine. Afterwards the same panel says so and
+  can put the previous weights back. The page of the routine has the same panel until the next workout, with an ordinary button: there the main one starts the workout. With nothing to offer it is not there.
 - In it each exercise has a small table, one row per set: number, load, reps, in the same columns under every exercise.
   The unit stands once above the column ("kg per hand"). Warm-ups come first under their own title, in grey with their number
   in the warm-up colour; drop sets and sets to failure are named in full. A tap anywhere on an exercise opens its trend.

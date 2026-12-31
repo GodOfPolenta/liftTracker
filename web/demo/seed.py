@@ -240,7 +240,9 @@ def curve(length, ends, fit):
 
 
 def log(name, days_ago, h, m):
-    week = 12 - days_ago / 7
+    # The last push day went well, so that the demo has loads to propose for the next one.
+    ready = name == PUSH and days_ago < 7
+    week = 12 if ready else 12 - days_ago / 7
     now, start = at(days_ago, h, m), at(days_ago, h, m)
     items, efforts = [], []
     now += timedelta(seconds=150)
@@ -248,6 +250,10 @@ def log(name, days_ago, h, m):
         ref, base, gain, n, (lo, hi), rest, warm = row
         e, load, sets = by_ref[ref], load_on(row, week), []
         exact = (base + gain * week) - load if base else 0
+        plan = routines[name]["content"]["exercises"][pos]["sets"]
+        planned = load
+        if ready and pos == len(PLAN[name]) - 1:
+            load += STEP["total"]
         kinds = [("warmup", f) for f in (0.5, 0.75)[:warm]] + [("normal", 1)] * n
         for k, (kind, f) in enumerate(kinds):
             tired = max(0, k - warm)
@@ -269,6 +275,8 @@ def log(name, days_ago, h, m):
                     ),
                 )
             )
+            if ready and pos < 2 and kind == "normal":
+                reps = hi
             s0 = now
             now += timedelta(seconds=round(reps * 3.4 + rnd.uniform(4, 9)))
             sets.append(
@@ -285,6 +293,7 @@ def log(name, days_ago, h, m):
                     "ended_at": iso(now),
                     "origin": "manual",
                     "rest_planned_s": 60 if kind == "warmup" else rest,
+                    "planned": plan[k] if kind == "warmup" else {**plan[k], "load_kg": planned},
                 }
             )
             efforts.append(
@@ -525,8 +534,8 @@ for n, body in (
     (
         PUSH,
         say(
-            "Buona seduta: in panca hai tenuto le ripetizioni fino all'ultima serie. La prossima volta puoi restare su questo peso e cercare una ripetizione in più nella terza.",
-            "Good session: on the bench you kept your reps until the last set. Next time you can stay at this load and look for one more rep in the third.",
+            "Buona seduta: in panca hai tenuto le ripetizioni fino all'ultima serie. La prossima volta puoi salire di poco e ripartire dalle ripetizioni più basse.",
+            "Good session: on the bench you kept your reps until the last set. Next time you can go up a little and start again from the fewest reps.",
         ),
     ),
     (

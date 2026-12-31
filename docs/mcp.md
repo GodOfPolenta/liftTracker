@@ -213,7 +213,7 @@ routine without rewriting it. The rules behind the numbers are in `stats.md`
 | `op` | Fields |
 | --- | --- |
 | `set_load` | `key`, `load_kg`, `from_load_kg` (needed when the working sets have different loads: only the sets with that load change). Warm-ups are left alone |
-| `update` | `key`, `fields`: any of `exercise_id`, `rest_s`, `notes`, `superset_group`, `rotation_group`, `sets` (the whole list) |
+| `update` | `key`, `fields`: any of `exercise_id`, `rest_s`, `notes`, `superset_group`, `rotation_group`, `increase_kg` (smallest increase the app proposes, 0 never, null automatic), `sets` (the whole list) |
 | `add` | `exercise` (a whole routine exercise), `after_key` (omit: at the end; null: first) |
 | `remove` | `key` |
 | `move` | `key`, `after_key` (null: first) |
@@ -566,3 +566,4 @@ Predefined prompts for recurring flows:
 | 0.35 | Backend 0.71: `none` and an error for unknown words in `search_exercises`, no error without a gym in `get_equipment`, `first` in `get_friend_training`, a new name alone in `propose_routine_patch` |
 | 0.36 | Backend 0.72: `unilateral` in `search_exercises`; the times of a set held, and of its two sides, in what was done |
 | 0.37 | Backend 0.74: kettlebells apart from dumbbells in `get_equipment`, `search_exercises`, validation and progression |
+| 0.38 | Backend 0.76: `increase_kg` of a routine exercise, in `propose_routine_patch`, validation and `get_progression`; no next load for machines that help |

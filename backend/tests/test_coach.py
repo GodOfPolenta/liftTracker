@@ -12,6 +12,7 @@ from lifttracker_backend.admin import main as admin_main
 from lifttracker_backend.for_friends import by_exercise
 from lifttracker_backend.mcp_server import INSTRUCTIONS, ROUTINE_GUIDE
 from lifttracker_backend.store import StoreError
+from lifttracker_backend.validation import validate_routine
 
 EX = "11111111-0000-4000-8000-000000000001"
 OTHER = "11111111-0000-4000-8000-000000000002"
@@ -210,6 +211,35 @@ def test_next_load_is_never_invented():
     assert coach.next_load(mixed, cable, 40, "total") is None
     assert coach.next_load(None, cable, 40, "total") is None
     assert status([session("2026-12-20", [8, 8, 8], load=102.5)])["next_load_kg"] is None  # no more plates
+
+
+def test_next_load_keeps_to_the_smallest_increase_of_the_exercise():
+    bench = EXERCISES[EX]
+    assert coach.next_load(GYM_DOC, bench, 60, "total", 4) == 100  # few plates there
+    cable = {"equipment_kinds": ["cable_stack"]}
+    stack = {"kind": "cable_stack", "attributes": {"increment_kg": 5, "max_kg": 60}}
+    assert coach.next_load({"equipment": [stack]}, cable, 40, "total", 6) == 50
+    assert coach.next_load({"equipment": [stack]}, cable, 55, "total", 6) is None
+    assert coach.next_load({"equipment": []}, cable, 40, "total", 6) == 46  # the only number there is
+    assert coach.next_load({"equipment": [stack]}, {**cable, "name_en": "Assisted pull-up"}, 40, "total") is None
+    sessions = [session("2026-12-20", [8, 8, 8])]
+    never = content()
+    never["exercises"][0]["increase_kg"] = 0
+    row = coach.progression(never, RT, sessions, EXERCISES, GYM_DOC)[0]
+    assert (row["status"], row["next_load_kg"], row["increase_kg"]) == ("increase", None, 0)
+    changed = coach.apply_changes(content(), [{"op": "update", "key": "e1", "fields": {"increase_kg": 2}}])
+    assert coach.progression(changed, RT, sessions, EXERCISES, GYM_DOC)[0]["next_load_kg"] == 62.5
+
+
+def test_smallest_increase_must_be_a_number():
+    def codes(value):
+        wanted = content()
+        wanted["exercises"][0]["increase_kg"] = value
+        found = validate_routine(wanted, EXERCISES, GYM_DOC)
+        return [e["code"] for e in found["errors"] + found["warnings"] if "increase_kg" in e["message"]]
+
+    assert [codes(v) for v in (None, 0, 2.5)] == [[], [], []]
+    assert [codes(v) for v in (-1, "5", True, 500)] == [["invalid_content"]] * 4
 
 
 def test_weeks_include_the_empty_ones_and_cardio():
