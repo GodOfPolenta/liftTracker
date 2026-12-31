@@ -107,14 +107,14 @@
     <string name="workout_finishing">Salvataggio…</string>
     <string name="home_server">Server (backup e analisi)</string>
     <string name="server_title">Server</string>
-    <string name="server_intro">Puoi inviare al tuo server liftTracker gli allenamenti conclusi e le registrazioni dei sensori. È facoltativo: l\'app funziona anche senza.</string>
+    <string name="server_intro">Collega l\'app a un server liftTracker: il tuo, o quello di chi ti ha invitato. Indirizzo e codice te li dà chi gestisce il server. Se il server è tuo, apri liftTracker dal browser e crea lì il codice: Impostazioni, Dispositivi, Collega un dispositivo.</string>
     <string name="server_url">Indirizzo del server</string>
     <string name="server_url_hint">Per esempio http://192.168.1.10:8000</string>
     <string name="server_url_invalid">Inserisci un indirizzo http:// o https://</string>
     <string name="server_cleartext_warning">Questo indirizzo non è nella tua rete locale e non usa HTTPS: il token e i tuoi dati viaggerebbero senza cifratura. Usa un indirizzo https://.</string>
     <string name="server_code">Codice</string>
-    <string name="server_code_hint">Nell\'app web apri Impostazioni, Dispositivi, \"Collega un dispositivo\". Va bene anche un token lt_.</string>
-    <string name="server_code_missing">Inserisci il codice (8 caratteri) o un token lt_</string>
+    <string name="server_code_hint">8 caratteri. Vale una volta sola.</string>
+    <string name="server_code_missing">Inserisci il codice di 8 caratteri</string>
     <string name="server_qr_hint">In alternativa, inquadra il codice QR con la fotocamera del telefono: il collegamento avviene da solo.</string>
     <string name="pair_title">Collegarsi a questo server?</string>
     <string name="pair_text">Riceverà i tuoi allenamenti e i dati sulla salute. Collegati solo se conosci questo indirizzo.</string>
@@ -132,7 +132,8 @@
     <string name="server_testing">Prova in corso…</string>
     <string name="server_test_ok">Connessione riuscita.</string>
     <string name="server_test_unauthorized">Token errato (401).</string>
-    <string name="server_test_unreachable">Server non raggiungibile.</string>
+    <string name="server_test_unreachable">Il server non risponde. Controlla l\'indirizzo e la connessione a internet. Se sono a posto, chiedi a chi gestisce il server.</string>
+    <string name="server_unreachable_local">Il server non risponde. Controlla l\'indirizzo, che il server sia acceso e che il telefono sia sulla stessa rete del server.</string>
     <string name="server_test_other">Risposta inattesa dal server (codice %1$d).</string>
     <string name="download_title">Scarica storico</string>
     <string name="download_into_profile">Gli allenamenti verranno salvati nel profilo \"%1$s\".</string>
@@ -374,7 +375,7 @@
     <string name="welcome_phone">Solo questo telefono</string>
     <string name="welcome_server">Collega un server</string>
     <string name="welcome_phone_text">Se scegli Solo questo telefono, gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia, per non perderli.</string>
-    <string name="welcome_server_text">Se colleghi un tuo server liftTracker, hai gli stessi dati su tutti i tuoi dispositivi.</string>
+    <string name="welcome_server_text">Se qualcuno ti ha invitato sul suo server, o ne hai uno tuo, scegli Collega un server: i tuoi dati stanno su quel server, li conserva chi lo gestisce e li trovi su tutti i tuoi dispositivi.</string>
     <string name="more_phone_page">Usa la nuova app su questo telefono</string>
     <string name="more_phone_page_desc">Gli allenamenti registrati finora non vengono spostati lì: restano in “Allenamenti registrati prima”.</string>
     <string name="more_server_phone_desc">Gli allenamenti di questo telefono si possono caricare sul server.</string>

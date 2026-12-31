@@ -136,6 +136,6 @@ struct CheckLine: Identifiable, Equatable {
         }
         return line(
             "server", status == .ok ? .ok : .problem, "check_server",
-            ServerScreen.text(status, code: facts.serverCode), advice: L("check_server_advice"))
+            ServerScreen.text(status, code: facts.serverCode, advised: true), advice: L("check_server_advice"))
     }
 }

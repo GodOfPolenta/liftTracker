@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { afterSaving, countPlates, type GymForm, fromForm, hasGear, incomplete, inUnit, nextRange, OTHER_KINDS, type OtherKind, type Part, plateSizes, takeAway, toggleGear, togglePlate, toForm, usualBar, written } from "../lib/gymform";
 import { GEAR, type Gear, type Lines, moreAccessories, isCalled, known, searchGear } from "../lib/gear";
-import { canEdit, chooseGym, type GymContents, isMine, itemText, saveCopy } from "../lib/gyms";
+import { canEdit, chooseGym, type GymContents, gymInUse, isMine, itemText, saveCopy } from "../lib/gyms";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { LOCAL_BUILD, SERVER } from "../lib/local";
 import type { MessageKey } from "../lib/messages";
@@ -12,7 +12,7 @@ import { getState, save, saveLeaving } from "../lib/store";
 import type { Equipment } from "../lib/types";
 import { type System, type Units, unitsOf } from "../lib/units";
 import { AskAbout } from "./Chat";
-import { useAround } from "../lib/around";
+import { markSeen, useAround } from "../lib/around";
 import { ShareCode } from "./GymCode";
 import { closesOnEnter, goBack, Heads, Icon, type Leave, LoadField, navigate, NumberField, Page, useLeaving, useStore, useT, useUnits } from "../ui";
 
@@ -59,7 +59,8 @@ function GymView(props: { id: string }) {
   const state = useStore();
   const t = useT();
   const gym = state.gyms.get(props.id)!;
-  const used = state.profile.default_gym_id === gym.id;
+  const used = gymInUse(state)?.id === gym.id;
+  useEffect(() => markSeen(state.me?.id, [props.id]), [props.id]);
   const edit = async () => {
     if (!(await ask({ text: t("gym.copyAsk"), action: t("gym.copy") }))) return;
     const now = getState().gyms.get(props.id);
@@ -86,7 +87,10 @@ function GymEdit(props: { id?: string }) {
   const [id] = useState(() => props.id ?? uuidv7());
   const stored = state.gyms.get(id);
   const [typed, setForm] = useState<GymForm>(() => ({ ...toForm(stored, u.system), ...(stored ? {} : { name: t("gym.mine") }) }));
-  const [isDefault, setDefault] = useState(state.profile.default_gym_id === id || state.gyms.size === 0);
+  const [isDefault, setDefault] = useState(() => {
+    const used = gymInUse(state);
+    return used ? used.id === id : !stored;
+  });
   const [saved, setSaved] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [size, setSize] = useState<number | null>(null);

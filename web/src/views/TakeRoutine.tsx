@@ -8,6 +8,8 @@ import { host } from "../lib/host";
 import { LOCAL_BUILD } from "../lib/local";
 import { platformOf, routineLink } from "../lib/pairing";
 import { loadsFor, machineStep } from "../lib/plates";
+import { plannedMuscles } from "../lib/plan";
+import { READY, type ReadyId, readyRoutine } from "../lib/ready";
 import { answerReceived, useReceived } from "../lib/received";
 import { cleanShared, dataOf, type Fitted, fitted, fromWorkout, inLetters, type Shared, toKeep, unpack, withOwn } from "../lib/shared";
 import { ask } from "../lib/question";
@@ -15,10 +17,11 @@ import { getState, readCatalog, save, type State } from "../lib/store";
 import type { MessageKey } from "../lib/messages";
 import type { RoutineContent } from "../lib/types";
 import { unitsOf } from "../lib/units";
-import { navigate, Page, useLocale, useStore, useT } from "../ui";
+import { exerciseCount, Icon, navigate, Page, useLocale, useStore, useT } from "../ui";
 import { useAskAssistant } from "./Chat";
 import { takeAnswer } from "./OwnAi";
 import { RoutineList } from "./RoutineList";
+import { WorkoutIcon } from "./WorkoutIcon";
 
 export function fit(shared: Shared, state: State): Fitted {
   const gym = gymInUse(state);
@@ -40,8 +43,9 @@ export function keepIt(shared: Shared, content: RoutineContent, options: { once:
   return kept.routine.id;
 }
 
-/** What is in it, for this person. `heading`: whose it is; `onTaken`: it is among their routines; `onDecline`: they do not want it. */
-function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void; onDecline: () => void }) {
+/** What is in it, for this person. `heading`: whose it is; `onTaken`: it is among their routines; `onDecline`: they do not want it;
+ *  `ready`: nobody sent it, it is one of the app. */
+function Take(props: { shared: Shared; heading: MessageKey; ready?: ReadyId; onTaken?: () => void; onDecline?: () => void }) {
   const state = useStore();
   const t = useT();
   const { shared } = props;
@@ -49,7 +53,7 @@ function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void
   const assistant = useAskAssistant();
   const mine = useMemo(() => fit(shared, state), [shared, state]);
   const take = (once = false) => {
-    const id = keepIt(shared, mine.content, { once, received: true });
+    const id = keepIt(shared, mine.content, { once, received: !props.ready });
     props.onTaken?.();
     return id;
   };
@@ -57,7 +61,8 @@ function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void
   const loaded = mine.content.exercises.some((e) => !e.estimated && e.sets.some((s) => s.load_kg != null));
   const estimated = mine.content.exercises.some((e) => e.estimated);
   return (
-    <Page narrow title={shared.name} back="/routines">
+    <Page narrow title={shared.name} back={props.ready ? "/ready" : "/routines"}>
+      {props.ready && <p>{t("ready.example")}{props.ready === "bodyweight" && ` ${t("ready.noPull")}`}</p>}
       {(name || gym || shared.message) && (
         <section className="panel">
           {name && <b>{t(props.heading, { name })}</b>}
@@ -67,7 +72,7 @@ function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void
       )}
       <RoutineList content={mine.content} exercises={withOwn(shared, state.exercises)} missing={mine.missing} />
       {shared.unknown > 0 && <p className="error">{t(shared.unknown === 1 ? "shared.unknown" : "shared.unknowns", { n: shared.unknown })}</p>}
-      {(loaded || estimated || mine.missing.length > 0) && (
+      {(loaded || estimated || mine.missing.length > 0) && !props.ready && (
         <p className="muted">
           {loaded && `${t(gym ? "received.loadsGym" : "received.loads")} `}
           {estimated && `${t("received.estimated")} `}
@@ -80,7 +85,7 @@ function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void
         </button>
       </div>
       <div className="stack">
-        {!LOCAL_BUILD && (
+        {!LOCAL_BUILD && !props.ready && (
           <button className="big twoline" onClick={() => open(`/routines/${take(true)}`)}>
             {t("received.once")}
             <small>{t("received.onceHelp")}</small>
@@ -108,12 +113,58 @@ function Take(props: { shared: Shared; heading: MessageKey; onTaken?: () => void
             {t("received.assistant")}
           </button>
         )}
-        <button className={props.onTaken ? "big danger" : "big"} onClick={props.onDecline}>
-          {t(props.onTaken ? "received.decline" : "received.no")}
-        </button>
+        {props.onDecline && (
+          <button className={props.onTaken ? "big danger" : "big"} onClick={props.onDecline}>
+            {t(props.onTaken ? "received.decline" : "received.no")}
+          </button>
+        )}
       </div>
     </Page>
   );
+}
+
+/** The button that leads to them, for who has no routine. */
+export function ReadyEntry() {
+  const t = useT();
+  return (
+    <button className="big" onClick={() => navigate("/ready")}>
+      {t("ready.choose")}
+    </button>
+  );
+}
+
+/** Routines to start from: one for each kind of place, and nothing to answer. */
+export function ReadyRoutines() {
+  const { exercises } = useStore();
+  const t = useT();
+  return (
+    <Page narrow title={t("ready.title")} back="/routines">
+      <p>{t("ready.help")}</p>
+      <div className="rows">
+        {READY.map((id) => {
+          const { content } = readyRoutine(id, exercises, t);
+          return (
+            <button key={id} className="row" onClick={() => navigate(`/ready/${id}`)}>
+              <WorkoutIcon sets={plannedMuscles({ content }, exercises)} exercises={[]} />
+              <span className="grow">
+                <b>{t(`ready.${id}`)}</b>
+                <small>{exerciseCount(t, { content })}</small>
+              </span>
+              <Icon name="next" size={20} />
+            </button>
+          );
+        })}
+      </div>
+      <p className="muted">{t("ready.health")}</p>
+    </Page>
+  );
+}
+
+export function TakeReady(props: { id: ReadyId }) {
+  const { exercises } = useStore();
+  const t = useT();
+  const shared = useMemo(() => readyRoutine(props.id, exercises, t), [props.id, exercises, t]);
+  return <Take shared={shared} heading="received.by" ready={props.id} />;
 }
 
 /** Sent by a friend through the server. */

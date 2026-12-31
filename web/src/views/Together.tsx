@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
-import { type Around, answerLater, askingCoaches, byLast, CHOICES, type Friend, type Named, readAround, setAround, useAround } from "../lib/around";
+import { type Around, answerLater, askingCoaches, byLast, CHOICES, type Friend, GROUPS, markSeen, type Named, readAround, setAround, useAround } from "../lib/around";
 import { capital, pastDay } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { receivedPath, useReceived } from "../lib/received";
@@ -47,6 +47,10 @@ export function Together() {
   const there = useStats<{ friends: Friend[] }>(copy?.connected ? "/api/v1/me/copy/friends" : null);
   const [error, setError] = useState<MessageKey | null>(null);
   useEffect(() => void readAround(), []);
+  const inGroup = (around?.groups.length ?? 0) > 0;
+  useEffect(() => {
+    if (inGroup) markSeen(getState().me?.id, [GROUPS]);
+  }, [inGroup]);
 
   const put = async (path: string, body: unknown) => {
     setError(null);

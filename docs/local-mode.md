@@ -22,6 +22,7 @@ treadmill page and go to a server if one is connected later.
 ## First start
 
 The first page explains where the data are and has two ways on: **begin**, or **load a backup**. A name is optional.
+Ready routines (`shared-routine.md`) work here too.
 Inside the phone apps there is a third, **connect a server** (`serverOpen` in `app-host.md`): the page is also what one sees after
 "Delete everything", when the app no longer asks where to keep the data. The same line is in Settings, so nothing has to be deleted
 first: the app offers to upload the workouts of the phone to the server ("To a server and back"). In a browser the page says to open the server's address.

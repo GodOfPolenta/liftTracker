@@ -632,6 +632,7 @@ keep = (
     "mechanic",
     "force",
     "default_load_mode",
+    "unilateral",
     "media_ref",
 )
 for e in catalog:

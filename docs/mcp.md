@@ -1,6 +1,6 @@
 # MCP server
 
-Contract version: **0.36** (draft) · Status: under review · Implementation: the
+Contract version: **0.39** (draft) · Status: under review · Implementation: the
 "Implemented in backend …" sections; the rest later
 
 The backend exposes a [Model Context Protocol](https://modelcontextprotocol.io) server
@@ -283,7 +283,8 @@ Routines for a chosen gym, and for one workout.
 | `search_exercises`, validation | A gym with no equipment written down filters out nothing; validation adds the warning `equipment_unknown` |
 | `get_routine_guide` | "For a given gym" |
 
-A routine does not record the gym it was written for: its name says it. Warm-ups and plates follow the gym in use.
+A routine does not record the gym it was written for: its name says it. Warm-ups and plates follow the gym in use, which without a choice is the only one the user
+owns (`data-model.md`, `gym`).
 
 ## Implemented in backend 0.55
 
@@ -567,3 +568,4 @@ Predefined prompts for recurring flows:
 | 0.36 | Backend 0.72: `unilateral` in `search_exercises`; the times of a set held, and of its two sides, in what was done |
 | 0.37 | Backend 0.74: kettlebells apart from dumbbells in `get_equipment`, `search_exercises`, validation and progression |
 | 0.38 | Backend 0.76: `increase_kg` of a routine exercise, in `propose_routine_patch`, validation and `get_progression`; no next load for machines that help |
+| 0.39 | Backend 0.77: a gym that somebody shares is `in_use` only when the user chose it |

@@ -84,6 +84,18 @@ const listen = (l: () => void) => {
 
 /** The person who had the tab the last time: it is in its place from the start, and stays without a network. */
 const TAB = "lifttracker.people";
+/** Gyms and groups whose line on the home page was followed on this device, each after the person's id. */
+const SEEN = "lifttracker.seen";
+const seenBy = () => (localStorage.getItem(SEEN) ?? "").split(",").filter(Boolean);
+export const GROUPS = "groups";
+export const isSeen = (me: string | undefined, what: string): boolean => seenBy().includes(`${me}:${what}`);
+
+export function markSeen(me: string | undefined, what: string[]): void {
+  if (other() || !me || what.every((w) => isSeen(me, w))) return;
+  localStorage.setItem(SEEN, [...new Set([...seenBy(), ...what.map((w) => `${me}:${w}`)])].join(","));
+  tell({});
+}
+
 /** Coaches told "Not now" on this device. */
 const LATER = "lifttracker.seenCoaches";
 const later = () => (localStorage.getItem(LATER) ?? "").split(",").filter(Boolean);

@@ -46,6 +46,7 @@ import io.github.lifttracker.app.ui.components.SecondaryButton
 import io.github.lifttracker.app.ui.components.rememberAskFirst
 import io.github.lifttracker.app.ui.components.rememberBlocked
 import io.github.lifttracker.app.ui.pairing.claimFailureText
+import io.github.lifttracker.app.ui.pairing.unreachableText
 import io.github.lifttracker.app.ui.theme.extraColors
 import io.github.lifttracker.core.sync.ClaimResult
 import io.github.lifttracker.core.sync.ConnectionStatus
@@ -112,20 +113,28 @@ fun ServerSettingsScreen(
                 enabled = !state.claiming,
             )
             if (state.claiming) Text(stringResource(R.string.pair_connecting))
-            state.claimFailure?.let { ClaimFailure(it, blocked) }
+            state.claimFailure?.let { ClaimFailure(it, address, blocked) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SecondaryButton(
-                    stringResource(R.string.server_test),
-                    onClick = { askFirst(address, vm::test) },
-                    // A code cannot be tested without spending it.
-                    enabled = !state.testing && (Credential.isToken(state.token) || state.saved),
-                )
-                SecondaryButton(stringResource(R.string.server_remove), onClick = { askRemove = true }, danger = true)
+                // A code cannot be tested without spending it.
+                if (Credential.isToken(state.token) || state.saved) {
+                    SecondaryButton(
+                        stringResource(R.string.server_test),
+                        onClick = { askFirst(address, vm::test) },
+                        enabled = !state.testing,
+                    )
+                }
+                if (sync.config != null) {
+                    SecondaryButton(
+                        stringResource(R.string.server_remove),
+                        onClick = { askRemove = true },
+                        danger = true,
+                    )
+                }
             }
             if (state.saved) Text(stringResource(R.string.server_saved))
             if (state.testing) Text(stringResource(R.string.server_testing))
-            state.status?.let { StatusText(it, state.httpCode, blocked) }
-            DownloadSection(state, blocked) { askFirst(address, vm::downloadHistory) }
+            state.status?.let { StatusText(it, state.httpCode, address, blocked) }
+            DownloadSection(state, address, blocked) { askFirst(address, vm::downloadHistory) }
         }
     }
     if (askRemove) {
@@ -149,12 +158,13 @@ private val ServerSettingsState.unreachable: Boolean
 @Composable
 private fun ClaimFailure(
     failure: ClaimResult,
+    address: String,
     blocked: Boolean,
 ) {
     if (blocked && failure == ClaimResult.Unreachable) {
         LocalNetworkNotice()
     } else {
-        Text(claimFailureText(failure), color = MaterialTheme.colorScheme.error)
+        Text(claimFailureText(failure, address), color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -244,6 +254,7 @@ private fun MoveDialog(
 @Composable
 private fun DownloadSection(
     state: ServerSettingsState,
+    address: String,
     blocked: Boolean,
     onDownload: () -> Unit,
 ) {
@@ -287,7 +298,7 @@ private fun DownloadSection(
             } else {
                 Text(
                     if (r.code == null) {
-                        stringResource(R.string.server_test_unreachable)
+                        unreachableText(address)
                     } else {
                         stringResource(R.string.server_test_other, r.code)
                     },
@@ -304,6 +315,7 @@ private fun DownloadSection(
 private fun StatusText(
     status: ConnectionStatus,
     httpCode: Int?,
+    address: String,
     blocked: Boolean,
 ) {
     if (blocked && status == ConnectionStatus.UNREACHABLE) {
@@ -314,7 +326,7 @@ private fun StatusText(
         when (status) {
             ConnectionStatus.OK -> stringResource(R.string.server_test_ok)
             ConnectionStatus.UNAUTHORIZED -> stringResource(R.string.server_test_unauthorized)
-            ConnectionStatus.UNREACHABLE -> stringResource(R.string.server_test_unreachable)
+            ConnectionStatus.UNREACHABLE -> unreachableText(address)
             ConnectionStatus.OTHER -> stringResource(R.string.server_test_other, httpCode ?: 0)
         },
         color =

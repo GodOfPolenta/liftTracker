@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useState } from "react";
 import { figureModel } from "../lib/art";
-import { chooseGym, isMine } from "../lib/gyms";
+import { markSeen } from "../lib/around";
+import { chooseGym, gymInUse, isMine, sharedGyms } from "../lib/gyms";
 import { host, settingsSubjects } from "../lib/host";
 import { nowIso } from "../lib/ids";
 import { LOCAL_BUILD, SERVER } from "../lib/local";
@@ -99,7 +100,7 @@ export function More() {
   const [find, setFind] = useFind();
   const syncText = useSyncText();
   const trouble = state.sync.status === "error" || state.sync.status === "unauthorized" || state.failed.size > 0;
-  const gym = profile.default_gym_id ? state.gyms.get(profile.default_gym_id) : undefined;
+  const gym = gymInUse(state);
   const rest = t("more.restIs", { n: profile.default_rest_s ?? DEFAULT_REST_S });
   const { data: feedback, failed: noFeedback } = useFeedback(SERVER);
   // In its place from the start: a row that comes with the answer would push the others down under a finger.
@@ -194,7 +195,9 @@ export function Training() {
   const t = useT();
   const [, setProfile] = useProfile();
   const gyms = [...state.gyms.values()].filter((g) => !g.deleted_at);
-  const used = state.profile.default_gym_id;
+  const used = gymInUse(state)?.id;
+  const others = sharedGyms(state).map((g) => g.id).join(",");
+  useEffect(() => markSeen(state.me?.id, others.split(",").filter(Boolean)), [others]);
   return (
     <Page title={t("more.training")} back="/more" narrow>
       <h2 {...at("gym")}>{t("more.gym")}</h2>

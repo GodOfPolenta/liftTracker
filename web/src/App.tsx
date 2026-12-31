@@ -30,7 +30,8 @@ import { RoutineEdit } from "./views/RoutineEdit";
 import { RoutineOnly, RoutinePage } from "./views/RoutinePage";
 import { RoutineQr, ShareRoutine } from "./views/ShareRoutine";
 import { OwnAi, OwnAiAnswer } from "./views/OwnAi";
-import { FromWorkout, PasteLink, RoutineForOthers, TakeLink, TakeReceived } from "./views/TakeRoutine";
+import { isReady } from "./lib/ready";
+import { FromWorkout, PasteLink, RoutineForOthers, ReadyRoutines, TakeLink, TakeReady, TakeReceived } from "./views/TakeRoutine";
 import { Routines } from "./views/Routines";
 import { Devices } from "./views/Devices";
 import { Begin, Pair, Setup, Unreadable, Welcome } from "./views/Setup";
@@ -118,7 +119,7 @@ export function App() {
   const tab = seen && openedTab() === "" ? "routines" : openedTab();
   let view;
   // Someone else's pages have nothing to train with and nothing to set up.
-  if (seen && ["", "workout", "more", "assistant", "gym", "people", "coach", "received", "routine"].includes(section)) view = <Routines />;
+  if (seen && ["", "workout", "more", "assistant", "gym", "people", "coach", "received", "routine", "ready"].includes(section)) view = <Routines />;
   else if (section === "workout") view = <WorkoutLive />;
   else if (section === "assistant") view = <Chat />;
   else if (people) {
@@ -140,6 +141,7 @@ export function App() {
     else view = <RoutinePage key={id} routine={routine} />;
   }
   else if (section === "routine") view = id ? <TakeLink key={id} data={id} copy={route[2] === "copy"} /> : <PasteLink />;
+  else if (section === "ready") view = isReady(id) ? <TakeReady key={id} id={id} /> : <ReadyRoutines />;
   else if (LOCAL_BUILD && section === "ownai") view = id === "answer" ? <OwnAiAnswer /> : <OwnAi key={id} paste={id === "paste"} />;
   else if (section === "received" && id) view = <TakeReceived key={id} id={id} />;
   else if (section === "routines") view = <Routines />;

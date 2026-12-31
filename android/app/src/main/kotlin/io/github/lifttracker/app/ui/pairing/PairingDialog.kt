@@ -19,6 +19,7 @@ import io.github.lifttracker.app.ui.components.LocalNetworkNotice
 import io.github.lifttracker.app.ui.components.TextAction
 import io.github.lifttracker.app.ui.components.rememberBlocked
 import io.github.lifttracker.core.sync.ClaimResult
+import io.github.lifttracker.core.sync.ServerUrl
 
 @Composable
 fun PairingDialog(
@@ -63,19 +64,29 @@ private fun PairingText(
         if (blocked) {
             LocalNetworkNotice()
         } else {
-            state.failure?.let { Text(claimFailureText(it), color = error) }
+            state.failure?.let { Text(claimFailureText(it, state.link.server), color = error) }
         }
     }
 }
 
 /** Why a code did not connect, in plain words; also used by the server settings. */
 @Composable
-fun claimFailureText(failure: ClaimResult): String =
+fun claimFailureText(
+    failure: ClaimResult,
+    server: String,
+): String =
     when (failure) {
         ClaimResult.WrongCode -> stringResource(R.string.pair_wrong_code)
         ClaimResult.TooManyAttempts -> stringResource(R.string.pair_too_many)
         ClaimResult.ServerTooOld -> stringResource(R.string.pair_server_too_old)
-        ClaimResult.Unreachable -> stringResource(R.string.server_test_unreachable)
+        ClaimResult.Unreachable -> unreachableText(server)
         is ClaimResult.Unexpected -> stringResource(R.string.server_test_other, failure.httpCode)
         is ClaimResult.Connected -> stringResource(R.string.server_test_ok)
     }
+
+/** What to check when [server] gives no answer: at home it is the network, elsewhere the address and the connection. */
+@Composable
+fun unreachableText(server: String): String {
+    val local = ServerUrl.hostOf(server)?.let(ServerUrl::isPrivateHost) == true
+    return stringResource(if (local) R.string.server_unreachable_local else R.string.server_test_unreachable)
+}

@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiFailure } from "../lib/api";
 import type { GymDone } from "../lib/chat";
-import { itemText } from "../lib/gyms";
+import { gymInUse, itemText } from "../lib/gyms";
 import type { MessageKey } from "../lib/messages";
 import { isKettlebell } from "../lib/plates";
 import { sync } from "../lib/store";
@@ -29,7 +29,7 @@ function groups(items: Equipment[]): { title: MessageKey; items: Equipment[] }[]
 export function GymChangeCard(props: { done: GymDone; decide: (id: string, answer: GymAnswer) => Promise<string | null>; reload: () => void }) {
   const t = useT();
   const u = useUnits();
-  const { gyms, profile } = useStore();
+  const { gyms, profile, me } = useStore();
   const { done } = props;
   const { change } = done;
   const [decided, setDecided] = useState<{ status: "approved" | "dismissed"; gym: string | null } | null>(null);
@@ -67,7 +67,7 @@ export function GymChangeCard(props: { done: GymDone; decide: (id: string, answe
       setBusy(false);
     }
   };
-  const inUse = profile.default_gym_id ? gyms.get(profile.default_gym_id) : undefined;
+  const inUse = gymInUse({ profile, gyms, me });
   const text = (e: Parameters<typeof itemText>[0]) => itemText(e, u.marked, t("gym.endless"));
   return (
     <section className="panel">

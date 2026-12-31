@@ -73,6 +73,12 @@ describe("tabs", () => {
     expect(paths(openTabOf(nav("routines", "/", "/routines", "/routines/a", "/routines/a/edit"), none(), "routines", "/"))).toEqual(["routines", "/", "/routines"]);
   });
 
+  it("the list of what to do after the first profile does not wait under the first tab", () => {
+    const left = none();
+    const routines = openPage(nav("", "/welcome"), left, "/routines", "/", { replace: true });
+    expect(paths(openTabOf(routines, left, "", "/"))).toEqual(["", "/"]);
+  });
+
   it("have their first page also under one opened by its address", () => {
     const left = none();
     const home = openTabOf(nav(tabOf("/cardio/a"), "/cardio/a"), left, "", "/");

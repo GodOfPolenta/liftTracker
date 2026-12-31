@@ -50,7 +50,8 @@ final class ServerModel: ObservableObject {
     var hidesToken: Bool { Credential.isToken(token) && !showToken }
 
     /// A code cannot be tested without spending it.
-    var canTest: Bool { !testing && !claiming && (Credential.isToken(token) || saved) }
+    var showsTest: Bool { Credential.isToken(token) || saved }
+    var canTest: Bool { !testing && !claiming && showsTest }
 
     /// The token as pasted, without the spaces and line ends around or inside it.
     private var cleanToken: String { token.filter { !$0.isWhitespace } }

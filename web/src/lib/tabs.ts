@@ -31,7 +31,7 @@ export function tabOf(path: string): string {
   if (section === "cardio") return "history";
   if (section === "exercise") return "progress";
   if (section === "coach" || (section === "more" && (id === "groups" || id === "copy"))) return "people";
-  if (section === "routine" || section === "ownai") return "routines";
+  if (["routine", "ownai", "ready"].includes(section)) return "routines";
   return ["routines", "history", "progress", "people", "more"].includes(section) ? section : "";
 }
 

@@ -16,6 +16,7 @@ import { ask } from "../lib/question";
 import { AssistantButton, ChatEntry } from "./Chat";
 import { useWhen } from "./Home";
 import { RoutineList } from "./RoutineList";
+import { ReadyEntry } from "./TakeRoutine";
 import { RoutineRow } from "./RoutineRow";
 import { forFriend, OUTCOMES, sendTo } from "./ShareRoutine";
 
@@ -170,6 +171,7 @@ export function Routines() {
           {t(other() ? "routines.new" : "home.createFirst")}
         </button>
       )}
+      {routines.length === 0 && state.proposals.length === 0 && !other() && <ReadyEntry />}
       {routines.length === 0 && <ChatEntry />}
       <div className="rows many">
         {routines.map((r) => (

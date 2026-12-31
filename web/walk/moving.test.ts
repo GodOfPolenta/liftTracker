@@ -111,3 +111,16 @@ test("the strip of the workout leads back to it, and a box over it closes alone"
   await page.locator(".restbar").click();
   await expect.poll(() => address(page)).toBe("/workout");
 });
+
+test("a workout with nothing ticked can be thrown away from the button that ends it", async () => {
+  const { page } = await demo.open("/workout");
+  const end = page.getByRole("button", { name: "Termina", exact: true }).first();
+  await end.click();
+  await page.locator("dialog").waitFor();
+  // Sooner it would be the second tap of a double tap.
+  await page.waitForTimeout(400);
+  await page.locator("dialog").getByRole("button", { name: "Scarta allenamento" }).click();
+  await page.locator("dialog").waitFor({ state: "detached" });
+  await expect.poll(() => address(page)).not.toBe("/workout");
+  expect(await page.locator(".restbar").count()).toBe(0);
+});

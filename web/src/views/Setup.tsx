@@ -282,6 +282,8 @@ export function Welcome() {
   ] as const;
   const onPhone = platformOf(navigator.userAgent, navigator.maxTouchPoints) !== "other";
   const steps = all.filter(([path]) => (path === "/more/devices" ? !onPhone && !LOCAL_BUILD : path !== "/more/import" || !LOCAL_BUILD));
+  // The page of a tab opens that tab: left under the first one, this page would come back at every tap there.
+  const open = (path: string) => navigate(path, { replace: path === "/routines" });
   return (
     <main className="setup">
       <header className="welcome">
@@ -291,7 +293,7 @@ export function Welcome() {
       </header>
       <div className="rows">
         {steps.map(([path, title, help]) => (
-          <button key={path} className="row" onClick={() => navigate(path)}>
+          <button key={path} className="row" onClick={() => open(path)}>
             <span className="grow">
               <b>{t(title)}</b>
               <small>{t(help)}</small>

@@ -70,7 +70,7 @@ export function routinesInTurn(routines: Iterable<Routine>, done: Workout[], now
 }
 
 /** Sets per catalog muscle the routine plans, counted as in docs/stats.md. */
-export function plannedMuscles(routine: Routine, exercises: Map<string, Exercise>): Record<string, number> {
+export function plannedMuscles(routine: Pick<Routine, "content">, exercises: Map<string, Exercise>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const item of routine.content.exercises) {
     const e = exercises.get(item.exercise_id);

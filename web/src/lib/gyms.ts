@@ -27,9 +27,19 @@ export function freeName(name: string, taken: string[]): string {
   return free;
 }
 
-/** The gym this person trains in; without a choice, the first one. */
-export function gymInUse(s: Pick<ReturnType<typeof getState>, "profile" | "gyms">): Gym | undefined {
-  return s.profile.default_gym_id ? s.gyms.get(s.profile.default_gym_id) : [...s.gyms.values()][0];
+type WithGyms = Pick<ReturnType<typeof getState>, "profile" | "gyms"> & { me?: { id: string } | null };
+
+/** The gym this person trains in: the one they chose, else the only one of their own. Never someone else's without a choice. */
+export function gymInUse(s: WithGyms): Gym | undefined {
+  const chosen = s.profile.default_gym_id ? s.gyms.get(s.profile.default_gym_id) : undefined;
+  if (chosen && !chosen.deleted_at) return chosen;
+  const own = [...s.gyms.values()].filter((g) => !g.deleted_at && isMine(g, s.me?.id));
+  return own.length === 1 ? own[0] : undefined;
+}
+
+/** Those of other people, to choose from. */
+export function sharedGyms(s: WithGyms): Gym[] {
+  return [...s.gyms.values()].filter((g) => !g.deleted_at && !isMine(g, s.me?.id));
 }
 
 export function chooseGym(id: string | null): void {
