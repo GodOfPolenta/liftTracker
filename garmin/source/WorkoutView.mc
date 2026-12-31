@@ -624,13 +624,14 @@ class WorkoutView extends WatchUi.View {
         }
         if (far) {
             // The time after it, on the same line: above the name it would read as a second clock.
-            pair(dc, below, distance(set[S_METRES], 100), goal + (since >= 0 && bpm != null ? " · " + time : ""));
+            pair(dc, below, distance(set[S_METRES], 100), " / " + goal + (since >= 0 && bpm != null ? " · " + time : ""));
         } else if (goal.equals("") || set[S_GOAL] <= 0) {
             if (bpm != null) {
-                pair(dc, below, time, "");
+                // Started without a phone nobody measures the distance: the goal is only a reminder.
+                pair(dc, below, time, goal.equals("") ? "" : " · " + goal);
             }
         } else if (bpm != null && !time.equals("")) {
-            pair(dc, below, time, goal);
+            pair(dc, below, time, " / " + goal);
         } else {
             lineOf(dc, below, Lang.format(text(Rez.Strings.of_goal), [goal]), [Graphics.FONT_TINY, Graphics.FONT_XTINY], _muted);
         }
@@ -655,8 +656,7 @@ class WorkoutView extends WatchUi.View {
     }
 
     // What is done, and in grey what is aimed at.
-    private function pair(dc, y, done, goal) {
-        var rest = goal.equals("") ? "" : " / " + goal;
+    private function pair(dc, y, done, rest) {
         var font = fitting(dc, done + rest, [Graphics.FONT_TINY, Graphics.FONT_XTINY], room(dc, y, Graphics.FONT_XTINY));
         var x = part(dc, (width - dc.getTextWidthInPixels(done + rest, font)) / 2, y, font, done, _text);
         part(dc, x, y, font, rest, _muted);
