@@ -102,6 +102,12 @@ internal val THEN_HEIGHT = 14.dp
 internal val HEADER_ROOM = 37.dp
 internal val GROUP_ROOM = 12.dp
 private val LABEL_ROOM = 16.dp
+
+/** Heights of the lines of a tight header, and what they save together. */
+private val TIGHT_STATUS = 15.dp
+private val TIGHT_GROUP = 11.dp
+private val TIGHT_NAME = 16.dp
+internal val TIGHT_SAVED = 6.dp
 private val SWIPE_LEAST = 30.dp
 private const val FADE_OUTSIDE = 1.8f
 
@@ -121,7 +127,7 @@ fun WorkoutScreen(
     onMore: () -> Unit,
     onFinish: () -> Unit,
     onList: () -> Unit = {},
-    onNumbers: (setId: String) -> Unit = {},
+    onNumbers: (setId: String?) -> Unit = {},
 ) {
     // Just back from the list, which closed by itself: the finger may still be on its way.
     val taps = !state.listJustClosed
@@ -238,7 +244,14 @@ private fun BoxScope.SetHeader(
                 )
                 return@Column
             }
-            Text(statusLine(set, withRest = !set.resting), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            val tight = tightHeader(set, side)
+            Text(
+                statusLine(set, withRest = !set.resting),
+                // Where it always is, under the time of day: only what follows it moves up.
+                modifier = if (tight) Modifier.tightLine(TIGHT_STATUS, Alignment.Top) else Modifier,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+            )
             // The one on the list leaves the line on the set: only group and name give way.
             if (hint != null) {
                 Text(
@@ -249,7 +262,7 @@ private fun BoxScope.SetHeader(
                 )
                 return@Column
             }
-            GroupLine(set)
+            GroupLine(set, if (tight) Modifier.tightLine(TIGHT_GROUP) else Modifier)
             Text(
                 set.exercise,
                 style = MaterialTheme.typography.titleSmall,
@@ -258,11 +271,28 @@ private fun BoxScope.SetHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 // Nothing moves beside the icon of the rest.
-                modifier = if (set.resting) Modifier else Modifier.basicMarquee(),
+                modifier =
+                    (if (tight) Modifier.tightLine(TIGHT_NAME) else Modifier)
+                        .then(if (set.resting) Modifier else Modifier.basicMarquee()),
             )
         }
     }
 }
+
+/**
+ * On a small screen the three lines of a superset are set closer, which leaves the icon of the rest room. The same
+ * after the rest, so that nothing moves then.
+ */
+internal fun tightHeader(
+    set: SetToDo,
+    side: Dp,
+): Boolean = set.group != null && side < ROOMY_SIDE
+
+/** A line lower than the letters of its font would need: what goes past it is empty. */
+private fun Modifier.tightLine(
+    height: Dp,
+    align: Alignment.Vertical = Alignment.CenterVertically,
+): Modifier = height(height).wrapContentHeight(align, unbounded = true)
 
 /** The lines above the wheels have a fixed room: with large text they would end up on each other. */
 @Composable
@@ -538,10 +568,14 @@ internal fun quietButtonColors() =
 
 /** Which exercise of a superset or circuit this is; nothing for one on its own. */
 @Composable
-internal fun GroupLine(set: SetToDo) {
+internal fun GroupLine(
+    set: SetToDo,
+    modifier: Modifier = Modifier,
+) {
     set.group?.let {
         Text(
             it,
+            modifier = modifier,
             fontSize = 11.sp,
             lineHeight = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

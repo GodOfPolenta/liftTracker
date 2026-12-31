@@ -34,3 +34,23 @@ fun restIconSize(
     most: Float,
     least: Float,
 ): Float? = minOf(most, room - values).takeIf { it >= least }
+
+/** How long the numbers called back during a rest stay without a touch or the crown. */
+const val NUMBERS_STAY_MS = 8_000L
+
+/**
+ * In how long the rest comes back over numbers that were asked for, [sinceTouchMs] after the last touch or turn of
+ * the crown. Null with a screen reader, which takes its time: they stay.
+ */
+fun restReturnsInMs(
+    sinceTouchMs: Long,
+    screenReader: Boolean,
+): Long? = if (screenReader) null else (NUMBERS_STAY_MS - sinceTouchMs).coerceAtLeast(0)
+
+/** Of [REST_FADE_MS], what the rest takes to go; the numbers come after. */
+private const val REST_OUT = 0.4f
+
+/** Both with [left] going from 1, the rest, to 0, the numbers, at an even pace. */
+fun restAlpha(left: Float): Float = ((left - (1 - REST_OUT)) / REST_OUT).coerceIn(0f, 1f)
+
+fun numbersAlpha(left: Float): Float = ((1 - REST_OUT - left) / (1 - REST_OUT)).coerceIn(0f, 1f)

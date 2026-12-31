@@ -49,9 +49,9 @@ class WorkoutListTest {
     }
 
     @Test
-    fun aRunTooLongForALineBreaksBeforeItsLastValue() {
+    fun aLoadStaysOnOneLineHoweverLongItIs() {
         val one = ListRun(102.5, "kg", listOf(RunValue.Reps(12)), "reps each side")
-        assertEquals(text("102.5_kg_× 12_reps_each_side"), runsText(listOf(one), Locale.UK))
+        assertEquals(text("102.5_kg_×_12_reps_each_side"), runsText(listOf(one), Locale.UK))
         val more = ListRun(60.0, "kg", List(5) { RunValue.Reps(10) }, "reps")
         assertEquals(text("60_kg_×_10, 10, 10, 10, 10_reps"), runsText(listOf(more), Locale.UK))
     }
@@ -65,6 +65,23 @@ class WorkoutListTest {
             )
         assertEquals(text("10_kg_×_1:00, 1:00,_0:45\n2.5_km"), runsText(goals, Locale.UK))
         assertEquals("", runsText(emptyList(), Locale.UK))
+    }
+
+    @Test
+    fun theDetailGoesUnderTheIconWhenALineWouldBreakThenGetsSmaller() {
+        // Characters that fit beside the icon and under it, at two sizes.
+        fun fit(
+            line: String,
+            size: Int,
+            below: Boolean,
+        ) = line.length <= (if (below) 20 else 10) + size * 4
+        assertEquals(DetailFit("8 reps\n9 reps", below = false, size = 0), detailFit("8 reps\n9 reps", 2, ::fit))
+        assertEquals(DetailFit("60 kg × 8 reps", below = true, size = 0), detailFit("60 kg × 8 reps", 2, ::fit))
+        assertEquals(
+            DetailFit("3 sets\n102.5 kg × 12 reps", below = true, size = 0),
+            detailFit(text("3 sets_· 102.5 kg × 12 reps"), 2, ::fit),
+        )
+        assertEquals(1, detailFit("102.5 kg × 12 reps each", 2, ::fit).size)
     }
 
     @Test

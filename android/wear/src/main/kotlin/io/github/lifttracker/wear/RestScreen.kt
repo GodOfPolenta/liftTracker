@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.wear
 
+import android.os.SystemClock
+import android.view.accessibility.AccessibilityManager
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -18,8 +21,10 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -27,7 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.onPreRotaryScrollEvent
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -42,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import kotlinx.coroutines.delay
 
 private val ICON = 54.dp
 private val ICON_SMALL = 44.dp
@@ -63,8 +72,8 @@ private const val VALUES_LINE = 1.1f
 private val SMALL_AIR = 3.dp
 private const val VALUES_WIDTH = 0.82f
 
-/** Asks for the numbers of a set during its rest. */
-internal val LocalAskNumbers = staticCompositionLocalOf<(String) -> Unit> { {} }
+/** Asks for the numbers of a set during its rest; null gives the rest back. */
+internal val LocalAskNumbers = staticCompositionLocalOf<(String?) -> Unit> { {} }
 
 /**
  * The middle of the screen: during a rest the icon, the time left and what is to be done, then the numbers to change
@@ -81,14 +90,27 @@ internal fun BoxScope.RestOrNumbers(
     // Compose does without the animation when those of the system are turned off.
     val fade = remember(set.setId) { Animatable(if (set.resting) 1f else 0f) }
     LaunchedEffect(fade, set.resting) {
-        if (set.resting) fade.snapTo(1f) else fade.animateTo(0f, tween(REST_FADE_MS))
+        if (set.resting) fade.snapTo(1f) else fade.animateTo(0f, tween(REST_FADE_MS, easing = LinearEasing))
     }
     val shown = set.resting || fade.value > 0f
     val ask = LocalAskNumbers.current
     val open = { ask(set.setId) }
     var openedMs by remember(set.setId) { mutableStateOf<Long?>(null) }
+    var touchedMs by remember(set.setId) { mutableLongStateOf(SystemClock.uptimeMillis()) }
+    RestReturns(set.numbersAsked, touchedMs) { ask(null) }
+    val touches =
+        Modifier.pointerInput(set.setId) {
+            awaitPointerEventScope {
+                while (true) {
+                    // Only watched: whoever is under the finger still gets it.
+                    awaitPointerEvent(PointerEventPass.Initial)
+                    touchedMs = SystemClock.uptimeMillis()
+                }
+            }
+        }
     Box(
-        Modifier.fillMaxSize().onPreRotaryScrollEvent { event ->
+        Modifier.fillMaxSize().then(touches).onPreRotaryScrollEvent { event ->
+            touchedMs = SystemClock.uptimeMillis()
             val since = openedMs?.let { event.uptimeMillis - it }
             val swallowed = swallowsTurn(set.resting, since)
             if (set.resting) {
@@ -101,12 +123,29 @@ internal fun BoxScope.RestOrNumbers(
         Box(
             Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = if (set.resting) 0f else 1f - fade.value }
+                .graphicsLayer { alpha = if (set.resting) 0f else numbersAlpha(fade.value) }
                 // Not read out while they cannot be seen.
                 .then(if (set.resting) Modifier.clearAndSetSemantics {} else Modifier),
             content = numbers,
         )
-        if (shown) Rest(set, side, { if (set.resting) 1f else fade.value }, open, takesCrown = !hasWheels)
+        if (shown) Rest(set, side, { if (set.resting) 1f else restAlpha(fade.value) }, open, takesCrown = !hasWheels)
+    }
+}
+
+/** Gives the rest back when the numbers it was left for have not been touched for a while. */
+@Composable
+private fun RestReturns(
+    asked: Boolean,
+    touchedMs: Long,
+    onReturn: () -> Unit,
+) {
+    val context = LocalContext.current
+    val back by rememberUpdatedState(onReturn)
+    LaunchedEffect(asked, touchedMs) {
+        if (!asked) return@LaunchedEffect
+        val screenReader = context.getSystemService(AccessibilityManager::class.java).isTouchExplorationEnabled
+        delay(restReturnsInMs(SystemClock.uptimeMillis() - touchedMs, screenReader) ?: return@LaunchedEffect)
+        back()
     }
 }
 
@@ -119,7 +158,9 @@ private fun BoxScope.Rest(
     onOpen: () -> Unit,
     takesCrown: Boolean,
 ) {
-    val top = side * HEADER_TOP + HEADER_ROOM + if (set.group == null) 0.dp else GROUP_ROOM
+    val group = if (set.group == null) 0.dp else GROUP_ROOM
+    val saved = if (tightHeader(set, side)) TIGHT_SAVED else 0.dp
+    val top = side * HEADER_TOP + HEADER_ROOM + group - saved
     val below = if (set.next == null) 0.dp else THEN_HEIGHT + thenAir(side)
     // Without wheels nothing else would hear the crown.
     val crown = remember { FocusRequester() }

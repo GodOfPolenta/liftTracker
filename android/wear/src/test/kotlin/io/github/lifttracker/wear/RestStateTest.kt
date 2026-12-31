@@ -61,6 +61,23 @@ class RestStateTest {
     }
 
     @Test
+    fun theRestComesBackAfterEightSecondsUntouchedButNotWithAScreenReader() {
+        assertEquals(NUMBERS_STAY_MS, restReturnsInMs(0, screenReader = false))
+        assertEquals(1_000L, restReturnsInMs(7_000L, screenReader = false))
+        assertEquals(0L, restReturnsInMs(9_000L, screenReader = false))
+        assertNull(restReturnsInMs(0, screenReader = true))
+    }
+
+    @Test
+    fun theRestIsGoneBeforeTheNumbersCome() {
+        assertEquals(1f, restAlpha(1f), 0.001f)
+        assertEquals(0f, numbersAlpha(1f), 0f)
+        assertEquals(0f, restAlpha(0.6f), 0.001f)
+        assertEquals(0f, numbersAlpha(0.6f), 0.001f)
+        assertEquals(1f, numbersAlpha(0f), 0.001f)
+    }
+
+    @Test
     fun theFirstTurnOfTheCrownOnlyBringsBackTheNumbers() {
         assertTrue(swallowsTurn(resting = true, sinceOpenedMs = null))
         assertTrue(swallowsTurn(resting = false, sinceOpenedMs = REST_FADE_MS - 1L))

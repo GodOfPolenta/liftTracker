@@ -129,6 +129,8 @@ data class SetToDo(
     val icon: String? = null,
     /** The rest is shown with the icon and the values to do, instead of the numbers to change. */
     val resting: Boolean = false,
+    /** The numbers were called back during a rest, which returns by itself. */
+    val numbersAsked: Boolean = false,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 
@@ -226,7 +228,10 @@ fun workoutScreenState(
         set =
             state.view
                 ?.let { setToDo(it, nowMs, state.turned, state.turnedLoad) }
-                ?.let { it.copy(resting = showsRest(it, state.numbersSetId)) },
+                ?.let {
+                    val resting = showsRest(it, state.numbersSetId)
+                    it.copy(resting = resting, numbersAsked = !resting && showsRest(it, null))
+                },
         connected = state.connected,
         undo = undoButton(state.confirmation, state.view, nowElapsedMs),
         permissionMissing = state.permissionMissing,
