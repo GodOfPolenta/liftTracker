@@ -12,6 +12,7 @@ const exercises = new Map(
     ex("curl", { equipment_kinds: ["adjustable_dumbbell"], default_load_mode: "per_hand" }),
     ex("cable", { equipment_kinds: ["cable_stack"] }),
     ex("press", { equipment_kinds: ["machine"] }),
+    ex("bell", { equipment_kinds: ["fixed_weight"] }),
     ex("dip", { equipment_kinds: ["other"] }),
     ex("help", { name_en: "Assisted pull-up" }),
     ex("plank", { tracking_type: "duration" as Exercise["tracking_type"] }),
@@ -41,7 +42,7 @@ const didOf = (routine: Routine, did: Did[], more: Partial<Workout> = {}): Worko
   });
   return { id: "w", routine_id: "r", started_at: ago(1), ended_at: ago(1), exercises: [{ id: "e", planned_key: "a", exercise: { id: plan.exercise_id }, sets }], ...more } as unknown as Workout;
 };
-const offersOf = (routine: Routine, workouts: Workout[], more: { gym?: Gym | undefined; proposals?: Proposal[] } = {}) => nextLoads(routine, { exercises, workouts, proposals: [], gym, now: NOW, ...more });
+const offersOf = (routine: Routine, workouts: Workout[], more: { gym?: Gym | undefined; proposals?: Proposal[] } = {}) => nextLoads(routine, { exercises, workouts, proposals: [], gym, stepKg: 2.5, now: NOW, ...more });
 const steps = (routine: Routine, did: Did[], more: Partial<Workout> = {}, on: Gym | undefined = gym) => offersOf(routine, [didOf(routine, did, more)], { gym: on })[0]?.steps.map((s) => [s.from, s.to]);
 
 test("every set at the top of the range: the next load the gym can make", () => {
@@ -56,10 +57,18 @@ test("every set at the top of the range: the next load the gym can make", () => 
 
 test("no number is invented", () => {
   expect(steps(routineOf(three(40), "press"), [8, 8, 8])).toBeUndefined();
-  const plan = routineOf(three(40));
-  expect(offersOf(plan, [didOf(plan, [8, 8, 8])], { gym: undefined })).toEqual([]);
   expect(steps(routineOf(three(175)), [8, 8, 8])).toBeUndefined();
   expect(steps(routineOf([goal(null)]), [8])).toBeUndefined();
+});
+
+test("with no gym, or one without equipment, the usual step", () => {
+  const next = (plan: Routine, on?: Gym) => offersOf(plan, [didOf(plan, [8, 8, 8])], { gym: on })[0]?.steps.map((s) => s.to);
+  expect(next(routineOf(three(40)))).toEqual([42.5]);
+  expect(next(routineOf(three(40)), { ...gym, equipment: [] })).toEqual([42.5]);
+  expect(next(routineOf(three(40), "press"))).toEqual([42.5]);
+  expect(next(routineOf(three(40), "bench", { increase_kg: 5 }))).toEqual([45]);
+  expect(next(routineOf(three(40), "bench", { increase_kg: 1 }))).toEqual([41]);
+  expect(next(routineOf(three(16), "bell"))).toBeUndefined();
 });
 
 test("the exception of an exercise: at least so much, or never", () => {

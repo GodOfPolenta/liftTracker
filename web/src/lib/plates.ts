@@ -36,7 +36,7 @@ export function kindsIn(gym: Gym): Set<string> {
 }
 
 /** An exercise that needs a kettlebell has `fixed_weight` alone; one with dumbbells names all their kinds, and `kettlebell` when that does too. */
-const withKettlebell = (exercise: Exercise) => exercise.equipment_kinds.length === 1 && exercise.equipment_kinds[0] === "fixed_weight";
+export const withKettlebell = (exercise: Exercise) => exercise.equipment_kinds.length === 1 && exercise.equipment_kinds[0] === "fixed_weight";
 
 /** Whether an exercise can be done with these kinds of equipment. */
 export function possibleWith(kinds: ReadonlySet<string>, exercise: Exercise): boolean {

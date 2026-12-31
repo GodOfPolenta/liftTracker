@@ -204,7 +204,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   Under "for one workout only" stands that the routine is then deleted. The home page does not push to create a first routine while one waits.
   The same page for a link, a code and a friend.
 - A load an assistant guessed has "(estimated weight)" ("(peso stimato)") beside it. A missing one says so.
-- While changing a routine, "Suggested increase" ("Aumento proposto") on an exercise says what is proposed after a workout: automatic unless
+- Last among the options of an exercise, only in a routine already saved and with a load (never while a new one is written): "Suggested increase" ("Aumento proposto") says what is proposed after a workout: automatic unless
   the person chooses a smallest increase or never.
 - A proposal of the assistant for a friend is a card with the name of the friend on it and the button "Send to …" ("Invia a …"), never "Approve": the button says what happens.
 

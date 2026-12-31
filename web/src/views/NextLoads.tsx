@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { gymInUse } from "../lib/gyms";
 import { nowIso } from "../lib/ids";
-import { lastOf, type NextLoad, nextLoads, withNextLoads } from "../lib/nextload";
+import { knows, lastOf, type NextLoad, nextLoads, withNextLoads } from "../lib/nextload";
 import { other } from "../lib/other";
 import { exerciseName } from "../lib/search";
 import { getState, save } from "../lib/store";
 import type { Routine, RoutineContent } from "../lib/types";
-import type { Units } from "../lib/units";
-import { useNameLocale, useStore, useT, useUnits } from "../ui";
+import { SAME_KG, type Units } from "../lib/units";
+import { navigate, useNameLocale, useStore, useT, useUnits } from "../ui";
 
 /** "72.5 → 75 kg": the unit once, after the last number. */
 const stepText = (s: { from: number; to: number }, u: Units) => `${u.load(s.from).replace(` ${u.mass}`, "")} → ${u.load(s.to)}`.replaceAll(" ", "\u00a0");
@@ -45,8 +45,10 @@ export function NextLoads(props: { routine: Routine | undefined; workoutId?: str
       </section>
     );
   }
-  const offers = nextLoads(routine, { exercises: state.exercises, workouts: state.workouts.values(), proposals: state.proposals, gym: gymInUse(state) });
+  const gym = gymInUse(state);
+  const offers = nextLoads(routine, { exercises: state.exercises, workouts: state.workouts.values(), proposals: state.proposals, gym, stepKg: u.stepKg });
   if (offers.length === 0) return null;
+  const guessed = !knows(gym) && offers.some((o) => Math.abs(o.steps[0]!.to - o.used - u.stepKg) < SAME_KG);
   const chosen = offers.filter((o) => !left.includes(o.key));
   const row = (o: NextLoad) => {
     const mode = o.load_mode === "total" ? "" : ` ${t(`mode.${o.load_mode}`)}`;
@@ -84,6 +86,12 @@ export function NextLoads(props: { routine: Routine | undefined; workoutId?: str
       >
         {t("next.write")}
       </button>
+      {guessed && (
+        <>
+          <p className="muted">{t("next.noGym", { load: u.load(u.stepKg).replace(" ", "\u00a0") })}</p>
+          <button onClick={() => navigate(gym ? `/more/gym/${gym.id}` : "/more/gym")}>{t("next.gym")}</button>
+        </>
+      )}
     </section>
   );
 }

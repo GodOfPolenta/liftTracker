@@ -324,7 +324,9 @@ With different loads in the sets, the heaviest rises and the others by the same 
 
 An increase that is too big is not offered: the reps to expect are `load × (30 + reps + rir) / next − 30`, with the reps done, the lowest `rir`
 recorded, or planned, or else 2; one rep under the bottom of the range is the limit. For a load added to the body both loads count 80 kg more.
-Without loads or steps in the gym, and without `increase_kg`, no number is known and none is offered.
+With no gym in use, or one without equipment, the increase is 2.5 kg (5 lb for who uses pounds), the step of the buttons of a set, and the app says so;
+not for kettlebells, which are further apart. `next_load_kg` of the server stays `null` there. In a gym with equipment but no loads or steps for that exercise,
+and without `increase_kg`, no number is known and none is offered.
 
 `misses_at_load` counts the latest sessions in a row, all at that same `load_kg`, that
 did not reach `increase`: 2 means the same load was missed twice. `increases_in_a_row`

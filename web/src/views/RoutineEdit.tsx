@@ -222,9 +222,6 @@ export function RoutineEdit(props: { id: string }) {
                 />
                 <span>s</span>
               </label>
-              {fields.weight && fields.reps && exercise && !assisted(exercise) && (
-                <Increase mode={item.sets.find((s) => s.load_mode)?.load_mode ?? exercise.default_load_mode} value={item.increase_kg ?? undefined} onChange={(increase_kg) => change(changeRoutineExercise(content, item.key, (x) => ({ ...x, increase_kg })))} />
-              )}
               <button onClick={() => change(arrangeRoutine(content, item.key, "up"))}>{t("workout.moveUp")}</button>
               <button onClick={() => change(arrangeRoutine(content, item.key, "down"))}>{t("workout.moveDown")}</button>
               <button className="danger" onClick={async () => {
@@ -234,6 +231,10 @@ export function RoutineEdit(props: { id: string }) {
               </button>
               {canLink(content.exercises, item) && <button onClick={() => change(arrangeRoutine(content, item.key, "link"))}>{t("workout.linkNext")}</button>}
               {together > 1 && <button onClick={() => change(arrangeRoutine(content, item.key, "unlink"))}>{t(`workout.unlink.${groupKind(together)}`)}</button>}
+              {/* Rarely needed, so not while a routine is being written: last, and only once there is a load that can go up. */}
+              {exercise && fields.weight && fields.reps && !assisted(exercise) && (item.increase_kg != null || (stored && item.sets.some((x) => x.load_kg))) && (
+                <Increase mode={item.sets.find((s) => s.load_mode)?.load_mode ?? exercise.default_load_mode} value={item.increase_kg ?? undefined} onChange={(increase_kg) => change(changeRoutineExercise(content, item.key, (x) => ({ ...x, increase_kg })))} />
+              )}
             </div>
           </Fold>
         );
