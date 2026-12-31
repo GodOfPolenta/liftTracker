@@ -8,15 +8,15 @@ Kotlin + Jetpack Compose app, single multi-module Gradle project:
 | `:app` | Phone / tablet app: Compose UI, Room database, manual dependency injection (`AppContainer`). |
 | `:wear` | Wear OS app: the workout on the wrist (ADR 0017), the liftTracker BLE sensor (ADR 0013) and a heart rate strap. |
 
-**Status:** project skeleton, the full database schema of `docs/data-model.md`, a
-profile screen, treadmill recording with a heart rate range held by the incline, and the
-watch sensor app. Workouts and routines come next.
+**Status:** in use on phone and watch. The app shows the [web app](../web/), of your server or the one it carries, and adds what a
+browser cannot do: the rest notification, the watch, treadmill and other cardio machines, Health Connect. What is still on trial
+is in the [roadmap](../docs/backlog.md).
 
 ## Install the APK (no build needed)
 
-Signed APKs will be attached to every [GitHub Release](https://github.com/PolentaLabs/liftTracker/releases). Until the first
-release, each CI run of a pull request publishes a debug APK as the `android-build`
-artifact.
+Take `liftTracker-X.Y.Z.apk` from the latest [release](https://github.com/PolentaLabs/liftTracker/releases); the one with `wear` in its
+name is for the watch. [Obtainium](https://github.com/ImranR98/Obtainium) keeps it up to date: add the address of this repository and turn on
+"Include prereleases". Each CI run of a pull request also publishes a debug APK, as the `android-build` artifact.
 
 For a Garmin watch see [`garmin/`](../garmin/).
 
