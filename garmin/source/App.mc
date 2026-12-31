@@ -24,6 +24,9 @@ module Clock {
     }
 }
 
+// The phone, while there is no server: not known, said by the person, or the Android app has answered.
+enum { PHONE_UNKNOWN, PHONE_ANDROID, PHONE_ANSWERED }
+
 class LiftTrackerApp extends Application.AppBase {
     const HEART_FRESH_MS = 10000;
     const HEART_STORE_MS = 60000;
@@ -32,6 +35,8 @@ class LiftTrackerApp extends Application.AppBase {
     const SIGN_IN_MS = 180000;
     // When asking again is offered: the page may have been closed, and nobody tells the watch.
     const SIGN_IN_AGAIN_MS = 15000;
+    // Sooner, the number of the error would look like a fault to who has not turned the option on yet.
+    const ERROR_MS = 60000;
 
     var session = new Session();
     var routines = new Routines();
@@ -44,6 +49,8 @@ class LiftTrackerApp extends Application.AppBase {
     private var _signingIn = null;
     // The phone came back without a server: said until something else happens.
     var signInFailed = false;
+    private var _phone = PHONE_UNKNOWN;
+    private var _androidSince = 0;
     private var _measuringSince = null;
     private var _storedAt = 0;
     private var _ownStored = "?";
@@ -74,6 +81,10 @@ class LiftTrackerApp extends Application.AppBase {
         routines.restore();
         menuKnown = Application.Storage.getValue("menu") != null;
         link = new Link(key, method(:onAnswer));
+        var phone = Application.Storage.getValue("phone");
+        _androidSince = System.getTimer();
+        // Until 0.4.1 it was not stored.
+        _phone = phone != null ? phone : session.used > 0 ? PHONE_ANSWERED : PHONE_UNKNOWN;
         var server = Application.Storage.getValue("server");
         if (server instanceof Lang.Dictionary) {
             link.follow(server["address"], server["key"], System.getTimer());
@@ -139,8 +150,53 @@ class LiftTrackerApp extends Application.AppBase {
         Application.Storage.deleteValue("server");
         leaveSignIn();
         session.forgetKept();
+        setPhone(PHONE_ANDROID);
         link.follow(null, key, System.getTimer());
         WatchUi.requestUpdate();
+    }
+
+    private function setPhone(phone) {
+        if (phone != _phone) {
+            _phone = phone;
+            Application.Storage.setValue("phone", phone);
+        }
+    }
+
+    // Nothing else to show, and no server: the watch waits for the Android app, or to be told that the phone is another.
+    private function connecting() {
+        return link.server == null && session.workout() == null && !session.showsSaved() && routines.current(Clock.today()) == null;
+    }
+
+    // "Which phone?" From the first second: with an iPhone nobody would answer.
+    function asksPhone() {
+        return connecting() && !signingIn() && !signInFailed && _phone == PHONE_UNKNOWN && (link.state == LINK_NEW || link.state == LINK_NO_APP);
+    }
+
+    // What to do in the Android app.
+    function showsAndroid() {
+        return connecting() && !signingIn() && !signInFailed && (link.state == LINK_NO_APP ? _phone != PHONE_UNKNOWN : link.state == LINK_NEW && _phone == PHONE_ANDROID);
+    }
+
+    // For whoever helps, when it does not go on by itself. 0: nothing has answered, not even with an error.
+    function showsError() {
+        return System.getTimer() - _androidSince >= ERROR_MS;
+    }
+
+    function chooseAndroid() {
+        setPhone(PHONE_ANDROID);
+        _androidSince = System.getTimer();
+        link.hurry(System.getTimer());
+        WatchUi.requestUpdate();
+    }
+
+    // Back to the question. False when it was not the person's choice.
+    function leaveAndroid() {
+        if (!showsAndroid() || _phone != PHONE_ANDROID) {
+            return false;
+        }
+        setPhone(PHONE_UNKNOWN);
+        WatchUi.requestUpdate();
+        return true;
     }
 
     // Whether the button at the bottom connects the watch to a server.
@@ -161,8 +217,7 @@ class LiftTrackerApp extends Application.AppBase {
         if (link.server != null) {
             return link.state == LINK_NOT_ALLOWED;
         }
-        // The very first time at once: with an iPhone nobody would answer.
-        return link.state == LINK_NO_APP || (link.state == LINK_NEW && session.used == 0);
+        return asksPhone();
     }
 
     private function newKey() {
@@ -295,6 +350,7 @@ class LiftTrackerApp extends Application.AppBase {
             storeHeart();
         }
         session.settle(ticks);
+        link.often = connecting();
         if (link.due(ticks)) {
             link.send(request(), ticks);
         }
@@ -317,6 +373,13 @@ class LiftTrackerApp extends Application.AppBase {
     function onAnswer(code, data) as Void {
         var ticks = System.getTimer();
         var had = session.workout() != null;
+        if (link.server == null && (code == 200 || code == 403)) {
+            // The Android app is there. Its code, and the first time its answer, count more than the page of the sign-in.
+            if (code == 403 || _phone != PHONE_ANSWERED) {
+                leaveSignIn();
+            }
+            setPhone(PHONE_ANSWERED);
+        }
         if (code != 200) {
             if (_asked != null && Link.tooLarge(code)) {
                 routines.refuse();

@@ -369,7 +369,7 @@ test("BACK chooses the other number, does nothing with one, or closes without a 
 function fits({ words, size, view, app }, name) {
   // Above the button, except its own word.
   const button = app.offersSignIn() ? view.buttonTop : size;
-  for (const w of words.filter((x) => !["Use an iPhone", "Ho un iPhone", "Connect", "Collega", "Try again", "Riprova"].includes(x.words))) assert.ok(w.y + w.tall * 0.4 <= button, `${name}: "${w.words}" on the button`);
+  for (const w of words.filter((x) => !["iPhone", "Connect", "Collega", "Try again", "Riprova"].includes(x.words))) assert.ok(w.y + w.tall * 0.4 <= button, `${name}: "${w.words}" on the button`);
   for (const w of words) {
     const half = Math.min(...[-0.3, 0.3].map((d) => Math.sqrt(Math.max(0, (size / 2) ** 2 - (w.y + d * w.tall - size / 2) ** 2))));
     assert.ok(w.left >= size / 2 - half - 1 && w.right <= size / 2 + half + 1, `${name} ${w.words}`);
@@ -410,7 +410,10 @@ test("every text stays on the screen and off the others", () => {
       const refused = new Watch({ size, language }).wait(1).reply(-300, null);
       refused.key("start");
       refused.signedIn(null);
-      const screens = [closed, asking, later, refused, during, server(403, {}), server(-104, null), server(-1001, null), server(200, { v: 1, a: 0, h: 0 })];
+      const android = new Watch({ size, language }).wait(1).reply(-1001, null);
+      android.key("up");
+      android.wait(61).reply(-1001, null);
+      const screens = [closed, android, asking, later, refused, during, server(403, {}), server(-104, null), server(-1001, null), server(200, { v: 1, a: 0, h: 0 })];
       for (const [i, w] of screens.entries()) {
         w.draw();
         fits(w, `${size} ${language} ${i}`);
@@ -443,7 +446,16 @@ test("the phone's side of the same exchange is tested on the same files", () => 
 
 test("the screen that says to open the app tells the error too", () => {
   const watch = new Watch().wait(1).reply(-1001, null);
-  assert.ok(watch.texts().join(" ").includes("(-1001)"));
+  watch.key("up");
+  watch.wait(61).reply(-1001, null);
+  assert.ok(watch.texts().join(" ").includes("(error -1001)"));
+  // Without any answer it is 0, and an answer after the 30 s still tells its number.
+  const silent = new Watch().wait(1);
+  silent.key("up");
+  silent.wait(61);
+  assert.ok(silent.texts().join(" ").includes("(error 0)"));
+  silent.requests[0].reply(-300, null);
+  assert.ok(silent.texts().join(" ").includes("(error -300)"));
 });
 
 test("a watch forgotten during a workout shows its code and still confirms", () => {
@@ -470,25 +482,85 @@ function served(options, more = {}) {
   return watch.wait(1).reply(200, { ...answer(), q: 0, t: 0, ...more });
 }
 
-test("without the Android app START asks the phone for a server, once", () => {
+test("without the Android app the watch asks the phone for a server, once", () => {
   const watch = new Watch().wait(1);
   // The first time from the first second, later only when nobody answers.
-  assert.ok(watch.texts().includes("Use an iPhone"));
+  assert.ok(watch.texts().includes("iPhone"));
   watch.reply(200, { v: 1, a: 0, h: 0 });
   watch.key("start");
   assert.deepEqual(watch.signIns, []);
+  // The Android app has answered once: who changes phone finds the iPhone in the menu.
   watch.wait(10).reply(-300, null);
-  assert.ok(watch.texts().includes("Use an iPhone"));
-  watch.key("start");
+  assert.ok(watch.texts().join(" ").includes("Connect the watch"));
+  watch.key("menu");
+  const [menu, delegate] = watch.views.at(-1);
+  delegate.onSelect(menu.items.find((i) => i.getId().description === "sign_in"));
   watch.key("start");
   assert.deepEqual(watch.signIns, [["https://polentalabs.github.io/liftTracker/garmin/", {}, "https://localhost", 0, { address: "address", key: "key" }]]);
-  assert.ok(watch.texts().join(" ").includes("Continue on the phone"));
+  assert.ok(watch.texts().join(" ").includes("On the iPhone"));
   // Nobody answered: it can be asked again.
-  watch.wait(181).reply(-300, null).key("start");
+  watch.wait(181).reply(-300, null);
+  assert.ok(watch.texts().join(" ").includes("Connect the watch"));
+  watch.app.signIn();
   assert.equal(watch.signIns.length, 2);
   watch.signedIn(null);
   watch.signedIn({ address: "gym.example.org" });
   assert.equal(watch.app.link.server, null);
+});
+
+test("the first start asks which phone, and Android leads to its app without a button", () => {
+  const watch = new Watch().wait(1);
+  assert.ok(["Android", "iPhone"].every((w) => watch.texts().includes(w)));
+  watch.reply(-300, null);
+  watch.key("up");
+  assert.ok(watch.texts().join(" ").includes("Settings, Watch"));
+  assert.ok(!watch.texts().join(" ").includes("-300"));
+  assert.ok(!watch.texts().includes("iPhone"));
+  // START does nothing here, also after a restart.
+  watch.key("start");
+  assert.deepEqual(watch.signIns, []);
+  const again = new Watch({ storage: watch.storage, now: watch.now }).wait(1);
+  assert.ok(again.texts().join(" ").includes("Connect the watch"));
+  // The wrong answer is taken back with BACK, which closes from the question.
+  assert.equal(again.key("back"), true);
+  assert.ok(again.texts().includes("iPhone"));
+  assert.equal(again.key("back"), false);
+  // By touch the upper answer is Android.
+  again.tap(0.5, 0.6);
+  assert.deepEqual(again.signIns, []);
+  assert.ok(again.texts().join(" ").includes("Connect the watch"));
+  assert.ok(!again.texts().includes("iPhone"));
+  // Once the app has answered, there is no question to go back to.
+  again.wait(5).reply(200, { v: 1, a: 0, h: 0 }).wait(10).reply(-300, null);
+  assert.ok(again.texts().join(" ").includes("Connect the watch"));
+  assert.equal(again.key("back"), false);
+});
+
+test("the code of the Android app shows also while the page for the iPhone is open", () => {
+  const watch = new Watch().wait(1).reply(-300, null);
+  watch.key("start");
+  assert.ok(watch.texts().join(" ").includes("On the iPhone"));
+  watch.wait(5).reply(403, {});
+  assert.ok(watch.texts().includes(Core.code(watch.app.key)));
+  watch.wait(5).reply(200, { v: 1, a: 0, h: 0 });
+  assert.ok(watch.texts().includes("Phone connected"));
+});
+
+test("while the watch is being connected it asks every 5 s, later less and less", () => {
+  const every = (watch, code) => {
+    const times = [];
+    for (let i = 0; i < 90; i++) {
+      const before = watch.requests.length;
+      watch.wait(1);
+      if (watch.requests.length > before) {
+        times.push(i);
+        watch.reply(code, null);
+      }
+    }
+    return Math.max(...times.slice(1).map((t, i) => t - times[i]));
+  };
+  assert.equal(every(new Watch(), -300), 5);
+  assert.equal(every(working(), -300), 30);
 });
 
 test("a page that was closed can be opened again after 15 s, and BACK leaves", () => {
@@ -502,20 +574,20 @@ test("a page that was closed can be opened again after 15 s, and BACK leaves", (
   assert.equal(watch.signIns.length, 2);
   assert.ok(!watch.texts().includes("Try again"));
   assert.equal(watch.key("back"), true);
-  assert.ok(watch.texts().includes("Use an iPhone"));
+  assert.ok(watch.texts().includes("iPhone"));
   assert.equal(watch.key("back"), false);
 });
 
 test("a phone that comes back without a server is told, until the next try", () => {
   const watch = new Watch().wait(1).reply(-300, null);
   watch.signedIn(null);
-  assert.ok(watch.texts().includes("Use an iPhone"));
+  assert.ok(watch.texts().includes("iPhone"));
   watch.key("start");
   watch.signedIn(null);
   assert.ok(watch.texts().includes("Not connected"));
   watch.key("start");
   assert.equal(watch.signIns.length, 2);
-  assert.ok(watch.texts().join(" ").includes("Continue on the phone"));
+  assert.ok(watch.texts().join(" ").includes("On the iPhone"));
   watch.signedIn(null);
   watch.signedIn({ address: "gym.example.org", key: "k" });
   watch.wait(1).reply(200, { v: 1, a: 0, h: 0, q: 0, t: 0 });

@@ -3,7 +3,7 @@
 <!-- The id is the app's for good: watches and Garmin's store know it by that. Watches with 128 KB or less for an app, and
      black-and-white ones, are left out (docs/garmin.md). -->
 <iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
-    <iq:application id="b6f29913c11a4092933e05a83ca28256" type="watch-app" name="@Strings.app_name" entry="LiftTrackerApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0" version="0.4.1">
+    <iq:application id="b6f29913c11a4092933e05a83ca28256" type="watch-app" name="@Strings.app_name" entry="LiftTrackerApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0" version="0.4.2">
         <iq:products>
             <iq:product id="epix2"/>
             <iq:product id="epix2pro42mm"/>
