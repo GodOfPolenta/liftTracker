@@ -29,13 +29,8 @@ struct SetHeader: View {
     }
 
     /// With the line of the next exercise below there is no room for one more: the place goes before the set, "A1 · 2/3".
-    private var groupLine: String? { place == nil ? set.group : nil }
-
-    private var place: String? {
-        guard set.next != nil, let group = set.group else { return nil }
-        let place = WatchList.place(group)
-        return place.first?.isLetter == true ? place : nil
-    }
+    private var groupLine: String? { set.next == nil || set.place == nil ? set.group : nil }
+    private var place: String? { set.next == nil ? nil : set.place }
 
     private func hintText(_ key: String, size: CGFloat) -> some View {
         Text(Strings.text(key))
@@ -125,6 +120,12 @@ struct SetHeader: View {
 }
 
 extension SetToDo {
+    /// "A1" in a superset or circuit.
+    var place: String? {
+        let place = group.map(WatchList.place)
+        return place?.first?.isLetter == true ? place : nil
+    }
+
     /// The target of a set. That of a timed one is its goal, not said again while the goal stands large below.
     func targetText(showsGoal: Bool) -> String? {
         let text = timed ? (showsGoal ? goalS.map { Strings.clock(Int64($0)) } : nil) : target

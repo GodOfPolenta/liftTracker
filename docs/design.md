@@ -463,7 +463,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   frame, those begun with the line in the text colour. It is only for looking: rows have no ground and cannot be pressed. The edge of a rest goes on around it.
   Swiping right goes back to the set, without the question on finishing. It also goes back by itself when the rest ends and when the wrist goes down, not while every set is done; the button then takes no tap for 0.8 s.
   Until it has been opened once, a line says so for 6 s at a workout, "Swipe left to see the exercises" ("Scorri a sinistra per vedere gli esercizi"), never in the same workout as
-  the one on finishing. On Apple Watch the arrow at the top left goes back too, and with the "Then" line the place in the group stands before the set, "A1 · 2/3", instead of on a line of its own. On Garmin watches it is "Exercises" ("Esercizi") in the menu.
+  the one on finishing. On Apple Watch the arrow at the top left goes back too, and with the "Then" line the place in the group stands before the set, "A1 · 2/3", instead of on a line of its own, as it always does with the wrist down. On Garmin watches it is "Exercises" ("Esercizi") in the menu.
 - The watch shows the heart rate and the time of day small and grey at the very top, on every screen of the
   workout, dimmed ones too: far from the countdown and never bold, so that the two are not mixed up. The time
   has 12 or 24 hours as the watch is set. When it measures but has read nothing for 10 s, it shows

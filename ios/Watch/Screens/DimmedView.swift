@@ -40,10 +40,11 @@ struct DimmedView: View {
 
     @ViewBuilder
     private func content(_ set: SetToDo) -> some View {
-        Text([set.label, set.targetText(showsGoal: true)].compactMap { $0 }.joined(separator: " · "))
+        // The place in the group stands here, so that the name keeps its two lines.
+        Text([set.place, set.label, set.targetText(showsGoal: true)].compactMap { $0 }.joined(separator: " · "))
             .font(Metrics.text(metrics.status))
             .lineLimit(1)
-        if let group = set.group {
+        if let group = set.group, set.place == nil {
             Text(group).font(Metrics.text(metrics.group)).lineLimit(1)
         }
         Text(set.exercise)

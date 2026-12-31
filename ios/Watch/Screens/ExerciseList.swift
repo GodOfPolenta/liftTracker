@@ -32,6 +32,11 @@ struct ExerciseList: View {
         }
         // Under the clock, which stays: nothing runs into it.
         .clipped()
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 10)
+                .allowsHitTesting(false)
+        }
         .padding(.top, metrics.topBand)
     }
 }
