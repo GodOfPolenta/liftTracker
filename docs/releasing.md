@@ -96,16 +96,18 @@ Up to 100 people, invited by the address of their Google Account, install the ph
 
 ### Sending a bundle
 
-The `Release` workflow does it by itself (ADR 0042): after the GitHub release it gives phone and watch app to the testers. Write what is new for them
-in its *notes* field. Google takes each version code only once, so every upload needs a new release tag. The code of the watch app is the one of the
+Start the `Release` workflow from the website and tick *Upload to Google Play too* (ADR 0042): after the GitHub release it gives phone and watch app
+to the testers. Without the tick, or with a pushed tag, only the GitHub release comes out. Write what is new for the testers in the *notes* field. Google takes each version code only once, so every upload needs a new release tag. The code of the watch app is the one of the
 phone plus 100,000,000.
 
 - **Until Google has reviewed the app** its API may take only drafts. The workflow then uploads a draft and says so with a warning: open *Testing →
   Internal testing* in the Play Console, for the phones and for *Wear OS only*, and start each release.
 - **If it fails**, the GitHub release is out anyway. Repeat it with *Actions → Google Play → Run workflow*, giving the version and the number of the
-  `Release` run, the last part of its address.
-- **Changes saved in the Play Console** (store page, forms) may go to Google's review together with a release, as soon as *Publishing overview* lets
-  them be sent. While required steps are missing there, they stay where they are. During a review the workflow stops instead of starting it again.
+  `Release` run, the last part of its address, and ticking the box about the saved changes.
+- **Every upload also sends the changes saved in the Play Console to Google's review** (store page, forms, releases of other tests), as soon as
+  *Publishing overview* shows the button to send them. Google's API has no way to leave them out, so the upload starts only with the tick. To hold
+  them back, open *Publishing overview* right after the upload and choose *Remove changes*. During a review the workflow stops instead of starting
+  it again.
 - **By hand**: `google-play-X.Y.Z`, among the artifacts of the `Release` run, holds `phone-X.Y.Z.aab` and `watch-X.Y.Z.aab`.
 
 ### Letting GitHub upload (once)

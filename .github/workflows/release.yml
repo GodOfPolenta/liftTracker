@@ -17,6 +17,11 @@ on:
         required: false
         default: ""
         type: string
+      google_play:
+        description: "Upload to Google Play too. Google then ALSO sends every change saved in the Play Console to its review"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -149,7 +154,7 @@ jobs:
   google-play:
     name: Google Play
     needs: android
-    if: vars.GOOGLE_PLAY_ACCOUNT != '' && !contains(needs.android.outputs.name, '-')
+    if: inputs.google_play && vars.GOOGLE_PLAY_ACCOUNT != '' && !contains(needs.android.outputs.name, '-')
     permissions:
       contents: read
       actions: read

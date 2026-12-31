@@ -22,7 +22,8 @@ Play Console. TestFlight already takes the iPhone app from a workflow (ADR 0034)
 - Only the internal test. The service account may release to testing tracks, not to everybody.
 - If Google accepts only drafts because it has not reviewed the app yet, a draft is uploaded and the run says so.
 - A review in progress is not interrupted: the workflow stops.
-- Google refuses to keep the changes saved in the Play Console out of a release (`changesNotSentForReview`), so they may go to review with it.
+- Google refuses to keep the changes saved in the Play Console out of a release (`changesNotSentForReview`), so they go to review with it. For this
+  reason the upload starts only when whoever runs the workflow ticks a box that says so (since 2026-12-31).
 
 ## Consequences
 
