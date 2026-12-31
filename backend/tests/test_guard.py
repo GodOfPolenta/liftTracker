@@ -38,6 +38,8 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestC
 
 #: What a device needs before it has a token (docs/api.md, "Access").
 OPEN = {("GET", "/api/v1/setup"), ("POST", "/api/v1/setup"), ("POST", "/api/v1/pairings/claim")}
+#: Who is invited has no token yet: the secret of the invitation is asked for in its place (docs/api.md, "Invitations").
+BY_SECRET = {("POST", f"/api/v1/invitations/{what}") for what in ("read", "gym", "accept")}
 
 
 def test_every_api_route_needs_a_token(env):
@@ -48,13 +50,23 @@ def test_every_api_route_needs_a_token(env):
         if not path.startswith("/api/") and path != "/mcp":
             continue
         for method in (getattr(route, "methods", None) or {"POST"}) - {"HEAD"}:
-            if (method, path) in OPEN:
+            if (method, path) in OPEN | BY_SECRET:
                 continue
             url = path.replace("{", "").replace("}", "")
             for headers in ({}, {"Authorization": "Bearer lt_wrong"}, {"Authorization": "Basic lt_wrong"}):
                 assert client.request(method, url, headers=headers).status_code == 401, f"{method} {path}"
             checked += 1
     assert checked > 30
+
+
+def test_an_invitation_without_its_secret_gives_nothing(env):
+    client, headers = env
+    for method, path in sorted(BY_SECRET):
+        for secret in ({}, {"secret": None}, {"secret": ""}, {"secret": "A" * 22}):
+            for who in ({}, headers["alice"]):
+                r = client.request(method, path, json={"name": "Eve", "key": "k" * 22, **secret}, headers=who)
+                assert (r.status_code, r.json()["error"]) == (404, "not_valid"), f"{path} {secret}"
+    assert client.get("/api/v1/people", headers=headers["alice"]).json()["people"][-1]["name"] != "Eve"
 
 
 def test_answers_are_not_cached_or_sniffed(env):

@@ -184,6 +184,8 @@ dell'utente del token.
 Su un server in casa ti colleghi da un programma sulla stessa rete, come Claude Code su un PC (passi qui sotto). Le chat di
 Claude e ChatGPT mandano le richieste da internet, quindi non lo raggiungono.
 
+**Inviti dall'iPhone.** Imposta `LIFTTRACKER_IPHONE_APP` con la pagina da cui si installa l'app per iPhone: chi apre un invito da un iPhone la trova lì. Senza, gli viene proposto il browser.
+
 **Su un server con un indirizzo HTTPS pubblico** imposta `LIFTTRACKER_PUBLIC_URL` con quell'indirizzo, per esempio
 `https://lift.example.org`, e riavvialo. Ognuno può allora collegare il proprio assistente: **Impostazioni → Assistente AI**
 mostra l'indirizzo da dargli e dove. L'assistente riporta la persona su liftTracker, dove sceglie se può modificare i dati e
