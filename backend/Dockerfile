@@ -13,7 +13,7 @@ RUN uv sync --frozen --no-dev
 # The commit is named exactly: change it to ship added or replaced animations (backend/animations/README.md).
 # The image holds the index and the list of files; each server downloads those it lacks (ADR 0039).
 FROM python:3.12-slim AS animations
-ARG ANIMATIONS_COMMIT=6766a2e8ec3a00c4e04ed74ff0d7beec013e421e
+ARG ANIMATIONS_COMMIT=077149b8eba511ec2826d11762cb4d3b41a8f317
 ADD https://codeload.github.com/PolentaLabs/exercise-animations/tar.gz/${ANIMATIONS_COMMIT} /tmp/media.tar.gz
 RUN mkdir /animations \
     && tar -xzf /tmp/media.tar.gz -C /animations --strip-components=2 --wildcards '*/animations/*' \

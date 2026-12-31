@@ -621,7 +621,7 @@
 "source": "builtin",
 "source_ref": "Ankle_On_The_Knee",
 "name_en": "Ankle On The Knee",
-"name_it": null,
+"name_it": "Allungamento del gluteo da sdraiato (figura 4)",
 "equipment_kinds": [],
 "primary_muscles": [
 "glutes"
@@ -634,8 +634,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "From a lying position, bend your knees and keep your feet on the floor.\nPlace your ankle of one foot on your opposite knee.\nGrasp the thigh or knee of the bottom leg and pull both of your legs into the chest. Relax your neck and shoulders. Hold for 10-20 seconds and then switch sides.",
-"instructions_it": null,
+"instructions_en": "Lie on your back with your knees bent. Rest one ankle on the opposite thigh, close to the knee, and let that knee open outwards.\nPut your hands behind the thigh underneath, one passing between your legs, and lift that foot off the floor.\nBring the thigh towards your chest until you feel the buttock of the crossed leg stretch.\nHold for 15 to 30 seconds with your head and shoulders on the floor, then lower your foot slowly and change side. You should not feel pain in your knee.",
+"instructions_it": "Sdraiati sulla schiena con le ginocchia piegate. Appoggia una caviglia sulla coscia opposta, vicino al ginocchio, e lascia che quel ginocchio si apra verso l'esterno.\nMetti le mani dietro la coscia che sta sotto, passandone una tra le gambe, e stacca quel piede da terra.\nPorta la coscia verso il petto finché senti allungarsi il gluteo della gamba incrociata.\nResta da 15 a 30 secondi con la testa e le spalle a terra, poi abbassa il piede lentamente e cambia lato. Non devi sentire dolore al ginocchio.",
 "media_ref": null,
 "archived": false
 },
@@ -2571,8 +2571,8 @@
 "unilateral": false,
 "default_load_mode": "per_hand",
 "vbt_capable": true,
-"instructions_en": "Place a dumbbell standing up on a flat bench.\nEnsuring that the dumbbell stays securely placed at the top of the bench, lie perpendicular to the bench (torso across it as in forming a cross) with only your shoulders lying on the surface. Hips should be below the bench and legs bent with feet firmly on the floor. The head will be off the bench as well.\nGrasp the dumbbell with both hands and hold it straight over your chest with a bend in your arms. Both palms should be pressing against the underside one of the sides of the dumbbell. This will be your starting position. Caution: Always ensure that the dumbbell used for this exercise is secure. Using a dumbbell with loose plates can result in the dumbbell falling apart and falling on your face.\nWhile keeping your arms locked in the bent arm position, lower the weight slowly in an arc behind your head while breathing in until you feel a stretch on the chest.\nAt that point, bring the dumbbell back to the starting position using the arc through which the weight was lowered and exhale as you perform this movement.\nHold the weight on the initial position for a second and repeat the motion for the prescribed number of repetitions.",
-"instructions_it": null,
+"instructions_en": "Lie across a flat bench so that only your shoulder blades rest on it. Your head is past the edge, your knees are bent at a right angle and your feet are flat on the floor. Keep your hips a little lower than your shoulders.\nHold one dumbbell upright above your chest with both hands: the palms push up against the underside of the upper plate, one on each side of the handle. Use a dumbbell whose plates cannot come loose. Keep your elbows bent.\nBreathe in and lower the dumbbell slowly in an arc behind your head, without changing the bend of your elbows, until your upper arms are in line with your trunk. Stop earlier if your shoulders hurt or your back arches.\nBreathe out and bring the dumbbell back above your chest along the same arc.",
+"instructions_it": "Sdraiati di traverso su una panca piana, in modo che solo le scapole siano appoggiate. La testa è oltre il bordo, le ginocchia sono piegate ad angolo retto e i piedi ben appoggiati a terra. Tieni il bacino un po' più basso delle spalle.\nTieni un manubrio in verticale sopra il petto con entrambe le mani: i palmi spingono verso l'alto contro la parte inferiore del disco superiore, uno per lato dell'impugnatura. Usa un manubrio con i dischi ben fissati. Tieni i gomiti piegati.\nInspira e porta il manubrio dietro la testa lentamente, seguendo un arco, senza cambiare l'angolo dei gomiti, finché le braccia sono in linea con il busto. Fermati prima se senti dolore alle spalle o se la schiena si inarca.\nEspira e riporta il manubrio sopra il petto lungo lo stesso arco.",
 "media_ref": null,
 "archived": false
 },
@@ -2892,8 +2892,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Begin standing with your feet shoulder width apart and your hands on your hips.\nStep forward with one leg, flexing the knees to drop your hips. Descend until your rear knee nearly touches the ground. Your posture should remain upright, and your front knee should stay above the front foot.\nDrive through the heel of your lead foot and extend both knees to raise yourself back up.\nStep forward with your rear foot, repeating the lunge on the opposite leg.",
-"instructions_it": null,
+"instructions_en": "Stand upright with your feet as wide as your hips and your hands on your hips. Make sure there is room to walk.\nBreathe in, take a long step forward and go down until both knees are bent at about a right angle. Your back knee stops just above the floor and your front foot stays flat.\nBreathe out, push on the whole front foot and rise. Without stopping, bring the back foot forward to the next step.\nKeep your trunk upright and your feet on two separate lines, not one in front of the other: this makes it easier to keep your balance.",
+"instructions_it": "Stai in piedi con il busto dritto, i piedi larghi quanto i fianchi e le mani sui fianchi. Controlla di avere spazio per camminare.\nInspira, fai un passo lungo in avanti e scendi finché entrambe le ginocchia sono piegate quasi ad angolo retto. Il ginocchio dietro si ferma poco sopra il pavimento e il piede davanti resta tutto a terra.\nEspira, spingi con tutto il piede davanti e risali. Senza fermarti, porta avanti il piede dietro per il passo successivo.\nTieni il busto dritto e i piedi su due linee separate, non uno davanti all'altro: così è più facile restare in equilibrio.",
 "media_ref": null,
 "archived": false
 },
@@ -3061,8 +3061,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "The box squat allows you to squat to desired depth and develop explosive strength in the squat movement. Begin in a power rack with a box at the appropriate height behind you. Typically, you would aim for a box height that brings you to a parallel squat, but you can train higher or lower if desired.\nBegin by stepping under the bar and placing it across the back of the shoulders. Squeeze your shoulder blades together and rotate your elbows forward, attempting to bend the bar across your shoulders. Remove the bar from the rack, creating a tight arch in your lower back, and step back into position. Place your feet wider for more emphasis on the back, glutes, adductors, and hamstrings, or closer together for more quad development. Keep your head facing forward.\nWith your back, shoulders, and core tight, push your knees and butt out and you begin your descent. Sit back with your hips until you are seated on the box. Ideally, your shins should be perpendicular to the ground. Pause when you reach the box, and relax the hip flexors. Never bounce off of a box.\nKeeping the weight on your heels and pushing your feet and knees out, drive upward off of the box as you lead the movement with your head. Continue upward, maintaining tightness head to toe.",
-"instructions_it": null,
+"instructions_en": "Put a stable box or bench behind you, about as high as your knees. Stand in front of it with the bar on your upper back, feet wider than your hips and toes turned out a little.\nBreathe in, tighten your belly and move your hips back. Go down slowly, with a flat back and your knees in line with your toes, until you sit on the box. Do not drop onto it: the impact goes to your back.\nStay there for a moment without relaxing or rocking back. Your shins stay almost vertical and your feet flat.\nPush with your whole feet and stand up, breathing out.",
+"instructions_it": "Metti dietro di te un box o una panca stabile, alto circa come le ginocchia. Stai davanti con il bilanciere sulla parte alta della schiena, i piedi più larghi dei fianchi e le punte un po' in fuori.\nInspira, tieni l'addome contratto e porta indietro il bacino. Scendi lentamente, con la schiena dritta e le ginocchia in linea con le punte dei piedi, finché ti siedi sul box. Non lasciarti cadere: il colpo arriva alla schiena.\nResta seduto un attimo senza rilassarti e senza dondolare indietro. Gli stinchi restano quasi verticali e i piedi tutti a terra.\nSpingi con tutto il piede e alzati, espirando.",
 "media_ref": null,
 "archived": false
 },
@@ -3307,6 +3307,29 @@
 "vbt_capable": false,
 "instructions_en": "Sit on the machine with your back flat on the pad.\nTake hold of the handles. Tip: Your upper arms should be positioned parallel to the floor; adjust the machine accordingly. This will be your starting position.\nPush the handles together slowly as you squeeze your chest in the middle. Breathe out during this part of the motion and hold the contraction for a second.\nInhale and slowly return until your arms are in line with your shoulders, no further.\nRepeat for the recommended amount of repetitions.",
 "instructions_it": "Siediti con la schiena ben appoggiata allo schienale.\nAfferra le impugnature. Regola la seduta in modo che le braccia siano circa parallele al pavimento, con i gomiti un po' piegati. È la posizione di partenza.\nEspirando avvicina piano le impugnature davanti a te, stringendo il petto al centro. Fermati un secondo.\nInspirando torna indietro piano, finché senti allungarsi il petto e le braccia sono in linea con le spalle.\nRipeti per le ripetizioni previste.",
+"media_ref": null,
+"archived": false
+},
+{
+"id": "268d8554-118b-55b7-98e8-8abd1b0ac572",
+"source": "builtin",
+"source_ref": "butterfly-stretch",
+"name_en": "Butterfly Stretch",
+"name_it": "Allungamento a farfalla",
+"equipment_kinds": [],
+"primary_muscles": [
+"adductors"
+],
+"secondary_muscles": [],
+"category": "stretching",
+"mechanic": "isolation",
+"force": "static",
+"tracking_type": "duration",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Sit on the floor, bend your knees and bring the soles of your feet together. Hold your feet. If your back rounds, sit on a folded towel.\nLet your knees go down towards the floor and lean your trunk forward from your hips, keeping your back straight, until you feel the inside of your thighs stretch.\nHold for 15 to 30 seconds and breathe slowly. Do not push your knees down and do not bounce.\nCome back up slowly. The closer your feet are to you, the stronger the stretch.",
+"instructions_it": "Siediti a terra, piega le ginocchia e unisci le piante dei piedi. Tieni i piedi con le mani. Se la schiena si incurva, siediti su un asciugamano piegato.\nLascia scendere le ginocchia verso il pavimento e inclina il busto in avanti dalle anche, tenendo la schiena dritta, finché senti allungarsi l'interno delle cosce.\nResta da 15 a 30 secondi e respira lentamente. Non spingere le ginocchia in basso e non molleggiare.\nTorna su lentamente. Più i piedi sono vicini a te, più l'allungamento è intenso.",
 "media_ref": null,
 "archived": false
 },
@@ -4060,7 +4083,7 @@
 "source": "builtin",
 "source_ref": "Calf_Stretch_Hands_Against_Wall",
 "name_en": "Calf Stretch Hands Against Wall",
-"name_it": null,
+"name_it": "Allungamento del polpaccio al muro",
 "equipment_kinds": [],
 "primary_muscles": [
 "calves"
@@ -4073,8 +4096,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Stand facing a wall from several feet away. Stagger your stance, placing one foot forward.\nLean forward and rest your hands on the wall, keeping your heel, hip and head in a straight line.\nAttempt to keep your heel on the ground. Hold for 10-20 seconds and then switch sides.",
-"instructions_it": null,
+"instructions_en": "Stand in front of a wall and put your hands on it at the height of your shoulders. Take a long step back with one foot. Both feet point straight at the wall.\nKeep the back leg straight and its heel on the floor. Bend your front knee and bring your hips forward until you feel the calf of the back leg stretch.\nHold the position for 15 to 30 seconds and breathe slowly. You should feel a clear stretch, not pain. Do not bounce.\nCome back slowly and change leg. If you also bend the back knee a little, the stretch moves to the lower part of the calf.",
+"instructions_it": "Mettiti davanti a un muro e appoggia le mani all'altezza delle spalle. Fai un passo lungo indietro con un piede. Entrambi i piedi puntano dritti verso il muro.\nTieni la gamba dietro distesa e il tallone a terra. Piega il ginocchio davanti e porta avanti il bacino finché senti allungarsi il polpaccio della gamba dietro.\nMantieni la posizione da 15 a 30 secondi e respira lentamente. Devi sentire un allungamento netto, non dolore. Non molleggiare.\nTorna indietro lentamente e cambia gamba. Se pieghi un po' anche il ginocchio dietro, l'allungamento si sposta sulla parte bassa del polpaccio.",
 "media_ref": null,
 "archived": false
 },
@@ -4237,8 +4260,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Position yourself on the floor on your hands and knees.\nPull your belly in and round your spine, lower back, shoulders, and neck, letting your head drop.\nHold for 15 seconds.",
-"instructions_it": null,
+"instructions_en": "Get on your hands and knees on a mat, with your hands under your shoulders, your knees under your hips and your back flat.\nBreathe out, tuck your pelvis under and push the floor away with your hands: your back rounds upwards and your head hangs between your arms.\nHold for 15 to 30 seconds and breathe slowly, or for one or two breaths if you repeat the movement several times.\nBreathe in and come back slowly to a flat back. Your elbows stay almost straight.",
+"instructions_it": "Mettiti in ginocchio su un tappetino con le mani a terra, le mani sotto le spalle, le ginocchia sotto le anche e la schiena dritta.\nEspira, avvicina il pube all'ombelico e spingi il pavimento con le mani: la schiena si incurva verso l'alto e la testa scende tra le braccia.\nResta da 15 a 30 secondi respirando lentamente, oppure per uno o due respiri se ripeti il movimento più volte.\nInspira e torna lentamente con la schiena dritta. I gomiti restano quasi distesi.",
 "media_ref": null,
 "archived": false
 },
@@ -4624,8 +4647,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Get on your hands and knees, walk your hands in front of you.\nLower your buttocks down to sit on your heels. Let your arms drag along the floor as you sit back to stretch your entire spine.\nOnce you settle onto your heels, bring your hands next to your feet and relax. \"breathe\" into your back. Rest your forehead on the floor. Avoid this position if you have knee problems.",
-"instructions_it": null,
+"instructions_en": "Get on your hands and knees on a mat. Move your knees apart, a little wider than your hips, and bring your big toes close together.\nMove your hips back until you sit on your heels, or as close to them as you can, and let your chest go down between your thighs. Let your hands slide forward a little, so that your arms stay stretched.\nRest your forehead on the floor or on a folded towel. Hold for 15 to 30 seconds, or longer, and breathe slowly.\nUse your hands to come back up slowly. If your knees hurt, put a cushion between your heels and your buttocks.",
+"instructions_it": "Mettiti in ginocchio su un tappetino con le mani a terra. Allarga le ginocchia, un po' più dei fianchi, e avvicina gli alluci.\nPorta indietro il bacino finché ti siedi sui talloni, o il più vicino possibile, e lascia scendere il petto tra le cosce. Lascia scivolare un po' avanti le mani, così le braccia restano distese.\nAppoggia la fronte a terra o su un asciugamano piegato. Resta da 15 a 30 secondi, o di più, e respira lentamente.\nAiutati con le mani per tornare su lentamente. Se senti dolore alle ginocchia, metti un cuscino tra i talloni e i glutei.",
 "media_ref": null,
 "archived": false
 },
@@ -4710,6 +4733,33 @@
 "vbt_capable": false,
 "instructions_en": "The circus bell is an oversized dumbbell with a thick handle. Begin with the dumbbell between your feet, and grip the handle with both hands.\nClean the dumbbell by extending through your hips and knees to deliver the implement to the desired shoulder, letting go with the extra hand.\nEnsure that you get one of the dumbbell heads behind the shoulder to keep from being thrown off balance. To raise it overhead, dip by flexing the knees, and the drive upwards as you extend the dumbbell overhead, leaning slightly away from it as you do so.\nCarefully guide the bell back to the floor, keeping it under control as much as possible. It is best to perform this event on a thick rubber mat to prevent damage to the floor.",
 "instructions_it": null,
+"media_ref": null,
+"archived": false
+},
+{
+"id": "2f21531e-c9e2-51ae-8c19-e48c3d8a73de",
+"source": "builtin",
+"source_ref": "clamshell",
+"name_en": "Clamshell",
+"name_it": "Clamshell con elastico",
+"equipment_kinds": [
+"band"
+],
+"primary_muscles": [
+"glutes"
+],
+"secondary_muscles": [
+"abductors"
+],
+"category": "strength",
+"mechanic": "isolation",
+"force": "push",
+"tracking_type": "weight_reps",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Put a short band around your thighs, just above your knees. Lie on your side with your head supported, hips and knees bent and your feet one on top of the other. Rest your upper hand on the floor in front of you.\nBreathe out and raise your upper knee, like a shell that opens, keeping your feet together.\nStop before your pelvis starts to roll back. Pause for a moment: you should feel the side of your buttock working.\nBreathe in and close slowly, against the pull of the band. Do the same number of repetitions on the other side. It works without a band too.",
+"instructions_it": "Metti un elastico corto intorno alle cosce, appena sopra le ginocchia. Sdraiati su un fianco con la testa appoggiata, le anche e le ginocchia piegate e i piedi uno sopra l'altro. Appoggia a terra davanti a te la mano che sta sopra.\nEspira e alza il ginocchio di sopra, come una conchiglia che si apre, tenendo i piedi uniti.\nFermati prima che il bacino inizi a ruotare indietro. Fermati un attimo: devi sentire lavorare la parte laterale del gluteo.\nInspira e richiudi lentamente, resistendo all'elastico. Fai lo stesso numero di ripetizioni sull'altro fianco. Funziona anche senza elastico.",
 "media_ref": null,
 "archived": false
 },
@@ -5295,8 +5345,8 @@
 "unilateral": false,
 "default_load_mode": "per_hand",
 "vbt_capable": true,
-"instructions_en": "Stand up straight with a dumbbell in each hand. Your hands should be down at your side with your palms facing in.\nWhile keeping your palms facing in and without twisting your arm, curl the dumbbell of the right arm up towards your left shoulder as you exhale. Touch the top of the dumbbell to your shoulder and hold the contraction for a second.\nSlowly lower the dumbbell along the same path as you inhale and then repeat the same movement for the left arm.\nContinue alternating in this fashion until the recommended amount of repetitions is performed for each arm.",
-"instructions_it": null,
+"instructions_en": "Stand upright with a dumbbell in each hand, arms at your sides and palms facing your body.\nBreathe out and bend one elbow, bringing the dumbbell across the front of your chest towards the opposite shoulder. Your thumb stays up and your wrist does not turn.\nPause for a moment, then breathe in and lower the dumbbell slowly along the same path.\nYour elbow stays at your side and your trunk does not turn. Do the same number of repetitions with each arm, one side at a time or alternating.",
+"instructions_it": "Stai in piedi con il busto dritto, un manubrio per mano, le braccia lungo i fianchi e i palmi verso il corpo.\nEspira e piega un gomito, portando il manubrio davanti al petto verso la spalla opposta. Il pollice resta in alto e il polso non ruota.\nFermati un attimo, poi inspira e abbassa il manubrio lentamente lungo lo stesso percorso.\nIl gomito resta al fianco e il busto non gira. Fai lo stesso numero di ripetizioni con l'altro braccio, prima uno e poi l'altro oppure alternandoli.",
 "media_ref": null,
 "archived": false
 },
@@ -5475,6 +5525,34 @@
 "vbt_capable": true,
 "instructions_en": "Take a dumbbell in each hand with a pronated grip in a standing position. Raise your upper arms so that they are parallel to the floor, allowing your lower arms to hang in the \"scarecrow\" position. This will be your starting position.\nTo initiate the movement, externally rotate the shoulders to move the upper arm 180 degrees. Keep the upper arms in place, rotating the upper arms until the wrists are directly above the elbows, the forearms perpendicular to the floor.\nNow press the dumbbells by extending at the elbows, straightening your arms overhead.\nReturn to the starting position as you breathe in by reversing the steps.\nRepeat for the recommended amount of repetitions.",
 "instructions_it": null,
+"media_ref": null,
+"archived": false
+},
+{
+"id": "ff0b317f-10e4-5da0-98cc-d01bea614389",
+"source": "builtin",
+"source_ref": "curtsy-lunge",
+"name_en": "Curtsy Lunge",
+"name_it": "Affondo incrociato",
+"equipment_kinds": [],
+"primary_muscles": [
+"glutes",
+"quadriceps"
+],
+"secondary_muscles": [
+"hamstrings",
+"abductors",
+"adductors"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "push",
+"tracking_type": "reps_only",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Stand upright with your feet as wide as your hips and your hands in front of your chest.\nBreathe in, take a step back with one foot and cross it behind the other, resting on the ball of the foot. Bend both knees and go down until your back knee is close to the floor.\nYour weight is on the front foot, which stays flat. Your front knee points the same way as your toes, your hips and chest keep facing forward.\nBreathe out, push on your front foot and come back to the start. Do the same number of repetitions with the other leg. If your front knee hurts, cross your foot less or choose the reverse lunge.",
+"instructions_it": "Stai in piedi con il busto dritto, i piedi larghi quanto i fianchi e le mani davanti al petto.\nInspira, fai un passo indietro con un piede e incrocialo dietro l'altro, appoggiando l'avampiede. Piega entrambe le ginocchia e scendi finché il ginocchio dietro è vicino al pavimento.\nIl peso è sul piede davanti, che resta tutto a terra. Il ginocchio davanti punta nella stessa direzione del piede, bacino e petto restano rivolti in avanti.\nEspira, spingi sul piede davanti e torna all'inizio. Fai lo stesso numero di ripetizioni con l'altra gamba. Se senti dolore al ginocchio davanti, incrocia meno il piede o scegli l'affondo indietro.",
 "media_ref": null,
 "archived": false
 },
@@ -6024,6 +6102,31 @@
 "archived": false
 },
 {
+"id": "53137a8f-0d52-5704-81e4-535abf745926",
+"source": "builtin",
+"source_ref": "doorway-chest-stretch",
+"name_en": "Doorway Chest Stretch",
+"name_it": "Allungamento dei pettorali allo stipite della porta",
+"equipment_kinds": [],
+"primary_muscles": [
+"chest"
+],
+"secondary_muscles": [
+"shoulders"
+],
+"category": "stretching",
+"mechanic": "isolation",
+"force": "static",
+"tracking_type": "duration",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Stand in an open doorway. Rest your forearms on the two sides of the frame, with your elbows at the height of your shoulders and bent at a right angle. Put one foot in front of the other.\nBend your front knee a little and move your whole body forward until you feel your chest and the front of your shoulders stretch.\nKeep your shoulders low and do not arch your lower back.\nHold for 15 to 30 seconds and breathe slowly, then come back. If your shoulders hurt, lower your elbows a little or go less far forward.",
+"instructions_it": "Mettiti nel vano di una porta aperta. Appoggia gli avambracci sugli stipiti, con i gomiti all'altezza delle spalle e piegati ad angolo retto. Metti un piede davanti all'altro.\nPiega un po' il ginocchio davanti e porta avanti tutto il corpo finché senti allungarsi il petto e la parte anteriore delle spalle.\nTieni le spalle basse e non inarcare la zona lombare.\nResta da 15 a 30 secondi respirando lentamente, poi torna indietro. Se senti dolore alle spalle, abbassa un po' i gomiti o vai meno avanti.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "e2979e6f-3e69-5388-a2c5-0b4ca9399d39",
 "source": "builtin",
 "source_ref": "Double_Kettlebell_Alternating_Hang_Clean",
@@ -6369,8 +6472,8 @@
 "unilateral": false,
 "default_load_mode": "per_hand",
 "vbt_capable": true,
-"instructions_en": "Take a dumbbell in each hand and lay back onto a flat bench. Your feet should be flat on the floor and your shoulder blades retracted.\nMaintaining a neutral grip, palms facing each other, begin with your arms extended directly above you, perpendicular to the floor. This will be your starting position.\nBegin the movement by flexing the elbow, lowering the upper arms to the side. Descend until the dumbbells are to your torso.\nPause, then extend the elbow and return to the starting position.",
-"instructions_it": null,
+"instructions_en": "Lie on a flat bench with your feet flat on the floor and your shoulder blades together. Hold the dumbbells above your shoulders with your palms facing each other and your arms almost straight.\nBreathe in and lower the dumbbells slowly beside your chest. Keep your elbows close to your trunk and your forearms upright.\nBreathe out and push the dumbbells up until your arms are almost straight, without knocking them together.",
+"instructions_it": "Sdraiati su una panca piana con i piedi ben appoggiati a terra e le scapole vicine. Tieni i manubri sopra le spalle, con i palmi uno verso l'altro e le braccia quasi distese.\nInspira e porta i manubri ai lati del petto lentamente. Tieni i gomiti vicini al busto e gli avambracci verticali.\nEspira e spingi i manubri in alto finché le braccia sono quasi distese, senza farli sbattere tra loro.",
 "media_ref": null,
 "archived": false
 },
@@ -8814,7 +8917,7 @@
 "source": "builtin",
 "source_ref": "Hamstring_Stretch",
 "name_en": "Hamstring Stretch",
-"name_it": null,
+"name_it": "Allungamento dei femorali da sdraiato con cinghia",
 "equipment_kinds": [
 "other"
 ],
@@ -8829,8 +8932,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Lie on your back with one leg extended above you, with the hip at ninety degrees. Keep the other leg flat on the floor.\nLoop a belt, band, or rope over the ball of your foot. This will be your starting position.\nPull on the belt to create tension in the calves and hamstrings. Hold this stretch for 10-30 seconds, and repeat with the other leg.",
-"instructions_it": null,
+"instructions_en": "Lie on your back and put a strap, a belt or a towel round the sole of one foot. Hold one end in each hand. The other leg stays stretched on the floor.\nRaise the leg slowly, with the knee almost straight, until you feel the back of your thigh stretch. Use your arms to help, without pulling hard.\nHold the position for 15 to 30 seconds and breathe slowly. Your hips and your head stay on the floor.\nLower the leg slowly and change side. If your lower back lifts or hurts, bend the knee of the leg on the floor.",
+"instructions_it": "Sdraiati sulla schiena e passa una cinghia, una cintura o un asciugamano sotto la pianta di un piede. Tieni un capo in ogni mano. L'altra gamba resta distesa a terra.\nAlza la gamba lentamente, con il ginocchio quasi disteso, finché senti allungarsi la parte posteriore della coscia. Aiutati con le braccia, senza tirare forte.\nMantieni la posizione da 15 a 30 secondi e respira lentamente. Il bacino e la testa restano a terra.\nAbbassa la gamba lentamente e cambia lato. Se la zona lombare si solleva o fa male, piega il ginocchio della gamba a terra.",
 "media_ref": null,
 "archived": false
 },
@@ -9744,8 +9847,8 @@
 "unilateral": false,
 "default_load_mode": "per_hand",
 "vbt_capable": true,
-"instructions_en": "Hold a dumbbell on each hand and lie on an incline bench that is set to an incline angle of no more than 30 degrees.\nExtend your arms above you with a slight bend at the elbows.\nNow rotate the wrists so that the palms of your hands are facing you. Tip: The pinky fingers should be next to each other. This will be your starting position.\nAs you breathe in, start to slowly lower the arms to the side while keeping the arms extended and while rotating the wrists until the palms of the hand are facing each other. Tip: At the end of the movement the arms will be by your side with the palms facing the ceiling.\nAs you exhale start to bring the dumbbells back up to the starting position by reversing the motion and rotating the hands so that the pinky fingers are next to each other again. Tip: Keep in mind that the movement will only happen at the shoulder joint and at the wrist. There is no motion that happens at the elbow joint.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Set the backrest at about 30 degrees and lie back with your feet flat on the floor and your shoulder blades together. Hold the dumbbells above your shoulders with your palms facing each other and your elbows slightly bent.\nBreathe in and open your arms slowly to the sides, without changing the bend of your elbows, until your hands are level with your shoulders or you feel your chest stretch.\nBreathe out and bring the dumbbells back up along the same arc, as if you were hugging a large tree.\nChoose a lighter weight than for the press: the movement comes only from your shoulders.",
+"instructions_it": "Regola lo schienale a circa 30 gradi e sdraiati con i piedi ben appoggiati a terra e le scapole vicine. Tieni i manubri sopra le spalle, con i palmi uno verso l'altro e i gomiti leggermente piegati.\nInspira e apri le braccia ai lati lentamente, senza cambiare l'angolo dei gomiti, finché le mani sono all'altezza delle spalle o senti il petto allungarsi.\nEspira e riporta i manubri in alto lungo lo stesso arco, come se abbracciassi un grosso albero.\nScegli un peso più leggero di quello che usi per le spinte: il movimento viene solo dalle spalle.",
 "media_ref": null,
 "archived": false
 },
@@ -10963,8 +11066,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "Pick up a kettlebell with two hands and hold it by the horns. Hold one leg off of the floor and squat down on the other.\nSquat down by flexing the knee and sitting back with the hips, holding the kettlebell up in front of you.\nHold the bottom position for a second and then reverse the motion, driving through the heel and keeping your head and chest up.\nLower yourself again and repeat.",
-"instructions_it": null,
+"instructions_en": "Hold a light kettlebell by the sides of its handle, in front of your chest. Stand on one leg and stretch the other forward, just off the floor.\nBreathe in, push your hips back and bend your knee, going down slowly as far as you can. The whole foot stays on the floor and the other leg stays stretched forward. The kettlebell in front of you helps you keep your balance.\nBreathe out and push on your whole foot to rise. Your knee points the same way as your toes. Do the same number of repetitions with the other leg.\nThis is a hard exercise. To learn it, sit down on a box or a bench behind you and use a lower one as you improve.",
+"instructions_it": "Tieni una kettlebell leggera per i lati della maniglia, davanti al petto. Stai in piedi su una gamba e distendi l'altra in avanti, appena sollevata da terra.\nInspira, porta il bacino indietro e piega il ginocchio, scendendo lentamente finché riesci. Il piede resta tutto a terra e l'altra gamba resta distesa in avanti. La kettlebell davanti a te aiuta a restare in equilibrio.\nEspira e spingi con tutto il piede per risalire. Il ginocchio punta nella stessa direzione del piede. Fai lo stesso numero di ripetizioni con l'altra gamba.\nÈ un esercizio difficile. Per impararlo, siediti su un rialzo o una panca dietro di te e usane uno più basso man mano che migliori.",
 "media_ref": null,
 "archived": false
 },
@@ -11269,7 +11372,7 @@
 "source": "builtin",
 "source_ref": "Knee_Across_The_Body",
 "name_en": "Knee Across The Body",
-"name_it": null,
+"name_it": "Torsione da sdraiato con ginocchio incrociato",
 "equipment_kinds": [],
 "primary_muscles": [
 "glutes"
@@ -11285,8 +11388,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Lie down on the floor with your right leg straight. Bend your left leg and lower it across your body, holding the knee down toward the floor with your right hand. (The knee doesn't need to touch the floor if you're tight.)\nPlace your left arm comfortably beside you and turn your head to the left. Imagine you have a weight tied to your tailbone. let your tailbone fall back toward the floor as your chest reaches in the opposite direction to stretch your lower back. Switch sides.",
-"instructions_it": null,
+"instructions_en": "Lie on your back with your legs stretched out. Bend one knee up to the height of your hip and stretch the arm of the same side out on the floor.\nPut the opposite hand on the outside of the knee and bring it slowly across your body, towards the floor. Your pelvis turns with it.\nStop when you feel your buttock and the side of your back stretch, or when your shoulder starts to lift: both shoulders stay on the floor. The knee does not have to touch the floor.\nHold for 15 to 30 seconds, breathing slowly, then come back and change side.",
+"instructions_it": "Sdraiati sulla schiena con le gambe distese. Piega un ginocchio fino all'altezza dell'anca e distendi a terra, di lato, il braccio dello stesso lato.\nMetti la mano opposta all'esterno del ginocchio e portalo lentamente dall'altra parte del corpo, verso il pavimento. Il bacino ruota insieme.\nFermati quando senti allungarsi il gluteo e il lato della schiena, o quando la spalla inizia a sollevarsi: entrambe le spalle restano a terra. Il ginocchio non deve per forza toccare il pavimento.\nResta da 15 a 30 secondi respirando lentamente, poi torna al centro e cambia lato.",
 "media_ref": null,
 "archived": false
 },
@@ -11507,7 +11610,7 @@
 "source": "builtin",
 "source_ref": "Kneeling_Forearm_Stretch",
 "name_en": "Kneeling Forearm Stretch",
-"name_it": null,
+"name_it": "Allungamento degli avambracci in ginocchio",
 "equipment_kinds": [],
 "primary_muscles": [
 "forearms"
@@ -11520,8 +11623,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Start by kneeling on a mat with your palms flat and your fingers pointing back toward your knees.\nSlowly lean back keeping your palms flat on the floor until you feel a stretch in your wrists and forearms. Hold for 20-30 seconds.",
-"instructions_it": null,
+"instructions_en": "Get on your hands and knees on a mat. Turn your hands so that your fingers point at your knees and rest your whole palms on the floor.\nKeep your arms straight, without locking your elbows, and move your hips back slowly until you feel the inside of your forearms stretch.\nHold for 15 to 30 seconds. Your palms stay on the floor: if they lift, go back a little less.\nCome forward slowly. If your wrists hurt, put less weight on your hands or stop.",
+"instructions_it": "Mettiti in ginocchio su un tappetino con le mani a terra. Gira le mani in modo che le dita puntino verso le ginocchia e appoggia tutto il palmo.\nTieni le braccia distese, senza bloccare i gomiti, e porta lentamente indietro il bacino finché senti allungarsi la parte interna degli avambracci.\nResta da 15 a 30 secondi. I palmi restano a terra: se si sollevano, vai un po' meno indietro.\nTorna in avanti lentamente. Se senti dolore ai polsi, metti meno peso sulle mani o fermati.",
 "media_ref": null,
 "archived": false
 },
@@ -11558,7 +11661,7 @@
 "source": "builtin",
 "source_ref": "Kneeling_Hip_Flexor",
 "name_en": "Kneeling Hip Flexor",
-"name_it": null,
+"name_it": "Allungamento dei flessori dell'anca in ginocchio",
 "equipment_kinds": [],
 "primary_muscles": [
 "quadriceps"
@@ -11573,8 +11676,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Kneel on a mat and bring your right knee up so the bottom of your foot is on the floor and extend your left leg out behind you so the top of your foot is on the floor.\nShift your weight forward until you feel a stretch in your hip. Hold for 15 seconds, then repeat for your other side.",
-"instructions_it": null,
+"instructions_en": "Kneel on a mat with one knee and put the other foot in front of you, far enough that your front knee stays above your foot when you move forward. Put your hands on your hips.\nTighten the buttock of the side with the knee on the floor and tuck your pelvis under a little.\nKeep your trunk upright and move your whole pelvis forward until you feel a stretch at the front of the hip and of the thigh. This also stretches the iliopsoas, a deep hip flexor that cannot be seen from outside.\nHold for 15 to 30 seconds, breathing slowly, then come back and change side.",
+"instructions_it": "Appoggia un ginocchio sul tappetino e metti l'altro piede davanti a te, abbastanza lontano perché il ginocchio davanti resti sopra il piede quando vai avanti. Metti le mani sui fianchi.\nContrai il gluteo dal lato del ginocchio a terra e avvicina un po' il pube all'ombelico.\nTieni il busto dritto e porta avanti tutto il bacino finché senti allungarsi la parte anteriore dell'anca e della coscia. Si allunga così anche l'ileopsoas, un flessore profondo dell'anca che da fuori non si vede.\nResta da 15 a 30 secondi, respirando lentamente, poi torna indietro e cambia lato.",
 "media_ref": null,
 "archived": false
 },
@@ -11841,6 +11944,33 @@
 "vbt_capable": false,
 "instructions_en": "Position a number of cones in a row several feet apart.\nStand next to the end of the cones, facing 90 degrees to the direction of travel. This will be your starting position.\nBegin the jump by dipping with the knees to initiate a stretch reflex, and immediately reverse direction to push off the ground, jumping up and sideways over the cone.\nUse your legs to absorb impact upon landing, and rebound into the next jump, continuing down the row of cones.",
 "instructions_it": null,
+"media_ref": null,
+"archived": false
+},
+{
+"id": "5d7a3e0e-0440-599d-a007-445ec9d6e672",
+"source": "builtin",
+"source_ref": "lateral-lunge",
+"name_en": "Lateral Lunge",
+"name_it": "Affondo laterale",
+"equipment_kinds": [],
+"primary_muscles": [
+"quadriceps",
+"glutes"
+],
+"secondary_muscles": [
+"adductors",
+"hamstrings"
+],
+"category": "strength",
+"mechanic": "compound",
+"force": "push",
+"tracking_type": "reps_only",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Stand upright with your feet close together and your hands in front of your chest.\nBreathe in and take a long step to the side. Push your hips back and bend the knee of that leg, leaning your trunk forward a little with a flat back. The other leg stays straight and both feet stay flat on the floor.\nGo down as far as you can without lifting your heel. The bent knee points the same way as your toes.\nBreathe out, push on that foot and come back to the start. Do the same number of repetitions on the other side.",
+"instructions_it": "Stai in piedi con il busto dritto, i piedi vicini e le mani davanti al petto.\nInspira e fai un passo lungo di lato. Porta il bacino indietro e piega il ginocchio di quella gamba, inclinando un po' il busto in avanti con la schiena dritta. L'altra gamba resta distesa e i piedi restano tutti a terra.\nScendi più che puoi senza staccare il tallone. Il ginocchio piegato punta nella stessa direzione del piede.\nEspira, spingi su quel piede e torna all'inizio. Fai lo stesso numero di ripetizioni dall'altro lato.",
 "media_ref": null,
 "archived": false
 },
@@ -13522,7 +13652,7 @@
 "source": "builtin",
 "source_ref": "Monster_Walk",
 "name_en": "Monster Walk",
-"name_it": "Monster walk",
+"name_it": "Monster walk con elastico",
 "equipment_kinds": [
 "band"
 ],
@@ -13537,8 +13667,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Place a band around both ankles and another around both knees. There should be enough tension that they are tight when your feet are shoulder width apart.\nTo begin, take short steps forward alternating your left and right foot.\nAfter several steps, do just the opposite and walk backward to where you started.",
-"instructions_it": null,
+"instructions_en": "Put a short band around your thighs, just above your knees. Stand with your feet a little wider than your hips, so that the band is already tight. Bend your knees and hips about halfway and keep your back flat.\nTake short steps forward, one foot after the other, keeping your feet wide the whole time. Then take the same number of steps back.\nPush your knees outwards, in line with your toes: the band must not pull them together.\nStay at the same height and keep your trunk still. With the band around your ankles the exercise is harder.",
+"instructions_it": "Metti un elastico corto intorno alle cosce, appena sopra le ginocchia. Stai in piedi con i piedi un po' più larghi dei fianchi, in modo che l'elastico sia già teso. Piega ginocchia e anche a metà e tieni la schiena dritta.\nFai passi corti in avanti, un piede dopo l'altro, tenendo sempre i piedi larghi. Poi fai altrettanti passi indietro.\nSpingi le ginocchia in fuori, in linea con le punte dei piedi: l'elastico non deve avvicinarle.\nResta sempre alla stessa altezza e tieni fermo il busto. Con l'elastico alle caviglie l'esercizio è più difficile.",
 "media_ref": null,
 "archived": false
 },
@@ -14228,7 +14358,7 @@
 "source": "builtin",
 "source_ref": "One_Knee_To_Chest",
 "name_en": "One Knee To Chest",
-"name_it": null,
+"name_it": "Ginocchio al petto da sdraiato",
 "equipment_kinds": [],
 "primary_muscles": [
 "glutes"
@@ -14244,8 +14374,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Start off by lying on the floor.\nExtend one leg straight and pull the other knee to your chest. Hold under the knee joint to protect the kneecap.\nGently tug that knee toward your nose.\nSwitch sides. This stretches the buttocks and lower back of the bent leg and the hip flexor of the straight leg.",
-"instructions_it": null,
+"instructions_en": "Lie on your back with your legs stretched out. Bend one knee and hold your shin just below the knee with both hands.\nBring the thigh towards your chest slowly, until you feel your buttock and your lower back stretch.\nHold for 15 to 30 seconds and breathe slowly. The other leg and your head stay on the floor.\nLet the leg down slowly and change side. If your knee bothers you, hold your thigh from behind instead of the shin.",
+"instructions_it": "Sdraiati sulla schiena con le gambe distese. Piega un ginocchio e prendi la gamba appena sotto il ginocchio con entrambe le mani.\nPorta lentamente la coscia verso il petto, finché senti allungarsi il gluteo e la zona lombare.\nResta da 15 a 30 secondi e respira lentamente. L'altra gamba e la testa restano a terra.\nAbbassa la gamba lentamente e cambia lato. Se il ginocchio ti dà fastidio, tieni la coscia da dietro invece della gamba.",
 "media_ref": null,
 "archived": false
 },
@@ -15684,8 +15814,8 @@
 "unilateral": false,
 "default_load_mode": "per_hand",
 "vbt_capable": true,
-"instructions_en": "Hold a dumbbell at the base with both hands and stand straight up. Move your legs so that they are wider than shoulder width apart from each other with your knees slightly bent.\nYour toes should be facing out. Note: Your arms should be stationary while performing the exercise. This is the starting position.\nSlowly bend the knees and lower your legs until your thighs are parallel to the floor. Make sure to inhale as this is the eccentric part of the exercise.\nPress mainly with the heel of the foot to bring the body back to the starting position while exhaling.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Stand with your feet much wider than your shoulders and your toes turned out by about 40 degrees. Hold one dumbbell by its handle with both hands, arms straight down in front of you.\nBreathe in and bend your knees, going straight down with your trunk almost upright, until your thighs are almost level with the floor. The dumbbell goes down between your legs.\nYour knees point the same way as your toes and do not fall inwards. If they do, turn your toes out less.\nBreathe out and push on your whole feet to rise, without locking your knees.",
+"instructions_it": "Stai in piedi con i piedi molto più larghi delle spalle e le punte in fuori di circa 40 gradi. Tieni un manubrio per l'impugnatura con entrambe le mani, le braccia distese verso il basso davanti a te.\nInspira e piega le ginocchia, scendendo in verticale con il busto quasi dritto, finché le cosce sono quasi parallele al pavimento. Il manubrio scende tra le gambe.\nLe ginocchia puntano nella stessa direzione dei piedi e non cadono verso l'interno. Se succede, gira meno in fuori le punte.\nEspira e spingi con tutto il piede per risalire, senza bloccare le ginocchia.",
 "media_ref": null,
 "archived": false
 },
@@ -16203,8 +16333,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "Start with the bar resting across the front of the shoulders and the feet about hip-width apart.\nKeep the torso upright as you bend the knees briefly for a shallow dip.\nDrive upward with the legs, then press the moving bar to straight arms overhead without bending the knees a second time.\nStabilize the bar overhead before lowering it under control to the shoulders for another repetition.",
-"instructions_it": null,
+"instructions_en": "Stand with your feet as wide as your hips and the bar on the front of your shoulders. Your hands are just outside your shoulders and your elbows slightly in front of the bar.\nBreathe in, tighten your belly and bend your knees a little, about 10 cm, with your trunk upright and your heels on the floor.\nWithout stopping, straighten your legs quickly. When the bar leaves your shoulders, finish the movement with your arms and move your head back a little to let the bar pass.\nBreathe out with your arms straight and the bar above the middle of your feet. Lower it to your shoulders and bend your knees a little to soften the arrival.",
+"instructions_it": "Stai in piedi con i piedi larghi quanto i fianchi e il bilanciere appoggiato davanti sulle spalle. Le mani sono appena più larghe delle spalle e i gomiti poco davanti alla barra.\nInspira, tieni l'addome contratto e piega un po' le ginocchia, di circa 10 cm, con il busto dritto e i talloni a terra.\nSenza fermarti distendi le gambe con forza. Quando il bilanciere lascia le spalle, finisci il movimento con le braccia e sposta un po' indietro la testa per farlo passare.\nEspira con le braccia distese e il bilanciere sopra il centro dei piedi. Riportalo alle spalle e piega un po' le ginocchia per attutire l'arrivo.",
 "media_ref": null,
 "archived": false
 },
@@ -16612,8 +16742,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "Set up in a power rack with the bar on the pins. The pins should be set to the desired point; just below the knees, just above, or in the mid thigh position. Position yourself against the bar in proper deadlifting position. Your feet should be under your hips, your grip shoulder width, back arched, and hips back to engage the hamstrings. Since the weight is typically heavy, you may use a mixed grip, a hook grip, or use straps to aid in holding the weight.\nWith your head looking forward, extend through the hips and knees, pulling the weight up and back until lockout. Be sure to pull your shoulders back as you complete the movement.\nReturn the weight to the pins and repeat.",
-"instructions_it": null,
+"instructions_en": "Set the supports or the safety bars of the rack so that the bar is just below your knees. Stand with the bar almost touching your legs, feet as wide as your hips.\nHold the bar just outside your legs. Bend your knees a little, make your back flat, breathe in and tighten your belly.\nPush your feet into the floor and your hips forward. The bar slides up close to your thighs until you stand upright, without leaning back.\nBreathe out, move your hips back and lower the bar onto the supports under control. It is easy to load more than in a deadlift: add weight only while your back stays flat.",
+"instructions_it": "Regola i supporti o le barre di sicurezza del rack in modo che il bilanciere sia poco sotto le ginocchia. Stai con la barra quasi a contatto con le gambe, i piedi larghi quanto i fianchi.\nPrendi la barra appena fuori dalle gambe. Piega un po' le ginocchia, raddrizza la schiena, inspira e tieni l'addome contratto.\nSpingi i piedi a terra e le anche in avanti. La barra sale vicino alle cosce finché sei in piedi, senza inclinarti indietro.\nEspira, porta indietro le anche e riappoggia il bilanciere sui supporti in modo controllato. Qui si può caricare più che nello stacco: aumenta il peso solo se la schiena resta dritta.",
 "media_ref": null,
 "archived": false
 },
@@ -16880,8 +17010,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "Stand up with your torso upright while holding a barbell at shoulder width with the elbows close to the torso. The palm of your hands should be facing down (pronated grip). This will be your starting position.\nWhile holding the upper arms stationary, curl the weights while contracting the biceps as you breathe out. Only the forearms should move. Continue the movement until your biceps are fully contracted and the bar is at shoulder level. Hold the contracted position for a second as you squeeze the muscle.\nSlowly begin to bring the bar back to starting position as your breathe in.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Stand upright and hold a light barbell at shoulder width with an overhand grip: the backs of your hands face forward. Your arms are almost straight and your elbows close to your sides.\nBreathe out and bend your elbows until the bar is near the height of your shoulders. Your upper arms stay still and your wrists stay in line with your forearms.\nPause for a moment, then breathe in and lower the bar slowly.\nUse less weight than for the normal curl. If your wrists hurt, use an EZ bar.",
+"instructions_it": "Stai in piedi con il busto dritto e impugna un bilanciere leggero alla larghezza delle spalle, a presa prona: il dorso delle mani è rivolto in avanti. Le braccia sono quasi distese e i gomiti vicini ai fianchi.\nEspira e piega i gomiti finché il bilanciere è quasi all'altezza delle spalle. La parte alta delle braccia resta ferma e i polsi restano in linea con gli avambracci.\nFermati un attimo, poi inspira e abbassa il bilanciere lentamente.\nUsa meno peso che nel curl normale. Se senti dolore ai polsi, usa un bilanciere EZ.",
 "media_ref": null,
 "archived": false
 },
@@ -17040,8 +17170,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "Stand erect while holding a barbell with a supinated grip (palms facing up).\nBend your knees slightly and bring your torso forward, by bending at the waist, while keeping the back straight until it is almost parallel to the floor. Tip: Make sure that you keep the head up. The barbell should hang directly in front of you as your arms hang perpendicular to the floor and your torso. This is your starting position.\nWhile keeping the torso stationary, lift the barbell as you breathe out, keeping the elbows close to the body and not doing any force with the forearm other than holding the weights. On the top contracted position, squeeze the back muscles and hold for a second.\nSlowly lower the weight again to the starting position as you inhale.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Hold the bar with your palms facing forward and your hands about as wide as your shoulders. Bend your knees a little and lean your trunk forward, about halfway to the floor, with a flat back.\nBreathe out and pull the bar towards your navel. Your elbows pass close to your body and your shoulder blades come together.\nBreathe in and lower the bar slowly until your arms are almost straight, without letting your shoulders drop.\nKeep trunk and legs still: if you need to swing to lift the bar, use less weight.",
+"instructions_it": "Prendi il bilanciere con i palmi rivolti in avanti e le mani larghe circa quanto le spalle. Piega un po' le ginocchia e inclina il busto in avanti, circa a metà verso il pavimento, con la schiena dritta.\nEspira e tira il bilanciere verso l'ombelico. I gomiti passano vicino al corpo e le scapole si avvicinano.\nInspira e abbassa il bilanciere lentamente finché le braccia sono quasi distese, senza lasciar cadere le spalle.\nTieni fermi busto e gambe: se per sollevare il bilanciere devi dondolare, usa meno peso.",
 "media_ref": null,
 "archived": false
 },
@@ -18065,8 +18195,8 @@
 "unilateral": false,
 "default_load_mode": "per_hand",
 "vbt_capable": true,
-"instructions_en": "Place a couple of dumbbells looking forward in front of a flat bench.\nSit on the end of the bench with your legs together and the dumbbells behind your calves.\nBend at the waist while keeping the back straight in order to pick up the dumbbells. The palms of your hands should be facing each other as you pick them. This will be your starting position.\nKeeping your torso forward and stationary, and the arms slightly bent at the elbows, lift the dumbbells straight to the side until both arms are parallel to the floor. Exhale as you lift the weights. (Note: avoid swinging the torso or bringing the arms back as opposed to the side.)\nAfter a one second contraction at the top, slowly lower the dumbbells back to the starting position.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Sit on the edge of a bench with your feet together on the floor. Lean forward from your hips with a flat back until your chest is close to your thighs. Let your arms hang beside your calves, with a dumbbell in each hand and your palms facing each other.\nBreathe out and raise your arms out to the sides, elbows slightly bent, until they are as high as your shoulders.\nPause for a moment, then breathe in and lower the dumbbells slowly.\nYour trunk does not move: if you need to swing, choose a lighter weight.",
+"instructions_it": "Siediti sul bordo di una panca con i piedi uniti e appoggiati a terra. Inclina il busto in avanti dalle anche, con la schiena dritta, finché il petto è vicino alle cosce. Lascia le braccia distese accanto ai polpacci, con un manubrio per mano e i palmi uno verso l'altro.\nEspira e alza le braccia ai lati, con i gomiti leggermente piegati, finché sono all'altezza delle spalle.\nFermati un attimo, poi inspira e abbassa i manubri lentamente.\nIl busto non si muove: se devi darti lo slancio, scegli un peso più leggero.",
 "media_ref": null,
 "archived": false
 },
@@ -19070,7 +19200,7 @@
 "source": "builtin",
 "source_ref": "Shoulder_Stretch",
 "name_en": "Shoulder Stretch",
-"name_it": null,
+"name_it": "Allungamento della spalla con braccio incrociato",
 "equipment_kinds": [],
 "primary_muscles": [
 "shoulders"
@@ -19083,8 +19213,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Reach your left arm across your body and hold it straight.",
-"instructions_it": null,
+"instructions_en": "Stand or sit upright. Bring one arm across your chest at the height of your shoulders, almost straight.\nPut the other hand on that arm, just above the elbow, and bring it slowly closer to your chest until you feel the back of your shoulder stretch.\nKeep the shoulder away from your ear and do not turn your trunk.\nHold for 15 to 30 seconds, then change arm.",
+"instructions_it": "Stai in piedi o siediti con il busto dritto. Porta un braccio davanti al petto all'altezza delle spalle, quasi disteso.\nMetti l'altra mano su quel braccio, appena sopra il gomito, e avvicinalo lentamente al petto finché senti allungarsi la parte posteriore della spalla.\nTieni la spalla lontana dall'orecchio e non ruotare il busto.\nResta da 15 a 30 secondi, poi cambia braccio.",
 "media_ref": null,
 "archived": false
 },
@@ -19303,7 +19433,7 @@
 "source": "builtin",
 "source_ref": "Side_Neck_Stretch",
 "name_en": "Side Neck Stretch",
-"name_it": null,
+"name_it": "Allungamento laterale del collo",
 "equipment_kinds": [],
 "primary_muscles": [
 "neck"
@@ -19316,8 +19446,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Start with your shoulders relaxed, gently tilt your head towards your shoulder.\nAssist stretch with a gentle pull on the side of the head.",
-"instructions_it": null,
+"instructions_en": "Stand or sit upright with your shoulders low. Look straight ahead.\nBring one ear slowly towards the shoulder of the same side, without turning your head and without raising the shoulder.\nRest the hand of that side on your head: its weight is enough, do not pull. You should feel the other side of your neck stretch.\nHold for 15 to 30 seconds, bring your head back up slowly and change side. Stop if you feel pain, dizziness or tingling.",
+"instructions_it": "Stai in piedi o siediti con il busto dritto e le spalle basse. Guarda dritto davanti a te.\nAvvicina lentamente un orecchio alla spalla dello stesso lato, senza girare la testa e senza alzare la spalla.\nAppoggia sulla testa la mano dello stesso lato: basta il suo peso, non tirare. Devi sentire allungarsi l'altro lato del collo.\nResta da 15 a 30 secondi, risolleva lentamente la testa e cambia lato. Fermati se senti dolore, vertigini o formicolio.",
 "media_ref": null,
 "archived": false
 },
@@ -21007,8 +21137,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "Start out by setting the bar on the part of the preacher bench that you would normally sit on. Make sure to align the barbell properly so that it is balanced and will not fall off.\nMove to the front side of the preacher bench (the part where the arms usually lay) and position yourself to lay at a 45 degree slant with your torso and stomach pressed against the front side of the preacher bench.\nMake sure that your feet (especially the toes) are well positioned on the floor and place your upper arms on top of the pad located on the inside part of the preacher bench.\nUse your arms to grab the barbell with a supinated grip (palms facing up) at about shoulder width apart or slightly closer from each other.\nSlowly begin to lift the barbell upwards and exhale. Hold the contracted position for a second as you squeeze the biceps.\nSlowly begin to bring the barbell back to the starting position as your breathe in. .\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Set the backrest at about 45 degrees and lie on it face down, with your chest near the top edge and the balls of your feet on the floor. Let your arms hang straight down and hold the bar at shoulder width, palms facing forward.\nBreathe out and bend your elbows until the bar is near the height of your shoulders. Only your forearms move.\nPause for a moment, then breathe in and lower the bar slowly until your arms are almost straight.\nDo not swing your arms and do not lift your chest off the bench. Dumbbells or an EZ bar work as well.",
+"instructions_it": "Regola lo schienale a circa 45 gradi e appoggiati a pancia in giù, con il petto vicino al bordo superiore e gli avampiedi a terra. Lascia le braccia verticali verso il basso e impugna il bilanciere alla larghezza delle spalle, con i palmi in avanti.\nEspira e piega i gomiti finché il bilanciere è quasi all'altezza delle spalle. Si muovono solo gli avambracci.\nFermati un attimo, poi inspira e abbassa il bilanciere lentamente finché le braccia sono quasi distese.\nNon far oscillare le braccia e non staccare il petto dalla panca. Vanno bene anche i manubri o un bilanciere EZ.",
 "media_ref": null,
 "archived": false
 },
@@ -22507,6 +22637,29 @@
 "archived": false
 },
 {
+"id": "d014eee6-f011-5ed0-9e5f-24de970485b4",
+"source": "builtin",
+"source_ref": "standing-quad-stretch",
+"name_en": "Standing Quad Stretch",
+"name_it": "Allungamento del quadricipite in piedi",
+"equipment_kinds": [],
+"primary_muscles": [
+"quadriceps"
+],
+"secondary_muscles": [],
+"category": "stretching",
+"mechanic": "isolation",
+"force": "static",
+"tracking_type": "duration",
+"unilateral": true,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Stand in front of a wall and rest one hand on it. Bend the opposite knee, bring your foot up behind you and hold it with the hand of the same side.\nBring your heel towards your buttock until you feel the front of your thigh stretch. Your knee points to the floor, next to the other one.\nStand tall and tighten your buttock a little: your lower back must not arch.\nHold for 15 to 30 seconds, let the foot go slowly and change leg. If you cannot reach your foot, use a strap round your ankle.",
+"instructions_it": "Stai in piedi davanti a un muro e appoggia una mano. Piega il ginocchio opposto, porta il piede dietro di te e prendilo con la mano dello stesso lato.\nPorta il tallone verso il gluteo finché senti allungarsi la parte anteriore della coscia. Il ginocchio punta verso il pavimento, vicino all'altro.\nTieni il busto dritto e contrai un po' il gluteo: la zona lombare non deve inarcarsi.\nResta da 15 a 30 secondi, lascia il piede lentamente e cambia gamba. Se non arrivi al piede, usa una cinghia intorno alla caviglia.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "ad5aeb26-ed05-50e4-94ad-f59bbe232b84",
 "source": "builtin",
 "source_ref": "Standing_Rope_Crunch",
@@ -22708,8 +22861,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Stand facing a box or bench of an appropriate height with your feet together. This will be your starting position.\nBegin the movement by stepping up, putting your left foot on the top of the bench. Extend through the hip and knee of your front leg to stand up on the box. As you stand on the box with your left leg, flex your right knee and hip, bringing your knee as high as you can.\nReverse this motion to step down off the box, and then repeat the sequence on the opposite leg.",
-"instructions_it": null,
+"instructions_en": "Stand in front of a stable box or step, no higher than your knee. Put one whole foot on it and your hands on your hips.\nLean forward a little, breathe out and push on the whole foot on the box until you stand on that leg. Raise the other knee in front of you up to the height of your hip.\nPause for a moment, tall and steady on one leg.\nBreathe in and step down slowly with the same foot you raised. Do all the repetitions, then change leg.",
+"instructions_it": "Mettiti davanti a un rialzo o un gradino stabile, non più alto del ginocchio. Appoggia sopra un piede per intero e tieni le mani sui fianchi.\nInclina un po' il busto in avanti, espira e spingi con tutta la pianta del piede appoggiato al rialzo finché sei in piedi su quella gamba. Porta l'altro ginocchio davanti a te fino all'altezza dell'anca.\nFermati un attimo in equilibrio su una gamba, con il busto dritto.\nInspira e scendi lentamente, appoggiando a terra per primo il piede che avevi sollevato. Fai tutte le ripetizioni, poi cambia gamba.",
 "media_ref": null,
 "archived": false
 },
@@ -22764,8 +22917,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "Grasp a bar using an overhand grip (palms facing down). You may need some wrist wraps if using a significant amount of weight.\nStand with your torso straight and your legs spaced using a shoulder width or narrower stance. The knees should be slightly bent. This is your starting position.\nKeeping the knees stationary, lower the barbell to over the top of your feet by bending at the hips while keeping your back straight. Keep moving forward as if you were going to pick something from the floor until you feel a stretch on the hamstrings. Inhale as you perform this movement.\nStart bringing your torso up straight again by extending your hips until you are back at the starting position. Exhale as you perform this movement.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Stand with your feet as wide as your hips and hold the bar in front of your thighs, palms towards you. Your knees are slightly bent, not locked.\nBreathe in and bend at the hips, moving them back a little. The bar goes down close to your legs, your arms hang straight and your back stays flat.\nGo down as far as you can with a flat back, usually to the middle of your shins. The bar does not have to reach the floor.\nBreathe out and come up by pushing your hips forward until you stand upright, without leaning back. Use less weight than for a normal deadlift.",
+"instructions_it": "Stai in piedi con i piedi larghi quanto i fianchi e tieni il bilanciere davanti alle cosce, con i palmi verso di te. Le ginocchia sono appena piegate, non bloccate.\nInspira e piegati dalle anche, portandole un po' indietro. Il bilanciere scende vicino alle gambe, le braccia restano distese e la schiena dritta.\nScendi fin dove riesci con la schiena dritta, di solito a metà degli stinchi. Il bilanciere non deve per forza arrivare a terra.\nEspira e risali spingendo le anche in avanti finché sei in piedi, senza inclinarti indietro. Usa meno peso che nello stacco da terra.",
 "media_ref": null,
 "archived": false
 },
@@ -23733,8 +23886,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "For this exercise load a trap bar, also known as a hex bar, to an appropriate weight resting on the ground. Stand in the center of the apparatus and grasp both handles.\nLower your hips, look forward with your head and keep your chest up.\nBegin the movement by driving through the heels and extend your hips and knees. Avoid rounding your back at all times.\nAt the completion of the movement, lower the weight back to the ground under control.",
-"instructions_it": null,
+"instructions_en": "Stand in the middle of the bar with your feet as wide as your hips. Bend your knees and hips and hold the middle of the handles, palms facing each other.\nBefore you lift, straighten your arms, lift your chest and make your back flat. Breathe in and tighten your belly.\nPush the floor away with your whole feet. Hips and shoulders rise together, and your knees point the same way as your toes.\nStand upright without leaning back, breathe out, then bend hips and knees and lower the bar to the floor.",
+"instructions_it": "Mettiti al centro della barra con i piedi larghi quanto i fianchi. Piega ginocchia e anche e prendi le maniglie a metà, con i palmi rivolti l'uno verso l'altro.\nPrima di sollevare distendi le braccia, alza il petto e raddrizza la schiena. Inspira e tieni l'addome contratto.\nSpingi il pavimento con tutto il piede. Bacino e spalle salgono insieme e le ginocchia puntano nella direzione dei piedi.\nArriva in piedi senza inclinarti indietro, espira, poi piega anche e ginocchia e riporta la barra a terra.",
 "media_ref": null,
 "archived": false
 },
@@ -23760,8 +23913,8 @@
 "unilateral": false,
 "default_load_mode": "per_hand",
 "vbt_capable": true,
-"instructions_en": "Start with a dumbbell in each hand and your palms facing your torso. Keep your back straight with a slight bend in the knees and bend forward at the waist. Your torso should be almost parallel to the floor. Make sure to keep your head up. Your upper arms should be close to your torso and parallel to the floor. Your forearms should be pointed towards the floor as you hold the weights. There should be a 90-degree angle formed between your forearm and upper arm. This is your starting position.\nNow, while keeping your upper arms stationary, exhale and use your triceps to lift the weights until the arm is fully extended. Focus on moving the forearm.\nAfter a brief pause at the top contraction, inhale and slowly lower the dumbbells back down to the starting position.\nRepeat the movement for the prescribed amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Put one knee and the hand of the same side on a flat bench and keep your back flat, almost level with the floor. The other foot is on the floor.\nHold a dumbbell in the free hand, palm facing your body. Raise your elbow until your upper arm is level beside your trunk and let your forearm hang down: your elbow makes a right angle.\nBreathe out and extend your elbow until your arm is almost straight behind you. Pause for a moment.\nBreathe in and bend your elbow slowly, without lowering it and without swinging. Do the same number of repetitions with the other arm.",
+"instructions_it": "Appoggia un ginocchio e la mano dello stesso lato su una panca piana e tieni la schiena dritta, quasi parallela al pavimento. L'altro piede è a terra.\nTieni un manubrio nella mano libera, con il palmo verso il corpo. Alza il gomito finché la parte alta del braccio è orizzontale accanto al busto e lascia l'avambraccio verso il basso: il gomito forma un angolo retto.\nEspira e distendi il gomito finché il braccio è quasi dritto dietro di te. Fermati un attimo.\nInspira e piega il gomito lentamente, senza abbassarlo e senza slanci. Fai lo stesso numero di ripetizioni con l'altro braccio.",
 "media_ref": null,
 "archived": false
 },
@@ -23895,7 +24048,7 @@
 "source": "builtin",
 "source_ref": "Triceps_Stretch",
 "name_en": "Triceps Stretch",
-"name_it": null,
+"name_it": "Allungamento dei tricipiti sopra la testa",
 "equipment_kinds": [],
 "primary_muscles": [
 "triceps"
@@ -23910,8 +24063,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Reach your hand behind your head, grasp your elbow and gently pull. Hold for 10 to 20 seconds, then switch sides.",
-"instructions_it": null,
+"instructions_en": "Stand or sit upright. Raise one arm next to your head and bend the elbow, so that your hand goes down behind your neck, towards your shoulder blades.\nPut the other hand on the elbow and bring it gently towards your head and a little back, until you feel the back of your arm stretch.\nKeep your head up and do not arch your lower back.\nHold for 15 to 30 seconds, then change arm.",
+"instructions_it": "Stai in piedi o siediti con il busto dritto. Alza un braccio accanto alla testa e piega il gomito, in modo che la mano scenda dietro il collo, verso le scapole.\nMetti l'altra mano sul gomito e portalo delicatamente verso la testa e un po' indietro, finché senti allungarsi la parte posteriore del braccio.\nTieni la testa dritta e non inarcare la zona lombare.\nResta da 15 a 30 secondi, poi cambia braccio.",
 "media_ref": null,
 "archived": false
 },
@@ -24969,7 +25122,7 @@
 "source": "builtin",
 "source_ref": "Worlds_Greatest_Stretch",
 "name_en": "World's Greatest Stretch",
-"name_it": null,
+"name_it": "World's greatest stretch",
 "equipment_kinds": [],
 "primary_muscles": [
 "hamstrings"
@@ -24986,8 +25139,8 @@
 "unilateral": true,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "This is a three-part stretch. Begin by lunging forward, with your front foot flat on the ground and on the toes of your back foot. With your knees bent, squat down until your knee is almost touching the ground. Keep your torso erect, and hold this position for 10-20 seconds.\nNow, place the arm on the same side as your front leg on the ground, with the elbow next to the foot. Your other hand should be placed on the ground, parallel to your lead leg, to help support you during this portion of the stretch.\nAfter 10-20 seconds, place your hands on either side of your front foot. Raise the toes of the front foot off of the ground, and straighten your leg. You may need to reposition your rear leg to do so. Hold for 10-20 seconds, and then repeat the entire sequence for the other side.",
-"instructions_it": null,
+"instructions_en": "From standing, take a long step forward and put your hands on the floor, one on each side of your front foot. The back leg is almost straight, on the ball of the foot.\nLet your hips sink until you feel the front of the hip of the back leg stretch.\nKeep the hand farther from your front leg on the floor. Raise the other arm towards the ceiling and turn your chest and your head to follow it.\nHold for two or three slow breaths, bring the hand back to the floor and repeat 3 to 5 times. Then change side. If it is too hard, rest your back knee on the floor.",
+"instructions_it": "Partendo in piedi, fai un passo lungo in avanti e metti le mani a terra, una per lato del piede davanti. La gamba dietro è quasi distesa, appoggiata sull'avampiede.\nLascia scendere il bacino finché senti allungarsi la parte anteriore dell'anca della gamba dietro.\nTieni a terra la mano più lontana dalla gamba davanti. Alza l'altro braccio verso il soffitto e gira il petto e la testa per seguirlo.\nResta per due o tre respiri lenti, riporta la mano a terra e ripeti da 3 a 5 volte. Poi cambia lato. Se è troppo difficile, appoggia a terra il ginocchio dietro.",
 "media_ref": null,
 "archived": false
 },
@@ -25123,8 +25276,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": true,
-"instructions_en": "This exercise is best performed inside a squat rack for safety purposes. To begin, first set the bar on a rack that best matches your height. The correct height should be anywhere above the waist but below the chest. Once the correct height is chosen and the bar is loaded, lock your hands together and place the bar on top of your arms in between the forearm and upper arm.\nLift the bar up so that it is resting on top of your forearms. If you are holding the bar properly, it should look as if you have your arms crossed but with a bar running across them.\nStep away from the rack and position your legs using a shoulder width medium stance with the toes slightly pointed out. Keep your head up at all times as looking down will get you off balance and also maintain a straight back. This will be your starting position.\nBegin to lower the bar by bending the knees as you maintain a straight posture with the head up. Continue down until the angle between the upper leg and the calves becomes slightly less than 90-degrees (which is the point in which the upper legs are below parallel to the floor). Inhale as you perform this portion of the movement. Tip: Keep your knees in line with your toes.\nBegin to raise the bar as you exhale by pushing the floor with your whole foot, heels down, as you straighten the legs again and go back to the starting position.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Take the bar from a rack set at the height of your belly. Put it in the bend of your elbows, close to your body, with your fists up. A pad or a towel around the bar makes it more comfortable.\nStep back from the rack and stand with your feet a little wider than your hips and your toes turned out a little. Breathe in and tighten your belly.\nGo down until your thighs are at least parallel to the floor, with your trunk as upright as you can and your knees in line with your toes. Your elbows come close to your thighs.\nBreathe out and rise, pushing with your whole feet. Keep the bar close to your body: if it moves away, your back rounds. After the last repetition, put the bar back on the rack.",
+"instructions_it": "Prendi il bilanciere da un rack regolato all'altezza dell'addome. Mettilo nell'incavo dei gomiti, vicino al corpo, con i pugni in alto. Un'imbottitura o un asciugamano intorno alla barra lo rende più comodo.\nFai un passo indietro dal rack e mettiti con i piedi un po' più larghi dei fianchi e le punte un po' in fuori. Inspira e tieni l'addome contratto.\nScendi finché le cosce sono almeno orizzontali, con il busto più dritto che puoi e le ginocchia in linea con le punte dei piedi. I gomiti arrivano vicino alle cosce.\nEspira e risali spingendo con tutto il piede. Tieni il bilanciere vicino al corpo: se si allontana, la schiena si incurva. Dopo l'ultima ripetizione riappoggia il bilanciere sul rack.",
 "media_ref": null,
 "archived": false
 },
