@@ -24,6 +24,9 @@ export interface Exercise {
   /** Held for a time on one side and then on the other. Only in the catalog. */
   unilateral?: boolean;
   category?: string | null;
+  /** "compound" or "isolation", and "push", "pull" or "static": of the catalog, not of one's own exercises. */
+  mechanic?: string | null;
+  force?: string | null;
   default_load_mode: LoadMode;
   instructions_en?: string | null;
   instructions_it?: string | null;

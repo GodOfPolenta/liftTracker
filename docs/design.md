@@ -367,6 +367,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A set is removed from its own options. No red button beside what is pressed at every set.
 - An exercise whose turn is later has "Do now" ("Fai ora"): it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
+  Its list begins with up to 8 similar ones: same main muscle, same kind of movement (`mechanic`, `force`), possible in the gym in use, not already
+  in the workout; with a load first when the first one has it. A choice of equipment (barbell, dumbbells, cables, …) shows all those that use it.
+  Then every exercise as always; a search looks through all of them. With nothing similar the list is the usual one.
 - A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,
   one box keeps it for good.
 - A routine can have fixed days: seven buttons under its name, none chosen at first. The line below always says what happens: without

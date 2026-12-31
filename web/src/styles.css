@@ -631,6 +631,10 @@ main.workout:has(+ .dock .lighter) { padding-bottom: calc(310px + env(safe-area-
 .new-exercise select { min-height: 48px; }
 .sheet [hidden] { display: none; }
 .sheet .list { overflow-y: auto; padding-bottom: 24px; }
+.similar > :is(h2, .chips) { margin-inline: 20px; }
+.similar > h2 { margin-block: 20px 8px; }
+.similar > h2:first-child { margin-top: 8px; }
+.similar > .chips { margin-bottom: 8px; }
 .sheet.peek { inset: auto 0 var(--keyboard, 0px); height: auto; max-height: min(88vh, 100% - var(--keyboard, 0px)); border-radius: 24px 24px 0 0; overflow: hidden; }
 .sheet.peek .bar { padding-block: 12px 6px; }
 .sheet.peek .stage .media { max-height: 44vh; }

@@ -629,6 +629,8 @@ keep = (
     "secondary_muscles",
     "tracking_type",
     "category",
+    "mechanic",
+    "force",
     "default_load_mode",
     "media_ref",
 )

@@ -7,10 +7,15 @@ import { capital } from "../lib/format";
 import { customExercise, type CustomKind, KINDS } from "../lib/custom";
 import { MUSCLES } from "../lib/muscles";
 import { kindsIn } from "../lib/plates";
+import { GEAR, type Gear, gearFor, similarTo } from "../lib/similar";
 import { save } from "../lib/store";
 import { ExerciseTile, Icon, Instructions, Media, useFocusBack, useNameLocale, useStore, useT } from "../ui";
 
-export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: () => void }) {
+/** Similar exercises shown before all the others; a choice of equipment shows every one it has. */
+const FIRST = 8;
+
+/** With `instead` it replaces that exercise: those like it come first. `taken`: already in the workout. */
+export function ExercisePicker(props: { instead?: Exercise; taken?: string[]; onPick: (e: Exercise) => void; onClose: () => void }) {
   const state = useStore();
   const t = useT();
   const naming = useNameLocale();
@@ -47,12 +52,45 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
     () => searchExercises(state.exercises.values(), query, recent, kinds),
     [state.exercises, query, recent, kinds],
   );
+  // As when it was opened: the workout goes on under the list.
+  const [{ instead, taken }] = useState(props);
+  const similar = useMemo(
+    () => (instead ? similarTo(instead, state.exercises.values(), recent, kinds, new Set(taken)) : []),
+    [instead, taken, state.exercises, recent, kinds],
+  );
+  const [gear, setGear] = useState<Gear | null>(null);
+  const gears = GEAR.filter((g) => similar.some((e) => gearFor(e) === g));
+  const first = query.trim() ? [] : gear ? similar.filter((e) => gearFor(e) === gear) : similar.slice(0, FIRST);
+  const title = t(instead ? "workout.replace" : "picker.title");
+  const row = (e: Exercise) => (
+    <section key={e.id} className="fold">
+      <div className="fold-head">
+        <button className="row" onClick={() => pick(e)}>
+          <ExerciseTile exercise={e} />
+          <span className="grow">
+            <b>{exerciseName(e, naming)}</b>
+            {matchedName(e, query, naming) && <small>{matchedName(e, query, naming)}</small>}
+            <small>{e.primary_muscles.map((m) => t(`muscle.${m}` as MessageKey)).join(", ")}</small>
+          </span>
+        </button>
+        <button className="ghost" aria-label={t("a11y.details")} aria-expanded={preview === e.id} onClick={() => setPreview(preview === e.id ? null : e.id)}>
+          <Icon name="info" />
+        </button>
+      </div>
+      {preview === e.id && (
+        <div className="fold-body">
+          <Media exerciseId={e.id} mediaRef={e.media_ref} exercise={e} />
+          <Instructions exercise={e} known={e} />
+        </div>
+      )}
+    </section>
+  );
   const [creating, setCreating] = useState(false);
   return (
     <dialog
       ref={dialog}
       className="sheet"
-      aria-label={t("picker.title")}
+      aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
         close();
@@ -60,7 +98,7 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
       onClick={(e) => e.target === dialog.current && close()}
     >
       <header className="bar">
-        <h1>{t(creating ? "custom.title" : "picker.title")}</h1>
+        <h1>{creating ? t("custom.title") : title}</h1>
         <div className="actions">
           <button className="ghost" aria-label={t("common.close")} onClick={close}>
             <Icon name="close" />
@@ -96,29 +134,23 @@ export function ExercisePicker(props: { onPick: (e: Exercise) => void; onClose: 
       <div className="list" hidden={creating}>
         {state.exercises.size === 0 && <p className="muted pad">{t("picker.loading")}</p>}
         {state.exercises.size > 0 && found.length === 0 && <p className="muted pad">{t("picker.none")}</p>}
-        {found.map((e) => (
-          <section key={e.id} className="fold">
-            <div className="fold-head">
-              <button className="row" onClick={() => pick(e)}>
-                <ExerciseTile exercise={e} />
-                <span className="grow">
-                  <b>{exerciseName(e, naming)}</b>
-                  {matchedName(e, query, naming) && <small>{matchedName(e, query, naming)}</small>}
-                  <small>{e.primary_muscles.map((m) => t(`muscle.${m}` as MessageKey)).join(", ")}</small>
-                </span>
-              </button>
-              <button className="ghost" aria-label={t("a11y.details")} aria-expanded={preview === e.id} onClick={() => setPreview(preview === e.id ? null : e.id)}>
-                <Icon name="info" />
-              </button>
-            </div>
-            {preview === e.id && (
-              <div className="fold-body">
-                <Media exerciseId={e.id} mediaRef={e.media_ref} exercise={e} />
-                <Instructions exercise={e} known={e} />
+        {first.length > 0 && (
+          <div className="similar">
+            <h2>{t("picker.similar", { name: exerciseName(instead!, naming) })}</h2>
+            {gears.length > 1 && (
+              <div className="chips" role="group" aria-label={t("picker.gear")}>
+                {gears.map((g) => (
+                  <button key={g} aria-pressed={gear === g} onClick={() => setGear(gear === g ? null : g)}>
+                    {t(`gear.${g}`)}
+                  </button>
+                ))}
               </div>
             )}
-          </section>
-        ))}
+            {first.map(row)}
+            <h2>{t("picker.all")}</h2>
+          </div>
+        )}
+        {found.filter((e) => !first.includes(e) && (query.trim() || e.id !== instead?.id)).map(row)}
         {state.exercises.size > 0 && (
           <button className="link create" onClick={() => setCreating(true)}>
             <Icon name="plus" size={20} />
