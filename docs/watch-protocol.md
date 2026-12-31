@@ -154,7 +154,7 @@ For a `timed` or `cardio` exercise, or one with `count` false, the snapshot does
 to do has the goal: `goal_s` as `1:00` or `30:00`, else `goal_m` as `3 km`, with the load before it if any: `3 sets · 10 kg × 1:00`. Without a goal
 it says "3 sets", with the load if any.
 
-"5 sets of 20 done" above the list counts the entries of `sets`, as the question on finishing does.
+"5 sets of 20 done" ("5 of 20 done" on Garmin watches) above the list counts the entries of `sets`, as the question on finishing does.
 
 How it opens, closes and looks is in `design.md`.
 

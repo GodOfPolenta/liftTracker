@@ -61,9 +61,9 @@ To finish, press START on **Finish** when every set is done, or hold UP and choo
 | Key | What it does |
 | --- | --- |
 | START | What the button at the bottom says: confirm the set, "Undo" for a few seconds after it, start and stop a timed set or cardio |
-| UP, DOWN | Change the number in the frame. Without a workout, the routine before or after |
-| BACK | Choose the other number, load or reps. Without a workout it goes back or closes the app |
-| Hold UP | Menu: undo the last set, finish the workout, connect, close the app |
+| UP, DOWN | Change the number in the frame. In the list of the exercises they scroll it. Without a workout, the routine before or after |
+| BACK | Choose the other number, load or reps. In the list of the exercises it goes back to the set. Without a workout it goes back or closes the app |
+| Hold UP | Menu: undo the last set, see the exercises of the workout, finish it, connect, close the app |
 
 On a touch screen the same can be done with taps. Without the phone the sets stay on the watch and are sent later.
 

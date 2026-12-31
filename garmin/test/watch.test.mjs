@@ -107,7 +107,7 @@ test("the menu undoes the last set later", () => {
   watch.wait(30);
   assert.equal(watch.key("menu"), true);
   const [menu, delegate] = watch.views[0];
-  assert.deepEqual(menu.items.map((i) => i.label), ["undo_last", "close_app"]);
+  assert.deepEqual(menu.items.map((i) => i.label), ["undo_last", "exercises", "close_app"]);
   delegate.onSelect(menu.items[0]);
   assert.equal(set(watch)[0], "b");
   assert.equal(watch.views.length, 0);
@@ -647,8 +647,8 @@ test("ended from the devices, the watch says what to do and connects again", () 
   assert.ok(watch.texts().some((t) => t.includes("Reconnect")));
   watch.key("menu");
   const [menu, delegate] = watch.views.at(-1);
-  assert.deepEqual(menu.items.map((i) => i.getId().description), ["undo", "sign_in", "close"]);
-  delegate.onSelect(menu.items[1]);
+  assert.deepEqual(menu.items.map((i) => i.getId().description), ["undo", "exercises", "sign_in", "close"]);
+  delegate.onSelect(menu.items[2]);
   assert.equal(watch.signIns.length, 1);
   const idle = new Watch().wait(1);
   idle.signedIn({ address: "gym.example.org", key: "k" });
@@ -791,12 +791,12 @@ test("started by mistake it is deleted, and the routine is the first again", () 
   watch.key("start");
   watch.key("menu");
   const [menu, delegate] = watch.views.at(-1);
-  assert.deepEqual(menu.items.map((i) => i.label), ["finish_workout", "close_app"]);
-  delegate.onSelect(menu.items[0]);
+  assert.deepEqual(menu.items.map((i) => i.label), ["exercises", "finish_workout", "close_app"]);
+  delegate.onSelect(menu.items[1]);
   assert.match(watch.texts().join(" "), /Delete the workout\?/);
   assert.equal(watch.key("back"), true);
   assert.doesNotMatch(watch.texts().join(" "), /Delete/);
-  delegate.onSelect(menu.items[0]);
+  delegate.onSelect(menu.items[1]);
   watch.key("up");
   assert.equal(events(watch).length, 1, "too early");
   watch.ticks += 1000;
@@ -947,4 +947,80 @@ test("another server gets everything that waits", () => {
   watch.signedIn({ address: "other.example.org", key: "k2" });
   watch.wait(1);
   assert.deepEqual(watch.requests.at(-1).body.e.map((e) => e[0]), [1]);
+});
+
+// The same cases as android/core WatchListTest.
+const X = { press: ["Press", 1, "kg per hand", "reps", -1, "Superset A1"], pull: ["Pull-up", 0, "kg", "reps", -1, "Superset A2"], squat: ["Squat", 1, "kg", "reps", -1, ""], plank: ["Plank", 4, "kg", "", -1, ""], run: ["Run", 10, "kg", "", -1, "", "km", 1000] };
+const row = (id, ex, done, more = {}) => ["", 0, "1/3", "normal", "", -1, -1, 60, 0, 0, -1, -1, -1, -1].map((v, i) => ({ 0: id, 1: ex, 8: done, ...more })[i] ?? v);
+const listed = (x, s) => {
+  const workout = fromJson({ i: "w", r: -1, l: [], x, s });
+  const view = Core.view(workout, 0, []);
+  return { rows: Core.rows(workout, view, "."), next: Core.next(workout, view) };
+};
+const get = (r, key) => r.get(Symbol.for(key));
+
+test("the next exercise is that of the set after the one to do", () => {
+  const x = [X.press, X.pull, X.squat];
+  assert.deepEqual(listed(x, [row("a", 0, 0), row("b", 1, 0)]).next, ["A2", "Pull-up"]);
+  assert.deepEqual(listed(x, [row("a", 0, 0), row("b", 2, 0)]).next, ["", "Squat"]);
+  assert.equal(listed(x, [row("a", 0, 0), row("b", 0, 0), row("c", 1, 0)]).next, null);
+  assert.equal(listed(x, [row("a", 0, 1), row("b", 1, 0)]).next, null);
+  assert.equal(listed(x, [row("a", 0, 1)]).next, null);
+});
+
+test("the list has a row for each exercise, with its sets by load", () => {
+  const { rows } = listed([X.press, X.pull, X.squat], [
+    row("w", 0, 1, { 3: "warmup", 5: 10000, 6: 10 }),
+    row("a", 0, 1, { 5: 22000, 6: 10 }), row("b", 0, 1, { 5: 22000, 6: 9 }), row("c", 0, 1, { 5: 22500, 6: 1 }),
+    row("d", 1, 1, { 6: 8 }), row("e", 1, 0, { 6: 8 }),
+    row("f", 2, 0, { 4: "8-10", 5: 100000, 6: 8 }), row("g", 2, 0, { 4: "8-10", 5: 100000, 6: 8 }),
+  ]);
+  assert.deepEqual(rows.map((r) => ["heading", "place", "name", "done", "total", "current", "runs"].map((k) => get(r, k))), [
+    ["Superset A", "A1", "Press", 3, 3, false, ["22 kg × 10, 9 reps", "22.5 kg × 1 rep"]],
+    ["", "A2", "Pull-up", 1, 2, true, ["8 reps"]],
+    ["", "", "Squat", 0, 2, false, ["100 kg × 8-10 reps"]],
+  ]);
+});
+
+test("the two sides of a set are one, and a time done is not known", () => {
+  const goal = { 10: 60 };
+  const side = (done) => listed([X.plank], [row("a:right", 0, 1, goal), row("a:left", 0, done, goal), row("b:right", 0, 0, goal), row("b:left", 0, 0, goal)]).rows[0];
+  assert.deepEqual(["done", "total", "runs"].map((k) => get(side(0), k)), [0, 2, ["1:00"]]);
+  assert.deepEqual(["done", "total", "runs"].map((k) => get(side(1), k)), [1, 2, []]);
+  assert.deepEqual(get(listed([["Held", 5, "kg", "", -1, ""]], [row("a", 0, 0, { 5: 10000, 10: 60 })]).rows[0], "runs"), ["10 kg × 1:00"]);
+  assert.deepEqual(get(listed([X.run], [row("a", 0, 0, { 12: 3000 })]).rows[0], "runs"), ["3 km"]);
+  assert.deepEqual(get(listed([X.squat], [row("a", 0, 0, { 5: 60000 })]).rows[0], "runs"), ["60 kg"]);
+  assert.deepEqual(get(listed([X.pull], [row("a", 0, 0)]).rows[0], "runs"), []);
+});
+
+test("the list scrolls, and closing it confirms nothing", () => {
+  const watch = working();
+  watch.select("exercises");
+  assert.ok(watch.texts().includes("Close"));
+  const at = watch.app.session.listAt();
+  watch.key("up");
+  assert.equal(watch.app.session.listAt(), Math.max(0, at - 1));
+  for (let i = 0; i < 20; i++) watch.key("down");
+  assert.ok(watch.texts().length > 0);
+  watch.key("start");
+  assert.equal(watch.app.session.listAt(), null);
+  watch.key("start");
+  assert.deepEqual(events(watch), []);
+  watch.wait(1);
+  watch.key("start");
+  assert.equal(events(watch).length, 1);
+  watch.select("exercises");
+  watch.key("back");
+  assert.equal(watch.app.session.listAt(), null);
+  assert.equal(events(watch).length, 1);
+});
+
+test("the list closes by itself when the rest ends", () => {
+  const watch = working();
+  watch.key("start");
+  watch.select("exercises");
+  watch.wait(60);
+  assert.notEqual(watch.app.session.listAt(), null);
+  watch.wait(61);
+  assert.equal(watch.app.session.listAt(), null);
 });

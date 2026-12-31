@@ -222,7 +222,7 @@ workout is among the finished ones, there is no `w`.
 - **Finishing** is in the menu, and asks first; with every set done it is the button. Then the watch says that the workout is saved, until the phone has it and for four seconds at least. Not when the answer has no `w.e`: the workout
   is finished on the phone.
 - **Exercises** in the menu opens the list of the workout (`watch-protocol.md`). UP and DOWN, or a swipe, scroll it; START, BACK or a swipe to the right go back to the set, and confirm nothing. It
-  goes back by itself when the rest ends. The next exercise stands in the line of the group: "A1 · then A2 Pull-up".
+  goes back by itself when the rest ends. The next exercise stands in the line of the group: "A1 · then A2 Pull-up", without "A1" when there is no room.
 - How to open the menu stands at the top for the first 6 s of a workout, until the person has opened it once.
 - Everything happens while the app is open. Closed, it neither vibrates nor measures.
 

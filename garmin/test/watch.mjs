@@ -128,6 +128,14 @@ export class Watch {
     return this;
   }
 
+  /** Opens the menu and picks the item with this id. */
+  select(id) {
+    this.key("menu");
+    const [menu, delegate] = this.views.at(-1);
+    delegate.onSelect(menu.items.find((i) => i.getId().description === id));
+    return this;
+  }
+
   key(name) {
     const keys = { start: 1, up: 2, down: 3, menu: 4, back: 5 };
     return this.delegate.onKey({ getKey: () => keys[name] });

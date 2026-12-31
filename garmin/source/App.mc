@@ -349,7 +349,7 @@ class LiftTrackerApp extends Application.AppBase {
         if (workout != null && ticks - _storedAt >= HEART_STORE_MS) {
             storeHeart();
         }
-        session.settle(ticks);
+        session.settle(Clock.now(), ticks);
         link.often = connecting();
         if (link.due(ticks)) {
             link.send(request(), ticks);

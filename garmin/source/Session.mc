@@ -2,7 +2,7 @@
 import Toybox.Lang;
 
 // What the main button does now.
-enum { DO_NOTHING, DO_CONFIRM, DO_UNDO, DO_START, DO_CANCEL, DO_STOP, DO_GO_ON, DO_CONNECT, DO_FINISH, DO_DISMISS, DO_BEGIN }
+enum { DO_NOTHING, DO_CONFIRM, DO_UNDO, DO_START, DO_CANCEL, DO_STOP, DO_GO_ON, DO_CONNECT, DO_FINISH, DO_DISMISS, DO_BEGIN, DO_CLOSE }
 
 // The workout on the watch: the last answer of the phone, the queue, and what the person is choosing.
 // `now` is Unix time in seconds, `ticks` the milliseconds of System.getTimer().
@@ -46,6 +46,9 @@ class Session {
     // When the workout of `saved` was finished, for SAVED_MS.
     private var _savedAt = null;
     private var _dismissed = false;
+    // The first row shown of the list of the exercises, or null while it is closed; and whether a rest was going on.
+    private var _listAt = null;
+    private var _resting = false;
     private var _workout = null;
     private var _signalled = 0;
     // Id of the set whose distance goal has vibrated.
@@ -155,7 +158,11 @@ class Session {
     function refresh() {
         var before = current();
         var id = before == null ? "" : before[S_ID];
+        var was = _workout;
         _workout = pick();
+        if (_workout == null || was == null || !was["i"].equals(_workout["i"])) {
+            _listAt = null;
+        }
         view = Core.view(_workout, acknowledged(), queue);
         if (_workout == null) {
             _finishing = null;
@@ -307,6 +314,9 @@ class Session {
         if (asking(ticks)) {
             return DO_GO_ON;
         }
+        if (_listAt != null) {
+            return DO_CLOSE;
+        }
         if (sinceConfirmed(ticks) >= 0) {
             return DO_UNDO;
         }
@@ -332,6 +342,10 @@ class Session {
         }
         if (what == DO_GO_ON) {
             goOn();
+            return what;
+        }
+        if (what == DO_CLOSE) {
+            closeList(ticks);
             return what;
         }
         if (what == DO_DISMISS) {
@@ -437,7 +451,40 @@ class Session {
     function askToFinish(ticks) {
         if (canEnd()) {
             _question = null;
+            _listAt = null;
             _finishing = ticks;
+        }
+    }
+
+    // The list of the exercises, from the one to do.
+    function openList() {
+        if (workout() == null) {
+            return;
+        }
+        _listAt = 0;
+        var all = Core.rows(workout(), view, "");
+        for (var i = 0; i < all.size(); i++) {
+            if (all[i][:current]) {
+                _listAt = i;
+            }
+        }
+    }
+
+    // The press that closes it, or one right after it closed by itself, confirms nothing.
+    function closeList(ticks) {
+        _listAt = null;
+        _turned = ticks;
+    }
+
+    // The first row shown, or null while the list is closed.
+    function listAt() {
+        return _listAt;
+    }
+
+    function scrollList(way) {
+        var next = _listAt + way;
+        if (next >= 0 && next < Core.rows(workout(), view, "").size()) {
+            _listAt = next;
         }
     }
 
@@ -461,7 +508,13 @@ class Session {
     }
 
     // Called every second.
-    function settle(ticks) {
+    function settle(now, ticks) {
+        var left = restLeft(now);
+        // With every set done there is no rest to end.
+        if (_listAt != null && _resting && left == 0) {
+            closeList(ticks);
+        }
+        _resting = left > 0;
         if (_savedAt != null && (ticks < _savedAt || ticks - _savedAt >= SAVED_MS)) {
             _savedAt = null;
             dropSaved();
