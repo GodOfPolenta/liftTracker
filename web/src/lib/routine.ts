@@ -3,6 +3,7 @@
 
 import { keep, link, move, settleRests, unlink } from "./groups";
 import { fieldsOf } from "./tracking";
+import type { MessageKey } from "./messages";
 import type { Exercise, RoutineContent, RoutineExercise, RoutineSet } from "./types";
 
 export function nextKey(content: RoutineContent): string {
@@ -76,4 +77,9 @@ export function normalizeContent(content: RoutineContent, modeOf: (exerciseId: s
 /** Planned reps as text: "8–10", or "8" when both ends are the same. */
 export function repsText(set: Pick<RoutineSet, "reps_min" | "reps_max"> | null | undefined): string {
   return [set?.reps_min, set?.reps_max].filter((v, i, all) => v != null && all.indexOf(v) === i).join("–");
+}
+
+/** Reps with their unit, "8 reps", "6–8 reps", "1 rep"; nothing for an empty text. */
+export function repsUnit(reps: string | number, say: (key: MessageKey) => string): string {
+  return reps === "" ? "" : `${reps} ${say(/^[+−]?1$/.test(`${reps}`) ? "set.rep" : "set.reps")}`;
 }

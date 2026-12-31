@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from "react";
+import { repsUnit } from "../lib/routine";
 import { dates } from "../lib/format";
 import { useLocale, useT, useUnits } from "../ui";
 import { timeZone } from "./Calendar";
@@ -45,7 +46,7 @@ export function HeldLoad(props: { id: string; children: ReactNode }) {
   if (!data || !drawn) return props.children;
   const mode = lift?.load_mode && lift.load_mode !== "total" ? `, ${t(`mode.${lift.load_mode}`)}` : "";
   const range = (reps: number | null) => (reps === null ? t("held.body") : t("held.range", { n: reps }));
-  const value = (h: Held) => (h.load_kg === null ? t("strength.reps", { n: h.reps }) : u.load(h.load_kg));
+  const value = (h: Held) => (h.load_kg === null ? repsUnit(h.reps, t) : u.load(h.load_kg));
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   return (
     <>

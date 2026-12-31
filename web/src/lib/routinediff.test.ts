@@ -11,7 +11,7 @@ const set = (reps: number, load: number | null, type: RoutineSet["set_type"] = "
 const ex = (key: string, id: string, sets: RoutineSet[], rest = 120): RoutineExercise => ({ key, exercise_id: id, rest_s: rest, notes: "", sets });
 
 test("equal sets read together", () => {
-  expect(setsText([set(6, 80), set(6, 80), set(10, 72.5)], unitsOf({}, "it"), say)).toBe("2 × 6–8 · 80 kg, 1 × 10–12 · 72,5 kg");
+  expect(setsText([set(6, 80), set(6, 80), set(10, 72.5)], unitsOf({}, "it"), say)).toBe("2 × 6–8 reps · 80 kg, 1 × 10–12 reps · 72,5 kg");
   expect(setsText([{ set_type: "normal", duration_s: 30 }], en, say)).toBe("1 × 0:30");
 });
 
@@ -29,7 +29,7 @@ test("only what changes is told, before and after", () => {
   expect(d.reordered).toBe(false);
   expect(d.changes.map((c) => [c.kind, c.exercise_id])).toEqual([["changed", "squat"], ["added", "row"], ["removed", "plank"]]);
   expect(d.changes[0]!.lines).toEqual([
-    { what: "sets", before: "2 × 6–8 · 80 kg", after: "2 × 6–8 · 82.5 kg" },
+    { what: "sets", before: "2 × 6–8 reps · 80 kg", after: "2 × 6–8 reps · 82.5 kg" },
     { what: "rest", before: "2:00", after: "3:00" },
   ]);
 });
@@ -51,9 +51,9 @@ test("a change of the supersets is seen even when no exercise changes", () => {
 test("whatever the workout follows is told when it changes", () => {
   const plan = (change: Partial<RoutineSet>, notes = "") => ({ notes, exercises: [ex("e1", "squat", [{ ...set(5, 70), load_mode: "total", ...change }])] });
   const after = (change: Partial<RoutineSet>) => diffRoutine(plan({}), plan(change), en, say).changes[0]?.lines[0]?.after;
-  expect(after({ load_mode: "per_side" })).toBe("1 × 5–7 · 70 kg per side of the bar");
-  expect(after({ set_type: "failure" })).toBe("1 × 5–7 · 70 kg · Failure");
-  expect(after({ rest_s: 0 })).toBe("1 × 5–7 · 70 kg · Rest 0:00");
+  expect(after({ load_mode: "per_side" })).toBe("1 × 5–7 reps · 70 kg per side of the bar");
+  expect(after({ set_type: "failure" })).toBe("1 × 5–7 reps · 70 kg · Failure");
+  expect(after({ rest_s: 0 })).toBe("1 × 5–7 reps · 70 kg · Rest 0:00");
   expect(diffRoutine(plan({}), plan({}, "slow"), en, say)).toMatchObject({ changes: [], notes: { before: "", after: "slow" } });
   expect(diffRoutine(plan({}), plan({}), en, say)).toEqual({ changes: [], same: 1, reordered: false, regrouped: false });
 });

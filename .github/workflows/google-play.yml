@@ -31,6 +31,11 @@ on:
         required: false
         default: ""
         type: string
+      saved_changes:
+        description: "I know that Google also sends every change saved in the Play Console to its review"
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -42,6 +47,8 @@ concurrency:
 jobs:
   upload:
     name: Upload to the internal test
+    # The Release workflow asks the same thing with its own box.
+    if: github.event_name != 'workflow_dispatch' || github.workflow != 'Google Play' || inputs.saved_changes
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:

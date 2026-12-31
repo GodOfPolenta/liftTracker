@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useRef, useState } from "react";
+import { repsUnit } from "../lib/routine";
 import { dates } from "../lib/format";
 import { nowIso, uuidv7 } from "../lib/ids";
 import { bestSet, hasTable, lastWeighed, levelOf, LEVELS, liftOf, limitsAt, type Sex, SOURCE, type Weighed } from "../lib/level";
@@ -82,7 +83,7 @@ export function StrengthLevel(props: { id: string }) {
             {now.nextKg !== null && <div>{t("level.next", { level: t(`level.${LEVELS[step + 1]!}`), e1rm: about(now.nextKg) })}</div>}
           </div>
           <small className="muted">
-            {t("level.who", { load: u.load(best.set.load_kg!), reps: best.set.reps!, ...body })}{" "}
+            {t("level.who", { load: u.load(best.set.load_kg!), reps: repsUnit(best.set.reps!, t), ...body })}{" "}
             <a href={SOURCE.url} target="_blank" rel="noreferrer">
               {SOURCE.name}
             </a>

@@ -4,7 +4,7 @@ import { capital, weekday } from "../lib/format";
 import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
 import { assisted } from "../lib/ownloads";
-import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText, routineFollowers } from "../lib/routine";
+import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText, repsUnit, routineFollowers } from "../lib/routine";
 import { weekdaysOf } from "../lib/plan";
 import { exerciseName } from "../lib/search";
 import { ask } from "../lib/question";
@@ -155,7 +155,7 @@ export function RoutineEdit(props: { id: string }) {
             exercise={exercise ?? { name: item.exercise_id }}
             name={title}
             tag={tag}
-            info={[setsText(t, work.length), fields.reps ? repsText(work[0]) : work[0] ? `${timedText(work[0], u)}${eachSide && work[0].duration_s ? ` ${t("set.eachSide")}` : ""}` : "", work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""].filter(Boolean).join(" · ")}
+            info={[setsText(t, work.length), fields.reps ? repsUnit(repsText(work[0]), t) : work[0] ? `${timedText(work[0], u)}${eachSide && work[0].duration_s ? ` ${t("set.eachSide")}` : ""}` : "", work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""].filter(Boolean).join(" · ")}
             open={open === item.key}
             onToggle={() => setOpen(open === item.key ? null : item.key)}
             exerciseId={item.exercise_id}
