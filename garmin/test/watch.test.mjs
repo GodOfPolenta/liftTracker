@@ -215,9 +215,19 @@ test("cardio on a machine: distance, no time sent, and a phone that does not say
   assert.ok(old.texts().includes("130") && old.texts().includes("Stop"));
 });
 
+test("cardio with a distance goal keeps it on the screen also when nobody measures the distance", () => {
+  const watch = cardio({}, walk({ 10: -1, 12: 3000 }));
+  watch.wait(1, 130);
+  assert.ok(watch.texts().includes("Goal 3 km"));
+  watch.key("start");
+  watch.wait(65, 130);
+  const texts = watch.texts();
+  assert.ok(texts.includes("1:05") && texts.includes(" · 3 km"), texts.join("|"));
+});
+
 test("the screens of cardio hold their texts", () => {
   const now = 1_797_955_000;
-  const states = [{}, { 9: 2, 11: now - 760 }, { 9: 2, 11: now - 5000 }, { 9: 2, 10: -1, 11: now - 760, 12: 42195, 13: 12345 }, { 2: "12/12", 10: 3600 }];
+  const states = [{}, { 9: 2, 11: now - 760 }, { 9: 2, 11: now - 5000 }, { 9: 2, 10: -1, 11: now - 760, 12: 42195, 13: 12345 }, { 2: "12/12", 10: 3600 }, { 10: -1, 11: now - 5000, 12: 42195 }];
   for (const size of [218, 260, 416, 454]) {
     for (const language of ["en", "it"]) {
       for (const [i, state] of states.entries()) {

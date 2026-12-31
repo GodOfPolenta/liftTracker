@@ -54,6 +54,7 @@ const scenes = {
   cardiodistance: (o) => cardio(o, { 9: 2, 11: now0 - 760, 12: 3000, 13: 1950 }),
   cardionogoal: (o) => cardio(o, { 9: 2, 11: now0 - 760 }),
   cardionoheart: (o) => cardio(o, { 9: 2, 10: 1800, 11: now0 - 760 }, null, 12),
+  cardiofar: (o) => cardio(o, { 11: now0 - 760, 12: 3000 }),
   cardioidle: (o) => cardio(o, { 10: 1800 }),
   cardiorest: (o) => { const w = cardio(o, { 10: 60, 11: now0 - 60, 2: "2/6", 7: 90 }, 149, 3, "3/6"); w.key("start"); w.wait(1, 149); w.key("up"); return w.wait(40, 149); },
   cardioquestion: (o) => { const w = cardio(o, { 9: 2, 10: 1800, 11: now0 - 760 }); w.key("start"); return w; },
