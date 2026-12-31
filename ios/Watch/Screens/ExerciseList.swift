@@ -35,6 +35,8 @@ struct ExerciseList: View {
         .overlay(alignment: .top) {
             LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .top, endPoint: .bottom)
                 .frame(height: 10)
+                // The ring of the rest at the edge goes on whole.
+                .padding(.horizontal, 5)
                 .allowsHitTesting(false)
         }
         .padding(.top, metrics.topBand)
