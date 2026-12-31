@@ -372,8 +372,8 @@ workout" in the watch's More, on by default).
 | 0.4 | Heart rate readings count at the time they were measured, not when they arrive |
 | 0.5 | `reps_follow`: corrected reps of a planned range go down to the later sets |
 | 0.6 | No reps are counted: `each_side`, `counted` and `started_ms` removed, `count` only `false`. Speed of the pushes: `speed` and `pushes` |
-| 0.7 | The Android app reads `done` and `undo` of the set recorded on the treadmill; no other change to the messages than the optional `exercises[].icon` |
-| 0.8 | The watch waits for the phone in low power mode and opens by itself with a new workout; no other change to the messages than the optional `exercises[].icon` |
+| 0.7 | The Android app reads `done` and `undo` of the set recorded on the treadmill; messages unchanged |
+| 0.8 | The watch waits for the phone in low power mode and opens by itself with a new workout; messages unchanged |
 | 0.9 | `group`: place of an exercise in its superset or circuit |
 | 0.10 | Timed sets: `timed`, `goal_s`, `started_ms`, the event `start`, `duration_s` in `done` |
 | 0.11 | Loads are in the unit the person reads, kg or pounds; the watch app is unchanged |
@@ -381,7 +381,7 @@ workout" in the watch's More, on by default).
 | 0.13 | `rest_beep`: the watch beeps too at the end of a rest |
 | 0.14 | `reps_follow` also with a fixed number of reps; the watch apps are unchanged |
 | 0.15 | `speed` also depends on the profile (`push_speed`); the watch apps are unchanged |
-| 0.16 | The phone asks the watch to open when a workout starts; no other change to the messages than the optional `exercises[].icon` |
+| 0.16 | The phone asks the watch to open when a workout starts; messages unchanged |
 | 0.17 | Routines on the watch, `begin` and `end`, `started_ms`, `can_end`, `begun_on`: a workout started and finished on the watch, also without the phone. Wear OS only for now |
 | 0.18 | A set held on each side is two entries, `<id>:right` and `<id>:left`; the watch apps are unchanged |
 | 0.19 | Cardio: `cardio`, `distance_label`, `distance_unit_m`, `goal_m`, `distance_m`; `goal_s`, `started_ms` and `start` also for it. An older watch app goes on as it did |

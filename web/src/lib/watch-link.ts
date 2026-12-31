@@ -3,6 +3,7 @@
 // through the server (docs/garmin.md).
 
 import { request } from "./api";
+import { figureModel, type Named, watchIcon } from "./art";
 import { reportEvent } from "./events";
 import { gymInUse } from "./gyms";
 import { addHeart, parseWatchHeart, type WatchHeart } from "./heart";
@@ -20,6 +21,7 @@ import { closeReopened, discardLocalWorkout, getState, save, setActiveWorkout, t
 import { closeRecording, recordedIn } from "./treadmill";
 import type { Workout } from "./types";
 import { unitsOf } from "./units";
+import { gearOf } from "./versions";
 import { type Acks, applyWatchEvent, parseWatchEvents, restoreFinished, storedLoads, type WatchEvent, watchSnapshot } from "./watch";
 import { begunWorkout, contentOf, endedWorkout, keptLists, type Prepared, prepareRoutines } from "./watch-routines";
 
@@ -74,6 +76,7 @@ function contextOf(state: State) {
     units: unitsOf(state.profile, locale),
     beep: state.profile.rest_beep_watch,
     pushSpeed: state.profile.push_speed,
+    icon: (e: Named) => watchIcon(e, gearOf(state.profile, e) === "gym", figureModel(state.profile) === "woman"),
   };
 }
 

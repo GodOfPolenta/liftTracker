@@ -920,6 +920,12 @@ export function figureModel(profile: Pick<Profile, "figure_model" | "sex">): Fig
   return profile.figure_model ?? (profile.sex === "female" ? "woman" : "man");
 }
 
+/** Its file on a watch, which has no hand-drawn ones: docs/watch-protocol.md, `exercises[].icon`. */
+export function watchIcon(exercise: Named, gym: boolean, woman: boolean): string | null {
+  const slug = iconSlug(exercise, gym);
+  return slug ? `${woman ? "woman/" : ""}${slug}` : null;
+}
+
 /** Address of the icon for an exercise in the style of the figure, or null when there is none for it. */
 export function iconFor(exercise: Named, drawn = false, gym = false, woman = false): string | null {
   const slug = iconSlug(exercise, gym);

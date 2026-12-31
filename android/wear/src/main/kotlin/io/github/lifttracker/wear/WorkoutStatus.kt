@@ -46,6 +46,8 @@ data class WorkoutState(
     val measuringSinceElapsedMs: Long? = null,
     val turned: TurnedReps? = null,
     val turnedLoad: TurnedLoad? = null,
+    /** The set whose numbers were asked for during its rest. */
+    val numbersSetId: String? = null,
     /** The service has read what is stored: before that nothing is known about routines. */
     val loaded: Boolean = false,
     val routines: WatchRoutines? = null,

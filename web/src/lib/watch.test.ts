@@ -58,6 +58,9 @@ test("the snapshot is ready to show: labels, loads of the gym, order", () => {
   expect(s.acks).toEqual({ aa: 3 });
   expect(s.workout.exercises[0]).toEqual({ name: "press it", weighted: true, load_label: "kg per mano", reps_label: "rip.", loads: 0, speed: false });
   expect(s.workout.exercises[1]).toMatchObject({ load_label: "kg", loads: null });
+  const icon = (e: { id: string }) => (e.id === "press" ? "woman/push-up" : null);
+  const drawn: any = watchSnapshot(workout(), { ...context, icon });
+  expect(drawn.workout.exercises.map((e: any) => e.icon)).toEqual(["woman/push-up", undefined]);
   expect(s.workout.loads).toEqual([[10, 12.5, 15]]);
   expect(s.workout.sets.map((x: { label: string }) => x.label)).toEqual(["Riscald.", "1/2", "2/2", "1/2", "2/2"]);
   expect(s.workout.sets[1]).toMatchObject({ target: "8–10", load: 12.5, reps: 10, reps_follow: true, rest_s: 90, done: false });

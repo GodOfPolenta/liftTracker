@@ -62,6 +62,8 @@ export interface SnapshotContext {
   pushSpeed?: boolean;
   /** The watch may finish the workout: not one that is being corrected. */
   canEnd?: boolean;
+  /** File of the icon of an exercise, without the extension; null when there is none. */
+  icon?: (exercise: Exercise | WorkoutExercise["exercise"]) => string | null;
   /** The watch it was started on. */
   begunOn?: string | null;
 }
@@ -144,6 +146,7 @@ export function shownWorkout(w: Workout, c: Omit<SnapshotContext, "acks">) {
     const normal = exercise?.default_load_mode ?? "total";
     const mode = e.sets.find((s) => s.load_mode)?.load_mode ?? normal;
     const block = blockOf(w, e.id);
+    const icon = c.icon?.(exercise ?? e.exercise);
     return {
       name: loggedName(e.exercise, c.exercises, c.naming),
       weighted: !exercise || exercise.tracking_type.startsWith("weight"),
@@ -155,6 +158,7 @@ export function shownWorkout(w: Workout, c: Omit<SnapshotContext, "acks">) {
       ...(isHeld(exercise) ? { timed: true } : {}),
       ...(goesOnTime(exercise) ? { cardio: true, distance_label: u.distance, distance_unit_m: u.storedDistance(1) } : {}),
       speed: c.pushSpeed !== false && measuresSpeed(e.exercise),
+      ...(icon ? { icon } : {}),
       ...(block.length > 1 ? { group: `${t(`group.${groupKind(block.length)}`)} ${tags.get(e)!.tag}` } : {}),
     };
   });

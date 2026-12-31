@@ -259,6 +259,12 @@ class WatchListTest {
     }
 
     @Test
+    fun `a row carries the icon of its exercise, if any`() {
+        val rows = WatchList.rows(view(listOf(bench.copy(icon = "bench-press"), raise), set("a", 0), set("b", 1)))
+        assertEquals(listOf("bench-press", null), rows.map { it.icon })
+    }
+
+    @Test
     fun `the queue is applied on top`() {
         val snapshot =
             WatchSnapshot(emptyMap(), workout(listOf(raise, pullUp), listOf(set("a", 0), set("b", 0), set("c", 1))))

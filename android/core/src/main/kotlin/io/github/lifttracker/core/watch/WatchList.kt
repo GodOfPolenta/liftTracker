@@ -53,6 +53,8 @@ data class ListRow(
     val heading: String?,
     val place: String?,
     val name: String,
+    /** File of its icon; null without one. */
+    val icon: String?,
     val state: RowState,
     /** Holds the set to do. */
     val current: Boolean,
@@ -146,6 +148,7 @@ object WatchList {
             heading = heading,
             place = exercise.group?.let(::placeOf),
             name = exercise.name,
+            icon = exercise.icon,
             state = state,
             current = current,
             setsDone = done.size,

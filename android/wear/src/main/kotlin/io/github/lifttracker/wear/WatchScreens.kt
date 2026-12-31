@@ -187,6 +187,7 @@ private fun Workout(
         onMore = actions.onMore,
         onFinish = actions.onFinish,
         onList = actions.onList,
+        onNumbers = { setId -> WorkoutStatus.update { it.copy(numbersSetId = setId) } },
     )
 }
 

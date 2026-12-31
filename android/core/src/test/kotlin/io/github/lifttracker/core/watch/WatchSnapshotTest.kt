@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+@Suppress("TooManyFunctions")
 class WatchSnapshotTest {
     @Test
     fun `reads a snapshot and ignores unknown keys`() {
@@ -55,6 +56,21 @@ class WatchSnapshotTest {
                 "sets":[{"id":"a","ex":0,"reps_follow":true},{"id":"b","ex":0}]}}""",
             )!!
         assertEquals(listOf(true, false), snapshot.workout!!.sets.map { it.repsFollow })
+    }
+
+    @Test
+    fun `the icon is a file name with at most one folder, else none`() {
+        val names =
+            listOf("back-squat", "woman/back-squat", "../secret", "a/b/c", "/a", "a/", "a.webp", "", "two words")
+        val exercises = names.joinToString(",") { """{"name":"x","icon":"$it"}""" } + """,{"name":"x"}"""
+        val snapshot =
+            WatchSnapshot.parse(
+                """{"schema":"lifttracker.watch/1","workout":{"id":"w","sets":[],"exercises":[$exercises]}}""",
+            )!!
+        assertEquals(
+            listOf("back-squat", "woman/back-squat") + List(names.size - 1) { null },
+            snapshot.workout!!.exercises.map { it.icon },
+        )
     }
 
     @Test

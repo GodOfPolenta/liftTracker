@@ -80,7 +80,7 @@ private const val PICKER_HEIGHT = 0.33f
 private const val LONG_VALUE = 4
 private const val SECONDS_PER_MINUTE = 60
 private const val TOP_LINE = 0.035f
-private const val HEADER_TOP = 0.095f
+internal const val HEADER_TOP = 0.095f
 private const val HINT_WIDTH = 0.6f
 private const val MAX_FONT_SCALE = 1f
 private val DOT = 6.dp
@@ -89,18 +89,18 @@ private const val THEN_WIDTH = 0.76f
 private const val AMBIENT_VALUES_WIDTH = 0.86f
 
 /** What the button takes at the bottom. */
-private val BUTTON_ROOM = 59.dp
+internal val BOTTOM_ROOM = 59.dp
 private val THEN_AIR = 2.dp
-private val ROOMY_SIDE = 200.dp
+internal val ROOMY_SIDE = 200.dp
 
 /** The empty top of the names over the wheels. */
 private val OVERLAP_UNSEEN = 4.dp
 private val AMBIENT_PADDING = 24.dp
-private val THEN_HEIGHT = 14.dp
+internal val THEN_HEIGHT = 14.dp
 
 /** Of the lines on top, of the one of a superset, and of the names over the wheels. */
-private val HEADER_ROOM = 37.dp
-private val GROUP_ROOM = 12.dp
+internal val HEADER_ROOM = 37.dp
+internal val GROUP_ROOM = 12.dp
 private val LABEL_ROOM = 16.dp
 private val SWIPE_LEAST = 30.dp
 private const val FADE_OUTSIDE = 1.8f
@@ -121,6 +121,7 @@ fun WorkoutScreen(
     onMore: () -> Unit,
     onFinish: () -> Unit,
     onList: () -> Unit = {},
+    onNumbers: (setId: String) -> Unit = {},
 ) {
     // Just back from the list, which closed by itself: the finger may still be on its way.
     val taps = !state.listJustClosed
@@ -129,7 +130,7 @@ fun WorkoutScreen(
     val start = { if (taps) onStart() }
     val cancel = { if (taps) onCancel() }
     val openList = onList.takeIf { state.hasWorkout }
-    CompositionLocalProvider(LocalOpenList provides openList) {
+    CompositionLocalProvider(LocalOpenList provides openList, LocalAskNumbers provides onNumbers) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).swipeLeft(openList)) {
             val side = maxWidth
             val set = state.set
@@ -184,8 +185,9 @@ private fun BoxScope.SetContent(
     }
 
     SetHeader(set, side, hintText(state))
-    if (set.weighted || !set.noReps) {
-        ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
+    val wheels = set.weighted || !set.noReps
+    RestOrNumbers(set, side, hasWheels = wheels) {
+        if (wheels) ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
     }
 
     ConfirmButton(
@@ -236,7 +238,7 @@ private fun BoxScope.SetHeader(
                 )
                 return@Column
             }
-            Text(statusLine(set), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            Text(statusLine(set, withRest = !set.resting), style = MaterialTheme.typography.labelMedium, maxLines = 1)
             // The one on the list leaves the line on the set: only group and name give way.
             if (hint != null) {
                 Text(
@@ -255,7 +257,8 @@ private fun BoxScope.SetHeader(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.basicMarquee(),
+                // Nothing moves beside the icon of the rest.
+                modifier = if (set.resting) Modifier else Modifier.basicMarquee(),
             )
         }
     }
@@ -290,6 +293,26 @@ private fun BoxScope.TimedContent(
 ) {
     SetHeader(set, side, hintText(state))
     val timer = set.timer
+    RestOrNumbers(set, side, hasWheels = timer == null && set.weighted) {
+        TimedMiddle(set, side, onLoadTurned)
+    }
+
+    when {
+        timer == null && state.undo != UndoButton.NONE -> ConfirmButton(state.undo, onConfirm = {}, onUndo = onUndo)
+        timer == null -> TimerButton(R.string.workout_start, quiet = false) { if (!state.justBegun) onStart() }
+        timer.leadS > 0 -> TimerButton(R.string.workout_cancel, quiet = true) { if (!timer.locked) onCancel() }
+        else -> TimerButton(R.string.workout_stop, quiet = false) { onConfirm(set.shownLoad, set.reps) }
+    }
+}
+
+/** The goal, the seconds to get into position or the time counting up. */
+@Composable
+private fun BoxScope.TimedMiddle(
+    set: SetToDo,
+    side: Dp,
+    onLoadTurned: (TurnedLoad) -> Unit,
+) {
+    val timer = set.timer
     when {
         timer == null -> {
             val goal = set.goalS?.let { clockText(it.toLong()) } ?: stringResource(R.string.workout_no_value)
@@ -307,13 +330,6 @@ private fun BoxScope.TimedContent(
                 maxLines = 1,
             )
         else -> BigTime(clockText(timer.heldS), Modifier.align(Alignment.Center))
-    }
-
-    when {
-        timer == null && state.undo != UndoButton.NONE -> ConfirmButton(state.undo, onConfirm = {}, onUndo = onUndo)
-        timer == null -> TimerButton(R.string.workout_start, quiet = false) { if (!state.justBegun) onStart() }
-        timer.leadS > 0 -> TimerButton(R.string.workout_cancel, quiet = true) { if (!timer.locked) onCancel() }
-        else -> TimerButton(R.string.workout_stop, quiet = false) { onConfirm(set.shownLoad, set.reps) }
     }
 }
 
@@ -415,7 +431,7 @@ private fun BoxScope.wheels(
     val fitsInMiddle = top - (side - usual - LABEL_ROOM) / 2 <= OVERLAP_UNSEEN
     if (set.next == null && fitsInMiddle && !small) return Wheels(Modifier.align(Alignment.Center), usual)
     val below = if (set.next == null) 0.dp else THEN_HEIGHT + thenAir(side)
-    val room = side - BUTTON_ROOM - below - top - LABEL_ROOM
+    val room = side - BOTTOM_ROOM - below - top - LABEL_ROOM
     val height = minOf(usual, room)
     return Wheels(
         Modifier.align(Alignment.TopCenter).padding(top = top + (room - height) / 2),
@@ -426,7 +442,7 @@ private fun BoxScope.wheels(
 }
 
 /** Between the line on the next exercise and the button, where there is room for it. */
-private fun thenAir(side: Dp): Dp = if (side < ROOMY_SIDE) 0.dp else THEN_AIR
+internal fun thenAir(side: Dp): Dp = if (side < ROOMY_SIDE) 0.dp else THEN_AIR
 
 /** "Then A2 Pull-up", just above the button: the name gives way, never the place. */
 @Composable
@@ -441,7 +457,7 @@ private fun BoxScope.ThenLine(
             modifier =
                 Modifier
                     .align(Alignment.BottomCenter)
-                    .padding(bottom = BUTTON_ROOM + thenAir(side))
+                    .padding(bottom = BOTTOM_ROOM + thenAir(side))
                     .widthIn(max = side * THEN_WIDTH)
                     .semantics(mergeDescendants = true) {},
             horizontalArrangement = Arrangement.spacedBy(3.dp),
@@ -828,10 +844,13 @@ internal fun clockText(seconds: Long): String =
         seconds % SECONDS_PER_MINUTE,
     )
 
-/** Set, target and the countdown, on one line. */
+/** Set, target and the countdown, on one line; not the countdown while it stands large below. */
 @Composable
-private fun statusLine(set: SetToDo): AnnotatedString {
-    val rest = set.rest?.let { restText(it) }
+private fun statusLine(
+    set: SetToDo,
+    withRest: Boolean,
+): AnnotatedString {
+    val rest = set.rest?.takeIf { withRest }?.let { restText(it) }
     val restStyle =
         SpanStyle(
             fontFamily = BarlowSemiCondensed,
@@ -870,14 +889,16 @@ private fun AmbientValues(
     if (set.noReps && !set.weighted) return
     val measurer = rememberTextMeasurer()
     val room = with(LocalDensity.current) { width.roundToPx() }
-    val withUnits = ambientText(set, MaterialTheme.typography.labelMedium.toSpanStyle())
+    // "reps" of "reps each side": there is no room for more.
+    val word = set.repsLabel.substringBefore(' ')
+    val withUnits = valuesText(set, MaterialTheme.typography.labelMedium.toSpanStyle(), word)
     val numbers = MaterialTheme.typography.numeralSmall
     val fitting =
         listOf(numbers, MaterialTheme.typography.numeralExtraSmall).firstOrNull {
             measurer.measure(withUnits, it, softWrap = false, maxLines = 1).size.width <= room
         }
     Text(
-        if (fitting == null) ambientText(set, null) else withUnits,
+        if (fitting == null) valuesText(set, null, word) else withUnits,
         modifier = Modifier.requiredWidth(width),
         color = Color.White,
         style = fitting ?: numbers,
@@ -887,18 +908,17 @@ private fun AmbientValues(
 
 /** "22 kg × 10 reps" with the units in [unit], or "22 × 10" without one. An unknown value has no unit. */
 @Composable
-private fun ambientText(
+internal fun valuesText(
     set: SetToDo,
     unit: SpanStyle?,
+    repsLabel: String,
 ): AnnotatedString {
     val locale = LocalConfiguration.current.locales[0]
     val format = NumberFormat.getNumberInstance(locale).apply { isGroupingUsed = false }
     val none = stringResource(R.string.workout_no_value)
     val load = set.shownLoad
     val reps = set.shownReps
-    // "reps" of "reps each side": there is no room for more.
-    val word = set.repsLabel.substringBefore(' ')
-    val repsUnit = if (reps == 1) WatchList.singular(word) else word
+    val repsUnit = if (reps == 1) WatchList.singular(repsLabel) else repsLabel
     return buildAnnotatedString {
         fun value(
             number: String?,

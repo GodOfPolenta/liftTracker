@@ -11,9 +11,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -64,9 +65,16 @@ private val SMALL_SIDE = 200.dp
 
 /** Room under the last row, so that it too can be opened on in the middle. */
 private const val LIST_END = 0.3f
-private val TICK_ROOM = 18.dp
+private val ICON = 32.dp
+
+/** On a small screen, so that the names keep their two lines. */
+private val ICON_SMALL = 28.dp
+private val ICON_GAP = 6.dp
+private val ROW_END = 8.dp
+private val BADGE = 16.dp
+private val BADGE_OUT = 3.dp
 private val ROW_SIDE = 6.dp
-private val TICK = 14.dp
+private val TICK = 12.dp
 private val FRAME = 1.5.dp
 private val CORNER = 14.dp
 
@@ -74,7 +82,7 @@ private val CORNER = 14.dp
 private const val JOINED = "\u00A0"
 
 /** Characters of a run that fit on a line of the smallest screen. */
-private const val LONGEST_WHOLE = 24
+private const val LONGEST_WHOLE = 18
 
 /** A line does not break at a dash of a range either. */
 private const val GLUE = "\u2060"
@@ -238,6 +246,7 @@ fun WorkoutListContent(
                 val item = this
                 Row(
                     row,
+                    if (side < SMALL_SIDE) ICON_SMALL else ICON,
                     Modifier
                         .fillMaxWidth()
                         .transformedHeight(item, spec)
@@ -258,6 +267,7 @@ fun WorkoutListContent(
 @Composable
 private fun Row(
     row: ListRow,
+    iconSize: Dp,
     modifier: Modifier,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
@@ -265,7 +275,7 @@ private fun Row(
         row.heading?.let {
             Text(
                 it,
-                modifier = Modifier.padding(start = ROW_SIDE + TICK_ROOM, top = 2.dp),
+                modifier = Modifier.padding(start = ROW_SIDE + iconSize + ICON_GAP, top = 2.dp),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
                 maxLines = 1,
@@ -277,19 +287,11 @@ private fun Row(
             modifier =
                 frame
                     .fillMaxWidth()
-                    .padding(horizontal = ROW_SIDE, vertical = 4.dp)
+                    .padding(start = ROW_SIDE, end = ROW_END, top = 4.dp, bottom = 4.dp)
                     .semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
         ) {
-            Box(Modifier.width(TICK_ROOM).padding(top = 2.dp), contentAlignment = Alignment.TopStart) {
-                if (row.state == RowState.DONE) {
-                    Icon(
-                        painterResource(R.drawable.ic_check),
-                        contentDescription = stringResource(R.string.list_done),
-                        modifier = Modifier.size(TICK),
-                        tint = WearColors.ok,
-                    )
-                }
-            }
+            RowIcon(row, iconSize)
             Column(Modifier.weight(1f)) {
                 Text(
                     buildAnnotatedString {
@@ -306,6 +308,34 @@ private fun Row(
                     rowText(row),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (row.state == RowState.BEGUN) MaterialTheme.colorScheme.onSurface else muted,
+                )
+            }
+        }
+    }
+}
+
+/** The icon, or its empty place, with the tick of a done exercise on a black disc at its corner. */
+@Composable
+private fun RowIcon(
+    row: ListRow,
+    size: Dp,
+) {
+    Box(Modifier.padding(top = 1.dp).size(size)) {
+        rememberExerciseIcon(row.icon, size)?.let { ExerciseIcon(it, size) }
+        if (row.state == RowState.DONE) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomEnd)
+                    .offset(x = BADGE_OUT, y = BADGE_OUT)
+                    .size(BADGE)
+                    .background(Color.Black, CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(R.drawable.ic_check),
+                    contentDescription = stringResource(R.string.list_done),
+                    modifier = Modifier.size(TICK),
+                    tint = WearColors.ok,
                 )
             }
         }

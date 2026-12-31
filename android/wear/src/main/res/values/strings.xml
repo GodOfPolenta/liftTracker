@@ -97,4 +97,7 @@
     <string name="saved_title">Workout saved on the watch</string>
     <string name="saved_text">Open liftTracker on your phone, with the watch nearby, to have it there too.</string>
     <string name="saved_close">Close</string>
+    <!-- After the load of a timed set, during its rest. -->
+    <string name="workout_rest_goal">goal %1$s</string>
+    <string name="rest_change">Change the values</string>
 </resources>

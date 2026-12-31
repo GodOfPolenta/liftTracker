@@ -125,6 +125,10 @@ data class SetToDo(
     val cardio: CardioState? = null,
     /** The exercise of the set after this one, when it is another. */
     val next: NextExercise? = null,
+    /** File of the icon of the exercise; null without one. */
+    val icon: String? = null,
+    /** The rest is shown with the icon and the values to do, instead of the numbers to change. */
+    val resting: Boolean = false,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 
@@ -219,7 +223,10 @@ fun workoutScreenState(
 ): WorkoutScreenState =
     WorkoutScreenState(
         hasWorkout = state.view != null,
-        set = state.view?.let { setToDo(it, nowMs, state.turned, state.turnedLoad) },
+        set =
+            state.view
+                ?.let { setToDo(it, nowMs, state.turned, state.turnedLoad) }
+                ?.let { it.copy(resting = showsRest(it, state.numbersSetId)) },
         connected = state.connected,
         undo = undoButton(state.confirmation, state.view, nowElapsedMs),
         permissionMissing = state.permissionMissing,
@@ -306,5 +313,6 @@ private fun setToDo(
         recording = set.recording,
         cardio = if (exercise.cardio) cardioState(set, exercise, nowMs) else null,
         next = WatchList.next(view),
+        icon = exercise.icon,
     )
 }

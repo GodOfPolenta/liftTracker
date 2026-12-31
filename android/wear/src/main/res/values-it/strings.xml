@@ -96,4 +96,7 @@
     <string name="saved_title">Allenamento salvato sull\'orologio</string>
     <string name="saved_text">Apri liftTracker sul telefono, con l\'orologio vicino, per averlo anche lì.</string>
     <string name="saved_close">Chiudi</string>
+    <!-- After the load of a timed set, during its rest. -->
+    <string name="workout_rest_goal">obiettivo %1$s</string>
+    <string name="rest_change">Cambia i valori</string>
 </resources>
