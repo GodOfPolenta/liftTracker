@@ -3465,8 +3465,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Stand in front of a low pulley facing forward with one leg next to the pulley and the other one away.\nAttach the ankle cuff to the cable and also to the ankle of the leg that is next to the pulley.\nNow step out and away from the stack with a wide stance and grasp the bar of the pulley system.\nStand on the foot that does not have the ankle cuff (the far foot) and allow the leg with the cuff to be pulled towards the low pulley. This will be your starting position.\nMove the cuffed leg across the front of the standing leg by drawing it toward the body's midline with the inner thigh muscles. Breathe out during this movement.\nSlowly return to the starting position as you breathe in.\nRepeat for the recommended amount of repetitions and then repeat the same movement with the opposite leg.",
-"instructions_it": null,
+"instructions_en": "Set the pulley at the bottom and fasten the cuff around the ankle of the leg nearer to it. Stand side-on, far enough away for the cable to be taut, and hold on to the machine.\nStand on the other leg, better on a low step so that your foot does not touch the floor, and let the cable pull the working leg out to the side, as far as is comfortable.\nBreathe out and bring your leg inwards until your foot crosses in front of the standing leg.\nBreathe in and let your leg go out again slowly. Do not lean your trunk and do not turn your hips. Do the same number of repetitions with the other leg.",
+"instructions_it": "Metti la carrucola in basso e allaccia la cavigliera alla caviglia della gamba più vicina. Mettiti di fianco, abbastanza lontano perché il cavo sia teso, e tieniti alla macchina.\nStai sull'altra gamba, meglio su un rialzo basso, così il piede non tocca il pavimento, e lascia che il cavo porti la gamba che lavora verso l'esterno, fin dove è comodo.\nEspirando porta la gamba verso l'interno finché il piede incrocia davanti alla gamba d'appoggio.\nInspira e lascia riaprire la gamba lentamente. Non inclinare il busto e non girare il bacino. Fai lo stesso numero di ripetizioni con l'altra gamba.",
 "media_ref": null,
 "archived": false
 },
@@ -3525,7 +3525,7 @@
 "source": "builtin",
 "source_ref": "Cable_Internal_Rotation",
 "name_en": "Cable Internal Rotation",
-"name_it": "Rotazione interna al cavo da seduto",
+"name_it": "Rotazione interna al cavo",
 "equipment_kinds": [
 "cable_stack"
 ],
@@ -3540,8 +3540,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Sit next to a low pulley sideways (with legs stretched in front of you or crossed) and grasp the single hand cable attachment with the arm nearest to the cable. Tip: If you can adjust the pulley's height, you can use a flat bench to sit on instead.\nPosition the elbow against your side with the elbow bent at 90° and the arm pointing towards the pulley. This will be your starting position.\nPull the single hand cable attachment toward your body by internally rotating your shoulder until your forearm is across your abs. You will be creating an imaginary semi-circle. Tip: The forearm should be perpendicular to your torso at all times.\nSlowly go back to the initial position.\nRepeat for the recommended amount of repetitions and then repeat the movement with the next arm.",
-"instructions_it": null,
+"instructions_en": "Set the pulley at the height of your elbow and stand side-on to it. Hold the handle with the hand nearer to the pulley, with your elbow at your side and bent at a right angle.\nStart with your forearm turned outwards, towards the pulley, only as far as is comfortable.\nBreathe out and turn your forearm inwards, keeping it parallel to the floor, until it is in front of your belly.\nBreathe in and come back slowly. Use a light weight and do not turn your trunk. The muscle that works most lies hidden under the shoulder blade, so it is not coloured in the animation. Do the same number of repetitions with the other arm.",
+"instructions_it": "Regola la carrucola all'altezza del gomito e mettiti di fianco. Tieni la maniglia con la mano più vicina alla carrucola, con il gomito al fianco piegato ad angolo retto.\nParti con l'avambraccio ruotato verso l'esterno, verso la carrucola, solo fin dove è comodo.\nEspirando ruota l'avambraccio verso l'interno, parallelo al pavimento, finché è davanti alla pancia.\nInspira e torna lentamente. Usa un peso leggero e non girare il busto. Il muscolo che lavora di più è nascosto sotto la scapola, perciò nell'animazione non è colorato. Fai lo stesso numero di ripetizioni con l'altro braccio.",
 "media_ref": null,
 "archived": false
 },
@@ -3640,8 +3640,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "With your right hand, grasp a single handle attached to the high-cable pulley using a supinated (underhand; palms facing up) grip. You should be standing directly in front of the weight stack.\nNow pull the handle down so that your upper arm and elbow are locked in to the side of your body. Your upper arm and forearm should form an acute angle (less than 90-degrees). You can keep the other arm by the waist and you can have one leg in front of you and the other one back for better balance. This will be your starting position.\nAs you contract the triceps, move the single handle attachment down to your side until your arm is straight. Breathe out as you perform this movement. Tip: Only the forearms should move. Your upper arms should remain stationary at all times.\nSqueeze the triceps and hold for a second in this contracted position.\nSlowly return the handle to the starting position.\nRepeat for the recommended amount of repetitions and then perform the same movement with the other arm.",
-"instructions_it": null,
+"instructions_en": "Set the pulley high and stand facing it. Hold the handle in one hand with your palm up, elbow at your side and bent at about a right angle. Lean slightly forward and rest the other hand on your hip.\nBreathe out and push the handle down until your arm is almost straight. Only your forearm moves.\nPause for a moment, then breathe in and let your hand come up slowly until your elbow is at a right angle again.\nKeep your wrist straight and your shoulder low. With this grip you use less weight than with your palm down. Do the same number of repetitions with the other arm.",
+"instructions_it": "Metti la carrucola in alto e mettiti in piedi di fronte. Tieni la maniglia in una mano con il palmo in alto, il gomito al fianco e piegato più o meno ad angolo retto. Inclinati leggermente in avanti e appoggia l'altra mano sul fianco.\nEspirando spingi la maniglia in basso finché il braccio è quasi disteso. Si muove solo l'avambraccio.\nFermati un attimo, poi inspira e fai risalire la mano lentamente finché il gomito è di nuovo ad angolo retto.\nTieni il polso dritto e la spalla bassa. Con questa presa si usa meno peso che con il palmo in giù. Fai lo stesso numero di ripetizioni con l'altro braccio.",
 "media_ref": null,
 "archived": false
 },
@@ -3692,8 +3692,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Adjust the pulleys to the appropriate height and adjust the weight. The pulleys should be above your head.\nGrab the left pulley with your right hand and the right pulley with your left hand, crossing them in front of you. This will be your starting position.\nInitiate the movement by moving your arms back and outward, keeping your arms straight as you execute the movement.\nPause at the end of the motion before returning the handles to the start position.",
-"instructions_it": null,
+"instructions_en": "Set both pulleys a little above shoulder height. Take the left handle with your right hand and the right handle with your left hand, then step back slightly, so that the cables cross in front of you.\nStart with your arms in front of you at shoulder height, elbows slightly bent.\nBreathe out and open your arms out to the sides, keeping them at shoulder height, until they are in line with your shoulders.\nPause for a moment, then breathe in and come back slowly. Keep your shoulders away from your ears and do not arch your lower back. Use a light weight.",
+"instructions_it": "Regola le due carrucole un po' sopra l'altezza delle spalle. Prendi la maniglia di sinistra con la mano destra e quella di destra con la mano sinistra, poi fai un piccolo passo indietro, così i cavi si incrociano davanti a te.\nParti con le braccia davanti a te all'altezza delle spalle, gomiti appena piegati.\nEspirando apri le braccia ai lati, sempre all'altezza delle spalle, finché sono in linea con le spalle.\nFermati un attimo, poi inspira e torna lentamente. Tieni le spalle lontane dalle orecchie e non inarcare la zona lombare. Usa un peso leggero.",
 "media_ref": null,
 "archived": false
 },
@@ -9174,8 +9174,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Stand between a couple of high pulleys and grab a handle in each arm. Position your upper arms in a way that they are parallel to the floor with the palms of your hands facing you. This will be your starting position.\nCurl the handles towards you until they are next to your ears. Make sure that as you do so you flex your biceps and exhale. The upper arms should remain stationary and only the forearms should move. Hold for a second in the contracted position as you squeeze the biceps.\nSlowly bring back the arms to the starting position.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Set both pulleys at shoulder height or a little higher. Stand midway between them and hold one handle in each hand, arms out to the sides at shoulder height, palms up and elbows slightly bent.\nBreathe out, bend your elbows and bring your hands towards the sides of your head. Only your forearms move.\nPause for a moment, then breathe in and straighten your arms slowly, until your elbows are only slightly bent.\nDo not let your elbows drop or move forward, and do not lean back. Use a light weight.",
+"instructions_it": "Regola le due carrucole all'altezza delle spalle o un po' più in alto. Mettiti a metà tra le due e tieni una maniglia in ogni mano, con le braccia aperte ai lati all'altezza delle spalle, i palmi in alto e i gomiti appena piegati.\nEspirando piega i gomiti e porta le mani verso i lati della testa. Si muovono solo gli avambracci.\nFermati un attimo, poi inspira e distendi le braccia lentamente, finché i gomiti sono appena piegati.\nNon far scendere i gomiti, non portarli in avanti e non inclinarti indietro. Usa un peso leggero.",
 "media_ref": null,
 "archived": false
 },
@@ -17065,8 +17065,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Start by setting a bar attachment (straight or e-z) on a high pulley machine.\nFacing the bar attachment, grab it with the palms facing up (supinated grip) at shoulder width. Lower the bar by using your lats until your arms are fully extended by your sides. Tip: Elbows should be in by your sides and your feet should be shoulder width apart from each other. This is the starting position.\nSlowly elevate the bar attachment up as you inhale so it is aligned with your chest. Only the forearms should move and the elbows/upper arms should be stationary by your side at all times.\nThen begin to lower the cable bar back down to the original staring position while exhaling and contracting the triceps hard.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Set the pulley high and attach a straight bar. Stand facing it and hold the bar with your palms up and your hands shoulder-width apart, elbows at your sides and bent at about a right angle. Lean slightly forward.\nBreathe out and push the bar down until your arms are almost straight. Only your forearms move.\nPause for a moment, then breathe in and let the bar come up slowly until your elbows are at a right angle again.\nClose your thumbs around the bar and keep your wrists straight. With this grip you use less weight than with your palms down.",
+"instructions_it": "Metti la carrucola in alto e aggancia una barra dritta. Mettiti in piedi di fronte e impugna la barra con i palmi in alto e le mani larghe come le spalle, i gomiti ai fianchi piegati più o meno ad angolo retto. Inclinati leggermente in avanti.\nEspirando spingi la barra in basso finché le braccia sono quasi distese. Si muovono solo gli avambracci.\nFermati un attimo, poi inspira e fai risalire la barra lentamente finché i gomiti sono di nuovo ad angolo retto.\nChiudi i pollici intorno alla barra e tieni i polsi dritti. Con questa presa si usa meno peso che con i palmi in giù.",
 "media_ref": null,
 "archived": false
 },
@@ -18666,8 +18666,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "To get into the starting position, first sit down on the machine and place your feet on the front platform or crossbar provided making sure that your knees are slightly bent and not locked.\nLean over as you keep the natural alignment of your back and grab the single handle attachment with your left arm using a palms-down grip.\nWith your arm extended pull back until your torso is at a 90-degree angle from your legs. Your back should be slightly arched and your chest should be sticking out. You should be feeling a nice stretch on your lat as you hold the bar in front of you. The right arm can be kept by the waist. This is the starting position of the exercise.\nKeeping the torso stationary, pull the handles back towards your torso while keeping the arms close to it as you rotate the wrist, so that by the time your hand is by your abdominals it is in a neutral position (palms facing the torso). Breathe out as you perform that movement. At that point you should be squeezing your back muscles hard.\nHold that contraction for a second and slowly go back to the original position while breathing in. Tip: Remember to rotate the wrist as you go back to the starting position so that the palms are facing down again.\nRepeat for the recommended amount of repetitions and then perform the same movement with the right hand.",
-"instructions_it": null,
+"instructions_en": "Sit with your feet on the plates, knees slightly bent and back straight. Hold the handle in one hand with your palm facing inwards and your arm almost straight. Rest the other hand on your thigh.\nKeep your shoulder down, breathe out and pull your elbow back, close to your side, until your hand is beside your belly.\nPause for a moment, then breathe in and let your arm go forward slowly until it is almost straight.\nDo not lean back and do not turn your trunk towards the arm that pulls. Do the same number of repetitions with the other arm.",
+"instructions_it": "Siediti con i piedi sulle pedane, le ginocchia leggermente piegate e la schiena dritta. Tieni la maniglia in una mano con il palmo verso l'interno e il braccio quasi disteso. Appoggia l'altra mano sulla coscia.\nTieni la spalla bassa, espira e tira il gomito indietro, vicino al fianco, finché la mano è accanto alla pancia.\nFermati un attimo, poi inspira e lascia tornare avanti il braccio lentamente finché è quasi disteso.\nNon inclinarti indietro e non girare il busto verso il braccio che tira. Fai lo stesso numero di ripetizioni con l'altro braccio.",
 "media_ref": null,
 "archived": false
 },
@@ -24104,8 +24104,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Sit down on a pull-down machine with a wide bar attached to the top pulley. Adjust the knee pad of the machine to fit your height. These pads will prevent your body from being raised by the resistance attached to the bar.\nGrab the pull-down bar with the palms facing your torso (a supinated grip). Make sure that the hands are placed closer than the shoulder width.\nAs you have both arms extended in front of you holding the bar at the chosen grip width, bring your torso back around 30 degrees or so while creating a curvature on your lower back and sticking your chest out. This is your starting position.\nAs you breathe out, pull the bar down until it touches your upper chest by drawing the shoulders and the upper arms down and back. Tip: Concentrate on squeezing the back muscles once you reach the fully contracted position and keep the elbows close to your body. The upper torso should remain stationary as your bring the bar to you and only the arms should move. The forearms should do no other work other than hold the bar.\nAfter a second on the contracted position, while breathing in, slowly bring the bar back to the starting position when your arms are fully extended and the lats are fully stretched.\nRepeat this motion for the prescribed amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Set the rollers so that they hold your thighs down. Hold the bar with your palms facing you and your hands shoulder-width apart, arms almost straight.\nLean back slightly with your chest up, breathe out and pull your elbows down and back, close to your sides, until the bar is at your upper chest.\nPause for a moment, then breathe in and let the bar go up slowly until your arms are almost straight.\nDo not swing your trunk to help and do not bend your wrists. This grip makes your biceps work more.",
+"instructions_it": "Regola i rulli in modo che tengano ferme le cosce. Impugna la barra con i palmi verso di te e le mani larghe come le spalle, braccia quasi distese.\nInclinati leggermente indietro con il petto in fuori, espira e tira i gomiti in basso e indietro, vicini ai fianchi, finché la barra arriva alla parte alta del petto.\nFermati un attimo, poi inspira e fai risalire la barra lentamente finché le braccia sono quasi distese.\nNon aiutarti dondolando il busto e non piegare i polsi. Con questa presa i bicipiti lavorano di più.",
 "media_ref": null,
 "archived": false
 },

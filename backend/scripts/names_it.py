@@ -166,7 +166,7 @@ NAMES_IT = {
     "Barbell_Rear_Delt_Row": "Rematore con bilanciere per i deltoidi posteriori",
     "Battling_Ropes": "Battle rope",
     "Bent_Over_Low-Pulley_Side_Lateral": "Alzate posteriori al cavo basso a un braccio",
-    "Cable_Internal_Rotation": "Rotazione interna al cavo da seduto",
+    "Cable_Internal_Rotation": "Rotazione interna al cavo",
     "Cable_Rear_Delt_Fly": "Croci inverse ai cavi",
     "Cable_Seated_Lateral_Raise": "Alzate posteriori ai cavi da seduto",
     "Cable_Shoulder_Press": "Shoulder press ai cavi",
