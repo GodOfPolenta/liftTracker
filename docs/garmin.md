@@ -147,7 +147,7 @@ It needs a server with an `https` address that the phone reaches. Garmin Connect
 
 Without a server, a routine or a workout, and until the Android app has answered once, the watch asks "Which phone do you have?":
 
-- **Android** (UP): what to turn on in the app, without a button; after a minute also the number of the last error. The choice is kept, and BACK returns to the question.
+- **Android** (UP): what to turn on in the app, without a button; after a minute also the number of the last error, 0 when nothing has answered. The choice is kept, and BACK returns to the question.
 - **iPhone** (START): the page below.
 
 The watch asks the Android app from the first second, whatever is chosen, every 5 s while it is being connected. The code of `403` takes the place of

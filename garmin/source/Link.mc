@@ -60,7 +60,6 @@ class Link {
                 return false;
             }
             _sentAt = null;
-            lastCode = 0;
             failed(LINK_NO_APP, ticks);
         }
         return ticks - _next >= 0;
@@ -87,6 +86,10 @@ class Link {
 
     function onResponse(code as Number, data as Null or ByteArray or Dictionary or String or PersistedContent.Iterator, context as Object) as Void {
         if (_sentAt == null || context != _sentAt) {
+            if (state == LINK_NO_APP && code != 200) {
+                // Too late to count, but it tells why nothing answered.
+                lastCode = code;
+            }
             return;
         }
         _sentAt = null;

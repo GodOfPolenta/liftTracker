@@ -449,6 +449,13 @@ test("the screen that says to open the app tells the error too", () => {
   watch.key("up");
   watch.wait(61).reply(-1001, null);
   assert.ok(watch.texts().join(" ").includes("(error -1001)"));
+  // Without any answer it is 0, and an answer after the 30 s still tells its number.
+  const silent = new Watch().wait(1);
+  silent.key("up");
+  silent.wait(61);
+  assert.ok(silent.texts().join(" ").includes("(error 0)"));
+  silent.requests[0].reply(-300, null);
+  assert.ok(silent.texts().join(" ").includes("(error -300)"));
 });
 
 test("a watch forgotten during a workout shows its code and still confirms", () => {

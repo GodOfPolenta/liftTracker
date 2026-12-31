@@ -177,9 +177,9 @@ class LiftTrackerApp extends Application.AppBase {
         return connecting() && !signingIn() && !signInFailed && (link.state == LINK_NO_APP ? _phone != PHONE_UNKNOWN : link.state == LINK_NEW && _phone == PHONE_ANDROID);
     }
 
-    // For whoever helps, when it does not go on by itself.
+    // For whoever helps, when it does not go on by itself. 0: nothing has answered, not even with an error.
     function showsError() {
-        return link.lastCode != 0 && System.getTimer() - _androidSince >= ERROR_MS;
+        return System.getTimer() - _androidSince >= ERROR_MS;
     }
 
     function chooseAndroid() {
