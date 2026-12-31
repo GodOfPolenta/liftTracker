@@ -40,6 +40,9 @@ class MainActivity : ComponentActivity() {
     /** Set by a tap on the rest notification or by a link to a page until the Workout tab is shown. */
     private var openWorkout by mutableStateOf(false)
 
+    /** Set by a tap on the notification of a Garmin watch that asks to connect, until its settings are shown. */
+    private var openWatch by mutableStateOf(false)
+
     private val pairing: PairingViewModel by viewModels {
         viewModelFactory { initializer { PairingViewModel(pairingActions()) } }
     }
@@ -105,6 +108,7 @@ class MainActivity : ComponentActivity() {
         openLink(intent)
         if (intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
+        if (intent.action == ACTION_OPEN_WATCH) openWatch = true
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -149,6 +153,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as LiftTrackerApplication).container
         if (savedInstanceState == null && intent.action == ACTION_OPEN_WORKOUT) openWorkout = true
         if (savedInstanceState == null && intent.action == ACTION_OPEN_TREADMILL) webApp.showTreadmill()
+        if (savedInstanceState == null && intent.action == ACTION_OPEN_WATCH) openWatch = true
         if (savedInstanceState == null) openLink(intent)
         setContent {
             LiftTrackerTheme {
@@ -175,6 +180,8 @@ class MainActivity : ComponentActivity() {
                     localNetwork = localNetwork,
                     openWorkout = openWorkout,
                     onWorkoutOpened = { openWorkout = false },
+                    openWatch = openWatch,
+                    onWatchOpened = { openWatch = false },
                     onUsePhonePage = ::usePhonePage,
                 )
                 webApp.phone.question?.let { PhoneDialog(it, onAnswer = webApp.phone::answer) }
@@ -187,6 +194,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_OPEN_WORKOUT = "io.github.lifttracker.app.OPEN_WORKOUT"
+
+        /** A tap on the Garmin notification while a watch asks to connect: the watch settings, with the question. */
+        const val ACTION_OPEN_WATCH = "io.github.lifttracker.app.OPEN_WATCH"
 
         /** A tap on the notification of a treadmill recording. */
         const val ACTION_OPEN_TREADMILL = "io.github.lifttracker.app.OPEN_TREADMILL"

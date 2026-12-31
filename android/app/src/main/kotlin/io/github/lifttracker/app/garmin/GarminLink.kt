@@ -88,7 +88,7 @@ class GarminLink(
 
     init {
         if (_enabled.value) listen()
-        // A workout that begins starts the service.
+        // The service starts with the process; if Android refused then, a publish of the page tries again.
         scope.launch { watch.published.collect { ensureService() } }
     }
 
@@ -117,12 +117,11 @@ class GarminLink(
     }
 
     /**
-     * Starts the service when it is wanted. Android refuses that from the background: the next publish, or the
-     * activity coming to the foreground, tries again.
+     * Starts the service, wanted as long as the option is on, with or without a workout. Android refuses that from
+     * the background: the next publish, or the activity coming to the foreground, tries again.
      */
     fun ensureService() {
-        val wanted = _enabled.value && watch.published.value?.running == true
-        if (serviceRunning || !wanted) return
+        if (serviceRunning || !_enabled.value) return
         try {
             ContextCompat.startForegroundService(context, Intent(context, GarminLinkService::class.java))
         } catch (_: IllegalStateException) {

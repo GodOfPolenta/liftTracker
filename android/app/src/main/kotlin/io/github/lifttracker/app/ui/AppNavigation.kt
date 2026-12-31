@@ -82,6 +82,8 @@ fun AppNavigation(
     localNetwork: LocalNetworkAccess,
     openWorkout: Boolean,
     onWorkoutOpened: () -> Unit,
+    openWatch: Boolean,
+    onWatchOpened: () -> Unit,
     onUsePhonePage: () -> Unit,
 ) {
     val server by webApp.server.collectAsStateWithLifecycle()
@@ -99,8 +101,8 @@ fun AppNavigation(
     var showOld by rememberSaveable { mutableStateOf(false) }
     var fromWelcome by rememberSaveable { mutableStateOf(false) }
 
-    // Also after a server was left: the phone's page is on the Workout tab.
-    OnWorkoutRequest(openWorkout, leftServer = webApp.phonePageRequested) {
+    // Back to the tabs, before a notification shows its page.
+    val closeScreens = {
         showProfiles = false
         showTreadmill = false
         showProbe = false
@@ -110,9 +112,20 @@ fun AppNavigation(
         showHealth = false
         settingsPart = null
         showOld = false
+    }
+
+    // Also after a server was left: the phone's page is on the Workout tab.
+    OnWorkoutRequest(openWorkout, leftServer = webApp.phonePageRequested) {
+        closeScreens()
         tab = Tab.WORKOUT.ordinal
         onWorkoutOpened()
         webApp.phonePageShown()
+    }
+
+    OnWatchRequest(openWatch) {
+        closeScreens()
+        settingsPart = SettingsSubject.WATCH
+        onWatchOpened()
     }
 
     OnTreadmillRequest(webApp) {
@@ -298,6 +311,17 @@ private fun OnWorkoutRequest(
 ) {
     LaunchedEffect(requested, leftServer) {
         if (requested || leftServer) open()
+    }
+}
+
+/** A tap on a notification asked for the watch settings. */
+@Composable
+private fun OnWatchRequest(
+    requested: Boolean,
+    open: () -> Unit,
+) {
+    LaunchedEffect(requested) {
+        if (requested) open()
     }
 }
 

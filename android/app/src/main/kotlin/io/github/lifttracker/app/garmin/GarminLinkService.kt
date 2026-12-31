@@ -18,15 +18,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Runs while the Garmin option is on and a workout is in progress: keeps the process, and with it the server
- * and the page, alive with the screen off. Its type, `connectedDevice`, needs no permission asked from the user:
- * `CHANGE_NETWORK_STATE` in the manifest is enough for Android.
+ * Runs as long as the Garmin option is on, with or without a workout: keeps the process, and with it the server
+ * and the page, from being frozen or killed. Its type, `connectedDevice`, needs no permission asked from the
+ * user: `CHANGE_NETWORK_STATE` in the manifest is enough for Android.
  */
 class GarminLinkService : Service() {
     private val scope: CoroutineScope = MainScope()
@@ -42,15 +40,26 @@ class GarminLinkService : Service() {
         startId: Int,
     ): Int {
         createChannel()
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            notification(container.garmin.state.value),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-        )
+        try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification(container.garmin.state.value),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
+            )
+        } catch (_: IllegalStateException) {
+            // Android 12 and later may refuse it when it restarts the service: opening the app starts it again.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        // Restarted by Android after the option was turned off.
+        if (!container.garmin.enabled.value) {
+            stop()
+            return START_NOT_STICKY
+        }
         container.garmin.serviceRunning = true
         if (job?.isActive != true) job = scope.launch { run() }
-        return START_NOT_STICKY
+        return START_STICKY
     }
 
     override fun onDestroy() {
@@ -58,6 +67,7 @@ class GarminLinkService : Service() {
         scope.cancel()
     }
 
+    /** Keeps the notification up to date until the option is turned off. */
     private suspend fun run() {
         val link = container.garmin
         val notifications =
@@ -66,17 +76,14 @@ class GarminLinkService : Service() {
                     getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification(it))
                 }
             }
-        combine(link.enabled, container.watch.published, ::Pair)
-            .collectLatest { (on, snapshot) ->
-                if (on && snapshot?.running == true) return@collectLatest
-                // The watch still has to hear that the workout ended and to send what it holds. The page then
-                // publishes the new `heart_acks`, which starts this wait again.
-                if (on && snapshot != null) delay(LINGER_MS)
-                notifications.cancel()
-                link.serviceRunning = false
-                job?.cancel()
-                stopSelf()
-            }
+        link.enabled.first { !it }
+        notifications.cancel()
+        stop()
+    }
+
+    private fun stop() {
+        container.garmin.serviceRunning = false
+        stopSelf()
     }
 
     private fun createChannel() {
@@ -91,14 +98,14 @@ class GarminLinkService : Service() {
                 this,
                 0,
                 Intent(this, MainActivity::class.java)
-                    .setAction(MainActivity.ACTION_OPEN_WORKOUT)
+                    .setAction(garminTapAction(state))
                     .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP),
                 PendingIntent.FLAG_IMMUTABLE,
             )
         return NotificationCompat
             .Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle(getString(R.string.garmin_title))
+            .setContentTitle(getString(R.string.garmin_channel))
             .setContentText(getString(garminStateText(state)))
             .setContentIntent(open)
             .setOngoing(true)
@@ -110,9 +117,12 @@ class GarminLinkService : Service() {
     private companion object {
         const val CHANNEL_ID = "garmin_link"
         const val NOTIFICATION_ID = 32
-        const val LINGER_MS = 60_000L
     }
 }
+
+/** Where a tap on the notification leads: to the question while a watch asks, to the workout otherwise. */
+fun garminTapAction(state: GarminState): String =
+    if (state is GarminState.Asking) MainActivity.ACTION_OPEN_WATCH else MainActivity.ACTION_OPEN_WORKOUT
 
 /** How a state of the link is told to the user. */
 fun garminStateText(state: GarminState): Int =

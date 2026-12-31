@@ -28,5 +28,7 @@ Connect IQ system. Its app can reach a phone in three ways.
 - The app is opened by hand on the watch at the start of a workout.
 - The compiler and the simulator are Garmin's, with a licence to accept and an account for the watch files. They are not in the repository or
   in CI. CI translates the watch's source to JavaScript and runs the tests on that, which does not prove that it compiles or fits a watch.
+- The Android app must keep running as long as the option is on, not only during a workout: frozen in the background it cannot be asked anything
+  (seen on Android 14, 2026-12-31). The price is a notification that stays.
 - Each model needs its own file, copied over a cable, until the app is in Garmin's store. A beta there is only for the developer's own account.
 - Only with the Android app: the iPhone app would need the proprietary library, because it does not run in the background.

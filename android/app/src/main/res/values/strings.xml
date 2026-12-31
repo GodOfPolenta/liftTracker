@@ -350,11 +350,11 @@
     <string name="watch_state_no_permission">Bluetooth permission missing: tap to allow</string>
     <string name="watch_state_bluetooth_off">Bluetooth is off</string>
     <string name="garmin_title">Use a Garmin watch</string>
-    <string name="garmin_desc">Start and finish workouts and confirm sets from a Garmin watch with the liftTracker app on it. It needs the Garmin Connect app on this phone.</string>
-    <string name="garmin_channel">Workout on the Garmin watch</string>
+    <string name="garmin_desc">With the liftTracker app on your Garmin watch, you can start and finish workouts and confirm sets. It needs the Garmin Connect app on this phone. While this is on, a notification stays visible to keep the watch connected.</string>
+    <string name="garmin_channel">Garmin watch connection</string>
     <string name="garmin_state_off">Off</string>
     <string name="garmin_state_waiting">Open liftTracker on the watch</string>
-    <string name="garmin_state_asking">A watch asks to connect: tap to see its code</string>
+    <string name="garmin_state_asking">A watch asks to connect: tap to compare the code</string>
     <string name="garmin_state_connected">Watch connected</string>
     <string name="garmin_state_port_taken">Another app is in the way of the watch. Trying again.</string>
     <string name="garmin_ask_title">Connect this watch?</string>
