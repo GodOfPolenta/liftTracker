@@ -16,6 +16,5 @@ test("the two versions of an exercise never have the same icon", () => {
     expect(iconFor({ source_ref }), source_ref).not.toBeNull();
     expect(iconFor({ source_ref }, false, true), source_ref).not.toBe(iconFor({ source_ref }));
   }
-  // No machine drawn yet: better none than the wrong one.
-  expect(iconFor({ source_ref: "Leverage_Incline_Chest_Press" }, false, true)).toBeNull();
+  expect(iconFor({ source_ref: "Leverage_Incline_Chest_Press" }, false, true)).toBe("/exercise-icons/machine-incline-press.webp");
 });

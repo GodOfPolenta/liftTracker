@@ -295,6 +295,16 @@ OWN = [
         force="push",
         mechanic="isolation",
     ),
+    own(
+        "machine-lateral-raise",
+        "Machine Lateral Raise",
+        "Alzate laterali alla macchina",
+        ["shoulders"],
+        ["traps"],
+        equipment="machine",
+        force="push",
+        mechanic="isolation",
+    ),
 ]
 
 
