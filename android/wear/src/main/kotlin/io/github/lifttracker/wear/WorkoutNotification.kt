@@ -34,7 +34,13 @@ class WorkoutNotification(
         )
     }
 
-    fun build(view: WatchView?): Notification = if (view == null) buildWaiting() else buildWorkout(view)
+    /** Not the same for both: the workout one must be removed for its ongoing activity to end. */
+    fun id(view: WatchView?): Int = if (view == null) WAITING_ID else WORKOUT_ID
+
+    fun build(
+        view: WatchView?,
+        id: Int,
+    ): Notification = if (view == null) buildWaiting() else buildWorkout(view, id)
 
     /** Silent and not on the watch face: there is no workout to go back to. */
     private fun buildWaiting(): Notification =
@@ -46,12 +52,14 @@ class WorkoutNotification(
             .setContentIntent(openWorkoutScreen(context))
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setSilent(true)
-            .setOngoing(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
 
     /** The status is the running rest or timed set, or else the next exercise. */
-    private fun buildWorkout(view: WatchView): Notification {
+    private fun buildWorkout(
+        view: WatchView,
+        id: Int,
+    ): Notification {
         val open = openWorkoutScreen(context)
         val next =
             view.current?.let { view.workout.exercises[view.workout.sets[it].ex].name }
@@ -80,7 +88,7 @@ class WorkoutNotification(
                 else -> Status.TextPart(next)
             }
         OngoingActivity
-            .Builder(context, ID, builder)
+            .Builder(context, id, builder)
             .setStaticIcon(R.drawable.ic_notification)
             .setTouchIntent(open)
             .setStatus(
@@ -95,7 +103,8 @@ class WorkoutNotification(
     }
 
     companion object {
-        const val ID = 3
+        private const val WORKOUT_ID = 3
+        private const val WAITING_ID = 5
         private const val CHANNEL_ID = "workout"
         private const val WAITING_CHANNEL_ID = "workout_waiting"
     }
