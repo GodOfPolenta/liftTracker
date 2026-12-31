@@ -116,10 +116,12 @@ public struct SnapshotExercise: Equatable, Sendable {
     /// Of a cardio exercise: the unit a distance is shown in, ready to show, and how many metres it is.
     public var distanceLabel: String?
     public var distanceUnitM: Double?
+    /// File of its icon in `web/public/exercise-icons/`, without the extension; nil without one.
+    public var icon: String?
 
     public init(name: String, weighted: Bool, loadLabel: String, repsLabel: String, loads: Int?,
                 noReps: Bool = false, speed: Bool = false, group: String? = nil, timed: Bool = false,
-                cardio: Bool = false, distanceLabel: String? = nil, distanceUnitM: Double? = nil) {
+                cardio: Bool = false, distanceLabel: String? = nil, distanceUnitM: Double? = nil, icon: String? = nil) {
         self.name = name
         self.weighted = weighted
         self.loadLabel = loadLabel
@@ -132,6 +134,7 @@ public struct SnapshotExercise: Equatable, Sendable {
         self.cardio = cardio
         self.distanceLabel = distanceLabel
         self.distanceUnitM = distanceUnitM
+        self.icon = icon
     }
 
     static func read(_ o: [String: WatchJSON]) throws -> SnapshotExercise {
@@ -147,8 +150,18 @@ public struct SnapshotExercise: Equatable, Sendable {
             timed: try o.flag("timed") ?? false,
             cardio: try o.flag("cardio") ?? false,
             distanceLabel: try o.text("distance_label"),
-            distanceUnitM: try o.number("distance_unit_m")
+            distanceUnitM: try o.number("distance_unit_m"),
+            icon: try o.text("icon").flatMap(iconFile)
         )
+    }
+
+    /// Only a name, or a folder and a name: it becomes the path of a file.
+    private static func iconFile(_ text: String) -> String? {
+        let parts = text.split(separator: "/", omittingEmptySubsequences: false)
+        let allowed = parts.allSatisfy { part in
+            !part.isEmpty && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+        }
+        return allowed && parts.count <= 2 ? text : nil
     }
 }
 

@@ -55,3 +55,11 @@
 "saved_text" = "Apri liftTracker sull'iPhone, con l'orologio vicino, per averlo anche lì.";
 "saved_close" = "Chiudi";
 "back" = "Indietro";
+"list_hint" = "Scorri a sinistra per vedere gli esercizi";
+"list_open" = "Vedi gli esercizi";
+"list_done" = "Fatto";
+"list_begun" = "%1$d di %2$d fatte";
+"list_begun_one" = "%1$d di %2$d fatta";
+"workout_then" = "Poi";
+"workout_rest_goal" = "obiettivo %@";
+"rest_change" = "Cambia i valori";

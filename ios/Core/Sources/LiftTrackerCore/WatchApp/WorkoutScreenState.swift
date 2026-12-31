@@ -100,9 +100,11 @@ public struct WorkoutState: Equatable, Sendable {
     public var begun: Set<String> = []
     /// The workout finished on this watch, until the screen has said so.
     public var ended: EndedHere?
-    /// Since when (monotonic) the hint on how to finish is shown, and for which workout.
+    /// Since when (monotonic) a hint is shown, and for which workout: at most one in each.
     public var hintAtElapsedMs: Int64?
     public var hintWorkout: String?
+    /// The hint is the one on the list, not the one on how to finish.
+    public var hintOfList = false
     /// When (monotonic) a workout was started here: the button under the finger waits a moment.
     public var begunAtElapsedMs: Int64?
 
@@ -213,6 +215,10 @@ public struct SetToDo: Equatable, Sendable {
     public var recording: Bool
     /// Of a set of a cardio exercise, which has its own screen.
     public var cardio: CardioState?
+    /// The exercise after this set, when it is another one.
+    public var next: NextExercise?
+    /// File of the icon of the exercise.
+    public var icon: String?
 
     public func missingReps(_ picked: Int?) -> Bool { !noReps && picked == nil }
 
@@ -229,6 +235,15 @@ public enum CheckTap: Sendable {
     /// Confirming would end the recording: asked first.
     case askStop
     case confirm
+}
+
+/// What a line on top explains for a moment, until the person has done it once.
+public enum WorkoutHint: Equatable, Sendable {
+    case none
+    /// Swipe right to finish.
+    case finish
+    /// Swipe left to see the exercises.
+    case list
 }
 
 /// Everything the workout screen draws.
@@ -251,8 +266,8 @@ public struct WorkoutScreenState: Equatable, Sendable {
     public var totalSets: Int
     /// Minutes trained, or nil when the start is not known.
     public var trainedMin: Int?
-    /// How to finish, for a moment, in place of the lines above the wheels.
-    public var hint: Bool
+    /// For a moment in place of the lines above the wheels.
+    public var hint: WorkoutHint
     /// Just started on this watch: the button where "Start" was takes no tap yet.
     public var justBegun: Bool
     public var ended: EndedScreen
@@ -291,10 +306,16 @@ public func workoutScreenState(_ state: WorkoutState, nowMs: Int64, nowElapsedMs
         doneSets: state.view?.doneSets ?? 0,
         totalSets: state.view?.workout.sets.count ?? 0,
         trainedMin: state.view?.workout.startedMs.map { Int(clamping: max(nowMs &- $0, 0) / 60_000) },
-        hint: state.view?.canFinish == true && within(state.hintAtElapsedMs, nowElapsedMs, finishHintMs),
+        hint: hint(state, nowElapsedMs),
         justBegun: state.view != nil && within(state.begunAtElapsedMs, nowElapsedMs, tapGuardMs),
         ended: endedScreen(state.ended, hasWorkout: state.view != nil, nowElapsedMs: nowElapsedMs)
     )
+}
+
+private func hint(_ state: WorkoutState, _ nowElapsedMs: Int64) -> WorkoutHint {
+    guard let view = state.view, within(state.hintAtElapsedMs, nowElapsedMs, hintMs) else { return .none }
+    if state.hintOfList { return .list }
+    return view.canFinish ? .finish : .none
 }
 
 private func within(_ since: Int64?, _ now: Int64, _ span: Int64) -> Bool {
@@ -347,6 +368,8 @@ private func setToDo(_ view: WatchView, _ nowMs: Int64, _ turnedReps: TurnedReps
         goalS: set.goalS,
         timer: exercise.timed ? set.startedMs.map { HeldTimer(startedMs: $0, nowMs: nowMs) } : nil,
         recording: set.recording,
-        cardio: exercise.cardio ? CardioState(set, exercise, nowMs: nowMs) : nil
+        cardio: exercise.cardio ? CardioState(set, exercise, nowMs: nowMs) : nil,
+        next: exercise.cardio ? nil : WatchList.next(view),
+        icon: exercise.icon
     )
 }

@@ -15,6 +15,9 @@ enum DemoWorkout {
             }
             return state
         }
+        if name.contains("superset-") || ["rest-superset", "dimmed-superset", "exercises", "exercises-done"].contains(name) {
+            return whole(name, nowMs: nowMs)
+        }
         var exercise = weighted("Panca piana con manubri")
         var set = SnapshotSet(id: "b", ex: 0, label: "2/4", type: "normal", target: "8–10", load: 22.5, reps: 10,
                               restS: 120, done: false)
@@ -23,6 +26,14 @@ enum DemoWorkout {
         var allDone = false
         switch name {
         case "rest", "dimmed":
+            restEndMs = nowMs + 83_000
+        case "rest-long":
+            exercise = weighted("Alzate laterali ai cavi incrociate su panca inclinata", group: "Circuito B12", icon: "cable-lateral-raise")
+            exercise.repsLabel = "rip. per lato"
+            set.load = 102.75
+            restEndMs = nowMs + 683_000
+        case "rest-no-icon":
+            exercise.icon = nil
             restEndMs = nowMs + 83_000
         case "rest-over":
             restEndMs = nowMs - 2_000
@@ -35,7 +46,7 @@ enum DemoWorkout {
             set.load = 10
         case "bodyweight":
             exercise = SnapshotExercise(name: "Piegamenti sulle braccia", weighted: false, loadLabel: "",
-                                        repsLabel: "ripetizioni", loads: nil)
+                                        repsLabel: "rip.", loads: nil)
             set.load = nil
             set.target = "12–15"
             set.reps = nil
@@ -48,14 +59,15 @@ enum DemoWorkout {
             confirmation = SetConfirmation(workoutId: "demo", setId: "a", atElapsedMs: 98_000)
         case "complete", "all-done":
             allDone = true
-        case "held-side", "held-goal", "held-lead", "held-running", "held-load", "dimmed-held":
-            exercise = SnapshotExercise(name: name == "held-load" ? "Plank zavorrato" : "Plank",
-                                        weighted: name == "held-load", loadLabel: "kg", repsLabel: "",
-                                        loads: nil, noReps: true, timed: true)
+        case "held-side", "held-goal", "held-lead", "held-running", "held-load", "dimmed-held", "rest-held", "rest-load":
+            exercise = SnapshotExercise(name: name.hasSuffix("load") ? "Plank zavorrato" : "Plank",
+                                        weighted: name.hasSuffix("load"), loadLabel: "kg", repsLabel: "",
+                                        loads: nil, noReps: true, timed: true, icon: "front-plank")
             set.target = nil
             set.reps = nil
-            set.load = name == "held-load" ? 10 : nil
+            set.load = name.hasSuffix("load") ? 10 : nil
             set.goalS = 60
+            if name.hasPrefix("rest") { restEndMs = nowMs + 41_000 }
             if name == "held-side" {
                 exercise.name = "Plank laterale"
                 set.label = "2/3 sinistro"
@@ -126,9 +138,47 @@ enum DemoWorkout {
             + #""routines":[\#(list.joined(separator: ","))],"days":{"2026-12-30":[\#(lines)]}}"#)
     }
 
-    private static func weighted(_ name: String, group: String? = nil) -> SnapshotExercise {
-        SnapshotExercise(name: name, weighted: true, loadLabel: "kg per mano", repsLabel: "ripetizioni", loads: nil,
-                         group: group)
+    /// A workout with a superset, half done.
+    private static func whole(_ demo: String, nowMs: Int64) -> WorkoutState {
+        let done = demo == "exercises-done"
+        let exercises = [
+            SnapshotExercise(name: "Squat con bilanciere", weighted: true, loadLabel: "kg", repsLabel: "rip.", loads: nil, icon: "back-squat"),
+            weighted("Panca piana con manubri", group: "Superserie A1"),
+            SnapshotExercise(name: "Trazioni alla sbarra", weighted: false, loadLabel: "", repsLabel: "rip.", loads: nil,
+                             group: "Superserie A2", icon: "pull-up"),
+            weighted("Alzate laterali ai cavi incrociate su panca inclinata"),
+            SnapshotExercise(name: "Plank", weighted: false, loadLabel: "", repsLabel: "", loads: nil, noReps: true, timed: true,
+                             icon: "front-plank"),
+        ]
+        func set(_ id: String, _ ex: Int, _ load: Double?, _ reps: Int?, _ target: String?, made: Bool, goalS: Int? = nil) -> SnapshotSet {
+            SnapshotSet(id: id, ex: ex, label: "2/3", type: "normal", target: target, load: load, reps: reps, restS: 90,
+                        done: made || done, goalS: goalS)
+        }
+        let sets = [
+            set("a", 0, 80, 8, nil, made: true), set("b", 0, 80, 8, nil, made: true), set("c", 0, 82.5, 6, nil, made: true),
+            set("d", 1, 22, 10, nil, made: true), set("e", 2, nil, 8, nil, made: true),
+            set("f", 1, 22, 10, "8–10", made: false), set("g", 2, nil, 8, nil, made: false),
+            set("h", 1, 22, 10, "8–10", made: false), set("i", 2, nil, 8, nil, made: false),
+            set("j", 3, 8, 12, "12–15", made: false), set("k", 3, 8, 12, "12–15", made: false),
+            set("l", 4, nil, nil, nil, made: false, goalS: 60), set("m", 4, nil, nil, nil, made: false, goalS: 60),
+        ]
+        let resting = demo == "rest-superset" || demo == "exercises" || demo == "dimmed-superset"
+        let restEndMs = resting ? nowMs + 57_000 : nil
+        var workout = SnapshotWorkout(id: "demo", name: "Spinta", restEndMs: restEndMs, loads: [], exercises: exercises, sets: sets)
+        workout.canEnd = true
+        workout.startedMs = nowMs - 27 * 60_000
+        let view = WatchView(workout: workout, current: done ? nil : 5, restEndMs: restEndMs, restS: 90, lastDone: "e")
+        var state = WorkoutState(view: view, connected: true, heart: HeartReading(bpm: 128, atElapsedMs: 99_000))
+        if demo == "superset-hint" {
+            state.hintAtElapsedMs = 99_000
+            state.hintOfList = true
+        }
+        return state
+    }
+
+    private static func weighted(_ name: String, group: String? = nil, icon: String? = "dumbbell-bench-press") -> SnapshotExercise {
+        SnapshotExercise(name: name, weighted: true, loadLabel: "kg per mano", repsLabel: "rip.", loads: nil,
+                         group: group, icon: icon)
     }
 }
 #endif

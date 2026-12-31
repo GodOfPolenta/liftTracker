@@ -12,6 +12,8 @@ enum Palette {
     static let background = pair(0xFFFFFF, 0x121315)
     #endif
     static let panel = pair(0xEEF0F2, 0x212428)
+    /// Ground of the exercise icons, light also on a dark screen.
+    static let stage = pair(0xEEF0F2, 0xEEF0F2)
     static let line = pair(0xDFE2E6, 0x30343A)
     static let text = pair(0x15171A, 0xF3F4F5)
     static let muted = pair(0x5D636B, 0xA3A9B1)

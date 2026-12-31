@@ -118,6 +118,11 @@ public final class WatchFileStore: WatchStoring {
         set { setMeta("finish_learned", newValue ? "true" : nil) }
     }
 
+    public var listLearned: Bool {
+        get { meta["list_learned"] == "true" }
+        set { setMeta("list_learned", newValue ? "true" : nil) }
+    }
+
     private func setMeta(_ key: String, _ value: String?) {
         meta[key] = value
         write("meta", meta.map { "\($0.key)=\($0.value)\n" }.joined())

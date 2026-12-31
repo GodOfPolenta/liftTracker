@@ -49,8 +49,14 @@ struct DimmedView: View {
         Text(set.exercise)
             .font(Metrics.title(metrics.name))
             .lineLimit(2)
-        if let values = values(set) {
-            big(values, size: metrics.digits * 0.85)
+        if let values = set.valuesText(size: metrics.digits * 0.85) {
+            // The numbers count more than their units.
+            ViewThatFits(in: .horizontal) {
+                values.lineLimit(1)
+                if let bare = set.valuesText(size: metrics.digits * 0.85, units: false) {
+                    bare.lineLimit(1).minimumScaleFactor(0.5)
+                }
+            }
         }
         if let timer = set.timer {
             big(timer.leadS > 0 ? String(timer.leadS) : Strings.clock(timer.heldS), size: metrics.digits)
@@ -81,12 +87,5 @@ struct DimmedView: View {
             .font(Metrics.title(size))
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-    }
-
-    /// Load × reps, or nil for an exercise with neither.
-    private func values(_ set: SetToDo) -> String? {
-        if set.noReps { return set.weighted ? Strings.load(set.shownLoad) : nil }
-        let reps = Strings.reps(set.shownReps)
-        return set.weighted ? "\(Strings.load(set.shownLoad)) × \(reps)" : reps
     }
 }
