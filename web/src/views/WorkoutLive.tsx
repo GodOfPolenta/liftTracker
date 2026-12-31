@@ -7,7 +7,7 @@ import { clock, minutes } from "../lib/format";
 import { barbells, loadsFor, machineStep, platesPerSide, stepLoad } from "../lib/plates";
 import { reportRest } from "../lib/host";
 import { pausedSince, trainedS } from "../lib/pause";
-import { changeRoutineExercise, repsText } from "../lib/routine";
+import { changeRoutineExercise, repsText, repsUnit } from "../lib/routine";
 import { reportEvent } from "../lib/events";
 import { loggedName } from "../lib/search";
 import { type Fields, fieldsOf, hasRecording, isHeld, shownDuration, storedDuration, timedText } from "../lib/tracking";
@@ -970,9 +970,13 @@ function ExerciseCard(props: {
   const plan = (shown?.set_type === "warmup" ? work[0] : shown)?.planned;
   const sides = item.sets.some(sidedTime);
   const planned = timedText(plan ?? {}, u);
-  const goal = repsText(plan) || (planned && sides ? `${planned} ${t("set.eachSide")}` : planned);
+  const goal = repsUnit(repsText(plan), t) || (planned && sides ? `${planned} ${t("set.eachSide")}` : planned);
   const closedText = finished
-    ? setsDoneText(work, u, t, exercise)
+    ? setsDoneText(work, u, t, exercise).map((line, i) => (
+        <span key={i} className="load-line">
+          {line}
+        </span>
+      ))
     : [doneCount > 0 ? t("workout.progress", { done: doneCount, sets: setsText(t, work.length) }) : setsText(t, work.length), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
         .filter(Boolean)
         .join(" · ");

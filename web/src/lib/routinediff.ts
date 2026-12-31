@@ -4,7 +4,7 @@
 import { blocksOf } from "./groups";
 import { clock } from "./format";
 import { weekdaysOf } from "./plan";
-import { repsText } from "./routine";
+import { repsText, repsUnit } from "./routine";
 import { timedText } from "./tracking";
 import type { MessageKey } from "./messages";
 import type { RoutineContent, RoutineExercise, RoutineSet } from "./types";
@@ -39,7 +39,7 @@ type Say = (key: MessageKey) => string;
 function setText(s: RoutineSet, u: Units, say: Say, eachSide: boolean): string {
   const mode = s.load_mode && s.load_mode !== "total" ? ` ${say(`mode.${s.load_mode}`)}` : "";
   return [
-    repsText(s) || (eachSide && s.duration_s ? `${timedText(s, u)} ${say("set.eachSide")}` : timedText(s, u)) || "–",
+    repsUnit(repsText(s), say) || (eachSide && s.duration_s ? `${timedText(s, u)} ${say("set.eachSide")}` : timedText(s, u)) || "–",
     ...(s.load_kg != null ? [`${u.load(s.load_kg)}${mode}`] : []),
     ...(s.rir != null ? [`RIR ${s.rir}`] : []),
     ...(s.set_type === "drop" || s.set_type === "failure" ? [say(`set.${s.set_type}`)] : []),
@@ -47,7 +47,7 @@ function setText(s: RoutineSet, u: Units, say: Say, eachSide: boolean): string {
   ].join(" · ");
 }
 
-/** Sets in a line, equal ones together: "3 × 6–8 · 80 kg, 1 × 10 · 70 kg". `eachSide`: their time is of one side. */
+/** Sets in a line, equal ones together: "3 × 6–8 reps · 80 kg, 1 × 10 reps · 70 kg". `eachSide`: their time is of one side. */
 export function setsText(sets: RoutineSet[], u: Units, say: Say, eachSide = false): string {
   const groups: { text: string; n: number }[] = [];
   for (const s of sets) {
