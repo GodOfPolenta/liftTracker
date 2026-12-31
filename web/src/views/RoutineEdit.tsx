@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { capital, weekday } from "../lib/format";
 import { blocksOf, canLink, groupKind } from "../lib/groups";
 import { nowIso } from "../lib/ids";
+import { assisted } from "../lib/ownloads";
 import { addRoutineExercise, arrangeRoutine, changeRoutineExercise, normalizeContent, removeRoutineExercise, repsText, routineFollowers } from "../lib/routine";
 import { weekdaysOf } from "../lib/plan";
 import { exerciseName } from "../lib/search";
@@ -14,6 +15,7 @@ import { DEFAULT_REST_S } from "../lib/workout";
 import { closesOnEnter, Fold, goBack, Groups, Heads, Icon, type Leave, LoadField, NumberField, Page, SetTypeSelect, setsText, useLeaving, useLocale, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { AskAbout } from "./Chat";
 import { ExercisePicker } from "./ExercisePicker";
+import { Increase } from "./Increase";
 
 export function RoutineEdit(props: { id: string }) {
   const state = useStore();
@@ -229,6 +231,10 @@ export function RoutineEdit(props: { id: string }) {
               </button>
               {canLink(content.exercises, item) && <button onClick={() => change(arrangeRoutine(content, item.key, "link"))}>{t("workout.linkNext")}</button>}
               {together > 1 && <button onClick={() => change(arrangeRoutine(content, item.key, "unlink"))}>{t(`workout.unlink.${groupKind(together)}`)}</button>}
+              {/* Rarely needed, so not while a routine is being written: last, and only once there is a load that can go up. */}
+              {exercise && fields.weight && fields.reps && !assisted(exercise) && (item.increase_kg != null || (stored && item.sets.some((x) => x.load_kg))) && (
+                <Increase mode={item.sets.find((s) => s.load_mode)?.load_mode ?? exercise.default_load_mode} value={item.increase_kg ?? undefined} onChange={(increase_kg) => change(changeRoutineExercise(content, item.key, (x) => ({ ...x, increase_kg })))} />
+              )}
             </div>
           </Fold>
         );

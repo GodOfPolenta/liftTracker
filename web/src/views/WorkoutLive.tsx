@@ -1347,6 +1347,8 @@ export function WorkoutLive() {
       )}
       {replacing && (
         <ExercisePicker
+          instead={state.exercises.get(w.exercises.find((e) => e.id === replacing)?.exercise.id ?? "")}
+          taken={w.exercises.map((e) => e.exercise.id)}
           onClose={() => setReplacing(null)}
           onPick={(e) => {
             apply(replaceExercise(w, replacing, e, [...state.workouts.values()]));

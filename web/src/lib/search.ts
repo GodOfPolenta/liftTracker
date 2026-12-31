@@ -125,7 +125,7 @@ const BASIC: ReadonlySet<string> = new Set([
   "Standing_Military_Press",
   "Wide-Grip_Lat_Pulldown",
 ]);
-const basic = (e: Exercise) => Boolean(e.source_ref && BASIC.has(e.source_ref));
+export const basic = (e: Exercise) => Boolean(e.source_ref && BASIC.has(e.source_ref));
 
 /** "Pull-up", "pull up" and "pullup" are the same to whoever types them. */
 function spelled(name: string): string {

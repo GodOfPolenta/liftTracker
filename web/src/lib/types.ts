@@ -24,6 +24,9 @@ export interface Exercise {
   /** Held for a time on one side and then on the other. Only in the catalog. */
   unilateral?: boolean;
   category?: string | null;
+  /** "compound" or "isolation", and "push", "pull" or "static": of the catalog, not of one's own exercises. */
+  mechanic?: string | null;
+  force?: string | null;
   default_load_mode: LoadMode;
   instructions_en?: string | null;
   instructions_it?: string | null;
@@ -53,6 +56,8 @@ export interface RoutineExercise {
   notes?: string;
   /** The loads are a guess of the assistant, from similar exercises: this one was never done. */
   estimated?: boolean;
+  /** Smallest increase of the load to propose, in the load mode of its sets; 0: never propose one; absent: the next load the gym can make. */
+  increase_kg?: number | null;
   sets: RoutineSet[];
 }
 

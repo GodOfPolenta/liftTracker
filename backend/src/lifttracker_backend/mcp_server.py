@@ -1300,7 +1300,8 @@ def create_mcp(
         """Per exercise of a routine: targets, last three sessions, and whether it is ready for more load.
 
         `increase` means every planned set reached the top of its rep range; `next_load_kg` is the next load
-        the gym can make (null when unknown). It describes the past: before proposing more load read the notes and
+        the gym can make (null when unknown), by at least the `increase_kg` of the exercise (0: never
+        more load). It describes the past: before proposing more load read the notes and
         the pain in the latest feedback, and be careful when `increases_in_a_row` keeps growing.
         """
         return guarded(lambda: coach.progression(user_of(ctx), routine_id, gym_id))
@@ -1376,7 +1377,8 @@ def create_mcp(
                 "{op: set_load, key, load_kg, from_load_kg?} (working sets only); "
                 "{op: update_set, key, set, fields: {reps_min?, reps_max?, load_kg?, load_mode?, rir?, rest_s?, ...}} "
                 "(one set, by its number in `order` of get_routine); "
-                "{op: update, key, fields: {exercise_id?, rest_s?, notes?, superset_group?, rotation_group?, sets?}}; "
+                "{op: update, key, fields: {exercise_id?, rest_s?, notes?, superset_group?, rotation_group?, sets?, "
+                "increase_kg?}} (smallest increase of load the app proposes, 0 = never, null = automatic); "
                 "{op: set_weekdays, weekdays: [1, 4]} (fixed days, 1 = Monday; [] for the rotation); "
                 "{op: add, exercise, after_key?}; {op: remove, key}; {op: move, key, after_key} (null = first)"
             ),

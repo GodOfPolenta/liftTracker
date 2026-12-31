@@ -33,8 +33,9 @@ It is a non-profit project. Nothing is sold, there are no ads and no paid featur
 - **Cardio**: treadmills, bikes, ellipticals, rowers and stair climbers
   [connected over Bluetooth](docs/cardio-machines.md), from the phone apps. Apart from the
   treadmill, the other machines are still to be tried in a real gym.
-- **Watches**: confirm the sets from the wrist on Wear OS. The apps for Apple Watch and
-  [Garmin](docs/garmin.md) are on trial.
+- **Watches**: keep the phone aside and confirm the sets from the wrist, with the rest and your heart rate in sight. This is tried
+  in use on Wear OS and Apple Watch. Starting and finishing a workout from the watch, also without the phone, is new and on
+  trial, and so is the app for [Garmin](docs/garmin.md).
 - **Together**: on a server, friends who see each other's workouts and a coach who follows other people.
 - **AI assistant**, if you want one: it reads your workouts and proposes routines, which you approve or reject. See
   [how it works](docs/assistant.md) and [how to connect your own](docs/mcp.md).

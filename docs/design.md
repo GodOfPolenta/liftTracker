@@ -204,6 +204,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   Under "for one workout only" stands that the routine is then deleted. The home page does not push to create a first routine while one waits.
   The same page for a link, a code and a friend.
 - A load an assistant guessed has "(estimated weight)" ("(peso stimato)") beside it. A missing one says so.
+- Last among the options of an exercise, only in a routine already saved and with a load (never while a new one is written): "Suggested increase" ("Aumento proposto") says what is proposed after a workout: automatic unless
+  the person chooses a smallest increase or never.
 - A proposal of the assistant for a friend is a card with the name of the friend on it and the button "Send to …" ("Invia a …"), never "Approve": the button says what happens.
 
 ## People
@@ -365,6 +367,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - A set is removed from its own options. No red button beside what is pressed at every set.
 - An exercise whose turn is later has "Do now" ("Fai ora"): it is done first, then the workout goes on from
   where it was. "Replace exercise", in its options, puts another one in its place with the sets left.
+  Its list begins with up to 8 similar ones: same main muscle, same kind of movement (`mechanic`, `force`), possible in the gym in use, not already
+  in the workout; with a load first when the first one has it. A choice of equipment (barbell, dumbbells, cables, …) shows all those that use it.
+  Then every exercise as always; a search looks through all of them. With nothing similar the list is the usual one.
 - A routine made for one workout says so in the lists and in its proposal, and is the next one on the home page for three days. Inside,
   one box keeps it for good.
 - A routine can have fixed days: seven buttons under its name, none chosen at first. The line below always says what happens: without
@@ -392,6 +397,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - The page of a finished workout shows the result first (muscles, duration, sets, volume, records), then
   asks how it went. Pain is first a yes or no, and the scale from 1 to 10 comes only after yes: beside energy, where low is bad, a scale
   where low is good is misread. The answers given (energy, pain, reps left) stand there once the questions are closed.
+- Before those questions, "Weights for next time" ("Pesi per la prossima volta"): one line per exercise that is ready for more, old and new
+  load and why, a tick to leave one out when there are more, and one button that changes the routine. Afterwards the same panel says so and
+  can put the previous weights back. The page of the routine has the same panel until the next workout, with an ordinary button: there the main one starts the workout. With nothing to offer it is not there.
 - In it each exercise has a small table, one row per set: number, load, reps, in the same columns under every exercise.
   The unit stands once above the column ("kg per hand"). Warm-ups come first under their own title, in grey with their number
   in the warm-up colour; drop sets and sets to failure are named in full. A tap anywhere on an exercise opens its trend.

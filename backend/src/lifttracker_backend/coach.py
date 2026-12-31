@@ -7,6 +7,7 @@ Pure functions first, then CoachStore, which reads and writes the notes and comm
 import copy
 import itertools
 import json
+import math
 import re
 import uuid
 from datetime import UTC, date, datetime, timedelta
@@ -30,7 +31,7 @@ NEAR = timedelta(hours=72)
 MAX_TITLE = 120
 MAX_BODY = 4000
 MAX_NOTES = 200
-PATCH_FIELDS = {"exercise_id", "rest_s", "notes", "superset_group", "rotation_group", "sets"}
+PATCH_FIELDS = {"exercise_id", "rest_s", "notes", "superset_group", "rotation_group", "increase_kg", "sets"}
 SET_FIELDS = {
     "set_type",
     "reps_min",
@@ -70,6 +71,11 @@ def _bad(message: str) -> StoreError:
 # Progression.
 
 
+def _assisted(exercise: Doc) -> bool:
+    """The number of a machine that helps is the help: more of it is easier."""
+    return any("assist" in str(exercise.get(k) or "").lower() for k in ("name_en", "name_it"))
+
+
 def _working(sets: list[Doc]) -> list[Doc]:
     done = [s for s in sets if stats.counted(s) and s.get("set_type") != "drop"]
     return sorted(done, key=lambda s: s.get("position", 0))
@@ -84,10 +90,16 @@ def _sets_of(workout: Doc, exercise_id: str) -> list[Doc]:
     ]
 
 
-def next_load(gym: Doc | None, exercise: Doc, load_kg: float | None, load_mode: str | None) -> float | None:
-    """The next heavier load the gym can make for the exercise; None when the inventory does not say."""
-    if gym is None or load_kg is None:
+def next_load(
+    gym: Doc | None, exercise: Doc, load_kg: float | None, load_mode: str | None, least: float = 0
+) -> float | None:
+    """The next heavier load the gym can make for the exercise, at least `least` more; None when nobody knows it."""
+    if load_kg is None or _assisted(exercise):
         return None
+    # Where the gym does not say, the smallest increase written in the routine is the only number there is.
+    unknown = round(load_kg + least, 3) if least else None
+    if gym is None:
+        return unknown
     kinds = set(exercise.get("equipment_kinds") or [])
     if load_mode == "per_side":
         options = loads.plate_side_loads(gym)
@@ -108,10 +120,15 @@ def next_load(gym: Doc | None, exercise: Doc, load_kg: float | None, load_mode: 
         steps = {m.get("increment_kg") for m in machines}
         step = steps.pop() if len(steps) == 1 else None
         if not isinstance(step, int | float) or step <= 0:
-            return None
+            return unknown
         tops = [m["max_kg"] for m in machines if isinstance(m.get("max_kg"), int | float)]
-        options = [load_kg + step] if not tops or load_kg + step <= max(tops) + loads.EPS else []
-    return next((round(v, 3) for v in options if v > load_kg + loads.EPS), None)
+        more = step * max(1, math.ceil(least / step - loads.EPS))
+        if tops and load_kg + more > max(tops) + loads.EPS:
+            return None
+        options = [load_kg + more]
+    if not options:
+        return unknown
+    return next((round(v, 3) for v in options if v > load_kg + loads.EPS and v >= load_kg + least - loads.EPS), None)
 
 
 def _bounds(planned: Doc) -> tuple[int | None, int | None]:
@@ -139,6 +156,7 @@ def progression(content: Doc, routine_id: str, workouts: list[Doc], exercises: d
     for item in content.get("exercises", []):
         exercise_id = str(item.get("exercise_id", "")).lower()
         exercise = exercises.get(exercise_id) or {}
+        increase = item.get("increase_kg")
         planned = [s for s in item.get("sets", []) if s.get("set_type") not in ("warmup", "drop")]
         done = [(w, sets) for w in history if (sets := _sets_of(w, exercise_id))]
         same = [(w, sets) for w, sets in done if str(w.get("routine_id") or "").lower() == routine_id]
@@ -193,7 +211,8 @@ def progression(content: Doc, routine_id: str, workouts: list[Doc], exercises: d
                 "status": status,
                 "load_kg": load,
                 "load_mode": mode,
-                "next_load_kg": next_load(gym, exercise, load, mode),
+                "next_load_kg": None if increase == 0 else next_load(gym, exercise, load, mode, increase or 0),
+                **({"increase_kg": increase} if increase is not None else {}),
                 "misses_at_load": misses,
                 "increases_in_a_row": rises,
                 "targets": [
