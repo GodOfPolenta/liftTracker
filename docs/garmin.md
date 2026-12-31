@@ -151,6 +151,7 @@ No address is written in the watch app. It is asked for on the phone, on a page 
    `https://<server> <code>`.
 2. On the watch, "Use an iPhone" (offered at the first start, when the Android app does not answer, and in the menu) starts Garmin's sign-in (`makeOAuthRequest`) on a page of the project, `https://polentalabs.github.io/liftTracker/garmin/`.
    It is a file without a server behind it (`web/demo/garmin/`). It takes that line and sends a form to the server it names; nobody else sees it.
+   On an Android phone it first gives the steps for the Android app, which has no line to copy; "I use liftTracker in the browser" shows the field.
 3. `POST /garmin/connect`, `application/x-www-form-urlencoded`, fields `address` and `code`. The server uses the code up and answers `303` to
    `https://localhost/?address=<host, port and path>&key=<token>`. Garmin Connect recognises that address, does not open it, and hands the two values to the watch.
    A wrong code gets a page that says so, in Italian or English, with a link back. `429` as for the other codes.

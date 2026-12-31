@@ -22,20 +22,38 @@
       label { display: block; margin: 0 0 0.4rem; font-weight: 600; }
       textarea { width: 100%; padding: 0.8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; font: 1rem/1.4 ui-monospace, monospace; resize: none; }
       button { width: 100%; min-height: 56px; margin-top: 0.75rem; border: 0; border-radius: 16px; background: var(--text); color: var(--bg); font: 700 1.1rem system-ui, sans-serif; }
+      button.quiet { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+      ol { margin: 1.25rem 0 1.5rem; padding-left: 1.5rem; }
+      li { margin: 0 0 0.75rem; padding-left: 0.25rem; }
+      [hidden] { display: none; }
       #problem { min-height: 1.5em; margin: 0.75rem 0 0; color: var(--error); }
     </style>
   </head>
   <body>
     <h1 data-it="Collega l'orologio">Connect the watch</h1>
-    <form method="post">
-      <label for="line" data-it="Incolla qui la riga di liftTracker">Paste the line from liftTracker here</label>
-      <textarea id="line" rows="3" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
-      <input type="hidden" name="address" />
-      <input type="hidden" name="code" />
-      <p id="problem" role="alert"></p>
-      <button data-it="Collega">Connect</button>
-    </form>
-    <p class="help" data-it="Non l'hai copiata? In liftTracker: Impostazioni, Dispositivi, &lt;b&gt;Collega un orologio Garmin&lt;/b&gt;.">Not copied yet? In liftTracker: Settings, Devices, <b>Connect a Garmin watch</b>.</p>
+    <!-- The Android app talks to the watch by itself and has no line to copy. In a browser on Android the line is there. -->
+    <section id="android" hidden>
+      <p data-it="Con l'app Android di liftTracker non devi incollare niente qui: l'orologio si collega all'app su questo telefono.">With the liftTracker app for Android there is nothing to paste here: the watch connects to the app on this phone.</p>
+      <ol>
+        <li data-it="Chiudi questa pagina. Sull'orologio premi BACK, il tasto in basso a destra, per tornare alla prima schermata.">Close this page. On the watch press BACK, the key at the bottom right, to go back to the first screen.</li>
+        <li data-it="Sul telefono apri liftTracker. Nella prima schermata tocca l'ingranaggio in alto a destra, poi &lt;b&gt;Orologio&lt;/b&gt;.">On the phone open liftTracker. On its first screen tap the gear at the top right, then <b>Watch</b>.</li>
+        <li data-it="Attiva &lt;b&gt;Usa un orologio Garmin&lt;/b&gt; e resta su quella schermata.">Turn on <b>Use a Garmin watch</b> and stay on that screen.</li>
+        <li data-it="Tieni aperta liftTracker anche sull'orologio; se si è chiusa, riaprila. Quando l'orologio mostra un codice di quattro cifre, controlla che sul telefono ci sia lo stesso, poi sul telefono tocca &lt;b&gt;Collega&lt;/b&gt;.">Keep liftTracker open on the watch too; if it has closed, open it again. When the watch shows a four-digit code, check that the phone shows the same one, then on the phone tap <b>Connect</b>.</li>
+      </ol>
+      <button type="button" class="quiet" id="browser" data-it="Uso liftTracker nel browser">I use liftTracker in the browser</button>
+    </section>
+    <div id="paste">
+      <form method="post">
+        <label for="line" data-it="Incolla qui la riga di liftTracker">Paste the line from liftTracker here</label>
+        <textarea id="line" rows="3" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+        <input type="hidden" name="address" />
+        <input type="hidden" name="code" />
+        <p id="problem" role="alert"></p>
+        <button data-it="Collega">Connect</button>
+      </form>
+      <p class="help" data-it="Non l'hai copiata? In liftTracker: Impostazioni, Dispositivi, &lt;b&gt;Collega un orologio Garmin&lt;/b&gt;.">Not copied yet? In liftTracker: Settings, Devices, <b>Connect a Garmin watch</b>.</p>
+      <button type="button" class="quiet" id="app" data-it="Uso l'app Android" hidden>I use the Android app</button>
+    </div>
     <noscript>This page needs JavaScript. Questa pagina ha bisogno di JavaScript.</noscript>
     <script>
     /** Address and code of the line, or null. */
@@ -52,6 +70,22 @@
     const form = document.forms[0];
     const line = document.getElementById("line");
     const problem = document.getElementById("problem");
+    const android = document.getElementById("android");
+    const paste = document.getElementById("paste");
+    const app = document.getElementById("app");
+    function steps(shown) {
+      android.hidden = !shown;
+      paste.hidden = shown;
+    }
+    if (/Android/.test(navigator.userAgent)) {
+      steps(true);
+      app.hidden = false;
+    }
+    document.getElementById("browser").addEventListener("click", () => {
+      steps(false);
+      line.focus();
+    });
+    app.addEventListener("click", () => steps(true));
     // Pasted right, nothing is left to decide.
     line.addEventListener("input", (event) => {
       if (event.inputType === "insertFromPaste" && parts(line.value)) form.requestSubmit();
