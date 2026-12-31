@@ -325,6 +325,6 @@ stays closed to the internet. Not available without the server: health, animatio
 Configuration is only through environment variables: `LIFTTRACKER_DATA_DIR`
 (default `/data`), `LIFTTRACKER_MAX_RECORDING_MB` (default 200), `LIFTTRACKER_SETUP_CODE` (default none),
 `LIFTTRACKER_COPY_URL` (optional: see "A second server for friends"), `LIFTTRACKER_PUBLIC_URL` (optional: see "MCP server"),
-`LIFTTRACKER_AI_*` (optional: see "Assistant inside the app") and
+`LIFTTRACKER_IPHONE_APP` (optional: the page that installs the iPhone app, for invitations), `LIFTTRACKER_AI_*` (optional: see "Assistant inside the app") and
 `LIFTTRACKER_WEBHOOK_URL` (optional: where to send events for home automations, see
 [`docs/automations.md`](../docs/automations.md)).

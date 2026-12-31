@@ -60,6 +60,39 @@ CREATE TABLE IF NOT EXISTS coach_invitations (
     user_id TEXT NOT NULL REFERENCES users(id),
     expires_at TEXT NOT NULL
 );
+-- One link or QR code with which people come in: a profile and, if chosen, a gym and a group (docs/api.md,
+-- "Invitations"; ADR 0044). `used` is a count of its own: it must not go down when somebody is deleted.
+CREATE TABLE IF NOT EXISTS invitations (
+    id TEXT PRIMARY KEY,
+    secret TEXT NOT NULL UNIQUE,
+    created_by TEXT NOT NULL,
+    gym_id TEXT,
+    group_id TEXT,
+    max_people INTEGER NOT NULL,
+    used INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    closed_at TEXT
+);
+-- Who came in with which, and what it gave them, to take away only that.
+CREATE TABLE IF NOT EXISTS invitation_arrivals (
+    invitation_id TEXT NOT NULL REFERENCES invitations(id),
+    user_id TEXT NOT NULL REFERENCES users(id),
+    arrived_at TEXT NOT NULL,
+    gym_added INTEGER NOT NULL,
+    group_added INTEGER NOT NULL,
+    -- Made by the page of a new person, which can ask for another code with it until a device is connected.
+    key_hash TEXT,
+    removed_at TEXT,
+    PRIMARY KEY (invitation_id, user_id)
+);
+-- Who sees a gym without being in a group it is shared with.
+CREATE TABLE IF NOT EXISTS gym_people (
+    gym_id TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id),
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (gym_id, user_id)
+);
 -- Whose data also goes to another server (docs/api.md, "Copy to another server"). The token is a key to the
 -- profile there; changes up to done_seq have been sent, and since_seq is where things were at the start.
 CREATE TABLE IF NOT EXISTS copies (
@@ -154,6 +187,11 @@ CREATE TABLE IF NOT EXISTS docs (
     PRIMARY KEY (kind, id)
 );
 CREATE INDEX IF NOT EXISTS docs_user_seq ON docs(user_id, seq);
+-- Gyms of others a person sees: shared with a group of theirs, or given by an invitation.
+CREATE VIEW IF NOT EXISTS seen_gyms AS
+    SELECT s.gym_id, m.user_id FROM gym_shares s JOIN memberships m ON m.group_id = s.group_id
+    JOIN docs d ON d.kind = 'gym' AND d.id = s.gym_id AND d.shared = 1
+    UNION SELECT gym_id, user_id FROM gym_people;
 CREATE TABLE IF NOT EXISTS routine_revisions (
     routine_id TEXT NOT NULL,
     number INTEGER NOT NULL,
@@ -708,12 +746,25 @@ def _join(c: sqlite3.Connection, group_id: str, user_id: str) -> None:
     c.execute("INSERT OR IGNORE INTO memberships (group_id, user_id) VALUES (?, ?)", (group_id, user_id))
 
 
-def _first_profile(c: sqlite3.Connection, user_id: str) -> None:
+def new_person(c: sqlite3.Connection, name: str, gym_id: str | None) -> tuple[str, str]:
+    """Someone who comes in by invitation, in no group. A name already taken gets a number, which only they read."""
+    user_id, free, number = str(uuid.uuid4()), name, 1
+    while c.execute("SELECT 1 FROM users WHERE name = ?", (free,)).fetchone():
+        number += 1
+        free = f"{name} {number}"
+    c.execute("INSERT INTO users (id, name, created_at) VALUES (?, ?, ?)", (user_id, free, now_iso()))
+    _first_profile(c, user_id, gym_id)
+    return user_id, free
+
+
+def _first_profile(c: sqlite3.Connection, user_id: str, gym_id: str | None = None) -> None:
     """New people see the machines of a gym and are left out of the trial of the speed on the watch; profiles older
     than these choices keep the home equipment and the speed. As NEW_PROFILE in web/src/lib/store.ts.
 
     Dated 1970, so that whatever a device sends replaces it."""
     doc = {"id": user_id, "animation_gear": "gym", "push_speed": False, "updated_at": "1970-01-01T00:00:00Z"}
+    if gym_id:
+        doc["default_gym_id"] = gym_id
     c.execute(
         "INSERT INTO docs (kind, id, user_id, updated_at, document, seq) VALUES ('profile', ?, ?, ?, ?, ?)",
         (user_id, user_id, doc["updated_at"], json.dumps(doc), next_seq(c)),

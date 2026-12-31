@@ -257,10 +257,10 @@
 "web_error" = "The server cannot be reached. Check that the iPhone is on the same network and that liftTracker may use the local network (Settings > Privacy & Security > Local Network).";
 "web_error_phone" = "The page stopped working. Your data are still on this phone.";
 "web_retry" = "Retry";
-"welcome_phone" = "Only this phone";
-"welcome_phone_text" = "If you choose Only this phone, your workouts stay here and no network is needed. Save a backup file now and then, so you do not lose them.";
-"welcome_server" = "Connect a server";
-"welcome_server_text" = "If someone invited you to their server, or you have your own, choose Connect a server: your data are kept on that server by whoever runs it, and you find them on all your devices.";
+"welcome_invited" = "I have an invitation, or I have accepted one";
+"welcome_invited_text" = "Scan the code or open the link again in the same browser: you go on from where you were. Or tap here to type the address and the code shown on the invitation page. You can also connect your own server from here.";
+"welcome_uninvited" = "Start without an invitation";
+"welcome_uninvited_text" = "Your workouts stay only on this phone: save a copy now and then, so you do not lose them. You can accept an invitation later too.";
 "server_move_q" = "Change the address?";
 "server_change_anyway" = "Change anyway";
 "server_unsent" = "Changes not on the server yet: %@. They stay on this iPhone under the old address and are not sent from another one. It is better to open the app at home until everything is sent.";

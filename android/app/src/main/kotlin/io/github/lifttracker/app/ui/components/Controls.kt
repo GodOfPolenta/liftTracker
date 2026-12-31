@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.lifttracker.app.R
 
@@ -76,7 +77,7 @@ fun PrimaryButton(
         shape = MaterialTheme.shapes.medium,
         modifier = modifier.fillMaxWidth().heightIn(min = 56.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium)
+        Text(text, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
     }
 }
 
@@ -114,7 +115,9 @@ fun SecondaryButton(
     enabled: Boolean = true,
     danger: Boolean = false,
 ) {
-    SecondaryButton(onClick = onClick, modifier = modifier, enabled = enabled, danger = danger) { Text(text) }
+    SecondaryButton(onClick = onClick, modifier = modifier, enabled = enabled, danger = danger) {
+        Text(text, textAlign = TextAlign.Center)
+    }
 }
 
 /** The confirming button of a dialog that deletes, discards or disconnects. */

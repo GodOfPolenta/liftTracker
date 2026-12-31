@@ -32,6 +32,8 @@ class Settings:
     ai_server_usd: float = 20.0
     #: Where the internet reaches this server; turns on the sign-in of assistants (docs/mcp.md).
     public_url: str | None = None
+    #: Where the iPhone app is downloaded from, shown to who is invited from an iPhone (docs/api.md, "Invitations").
+    iphone_app: str | None = None
 
     def __post_init__(self) -> None:
         if self.ai_model not in AI_MODELS:
@@ -118,4 +120,5 @@ def load_settings() -> Settings:
         ai_person_usd=_usd("LIFTTRACKER_AI_PERSON_USD", "5"),
         ai_server_usd=_usd("LIFTTRACKER_AI_SERVER_USD", "20"),
         public_url=_public_url(),
+        iphone_app=_server_url("LIFTTRACKER_IPHONE_APP"),
     )

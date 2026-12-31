@@ -20,6 +20,15 @@ class AppLinkTest {
     }
 
     @Test
+    fun anInvitationGivesThePagesPath() {
+        val secret = "7KQ4M2XDaHR0cHM6Ly9_-w"
+        assertEquals("/join/$secret", linkPath("lifttracker://join/$secret"))
+        // It can carry a compressed gym, as long as a routine can be.
+        val longest = "z" + "a".repeat(59_999)
+        assertEquals("/join/$longest", linkPath("lifttracker://join/$longest"))
+    }
+
+    @Test
     fun anythingElseIsIgnored() {
         val refused =
             listOf(
@@ -38,6 +47,11 @@ class AppLinkTest {
                 "lifttracker://routine/abcd%20efgh",
                 "lifttracker://routine:80/abcdefgh",
                 "lifttracker://gym/abcdefgh",
+                "lifttracker://join/",
+                "lifttracker://join/abcdefg",
+                "lifttracker://join/" + "a".repeat(60_001),
+                "lifttracker://join/abcd.efgh",
+                "lifttracker://join/abcdefgh?x=1",
                 "lifttracker://pair?server=https://example.org&code=abcdefgh",
                 "https://routine/abcdefgh",
                 "routine/abcdefgh",

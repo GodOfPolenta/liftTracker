@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import SwiftUI
 
-/// The first start (ADR 0029): only this phone, or a server. An app without the page inside shows the server screen.
+/// The first start (ADR 0029): an invitation or a server, or only this phone. An app without the page inside shows the server screen.
 struct WelcomeScreen: View {
     let usePhone: () -> Void
     let connect: () -> Void
@@ -9,17 +9,15 @@ struct WelcomeScreen: View {
 
     var body: some View {
         PageScaffold(L("app_name"), back: false) {
-            VStack(alignment: .leading, spacing: 12) {
-                Paragraph(L("welcome_phone_text"))
-                Paragraph(L("welcome_server_text"))
+            VStack(alignment: .leading, spacing: 8) {
+                PrimaryButton(L("welcome_invited"), action: connect)
+                Paragraph(L("welcome_invited_text"), color: Palette.muted, small: true)
+                SecondaryButton(L("welcome_uninvited"), action: usePhone).padding(.top, 16)
+                Paragraph(L("welcome_uninvited_text"), color: Palette.muted, small: true)
             }
             .padding(.horizontal, pageMargin)
         } bottom: {
-            VStack(spacing: 12) {
-                PrimaryButton(L("welcome_phone"), action: usePhone)
-                SecondaryButton(L("welcome_server"), action: connect)
-                TextAction(L("settings_title"), action: settings)
-            }
+            TextAction(L("settings_title"), action: settings)
             .padding(.horizontal, pageMargin)
             .padding(.vertical, 12)
             .frame(maxWidth: 640)

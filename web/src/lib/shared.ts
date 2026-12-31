@@ -46,7 +46,7 @@ const MODES: LoadMode[] = ["total", "per_hand", "per_side"];
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 /** One line or more, without the characters that hide or turn around what is written. */
-function text(v: unknown, max: number): string {
+export function text(v: unknown, max: number): string {
   // As `clean` of the server, where orders for an assistant could hide.
   return typeof v === "string" ? v.replace(/(?!\n)[\p{Cc}\p{Cf}\p{Co}\p{Cs}\p{Zl}\p{Zp}\u{e0100}-\u{e01ef}]/gu, "").trim().slice(0, max) : "";
 }
@@ -248,8 +248,8 @@ export function fromDigits(digits: string): Uint8Array {
   return Uint8Array.from(out);
 }
 
-const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const fromBase64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+export const toBase64 = (bytes: Uint8Array) => btoa(Array.from(bytes, (b) => String.fromCharCode(b)).join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const fromBase64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
 export interface Packed {
   /** For a link, short in letters. */

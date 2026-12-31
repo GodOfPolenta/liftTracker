@@ -88,8 +88,8 @@ Then tap **Train**, choose a routine and tick each set when you finish it.
 
 ## 5. Other people, groups and a coach
 
-In **Settings → People on this server**, write the name of the person and tap **Add**. Their phone scans the QR code,
-or opens the link that you send them: both work for 24 hours. Everyone has their own workouts and sees only those. To use the same gym, open it and turn
+In **Settings → People on this server**, tap **Create an invitation**. For one person, send them the link: it works once, for 7 days.
+For several, for example in a gym, print the sign with the QR code. You choose whether the invitation also gives the equipment of a gym and a group. Whoever opens it reads what they receive and accepts. Everyone has their own workouts and sees only those. To use the same gym, open it and turn
 on sharing: the others can use it as it is or make a copy to change, unless you let them change yours too.
 For someone registered here but in no group with you, **Share a copy with a QR code** on the same page. At the bottom of it, **Pass it to another owner** hands over a shared gym.
 

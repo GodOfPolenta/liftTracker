@@ -30,6 +30,8 @@ import { RoutineEdit } from "./views/RoutineEdit";
 import { RoutineOnly, RoutinePage } from "./views/RoutinePage";
 import { RoutineQr, ShareRoutine } from "./views/ShareRoutine";
 import { OwnAi, OwnAiAnswer } from "./views/OwnAi";
+import { InvitationPage, MakeInvitation } from "./views/Invitations";
+import { JoinNew, JoinSigned } from "./views/Join";
 import { isReady } from "./lib/ready";
 import { FromWorkout, PasteLink, RoutineForOthers, ReadyRoutines, TakeLink, TakeReady, TakeReceived } from "./views/TakeRoutine";
 import { Routines } from "./views/Routines";
@@ -105,6 +107,7 @@ export function App() {
   if (LOCAL_BUILD && !connected && section === "routine" && id && !here) return <RoutineForOthers key={id} data={id} onHere={() => setHere(true)} />;
   if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
+  if (section === "join" && id && !connected) return <><JoinNew key={id} secret={id} /><Questions /></>;
   if (section === "gym" && id && !connected) return <GymForOthers code={id} />;
   if (section === "coach" && id && !connected && !here) return <InviteForOthers data={id} onHere={() => setHere(true)} />;
   const connecting = section === "connect" && id;
@@ -153,6 +156,7 @@ export function App() {
   else if (section === "history" && id && route[2] === "routine" && !seen) view = <FromWorkout id={id} />;
   else if (section === "history" && id) view = <WorkoutDetail id={id} />;
   else if (section === "history") view = <History />;
+  else if (section === "join" && id) view = <JoinSigned key={id} data={id} />;
   else if (section === "gym" && id) view = <TakeGym key={id} code={id} />;
   else if (section === "more" && id === "gym-code") view = <TakeGym />;
   else if (section === "more" && id === "gym") view = <GymPage key={route[2]} id={route[2]} />;
@@ -165,6 +169,7 @@ export function App() {
   else if (section === "more" && id === "feedback") view = <Feedback />;
   else if (section === "more" && id === "assistant") view = <Assistant />;
   else if (section === "more" && id === "devices") view = <Devices />;
+  else if (section === "more" && id === "people" && route[2] === "invite") view = route[3] ? <InvitationPage key={route[3]} id={route[3]} /> : <MakeInvitation />;
   else if (section === "more" && id === "people") view = <PeoplePage />;
   else if (section === "more") view = <More />;
   else view = <Home />;

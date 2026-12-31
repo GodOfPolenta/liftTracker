@@ -373,9 +373,10 @@
     <string name="test_mode_share_failed">Impossibile preparare i dati del test.</string>
     <string name="profiles_default_name">Io</string>
     <string name="welcome_phone">Solo questo telefono</string>
-    <string name="welcome_server">Collega un server</string>
-    <string name="welcome_phone_text">Se scegli Solo questo telefono, gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia, per non perderli.</string>
-    <string name="welcome_server_text">Se qualcuno ti ha invitato sul suo server, o ne hai uno tuo, scegli Collega un server: i tuoi dati stanno su quel server, li conserva chi lo gestisce e li trovi su tutti i tuoi dispositivi.</string>
+    <string name="welcome_invited">Ho un invito, o l\'ho già accettato</string>
+    <string name="welcome_invited_text">Inquadra di nuovo il codice o riapri il link nello stesso browser: riprendi da dove eri. Oppure tocca qui per scrivere l\'indirizzo e il codice che vedi nella pagina dell\'invito. Da qui puoi anche collegare un server tuo.</string>
+    <string name="welcome_uninvited">Comincia senza invito</string>
+    <string name="welcome_uninvited_text">Gli allenamenti restano solo su questo telefono: ogni tanto salvane una copia, per non perderli. Potrai accettare un invito anche dopo.</string>
     <string name="more_phone_page">Usa la nuova app su questo telefono</string>
     <string name="more_phone_page_desc">Gli allenamenti registrati finora non vengono spostati lì: restano in “Allenamenti registrati prima”.</string>
     <string name="more_server_phone_desc">Gli allenamenti di questo telefono si possono caricare sul server.</string>

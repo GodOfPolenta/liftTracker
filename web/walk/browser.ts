@@ -76,7 +76,7 @@ export function pages(): string[] {
     `/exercise/${exercise}`, "/progress/health", "/progress/heart",
     "/assistant", "/people/invite", "/people/code", "/people/copy",
     "/more", "/more/training", `/more/gym/${first("gym")}`, "/more/gym-code", "/more/coach", "/more/about", "/more/look", "/more/pictures",
-    "/more/data", "/more/import", "/more/feedback", "/more/assistant", "/more/devices", "/more/people",
+    "/more/data", "/more/import", "/more/feedback", "/more/assistant", "/more/devices", "/more/people", "/more/people/invite", "/more/people/invite/demo", "/join/demodemodemodemodemo01",
     "/workout",
   ];
 }

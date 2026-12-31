@@ -67,6 +67,9 @@ def _data(c: sqlite3.Connection, user_id: str) -> dict[str, Any]:
             user_id,
         ),
         "coaching": coaching,
+        "invitations": _rows(
+            c, "SELECT arrived_at, removed_at FROM invitation_arrivals WHERE user_id = ? ORDER BY arrived_at", user_id
+        ),
         "copies": _rows(c, "SELECT name, copied_at FROM copies WHERE user_id = ?", user_id),
         "received_routines": [
             {"from": r["sender"], "sent_at": r["sent_at"], "routine": json.loads(r["document"])}
@@ -184,6 +187,10 @@ def delete(db: Database, settings: Settings, user_id: str) -> None:
         c.execute(
             "DELETE FROM routine_revisions WHERE routine_id IN "
             "(SELECT id FROM docs WHERE kind = 'routine' AND user_id = ?)",
+            (user_id,),
+        )
+        c.execute(
+            "DELETE FROM gym_people WHERE gym_id IN (SELECT id FROM docs WHERE kind = 'gym' AND user_id = ?)",
             (user_id,),
         )
         c.execute("UPDATE groups SET coach_id = NULL WHERE coach_id = ?", (user_id,))

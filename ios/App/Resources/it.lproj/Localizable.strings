@@ -257,10 +257,10 @@
 "web_error" = "Server non raggiungibile. Controlla che l’iPhone sia sulla stessa rete e che liftTracker possa usare la rete locale (Impostazioni > Privacy e sicurezza > Rete locale).";
 "web_error_phone" = "La pagina si è interrotta. I tuoi dati sono ancora su questo telefono.";
 "web_retry" = "Riprova";
-"welcome_phone" = "Solo questo telefono";
-"welcome_phone_text" = "Se scegli Solo questo telefono, gli allenamenti restano qui e non serve la rete. Ogni tanto salva una copia, per non perderli.";
-"welcome_server" = "Collega un server";
-"welcome_server_text" = "Se qualcuno ti ha invitato sul suo server, o ne hai uno tuo, scegli Collega un server: i tuoi dati stanno su quel server, li conserva chi lo gestisce e li trovi su tutti i tuoi dispositivi.";
+"welcome_invited" = "Ho un invito, o l’ho già accettato";
+"welcome_invited_text" = "Inquadra di nuovo il codice o riapri il link nello stesso browser: riprendi da dove eri. Oppure tocca qui per scrivere l’indirizzo e il codice che vedi nella pagina dell’invito. Da qui puoi anche collegare un server tuo.";
+"welcome_uninvited" = "Comincia senza invito";
+"welcome_uninvited_text" = "Gli allenamenti restano solo su questo telefono: ogni tanto salvane una copia, per non perderli. Potrai accettare un invito anche dopo.";
 "server_move_q" = "Cambiare indirizzo?";
 "server_change_anyway" = "Cambia comunque";
 "server_unsent" = "Modifiche non ancora arrivate al server: %@. Restano su questo iPhone con il vecchio indirizzo e non vengono inviate da un altro. Meglio aprire l’app a casa finché è tutto inviato.";

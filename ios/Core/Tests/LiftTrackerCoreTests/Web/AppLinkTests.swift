@@ -16,10 +16,15 @@ struct AppLinkTests {
         #expect(linkPath("lifttracker://coach/" + data) == "/coach/" + data)
     }
 
+    @Test func anInvitationWithAGymOpensItsPage() {
+        #expect(linkPath("lifttracker://join/zAb-_9xy") == "/join/zAb-_9xy")
+        #expect(linkPath("lifttracker://join/" + digits(60_000)) != nil)
+    }
+
     @Test(arguments: [
         "lifttracker://workout", "lifttracker://pair/abcdefgh", "https://routine/abcdefgh", "lifttracker://routine/short",
         "lifttracker://routine/abcdefgh'", "lifttracker://routine/abcdefgh/x", "lifttracker://routine/abcdefgh?a=1",
-        "lifttracker://routine/abcdefgh\n", "lifttracker://routine/abcdefghè", "lifttracker://routine",
+        "lifttracker://routine/abcdefgh\n", "lifttracker://routine/abcdefghè", "lifttracker://routine", "lifttracker://join/abc?x",
     ])
     func anythingElseIsIgnored(link: String) { #expect(linkPath(link) == nil) }
 

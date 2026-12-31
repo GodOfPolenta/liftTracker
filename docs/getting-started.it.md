@@ -90,8 +90,8 @@ Poi tocca **Allenati**, scegli una scheda e spunta ogni serie quando la finisci.
 
 ## 5. Le altre persone, i gruppi e il coach
 
-In **Impostazioni → Persone su questo server** scrivi il nome della persona e tocca **Aggiungi**. Il suo telefono
-inquadra il codice QR, oppure apre il link che gli mandi: valgono 24 ore. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
+In **Impostazioni → Persone su questo server** tocca **Crea un invito**. A una sola persona invii il link: vale una volta, per 7 giorni.
+Per più persone, per esempio in una palestra, stampi il cartello con il codice QR. Scegli tu se l'invito dà anche gli attrezzi di una palestra e un gruppo. Chi lo apre legge che cosa riceve e accetta. Ognuno ha i suoi allenamenti e vede solo quelli. Per usare la stessa palestra,
 aprila e attiva la condivisione: gli altri la usano così com'è o se ne fanno una copia da modificare, a meno che tu non
 lasci modificare anche la tua. A chi è registrato ma non è in un gruppo con te basta
 **Condividi una copia con un codice QR**, nella stessa pagina. In fondo, **Passa la proprietà** affida a un altro una palestra

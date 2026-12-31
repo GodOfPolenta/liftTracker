@@ -215,6 +215,16 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   the person chooses a smallest increase or never.
 - A proposal of the assistant for a friend is a card with the name of the friend on it and the button "Send to …" ("Invia a …"), never "Approve": the button says what happens.
 
+## Invitations
+
+- One invitation gives everything: who runs the server says for whom (one person, several), then what comes with the profile (a gym, a group). For one person the group is ticked, for several it is not.
+- Its page has the QR code, then the main action: sending the link to one person, printing the sign for several. Who came in and the limits are rows that open in place. Closing it is at the bottom and says what stays.
+- The sign holds the name of the gym, one line on the app, the QR code and what to do. Nothing else is printed.
+- Whoever opens it reads who invites, what they get, at which address their workouts are kept and who can read them, then writes a name and accepts once. Only the group has a box to tick.
+- Two more buttons are for who has a profile there already and for who uses the app elsewhere. None of them loses data.
+- After accepting on a phone the steps have numbers, because the store takes people away from the page: install, come back, open the app. The page is found again by opening the invitation. Going on in the browser is always offered.
+- The first page of the phone apps starts from the invitation too, then from beginning without one.
+
 ## People
 
 - Friends, people one coaches, one's coach and the choice to share are one page with a tab of its own, "People" ("Persone"): looking at someone is
