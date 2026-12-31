@@ -95,7 +95,10 @@ private struct RestView: View {
     }
 
     private func content(_ height: CGFloat) -> some View {
-        let sizes = metrics.valueSizes
+        let time = metrics.restDigits * 0.85
+        // What stands above and below is never touched: with little room the values are written smaller.
+        let fitting = metrics.valueSizes.filter { time + $0 * 1.2 <= height }
+        let sizes = fitting.isEmpty ? Array(metrics.valueSizes.suffix(1)) : fitting
         let file = ExerciseIcons.file(set.icon)
         let icon = restIconSize(room: height, values: sizes[0] * 1.2, most: metrics.restIcon, least: 28)
         return VStack(spacing: 0) {
@@ -107,7 +110,7 @@ private struct RestView: View {
                     .lineLimit(1)
                     .fixedSize()
                     // The line of the font is taller than the digits, and is not given more than they need.
-                    .frame(height: metrics.restDigits * 0.85)
+                    .frame(height: time)
             }
             ViewThatFits(in: .horizontal) {
                 ForEach(sizes, id: \.self) { size in

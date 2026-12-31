@@ -30,7 +30,8 @@ struct ExerciseList: View {
                 if let current = rows.first(where: \.current) { list.scrollTo(current.id, anchor: .center) }
             }
         }
-        // Under the clock, which stays.
+        // Under the clock, which stays: nothing runs into it.
+        .clipped()
         .padding(.top, metrics.topBand)
     }
 }

@@ -66,7 +66,8 @@ struct RoutineList: View {
             .padding(.horizontal, metrics.side)
             .padding(.bottom, metrics.cornerRadius * 0.6)
         }
-        // Under the clock, which stays.
+        // Under the clock, which stays: nothing runs into it.
+        .clipped()
         .padding(.top, metrics.topBand)
     }
 

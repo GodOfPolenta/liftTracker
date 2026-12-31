@@ -3,7 +3,7 @@ import ImageIO
 import LiftTrackerCore
 import SwiftUI
 
-/// The icons of the exercises, inside the app (`project.yml`).
+/// The icons of the exercises, inside the app (`scripts/page.sh`).
 @MainActor
 enum ExerciseIcons {
     private static let cache: NSCache<NSString, CGImage> = {
@@ -15,7 +15,7 @@ enum ExerciseIcons {
     /// Nil without a name, or for one that the page knows and this app does not carry.
     static func file(_ name: String?) -> URL? {
         guard let name else { return nil }
-        return Bundle.main.url(forResource: name, withExtension: "webp", subdirectory: "exercise-icons")
+        return Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "exercise-icons")
     }
 
     static func cached(_ file: URL, pixels: Int) -> CGImage? {

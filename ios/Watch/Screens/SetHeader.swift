@@ -25,7 +25,16 @@ struct SetHeader: View {
 
     /// With a group there is room for two lines under the first one, which stays.
     private var coversAll: Bool {
-        hint == .finish || (hint == .list && (set.group == nil || set.cardio != nil))
+        hint == .finish || (hint == .list && (groupLine == nil || set.cardio != nil))
+    }
+
+    /// With the line of the next exercise below there is no room for one more: the place goes before the set, "A1 · 2/3".
+    private var groupLine: String? { place == nil ? set.group : nil }
+
+    private var place: String? {
+        guard set.next != nil, let group = set.group else { return nil }
+        let place = WatchList.place(group)
+        return place.first?.isLetter == true ? place : nil
     }
 
     private func hintText(_ key: String, size: CGFloat) -> some View {
@@ -48,7 +57,7 @@ struct SetHeader: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 0) {
-                if let group = set.group, set.cardio == nil || status == nil {
+                if let group = groupLine, set.cardio == nil || status == nil {
                     Text(group)
                         .font(Metrics.text(metrics.group))
                         .foregroundStyle(Palette.muted)
@@ -101,6 +110,7 @@ struct SetHeader: View {
 
     private var statusLine: Text {
         var line = Text(set.label).foregroundStyle(set.warmup ? Palette.warm : Palette.text)
+        if let place { line = Text(verbatim: "\(place) · ").foregroundStyle(Palette.muted) + line }
         if let target = set.targetText(showsGoal: set.timer != nil) {
             line = line + Text(verbatim: " · \(target)")
         }
