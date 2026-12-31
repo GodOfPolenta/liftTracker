@@ -135,7 +135,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <!-- lifttracker://pair?server=…&code=…, from the server's own page (ADR 0024), and
-                 lifttracker://routine/<data>, a shared routine (docs/app-host.md). -->
+                 lifttracker://<kind>/<data>, a shared routine or an invitation (docs/app-host.md). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -148,6 +148,9 @@
                     android:scheme="lifttracker" />
                 <data
                     android:host="coach"
+                    android:scheme="lifttracker" />
+                <data
+                    android:host="join"
                     android:scheme="lifttracker" />
             </intent-filter>
         </activity>

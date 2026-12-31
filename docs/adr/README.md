@@ -48,3 +48,4 @@ consequences. To change a decision, add a new ADR that supersedes the old one.
 | [0041](0041-start-on-the-watch.md) | Starting and finishing a workout on the watch | On trial |
 | [0042](0042-automatic-upload-to-google-play.md) | Releases go to Google Play by themselves | On trial |
 | [0043](0043-routines-on-garmin-watches.md) | Routines on Garmin watches | On trial |
+| [0044](0044-one-invitation.md) | One invitation for the profile, the gym and the group | On trial |

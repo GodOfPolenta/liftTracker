@@ -38,6 +38,7 @@ Servono solo a mostrarti il tuo allenamento, a registrarlo e a tenere il battito
 - **Gli assistenti dei tuoi amici.** Chi vede i tuoi allenamenti può far leggere al proprio assistente gli esercizi e le serie che hai fatto, senza note né battiti, per prepararti una scheda o per confrontare i vostri allenamenti.
 - **Una scheda che condividi.** Un amico la riceve sul server in cui si trova. Un link o un codice QR contiene tutta la scheda, con il nome che usi nell'app: chi lo ha può
   leggerla, e non si può ritirare. La pagina che lo apre è su GitHub, che non riceve la scheda.
+- **Un invito.** Con un invito hai un profilo sul server di chi invita. Chi lo gestisce vede il tuo nome e quando sei entrato. Gli altri vedono i tuoi allenamenti solo se li mostri tu.
 - **Un assistente tuo** collegato al tuo server legge quello che gli permetti di leggere.
 - **Voce.** Le parole diventano testo con il servizio vocale del tuo telefono, secondo le sue regole. L'app non registra e non conserva l'audio.
 - **Altri sistemi.** Chi gestisce il server può fargli mandare i nomi di alcuni eventi, come "allenamento iniziato", con il tuo nome su quel server, e copiare gli allenamenti su

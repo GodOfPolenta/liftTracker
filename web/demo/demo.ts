@@ -93,9 +93,22 @@ async function media(id: string, query: URLSearchParams): Promise<Response> {
   return reply(new Blob([await file.arrayBuffer()], { type: "image/webp" }), 200, { "X-Media-View": view, "X-Media-Views": "front,back" });
 }
 
+function invitation() {
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+  return {
+    id: "demo", secret: "demodemodemodemodemo01", max_people: 100, used: 1, created_at: day(-1), expires_at: day(89), open: true,
+    gym: { id: "g", name: "City Gym" }, group: null, people: [{ id: "p1", name: "Sara", arrived_at: day(-1) }],
+  };
+}
+
 async function answer(method: string, url: URL, body: any): Promise<Response> {
   const path = url.pathname;
   if (path === "/api/v1/me/copy") return reply({ server: null, connected: null });
+  if (path === "/api/v1/people") return reply({ people: [{ id: "p1", name: "Sara", devices: 1, group_ids: ["g1"], assistant: null }] });
+  if (path === "/api/v1/groups") return reply({ groups: [{ id: "g1", name: "", coach_id: null }] });
+  if (path === "/api/v1/invitations") return reply({ invitations: [invitation()] });
+  if (path.startsWith("/api/v1/invitations/")) return reply(invitation());
+  if (path === "/api/v1/me/invitations") return reply({ from: "City Gym", many: true, gym: "City Gym", group: null, has_gym: false, has_group: false });
   if (path === "/api/v1/me/received") return reply({ routines: [] });
   if (path === "/api/v1/me/groups") return reply({ groups: [], friends: [], coaches: [], athletes: [] });
   if (path.startsWith("/api/v1/media/")) return media(path.split("/").pop()!, url.searchParams);

@@ -202,7 +202,6 @@ def add_invitation_routes(
             "many": row["max_people"] > 1,
             "gym": gym and gym["name"],
             "group": group and {"name": group["name"], "coach": group["coach_id"] is not None},
-            "iphone_app": settings.iphone_app,
         }
 
     def give(c: sqlite3.Connection, row: sqlite3.Row, user_id: str, group: bool, key_hash: str | None) -> str | None:
@@ -283,7 +282,12 @@ def add_invitation_routes(
                 c.execute("UPDATE invitations SET used = used + 1 WHERE id = ?", (row["id"],))
         code = new_code()
         expires = db.create_pairing(user_id, clean_code(code), code_life)
-        return {"code": code, "expires_at": expires, "user": {"id": user_id, "name": name}}
+        return {
+            "code": code,
+            "expires_at": expires,
+            "user": {"id": user_id, "name": name},
+            "iphone_app": settings.iphone_app,
+        }
 
     @app.post("/api/v1/me/invitations")
     async def read_as(request: Request, who: Own) -> dict[str, Any]:

@@ -899,3 +899,21 @@ main:has(> .composer) .offer .decide { bottom: calc(max(var(--below), var(--keyb
 /* The page of a gym: a piece written by name, with the button that takes it away. */
 .gym-kind { margin-top: 8px; }
 .gym-item .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+.panel a.button { background: var(--bg); }
+a.button.primary, .panel a.button.primary { background: var(--action); color: var(--action-text); }
+
+/* The sign with an invitation: only on paper, and then nothing else. */
+.poster { display: none; }
+@media print {
+  body:has(.poster) * { visibility: hidden; }
+  body:has(.poster) .poster, body:has(.poster) .poster * { visibility: visible; }
+  .poster { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; position: fixed; inset: 0; background: #fff; color: #000; text-align: center; }
+  .poster > * { flex: none; }
+  .poster h1 { font: 800 34pt/1.1 var(--display); margin: 0; }
+  .poster h2 { font: 700 20pt/1.2 var(--display); margin: 0; }
+  .poster p { font-size: 14pt; margin: 0; max-width: 32em; }
+  .poster .qr { width: 11cm; height: 11cm; }
+}
+p.address { margin: 0; text-align: center; font-weight: 600; overflow-wrap: anywhere; user-select: all; }
+main.setup p.code { margin: 0; text-align: center; }

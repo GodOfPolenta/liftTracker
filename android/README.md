@@ -103,7 +103,8 @@ the changes, including deletions. The app also syncs when it is opened, at most 
 ## Workout tab and rest notification
 
 The **Workout** tab shows the web app (contract: [`docs/app-host.md`](../docs/app-host.md)): that of your server,
-or the one inside the app. At the first start choose **Only this phone** or **Connect a server**; with a profile
+or the one inside the app. At the first start choose **I have an invitation, or I have accepted one** (it asks for the server's address and
+code) or **Start without an invitation** (only this phone); with a profile
 from an older version, **More → Use the new app on this phone** makes the same choice. Workouts logged with the
 app's own pages are not moved: once a page is in use they are under **Workouts recorded before**, to share or send.
 
@@ -240,7 +241,7 @@ You need about 10 GB of free disk space.
 ### The page inside the app
 
 The app carries the web app without a server (ADR 0029). Build it **before** the APK; without it the APK builds
-all the same, but only offers to connect a server.
+all the same, but only offers the button for an invitation, which connects a server.
 
 1. Install **Node.js** 22 or later: `winget install OpenJS.NodeJS.LTS`, then reopen PowerShell.
 2. From the `liftTracker\web` folder:

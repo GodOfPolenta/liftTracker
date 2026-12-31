@@ -563,6 +563,9 @@ both versions.
 | `pairing` | Codes that connect a device: `user_id`, `code_hash`, `expires_at`; the row goes when the code is used (`api.md`, "Access") |
 | `group` | `id`, `name`, `coach_id` (a user), `created_at` (`api.md`, "Groups") |
 | `membership` | `group_id`, `user_id`, `friends`: whether the user shares as a friend with that group |
+| `invitations` | `id`, `secret`, `created_by`, `gym_id`, `group_id`, `max_people`, `used`, `created_at`, `expires_at`, `closed_at` (`api.md`, "Invitations") |
+| `invitation_arrivals` | Who came in: `invitation_id`, `user_id`, `arrived_at`, `gym_added`, `group_added` (what it gave them), `key_hash` (the page that accepted), `removed_at` |
+| `gym_people` | Who sees a gym without a group: `gym_id`, `user_id`, `added_at` |
 | `coaching` | Consent of a user to a coach: `user_id`, `coach_id`, `accepted_at`, `invited` (accepted by invitation, needs no group) |
 | `coach_invitations` | Open invitations: `code_hash`, `user_id` (the coach), `expires_at`; the row goes when one is accepted (`api.md`, "Groups") |
 | `copy` | A profile on another server that gets copies: `user_id`, `token` (a key to that profile), `name`, `since_seq`, `done_seq`, `copied_at`, `problem` |
@@ -648,3 +651,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.46 | `duration_left_s` and `duration_right_s` on a set held on each side; `unilateral` in the catalog |
 | 0.47 | `increase_kg` in the routine content |
 | 0.48 | Without `default_gym_id` only a gym of one's own can be in use |
+| 0.49 | Backend tables `invitations`, `invitation_arrivals` and `gym_people` |

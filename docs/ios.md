@@ -163,3 +163,4 @@ server reachable.
 | 0.10 | Starting and finishing a workout on the watch: `routines` |
 | 0.11 | Cardio on the watch: `distance_m` in the snapshot, `started_ms` in `treadmillRecording` |
 | 0.12 | Links `lifttracker://pair` |
+| 0.13 | Links `lifttracker://join/…`; the first page starts from the invitation |

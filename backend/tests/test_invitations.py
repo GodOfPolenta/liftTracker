@@ -42,7 +42,6 @@ def test_a_sign_gives_profile_and_gym_and_no_group(server: Server):  # noqa: F81
         "many": True,
         "gym": "Centro",
         "group": None,
-        "iphone_app": None,
     }
     connect(server, come(server, made["secret"]).json())
     # The gym is there and in use, without a group: not even the first one of the server, where new people land.
@@ -67,7 +66,6 @@ def test_an_invitation_for_one_person_works_once(server: Server):  # noqa: F811
         "many": False,
         "gym": None,
         "group": {"name": "friends", "coach": False},
-        "iphone_app": None,
     }
     connect(server, come(server, made["secret"], group=True).json())
     assert [g["id"] for g in server.ok("GET", "/me/groups", "Marco")["groups"]] == [group]

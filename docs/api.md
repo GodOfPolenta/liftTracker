@@ -89,6 +89,35 @@ connecting means and uses the code only after a yes. A malformed link is ignored
 **A Garmin watch** gets its token with `POST /garmin/connect`, outside `/api/v1`, from the same kind of code (`garmin.md`, "Connecting"). Its `actor` is `watch`
 and it opens only `/garmin/1`. It is listed among the devices.
 
+### Invitations
+
+One link or QR code gives a profile on this server and, if whoever invites chose so, a gym and a group (ADR 0044). The address is
+`<server address>/#/join/<secret>`: the page says what comes with it and asks for one yes. The secret has 22 characters of `A-Z a-z 0-9 _ -`. It is after the `#`, so it is
+not in the logs, and the page sends it in the body.
+
+| Endpoint | Who | Meaning |
+| --- | --- | --- |
+| `GET /invitations` | administrator | `{"invitations": [invitation]}`: the open ones, and those for several people that let somebody in |
+| `POST /invitations` | administrator | `{"many"?, "gym_id"?, "group_id"?}` creates one and returns it. The gym must be the administrator's own. `many` false: one person, once, 7 days. True: 100 people, 90 days |
+| `GET /invitations/{id}` | administrator | One invitation |
+| `PATCH /invitations/{id}` | administrator | `{"max_people"?, "days"?}` for one with `many`: 2 to 1000 people, 1 to 365 days from now. The secret stays. `409` `not_changeable` |
+| `DELETE /invitations/{id}` | administrator | Closes it, for good. Who came in stays |
+| `DELETE /invitations/{id}/people/{user id}` | administrator | Takes away the gym and the group, only if this invitation gave them. The profile stays, and this invitation does not work again for that person |
+| `POST /invitations/read` | no token | `{"secret"}` returns `{"from", "many", "gym": name or null, "group": {"name", "coach": bool} or null}`. `from` is the gym when `many`, else the person who invites. Changes nothing |
+| `POST /invitations/gym` | no token | `{"secret"}` returns `{"gym": {"name", "notes", "stations", "equipment"}}`, for who takes a copy |
+| `POST /invitations/accept` | no token | `{"secret", "name", "key", "group"?}` creates the profile and returns `{"code", "expires_at", "user": {"id", "name"}, "iphone_app"}`. The code works as any other (`POST /pairings/claim`), for 24 hours. `group` (false unless given): whether to join it too |
+| `POST /me/invitations` | the user | As `read`, for someone with a profile here, with `has_gym` and `has_group` |
+| `POST /me/invitations/accept` | the user | `{"secret", "group"?}` adds what is missing. Returns `{"gym_id"}` |
+
+- An invitation is `{"id", "secret", "max_people", "used", "created_at", "expires_at", "open", "gym": {"id", "name"}, "group": {"id", "name"}, "people": [{"id", "name", "arrived_at"}]}`.
+- `404` `not_valid`: unknown, expired, closed or used up. `429` `too_many_today`: 100 new people in 24 hours with the same one.
+- `key` is made by the page, at least 20 characters, and kept there. The same key gives the same profile with a new code, also after the invitation is over,
+  until a device is connected: then `409` `already_in`.
+- A new person is in no group unless the invitation gives one. A name already taken gets a number after it.
+- `iphone_app` is `LIFTTRACKER_IPHONE_APP`, the page that installs the iPhone app, or null.
+- Opened from the phone app of another server, or of none, the page passes `lifttracker://join/<data>`: `z`, then base64url without padding of the raw deflate of
+  `[1, secret, server address, gym]`. The app reads it as written by anybody, and offers a copy of the gym.
+
 ### Groups
 
 People who share something belong to the same **group** (ADR 0025). A person can be in several groups, or in
@@ -420,6 +449,7 @@ Without the folder the fallback is simply absent.
 Only the owner changes a gym, says who it is shared with and deletes it. With `others_can_edit` (false unless the owner
 says so) the people it is shared with can change what is in it too. Any other `PUT` of someone else's gym is `403`
 `forbidden`: who wants to change it stores a copy with an `id` of its own, and usually makes it their `default_gym_id`.
+A gym can also reach a person by an invitation, without a group ("Invitations"): they use it as it is and never change it, whatever `others_can_edit` says.
 A gym already shared before backend 0.50 has `others_can_edit` true, as it was until then.
 A default gym that is no longer shared counts as none.
 
@@ -761,3 +791,4 @@ sent. `PUT /watch-routines`: the routines the watch can start. The user's own de
 - 0.34 (2026-12-30): `coached` for assistants and connections.
 - 0.35 (2026-12-30): `watch-routines`; `begun`, `routines` and `prepared` of `watch-workout`.
 - 0.36 (2026-12-31): the link to connect opens the iPhone app too.
+- 0.37 (2026-12-31): invitations.

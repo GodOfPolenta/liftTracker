@@ -7,6 +7,7 @@ import { at } from "../lib/settings";
 import { getState } from "../lib/store";
 import { Icon, Page, useLocale, useStore, useT } from "../ui";
 import { type Code, ShownCode } from "./Devices";
+import { Invitations } from "./Invitations";
 import { DeletePerson } from "./MyData";
 
 interface Person {
@@ -45,8 +46,6 @@ function People() {
   const [groups, setGroups] = useState<Group[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [shown, setShown] = useState<{ made: Code; name: string } | null>(null);
-  const [name, setName] = useState("");
-  const [into, setInto] = useState("");
   const [group, setGroup] = useState("");
   const [error, setError] = useState<MessageKey | null>(null);
 
@@ -73,7 +72,7 @@ function People() {
       await what();
       await read();
     } catch (e) {
-      setError(e instanceof ApiFailure && e.code === "name_taken" ? "people.taken" : e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
+      setError(e instanceof ApiFailure && e.status === null ? "setup.offline" : "setup.failed");
     }
   };
   const submit = (e: FormEvent, what: () => Promise<unknown>) => {
@@ -149,34 +148,7 @@ function People() {
         ))}
       </div>
       {shown && <ShownCode key={shown.made.code} made={shown.made} name={shown.name} />}
-      <form
-        className="add"
-        onSubmit={(e) =>
-          submit(e, async () => {
-            const made = await call<Code & { name: string }>("POST", "/people", { name, ...(into && { group_id: into }) });
-            setShown({ made, name: made.name });
-            setName("");
-          })
-        }
-      >
-        <input aria-label={t("people.name")} placeholder={t("people.name")} maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />
-        <button disabled={name.trim() === ""}>
-          <Icon name="plus" size={20} />
-          {t("people.add")}
-        </button>
-      </form>
-      {groups.length > 1 && (
-        <label className="field">
-          {t("people.into")}
-          <select value={into || groups[0]!.id} onChange={(e) => setInto(e.target.value)}>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {nameOf(g)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
+      <Invitations />
 
       <h2 {...at("groups")}>{t("people.groups")}</h2>
       <p className="muted">{t("people.groupsHelp")}</p>

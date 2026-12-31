@@ -25,6 +25,16 @@ export function coachLink(platform: Platform, origin: string, code: string): str
   return pageLink(platform, `coach/${code}-${server}`);
 }
 
+/** An invitation that gives a profile, a gym and a group: a page of the server (docs/api.md, "Invitations"). */
+export function joinAddress(origin: string, secret: string): string {
+  return `${origin}/#/join/${secret}`;
+}
+
+/** Opens the phone app on what `packJoin` holds, for who keeps their workouts elsewhere. */
+export function joinLink(platform: Platform, data: string): string {
+  return pageLink(platform, `join/${data}`);
+}
+
 export interface Invitation {
   code: string;
   /** Where it was made, when it says so. */
