@@ -12,21 +12,22 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action https:" />
     <title>liftTracker · Garmin</title>
     <style>
-      :root { --bg: #f7f7f8; --text: #16181b; --muted: #5a6069; --panel: #fff; --line: #8a9099; --error: #b3261e; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #121315; --text: #f3f4f5; --muted: #a3a9b1; --panel: #212428; --line: #7b828c; --error: #ff8a80; } }
+      :root { --bg: #f7f7f8; --text: #16181b; --muted: #5a6069; --panel: #fff; --quiet: #e4e7eb; --line: #8a9099; --error: #b3261e; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #121315; --text: #f3f4f5; --muted: #a3a9b1; --panel: #212428; --quiet: #2c3036; --line: #7b828c; --error: #ff8a80; } }
       * { box-sizing: border-box; }
       body { margin: 0 auto; max-width: 30rem; padding: 1.5rem 1.25rem; background: var(--bg); color: var(--text); font: 1.0625rem/1.45 system-ui, sans-serif; }
       h1 { margin: 0 0 1rem; font-size: 1.6rem; line-height: 1.2; }
       .help { margin-top: 1.5rem; color: var(--muted); }
       .help b { color: var(--text); }
       label { display: block; margin: 0 0 0.4rem; font-weight: 600; }
-      textarea { width: 100%; padding: 0.8rem; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: inherit; font: 1rem/1.4 ui-monospace, monospace; resize: none; }
+      textarea { width: 100%; padding: 0.8rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: inherit; font: 1rem/1.4 ui-monospace, monospace; resize: none; }
       button { width: 100%; min-height: 56px; margin-top: 0.75rem; border: 0; border-radius: 16px; background: var(--text); color: var(--bg); font: 700 1.1rem system-ui, sans-serif; }
-      button.quiet { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+      button.quiet { background: var(--quiet); color: var(--text); }
       ol { margin: 1.25rem 0 1.5rem; padding-left: 1.5rem; }
       li { margin: 0 0 0.75rem; padding-left: 0.25rem; }
       [hidden] { display: none; }
       #problem { min-height: 1.5em; margin: 0.75rem 0 0; color: var(--error); }
+      #problem:empty { min-height: 0; margin: 0; }
     </style>
   </head>
   <body>
@@ -35,23 +36,30 @@
     <section id="android" hidden>
       <p data-it="Con l'app Android di liftTracker non devi incollare niente qui: l'orologio si collega all'app su questo telefono.">With the liftTracker app for Android there is nothing to paste here: the watch connects to the app on this phone.</p>
       <ol>
-        <li data-it="Chiudi questa pagina. Sull'orologio premi BACK, il tasto in basso a destra, per tornare alla prima schermata.">Close this page. On the watch press BACK, the key at the bottom right, to go back to the first screen.</li>
-        <li data-it="Sul telefono apri liftTracker. Nella prima schermata tocca l'ingranaggio in alto a destra, poi &lt;b&gt;Orologio&lt;/b&gt;.">On the phone open liftTracker. On its first screen tap the gear at the top right, then <b>Watch</b>.</li>
+        <li data-it="Sull'orologio premi BACK, il tasto in basso a destra, una volta sola. Torna la schermata con «Ho un iPhone»: non premerlo di nuovo.">On the watch press BACK, the key at the bottom right, only once. The screen with “Use an iPhone” comes back: do not press it again.</li>
+        <li data-it="Sul telefono apri liftTracker, senza chiudere questa pagina, così puoi rileggere i passi. Nella schermata &lt;b&gt;Allenati&lt;/b&gt; tocca l'ingranaggio in alto a destra, poi &lt;b&gt;Orologio&lt;/b&gt;.">On the phone open liftTracker without closing this page, so that you can read the steps again. On the <b>Train</b> screen tap the gear at the top right, then <b>Watch</b>.</li>
         <li data-it="Attiva &lt;b&gt;Usa un orologio Garmin&lt;/b&gt; e resta su quella schermata.">Turn on <b>Use a Garmin watch</b> and stay on that screen.</li>
-        <li data-it="Tieni aperta liftTracker anche sull'orologio; se si è chiusa, riaprila. Quando l'orologio mostra un codice di quattro cifre, controlla che sul telefono ci sia lo stesso, poi sul telefono tocca &lt;b&gt;Collega&lt;/b&gt;.">Keep liftTracker open on the watch too; if it has closed, open it again. When the watch shows a four-digit code, check that the phone shows the same one, then on the phone tap <b>Connect</b>.</li>
+        <li data-it="Tieni aperta liftTracker anche sull'orologio; se si è chiusa, riaprila. Dopo qualche secondo, al massimo mezzo minuto, l'orologio mostra un codice di quattro cifre. Controlla che sul telefono ci sia lo stesso, poi sul telefono tocca &lt;b&gt;Collega&lt;/b&gt;. Se il codice non arriva, chiudi e riapri liftTracker sull'orologio.">Keep liftTracker open on the watch too; if it has closed, open it again. After a few seconds, half a minute at most, the watch shows a four-digit code. Check that the phone shows the same one, then on the phone tap <b>Connect</b>. If no code appears, close liftTracker on the watch and open it again.</li>
       </ol>
       <button type="button" class="quiet" id="browser" data-it="Uso liftTracker nel browser">I use liftTracker in the browser</button>
     </section>
     <div id="paste">
+      <p data-it="Per collegare l'orologio devi copiare una riga da liftTracker e incollarla qui. Se l'hai già copiata, vai al punto 3.">To connect the watch, copy a line from liftTracker and paste it here. If you have already copied it, go to step 3.</p>
+      <ol>
+        <li data-it="Senza chiudere questa pagina, apri liftTracker. Nella schermata &lt;b&gt;Allenati&lt;/b&gt; tocca l'ingranaggio in alto a destra, poi &lt;b&gt;Dispositivi&lt;/b&gt;.">Without closing this page, open liftTracker. On the <b>Train</b> screen tap the gear at the top right, then <b>Devices</b>.</li>
+        <li data-it="Tocca &lt;b&gt;Collega un orologio Garmin&lt;/b&gt;, poi &lt;b&gt;Copia la riga&lt;/b&gt;.">Tap <b>Connect a Garmin watch</b>, then <b>Copy the line</b>.</li>
+        <li data-it="Torna qui, in Garmin Connect: quello che liftTracker dice di fare sull'orologio l'hai già fatto. Tieni premuto sul riquadro qui sotto e scegli &lt;b&gt;Incolla&lt;/b&gt;. Di solito la pagina va avanti da sola; se resta ferma, tocca &lt;b&gt;Collega&lt;/b&gt;.">Come back here, to Garmin Connect: what liftTracker asks you to do on the watch is already done. Touch and hold the box below and choose <b>Paste</b>. The page usually goes on by itself; if it does not, tap <b>Connect</b>.</li>
+      </ol>
       <form method="post">
-        <label for="line" data-it="Incolla qui la riga di liftTracker">Paste the line from liftTracker here</label>
+        <label for="line" data-it="Riga copiata da liftTracker">Line copied from liftTracker</label>
         <textarea id="line" rows="3" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
         <input type="hidden" name="address" />
         <input type="hidden" name="code" />
         <p id="problem" role="alert"></p>
         <button data-it="Collega">Connect</button>
       </form>
-      <p class="help" data-it="Non l'hai copiata? In liftTracker: Impostazioni, Dispositivi, &lt;b&gt;Collega un orologio Garmin&lt;/b&gt;.">Not copied yet? In liftTracker: Settings, Devices, <b>Connect a Garmin watch</b>.</p>
+      <p class="help" data-it="La riga contiene l'indirizzo del tuo server e un codice che vale una volta sola. Va solo a quel server.">The line has the address of your server and a code that works only once. It goes only to that server.</p>
+      <p class="help" data-it="Se nelle impostazioni non c'è &lt;b&gt;Dispositivi&lt;/b&gt;, liftTracker su questo telefono non è collegata a un server. Senza l'app Android, un orologio Garmin funziona solo con un server: chiedi a chi ti ha dato liftTracker.">If <b>Devices</b> is not in the settings, liftTracker on this phone is not connected to a server. Without the Android app, a Garmin watch works only with a server: ask the person who gave you liftTracker.</p>
       <button type="button" class="quiet" id="app" data-it="Uso l'app Android" hidden>I use the Android app</button>
     </div>
     <noscript>This page needs JavaScript. Questa pagina ha bisogno di JavaScript.</noscript>
@@ -83,9 +91,12 @@
     }
     document.getElementById("browser").addEventListener("click", () => {
       steps(false);
-      line.focus();
+      scrollTo(0, 0);
     });
-    app.addEventListener("click", () => steps(true));
+    app.addEventListener("click", () => {
+      steps(true);
+      scrollTo(0, 0);
+    });
     // Pasted right, nothing is left to decide.
     line.addEventListener("input", (event) => {
       if (event.inputType === "insertFromPaste" && parts(line.value)) form.requestSubmit();
