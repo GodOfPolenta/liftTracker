@@ -65,3 +65,12 @@ test("a time of one side says so", () => {
   expect(setsText(sets, u, say, true)).toBe("2 × 0:45 each side");
   expect(setsText(sets, u, say)).toBe("2 × 0:45");
 });
+
+test("the smallest increase of an exercise is said only where there is one", () => {
+  const item = { key: "a", exercise_id: "x", sets: [] };
+  const lines = (a: number | null | undefined, b: number | null | undefined) =>
+    diffRoutine({ exercises: [{ ...item, increase_kg: a }] }, { exercises: [{ ...item, increase_kg: b }] }, en, say).changes.flatMap((c) => c.lines);
+  expect(lines(undefined, null)).toEqual([]);
+  expect(lines(undefined, 5)).toEqual([{ what: "increase", before: "automatic", after: "at least 5 kg" }]);
+  expect(lines(5, 0)).toEqual([{ what: "increase", before: "at least 5 kg", after: "never" }]);
+});

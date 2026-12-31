@@ -17,6 +17,7 @@ tests, and that a report from whoever has the device is very welcome:
 | Exercises | Public catalog and one's own, with animations from [exercise-animations](https://github.com/PolentaLabs/exercise-animations) | Tried in use |
 | Health data | Weight, sleep and heart rate read from Health Connect or Apple Health ([`health-summary.md`](health-summary.md)) | Tried in use on Android |
 | Wear OS watch | The workout from the wrist, heart rate during the workout ([`watch-protocol.md`](watch-protocol.md)) | Tried in use |
+| Apple Watch | The workout from the wrist ([`ios.md`](ios.md)) | Tried in use |
 | Treadmill | Records by itself over Bluetooth, starts and stops the belt, sets the incline ([`treadmill.md`](treadmill.md)) | Recording tried on one treadmill |
 | Routines from one's own AI by copy and paste | Without a server, the app prepares a text, the person pastes the answer back ([`shared-routine.md`](shared-routine.md)) | On trial |
 | AI assistants | Read the workouts, propose routines that the person approves ([`mcp.md`](mcp.md), [`assistant.md`](assistant.md)) | Tried in use |
@@ -29,7 +30,7 @@ tests, and that a report from whoever has the device is very welcome:
 | Holding a heart rate range with the incline of the treadmill | Long use on real treadmills |
 | Bikes, ellipticals, rowers and stair climbers ([`cardio-machines.md`](cardio-machines.md)) | Not tried on real hardware |
 | Starting and finishing a workout on the Wear OS watch and on the Apple Watch, also without the phone ([ADR 0041](adr/0041-start-on-the-watch.md)) | A trial on a real watch, for both |
-| iPhone and Apple Watch apps ([`ios.md`](ios.md)) | The Apple Watch app is not tried on real hardware |
+| iPhone and Apple Watch apps ([`ios.md`](ios.md)) | Used by a few testers so far. On trial until they are on the App Store |
 | Cardio on the watches: large heart rate and a ring that fills up to the goal ([`watch-protocol.md`](watch-protocol.md)) | A trial on real watches, one with a distance goal on a real machine, and what the vibration at the goal costs of a Wear OS battery |
 | Garmin watches, also starting and finishing a workout there without the phone ([`garmin.md`](garmin.md), [ADR 0043](adr/0043-routines-on-garmin-watches.md)) | Not tried on real watches |
 | Sending a routine to a friend or with a link | Use between real people |

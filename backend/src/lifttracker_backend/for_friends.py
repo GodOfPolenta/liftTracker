@@ -159,6 +159,6 @@ def for_friend(content: Any) -> Any:
                 {**{k: v for k, v in s.items() if k in SET_FIELDS}, **bare} if isinstance(s, dict) else s
                 for s in e["sets"]
             ]
-            e = {**{k: v for k, v in e.items() if k in EXERCISE_FIELDS}, "sets": sets}
+            e = {**{k: v for k, v in e.items() if k in EXERCISE_FIELDS - {"increase_kg"}}, "sets": sets}
         items.append(e)
     return {**kept, "exercises": items}

@@ -36,7 +36,7 @@ export function kindsIn(gym: Gym): Set<string> {
 }
 
 /** An exercise that needs a kettlebell has `fixed_weight` alone; one with dumbbells names all their kinds, and `kettlebell` when that does too. */
-const withKettlebell = (exercise: Exercise) => exercise.equipment_kinds.length === 1 && exercise.equipment_kinds[0] === "fixed_weight";
+export const withKettlebell = (exercise: Exercise) => exercise.equipment_kinds.length === 1 && exercise.equipment_kinds[0] === "fixed_weight";
 
 /** Whether an exercise can be done with these kinds of equipment. */
 export function possibleWith(kinds: ReadonlySet<string>, exercise: Exercise): boolean {
@@ -188,6 +188,12 @@ export function machineStep(gym: Gym | undefined, exercise: Exercise | undefined
   const steps = new Set(gym?.equipment.filter((e) => kinds.includes(e.kind)).map((e) => num(e.attributes.increment_kg)));
   const step = steps.size === 1 ? [...steps][0]! : null;
   return step !== null && step > 0 ? step : null;
+}
+
+/** The most that machine or cable can hold, when the gym says it. */
+export function machineTop(gym: Gym | undefined, exercise: Exercise): number {
+  const tops = gym?.equipment.filter((e) => ["cable_stack", "machine"].includes(e.kind) && exercise.equipment_kinds.includes(e.kind)).flatMap((e) => num(e.attributes.max_kg) ?? []);
+  return tops?.length ? Math.max(...tops) : Infinity;
 }
 
 const DUMBBELL = ["fixed_weight", "dumbbell_handle", "adjustable_dumbbell"];

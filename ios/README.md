@@ -14,7 +14,7 @@ the heart rate and the speed of barbell pushes, the treadmill that records itsel
 | `Shared/` | Colours, fonts and system helpers of all |
 | `scripts/` | Unsigned package, screenshots, server with invented data |
 
-**Status:** built and tested by GitHub Actions and in the simulator. **Not yet tried on a real iPhone, Apple Watch or treadmill.**
+**Status:** built and tested by GitHub Actions and in the simulator. Used by a few testers on real iPhones and an Apple Watch. **Not yet tried with a treadmill.**
 
 ## Install with TestFlight
 

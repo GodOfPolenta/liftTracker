@@ -21,6 +21,7 @@ import { AskAbout, AssistantButton } from "./Chat";
 import { type Done, DoneRow } from "./DoneRow";
 import { HeartCard } from "./Heart";
 import { FeedbackShown, WorkoutComments, WorkoutFeedbackCard } from "./Coach";
+import { NextLoads } from "./NextLoads";
 import { recordText, useStats } from "./Progress";
 import { SetTable, showsSpeed } from "./SetTable";
 import { WeekMap, weekTitle } from "./WeekMap";
@@ -230,6 +231,7 @@ export function WorkoutDetail(props: { id: string }) {
           </ul>
         </section>
       )}
+      {w.routine_id && w.ended_at && <NextLoads key={`next-${w.id}`} routine={state.routines.get(w.routine_id)} workoutId={w.id} />}
       {other() ? <FeedbackShown workout={w} /> : <WorkoutFeedbackCard key={w.id} workout={w} />}
       {synced && <WorkoutComments id={w.id} />}
       </div>

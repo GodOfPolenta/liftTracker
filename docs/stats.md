@@ -298,6 +298,36 @@ machine or cable when all those that fit the exercise share one. It is `null` wh
 unknown; it is never invented. The status describes what happened; the decision stays
 with the person and their coach, who also know about pain, sleep and deload weeks.
 
+`next_load_kg` keeps to the `increase_kg` of the exercise (`data-model.md`, "Routine content"): at least that much more, and none
+at all when it is 0. Where the gym does not say its loads, a written `increase_kg` is added as it is. A machine that helps (assisted
+pull-ups) has no next load, because more of it is easier.
+
+## Next load after a workout
+
+The app offers to write new loads in the routine, for the exercises that are ready (`web/src/lib/nextload.ts`). It is needed because
+the load of a routine wins over the one used last time. It never writes by itself.
+
+Nothing is offered for a routine made for one workout, for an exercise by time or on a machine that helps, with an `increase_kg` of 0,
+when the last workout with the routine is older than 28 days or has any pain in its feedback, or while a proposal for that routine waits for an answer.
+
+Only the last workout with the routine counts, and only the exercises whose planned sets are still those of that day: a load
+changed since, by hand or by an assistant, is a decision. Compared are the working sets as in "Progression"; a last set to failure without
+reps is not asked for anything. An exercise is ready when every planned set was done with the planned load at least, no recorded reps in reserve
+(`rir`) are fewer than planned, and:
+
+- **every set reached the top of its range:** the next load the gym can make, at least `increase_kg` more. When the loads were
+  above the routine's, the next one after the lowest of them;
+- **more was lifted than the routine says,** with at least the bottom of the range in every set: the lowest load used. Only for
+  exercises with the same load in every set.
+
+With different loads in the sets, the heaviest rises and the others by the same proportion, down to what the gym can make and never below what they were.
+
+An increase that is too big is not offered: the reps to expect are `load × (30 + reps + rir) / next − 30`, with the reps done, the lowest `rir`
+recorded, or planned, or else 2; one rep under the bottom of the range is the limit. For a load added to the body both loads count 80 kg more.
+With no gym in use, or one without equipment, the increase is 2.5 kg (5 lb for who uses pounds), the step of the buttons of a set, and the app says so;
+not for kettlebells, which are further apart. `next_load_kg` of the server stays `null` there. In a gym with equipment but no loads or steps for that exercise,
+and without `increase_kg`, no number is known and none is offered.
+
 `misses_at_load` counts the latest sessions in a row, all at that same `load_kg`, that
 did not reach `increase`: 2 means the same load was missed twice. `increases_in_a_row`
 counts the latest sessions that each used more load than the one before: a lift that
@@ -360,3 +390,4 @@ program, body measurements.
 | 0.13 | Pauses of a workout are not training; how long a workout takes |
 | 0.14 | Cardio fitness, one result for all the machines, in place of the same walk over time |
 | 0.15 | Loads from one's own history, for routines received and from past workouts |
+| 0.16 | Next load after a workout; `increase_kg` in the progression |

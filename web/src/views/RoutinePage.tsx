@@ -14,6 +14,7 @@ import type { Routine, RoutineContent } from "../lib/types";
 import { navigate, Page, useNameLocale, useStore, useT } from "../ui";
 import { AskAbout } from "./Chat";
 import { begin } from "./Home";
+import { NextLoads } from "./NextLoads";
 import { RoutineVersions, useDays } from "./RoutineChanges";
 import { RoutineList } from "./RoutineList";
 
@@ -71,6 +72,7 @@ export function RoutinePage(props: { routine: Routine }) {
       {content.once && <p className="muted">{t("routine.onceNote")}</p>}
       {days.length > 0 && <p className="muted">{`${t("changes.days")}: ${capital(daysText(days))}`}</p>}
       {content.exercises.length === 0 && <p className="muted">{t("routine.empty")}</p>}
+      {!active && <NextLoads routine={routine} />}
       <RoutineList content={shown} exercises={state.exercises} missing={missing} />
       {missing.length > 0 && (
         <section className="stack">

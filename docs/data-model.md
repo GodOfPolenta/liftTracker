@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.47** (draft) · Status: under review
+Contract version: **0.48** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -263,6 +263,9 @@ Immutable snapshot of a routine.
   rotation. A routine with `once` has none.
 - `estimated` (optional, on an exercise, true or false): an assistant guessed its loads for a person who had never done it. The app says so until the
   exercise is changed or done with other loads.
+- `increase_kg` (optional, on an exercise, 0 to 100, in the load mode of its sets): the smallest increase of the load the app proposes
+  after a workout (`stats.md`, "Next load after a workout"); 0 means never. Absent or null, as almost always: the next load the gym
+  can make. It is for one person: it does not travel with a shared routine.
 - `key` is stable across revisions so diffs can match exercises after reordering.
 - `rotation_group` names a set of interchangeable variants (e.g. accessory rotation);
   the program decides which one is used each week.
@@ -643,4 +646,5 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.44 | `animation_gears`: the version shown is chosen on each exercise |
 | 0.45 | `api_token.coached` |
 | 0.46 | `duration_left_s` and `duration_right_s` on a set held on each side; `unilateral` in the catalog |
-| 0.47 | Without `default_gym_id` only a gym of one's own can be in use |
+| 0.47 | `increase_kg` in the routine content |
+| 0.48 | Without `default_gym_id` only a gym of one's own can be in use |

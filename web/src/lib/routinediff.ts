@@ -16,7 +16,7 @@ export interface ExerciseChange {
   /** Exercise that was in this place, when the change puts another one there. */
   instead_of?: string;
   /** What differs, as it reads before and after; an empty text means "none". */
-  lines: { what: "sets" | "warmups" | "rest" | "notes"; before: string; after: string }[];
+  lines: { what: "sets" | "warmups" | "rest" | "increase" | "notes"; before: string; after: string }[];
 }
 
 export interface RoutineDiff {
@@ -63,15 +63,22 @@ const warmups = (e: RoutineExercise) => e.sets.filter((s) => s.set_type === "war
 const working = (e: RoutineExercise) => e.sets.filter((s) => s.set_type !== "warmup");
 
 function linesOf(before: RoutineExercise | null, after: RoutineExercise | null, u: Units, say: Say): ExerciseChange["lines"] {
+  // Said only where one of the two has its own: automatic is how it always is.
+  const increase = (e: RoutineExercise | null) => {
+    if (!e || (before?.increase_kg == null && after?.increase_kg == null)) return "";
+    if (!e.increase_kg) return say(e.increase_kg === 0 ? "increase.never" : "increase.auto").toLowerCase();
+    return say("increase.atLeast").replace("{load}", u.load(e.increase_kg));
+  };
   const read = (e: RoutineExercise | null) => ({
     sets: e ? setsText(working(e), u, say) : "",
     warmups: e ? setsText(warmups(e), u, say) : "",
     rest: e?.rest_s ? clock(e.rest_s) : "",
+    increase: increase(e),
     notes: e?.notes ?? "",
   });
   const a = read(before);
   const b = read(after);
-  return (["sets", "warmups", "rest", "notes"] as const).filter((what) => a[what] !== b[what]).map((what) => ({ what, before: a[what], after: b[what] }));
+  return (["sets", "warmups", "rest", "increase", "notes"] as const).filter((what) => a[what] !== b[what]).map((what) => ({ what, before: a[what], after: b[what] }));
 }
 
 /** Exercises are the same one when their key is, or else when they are the same movement. */

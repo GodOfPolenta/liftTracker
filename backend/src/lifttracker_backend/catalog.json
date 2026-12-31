@@ -3975,8 +3975,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Using a leg press machine, sit down on the machine and place your legs on the platform directly in front of you at a medium (shoulder width) foot stance.\nLower the safety bars holding the weighted platform in place and press the platform all the way up until your legs are fully extended in front of you without locking your knees. (Note: In some leg press units you can leave the safety bars on for increased safety. If your leg press unit allows for this, then this is the preferred method of performing the exercise.) Your torso and the legs should make perfect 90-degree angle. Now carefully place your toes and balls of your feet on the lower portion of the platform with the heels extending off. Toes should be facing forward, outwards or inwards as described at the beginning of the chapter. This will be your starting position.\nPress on the platform by raising your heels as you breathe out by extending your ankles as high as possible and flexing your calf. Ensure that the knee is kept stationary at all times. There should be no bending at any time. Hold the contracted position by a second before you start to go back down.\nGo back slowly to the starting position as you breathe in by lowering your heels as you bend the ankles until calves are stretched.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Sit on the leg press with your back and hips against the pad. Push the platform up with your whole feet until your legs are almost straight. If the machine allows it, do the exercise with the safety catches in place; if not, release them only once your legs hold the load.\nMove your feet down one at a time, until only the balls of your feet are on the lower edge of the platform and your heels are free. Keep your knees slightly bent.\nBreathe out and push with the balls of your feet as far as you can. Your knees do not move.\nPause for a moment, then breathe in and let your heels come back slowly until you feel your calves stretch.\nAt the end put your whole feet back on the platform and, if you released the safety catches, put them back before you take your feet off. Wear shoes that do not slip.",
+"instructions_it": "Siediti alla leg press con la schiena e il bacino contro lo schienale. Spingi la pedana con tutta la pianta dei piedi finché le gambe sono quasi distese. Se la macchina lo permette, fai l'esercizio con i fermi di sicurezza inseriti; altrimenti toglili solo quando le gambe reggono il carico.\nSposta i piedi in basso, uno alla volta, finché solo gli avampiedi sono sul bordo basso della pedana e i talloni sono fuori. Tieni le ginocchia appena piegate.\nEspirando spingi con gli avampiedi fin dove arrivi. Le ginocchia non si muovono.\nFermati un attimo, poi inspira e fai tornare i talloni lentamente finché senti allungarsi i polpacci.\nAlla fine rimetti tutta la pianta dei piedi sulla pedana e, se avevi tolto i fermi di sicurezza, rimettili prima di togliere i piedi. Usa scarpe che non scivolano.",
 "media_ref": null,
 "archived": false
 },
@@ -5939,8 +5939,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Sit securely in a dip machine, select the weight and firmly grasp the handles.\nNow keep your elbows in at your sides in order to place emphasis on the triceps. The elbows should be bent at a 90 degree angle.\nAs you contract the triceps, extend your arms downwards as you exhale. Tip: At the bottom of the movement, focus on keeping a little bend in your arms to keep tension on the triceps muscle.\nNow slowly let your arms come back up to the starting position as you inhale.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Set the seat so that, with your hands on the handles, your elbows are bent at about a right angle. Sit with your back against the pad and fasten the belt if there is one. Your palms face each other.\nLower your shoulders, breathe out and push the handles down until your arms are almost straight.\nPause for a moment, then breathe in and let the handles come up slowly until your elbows are at a right angle again.\nKeep your elbows pointing back, not out to the sides, and your shoulders away from your ears. If the weight lifts you off the seat, it is too heavy.",
+"instructions_it": "Regola la seduta in modo che, con le mani sulle maniglie, i gomiti siano piegati più o meno ad angolo retto. Siediti con la schiena contro lo schienale e allaccia la cintura, se c'è. I palmi sono rivolti uno verso l'altro.\nAbbassa le spalle, espira e spingi le maniglie in basso finché le braccia sono quasi distese.\nFermati un attimo, poi inspira e fai risalire le maniglie lentamente finché i gomiti sono di nuovo ad angolo retto.\nTieni i gomiti rivolti indietro, non verso l'esterno, e le spalle lontane dalle orecchie. Se il peso ti solleva dal sedile, è troppo.",
 "media_ref": null,
 "archived": false
 },
@@ -12136,7 +12136,7 @@
 "source": "builtin",
 "source_ref": "Leverage_High_Row",
 "name_en": "Leverage High Row",
-"name_it": "High row a leva",
+"name_it": "High row alla macchina",
 "equipment_kinds": [
 "machine"
 ],
@@ -12153,8 +12153,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Load an appropriate weight onto the pins and adjust the seat height so that you can just reach the handles above you. Adjust the knee pad to help keep you down. Grasp the handles with a pronated grip. This will be your starting position.\nPull the handles towards your torso, retracting your shoulder blades as you flex the elbow.\nPause at the bottom of the motion, and then slowly return the handles to the starting position.\nFor multiple repetitions, avoid completely returning the weight to the stops to keep tension on the muscles being worked.",
-"instructions_it": null,
+"instructions_en": "Set the seat so that you can just reach the handles above you, and lower the rollers onto your thighs so that they hold you down. Hold the handles with your palms facing forward, arms almost straight and trunk leaning slightly back.\nLower your shoulders, breathe out and pull your elbows down and back until your hands are in front of your shoulders. Bring your shoulder blades together.\nPause for a moment, then breathe in and let your arms go up slowly until they are almost straight.\nDo not swing your trunk to help. Between repetitions, do not let the weight rest on the stack.",
+"instructions_it": "Regola la seduta in modo da arrivare appena alle maniglie in alto e abbassa i rulli sulle cosce, così ti tengono fermo. Impugna le maniglie con i palmi in avanti, le braccia quasi distese e il busto leggermente inclinato indietro.\nAbbassa le spalle, espira e tira i gomiti in basso e indietro finché le mani sono davanti alle spalle. Avvicina le scapole.\nFermati un attimo, poi inspira e fai risalire le braccia lentamente finché sono quasi distese.\nNon aiutarti dondolando il busto. Tra una ripetizione e l'altra non far appoggiare il peso sul pacco pesi.",
 "media_ref": null,
 "archived": false
 },
@@ -13164,8 +13164,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Load up the T-bar Row Machine with the desired weight and adjust the leg height so that your upper chest is at the top of the pad. Tip: In some machines all you can do is stand on the appropriate step that allows you to be at a height that has the upper chest at the top of the pad.\nLay face down on the pad and grab the handles. You can either use a palms down, palms up, or palms in position depending on what part of your back you want to emphasize.\nLift the bar off the rack and extend your arms in front of you. This will be your starting position.\nAs you exhale slowly pull the weight up and squeeze your back at the top of the movement. Tip: Keep the upper arms as close to the torso as possible throughout the movement in order to better engage the back muscles. Also, do not lift your body off of the pad at any time and refrain from using the biceps to lift the weight.\nAfter a second contraction at the top of the movement, as you inhale, slowly go back down to the starting position.\nRepeat for the recommended amount of repetitions.",
-"instructions_it": null,
+"instructions_en": "Load the plates and set the footrests so that your upper chest is at the top edge of the pad. Lie with your chest on the pad and hold the handles with your palms facing your feet.\nLift the bar off its rest, if the machine has one, and let your arms hang almost straight.\nBreathe out and pull your elbows up and back until your hands are beside your lower ribs. Bring your shoulder blades together.\nBreathe in and lower the weight slowly until your arms are almost straight. Your chest stays on the pad for the whole set: if it lifts, use less weight.",
+"instructions_it": "Carica i dischi e regola le pedane in modo che la parte alta del petto sia al bordo superiore del cuscino. Appoggia il petto sul cuscino e impugna le maniglie con i palmi rivolti verso i piedi.\nStacca la barra dall'appoggio, se la macchina ne ha uno, e lascia pendere le braccia quasi distese.\nEspirando tira i gomiti in alto e indietro finché le mani sono ai lati delle ultime costole. Avvicina le scapole.\nInspira e abbassa il peso lentamente finché le braccia sono quasi distese. Il petto resta sul cuscino per tutta la serie: se si stacca, usa meno peso.",
 "media_ref": null,
 "archived": false
 },
@@ -13248,6 +13248,33 @@
 "archived": false
 },
 {
+"id": "3d8d18d4-eab9-5747-b16c-bb8d908be7a3",
+"source": "builtin",
+"source_ref": "machine-lateral-raise",
+"name_en": "Machine Lateral Raise",
+"name_it": "Alzate laterali alla macchina",
+"equipment_kinds": [
+"machine"
+],
+"primary_muscles": [
+"shoulders"
+],
+"secondary_muscles": [
+"traps"
+],
+"category": "strength",
+"mechanic": "isolation",
+"force": "push",
+"tracking_type": "weight_reps",
+"unilateral": false,
+"default_load_mode": "total",
+"vbt_capable": false,
+"instructions_en": "Set the seat so that your shoulders are at the height of the pivots of the machine. Sit with your back against the pad, elbows bent at a right angle by your sides and the pads against the outside of your arms, near the elbows. Hold the handles lightly.\nBreathe out and raise your elbows out to the sides, pushing against the pads, until your upper arms are almost level with your shoulders.\nPause for a moment, then breathe in and lower your arms slowly, without letting the weight rest on the stack.\nKeep your back against the pad and your shoulders away from your ears. The hands only rest on the handles: the push comes from your arms.",
+"instructions_it": "Regola la seduta in modo che le spalle siano all'altezza dei perni della macchina. Siediti con la schiena contro lo schienale, i gomiti ai fianchi piegati ad angolo retto e i cuscini contro il lato esterno delle braccia, vicino ai gomiti. Tieni le maniglie senza stringere.\nEspirando alza i gomiti ai lati, spingendo contro i cuscini, finché sono quasi all'altezza delle spalle.\nFermati un attimo, poi inspira e abbassa le braccia lentamente, senza far appoggiare il peso sul pacco pesi.\nTieni la schiena contro lo schienale e le spalle lontane dalle orecchie. Le mani sono solo appoggiate alle maniglie: a spingere sono le braccia.",
+"media_ref": null,
+"archived": false
+},
+{
 "id": "ade94a5d-a37a-50cc-8ca7-1769233b9665",
 "source": "builtin",
 "source_ref": "Machine_Preacher_Curls",
@@ -13319,8 +13346,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Adjust the seat to the appropriate height and make your weight selection. Place your upper arms against the pads and grasp the handles. This will be your starting position.\nPerform the movement by extending the elbow, pulling your lower arm away from your upper arm.\nPause at the completion of the movement, and then slowly return the weight to the starting position.\nAvoid returning the weight all the way to the stops until the set is complete to keep tension on the muscles being worked.",
-"instructions_it": null,
+"instructions_en": "Set the seat so that your upper arms lie on the pad and your elbows are in line with the pivots of the machine. Hold the handles with your palms facing each other and your elbows bent.\nBreathe out and straighten your arms until they are almost straight. Only your forearms move.\nPause for a moment, then breathe in and bend your elbows slowly, without letting the weight rest on the stack.\nDo not lift your upper arms off the pad and do not lean forward to push.",
+"instructions_it": "Regola la seduta in modo che la parte alta delle braccia sia appoggiata sul cuscino e i gomiti siano in linea con i perni della macchina. Impugna le maniglie con i palmi uno verso l'altro e i gomiti piegati.\nEspirando distendi le braccia quasi del tutto. Si muovono solo gli avambracci.\nFermati un attimo, poi inspira e piega i gomiti lentamente, senza far appoggiare il peso sul pacco pesi.\nNon staccare la parte alta delle braccia dal cuscino e non inclinarti in avanti per spingere.",
 "media_ref": null,
 "archived": false
 },
@@ -22121,8 +22148,8 @@
 "unilateral": false,
 "default_load_mode": "total",
 "vbt_capable": false,
-"instructions_en": "Adjust the machine lever to fit your height and lie with your torso bent at the waist facing forward around 30-45 degrees (since an angled position is more favorable for hamstrings recruitment) with the pad of the lever on the back of your right leg (just a few inches under the calves) and the front of the right leg on top of the machine pad.\nKeeping the torso bent forward, ensure your leg is fully stretched and grab the side handles of the machine. Position your toes straight. This will be your starting position.\nAs you exhale, curl your right leg up as far as possible without lifting the upper leg from the pad. Once you hit the fully contracted position, hold it for a second.\nAs you inhale, bring the legs back to the initial position. Repeat for the recommended amount of repetitions.\nPerform the same exercise now for the left leg.",
-"instructions_it": null,
+"instructions_en": "Stand on one leg with the thigh of the other against the pad. The knee that works is in line with the pivot of the machine and the roller is just above the heel. Hold the handles and lean slightly forward.\nBreathe out and bend your knee, bringing your heel towards your buttock as far as you can without moving your thigh.\nPause for a moment, then breathe in and lower your leg slowly until it is almost straight.\nKeep your hips still and do not arch your lower back. Do the same number of repetitions with the other leg.",
+"instructions_it": "Stai in piedi su una gamba e appoggia la coscia dell'altra al cuscino. Il ginocchio che lavora è in linea con il perno della macchina e il rullo è appena sopra il tallone. Impugna le maniglie e inclinati leggermente in avanti.\nEspirando piega il ginocchio e porta il tallone verso il gluteo, fin dove riesci senza muovere la coscia.\nFermati un attimo, poi inspira e abbassa la gamba lentamente finché è quasi distesa.\nTieni fermo il bacino e non inarcare la zona lombare. Fai lo stesso numero di ripetizioni con l'altra gamba.",
 "media_ref": null,
 "archived": false
 },
