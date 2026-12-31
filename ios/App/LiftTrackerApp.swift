@@ -19,6 +19,7 @@ struct LiftTrackerApp: App {
                         delegate.container.router.toRoot()
                         delegate.container.web.openLink(path)
                     }
+                    delegate.container.pairing.open(url.absoluteString)
                 }
         }
         .onChange(of: scenePhase) { _, phase in

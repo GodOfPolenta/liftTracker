@@ -60,6 +60,11 @@ final class AppContainer: ObservableObject {
 
     lazy var health: HealthModel = HealthModel(settings: settings, log: log)
     lazy var web: WebHost = WebHost(container: self)
+    /// The question of a `lifttracker://pair` link.
+    lazy var pairing: PairingModel = PairingModel(settings: settings) { [weak self] in
+        self?.router.toRoot()
+        self?.serverChanged()
+    }
 
     lazy var treadmillModel: TreadmillModel = {
         let model = TreadmillModel(

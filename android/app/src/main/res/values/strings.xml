@@ -118,7 +118,7 @@
     <string name="server_code_missing">Enter the 8-character code</string>
     <string name="server_qr_hint">Or scan the QR code with the phone\'s camera: the phone connects by itself.</string>
     <string name="pair_title">Connect to this server?</string>
-    <string name="pair_text">Your workouts and health data will be sent to it. Connect only if you know this address.</string>
+    <string name="pair_text">Your workouts and health data will be sent to this server. Connect only if it is yours or someone you trust invited you.</string>
     <string name="pair_replaces">It takes the place of the current server, %1$s.</string>
     <string name="pair_connect">Connect</string>
     <string name="pair_connecting">Connecting…</string>

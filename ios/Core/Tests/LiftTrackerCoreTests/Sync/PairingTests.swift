@@ -25,6 +25,31 @@ struct PairingTests {
         #expect(Credential.read("something") == nil)
     }
 
+    @Test func aLinkGivesServerAndCode() {
+        let home = PairingLink("lifttracker://pair?server=http%3A%2F%2F192.168.1.10%3A8000%2F&code=abcd-2345")
+        #expect(home?.server == "http://192.168.1.10:8000")
+        #expect(home?.code == "ABCD2345")
+        let other = PairingLink("lifttracker://pair/?code=ABCD2345&server=https%3A%2F%2Fhome.example%2Flift+tracker")
+        #expect(other?.server == "https://home.example/lift+tracker")
+        #expect(!"\(String(describing: home)) \(String(reflecting: home))".contains("ABCD"))
+    }
+
+    @Test(arguments: [
+        "", "lifttracker://pair", "lifttracker://pair?server=http%3A%2F%2Fhome.local", "lifttracker://pair?code=ABCD2345",
+        "lifttracker://pair?server=http%3A%2F%2Fhome.local&code=ABC",
+        "lifttracker://other?server=http%3A%2F%2Fhome.local&code=ABCD2345",
+        "https://pair?server=http%3A%2F%2Fhome.local&code=ABCD2345",
+        "lifttracker://pair?server=ftp%3A%2F%2Fhome.local&code=ABCD2345",
+        "lifttracker://pair?server=home.local&code=ABCD2345",
+        "lifttracker://pair?server=http%3A%2F%2Fhome.local%40other.example&code=ABCD2345",
+        "lifttracker://pair?server=%zz&code=ABCD2345",
+        "lifttracker://pair?server=http%3A%2F%2Fa.local&server=http%3A%2F%2Fb.local&code=ABCD2345",
+        "lifttracker://pair?server=http%3A%2F%2Fhome.local&code=ABCD2345#x",
+    ])
+    func malformedLinksGiveNothing(_ link: String) {
+        #expect(PairingLink(link) == nil)
+    }
+
     @Test func secretsAreNotPrinted() {
         for value in [Credential.code("ABCD2345"), .token("lt_secret")] {
             #expect(!"\(value) \(String(reflecting: value))".contains("ABCD"))

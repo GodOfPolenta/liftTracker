@@ -100,8 +100,12 @@
 "more_treadmill_desc" = "Registra una sessione cardio via Bluetooth";
 "more_version" = "Versione %1$@";
 "open_settings" = "Apri Impostazioni";
+"pair_connect" = "Collega";
 "pair_connecting" = "Collegamento in corso…";
+"pair_replaces" = "Prende il posto del server attuale, %1$@.";
 "pair_server_too_old" = "Questo server non accetta codici. Controlla l’indirizzo o aggiorna il server.";
+"pair_text" = "I tuoi allenamenti e i dati sulla salute verranno inviati a questo server. Collegati solo se è tuo o se ti ha invitato una persona di cui ti fidi.";
+"pair_title" = "Collegarsi a questo server?";
 "pair_too_many" = "Troppi codici errati. Aspetta un minuto e riprova.";
 "pair_wrong_code" = "Codice errato, già usato o scaduto. Creane uno nuovo.";
 "phone_leave_text" = "Allenamenti, schede, palestra e pesi corporei restano su questo telefono e continui da qui. Dati di salute, sessioni cardio e note restano sul server.";

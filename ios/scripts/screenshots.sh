@@ -39,7 +39,7 @@ xcrun simctl boot "$phone"; xcrun simctl bootstatus "$phone" -b >/dev/null
 xcrun simctl status_bar "$phone" override --time 9:41 --batteryLevel 100 || true
 xcrun simctl install "$phone" build/sim/Build/Products/Debug-iphonesimulator/LiftTracker.app
 app=io.github.lifttracker.ios
-for screen in welcome server web-error settings health check treadmill-search treadmill-connected treadmill-countdown \
+for screen in welcome server pair pair-failed web-error settings health check treadmill-search treadmill-connected treadmill-countdown \
   treadmill-recording treadmill-range treadmill-ending treadmill-finished treadmill-warning machine-recording machine-finished rest; do
   shoot "$phone" $app "phone-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
 done

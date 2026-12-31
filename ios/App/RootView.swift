@@ -16,6 +16,7 @@ struct RootView: View {
                 }
         }
         .modifier(PhoneQuestionAlert(host: container.web))
+        .modifier(PairingSheet(model: container.pairing))
     }
 
     @ViewBuilder private var root: some View {

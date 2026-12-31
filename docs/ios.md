@@ -42,8 +42,8 @@ A signing tool may change the identifiers, so no code relies on their value.
 ## Connecting
 
 The server screen takes the address and a pairing code (`api.md`, "Access"; ADR 0024), which the app trades for its own token,
-or an `lt_` token as before. There is no `lifttracker://pair` link (only `lifttracker://routine`, `app-host.md`): the QR code opens the web app in the browser, and
-in the app the code is typed.
+or an `lt_` token as before. The QR code and the link of an invitation open the page of the server in the browser, which offers the app through `lifttracker://pair`
+(`api.md`, "QR code and link"). Without the app installed iOS opens nothing, so the page also shows address and code, to type in the app.
 
 ## Rest
 
@@ -162,3 +162,4 @@ server reachable.
 | 0.9 | Links `lifttracker://routine/…` and `shareText` |
 | 0.10 | Starting and finishing a workout on the watch: `routines` |
 | 0.11 | Cardio on the watch: `distance_m` in the snapshot, `started_ms` in `treadmillRecording` |
+| 0.12 | Links `lifttracker://pair` |

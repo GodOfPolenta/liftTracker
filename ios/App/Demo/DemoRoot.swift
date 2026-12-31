@@ -11,6 +11,11 @@ struct DemoRoot: View {
         switch name {
         case "welcome": WelcomeScreen(usePhone: {}, connect: {}, settings: {})
         case "server": DemoServer()
+        case "pair": PairingQuestion(server: "https://lift.example.org", connect: {}, cancel: {})
+        case "pair-failed":
+            PairingQuestion(
+                server: "http://192.168.1.10:8000", replaces: "https://lift.example.org", unsent: 3,
+                failure: .wrongCode, connect: {}, cancel: {})
         case "web-error": WebErrorView(text: L("web_error"), retry: {}, settings: {}).background(Palette.background)
         case "settings": DemoSettings()
         case "health": health
