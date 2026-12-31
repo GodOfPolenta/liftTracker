@@ -253,7 +253,7 @@ NAMES_IT = {
     "Inverted_Row": "Trazioni orizzontali",
     "Inverted_Row_with_Straps": "Trazioni orizzontali alle cinghie",
     "Lying_T-Bar_Row": "T-bar row a petto appoggiato",
-    "Leverage_High_Row": "High row a leva",
+    "Leverage_High_Row": "High row alla macchina",
     "One-Arm_Kettlebell_Row": "Rematore a un braccio con kettlebell",
     "Reverse_Grip_Bent-Over_Rows": "Rematore con bilanciere a presa supina",
     "Seated_One-arm_Cable_Pulley_Rows": "Pulley basso a un braccio",
