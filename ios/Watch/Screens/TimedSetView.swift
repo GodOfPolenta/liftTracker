@@ -8,6 +8,8 @@ struct TimedSetView: View {
     let set: SetToDo
     let metrics: Metrics
     let actions: WorkoutActions
+    /// The set whose numbers were asked for during its rest.
+    @Binding var numbersSetId: String?
 
     @FocusState private var focus: WheelField?
 
@@ -15,14 +17,19 @@ struct TimedSetView: View {
         VStack(spacing: 3) {
             VStack(spacing: 0) {
                 Color.clear.frame(height: metrics.topBand)
-                SetHeader(set: set, metrics: metrics, hint: state.hint)
+                SetHeader(set: set, metrics: metrics, hint: state.hint, resting: resting)
             }
-            middle
-                .padding(.horizontal, metrics.side)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            RestOrNumbers(set: set, metrics: metrics, resting: resting, asked: $numbersSetId) {
+                middle
+                    .padding(.horizontal, metrics.side)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            if let next = set.next { ThenLine(next: next, metrics: metrics) }
             button
         }
     }
+
+    private var resting: Bool { showsRest(set, numbersSetId: numbersSetId) }
 
     @ViewBuilder
     private var middle: some View {
@@ -33,7 +40,11 @@ struct TimedSetView: View {
                 LoadWheel(set: set, metrics: metrics, focus: $focus, onTurn: actions.turnedLoad)
                 big(goal, size: metrics.digits).frame(maxWidth: .infinity)
             }
-            .onAppear { Task { @MainActor in focus = .load } }
+            .task {
+                // The turn of the crown that brought the wheel back does not change it.
+                if numbersSetId == set.setId { try? await Task.sleep(for: .milliseconds(restFadeMs)) }
+                if !Task.isCancelled { focus = .load }
+            }
         } else {
             big(goal, size: metrics.bigDigits)
         }

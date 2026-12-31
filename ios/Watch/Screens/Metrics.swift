@@ -28,6 +28,13 @@ struct Metrics {
     /// With a line under it.
     var cardioDigits: CGFloat { compact ? 48 : 60 }
 
+    /// The rest: the largest icon, the time beside it, and the sizes of the line under them, the first that fits.
+    var restIcon: CGFloat { compact ? 44 : 54 }
+    var restDigits: CGFloat { compact ? 38 : 44 }
+    var valueSizes: [CGFloat] { compact ? [19, 17, 15] : [22, 19, 16] }
+    /// In the list of the exercises.
+    var rowIcon: CGFloat { compact ? 28 : 32 }
+
     /// Corner radius of the screen, about; the system does not give it.
     var cornerRadius: CGFloat {
         switch size.width {

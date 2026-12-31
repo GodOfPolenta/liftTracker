@@ -27,10 +27,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
+import io.github.lifttracker.core.watch.WatchView
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -204,35 +207,48 @@ private fun Content(
     nav = nav.within(status.routines)
     val routine = routineScreenState(status.routines, status.begun, LocalDate.now().toString(), nav)
     var question by rememberFinishQuestion(status.view?.workout?.id, ambient)
+    val list = rememberWorkoutList(status, screen, ambient)
     val canFinish = screen.canFinish
     // Another workout or its end: back to the first screen.
     LaunchedEffect(screen.hasWorkout) { nav = RoutineNav() }
-    FinishHint(status.view?.workout?.id, canFinish && screen.set != null && !ambient)
+    WorkoutHint(status.view?.workout?.id, canFinish, screen.set != null && !ambient)
     val inLists = !screen.hasWorkout && screen.ended == EndedScreen.NONE && routine != null && nav.back() != null
 
     val goBack = {
-        if (canFinish) {
+        if (list.value != null) {
+            list.value = null
+        } else if (canFinish) {
             question = if (question == null) FinishQuestion(SystemClock.elapsedRealtime()) else null
             WorkoutStore(context).finishLearned = true
         } else {
             nav = nav.back() ?: nav
         }
     }
-    val intercepts = canFinish || inLists
+    val intercepts = list.value != null || canFinish || inLists
     // The swipe to the right: the system's own dismiss is off (themes.xml), so that it can be read here.
     BackHandler(enabled = intercepts, onBack = goBack)
-    BasicSwipeToDismissBox(onDismissed = { if (intercepts) goBack() else onDismiss() }) { isBackground ->
+    // The box may keep the first function it was given.
+    val dismissed by rememberUpdatedState { if (intercepts) goBack() else onDismiss() }
+    BasicSwipeToDismissBox(onDismissed = { dismissed() }) { isBackground ->
         if (isBackground) {
             Blank()
             return@BasicSwipeToDismissBox
         }
         val finishWorkout = {
-            status.view?.let { WorkoutService.endWorkout(context, it.workout.id) }
+            endWorkout(context, status.view)
             question = null
         }
         val asked = question
         WatchScreenContent(
-            shown = watchScreen(ambient, screen, asked != null, routine?.let { nav }, status.loaded),
+            shown =
+                watchScreen(
+                    ambient,
+                    screen,
+                    asked != null,
+                    routine?.let { nav },
+                    status.loaded,
+                    listOpen = list.value != null,
+                ),
             status = status,
             screen = screen,
             routine = routine,
@@ -246,9 +262,52 @@ private fun Content(
                     onFinish = finishWorkout,
                     onGoOn = { question = null },
                     onClose = onClose,
+                    onList = { list.value = openWorkoutList(context, status.view) },
                 ),
         )
     }
+}
+
+private fun endWorkout(
+    context: Context,
+    view: WatchView?,
+) {
+    if (view != null) WorkoutService.endWorkout(context, view.workout.id)
+}
+
+/**
+ * The list of the workout while it is open. It closes by itself as `ListOpening.at` says, and when the app is
+ * left; the button under the finger then waits a moment.
+ */
+@Composable
+private fun rememberWorkoutList(
+    status: WorkoutState,
+    screen: WorkoutScreenState,
+    ambient: Boolean,
+): MutableState<ListOpening?> {
+    val list = remember { mutableStateOf<ListOpening?>(null) }
+    val close = {
+        list.value = null
+        WorkoutStatus.update { it.copy(listClosedAtElapsedMs = SystemClock.elapsedRealtime()) }
+    }
+    LaunchedEffect(status.view, screen.set?.rest?.leftS, ambient) {
+        val open = list.value ?: return@LaunchedEffect
+        val now = open.at(status.view, ambient, System.currentTimeMillis())
+        if (now == null) close() else list.value = now
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (list.value != null) close() }
+    return list
+}
+
+/** Null without a workout. Once opened, the hint on it is not needed. */
+private fun openWorkoutList(
+    context: Context,
+    view: WatchView?,
+): ListOpening? {
+    if (view == null) return null
+    WorkoutStore(context).listLearned = true
+    WorkoutStatus.update { if (it.hintOfList) it.copy(hintAtElapsedMs = null) else it }
+    return ListOpening.of(view, System.currentTimeMillis())
 }
 
 /** The open question on finishing: over with another workout, and when the wrist goes down. */

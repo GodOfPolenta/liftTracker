@@ -3,8 +3,8 @@ import Foundation
 
 // The screens around a workout: the routines, the question on finishing, the workout kept on the watch.
 
-/// How long the hint on how to finish stands in place of the lines on top.
-public let finishHintMs: Int64 = 6_000
+/// How long a hint stands in place of the lines on top.
+public let hintMs: Int64 = 6_000
 
 /// Where the person is among the routines: nothing here starts anything.
 public struct RoutineNav: Equatable, Sendable {
@@ -127,6 +127,8 @@ public enum WatchScreen: Equatable, Sendable {
     case question
     /// The set to do, all sets done, or the missing permission.
     case workout
+    /// The list of the workout, only to look at.
+    case exercises
     /// A moment for the phone to answer.
     case blank
     case saved
@@ -135,8 +137,11 @@ public enum WatchScreen: Equatable, Sendable {
     case noRoutines
 }
 
-public func watchScreen(_ state: WorkoutScreenState, asked: Bool, routine: RoutineNav?) -> WatchScreen {
-    if state.hasWorkout { return asked && state.canFinish ? .question : .workout }
+public func watchScreen(_ state: WorkoutScreenState, asked: Bool, exercises: Bool = false, routine: RoutineNav?) -> WatchScreen {
+    if state.hasWorkout {
+        if asked && state.canFinish { return .question }
+        return exercises ? .exercises : .workout
+    }
     if state.permissionMissing { return .workout }
     switch state.ended {
     case .waiting: return .blank

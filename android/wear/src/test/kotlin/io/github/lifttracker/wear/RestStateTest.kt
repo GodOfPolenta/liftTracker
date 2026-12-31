@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+package io.github.lifttracker.wear
+
+import io.github.lifttracker.core.watch.SnapshotExercise
+import io.github.lifttracker.core.watch.SnapshotSet
+import io.github.lifttracker.core.watch.SnapshotWorkout
+import io.github.lifttracker.core.watch.WatchView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RestStateTest {
+    private val press = SnapshotExercise("Press", true, "kg", "reps", null, icon = "bench-press")
+    private val plank = SnapshotExercise("Plank", false, "", "", null, timed = true)
+    private val set = SnapshotSet("a", 0, "1/1", "normal", null, 20.0, 10, 90, false)
+    private val held = SnapshotSet("a", 0, "1/1", "normal", null, null, null, 90, false, goalS = 60)
+
+    /** The set to do half a minute before the rest ends, unless [nowMs] says otherwise. */
+    private fun shown(
+        exercise: SnapshotExercise = press,
+        todo: SnapshotSet = set,
+        nowMs: Long = 70_000L,
+        numbers: String? = null,
+    ): Boolean {
+        val workout = SnapshotWorkout("w", "Push", null, emptyList(), listOf(exercise), listOf(todo))
+        val state = WorkoutState(view = WatchView(workout, 0, 100_000L, 90, null), numbersSetId = numbers)
+        return workoutScreenState(state, nowMs, 0).set!!.resting
+    }
+
+    @Test
+    fun theRestIsShownWhileItRunsUntilTheNumbersAreAskedFor() {
+        assertTrue(shown())
+        assertFalse(shown(nowMs = 100_000L))
+        assertFalse(shown(numbers = "a"))
+        assertTrue(shown(numbers = "other"))
+    }
+
+    @Test
+    fun aMissingValueLeavesTheNumbersToChoose() {
+        assertFalse(shown(todo = set.copy(load = null)))
+        assertFalse(shown(todo = set.copy(reps = null)))
+        // Without a load of its own, only the reps are needed.
+        assertTrue(shown(press.copy(weighted = false), set.copy(load = null)))
+    }
+
+    @Test
+    fun aTimedSetNeedsItsGoalAndItsLoadAndIsNotRunning() {
+        assertTrue(shown(plank, held))
+        assertFalse(shown(plank, held.copy(goalS = null)))
+        assertFalse(shown(plank, held.copy(startedMs = 69_000L)))
+        assertFalse(shown(plank.copy(weighted = true), held))
+        assertTrue(shown(plank.copy(weighted = true), held.copy(load = 10.0)))
+    }
+
+    @Test
+    fun nothingToSayOrCardioLeavesTheScreenAsItIs() {
+        assertFalse(shown(press.copy(weighted = false, noReps = true)))
+        assertFalse(shown(SnapshotExercise("Run", false, "", "", null, cardio = true), held))
+    }
+
+    @Test
+    fun theRestComesBackAfterEightSecondsUntouchedButNotWithAScreenReader() {
+        assertEquals(NUMBERS_STAY_MS, restReturnsInMs(0, screenReader = false))
+        assertEquals(1_000L, restReturnsInMs(7_000L, screenReader = false))
+        assertEquals(0L, restReturnsInMs(9_000L, screenReader = false))
+        assertNull(restReturnsInMs(0, screenReader = true))
+    }
+
+    @Test
+    fun theRestIsGoneBeforeTheNumbersCome() {
+        assertEquals(1f, restAlpha(1f), 0.001f)
+        assertEquals(0f, numbersAlpha(1f), 0f)
+        assertEquals(0f, restAlpha(0.6f), 0.001f)
+        assertEquals(0f, numbersAlpha(0.6f), 0.001f)
+        assertEquals(1f, numbersAlpha(0f), 0.001f)
+    }
+
+    @Test
+    fun theFirstTurnOfTheCrownOnlyBringsBackTheNumbers() {
+        assertTrue(swallowsTurn(resting = true, sinceOpenedMs = null))
+        assertTrue(swallowsTurn(resting = false, sinceOpenedMs = REST_FADE_MS - 1L))
+        assertFalse(swallowsTurn(resting = false, sinceOpenedMs = REST_FADE_MS.toLong()))
+        assertFalse(swallowsTurn(resting = false, sinceOpenedMs = null))
+    }
+
+    @Test
+    fun theIconGetsSmallerThenGoesWhereRoomIsShort() {
+        assertEquals(54f, restIconSize(room = 90f, values = 24f, most = 54f, least = 28f))
+        assertEquals(36f, restIconSize(room = 60f, values = 24f, most = 54f, least = 28f))
+        assertNull(restIconSize(room = 50f, values = 24f, most = 54f, least = 28f))
+    }
+}

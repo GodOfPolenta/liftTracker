@@ -8,7 +8,7 @@ options:
     watchOS: "10.0"
   createIntermediateGroups: true
   developmentLanguage: en
-  # Fills build/page/web, also when it stays empty.
+  # Fills build/page/web, also when it stays empty, and build/icons.
   preGenCommand: bash scripts/page.sh
 packages:
   LiftTrackerCore:
@@ -107,6 +107,11 @@ targets:
     sources:
       - Watch
       - Shared
+      # The icons of the exercises, copied into the bundle as the folder `exercise-icons`.
+      - path: build/icons/exercise-icons
+        type: folder
+        buildPhase: resources
+        optional: true
     dependencies:
       - package: LiftTrackerCore
     entitlements:

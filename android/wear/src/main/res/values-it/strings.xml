@@ -74,6 +74,15 @@
     <string name="delete_no_sets">Nessuna serie fatta</string>
     <string name="delete_confirm">Elimina</string>
     <string name="finish_hint">Scorri a destra per terminare</string>
+    <string name="list_hint">Scorri a sinistra per vedere gli esercizi</string>
+    <string name="list_open">Vedi gli esercizi</string>
+    <string name="list_done">Fatto</string>
+    <plurals name="list_begun">
+        <item quantity="one">%1$d di %2$d fatta</item>
+        <item quantity="other">%1$d di %2$d fatte</item>
+    </plurals>
+    <string name="workout_then">Poi</string>
+    <string name="workout_then_place">Poi %1$s</string>
     <string name="complete_all">Hai fatto tutte le serie</string>
     <plurals name="complete_sets">
         <item quantity="one">%1$d serie</item>
@@ -87,4 +96,7 @@
     <string name="saved_title">Allenamento salvato sull\'orologio</string>
     <string name="saved_text">Apri liftTracker sul telefono, con l\'orologio vicino, per averlo anche lì.</string>
     <string name="saved_close">Chiudi</string>
+    <!-- After the load of a timed set, during its rest. -->
+    <string name="workout_rest_goal">obiettivo %1$s</string>
+    <string name="rest_change">Cambia i valori</string>
 </resources>

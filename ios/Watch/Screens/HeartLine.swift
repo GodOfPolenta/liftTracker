@@ -9,6 +9,8 @@ struct HeartLine: View {
     let metrics: Metrics
     /// Something else covers the large heart rate.
     var coversLarge = false
+    /// The arrow to go back stands in the corner.
+    var besideArrow = false
 
     var body: some View {
         HStack(spacing: 4) {
@@ -27,7 +29,7 @@ struct HeartLine: View {
             }
         }
         // Clear of the rounded corner.
-        .padding(.leading, metrics.cornerRadius * 0.6)
+        .padding(.leading, metrics.cornerRadius * 0.6 + (besideArrow ? 17 : 0))
         .frame(height: metrics.topBand)
         .allowsHitTesting(false)
     }

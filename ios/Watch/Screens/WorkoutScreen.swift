@@ -2,13 +2,15 @@
 import LiftTrackerCore
 import SwiftUI
 
-/// One set per screen, centred and symmetrical for either wrist; the whole display, only the list of routines scrolls.
+/// One set per screen, centred and symmetrical for either wrist; the whole display, only the two lists scroll.
 struct WorkoutScreen: View {
-    /// How far a finger goes to the right to go back, and how much more than up or down.
+    /// How far a finger goes sideways to change screen, and how much more than up or down.
     private static let swipeWidth: CGFloat = 45
 
     let state: WorkoutScreenState
     let shown: WatchScreen
+    /// The rows of the list of the workout, while it is shown.
+    let exercises: [ListRow]
     /// Nil without routines.
     let routine: RoutineScreenState?
     let canGoBack: Bool
@@ -18,6 +20,8 @@ struct WorkoutScreen: View {
     let dimmed: Bool
     /// Goes back to false also when the system takes the touch away.
     @GestureState private var dragging = false
+    /// The set whose numbers were asked for during its rest.
+    @State private var numbersSetId: String?
 
     var body: some View {
         GeometryReader { safe in
@@ -33,13 +37,16 @@ struct WorkoutScreen: View {
         .foregroundStyle(Palette.text)
         .contentShape(Rectangle())
         .onChange(of: dragging) { _, now in if !now { SwipeGuard.ended() } }
-        .simultaneousGesture(swipeBack, including: swipes ? .all : .subviews)
-        .accessibilityAction(.escape) { if swipes { moves.back() } }
+        .simultaneousGesture(swipe, including: canGoOn || goesBack ? .all : .subviews)
+        .accessibilityAction(.escape) { if goesBack { moves.back() } }
+        .environment(\.openExercises, canGoOn ? moves.openExercises : nil)
     }
 
-    private var swipes: Bool { !dimmed && (state.hasWorkout ? state.canFinish : canGoBack) }
+    private var goesBack: Bool { !dimmed && (state.hasWorkout ? state.canFinish || shown == .exercises : canGoBack) }
+    /// To the list of the exercises.
+    private var canGoOn: Bool { !dimmed && state.hasWorkout && shown == .workout }
 
-    private var swipeBack: some Gesture {
+    private var swipe: some Gesture {
         DragGesture(minimumDistance: 15)
             .updating($dragging) { _, dragging, _ in dragging = true }
             .onChanged { drag in
@@ -47,7 +54,12 @@ struct WorkoutScreen: View {
             }
             .onEnded { drag in
                 let (width, height) = (drag.translation.width, abs(drag.translation.height))
-                if width >= Self.swipeWidth && width > 2 * height { moves.back() }
+                guard abs(width) >= Self.swipeWidth && abs(width) > 2 * height else { return }
+                if width > 0 {
+                    if goesBack { moves.back() }
+                } else if canGoOn {
+                    moves.openExercises()
+                }
             }
     }
 
@@ -66,9 +78,9 @@ struct WorkoutScreen: View {
             }
             // The screen of cardio draws its own: only it knows whether the question is open.
             if dimmed || shown != .workout || state.set?.cardio == nil {
-                HeartLine(state: state, metrics: metrics, coversLarge: shown == .question)
+                HeartLine(state: state, metrics: metrics, coversLarge: shown != .workout, besideArrow: shown == .exercises && !dimmed)
             }
-            if canGoBack && !dimmed && (shown == .list || shown == .routine) {
+            if !dimmed && (shown == .exercises || canGoBack && (shown == .list || shown == .routine)) {
                 BackButton(metrics: metrics, action: moves.back)
             }
         }
@@ -81,6 +93,8 @@ struct WorkoutScreen: View {
             FinishQuestion(state: state, metrics: metrics, onFinish: end, onGoOn: moves.goOn)
         case .workout:
             workout(metrics)
+        case .exercises:
+            ExerciseList(state: state, rows: exercises, metrics: metrics)
         case .blank:
             Color.clear
         case .saved:
@@ -105,9 +119,9 @@ struct WorkoutScreen: View {
             if let cardio = set.cardio {
                 CardioSetView(state: state, set: set, cardio: cardio, metrics: metrics, actions: actions)
             } else if set.timed {
-                TimedSetView(state: state, set: set, metrics: metrics, actions: actions)
+                TimedSetView(state: state, set: set, metrics: metrics, actions: actions, numbersSetId: $numbersSetId)
             } else {
-                SetView(state: state, set: set, metrics: metrics, actions: actions)
+                SetView(state: state, set: set, metrics: metrics, actions: actions, numbersSetId: $numbersSetId)
             }
         } else if state.hasWorkout && state.canFinish {
             CompleteView(state: state, metrics: metrics, onUndo: actions.undo, onFinish: end)

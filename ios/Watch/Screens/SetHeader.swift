@@ -6,23 +6,39 @@ import SwiftUI
 struct SetHeader: View {
     let set: SetToDo
     let metrics: Metrics
-    /// How to finish, in place of all the lines: neither wheels nor button move.
-    let hint: Bool
+    /// In place of the lines: neither wheels nor button move.
+    let hint: WorkoutHint
+    /// The time left stands large below.
+    var resting = false
 
     var body: some View {
         lines
-            .opacity(hint ? 0 : 1)
-            .accessibilityHidden(hint)
+            .opacity(coversAll ? 0 : 1)
+            .accessibilityHidden(coversAll)
             .overlay {
-                if hint {
-                    Text(Strings.text("finish_hint"))
-                        .font(Metrics.title(metrics.status))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, metrics.side)
+                if coversAll {
+                    hintText(hint == .finish ? "finish_hint" : "list_hint", size: metrics.status)
                 }
             }
+            .offersExercises()
+    }
+
+    /// With a group there is room for two lines under the first one, which stays.
+    private var coversAll: Bool {
+        hint == .finish || (hint == .list && (groupLine == nil || set.cardio != nil))
+    }
+
+    /// With the line of the next exercise below there is no room for one more: the place goes before the set, "A1 · 2/3".
+    private var groupLine: String? { self.set.next == nil || set.place == nil ? set.group : nil }
+    private var place: String? { self.set.next == nil ? nil : set.place }
+
+    private func hintText(_ key: String, size: CGFloat) -> some View {
+        Text(Strings.text(key))
+            .font(Metrics.title(size))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, metrics.side)
     }
 
     private var lines: some View {
@@ -35,13 +51,17 @@ struct SetHeader: View {
                     // Smaller only for want of width: the stack would squeeze it for want of height too.
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let group = set.group, set.cardio == nil || status == nil {
-                Text(group)
-                    .font(Metrics.text(metrics.group))
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(1)
+            VStack(spacing: 0) {
+                if let group = groupLine, set.cardio == nil || status == nil {
+                    Text(group)
+                        .font(Metrics.text(metrics.group))
+                        .foregroundStyle(Palette.muted)
+                        .lineLimit(1)
+                }
+                name
             }
-            name
+            .opacity(hint == .list ? 0 : 1)
+            .overlay { if hint == .list && !coversAll { hintText("list_hint", size: metrics.status - 1) } }
         }
         .padding(.horizontal, metrics.side)
         .accessibilityElement(children: .combine)
@@ -85,10 +105,11 @@ struct SetHeader: View {
 
     private var statusLine: Text {
         var line = Text(set.label).foregroundStyle(set.warmup ? Palette.warm : Palette.text)
+        if let place { line = Text(verbatim: "\(place) · ").foregroundStyle(Palette.muted) + line }
         if let target = set.targetText(showsGoal: set.timer != nil) {
             line = line + Text(verbatim: " · \(target)")
         }
-        if let rest = set.rest {
+        if let rest = set.rest, !resting {
             let countdown = Text(rest.text)
                 .font(Metrics.title(metrics.status + 1))
                 .foregroundStyle(rest.leftS == 0 ? Palette.accentText : Palette.text)
@@ -99,6 +120,12 @@ struct SetHeader: View {
 }
 
 extension SetToDo {
+    /// "A1" in a superset or circuit.
+    var place: String? {
+        let place = group.map(WatchList.place)
+        return place?.first?.isLetter == true ? place : nil
+    }
+
     /// The target of a set. That of a timed one is its goal, not said again while the goal stands large below.
     func targetText(showsGoal: Bool) -> String? {
         let text = timed ? (showsGoal ? goalS.map { Strings.clock(Int64($0)) } : nil) : target

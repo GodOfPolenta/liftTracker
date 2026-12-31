@@ -55,3 +55,11 @@
 "saved_text" = "Open liftTracker on your iPhone, with the watch nearby, to have it there too.";
 "saved_close" = "Close";
 "back" = "Back";
+"list_hint" = "Swipe left to see the exercises";
+"list_open" = "See the exercises";
+"list_done" = "Done";
+"list_begun" = "%1$d of %2$d done";
+"list_begun_one" = "%1$d of %2$d done";
+"workout_then" = "Then";
+"workout_rest_goal" = "goal %@";
+"rest_change" = "Change the values";

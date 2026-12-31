@@ -48,6 +48,25 @@ const cardio = (o, change, bpm = 138, seconds = 3, next = null) => {
   return w.wait(seconds, bpm);
 };
 
+const turns = (o) => {
+  const it = o.language === "it";
+  const reps = it ? "rip." : "reps";
+  const x = [
+    ["Lat machine", 1, "kg", reps, -1, ""],
+    [it ? "Panca con manubri" : "Dumbbell bench press", 1, it ? "kg per mano" : "kg per hand", reps, -1, "Superset A1"],
+    [it ? "Trazioni alla sbarra" : "Pull-up", 0, "kg", reps, -1, "Superset A2"],
+    [it ? "Spinte sopra la testa con manubri da seduto" : "Seated dumbbell overhead press", 1, "kg", reps, -1, ""],
+    ["Plank", 4, "kg", "", -1, ""],
+  ];
+  let id = 0;
+  const s = (ex, done, load, count, target = "", goal = -1) => [`t${id++}`, ex, "2/3", "normal", target, load, count, 90, done, 0, goal, -1];
+  return { r: -1, x, s: [
+    s(0, 1, 45000, 12), s(0, 1, 45000, 10), s(0, 1, 50000, 8), s(1, 1, 22000, 10), s(2, 1, -1, 8), s(1, 0, 22000, 10, "8-10"), s(2, 0, -1, 8),
+    s(1, 0, 22000, 10, "8-10"), s(2, 0, -1, 8), s(3, 0, 14000, 10, "8-10"), s(3, 0, 14000, 10, "8-10"), s(4, 0, -1, -1, "", 60), s(4, 0, -1, -1, "", 60),
+  ] };
+};
+const listing = (o, by) => { const w = start(o, turns(o)); w.app.session.openList(); if (by) w.app.session.scrollList(by); return w; };
+
 const scenes = {
   cardio: (o) => cardio(o, { 9: 2, 10: 1800, 11: now0 - 760 }),
   cardioreached: (o) => cardio(o, { 9: 2, 10: 1800, 11: now0 - 1820 }),
@@ -76,6 +95,11 @@ const scenes = {
   undo: (o) => { const w = start(o); w.key("start"); return w.wait(2, 124); },
   over: (o) => { const w = start(o); w.key("start"); return w.wait(121, 104); },
   superset: (o) => start(o, { x: [["Chest supported row", 1, "kg per side of the bar", "reps each side", 0, "Superset A1"]], s: base.s.slice(0, 4) }),
+  then: (o) => start(o, turns(o)),
+  thenrest: (o) => { const w = start(o, turns(o)); w.key("start"); return w.wait(20, 124); },
+  list: (o) => listing(o, 0),
+  listtop: (o) => listing(o, -1),
+  listdown: (o) => listing(o, 1),
   bodyweight: (o) => start(o, only(5)),
   timed: (o) => start(o, only(4)),
   lead: (o) => { const w = start(o, only(4)); w.key("start"); return w.wait(2, 110); },

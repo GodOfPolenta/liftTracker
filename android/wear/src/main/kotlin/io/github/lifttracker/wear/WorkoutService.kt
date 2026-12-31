@@ -310,6 +310,7 @@ class WorkoutService :
                 confirmation = null,
                 turned = null,
                 turnedLoad = null,
+                numbersSetId = null,
             )
         }
         commit(queue.begin(copy.workout.id, from, copy.setIds, now))
@@ -335,7 +336,14 @@ class WorkoutService :
         if (deleted && (current.own || current.workout.begunOn == watch)) own.forgetLastBegun()
         // Before the workout goes: the screen must know why it went.
         WorkoutStatus.update {
-            it.copy(ended = ended, begun = own.begun, confirmation = null, turned = null, turnedLoad = null)
+            it.copy(
+                ended = ended,
+                begun = own.begun,
+                confirmation = null,
+                turned = null,
+                turnedLoad = null,
+                numbersSetId = null,
+            )
         }
         commit(queue.end(id, System.currentTimeMillis()))
         buzzer.tick()
@@ -416,6 +424,7 @@ class WorkoutService :
                 confirmation = Confirmation(workout, set, lastUsed),
                 turned = null,
                 turnedLoad = null,
+                numbersSetId = null,
             )
         }
         commit(queue.done(workout, set, load, reps, now, pushes, durationS))
@@ -434,7 +443,11 @@ class WorkoutService :
                 ?.sets
                 ?.any { it.id == set && !it.done } == true
         commit(queue.undo(workout, set, System.currentTimeMillis()))
-        if (!cancel) WorkoutStatus.update { it.copy(confirmation = null, turned = null, turnedLoad = null) }
+        if (!cancel) {
+            WorkoutStatus.update {
+                it.copy(confirmation = null, turned = null, turnedLoad = null, numbersSetId = null)
+            }
+        }
     }
 
     private fun logTap(

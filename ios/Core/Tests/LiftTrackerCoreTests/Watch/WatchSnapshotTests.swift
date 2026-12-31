@@ -142,4 +142,19 @@ struct WatchSnapshotTests {
             #"{"events":[{"seq":1,"workout":"\ud83d\ude42","set":"s","type":"undo","at_ms":1}]}"#)?
             .first?.workout == "🙂")
     }
+
+    @Test func anIconIsANameOrAFolderAndAName() throws {
+        func icon(_ json: String) throws -> String? {
+            let text = #"{"schema":"lifttracker.watch/1","acks":{},"workout":{"id":"w","name":"W","rest_end_ms":null,"loads":[],"#
+                + #""exercises":[{"name":"A","weighted":true,"load_label":"kg","reps_label":"reps","loads":null\#(json)}],"#
+                + #""sets":[{"id":"a","ex":0,"label":"1/1","type":"normal","target":null,"load":1,"reps":1,"rest_s":1,"done":false}]}}"#
+            return try #require(WatchSnapshot.parse(text)?.workout).exercises[0].icon
+        }
+        #expect(try icon("") == nil)
+        #expect(try icon(#","icon":"back-squat""#) == "back-squat")
+        #expect(try icon(#","icon":"woman/back-squat""#) == "woman/back-squat")
+        for bad in ["../a", "a/b/c", "", "/a", "a.webp", "a b"] {
+            #expect(try icon(#","icon":"\#(bad)""#) == nil)
+        }
+    }
 }

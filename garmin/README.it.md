@@ -56,9 +56,9 @@ telefono la prossima volta che liftTracker è aperta su tutti e due.
 | Tasto | Che cosa fa |
 | --- | --- |
 | START | Quello che dice il pulsante in basso: conferma la serie, "Annulla" per qualche secondo dopo, avvia e ferma una serie a tempo o il cardio |
-| SU, GIÙ | Cambiano il numero nella cornice. Senza allenamento, passano alla scheda prima o dopo |
-| BACK | Sceglie l'altro numero, carico o ripetizioni. Senza allenamento torna indietro o chiude l'app |
-| SU a lungo | Menu: annulla l'ultima serie, termina l'allenamento, collega, chiudi l'app |
+| SU, GIÙ | Cambiano il numero nella cornice. Nell'elenco degli esercizi lo scorrono. Senza allenamento, passano alla scheda prima o dopo |
+| BACK | Sceglie l'altro numero, carico o ripetizioni. Nell'elenco degli esercizi torna alla serie. Senza allenamento torna indietro o chiude l'app |
+| SU a lungo | Menu: annulla l'ultima serie, vedi gli esercizi dell'allenamento, terminalo, collega, chiudi l'app |
 
 Sugli schermi a tocco si può fare lo stesso toccando. Senza telefono le serie restano sull'orologio e partono dopo.
 

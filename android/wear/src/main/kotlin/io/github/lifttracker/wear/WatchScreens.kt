@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import io.github.lifttracker.core.watch.WatchList
 import kotlinx.serialization.json.put
 
 /** Which of the screens of the workout app is up. */
@@ -25,6 +26,9 @@ enum class WatchScreen {
 
     /** The set to do, all sets done, or the missing permission. */
     WORKOUT,
+
+    /** The exercises of the workout, only to look at. */
+    WORKOUT_LIST,
     SAVED,
     LIST,
     ROUTINE,
@@ -41,12 +45,12 @@ fun watchScreen(
     asked: Boolean,
     routine: RoutineNav?,
     loaded: Boolean,
+    listOpen: Boolean = false,
 ): WatchScreen {
     val workout = state.hasWorkout || state.permissionMissing
     return when {
         ambient -> if (workout) WatchScreen.AMBIENT_WORKOUT else WatchScreen.AMBIENT_IDLE
-        asked && state.hasWorkout && state.canFinish -> WatchScreen.QUESTION
-        workout -> WatchScreen.WORKOUT
+        workout -> duringWorkout(state, asked, listOpen)
         state.ended == EndedScreen.WAITING -> WatchScreen.BLANK
         state.ended == EndedScreen.SAVED -> WatchScreen.SAVED
         routine != null -> if (routine.showsList) WatchScreen.LIST else WatchScreen.ROUTINE
@@ -54,6 +58,18 @@ fun watchScreen(
         else -> WatchScreen.BLANK
     }
 }
+
+private fun duringWorkout(
+    state: WorkoutScreenState,
+    asked: Boolean,
+    listOpen: Boolean,
+): WatchScreen =
+    when {
+        !state.hasWorkout -> WatchScreen.WORKOUT
+        asked && state.canFinish -> WatchScreen.QUESTION
+        listOpen -> WatchScreen.WORKOUT_LIST
+        else -> WatchScreen.WORKOUT
+    }
 
 /** What can be tapped on the screens around a workout. */
 internal data class ScreenActions(
@@ -64,6 +80,7 @@ internal data class ScreenActions(
     val onFinish: () -> Unit,
     val onGoOn: () -> Unit,
     val onClose: () -> Unit,
+    val onList: () -> Unit,
 )
 
 @Composable
@@ -80,7 +97,8 @@ internal fun WatchScreenContent(
         WatchScreen.AMBIENT_IDLE -> AmbientIdle(screen, routine)
         WatchScreen.QUESTION ->
             question?.let { FinishQuestionContent(it, screen, actions.onFinish, actions.onGoOn) }
-        WatchScreen.WORKOUT -> Workout(status, screen, actions.onMore, actions.onFinish)
+        WatchScreen.WORKOUT -> Workout(status, screen, actions)
+        WatchScreen.WORKOUT_LIST -> WorkoutList(status, screen)
         WatchScreen.SAVED -> SavedContent(screen, actions.onClose)
         WatchScreen.LIST -> routine?.let { RoutineListContent(screen, it, actions.onPick, actions.onMore) }
         WatchScreen.ROUTINE ->
@@ -91,19 +109,36 @@ internal fun WatchScreenContent(
 }
 
 @Composable
+private fun WorkoutList(
+    status: WorkoutState,
+    screen: WorkoutScreenState,
+) {
+    status.view?.let { WorkoutListContent(screen, WatchList.rows(it)) }
+}
+
+@Composable
 internal fun Blank() = Box(Modifier.fillMaxSize().background(Color.Black))
 
-/** How to finish, once per workout until the person has opened the question. */
+/** How to finish, or else how to see the exercises: one hint per workout, until the person has done it. */
 @Composable
-internal fun FinishHint(
+internal fun WorkoutHint(
     workout: String?,
+    canFinish: Boolean,
     wanted: Boolean,
 ) {
     val context = LocalContext.current
-    LaunchedEffect(workout, wanted) {
+    LaunchedEffect(workout, canFinish, wanted) {
         if (!wanted || WorkoutStatus.state.value.hintWorkout == workout) return@LaunchedEffect
-        if (WorkoutStore(context).finishLearned) return@LaunchedEffect
-        WorkoutStatus.update { it.copy(hintWorkout = workout, hintAtElapsedMs = SystemClock.elapsedRealtime()) }
+        val store = WorkoutStore(context)
+        val ofList =
+            when {
+                canFinish && !store.finishLearned -> false
+                !store.listLearned -> true
+                else -> return@LaunchedEffect
+            }
+        WorkoutStatus.update {
+            it.copy(hintWorkout = workout, hintAtElapsedMs = SystemClock.elapsedRealtime(), hintOfList = ofList)
+        }
     }
 }
 
@@ -124,8 +159,7 @@ private fun AmbientIdle(
 private fun Workout(
     status: WorkoutState,
     screen: WorkoutScreenState,
-    onMore: () -> Unit,
-    onFinish: () -> Unit,
+    actions: ScreenActions,
 ) {
     val context = LocalContext.current
     WorkoutScreen(
@@ -150,8 +184,10 @@ private fun Workout(
             logTurn(null, turned.load)
             WorkoutStatus.update { it.copy(turnedLoad = turned) }
         },
-        onMore = onMore,
-        onFinish = onFinish,
+        onMore = actions.onMore,
+        onFinish = actions.onFinish,
+        onList = actions.onList,
+        onNumbers = { setId -> WorkoutStatus.update { it.copy(numbersSetId = setId) } },
     )
 }
 

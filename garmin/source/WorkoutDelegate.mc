@@ -42,6 +42,9 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
         var session = _app.session;
         if (at[1] >= _view.buttonTop) {
             press();
+        } else if (session.listAt() != null) {
+            // The list is only looked at.
+            return true;
         } else if (session.asking(System.getTimer())) {
             if (at[1] >= _view.numbersTop) {
                 agree();
@@ -76,7 +79,7 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             }
             return true;
         }
-        return false;
+        return way == WatchUi.SWIPE_RIGHT && closeList();
     }
 
     function onHold(event) as Boolean {
@@ -99,7 +102,7 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
         }
         if (done == DO_UNDO || done == DO_CANCEL) {
             _app.undone();
-        } else if (done != DO_NOTHING && done != DO_GO_ON && done != DO_DISMISS) {
+        } else if (done != DO_NOTHING && done != DO_GO_ON && done != DO_DISMISS && done != DO_CLOSE) {
             _app.tick();
         }
         _app.pressed();
@@ -129,8 +132,22 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
         }
     }
 
-    // The next routine (1) or the one before (-1). False when no routine is on the screen.
+    private function closeList() {
+        if (_app.session.listAt() == null) {
+            return false;
+        }
+        _app.session.closeList(System.getTimer());
+        WatchUi.requestUpdate();
+        return true;
+    }
+
+    // The next routine or exercise of the list (1) or the one before (-1). False when neither is on the screen.
     private function turn(way) {
+        if (_app.session.listAt() != null) {
+            _app.session.scrollList(way);
+            WatchUi.requestUpdate();
+            return true;
+        }
         if (_app.offersRoutine() == null) {
             return false;
         }
@@ -151,6 +168,9 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
         if (session.finishing()) {
             session.goOn();
             WatchUi.requestUpdate();
+            return true;
+        }
+        if (closeList()) {
             return true;
         }
         if (session.workout() == null && (_app.leaveSignIn() || _app.leaveAndroid())) {
@@ -181,6 +201,9 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.undo_last, null, :undo, null));
         }
         var goes = _app.session.workout() != null;
+        if (goes) {
+            menu.addItem(new WatchUi.MenuItem(Rez.Strings.exercises, null, :exercises, null));
+        }
         if (_app.session.canEnd()) {
             menu.addItem(new WatchUi.MenuItem(Rez.Strings.finish_workout, null, :finish, null));
             _app.learnMenu();
@@ -214,6 +237,8 @@ class WorkoutMenuDelegate extends WatchUi.Menu2InputDelegate {
             _app.signIn();
         } else if (id == :leave) {
             _app.leaveServer();
+        } else if (id == :exercises) {
+            _app.session.openList();
         } else if (id == :finish) {
             _app.session.askToFinish(System.getTimer());
         } else {

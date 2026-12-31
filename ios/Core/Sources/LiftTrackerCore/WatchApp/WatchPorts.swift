@@ -42,6 +42,8 @@ public protocol WatchStoring: AnyObject {
     var begunRoutines: [String: Int64] { get set }
     /// The person has opened the question on finishing: the hint is no longer needed.
     var finishLearned: Bool { get set }
+    /// The person has opened the list of the workout: its hint is no longer needed.
+    var listLearned: Bool { get set }
     /// Id of the set whose distance goal was signalled last.
     var goalSignalled: String? { get set }
 }

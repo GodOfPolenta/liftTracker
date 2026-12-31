@@ -211,6 +211,183 @@ module Core {
         return (seconds / 60).toString() + ":" + (seconds % 60).format("%02d");
     }
 
+    // Metres in a unit of `unit` metres, cut to `step` thousandths of it. A goal (`step` 10) is rounded, what is covered never says more than it is.
+    function distance(metres, unit, step, mark) {
+        var thousandths = metres * 1000 / (unit > 0 ? unit : 1000);
+        if (step == 10) {
+            thousandths += 5;
+        }
+        return loadText(thousandths / step * step, mark);
+    }
+
+    // "A2" of "Superset A2".
+    function place(group) {
+        var at = group.find(" ");
+        while (at != null) {
+            group = group.substring(at + 1, group.length());
+            at = group.find(" ");
+        }
+        return group;
+    }
+
+    // "Superset A" of "Superset A2".
+    function heading(group) {
+        var end = group.length();
+        while (end > 0 && "0123456789".find(group.substring(end - 1, end)) != null) {
+            end--;
+        }
+        return group.substring(0, end);
+    }
+
+    // The exercise of the set after the one to do, when it is another: [its place or "", its name]. Else null.
+    function next(workout, v) {
+        var sets = v[:sets];
+        if (v[:cur] < 0) {
+            return null;
+        }
+        for (var i = v[:cur] + 1; i < sets.size(); i++) {
+            if (sets[i][S_DONE] == 0) {
+                var x = workout["x"][sets[i][S_EX]];
+                return sets[i][S_EX] == sets[v[:cur]][S_EX] ? null : [place(x[X_GROUP]), x[X_NAME]];
+            }
+        }
+        return null;
+    }
+
+    // The list of the workout, a row for each exercise with sets: :heading and :place ("" without), :name, :done and :total,
+    // :current, :runs ("22 kg x 10, 9 reps", those of the sets done once one is).
+    function rows(workout, v, mark) {
+        var all = [];
+        var before = "";
+        for (var ex = 0; ex < workout["x"].size(); ex++) {
+            var sets = setsOf(v[:sets], ex);
+            if (sets.size() == 0) {
+                continue;
+            }
+            var x = workout["x"][ex];
+            var group = heading(x[X_GROUP]);
+            var done = [];
+            for (var i = 0; i < sets.size(); i++) {
+                if (sets[i][S_DONE] == 1) {
+                    done.add(sets[i]);
+                }
+            }
+            all.add({
+                :heading => group.equals(before) ? "" : group, :place => place(x[X_GROUP]), :name => x[X_NAME],
+                :done => done.size(), :total => sets.size(), :current => v[:cur] >= 0 && v[:sets][v[:cur]][S_EX] == ex,
+                :runs => done.size() == 0 ? planned(x, sets, mark) : made(x, done, mark)
+            });
+            before = group;
+        }
+        return all;
+    }
+
+    // The sets of an exercise: without the warm-ups if there is more, and with the two sides of one as one, done when both are.
+    function setsOf(sets, ex) {
+        var work = [];
+        var warm = [];
+        for (var i = 0; i < sets.size(); i++) {
+            if (sets[i][S_EX] != ex) {
+                continue;
+            }
+            var list = sets[i][S_TYPE].equals("warmup") ? warm : work;
+            var at = 0;
+            while (at < list.size() && !whole(list[at][S_ID]).equals(whole(sets[i][S_ID]))) {
+                at++;
+            }
+            if (at == list.size()) {
+                list.add(sets[i].slice(0, null));
+            } else if (sets[i][S_DONE] == 0) {
+                list[at][S_DONE] = 0;
+            }
+        }
+        return work.size() > 0 ? work : warm;
+    }
+
+    // The id of a set without the side.
+    function whole(id) {
+        var colon = id.find(":");
+        return colon == null ? id : id.substring(0, colon);
+    }
+
+    // Held, gone on for a time, or without a count: what was done is not in the snapshot.
+    function unrecorded(x) {
+        return (x[X_FLAGS] & (X_NO_REPS | X_TIMED | X_CARDIO)) != 0;
+    }
+
+    function made(x, sets, mark) {
+        if (unrecorded(x)) {
+            return [];
+        }
+        var values = [];
+        for (var i = 0; i < sets.size(); i++) {
+            values.add([loadOf(x, sets[i]), sets[i][S_REPS] < 0 ? "" : sets[i][S_REPS].toString()]);
+        }
+        return runs(x, values, mark);
+    }
+
+    function planned(x, sets, mark) {
+        var values = [];
+        var alike = true;
+        for (var i = 0; i < sets.size(); i++) {
+            values.add([loadOf(x, sets[i]), aim(x, sets[i], mark)]);
+            alike = alike && values[i][0] == values[0][0] && values[i][1].equals(values[0][1]);
+        }
+        // All alike: said once.
+        return runs(x, alike ? values.slice(0, 1) : values, mark);
+    }
+
+    function loadOf(x, set) {
+        return (x[X_FLAGS] & X_WEIGHTED) != 0 ? set[S_LOAD] : -1;
+    }
+
+    function aim(x, set, mark) {
+        if (!unrecorded(x)) {
+            return !set[S_TARGET].equals("") ? set[S_TARGET] : set[S_REPS] < 0 ? "" : set[S_REPS].toString();
+        }
+        if (set[S_GOAL] > 0) {
+            return clock(set[S_GOAL]);
+        }
+        // Only the rows of cardio have a distance.
+        return (x[X_FLAGS] & X_CARDIO) != 0 && set[S_GOAL_M] > 0 ? distance(set[S_GOAL_M], x[X_FAR_M], 10, mark) + " " + x[X_FAR_LABEL] : "";
+    }
+
+    // `values` are [load, words]; those next to each other with the same load are said together.
+    function runs(x, values, mark) {
+        var said = [];
+        var i = 0;
+        while (i < values.size()) {
+            var load = values[i][0];
+            var words = "";
+            var count = 0;
+            while (i < values.size() && values[i][0] == load) {
+                if (!values[i][1].equals("")) {
+                    words += (count > 0 ? ", " : "") + values[i][1];
+                    count++;
+                }
+                i++;
+            }
+            if (count > 0 && !unrecorded(x)) {
+                words += " " + repsLabel(x, count == 1 && words.equals("1"));
+            }
+            if (load >= 0) {
+                var unit = x[X_LOAD_LABEL];
+                var space = unit.find(" ");
+                words = loadText(load, mark) + " " + (space == null ? unit : unit.substring(0, space)) + (count > 0 ? " × " + words : "");
+            }
+            if (!words.equals("")) {
+                said.add(words);
+            }
+        }
+        return said;
+    }
+
+    // "rep" for a single one; a label in another language is said as it is.
+    function repsLabel(x, one) {
+        var label = x[X_REPS_LABEL];
+        return one && label.find("reps") == 0 ? "rep" + label.substring(4, label.length()) : label;
+    }
+
     // A UUIDv7 of `now`, in seconds, with ten random bytes.
     function uuid(now, bytes) {
         // In two parts: milliseconds do not fit in 32 bits.

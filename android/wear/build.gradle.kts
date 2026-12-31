@@ -71,6 +71,44 @@ android {
     }
 }
 
+// The icons of the exercises, from the web app: the same everywhere, no copies in the repository.
+abstract class CopyExerciseIcons
+    @Inject
+    constructor(
+        private val files: FileSystemOperations,
+    ) : DefaultTask() {
+        @get:Internal
+        abstract val icons: DirectoryProperty
+
+        // Those of the figures, not the drawn ones.
+        @get:InputFiles
+        @get:PathSensitive(PathSensitivity.RELATIVE)
+        val iconFiles: FileTree
+            get() = icons.asFileTree.matching { include("*.webp", "woman/*.webp") }
+
+        @get:OutputDirectory
+        abstract val assets: DirectoryProperty
+
+        @TaskAction
+        fun copy() {
+            files.delete { delete(assets) }
+            files.copy {
+                from(iconFiles)
+                into(assets.dir("exercise-icons"))
+            }
+        }
+    }
+
+androidComponents {
+    onVariants { variant ->
+        val copy =
+            tasks.register<CopyExerciseIcons>("copy${variant.name.replaceFirstChar(Char::uppercase)}ExerciseIcons") {
+                icons.set(rootProject.layout.projectDirectory.dir("../web/public/exercise-icons"))
+            }
+        variant.sources.assets?.addGeneratedSourceDirectory(copy, CopyExerciseIcons::assets)
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_17)

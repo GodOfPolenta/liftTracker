@@ -75,6 +75,11 @@ class WorkoutView extends WatchUi.View {
             noWorkout(dc);
         } else if (session.asking(ticks)) {
             question(dc);
+        } else if (session.listAt() != null) {
+            rest(dc, session.restLeft(now));
+            list(dc);
+            button(dc, DO_CLOSE);
+            startMark(dc);
         } else if (session.current() == null) {
             complete(dc, now);
             button(dc, session.action(now, ticks));
@@ -151,9 +156,12 @@ class WorkoutView extends WatchUi.View {
         draw(dc, width / 2, y, font, cut(dc, words, font, most), colour);
     }
 
-    // `words` broken between words into lines that fit the middle of the screen.
+    // `words` broken between words into lines that fit the middle of the screen, or `most`.
     private function lines(dc, words, font) {
-        var most = width * 78 / 100;
+        return broken(dc, words, font, width * 78 / 100);
+    }
+
+    private function broken(dc, words, font, most) {
         var all = [];
         var line = "";
         var left = words;
@@ -205,6 +213,11 @@ class WorkoutView extends WatchUi.View {
         var done = session.setsDone();
         message(dc, text(Rez.Strings.all_done), minutes < 0 ? ofSets(done, done) : Lang.format(text(Rez.Strings.time), [minutes]), 46);
         startMark(dc);
+    }
+
+    // "3 of 4 done".
+    private function ofDone(done, all) {
+        return Lang.format(text(done == 1 ? Rez.Strings.one_done : Rez.Strings.some_done), [done, all]);
     }
 
     private function ofSets(done, all) {
@@ -447,8 +460,8 @@ class WorkoutView extends WatchUi.View {
         var session = _app.session;
         var set = session.current();
         var x = session.exercise();
-        var group = x[X_GROUP];
-        var y = _height * (group.equals("") ? 200 : 185) / 1000;
+        var words = groupLine();
+        var y = _height * (words.equals("") ? 200 : 185) / 1000;
         var parts = [[set[S_LABEL], set[S_TYPE].equals("warmup") ? _warm : _text]];
         var target = set[S_TARGET];
         if (session.timed()) {
@@ -465,11 +478,146 @@ class WorkoutView extends WatchUi.View {
         } else if (left > 0) {
             parts.add([Core.clock(left), _text]);
         }
-        colours(dc, y, parts, group.equals("") ? Graphics.FONT_SMALL : Graphics.FONT_TINY);
-        if (!group.equals("")) {
-            lineOf(dc, _height * 265 / 1000, group, [Graphics.FONT_XTINY], _muted);
+        colours(dc, y, parts, words.equals("") ? Graphics.FONT_SMALL : Graphics.FONT_TINY);
+        if (!words.equals("")) {
+            group(dc, _height * 265 / 1000, words);
         }
-        name(dc, _height * (group.equals("") ? 315 : 345) / 1000, now);
+        name(dc, _height * (words.equals("") ? 315 : 345) / 1000, now);
+    }
+
+    // Its place goes before the name of the next one is cut.
+    private function group(dc, y, words) {
+        var font = Graphics.FONT_XTINY;
+        var at = words.find(" · ");
+        if (at != null && dc.getTextWidthInPixels(words, font) > room(dc, y, font)) {
+            words = words.substring(at + 3, words.length());
+        }
+        lineOf(dc, y, words, [font], _muted);
+    }
+
+    // "Superset A1"; "A1 · then A2 Pull-up" when the next set is of another exercise; "" when there is nothing to say.
+    private function groupLine() {
+        var session = _app.session;
+        var group = session.exercise()[X_GROUP];
+        var next = Core.next(session.workout(), session.view);
+        if (next == null) {
+            return group;
+        }
+        var then = Lang.format(text(Rez.Strings.then), [(next[0].equals("") ? "" : next[0] + " ") + next[1]]);
+        return group.equals("") ? then : Core.place(group) + " · " + then;
+    }
+
+    // The exercises of the workout from the first one shown, as many as there is room for.
+    private function list(dc) {
+        var session = _app.session;
+        var at = session.listAt();
+        var rows = Core.rows(session.workout(), session.view, text(Rez.Strings.decimal_mark));
+        if (at >= rows.size()) {
+            at = rows.size() - 1;
+        }
+        var small = Graphics.FONT_XTINY;
+        var line = dc.getFontHeight(small) * 9 / 10;
+        var gap = _height / 45;
+        var y = _height * 20 / 100;
+        var end = buttonTop - gap;
+        if (at == 0) {
+            lineOf(dc, y, ofDone(session.setsDone(), session.view[:sets].size()), [small], _muted);
+            y += line + gap;
+        }
+        for (var i = at; i < rows.size(); i++) {
+            var row = rows[i];
+            var below = [];
+            var said = detail(dc, row);
+            for (var j = 0; j < said.size(); j++) {
+                below.addAll(broken(dc, said[j], small, listWidth()));
+            }
+            var name = broken(dc, (row[:place].equals("") ? "" : row[:place] + " ") + row[:name], small, width * 66 / 100);
+            if (name.size() > 2) {
+                name = [name[0], name[1] + "..."];
+            }
+            var headed = !row[:heading].equals("");
+            var tall = (below.size() + name.size() + (headed ? 1 : 0)) * line;
+            // What does not fit is reached by scrolling, except in the first one.
+            if (i > at && y - line / 2 + tall > end) {
+                break;
+            }
+            if (headed) {
+                lineOf(dc, y, row[:heading], [small], _muted);
+                y += line;
+            }
+            var top = y - line / 2;
+            for (var j = 0; j < name.size(); j++) {
+                exerciseName(dc, y, name[j], j == 0 && row[:done] == row[:total]);
+                y += line;
+            }
+            for (var j = 0; j < below.size() && y + line / 2 <= end + gap; j++) {
+                lineOf(dc, y, below[j], [small], row[:done] > 0 && row[:done] < row[:total] ? _text : _muted);
+                y += line;
+            }
+            if (row[:current]) {
+                frame(dc, top, y - line / 2);
+            }
+            y += gap;
+        }
+        places(dc, at, rows.size());
+    }
+
+    private function exerciseName(dc, y, words, done) {
+        var font = Graphics.FONT_XTINY;
+        var size = done ? _height / 40 : 0;
+        words = cut(dc, words, font, room(dc, y, font) - size * 4);
+        var x = (width - dc.getTextWidthInPixels(words, font) - size * 3) / 2;
+        if (done) {
+            check(dc, x + size, y, size, _ok);
+        }
+        part(dc, x + size * 3, y, font, words, _text);
+    }
+
+    // Clear of the arrows at the left.
+    private function listWidth() {
+        return width * (_round ? 72 : 80) / 100;
+    }
+
+    // Around the exercise to do.
+    private function frame(dc, top, bottom) {
+        var above = halfAt(top);
+        var below = halfAt(bottom);
+        var half = (above < below ? above : below) + width / 50;
+        if (half > width * 40 / 100) {
+            // Clear of the arrows at the left.
+            half = width * 40 / 100;
+        }
+        dc.setColor(_line, Graphics.COLOR_TRANSPARENT);
+        dc.setPenWidth(2);
+        dc.drawRoundedRectangle(width / 2 - half, top, half * 2, bottom - top, _height / 24);
+    }
+
+    // What stands under the name (docs/watch-protocol.md): each load on its own line, and so the count when there are more or no room.
+    private function detail(dc, row) {
+        var runs = row[:runs];
+        var total = row[:total];
+        var done = row[:done];
+        if (done == total && runs.size() > 0) {
+            return runs;
+        }
+        var count = total == 1 ? text(Rez.Strings.one_set) : Lang.format(text(Rez.Strings.some_sets), [total]);
+        if (done > 0 && done < total) {
+            count = ofDone(done, total);
+        }
+        if (runs.size() == 0) {
+            return [count];
+        }
+        if (runs.size() == 1) {
+            var one = count + (done > 0 ? ": " : " · ") + runs[0];
+            if (dc.getTextWidthInPixels(one, Graphics.FONT_XTINY) <= listWidth()) {
+                return [one];
+            }
+        }
+        var all = [count + ":"];
+        for (var i = 0; i < runs.size(); i++) {
+            all.add(runs[i]);
+        }
+        return all;
     }
 
     private function name(dc, y, now) {
@@ -531,7 +679,7 @@ class WorkoutView extends WatchUi.View {
         var reps = session.reps() < 0 ? "-" : session.reps().toString();
         if (session.twoNumbers()) {
             number(dc, width * 28 / 100, loadText(), x[X_LOAD_LABEL], !session.repsChosen);
-            number(dc, width * 72 / 100, reps, x[X_REPS_LABEL], session.repsChosen);
+            number(dc, listWidth(), reps, x[X_REPS_LABEL], session.repsChosen);
         } else if (session.weighted()) {
             number(dc, width / 2, loadText(), x[X_LOAD_LABEL], true);
         } else if (session.hasReps()) {
@@ -542,7 +690,7 @@ class WorkoutView extends WatchUi.View {
     // A label and its number, in a frame with arrows when it is the one to change.
     private function number(dc, x, value, label, chosen) {
         // The name of an exercise done in turns stands lower.
-        var low = _app.session.exercise()[X_GROUP].equals("") ? 0 : _height / 100;
+        var low = groupLine().equals("") ? 0 : _height / 100;
         var y = _height * 60 / 100 + low;
         numbersMiddle = y;
         draw(dc, x, _height * 417 / 1000 + low, Graphics.FONT_XTINY, short(dc, label), _muted);
@@ -662,14 +810,9 @@ class WorkoutView extends WatchUi.View {
         return set[S_GOAL_M] > 0 ? distance(set[S_GOAL_M], 10) + " " + _app.session.exercise()[X_FAR_LABEL] : "";
     }
 
-    // Metres in the unit of the exercise, cut to `step` thousandths of it. A goal is rounded, what is covered never says more than it is.
+    // Metres in the unit of the exercise.
     private function distance(metres, step) {
-        var unit = _app.session.exercise()[X_FAR_M];
-        var thousandths = metres * 1000 / (unit > 0 ? unit : 1000);
-        if (step == 10) {
-            thousandths += 5;
-        }
-        return Core.loadText(thousandths / step * step, text(Rez.Strings.decimal_mark));
+        return Core.distance(metres, _app.session.exercise()[X_FAR_M], step, text(Rez.Strings.decimal_mark));
     }
 
     // What is done, and in grey what is aimed at.
@@ -707,7 +850,7 @@ class WorkoutView extends WatchUi.View {
         if (!session.running()) {
             if (session.weighted()) {
                 number(dc, width * 28 / 100, loadText(), session.exercise()[X_LOAD_LABEL], true);
-                draw(dc, width * 72 / 100, numbersMiddle, fitting(dc, goal,
+                draw(dc, listWidth(), numbersMiddle, fitting(dc, goal,
                     [Graphics.FONT_NUMBER_MEDIUM, Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM], width * 38 / 100), goal, _text);
             } else {
                 draw(dc, width / 2, numbersMiddle, Graphics.FONT_NUMBER_HOT, goal, _text);
@@ -753,6 +896,8 @@ class WorkoutView extends WatchUi.View {
             words = Rez.Strings.finish;
         } else if (action == DO_DISMISS) {
             words = Rez.Strings.ok;
+        } else if (action == DO_CLOSE) {
+            words = Rez.Strings.close;
         } else if (action == DO_BEGIN) {
             words = Rez.Strings.begin;
         } else if (action == DO_CONNECT) {

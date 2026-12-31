@@ -68,4 +68,10 @@
     <string id="goal">Goal $1$</string>
     <string id="goal_reached">Goal reached</string>
     <string id="of_goal">of $1$</string>
+    <string id="exercises">Exercises</string>
+    <string id="then">then $1$</string>
+    <string id="one_set">1 set</string>
+    <string id="some_sets">$1$ sets</string>
+    <string id="one_done">$1$ of $2$ done</string>
+    <string id="some_done">$1$ of $2$ done</string>
 </strings>

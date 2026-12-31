@@ -295,18 +295,27 @@ public final class WatchWorkoutController {
     /// The question on finishing was opened: the hint has done its work.
     public func finishAsked() {
         if !store.finishLearned { store.finishLearned = true }
-        state.hintAtElapsedMs = nil
+        if !state.hintOfList { state.hintAtElapsedMs = nil }
         onChange?()
     }
 
-    /// Shows how to finish for a moment, once per workout until the question was opened once.
-    public func showFinishHint() {
-        guard let view = state.view, view.canFinish, view.current != nil, state.hintWorkout != view.workout.id,
-              !store.finishLearned else { return }
+    /// The list of the workout was opened: its hint has done its work.
+    public func listOpened() {
+        if !store.listLearned { store.listLearned = true }
+        if state.hintOfList { state.hintAtElapsedMs = nil }
+        onChange?()
+    }
+
+    /// Shows for a moment how to finish, or else how to see the exercises: one hint per workout, until the person has done it.
+    public func showHint() {
+        guard let view = state.view, view.current != nil, state.hintWorkout != view.workout.id else { return }
+        let finish = view.canFinish && !store.finishLearned
+        guard finish || !store.listLearned else { return }
+        state.hintOfList = !finish
         state.hintWorkout = view.workout.id
         state.hintAtElapsedMs = scheduler.elapsedMs
         hintOver?.cancel()
-        hintOver = scheduler.after(finishHintMs) { [weak self] in self?.onChange?() }
+        hintOver = scheduler.after(hintMs) { [weak self] in self?.onChange?() }
         onChange?()
     }
 

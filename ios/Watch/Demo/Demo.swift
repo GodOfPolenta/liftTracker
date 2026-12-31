@@ -30,12 +30,14 @@ struct DemoView: View {
             let routine = routineScreenState(stored.routines, begun: [], date: "2026-12-30", nav: nav)
             WorkoutScreen(
                 state: state,
-                shown: watchScreen(state, asked: name == "finish" || name == "delete", routine: routine == nil ? nil : nav),
+                shown: watchScreen(state, asked: name == "finish" || name == "delete",
+                                   exercises: name.hasPrefix("exercises"), routine: routine == nil ? nil : nav),
+                exercises: stored.view.map(WatchList.rows) ?? [],
                 routine: routine,
                 canGoBack: nav.back() != nil,
                 actions: WorkoutActions(confirm: { _, _, _ in }, undo: {}, start: { _ in }, cancel: { _ in },
                                         turnedReps: { _ in }, turnedLoad: { _ in }, more: {}, begin: { _ in }, end: { _ in }, leaveSaved: {}),
-                moves: ScreenMoves(pick: { _ in }, openList: {}, back: {}, goOn: {}),
+                moves: ScreenMoves(pick: { _ in }, openList: {}, back: {}, openExercises: {}, goOn: {}),
                 dimmed: name.hasPrefix("dimmed")
             )
         }

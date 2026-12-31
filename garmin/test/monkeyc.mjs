@@ -196,6 +196,7 @@ const builtin = {
   array: {
     size: (a) => a.length,
     add: (a, v) => (a.push(v), a),
+    addAll: (a, b) => (a.push(...b), a),
     slice: (a, from, to) => a.slice(from ?? 0, to ?? undefined),
   },
 };

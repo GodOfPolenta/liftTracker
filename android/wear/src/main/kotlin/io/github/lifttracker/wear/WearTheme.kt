@@ -28,6 +28,9 @@ object WearColors {
     val ok = Color(color = 0xFF4CC38A)
     val warm = Color(color = 0xFFE0B341)
     val danger = Color(color = 0xFFFF8A80)
+
+    /** Behind exercise pictures, light in both themes. */
+    val stage = Color(color = 0xFFEEF0F2)
 }
 
 private val barlow =

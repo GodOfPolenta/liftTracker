@@ -61,6 +61,7 @@ struct CompleteView: View {
     var body: some View {
         VStack(spacing: 4) {
             TitleAndText(title: Strings.text("complete_all"), text: sets, metrics: metrics)
+                .offersExercises()
                 .frame(maxHeight: .infinity)
             if state.undo != .none {
                 ConfirmButton(undo: state.undo, metrics: metrics, onConfirm: {}, onUndo: onUndo)

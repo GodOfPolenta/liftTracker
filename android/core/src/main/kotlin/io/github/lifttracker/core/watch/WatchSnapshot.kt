@@ -63,6 +63,8 @@ data class SnapshotExercise(
     /** Of a cardio exercise: the unit a distance is shown in, ready to show, and how many metres it is. */
     val distanceLabel: String? = null,
     val distanceUnitM: Double? = null,
+    /** File of its icon among the exercise icons, without the extension: "back-squat", "woman/back-squat". */
+    val icon: String? = null,
 )
 
 data class SnapshotSet(
@@ -135,6 +137,9 @@ internal fun workout(o: JsonObject): SnapshotWorkout {
     )
 }
 
+/** Letters, digits and "-", with at most one "/": it names a file of the watch app. */
+private val ICON_NAME = Regex("[A-Za-z0-9-]+(/[A-Za-z0-9-]+)?")
+
 private fun exercise(o: JsonObject) =
     SnapshotExercise(
         name = requireNotNull(o.text("name")),
@@ -149,6 +154,7 @@ private fun exercise(o: JsonObject) =
         cardio = o.flag("cardio") ?: false,
         distanceLabel = o.text("distance_label"),
         distanceUnitM = o.number("distance_unit_m"),
+        icon = o.text("icon")?.takeIf(ICON_NAME::matches),
     )
 
 private fun set(o: JsonObject) =

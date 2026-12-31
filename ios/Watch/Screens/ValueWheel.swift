@@ -92,7 +92,7 @@ struct ValueWheel: View {
     private var swipe: some Gesture {
         DragGesture(minimumDistance: 6)
             .onChanged { drag in
-                // Sideways it is the swipe that finishes the workout.
+                // Sideways it is one of the swipes of the whole screen.
                 guard abs(drag.translation.height) > abs(drag.translation.width) else { return }
                 focus.wrappedValue = field
                 let steps = Int(-drag.translation.height / Self.stepHeight)

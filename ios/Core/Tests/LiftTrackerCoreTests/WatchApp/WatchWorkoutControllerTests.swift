@@ -17,6 +17,7 @@ private final class FakeWatch: WatchStoring, WatchSending, WatchBuzzing, WatchSe
     var own: String?
     var begunRoutines: [String: Int64] = [:]
     var finishLearned = false
+    var listLearned = false
     var goalSignalled: String?
     var appends = true
 
@@ -646,8 +647,9 @@ struct WatchWorkoutControllerTests {
         let controller = running()
         controller.end(workout: "w")
         #expect(types == [])
-        controller.showFinishHint()
-        #expect(!controller.screenState().hint)
+        // How to finish is of no use then: the other hint is shown.
+        controller.showHint()
+        #expect(controller.screenState().hint == .list)
     }
 
     @Test func aNewListIsAnsweredOnceWithWhatTheWatchHolds() {
@@ -664,19 +666,31 @@ struct WatchWorkoutControllerTests {
 
     @Test func theHintIsShownOncePerWorkoutUntilTheQuestionWasOpened() {
         let controller = begun()
-        controller.showFinishHint()
-        #expect(controller.screenState().hint)
-        time.advance(finishHintMs)
-        #expect(!controller.screenState().hint)
-        controller.showFinishHint()
-        #expect(!controller.screenState().hint)
+        controller.showHint()
+        #expect(controller.screenState().hint == .finish)
+        time.advance(hintMs)
+        #expect(controller.screenState().hint == .none)
+        controller.showHint()
+        #expect(controller.screenState().hint == .none)
         controller.end(workout: controller.state.view!.workout.id)
         controller.begin(from: "b")
-        controller.showFinishHint()
-        #expect(controller.screenState().hint)
+        controller.showHint()
+        #expect(controller.screenState().hint == .finish)
         controller.finishAsked()
-        #expect(!controller.screenState().hint)
+        #expect(controller.screenState().hint == .none)
         #expect(watch.finishLearned)
+        // The other one waits for the next workout.
+        controller.showHint()
+        #expect(controller.screenState().hint == .none)
+        controller.end(workout: controller.state.view!.workout.id)
+        controller.begin(from: "a")
+        controller.showHint()
+        #expect(controller.screenState().hint == .list)
+        controller.finishAsked()
+        #expect(controller.screenState().hint == .list)
+        controller.listOpened()
+        #expect(controller.screenState().hint == .none)
+        #expect(watch.listLearned)
     }
 }
 
@@ -701,6 +715,7 @@ struct WatchFileStoreTests {
         store.saveOwn("{}")
         store.begunRoutines = ["a": 5, "b": 6]
         store.finishLearned = true
+        store.listLearned = true
 
         let again = WatchFileStore(folder: folder)
         #expect(again.watchId == store.watchId)
@@ -713,6 +728,7 @@ struct WatchFileStoreTests {
         #expect(again.loadOwn() == "{}")
         #expect(again.begunRoutines == ["a": 5, "b": 6])
         #expect(again.finishLearned)
+        #expect(again.listLearned)
         again.saveOwn(nil)
         again.begunRoutines = [:]
         #expect(WatchFileStore(folder: folder).loadOwn() == nil)
