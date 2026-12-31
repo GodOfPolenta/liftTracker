@@ -29,8 +29,8 @@ struct SetHeader: View {
     }
 
     /// With the line of the next exercise below there is no room for one more: the place goes before the set, "A1 · 2/3".
-    private var groupLine: String? { set.next == nil || set.place == nil ? set.group : nil }
-    private var place: String? { set.next == nil ? nil : set.place }
+    private var groupLine: String? { self.set.next == nil || set.place == nil ? set.group : nil }
+    private var place: String? { self.set.next == nil ? nil : set.place }
 
     private func hintText(_ key: String, size: CGFloat) -> some View {
         Text(Strings.text(key))
