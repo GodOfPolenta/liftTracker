@@ -104,7 +104,7 @@
 "pair_connecting" = "Connecting…";
 "pair_replaces" = "It takes the place of the current server, %1$@.";
 "pair_server_too_old" = "This server does not accept codes. Check the address, or update the server.";
-"pair_text" = "Your workouts and health data will be sent to it. Connect only if you know this address.";
+"pair_text" = "Your workouts and health data will be sent to this server. Connect only if it is yours or someone you trust invited you.";
 "pair_title" = "Connect to this server?";
 "pair_too_many" = "Too many wrong codes. Wait a minute and try again.";
 "pair_wrong_code" = "This code is wrong, already used or expired. Get a new one.";

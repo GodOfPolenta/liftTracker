@@ -117,7 +117,7 @@
     <string name="server_code_missing">Inserisci il codice di 8 caratteri</string>
     <string name="server_qr_hint">In alternativa, inquadra il codice QR con la fotocamera del telefono: il collegamento avviene da solo.</string>
     <string name="pair_title">Collegarsi a questo server?</string>
-    <string name="pair_text">Riceverà i tuoi allenamenti e i dati sulla salute. Collegati solo se conosci questo indirizzo.</string>
+    <string name="pair_text">I tuoi allenamenti e i dati sulla salute verranno inviati a questo server. Collegati solo se è tuo o se ti ha invitato una persona di cui ti fidi.</string>
     <string name="pair_replaces">Prende il posto del server attuale, %1$s.</string>
     <string name="pair_connect">Collega</string>
     <string name="pair_connecting">Collegamento in corso…</string>

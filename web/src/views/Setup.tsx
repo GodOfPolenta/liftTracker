@@ -249,7 +249,7 @@ export function Pair(props: { code: string; connected: boolean }) {
   return (
     <Frame
       title={t(props.connected ? "pair.already" : "pair.title", { name: me?.name ?? "" })}
-      help={app ? t(platform === "android" ? "pair.androidHelp" : "pair.iosHelp", { server: location.origin, code: props.code }) : undefined}
+      help={app ? t(platform === "android" ? "pair.androidHelp" : "pair.iosHelp") : undefined}
       error={error}
     >
       {app && (
@@ -257,6 +257,7 @@ export function Pair(props: { code: string; connected: boolean }) {
           {t("pair.openApp")}
         </button>
       )}
+      {app && platform === "ios" && <p className="muted">{t("pair.iosType", { server: location.origin, code: props.code })}</p>}
       {props.connected ? (
         <button className={app ? "big" : "primary big"} onClick={() => navigate("/", { replace: true })}>
           {t("pair.goOn")}
