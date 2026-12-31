@@ -1,6 +1,6 @@
 # Routines from one person to another
 
-Version 0.3 (ADR 0037). Someone gives a routine to a friend, or to anybody. Who receives it looks at it first, with the loads
+Version 0.4 (ADR 0037). Someone gives a routine to a friend, or to anybody. Who receives it looks at it first, with the loads
 worked out for them, and nothing is saved until they say so.
 
 ## The ways
@@ -121,6 +121,16 @@ and those already done. About 18,000 characters. Body weight, pain, energy and a
 **Why not a link or a QR code written by the AI.** Tried in December 2026 with two AI models without tools: none could draw a code that a reader accepts. Of four
 links with one routine three were right and one had an error in it; they are also as long to write as the block again.
 
+## Ready routines
+
+`web/src/lib/ready.ts`. For who has no routine yet: three examples, one for machines, one for dumbbells, one with nothing. They come with the app, so they work without a server and without a network.
+
+- Each is one routine for the whole body, to repeat two or three times a week: two sets for each exercise, a range of reps or a time, no loads, no sets to failure.
+- Every exercise is in the catalog, with its instructions. A test checks it.
+- The page is the one that takes a routine from a friend, with the reason why it is an example. What is saved is a routine like any other, without `received`.
+- No gym is asked for and none is needed. The one with nothing says that it holds no pulling exercise, which needs something to pull on.
+- Which one was taken is not recorded.
+
 ## Change log
 
 | Version | Change |
@@ -128,3 +138,4 @@ links with one routine three were right and one had an error in it; they are als
 | 0.1 | First version |
 | 0.2 | An assistant may compare the person with a friend |
 | 0.3 | Routines from one's own AI, by copy and paste, in the app without a server |
+| 0.4 | Ready routines for who has none |

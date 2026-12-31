@@ -281,14 +281,14 @@ def test_a_routine_can_be_for_a_gym_that_someone_shares(env):
         return gym_id
 
     shared = add("1", "alice", "barbell")
+    # Somebody else's gym is offered, never used unasked.
     only = ok(client, h["bob"], "get_equipment")
-    assert (only["gym"]["id"], only["other_gyms"]) == (shared, [])
+    assert only["gym"] is None and [(g["id"], g["in_use"]) for g in only["other_gyms"]] == [(shared, False)]
     own = add("2", "bob", "dumbbell")
-    several = ok(client, h["bob"], "get_equipment")
-    assert several["gym"] is None
-    assert [(g["id"], g["name"], g["mine"], g["can_edit"]) for g in several["other_gyms"]] == [
-        (shared, "Gym 1", False, False),
-        (own, "Gym 2", True, True),
+    both = ok(client, h["bob"], "get_equipment")
+    assert (both["gym"]["id"], both["in_use"]) == (own, True)
+    assert [(g["id"], g["name"], g["mine"], g["can_edit"]) for g in both["other_gyms"]] == [
+        (shared, "Gym 1", False, False)
     ]
     there = ok(client, h["bob"], "get_equipment", gym_id=shared)
     assert ([g["id"] for g in there["other_gyms"]], there["can_edit"]) == ([own], False)

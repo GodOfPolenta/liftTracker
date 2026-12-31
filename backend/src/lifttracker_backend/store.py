@@ -240,7 +240,7 @@ class Store:
         return None
 
     def gym(self, user_id: str, gym_id: str | None = None) -> dict[str, Any] | None:
-        """The named gym, else the user's default, else their only gym."""
+        """The named gym, else the user's default, else the only one of their own: never someone else's unasked."""
         wanted = gym_id or self.profile(user_id).get("default_gym_id")
         if wanted:
             doc = self.get("gym", str(wanted).lower(), user_id)
@@ -249,8 +249,8 @@ class Store:
             # A default that its owner no longer shares is as good as none.
             if gym_id:
                 raise StoreError("not_found", "gym not found")
-        gyms = self.all("gym", user_id)
-        return gyms[0] if len(gyms) == 1 else None
+        own = [g for g in self.all("gym", user_id) if g.get("owner_user_id") == user_id]
+        return own[0] if len(own) == 1 else None
 
     def copy_gym(self, principal: Principal, doc: dict[str, Any]) -> dict[str, Any]:
         """Stores a gym, as changed from someone else's, as this person's own and makes it the one they use."""

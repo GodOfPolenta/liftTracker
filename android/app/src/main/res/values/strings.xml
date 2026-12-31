@@ -108,14 +108,14 @@
     <string name="workout_finishing">Saving…</string>
     <string name="home_server">Server (backup and analysis)</string>
     <string name="server_title">Server</string>
-    <string name="server_intro">You can send finished workouts and sensor recordings to your own liftTracker server. It is optional: the app works without it.</string>
+    <string name="server_intro">Connect the app to a liftTracker server: your own, or the one of the person who invited you. Whoever runs the server gives you the address and the code. If the server is yours, open liftTracker in the browser and make the code there: Settings, Devices, Connect a device.</string>
     <string name="server_url">Server address</string>
     <string name="server_url_hint">For example http://192.168.1.10:8000</string>
     <string name="server_url_invalid">Enter an http:// or https:// address</string>
     <string name="server_cleartext_warning">This address is not on your local network and does not use HTTPS: the token and your data would travel unencrypted. Use an https:// address.</string>
     <string name="server_code">Code</string>
-    <string name="server_code_hint">In the web app open Settings, Devices, \"Connect a device\". An lt_ token works too.</string>
-    <string name="server_code_missing">Enter the code (8 characters) or an lt_ token</string>
+    <string name="server_code_hint">8 characters. It works once.</string>
+    <string name="server_code_missing">Enter the 8-character code</string>
     <string name="server_qr_hint">Or scan the QR code with the phone\'s camera: the phone connects by itself.</string>
     <string name="pair_title">Connect to this server?</string>
     <string name="pair_text">Your workouts and health data will be sent to it. Connect only if you know this address.</string>
@@ -133,7 +133,8 @@
     <string name="server_testing">Testing…</string>
     <string name="server_test_ok">Connection OK.</string>
     <string name="server_test_unauthorized">Wrong token (401).</string>
-    <string name="server_test_unreachable">Server unreachable.</string>
+    <string name="server_test_unreachable">The server does not answer. Check the address and your internet connection. If both are fine, ask whoever runs the server.</string>
+    <string name="server_unreachable_local">The server does not answer. Check the address, that the server is on and that the phone is on the same network as the server.</string>
     <string name="server_test_other">Unexpected answer from the server (code %1$d).</string>
     <string name="download_title">Download history</string>
     <string name="download_into_profile">Workouts will be stored in the profile \"%1$s\".</string>
@@ -375,7 +376,7 @@
     <string name="welcome_phone">Only this phone</string>
     <string name="welcome_server">Connect a server</string>
     <string name="welcome_phone_text">If you choose Only this phone, your workouts stay here and no network is needed. Save a backup file now and then, so you do not lose them.</string>
-    <string name="welcome_server_text">If you connect your own liftTracker server, you have the same data on all your devices.</string>
+    <string name="welcome_server_text">If someone invited you to their server, or you have your own, choose Connect a server: your data are kept on that server by whoever runs it, and you find them on all your devices.</string>
     <string name="more_phone_page">Use the new app on this phone</string>
     <string name="more_phone_page_desc">Workouts recorded until now are not moved into it: they stay under “Workouts recorded before”.</string>
     <string name="more_server_phone_desc">The workouts of this phone can be uploaded to the server.</string>

@@ -3,6 +3,7 @@
 
 import { type ChangeEvent, type FormEvent, type MouseEvent, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { ApiFailure, request } from "../lib/api";
+import { gymInUse } from "../lib/gyms";
 import { blocks, canRetry, type ChatMessage, type ChatState, type Choice, type Done, gymFor, lastChoice, type Told, type Words } from "../lib/chat";
 import { cameraApart } from "../lib/host";
 import { uuidv7 } from "../lib/ids";
@@ -142,7 +143,7 @@ function useGym(messages: ChatMessage[]): { gyms: Gym[]; own: string | null | un
     chosenGym = { id, at: Date.now() };
     redraw((n) => n + 1);
   };
-  const own = state.profile.default_gym_id;
+  const own = gymInUse(state)?.id;
   return { gyms, own, chosen: gymFor(gyms, lastChoice(messages, chosenGym, Date.now()), own), choose };
 }
 

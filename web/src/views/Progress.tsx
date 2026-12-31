@@ -258,12 +258,15 @@ export function ExerciseProgress(props: { id: string }) {
                 <Chart kind="bars" title={t("history.duration")} unit="s" points={data.sessions.filter((x) => x.duration_s).map((x) => ({ label: short(x.started_at), value: Math.round(x.duration_s!) }))} />
               )}
               <HeldLoad id={props.id}>
+                <>
                 <Chart
                   kind="line"
                   title={t("progress.e1rm")}
                   unit={u.mass}
                   points={data.sessions.filter((x) => x.e1rm_kg !== null).map((x) => ({ label: short(x.started_at), value: u.shownWeight(x.e1rm_kg!) }))}
                 />
+                {data.sessions.some((x) => x.e1rm_kg !== null) && <p className="muted">{t("progress.e1rmHelp")}</p>}
+                </>
               </HeldLoad>
               <Chart kind="bars" title={t("progress.volume")} unit={u.mass} points={data.sessions.filter((x, _, all) => (isCardioExercise(exercise) ? x.volume_kg > 0 : all.some((y) => y.volume_kg > 0))).map((x) => ({ label: short(x.started_at), value: u.shownTotal(x.volume_kg) }))} />
             </section>

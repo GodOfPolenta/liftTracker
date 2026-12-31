@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { expect, test } from "vitest";
-import { canEdit, copyOf, freeName, isMine, itemText } from "./gyms";
+import { canEdit, copyOf, freeName, gymInUse, isMine, itemText, sharedGyms } from "./gyms";
 import type { Gym } from "./types";
 
 const gym: Gym = { id: "g", name: "Garage", shared: true, owner_user_id: "a", group_ids: ["x"], stations: [{ id: "s", name: "Rack" }], equipment: [], updated_at: "t1" };
@@ -33,4 +33,19 @@ test("equipment in one line", () => {
   expect(item("adjustable_dumbbell", "Dumbbells", { min_kg: 2, max_kg: 24, increment_kg: 2 }, 2)).toBe("Dumbbells · 2 kg – 24 kg (+2 kg)");
   expect(item("rack", "Rack")).toBe("Rack");
   expect(item("machine", "Leg press", { max_kg: 200 })).toBe("Leg press · 200 kg");
+});
+
+test("the gym in use is the one chosen, else the only one of one's own, never someone else's by itself", () => {
+  const mine = { ...gym, id: "m", owner_user_id: "b", shared: false };
+  const state = (gyms: Gym[], default_gym_id: string | null = null) => ({ profile: { default_gym_id }, gyms: new Map(gyms.map((g) => [g.id, g])), me: { id: "b" } });
+  expect(gymInUse(state([gym]))).toBeUndefined();
+  expect(gymInUse(state([gym], "g"))?.id).toBe("g");
+  expect(gymInUse(state([gym, mine]))?.id).toBe("m");
+  expect(gymInUse(state([mine, { ...mine, id: "m2" }]))).toBeUndefined();
+  // Deleted, or no longer shared.
+  expect(gymInUse(state([{ ...mine, deleted_at: "t2" }], "m"))).toBeUndefined();
+  expect(gymInUse(state([mine], "g"))?.id).toBe("m");
+  // Without a server there is no owner.
+  expect(gymInUse({ ...state([{ ...gym, owner_user_id: undefined }]), me: null })?.id).toBe("g");
+  expect(sharedGyms(state([gym, mine])).map((g) => g.id)).toEqual(["g"]);
 });

@@ -818,7 +818,7 @@ def _gaps(
             "limitation" not in written and not profile.get("limitations"),
             "injuries and limitations are unknown (not the same as none): ask, then save the answer",
         ),
-        ("no_gym", gym is None, "no gym, or no default among several: loads cannot be checked"),
+        ("no_gym", gym is None, "no gym in use (none, or none chosen): loads cannot be checked, ask where they train"),
         (
             "no_effort",
             bool(done) and all(s.get("rpe") is None and s.get("rir") is None for s in done),

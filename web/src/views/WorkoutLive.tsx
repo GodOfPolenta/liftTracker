@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { gymInUse } from "../lib/gyms";
 import { groupKind, groupTags } from "../lib/groups";
 import { Fragment, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -65,7 +66,7 @@ import {
   updateSet,
 } from "../lib/workout";
 import { closeRecording, machineIn, openMachine, recordingSet, reportTick } from "../lib/treadmill";
-import { closesOnEnter, ExerciseTile, Fold, goBack, groupColour, Groups, GroupTag, Icon, leavePage, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useRecording, useStore, useT, useUnits } from "../ui";
+import { closesOnEnter, ExerciseTile, Fold, goBack, groupColour, Groups, GroupTag, Icon, leavePage, Lines, LoadField, navigate, NumberField, SET_TYPES, setsText, useFocusBack, useNameLocale, useNow, useRecording, useStore, useT, useUnits } from "../ui";
 import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
@@ -367,6 +368,7 @@ function SetRow(props: {
   fields: Fields;
   columns: Column[];
   names: Record<Column, string>;
+  perHand: boolean;
   current: boolean;
   open: boolean;
   onOpen: () => void;
@@ -394,6 +396,8 @@ function SetRow(props: {
     field.blur();
     if (props.current) props.onToggle();
   };
+  // Never done before: how to choose a load. On an assisted machine the load is the help, and light would be hard.
+  const first = columns.includes("load") && s.load_kg === null && !s.completed && s.set_type === "normal" && props.number === 1 && !p && !/assist/i.test(`${props.exercise?.name_en} ${props.exercise?.name_it}`);
   const minutes = fields.duration === "min";
   const side = sideToHold(s);
   const steps: Record<Column, ((by: 1 | -1) => void) | null> = {
@@ -508,6 +512,7 @@ function SetRow(props: {
               )}
             </div>
           ))}
+          {first && <p className="muted">{`${t("workout.firstLoad")}${props.perHand ? ` ${t("workout.firstLoadHand")}` : ""}`}</p>}
           {props.onStart && (
             <button className="primary big" onClick={props.onStart}>
               <Icon name="play" size={24} />
@@ -625,6 +630,7 @@ function SetOptions(props: {
               </button>
             ))}
           </div>
+          <Lines text={t("set.typeHelp")} muted />
           {props.weight && !props.plates && mode !== "per_side" && (
             <>
               <h2>{t("workout.loadIs")}</h2>
@@ -1099,6 +1105,7 @@ function ExerciseCard(props: {
               fields={fields}
               columns={columns}
               names={names}
+              perHand={modeOf(s) === "per_hand"}
               onChange={(change) => correct(s.id, change)}
               onToggle={() => {
                 if (missingLoad(s, exercise)) focusField(s.id, "load");
@@ -1196,6 +1203,8 @@ function useTight() {
   }, []);
 }
 
+const anyDone = (w: Workout) => w.exercises.some((e) => e.sets.some((s) => s.completed));
+
 export function WorkoutLive() {
   const state = useStore();
   const t = useT();
@@ -1227,7 +1236,7 @@ export function WorkoutLive() {
     if (!w && !leaving.current) leavePage("/");
   }, [w]);
   if (!w) return null;
-  const gym = state.profile.default_gym_id ? state.gyms.get(state.profile.default_gym_id) : [...state.gyms.values()][0];
+  const gym = gymInUse(state);
   const apply = (next: Workout) => save("workout", next, { local: true });
   const current = nextSet(w);
   const reopened = state.reopened?.id === w.id ? state.reopened : null;
@@ -1238,8 +1247,13 @@ export function WorkoutLive() {
   const byHand = hand.turn === turn ? hand.open : {};
   const isOpen = (id: string) => byHand[id] ?? (reopened !== null || block.includes(id));
   const finish = async () => {
-    if (!recordingSet(w.id) && !w.exercises.some((e) => e.sets.some((s) => s.completed))) {
-      void ask({ text: t("workout.finishEmpty") });
+    if (!recordingSet(w.id) && !anyDone(w)) {
+      if (reopened) void ask({ text: t("workout.finishEmpty") });
+      else if (await ask({ text: t("workout.finishNothing"), action: t("workout.discard"), danger: true })) {
+        // A set ticked on the watch while the question was open is not thrown away.
+        const now = activeWorkout();
+        if (now?.id === w.id && !anyDone(now)) drop();
+      }
       return;
     }
     const text = current ? t(reopened ? "workout.saveConfirm" : "workout.finishConfirm") : reopened ? null : t("workout.finishAll");
@@ -1259,7 +1273,9 @@ export function WorkoutLive() {
   const discard = async () => {
     if (!(await ask({ text: t(reopened ? "workout.discardChanges" : "workout.discardConfirm"), action: t(reopened ? "workout.undoChanges" : "workout.discard"), danger: true }))) return;
     // The watch may have finished it, or started another one, while the question was open.
-    if (activeWorkout()?.id !== w.id) return;
+    if (activeWorkout()?.id === w.id) drop();
+  };
+  const drop = () => {
     leaving.current = true;
     reportRest(null);
     discardLocalWorkout(w.id);

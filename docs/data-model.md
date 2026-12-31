@@ -1,6 +1,6 @@
 # Data model
 
-Contract version: **0.46** (draft) · Status: under review
+Contract version: **0.47** (draft) · Status: under review
 
 This document defines the entities shared by the web app, the Android app (Room
 database), the backend and the MCP server. It is the contract that every component's
@@ -112,7 +112,8 @@ people who train in the same place keep one inventory instead of two copies.
 | `notes` | text? | |
 
 A user's `default_gym_id` (on `user`) names the gym used for validation and plate
-maths when a routine or workout does not say otherwise: it is the gym **in use**, their own or a shared one, one at a time. Stations and equipment carry
+maths when a routine or workout does not say otherwise: it is the gym **in use**, their own or a shared one, one at a time.
+Without it, the only gym the user owns is in use; with none or several of their own, none is. A gym of somebody else is never in use unless chosen. Stations and equipment carry
 `gym_id` instead of `user_id`.
 
 ### `station`
@@ -642,3 +643,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.44 | `animation_gears`: the version shown is chosen on each exercise |
 | 0.45 | `api_token.coached` |
 | 0.46 | `duration_left_s` and `duration_right_s` on a set held on each side; `unilateral` in the catalog |
+| 0.47 | Without `default_gym_id` only a gym of one's own can be in use |

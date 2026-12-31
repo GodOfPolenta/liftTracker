@@ -71,7 +71,7 @@ export function pages(): string[] {
   const routine = `/routines/${first("routine")}`;
   return [
     "/", "/routines", "/history", "/progress", "/people",
-    routine, `${routine}/edit`, `${routine}/share`, `${routine}/qr`, "/routine",
+    routine, `${routine}/edit`, `${routine}/share`, `${routine}/qr`, "/routine", "/ready", "/ready/machines",
     `/history/${first("workout")}`, `/history/${first("workout")}/routine`, `/cardio/${cardio}`,
     `/exercise/${exercise}`, "/progress/health", "/progress/heart",
     "/assistant", "/people/invite", "/people/code", "/people/copy",

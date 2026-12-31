@@ -63,17 +63,12 @@ function active(state: State): Workout | undefined {
   return state.activeWorkoutId ? state.workouts.get(state.activeWorkoutId) : undefined;
 }
 
-function gymOf(state: State) {
-  const id = state.profile.default_gym_id;
-  return id ? state.gyms.get(id) : [...state.gyms.values()][0];
-}
-
 /** What a workout looks like on the watch, whichever it is. */
 function contextOf(state: State) {
   const locale = pickLocale(state.profile.locale, navigator.languages);
   return {
     exercises: state.exercises,
-    gym: gymOf(state),
+    gym: gymInUse(state),
     locale,
     naming: nameLocale(state.profile, locale),
     units: unitsOf(state.profile, locale),
@@ -267,7 +262,7 @@ function apply(events: WatchEvent[], watch: string): void {
 
 function tick(id: string, mine: WatchEvent[]): void {
   const usual = (exerciseId: string) => getState().exercises.get(exerciseId)?.default_load_mode ?? "total";
-  const stored = storedLoads(unitsOf(getState().profile, "en"), (exerciseId) => loadsFor(gymOf(getState()), getState().exercises.get(exerciseId)));
+  const stored = storedLoads(unitsOf(getState().profile, "en"), (exerciseId) => loadsFor(gymInUse(getState()), getState().exercises.get(exerciseId)));
   const state = getState();
   const closed = late.get(id);
   if (closed) {

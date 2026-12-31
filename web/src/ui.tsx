@@ -55,7 +55,7 @@ export function useT(): T {
   return (key, vars) => translate(locale, key, vars);
 }
 
-export function exerciseCount(t: T, r: Routine): string {
+export function exerciseCount(t: T, r: Pick<Routine, "content">): string {
   const n = r.content.exercises.length;
   return n === 1 ? t("routines.exercisesOne") : t("routines.exercises", { n });
 }

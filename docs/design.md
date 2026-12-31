@@ -178,12 +178,17 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - An assistant that asks to connect gets one page: who asks, what it will read and where that goes, two choices (changing data, health
   data) and two buttons. Health data start off. For a site we do not know there is a warning with a border in the danger
   colour, changing data starts off too, and the main button is the one that refuses.
-- After the first profile is created, a short list says what is worth doing next. All of it can be skipped.
+- After the first profile is created, a short list says what is worth doing next. All of it can be skipped. Once the person has gone to the routines from
+  there, the list does not come back.
+- The first page of the phone apps and the page of the server speak to who was invited too, not only to who runs a server. They never name a token. "Test connection" is there only
+  when there is something to test. A server that does not answer comes with what to check: the network at home, the address and the connection elsewhere.
 
 ## Gyms
 
 - A person uses one gym at a time, their own or one shared with them. The list in "Gym and rest" says which one is in use, and
   each of the others has a button to use it.
+- Describing a gym is never asked for to make a routine or to train.
+- Without a choice the gym in use is the only one the person owns. Somebody else's is never used unasked: while one is shared and none is in use, a line on the home page offers it. It goes once opened. The first gym somebody makes is ticked for use when none is in use.
 - Someone else's gym is a page to read, with the same **Edit** button as everywhere. Pressing it says whose it is and
   offers a copy to change, which becomes the gym in use. There is no other way to change it, and nothing is refused after it was typed.
 - A QR code gives a copy, to people outside the group too: whoever scans it sees what is in the gym, then takes it with one button.
@@ -196,6 +201,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 
 ## Routine
 
+- Who has no routine finds "Choose a ready routine" ("Scegli una scheda pronta") under the button that creates one, on the home page and among the routines. The page has three rows named by
+  what one can use: machines, dumbbells, nothing. It asks nothing and saves nothing until the routine is taken (`shared-routine.md`, "Ready routines"). With a routine, sent or made, the button is gone.
 - A tap on a routine opens a page to read it. "Start" stays the main button; "Change routine" ("Modifica scheda") and "Share routine" ("Condividi scheda") are large buttons, and so is "Delete routine"
   ("Elimina scheda") at the end, in the danger colour, which asks before it deletes.
 - Under the name, small: from whom it was received, and whether it was changed since.
@@ -223,6 +230,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - In a group and not sharing yet, the button that shares is the main one. With more groups, or once it is on, it is a box to tick.
 - Under what friends see stand three boxes: heart rate and routine notes on at first, session notes off, because they are more private. They are there before the button that shares, and under the box once it is on.
   Nobody is asked anything of this when they first open the app.
+- Who is in a group and has finished no workout yet finds a line on the home page that leads to "People", without names. It goes once opened. At most one such line shows: the one about the gym comes first.
+  With no routine yet it stands under the buttons, because neither is needed to begin.
 - A coach who asks shows as one line on the home page and as a dot on the tab, until "Accept" or "Not now". After "Not now" the request stays at the end of the page.
 
 ## Looking at someone else
@@ -281,6 +290,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Open, it has a frame and a title ("Set 2 of 4") in the same columns, load and reps in large digits one above the other, each between "−" and "+", and under
   them the button that ticks it, "✓ Done" ("✓ Fatta"), or "Remove the tick" ("Togli la spunta") on a set that has it. It is the only place where a set is ticked.
   "kg per hand" and "reps each side" are said under the digits only. A set held for a time also has "Start the timer" there.
+- In the first working set of an exercise never done, with no load, one line says how to begin: enter the weight, light, with 3 or 4 reps left. For a load per hand it adds that one dumbbell is written. No number is
+  suggested. Not on machines that help. The kinds of set and the estimated 1RM are explained in one line where they appear.
+- "Finish" ("Termina") with no set ticked offers "Discard workout" instead of a refusal. A finished workout opened again keeps the notice.
 - "−" and "+" go to the nearest load that the gym in use can make with its bars, plates and dumbbells; for a cable or a machine by the step the gym
   says, or 2.5 kg.
 - Everything that can be pressed has the grey or the dark ground of a button, never a word with only a line under it. "…" always means the options of what it

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { askingCoaches, useAround } from "../lib/around";
+import { askingCoaches, GROUPS, isSeen, useAround } from "../lib/around";
 import { cardioPart } from "../lib/cardio";
 import { backupDue } from "../lib/backup";
 import { reportEvent } from "../lib/events";
 import { LOCAL_BUILD } from "../lib/local";
 import { capital, dates, minutes, nearDay, pastDay, time } from "../lib/format";
 import { uuidv7 } from "../lib/ids";
-import { gymInUse } from "../lib/gyms";
+import { gymInUse, sharedGyms } from "../lib/gyms";
 import { muscleSets } from "../lib/muscles";
 import { expectedS, roundedS } from "../lib/estimate";
 import { pausedSince } from "../lib/pause";
@@ -22,6 +22,7 @@ import { MainFigure } from "./BodyMap";
 import { YearCalendar } from "./Calendar";
 import { useCardio } from "./Cardio";
 import { AssistantButton } from "./Chat";
+import { ReadyEntry } from "./TakeRoutine";
 import { RoutineRow } from "./RoutineRow";
 import { machinePicture, WorkoutIcon } from "./WorkoutIcon";
 
@@ -122,12 +123,29 @@ export function Home() {
   const locale = useLocale();
   const when = useWhen();
   const active = activeWorkout(state);
-  const coach = askingCoaches(useAround().around)[0];
+  const { around } = useAround();
+  const coach = askingCoaches(around)[0];
   const received = useReceived();
   const wide = useWide();
   const correcting = active !== undefined && state.reopened?.id === active.id;
   const done = finished(state.workouts.values());
+  // What came with the invitation: shown until it was looked at once.
+  const gyms = gymInUse(state) ? [] : sharedGyms(state).filter((g) => !isSeen(state.me?.id, g.id));
+  const groups = around?.groups ?? [];
+  const invited = done.length === 0 && groups.length > 0 && !groups.some((g) => g.friends) && !isSeen(state.me?.id, GROUPS);
   const [next, ...others] = routinesInTurn(state.routines.values(), done);
+  // Under the buttons of who has no routine: neither is needed to begin.
+  const offered = gyms.length > 0 ? (
+    <button className="banner" onClick={() => navigate(gyms.length === 1 ? `/more/gym/${gyms[0]!.id}` : "/more/training")}>
+      {gyms.length === 1 ? t("home.gym", { gym: gyms[0]!.name }) : t("home.gyms")}
+      <Icon name="next" size={20} />
+    </button>
+  ) : invited && (
+    <button className="banner" onClick={() => navigate("/people")}>
+      {t("home.group")}
+      <Icon name="next" size={20} />
+    </button>
+  );
   const label = (r: Routine) => {
     const { why, day } = turnOf(r, done);
     if (why === "today") return t("home.today");
@@ -181,6 +199,7 @@ export function Home() {
           <Icon name="next" size={20} />
         </button>
       )}
+      {(active || next) && offered}
       {active ? (
         <Hero
           label={capital(correcting ? t("home.correcting", { day: pastDay(active.started_at, locale) }) : onHold !== null ? t("home.paused", { time: time(new Date(onHold).toISOString(), locale) }) : t("home.started", { time: time(active.started_at, locale) }))}
@@ -217,6 +236,8 @@ export function Home() {
               <button className={received.length === 0 ? "primary big" : "big"} onClick={() => navigate(`/routines/${uuidv7()}`)}>
                 {t("home.createFirst")}
               </button>
+              {received.length === 0 && state.proposals.length === 0 && <ReadyEntry />}
+              {offered}
             </>
           )}
           <div className="rows">

@@ -621,6 +621,7 @@ keep = (
     "tracking_type",
     "category",
     "default_load_mode",
+    "unilateral",
     "media_ref",
 )
 for e in catalog:

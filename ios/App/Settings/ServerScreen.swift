@@ -40,8 +40,10 @@ struct ServerScreen: View {
                 PrimaryButton(L("action_save"), action: { model.save() })
                     .disabled(model.claiming)
                 claimResults
-                SecondaryButton(L("server_test"), action: { model.test() })
-                    .disabled(!model.canTest)
+                if model.showsTest {
+                    SecondaryButton(L("server_test"), action: { model.test() })
+                        .disabled(!model.canTest)
+                }
                 results
                 if model.saved && place == .settings {
                     SecondaryButton(L("server_remove"), danger: true) { askRemove = true }
@@ -116,7 +118,7 @@ struct ServerScreen: View {
 
     @ViewBuilder private var claimResults: some View {
         if model.claiming { Paragraph(L("pair_connecting")) }
-        if let failure = model.claimFailure { Paragraph(Self.text(failure), color: Palette.danger) }
+        if let failure = model.claimFailure { Paragraph(text(failure), color: Palette.danger) }
     }
 
     @ViewBuilder private var results: some View {
@@ -124,7 +126,7 @@ struct ServerScreen: View {
         if model.testing { Paragraph(L("server_testing")) }
         if let status = model.status {
             Paragraph(
-                Self.text(status, code: model.httpCode),
+                Self.text(status, code: model.httpCode, advised: model.mayNeedLocalNetwork),
                 color: status == .ok ? Palette.ok : Palette.danger)
         }
         if model.mayNeedLocalNetwork {
@@ -133,22 +135,23 @@ struct ServerScreen: View {
         }
     }
 
-    private static func text(_ failure: ClaimResult) -> String {
+    private func text(_ failure: ClaimResult) -> String {
         switch failure {
         case .wrongCode: L("pair_wrong_code")
         case .tooManyAttempts: L("pair_too_many")
         case .serverTooOld: L("pair_server_too_old")
-        case .unreachable: L("server_test_unreachable")
+        case .unreachable: L(model.mayNeedLocalNetwork ? "server_unreachable_local" : "server_test_unreachable")
         case let .unexpected(code): L("server_test_other", String(code))
         case .connected: L("server_test_ok")
         }
     }
 
-    nonisolated static func text(_ status: ConnectionStatus, code: Int?) -> String {
+    /// `advised`: what to check stands beside it already.
+    nonisolated static func text(_ status: ConnectionStatus, code: Int?, advised: Bool) -> String {
         switch status {
         case .ok: L("server_test_ok")
         case .unauthorized: L("server_test_unauthorized")
-        case .unreachable: L("server_test_unreachable")
+        case .unreachable: L(advised ? "server_unreachable_local" : "server_test_unreachable")
         case .other: L("server_test_other", String(code ?? 0))
         }
     }
