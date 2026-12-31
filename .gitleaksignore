@@ -3,3 +3,6 @@ c627005451f0b4314a0be1bcd81516a861ad6d01:android/core/src/test/kotlin/io/github/
 c627005451f0b4314a0be1bcd81516a861ad6d01:android/app/src/test/kotlin/io/github/lifttracker/app/garmin/GarminGateTest.kt:generic-api-key:14
 2688948211e93cd97e24d5a9c1563fd3e41660e0:android/app/src/test/kotlin/io/github/lifttracker/app/garmin/GarminGateRoutinesTest.kt:generic-api-key:13
 e243537a47b31a4bede8474aea56ff7e30c58317:android/app/src/test/kotlin/io/github/lifttracker/app/garmin/GarminGateRoutinesTest.kt:generic-api-key:13
+# Invented secrets of invitations in tests, never issued by a server.
+5fba39f6857a78a6db7c16df7f70f12f0d39ef6c:android/app/src/test/kotlin/io/github/lifttracker/app/web/AppLinkTest.kt:generic-api-key:24
+5fba39f6857a78a6db7c16df7f70f12f0d39ef6c:web/src/lib/invitation.test.ts:generic-api-key:5
