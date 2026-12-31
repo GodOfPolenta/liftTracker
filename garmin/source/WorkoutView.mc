@@ -317,9 +317,19 @@ class WorkoutView extends WatchUi.View {
             paragraph(dc, _height * 72 / 100, lines(dc, text(Rez.Strings.allow_desc), font), font, _muted);
             return;
         }
+        if (_app.asksPhone()) {
+            choice(dc, text(Rez.Strings.which_phone), text(Rez.Strings.android), _panel, false);
+            button(dc, DO_CONNECT);
+            startMark(dc);
+            return;
+        }
+        if (_app.showsAndroid()) {
+            var code = _app.showsError() ? " (" + Lang.format(text(Rez.Strings.error), [_app.link.lastCode]) + ")" : "";
+            message(dc, text(Rez.Strings.no_app), text(Rez.Strings.no_app_desc) + code, 53);
+            return;
+        }
         if (_app.offersSignIn()) {
-            var code = server || _app.link.lastCode == 0 ? "" : " (" + _app.link.lastCode + ")";
-            message(dc, text(server ? Rez.Strings.ended : Rez.Strings.no_app), text(server ? Rez.Strings.ended_desc : Rez.Strings.no_app_desc) + code, 46);
+            message(dc, text(Rez.Strings.ended), text(Rez.Strings.ended_desc), 46);
             button(dc, DO_CONNECT);
             startMark(dc);
             return;
@@ -356,10 +366,18 @@ class WorkoutView extends WatchUi.View {
             yes = done == 0 ? Rez.Strings.delete : Rez.Strings.finish_save;
             lineOf(dc, _height * 42 / 100, done == 0 ? text(Rez.Strings.no_sets) : ofSets(done, session.view[:sets].size()), [Graphics.FONT_XTINY], _muted);
         }
-        paragraph(dc, _height * 21 / 100, lines(dc, text(ask), Graphics.FONT_TINY), Graphics.FONT_TINY, _text);
-        var half = _height / 10;
         var deletes = session.finishing() && session.setsDone() == 0;
-        dc.setColor(deletes ? _remove : _panel, Graphics.COLOR_TRANSPARENT);
+        choice(dc, text(ask), text(yes), deletes ? _remove : _panel, session.finishing());
+        button(dc, DO_GO_ON);
+    }
+
+    // A question, and the answer of UP. The other is the button at the bottom. `more`: a line stands between the two.
+    private function choice(dc, ask, yes, colour, more) {
+        var asked = lines(dc, ask, Graphics.FONT_TINY);
+        var top = more ? _height * 21 / 100 : _height * 33 / 100 - (asked.size() - 1) * dc.getFontHeight(Graphics.FONT_TINY) * 45 / 100;
+        paragraph(dc, top, asked, Graphics.FONT_TINY, _text);
+        var half = _height / 10;
+        dc.setColor(colour, Graphics.COLOR_TRANSPARENT);
         var side = width / 9;
         dc.fillRoundedRectangle(side, numbersMiddle - half, width - side * 2, half * 2, half);
         var x = width / 2;
@@ -369,8 +387,7 @@ class WorkoutView extends WatchUi.View {
             x += half / 2;
             keyMark(dc, 188, 172);
         }
-        draw(dc, x, numbersMiddle, fitting(dc, text(yes), [Graphics.FONT_TINY, Graphics.FONT_XTINY], width - side * 2 - half * 5 / 2), text(yes), _text);
-        button(dc, DO_GO_ON);
+        draw(dc, x, numbersMiddle, fitting(dc, yes, [Graphics.FONT_TINY, Graphics.FONT_XTINY], width - side * 2 - half * 5 / 2), yes, _text);
     }
 
     private function hasUpButton() {

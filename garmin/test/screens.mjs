@@ -93,6 +93,8 @@ const scenes = {
   endedworkout: (o) => { const w = served(o, 200, { ...answer(), q: 0, t: 0 }).wait(5, 118).reply(403, {}); return w; },
   nogarmin: (o) => served(o, -104, null),
   noserver: (o) => served(o, -300, null),
+  android: (o) => { const w = new Watch(o).wait(1).reply(-300, null); w.app.chooseAndroid(); return w; },
+  androiderror: (o) => { const w = new Watch(o).wait(1).reply(-1001, null); w.app.chooseAndroid(); return w.wait(61).reply(-1001, null); },
   closed: (o) => new Watch(o).wait(1).reply(-300, null),
 };
 const watches = { round: {}, italian: { language: "it" }, amoled: { size: 416, amoled: true }, square: { size: 320, height: 360, amoled: true, buttons: false } };

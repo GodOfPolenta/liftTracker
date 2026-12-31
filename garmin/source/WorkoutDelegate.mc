@@ -46,6 +46,10 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             if (at[1] >= _view.numbersTop) {
                 agree();
             }
+        } else if (_app.asksPhone()) {
+            if (at[1] >= _view.numbersTop) {
+                _app.chooseAndroid();
+            }
         } else if (at[1] >= _view.numbersTop && session.current() != null) {
             var right = at[0] >= _view.width / 2;
             if (session.twoNumbers() && right != session.repsChosen) {
@@ -104,6 +108,8 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
     private function up() {
         if (_app.session.asking(System.getTimer())) {
             agree();
+        } else if (_app.asksPhone()) {
+            _app.chooseAndroid();
         } else if (!turn(-1)) {
             step(1);
         }
@@ -147,7 +153,7 @@ class WorkoutDelegate extends WatchUi.InputDelegate {
             WatchUi.requestUpdate();
             return true;
         }
-        if (session.workout() == null && _app.leaveSignIn()) {
+        if (session.workout() == null && (_app.leaveSignIn() || _app.leaveAndroid())) {
             return true;
         }
         if (session.showsSaved()) {

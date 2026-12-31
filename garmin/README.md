@@ -35,14 +35,14 @@ An update is a new file copied over the old one.
 
 1. On the phone there must be Garmin Connect, connected to the watch, and liftTracker. In the settings of liftTracker, *Watch*, turn on
    **Use a Garmin watch**.
-2. Open liftTracker on the watch, from the list of activities and apps. It shows a code of four digits: check that the phone shows the same one and tap **Connect**. Once only.
+2. Open liftTracker on the watch, from the list of activities and apps. The first time it asks which phone you have: press UP for **Android**. Then it shows a code of four digits: check that the phone shows the same one and tap **Connect**. Once only.
 
 ## Connect with an iPhone
 
 It needs liftTracker with a server whose address starts with `https`, and that the phone reaches from the gym. Once only:
 
 1. On the iPhone, in liftTracker open *Settings, Devices*, tap **Connect a Garmin watch** and then **Copy the line**.
-2. On the watch open liftTracker and press START on **Use an iPhone**. If it is not there, hold UP: it is in the menu.
+2. On the watch open liftTracker and press START on **iPhone**. If it is not there, hold UP: it is in the menu.
 3. On the iPhone tap the notification of Garmin Connect and paste the line on the page that opens.
 
 Garmin Connect must stay open, at least in the background. With the iPhone locked the sets stay on the watch's screen and in the server, and enter the workout when

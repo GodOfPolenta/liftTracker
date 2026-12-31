@@ -143,13 +143,23 @@ An iPhone app cannot listen inside the phone while it is closed, and Garmin Conn
 snapshot of the page for the watch, and what the watch sends for the page. It applies nothing: the page still owns the workout.
 It needs a server with an `https` address that the phone reaches. Garmin Connect must be running, at least in the background.
 
+### The first start
+
+Without a server, a routine or a workout, and until the Android app has answered once, the watch asks "Which phone do you have?":
+
+- **Android** (UP): what to turn on in the app, without a button; after a minute also the number of the last error. The choice is kept, and BACK returns to the question.
+- **iPhone** (START): the page below.
+
+The watch asks the Android app from the first second, whatever is chosen, every 5 s while it is being connected. The code of `403` takes the place of
+the question, of the instructions and of a sign-in in progress. After an answer of the Android app the question does not come back; the menu has the iPhone.
+
 ### Connecting
 
 No address is written in the watch app. It is asked for on the phone, on a page that Garmin Connect opens:
 
 1. In liftTracker, *Settings > Devices > Connect a Garmin watch* asks for a pairing code (`api.md`, "Access") and shows one line to copy:
    `https://<server> <code>`.
-2. On the watch, "Use an iPhone" (offered at the first start, when the Android app does not answer, and in the menu) starts Garmin's sign-in (`makeOAuthRequest`) on a page of the project, `https://polentalabs.github.io/liftTracker/garmin/`.
+2. On the watch, "iPhone", the answer of START to "Which phone do you have?" ("The first start"), or "Use with an iPhone" in the menu, starts Garmin's sign-in (`makeOAuthRequest`) on a page of the project, `https://polentalabs.github.io/liftTracker/garmin/`.
    It is a file without a server behind it (`web/demo/garmin/`). It takes that line and sends a form to the server it names; nobody else sees it.
 3. `POST /garmin/connect`, `application/x-www-form-urlencoded`, fields `address` and `code`. The server uses the code up and answers `303` to
    `https://localhost/?address=<host, port and path>&key=<token>`. Garmin Connect recognises that address, does not open it, and hands the two values to the watch.
@@ -218,10 +228,11 @@ workout is among the finished ones, there is no `w`.
 | Next and previous routine | DOWN, UP | a swipe up or down |
 | Start a routine, close "Saved" | START | the button at the bottom |
 | Menu: undo the last set, finish, connect, close | hold UP | hold the screen |
-| "Use an iPhone", "Connect" without a workout | START | the button at the bottom |
+| "Which phone do you have?" | UP for Android, START for iPhone | the two buttons |
+| "Connect", "Try again" without a workout | START | the button at the bottom |
 
 During a workout BACK does not close the app, so that a press too many does not end it: with one number or none it does nothing.
-Without a workout it leaves the connecting, goes back to the first routine, or closes the app. Watches with touch and without UP and DOWN close with BACK, as all their apps do.
+Without a workout it leaves the connecting, goes back from the instructions for Android to the question, goes back to the first routine, or closes the app. Watches with touch and without UP and DOWN close with BACK, as all their apps do.
 
 The look is that of `design.md`, with the fonts of the system. Screens of 64 colours get the nearest of theirs, and white on grey for
 "Undo" and "Cancel", because their light red cannot be read there. What differs from the other watches, because it is used by keys: a frame around the number that UP and DOWN change, and a short arc beside START while there is no rest. During a rest the planned

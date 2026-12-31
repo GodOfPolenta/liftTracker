@@ -16,6 +16,7 @@ class Link {
     const WORKOUT_MS = 5000;
     const IDLE_MS = 10000;
     const AGAIN_MS = 2000;
+    const OFTEN_MS = 5000;
     const LOST_MS = 30000;
     const LONGEST_MS = 30000;
 
@@ -24,6 +25,8 @@ class Link {
     var lastCode = 0;
     // Null for the app on the phone, or the address of a server without https://.
     var server = null;
+    // Somebody is connecting the watch and looks at it: it goes on asking often.
+    var often = false;
     private var _key;
     private var _onAnswer;
     private var _next = 0;
@@ -100,10 +103,11 @@ class Link {
 
     function failed(why, ticks) {
         state = why;
-        _pause = _pause == 0 ? 5000 : _pause * 2;
-        if (_pause > LONGEST_MS || why == LINK_NOT_ALLOWED) {
-            // Waiting to be allowed, the person is looking: it goes on asking often.
-            _pause = why == LINK_NOT_ALLOWED ? 5000 : LONGEST_MS;
+        _pause = _pause == 0 ? OFTEN_MS : _pause * 2;
+        if (often || why == LINK_NOT_ALLOWED) {
+            _pause = OFTEN_MS;
+        } else if (_pause > LONGEST_MS) {
+            _pause = LONGEST_MS;
         }
         plan(ticks + _pause);
     }

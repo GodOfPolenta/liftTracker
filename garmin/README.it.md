@@ -29,14 +29,14 @@ Per aggiornare, copia il file nuovo sopra quello vecchio.
 
 1. Sul telefono servono Garmin Connect, collegata all'orologio, e liftTracker. Nelle impostazioni di liftTracker, *Orologio*, attiva
    **Usa un orologio Garmin**.
-2. Apri liftTracker sull'orologio, dall'elenco di attività e app. Mostra un codice di quattro cifre: controlla che il telefono mostri lo stesso e tocca **Collega**. Una volta sola.
+2. Apri liftTracker sull'orologio, dall'elenco di attività e app. La prima volta chiede che telefono hai: premi SU per **Android**. Poi mostra un codice di quattro cifre: controlla che il telefono mostri lo stesso e tocca **Collega**. Una volta sola.
 
 ## Collegare con un iPhone
 
 Serve liftTracker con un server che ha un indirizzo che inizia con `https` e che il telefono raggiunge dalla palestra. Una volta sola:
 
 1. Sull'iPhone, in liftTracker apri *Impostazioni, Dispositivi*, tocca **Collega un orologio Garmin** e poi **Copia la riga**.
-2. Sull'orologio apri liftTracker e premi START su **Ho un iPhone**. Se non c'è, tieni premuto SU: è nel menu.
+2. Sull'orologio apri liftTracker e premi START su **iPhone**. Se non c'è, tieni premuto SU: è nel menu.
 3. Sull'iPhone tocca la notifica di Garmin Connect e incolla la riga nella pagina che si apre.
 
 Garmin Connect deve restare aperta, almeno in secondo piano. Con l'iPhone bloccato le serie restano sullo schermo dell'orologio e nel server, ed entrano nell'allenamento
