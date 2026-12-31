@@ -162,7 +162,7 @@ Google asks for some of these already in the internal test, for others only late
 | Health Connect, heart | Heart rate, at rest, its variability, VO₂ max: how hard a workout was and how the person recovers |
 | Health Connect, activity | Steps, exercise, distance, elevation, speed: days with sport outside the gym |
 | Health Connect, sleep | Recovery, next to the training of the day before |
-| Foreground service `connectedDevice` | Keeps the Bluetooth link to a treadmill or a watch during a workout with the screen off. Started by the person; stopping it would lose the recording |
+| Foreground service `connectedDevice` | Keeps the Bluetooth link to a treadmill or a watch during a workout with the screen off, and the link to a Garmin watch as long as the person keeps that option on. Started by the person; stopping it would lose the recording or the link |
 | Foreground service `mediaPlayback` | Plays a beep of a second at the end of a rest, if the person turned it on |
 | Exact alarms | The app is a rest timer: the end of a rest has to be signalled on the second with the screen off |
 

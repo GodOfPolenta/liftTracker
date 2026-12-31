@@ -23,7 +23,11 @@ watch ── Bluetooth ── Garmin Connect (phone) ── http://127.0.0.1:287
   so it is reported for its Android app, and it is still to be seen with this one. Garmin's simulator refuses it with `-1001` until "Use Device HTTPS Requirements" is off. No library of Garmin is in our app.
 - The watch asks, the phone answers: the phone cannot start a message, and cannot open the app on the watch.
 - The Android app listens on `127.0.0.1` only, so nothing outside the phone can reach it, and only while the option "Use a Garmin
-  watch" is on. During a workout a foreground service keeps it alive.
+  watch" is on.
+- **As long as the option is on, a foreground service keeps the app answering,** with or without a workout. Without it Android freezes the app
+  a few seconds after others came in front of it: the connection is still accepted, but nobody answers, and the first link never
+  happens. The service shows a silent notification. If Android ends it, it usually starts it again; after a restart of the phone, or a forced stop, liftTracker has to be opened once.
+- While a watch asks to connect, a tap on that notification opens the page with the question.
 - Every answer has a `Content-Length` and is not chunked, which Garmin Connect does not read.
 
 | | |
