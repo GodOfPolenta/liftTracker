@@ -302,6 +302,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Open, it has a frame and a title ("Set 2 of 4") in the same columns, load and reps in large digits one above the other, each between "−" and "+", and under
   them the button that ticks it, "✓ Done" ("✓ Fatta"), or "Remove the tick" ("Togli la spunta") on a set that has it. It is the only place where a set is ticked.
   "kg per hand" and "reps each side" are said under the digits only. A set held for a time also has "Start the timer" there.
+- Closed, an exercise says one short line under its name: still to do "4 sets · 8–10 · 75 kg", finished what was done, each load once with its unit and
+  then the reps of the sets in a row that had it, "90 kg × 5, 5, 5, 4", "8 kg per hand × 15, 15, 15", "60 kg × 10 · 70 kg × 8". Without a load "10, 9, 7 reps".
+  A line breaks between two loads or two sets, never inside a load.
 - In the first working set of an exercise never done, with no load, one line says how to begin: enter the weight, light, with 3 or 4 reps left. For a load per hand it adds that one dumbbell is written. No number is
   suggested. Not on machines that help. The kinds of set and the estimated 1RM are explained in one line where they appear.
 - "Finish" ("Termina") with no set ticked offers "Discard workout" instead of a refusal. A finished workout opened again keeps the notice.

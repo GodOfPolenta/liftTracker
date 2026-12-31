@@ -71,7 +71,7 @@ import { readySound } from "./Rest";
 import { AssistantButton } from "./Chat";
 import { ProposedChange } from "./ProposedChange";
 import { ExercisePicker } from "./ExercisePicker";
-import { setText, sidesText } from "./setText";
+import { setsDoneText, setText, sidesText } from "./setText";
 
 /** Nothing of it is held one in each hand, so "per hand" would mean nothing. */
 function wholeLoad(exercise: Exercise): boolean {
@@ -972,7 +972,7 @@ function ExerciseCard(props: {
   const planned = timedText(plan ?? {}, u);
   const goal = repsText(plan) || (planned && sides ? `${planned} ${t("set.eachSide")}` : planned);
   const closedText = finished
-    ? work.map((s) => setText(s, u, t, exercise).replaceAll(" ", "\u00a0")).join(" · ")
+    ? setsDoneText(work, u, t, exercise)
     : [doneCount > 0 ? t("workout.progress", { done: doneCount, sets: setsText(t, work.length) }) : setsText(t, work.length), goal, work[0]?.load_kg != null ? u.load(work[0].load_kg) : ""]
         .filter(Boolean)
         .join(" · ");
