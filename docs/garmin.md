@@ -145,7 +145,7 @@ It needs a server with an `https` address that the phone reaches. Garmin Connect
 
 ### The first start
 
-Without a server, a routine or a workout, and until the Android app has answered once, the watch asks "Which phone do you have?":
+Without a server, a routine or a workout, and until the Android app has answered once, the watch asks "Which phone?":
 
 - **Android** (UP): what to turn on in the app, without a button; after a minute also the number of the last error, 0 when nothing has answered. The choice is kept, and BACK returns to the question.
 - **iPhone** (START): the page below.
@@ -159,7 +159,7 @@ No address is written in the watch app. It is asked for on the phone, on a page 
 
 1. In liftTracker, *Settings > Devices > Connect a Garmin watch* asks for a pairing code (`api.md`, "Access") and shows one line to copy:
    `https://<server> <code>`.
-2. On the watch, "iPhone", the answer of START to "Which phone do you have?" ("The first start"), or "Use with an iPhone" in the menu, starts Garmin's sign-in (`makeOAuthRequest`) on a page of the project, `https://polentalabs.github.io/liftTracker/garmin/`.
+2. On the watch, "iPhone", the answer of START to "Which phone?" ("The first start"), or "Use with an iPhone" in the menu, starts Garmin's sign-in (`makeOAuthRequest`) on a page of the project, `https://polentalabs.github.io/liftTracker/garmin/`.
    It is a file without a server behind it (`web/demo/garmin/`). It takes that line and sends a form to the server it names; nobody else sees it.
    It says where the line is. On an Android phone it first gives the steps for the Android app, which has no line to copy; "I use liftTracker in the browser" shows the field.
 3. `POST /garmin/connect`, `application/x-www-form-urlencoded`, fields `address` and `code`. The server uses the code up and answers `303` to
@@ -229,7 +229,7 @@ workout is among the finished ones, there is no `w`.
 | Next and previous routine | DOWN, UP | a swipe up or down |
 | Start a routine, close "Saved" | START | the button at the bottom |
 | Menu: undo the last set, finish, connect, close | hold UP | hold the screen |
-| "Which phone do you have?" | UP for Android, START for iPhone | the two buttons |
+| "Which phone?" | UP for Android, START for iPhone | the two buttons |
 | "Connect", "Try again" without a workout | START | the button at the bottom |
 
 During a workout BACK does not close the app, so that a press too many does not end it: with one number or none it does nothing.

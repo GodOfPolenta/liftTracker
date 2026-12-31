@@ -29,7 +29,7 @@
     <string id="no_phone_desc">Open Garmin Connect on the phone</string>
     <string id="no_server">The server doesn't answer</string>
     <string id="no_server_desc">Check the phone's connection</string>
-    <string id="which_phone">Which phone do you have?</string>
+    <string id="which_phone">Which phone?</string>
     <string id="android">Android</string>
     <string id="iphone">iPhone</string>
     <string id="sign_in">On the iPhone</string>

@@ -167,7 +167,7 @@ class LiftTrackerApp extends Application.AppBase {
         return link.server == null && session.workout() == null && !session.showsSaved() && routines.current(Clock.today()) == null;
     }
 
-    // "Which phone do you have?" From the first second: with an iPhone nobody would answer.
+    // "Which phone?" From the first second: with an iPhone nobody would answer.
     function asksPhone() {
         return connecting() && !signingIn() && !signInFailed && _phone == PHONE_UNKNOWN && (link.state == LINK_NEW || link.state == LINK_NO_APP);
     }
