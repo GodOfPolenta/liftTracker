@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { repsUnit } from "../lib/routine";
 import { LOCAL_BUILD } from "../lib/local";
 import { other } from "../lib/other";
 import { request } from "../lib/api";
@@ -224,7 +225,8 @@ export function ExerciseProgress(props: { id: string }) {
                         <td>{t(`progress.${k}`)}</td>
                         <td className="right">
                           <b>{(k === "e1rm" ? u.weight : u.load)(Math.round(r.value * 10) / 10)}</b>
-                          {r.reps ? ` × ${r.reps}` : ""}
+                          {/* An estimate or a volume was not lifted for those reps. */}
+                          {k === "max_load" && r.reps ? ` × ${repsUnit(r.reps, t)}` : ""}
                         </td>
                         <td className="right muted">{short(r.at)}</td>
                       </tr>
@@ -236,7 +238,7 @@ export function ExerciseProgress(props: { id: string }) {
                     .map(([load, r]) => (
                       <tr key={load}>
                         <td>{u.load(Number(load))}</td>
-                        <td className="right">× {r.value}</td>
+                        <td className="right">× {repsUnit(r.value, t)}</td>
                         <td className="right muted">{short(r.at)}</td>
                       </tr>
                     ))}
@@ -291,7 +293,7 @@ export function ExerciseProgress(props: { id: string }) {
                         </a>
                       </td>
                       <td className="right">
-                        {isCardioExercise(exercise) ? timedText(x, u) : `${setsText(t, x.sets)}${x.max_load_kg !== null ? ` · ${u.load(x.max_load_kg)}` : x.reps ? ` · ${x.reps} ${t("set.reps")}` : ""}`}
+                        {isCardioExercise(exercise) ? timedText(x, u) : `${setsText(t, x.sets)}${x.max_load_kg !== null ? ` · ${u.load(x.max_load_kg)}` : x.reps ? ` · ${repsUnit(x.reps, t)}` : ""}`}
                       </td>
                       <td className="right muted">{x.e1rm_kg !== null ? u.number(u.shownWeight(x.e1rm_kg)) : ""}</td>
                     </tr>

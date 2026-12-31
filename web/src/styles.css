@@ -457,6 +457,7 @@ button.show + button.row { padding-left: 14px; }
 /* No animation, only words. */
 .play .icon.words { fill: none; stroke-width: 2; }
 .fold-head b { font: 700 1.3rem/1.1 var(--display); }
+.fold-head .load-line { display: block; }
 .fold-head .icon.done { color: var(--ok); stroke-width: 2.8; }
 .fold-head .turn { transition: transform 0.15s; }
 .fold-head [aria-expanded="true"] .turn { transform: rotate(90deg); }

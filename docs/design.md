@@ -302,6 +302,9 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
 - Open, it has a frame and a title ("Set 2 of 4") in the same columns, load and reps in large digits one above the other, each between "−" and "+", and under
   them the button that ticks it, "✓ Done" ("✓ Fatta"), or "Remove the tick" ("Togli la spunta") on a set that has it. It is the only place where a set is ticked.
   "kg per hand" and "reps each side" are said under the digits only. A set held for a time also has "Start the timer" there.
+- Closed, an exercise says under its name what is to do, "4 sets · 8–10 reps · 75 kg", or, finished, what was done: a line for each load, with the reps of
+  the sets in a row that had it, "90 kg × 5, 5, 5, 4 reps", "8 kg per hand × 15, 15, 15 reps"; without a load "10, 9, 7 reps". A long line breaks only after
+  the load or between two sets. No table: it takes more height for equal sets, repeats their load and has no room for more than five.
 - In the first working set of an exercise never done, with no load, one line says how to begin: enter the weight, light, with 3 or 4 reps left. For a load per hand it adds that one dumbbell is written. No number is
   suggested. Not on machines that help. The kinds of set and the estimated 1RM are explained in one line where they appear.
 - "Finish" ("Termina") with no set ticked offers "Discard workout" instead of a refusal. A finished workout opened again keeps the notice.
@@ -513,7 +516,7 @@ buttons. The same thing has the same name everywhere:
 | Pause the workout, paused | Metti in pausa l'allenamento, in pausa |
 | Resume (a workout) | Riprendi |
 
-Loads read `90 kg × 8`, a goal `6–8`, times `2:30`, durations `46 min`. Italian uses the decimal
+Loads read `90 kg × 8 reps` (`90 kg × 8 rip.`), a goal `6–8 reps`; the unit is left out only under a title or beside a field that says it, as in the column "last time". Times read `2:30`, durations `46 min`. Italian uses the decimal
 comma. Buttons that delete ask first, and say what is lost.
 What deletes, discards or disconnects always looks like a button: the shape of the other buttons, with its words in the danger
 colour. Never red words alone. By itself on a page it is as wide as the page and as high as the large buttons ("Remove set", "Discard workout",

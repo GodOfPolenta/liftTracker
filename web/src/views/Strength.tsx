@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useRef, useState } from "react";
+import { repsUnit } from "../lib/routine";
 import { dates, kg, minutes } from "../lib/format";
 import type { MessageKey } from "../lib/messages";
 import { loggedName } from "../lib/search";
@@ -111,8 +112,8 @@ export function Strength() {
   start.setDate(start.getDate() + 55);
 
   const percent = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${kg(Math.abs(Math.round(value)), locale)}%`;
-  const moreReps = (n: number) => t("strength.reps", { n: `${n > 0 ? "+" : "−"}${Math.abs(n)}` });
-  const set = (b: Best) => (b.load_kg ? `${u.load(b.load_kg)} × ${b.reps}` : t("strength.reps", { n: b.reps }));
+  const moreReps = (n: number) => repsUnit(`${n > 0 ? "+" : "−"}${Math.abs(n)}`, t);
+  const set = (b: Best) => (b.load_kg ? `${u.load(b.load_kg)} × ${repsUnit(b.reps, t)}` : repsUnit(b.reps, t));
   const short = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(dates(locale), { day: "numeric", month: "short", year: "2-digit" });
   const loaded = data?.exercises.filter((e) => e.measure !== "reps" && e.change_percent !== null).length ?? 0;
   // One exercise that tripled its load must not flatten the bars of the others.
