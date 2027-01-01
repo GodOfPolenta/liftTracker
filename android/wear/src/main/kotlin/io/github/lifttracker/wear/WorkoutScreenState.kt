@@ -129,6 +129,10 @@ data class SetToDo(
     val resting: Boolean = false,
     /** The numbers were called back during a rest, which returns by itself. */
     val numbersAsked: Boolean = false,
+    /** File of the exercise's icon, before the first set of an exercise of which none is done; else null. */
+    val picture: String? = null,
+    /** The picture is large in the middle now. */
+    val pictureUp: Boolean = false,
 ) {
     fun missingReps(picked: Int?): Boolean = !noReps && picked == null
 
@@ -291,6 +295,7 @@ private fun setToDo(
     val handReps = turnedReps?.takeIf { it.setId == set.id && it.planned == set.reps }
     val loadOptions = WatchWorkout.loadOptions(WatchWorkout.loadsOf(view.workout, set), set.load)
     val handLoad = turnedLoad?.takeIf { it.setId == set.id && it.planned == set.load && it.load in loadOptions }
+    val timer = set.startedMs?.takeIf { exercise.timed }?.let { heldTimer(it, nowMs) }
     return SetToDo(
         workoutId = view.workout.id,
         setId = set.id,
@@ -312,9 +317,10 @@ private fun setToDo(
         group = exercise.group,
         timed = exercise.timed,
         goalS = set.goalS,
-        timer = set.startedMs?.takeIf { exercise.timed }?.let { heldTimer(it, nowMs) },
+        timer = timer,
         recording = set.recording,
         cardio = if (exercise.cardio) cardioState(set, exercise, nowMs) else null,
         next = WatchList.next(view),
+        picture = pictureOf(view, set.ex).takeIf { timer == null },
     )
 }

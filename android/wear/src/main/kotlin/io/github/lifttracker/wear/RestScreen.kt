@@ -80,6 +80,7 @@ internal fun BoxScope.RestOrNumbers(
     set: SetToDo,
     side: Dp,
     hasWheels: Boolean,
+    picture: () -> Float,
     numbers: @Composable BoxScope.() -> Unit,
 ) {
     // Compose does without the animation when those of the system are turned off.
@@ -91,6 +92,7 @@ internal fun BoxScope.RestOrNumbers(
     val ask = LocalAskNumbers.current
     val open = { ask(set.setId) }
     var openedMs by remember(set.setId) { mutableStateOf<Long?>(null) }
+    val turnsAway = rememberTurnAway(set)
     var touchedMs by remember(set.setId) { mutableLongStateOf(SystemClock.uptimeMillis()) }
     RestReturns(set.numbersAsked, touchedMs) { ask(null) }
     val touches =
@@ -106,6 +108,7 @@ internal fun BoxScope.RestOrNumbers(
     Box(
         Modifier.fillMaxSize().then(touches).onPreRotaryScrollEvent { event ->
             touchedMs = SystemClock.uptimeMillis()
+            if (turnsAway(event.uptimeMillis)) return@onPreRotaryScrollEvent true
             val since = openedMs?.let { event.uptimeMillis - it }
             val swallowed = swallowsTurn(set.resting, since)
             if (set.resting) {
@@ -115,15 +118,26 @@ internal fun BoxScope.RestOrNumbers(
             swallowed
         },
     ) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = if (set.resting) 0f else numbersAlpha(fade.value) }
-                // Not read out while they cannot be seen.
-                .then(if (set.resting) Modifier.clearAndSetSemantics {} else Modifier),
-            content = numbers,
-        )
-        if (shown) Rest(set, side, { if (set.resting) 1f else restAlpha(fade.value) }, open, takesCrown = !hasWheels)
+        Box(Modifier.fillMaxSize().underPicture(set.pictureUp, picture)) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = if (set.resting) 0f else numbersAlpha(fade.value) }
+                    // Not read out while they cannot be seen.
+                    .then(if (set.resting) Modifier.clearAndSetSemantics {} else Modifier),
+                content = numbers,
+            )
+            if (shown) {
+                Rest(
+                    set,
+                    side,
+                    { if (set.resting) 1f else restAlpha(fade.value) },
+                    open,
+                    takesCrown = !hasWheels,
+                )
+            }
+        }
+        PictureLayer(set, side, picture, takesCrown = !hasWheels)
     }
 }
 
@@ -153,9 +167,7 @@ private fun BoxScope.Rest(
     onOpen: () -> Unit,
     takesCrown: Boolean,
 ) {
-    val group = if (set.group == null) 0.dp else GROUP_ROOM
-    val saved = if (tightHeader(set, side)) TIGHT_SAVED else 0.dp
-    val top = side * HEADER_TOP + HEADER_ROOM + group - saved
+    val top = middleTop(set, side)
     val below = if (set.next == null) 0.dp else THEN_HEIGHT + thenAir(side)
     // Without wheels nothing else would hear the crown.
     val crown = remember { FocusRequester() }
@@ -258,4 +270,14 @@ private fun valuesStyle(
             .map { base.copy(fontSize = it, lineHeight = it * VALUES_LINE) }
     return sizes.firstOrNull { measurer.measure(text, it, softWrap = false, maxLines = 1).size.width <= room }
         ?: sizes.last()
+}
+
+/** Where the middle starts, under the lines on top. */
+internal fun middleTop(
+    set: SetToDo,
+    side: Dp,
+): Dp {
+    val group = if (set.group == null) 0.dp else GROUP_ROOM
+    val saved = if (tightHeader(set, side)) TIGHT_SAVED else 0.dp
+    return side * HEADER_TOP + HEADER_ROOM + group - saved
 }

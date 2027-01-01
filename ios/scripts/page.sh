@@ -15,20 +15,20 @@ else
   echo "No page in web/dist-local: this app will only work with a server (see README.md)"
 fi
 
-# The icons of the exercises for the watch app; those of the folder `drawn` are not used there. watchOS does not read
-# WebP, so they become PNG, at the largest size drawn (54 points, two pixels each).
+# The icons of the exercises for the watch app; those of the folder `drawn` are not used there. Small JPEGs, at the largest
+# size drawn (96 points, two pixels each).
 icons=build/icons/exercise-icons
 rm -rf "$icons"
 mkdir -p "$icons/woman"
-if command -v sips >/dev/null; then
+if [[ "$(uname)" == Darwin ]]; then
   for folder in . woman; do
-    find "../web/public/exercise-icons/$folder" -maxdepth 1 -name '*.webp' -print0 \
-      | xargs -0 -P 8 -I{} sh -c 'sips -s format png -Z 108 "$1" --out "$2/$(basename "$1" .webp).png" >/dev/null' _ {} "$icons/$folder"
+    swift scripts/icons.swift "../web/public/exercise-icons/$folder" "$icons/$folder" 192
   done
   # As many as there are, or the watch would silently miss some.
-  made=$(find "$icons" -name '*.png' | wc -l)
+  made=$(find "$icons" -name '*.jpg' | wc -l)
   wanted=$(find ../web/public/exercise-icons -name '*.webp' -not -path '*/drawn/*' | wc -l)
   [[ "$made" -eq "$wanted" ]] || { echo "Only $made of $wanted icons for the watch app"; exit 1; }
+  echo "Icons for the watch app: $((made)), $(du -sk "$icons" | cut -f1) KB"
 else
-  echo "No sips here: the watch app will have no icons"
+  echo "Not a Mac: the watch app will have no icons"
 fi

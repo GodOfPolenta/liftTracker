@@ -81,6 +81,7 @@ internal data class ScreenActions(
     val onGoOn: () -> Unit,
     val onClose: () -> Unit,
     val onList: () -> Unit,
+    val onPictureGone: (String) -> Unit = {},
 )
 
 @Composable
@@ -185,6 +186,7 @@ private fun Workout(
             WorkoutStatus.update { it.copy(turnedLoad = turned) }
         },
         onMore = actions.onMore,
+        onPictureGone = actions.onPictureGone,
         onFinish = actions.onFinish,
         onList = actions.onList,
         onNumbers = { setId -> WorkoutStatus.update { it.copy(numbersSetId = setId) } },

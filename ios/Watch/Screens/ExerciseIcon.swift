@@ -15,7 +15,7 @@ enum ExerciseIcons {
     /// Nil without a name, or for one that the page knows and this app does not carry.
     static func file(_ name: String?) -> URL? {
         guard let name else { return nil }
-        return Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "exercise-icons")
+        return Bundle.main.url(forResource: name, withExtension: "jpg", subdirectory: "exercise-icons")
     }
 
     static func cached(_ file: URL, pixels: Int) -> CGImage? {

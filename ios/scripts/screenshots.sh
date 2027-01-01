@@ -88,7 +88,7 @@ for size in 'SE.*40mm' 'SE.*44mm'; do
   for screen in none set rest rest-over superset warmup bodyweight long undo complete held-goal held-side held-lead held-running \
     held-load cardio cardio-idle cardio-goal cardio-free cardio-far cardio-far-set cardio-rest cardio-no-heart dimmed-cardio \
     stop dimmed dimmed-held more home home-long home-one list picked finish delete hint all-done saved \
-    dimmed-home superset-next superset-hint rest-superset rest-long rest-held rest-load exercises exercises-done dimmed-superset; do
+    dimmed-home superset-next superset-hint rest-superset rest-long rest-held rest-load exercises exercises-done dimmed-superset picture picture-superset picture-held; do
     shoot "$watch" $app.watchkitapp "$name-$screen" 4 -demo "$screen" -AppleLanguages "(it)" -AppleLocale it_IT
   done
   xcrun simctl shutdown "$watch"

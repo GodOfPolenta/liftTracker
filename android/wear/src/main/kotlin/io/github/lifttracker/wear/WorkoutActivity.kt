@@ -227,6 +227,18 @@ private fun Content(
     val intercepts = list.value != null || canFinish || inLists
     // The swipe to the right: the system's own dismiss is off (themes.xml), so that it can be read here.
     BackHandler(enabled = intercepts, onBack = goBack)
+    val shown =
+        watchScreen(
+            ambient,
+            screen,
+            question != null,
+            routine?.let { nav },
+            status.loaded,
+            listOpen = list.value != null,
+        )
+    // Above the screens, so that leaving the workout one never replays a picture.
+    val pictures = remember { PictureMemory() }
+    val drawn = withPicture(screen, pictures, hidden = shown != WatchScreen.WORKOUT)
     // The box may keep the first function it was given.
     val dismissed by rememberUpdatedState { if (intercepts) goBack() else onDismiss() }
     BasicSwipeToDismissBox(onDismissed = { dismissed() }) { isBackground ->
@@ -240,17 +252,9 @@ private fun Content(
         }
         val asked = question
         WatchScreenContent(
-            shown =
-                watchScreen(
-                    ambient,
-                    screen,
-                    asked != null,
-                    routine?.let { nav },
-                    status.loaded,
-                    listOpen = list.value != null,
-                ),
+            shown = shown,
             status = status,
-            screen = screen,
+            screen = drawn,
             routine = routine,
             question = asked,
             actions =
@@ -263,6 +267,7 @@ private fun Content(
                     onGoOn = { question = null },
                     onClose = onClose,
                     onList = { list.value = openWorkoutList(context, status.view) },
+                    onPictureGone = pictures::gone,
                 ),
         )
     }

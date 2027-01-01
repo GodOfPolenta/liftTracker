@@ -1,5 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.awt.Color
+import java.awt.RenderingHints
+import java.awt.image.BufferedImage
+import javax.imageio.IIOImage
+import javax.imageio.ImageIO
+import javax.imageio.ImageWriteParam
+
+buildscript {
+    repositories {
+        maven("https://repo1.maven.org/maven2/")
+        mavenCentral()
+    }
+    dependencies {
+        classpath(libs.imageio.webp)
+    }
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -71,8 +87,10 @@ android {
     }
 }
 
-// The icons of the exercises, from the web app: the same everywhere, no copies in the repository.
-abstract class CopyExerciseIcons
+// The icons of the exercises, from the web app: the same everywhere, no copies in the repository. Small JPEGs on their
+// light ground, at the largest size drawn: less than half the room of the files of the web app.
+@CacheableTask
+abstract class MakeExerciseIcons
     @Inject
     constructor(
         private val files: FileSystemOperations,
@@ -90,22 +108,63 @@ abstract class CopyExerciseIcons
         abstract val assets: DirectoryProperty
 
         @TaskAction
-        fun copy() {
+        fun make() {
             files.delete { delete(assets) }
-            files.copy {
-                from(iconFiles)
-                into(assets.dir("exercise-icons"))
+            // Plugins on the class path of a build script are not found by themselves.
+            val reader =
+                com.twelvemonkeys.imageio.plugins.webp
+                    .WebPImageReaderSpi()
+            val from = icons.get().asFile
+            val to = assets.dir("exercise-icons").get().asFile
+            iconFiles.files.parallelStream().forEach { file ->
+                val image =
+                    ImageIO.createImageInputStream(file).use { input ->
+                        reader.createReaderInstance().run {
+                            this.input = input
+                            read(0).also { dispose() }
+                        }
+                    }
+                val small = BufferedImage(SIDE, SIDE, BufferedImage.TYPE_INT_RGB)
+                small.createGraphics().run {
+                    color = Color(STAGE)
+                    fillRect(0, 0, SIDE, SIDE)
+                    setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
+                    drawImage(image, 0, 0, SIDE, SIDE, null)
+                    dispose()
+                }
+                val target = to.resolve(file.relativeTo(from).path.removeSuffix(".webp") + ".jpg")
+                target.parentFile.mkdirs()
+                val writer = ImageIO.getImageWritersByFormatName("jpeg").next()
+                ImageIO.createImageOutputStream(target).use { output ->
+                    writer.output = output
+                    val quality =
+                        writer.defaultWriteParam.apply {
+                            compressionMode = ImageWriteParam.MODE_EXPLICIT
+                            compressionQuality = QUALITY
+                        }
+                    writer.write(null, IIOImage(small, null, null), quality)
+                }
+                writer.dispose()
             }
+        }
+
+        private companion object {
+            /** 88 dp on the sharpest watches, and half the side of the files of the web app. */
+            const val SIDE = 192
+            const val QUALITY = 0.8f
+
+            /** `stage` in docs/design.md. */
+            const val STAGE = 0xEEF0F2
         }
     }
 
 androidComponents {
     onVariants { variant ->
-        val copy =
-            tasks.register<CopyExerciseIcons>("copy${variant.name.replaceFirstChar(Char::uppercase)}ExerciseIcons") {
+        val make =
+            tasks.register<MakeExerciseIcons>("make${variant.name.replaceFirstChar(Char::uppercase)}ExerciseIcons") {
                 icons.set(rootProject.layout.projectDirectory.dir("../web/public/exercise-icons"))
             }
-        variant.sources.assets?.addGeneratedSourceDirectory(copy, CopyExerciseIcons::assets)
+        variant.sources.assets?.addGeneratedSourceDirectory(make, MakeExerciseIcons::assets)
     }
 }
 

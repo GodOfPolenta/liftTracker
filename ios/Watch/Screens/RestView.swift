@@ -84,7 +84,11 @@ private struct RestView: View {
                               isHapticFeedbackEnabled: false)
         .digitalCrownAccessory(.hidden)
         .focusEffectDisabled()
-        .onAppear { Task { @MainActor in hearsCrown = true } }
+        .task {
+            // The turn of the crown that sent the icon away does not bring the numbers too.
+            try? await Task.sleep(for: .milliseconds(pictureOutMs))
+            if !Task.isCancelled { hearsCrown = true }
+        }
         .onChange(of: crown) { _, turned in if abs(turned) >= 1 { onOpen() } }
         .onTapGesture { SwipeGuard.tap(onOpen) }
         .accessibilityElement(children: .combine)
