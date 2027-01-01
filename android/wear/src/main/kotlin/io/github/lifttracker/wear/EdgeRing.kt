@@ -84,11 +84,14 @@ internal fun EdgeRing(
     }
 }
 
-/** When the wrist comes up the numbers fade in at their new places, while the ring of the [rest] stays as it is. */
+/**
+ * When the wrist comes up the screen fades in. A rest keeps its places, so it only grows brighter over the dimmed
+ * screen; else the ring, if any, stays as it is and the numbers fade in at their new places.
+ */
 @Composable
 internal fun FadesInOnWaking(
     ambient: Boolean,
-    rest: RestCountdown?,
+    screen: WorkoutScreenState,
     content: @Composable () -> Unit,
 ) {
     val opened = remember { booleanArrayOf(false) }
@@ -100,7 +103,10 @@ internal fun FadesInOnWaking(
     LaunchedEffect(shown) { shown.animateTo(1f, tween(WAKE_MS)) }
     val fading by remember(shown) { derivedStateOf { shown.value < 1f } }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
+        val inPlace = screen.set?.resting == true
+        if (fading && inPlace) AmbientWorkoutScreen(screen)
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) { content() }
-        if (fading && rest != null && rest.leftS > 0) RestRing(rest)
+        val ring = screen.set?.takeUnless { inPlace || it.cardio?.running == true }?.rest
+        if (fading && ring != null && ring.leftS > 0) RestRing(ring)
     }
 }

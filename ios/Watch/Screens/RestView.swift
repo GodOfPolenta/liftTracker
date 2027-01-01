@@ -73,7 +73,7 @@ private struct RestView: View {
 
     var body: some View {
         GeometryReader { room in
-            content(room.size.height)
+            RestMiddle(set: set, metrics: metrics, height: room.size.height)
                 .frame(width: room.size.width, height: room.size.height)
         }
         .padding(.horizontal, metrics.side)
@@ -97,8 +97,15 @@ private struct RestView: View {
         .accessibilityAction { onOpen() }
         .offersExercises()
     }
+}
 
-    private func content(_ height: CGFloat) -> some View {
+/// The time left and the values to do, as large as the height allows.
+private struct RestMiddle: View {
+    let set: SetToDo
+    let metrics: Metrics
+    let height: CGFloat
+
+    var body: some View {
         // The line of the font is taller than the digits, and is not given more than they need.
         let heights = metrics.restDigits.map { $0 * 0.85 }
         let chosen = restTimeSize(room: height - metrics.valueSizes[0] * 1.2, heights: heights.map { Double($0) })
@@ -121,6 +128,34 @@ private struct RestView: View {
                 set.restValues(size: sizes[sizes.count - 1])?.lineLimit(2).multilineTextAlignment(.center)
             }
         }
+    }
+}
+
+/// The rest with the wrist down: what stands there with the wrist up, in the same places, in grey and without button.
+struct DimmedRest: View {
+    let set: SetToDo
+    let metrics: Metrics
+
+    var body: some View {
+        VStack(spacing: 3) {
+            VStack(spacing: 0) {
+                Color.clear.frame(height: metrics.topBand)
+                SetHeader(set: set, metrics: metrics, hint: .none, resting: true, moves: false)
+            }
+            VStack(spacing: 3) {
+                GeometryReader { room in
+                    RestMiddle(set: set, metrics: metrics, height: room.size.height)
+                        .frame(width: room.size.width, height: room.size.height)
+                }
+                .padding(.horizontal, metrics.side)
+                // These two only hold their places.
+                if let next = set.next { ThenLine(next: next, metrics: metrics).hidden() }
+            }
+            ConfirmButton(undo: .none, metrics: metrics, onConfirm: {}, onUndo: {}).hidden()
+        }
+        .foregroundStyle(Palette.text)
+        .opacity(0.66)
+        .allowsHitTesting(false)
     }
 }
 

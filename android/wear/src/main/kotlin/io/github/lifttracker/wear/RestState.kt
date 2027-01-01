@@ -21,6 +21,9 @@ fun showsRest(
     return running && something && !missing && set.setId != numbersSetId
 }
 
+/** With the wrist down the rest keeps its places. The numbers that had been asked for cannot be changed there. */
+fun dimsInPlace(set: SetToDo): Boolean = showsRest(set, numbersSetId = null)
+
 /** How long the rest takes to give way to the numbers. */
 const val REST_FADE_MS = 300
 

@@ -76,9 +76,12 @@ struct WorkoutScreen: View {
                 EdgeRing(fraction: ring, cornerRadius: metrics.cornerRadius, dimmed: dimmed,
                          color: cardio.reached ? Palette.ok : Palette.text)
             }
-            // When the wrist comes up the rest of the screen fades in, while the ring stays as it is.
+            // When the wrist comes up the screen fades in, while the ring stays as it is. A rest keeps its places too.
             ZStack(alignment: .topLeading) {
-                if dimmed {
+                if dimmed, let set = state.set, showsRest(set, numbersSetId: nil) {
+                    DimmedRest(set: set, metrics: metrics)
+                        .transition(.asymmetric(insertion: .identity, removal: .opacity))
+                } else if dimmed {
                     DimmedView(state: state, routine: routine, metrics: metrics)
                         .transition(.identity)
                 } else {

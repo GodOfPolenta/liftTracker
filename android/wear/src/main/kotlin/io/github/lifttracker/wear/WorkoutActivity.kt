@@ -251,7 +251,7 @@ private fun Content(
             question = null
         }
         val asked = question
-        FadesInOnWaking(ambient, screen.set?.takeUnless { it.cardio?.running == true }?.rest) {
+        FadesInOnWaking(ambient, screen) {
             WatchScreenContent(
                 shown = shown,
                 status = status,

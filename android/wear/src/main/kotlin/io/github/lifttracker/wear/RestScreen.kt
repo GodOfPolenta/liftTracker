@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
@@ -167,8 +169,6 @@ private fun BoxScope.Rest(
     onOpen: () -> Unit,
     takesCrown: Boolean,
 ) {
-    val top = middleTop(set, side)
-    val below = if (set.next == null) 0.dp else THEN_HEIGHT + thenAir(side)
     // Without wheels nothing else would hear the crown.
     val crown = remember { FocusRequester() }
     if (takesCrown && set.resting) LaunchedEffect(crown) { crown.requestFocus() }
@@ -184,7 +184,7 @@ private fun BoxScope.Rest(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .padding(top = top, bottom = BOTTOM_ROOM + below)
+            .restPlace(set, side)
             .then(if (takesCrown) Modifier.focusRequester(crown).focusable() else Modifier)
             .then(tap)
             .graphicsLayer { alpha = fade() },
@@ -192,6 +192,31 @@ private fun BoxScope.Rest(
     ) {
         val room = maxHeight
         LimitedTextSize { RestValues(set, side, room) }
+    }
+}
+
+/** Between the lines on top and what is above the button. */
+private fun Modifier.restPlace(
+    set: SetToDo,
+    side: Dp,
+): Modifier {
+    val below = if (set.next == null) 0.dp else THEN_HEIGHT + thenAir(side)
+    return padding(top = middleTop(set, side), bottom = BOTTOM_ROOM + below)
+}
+
+/** The rest with the wrist down: the same as with the wrist up, in the same places, in grey and without button. */
+@Composable
+internal fun BoxScope.DimmedRest(
+    set: SetToDo,
+    side: Dp,
+) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
+        // The time left stands large below, also when the numbers had been asked for.
+        SetHeader(set.copy(resting = true), side, hint = null, picture = { 0f }, dimmed = true)
+        BoxWithConstraints(Modifier.fillMaxSize().restPlace(set, side), contentAlignment = Alignment.Center) {
+            val room = maxHeight
+            LimitedTextSize { RestValues(set, side, room) }
+        }
     }
 }
 
