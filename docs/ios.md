@@ -106,7 +106,7 @@ Messages are those of `watch-protocol.md`, unchanged JSON, carried by WatchConne
   `speed` is due. Only while the workout session runs: without it watchOS suspends the app with the wrist down. So without
   the Health permission nothing is measured.
 - **Next exercise, list of the workout and rest** (`watch-protocol.md`, "Next exercise and list of the workout", and `design.md`) as on Wear OS. The arrow at
-  the top left closes the list too. The icons are in the watch app, made from those of the web app when the project is generated (`scripts/page.sh`): PNG, because watchOS does not read WebP.
+  the top left closes the list too. The icons are in the watch app, made from those of the web app when the project is generated (`scripts/page.sh`): JPEG of 192 pixels on the light ground, because watchOS does not read WebP.
 - "More" on the watch holds the test mode, the heart rate permission and the version: no switch to open with the workout, no
   sensor and no heart rate strap, which are only in the Wear OS app.
 
@@ -167,3 +167,4 @@ server reachable.
 | 0.12 | Links `lifttracker://pair` |
 | 0.13 | Links `lifttracker://join/…`; the first page starts from the invitation |
 | 0.14 | Next exercise, list of the workout and rest with the values to do on the watch |
+| 0.15 | The icon of a new exercise, large for a moment, on the watch |

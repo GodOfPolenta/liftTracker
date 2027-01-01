@@ -21,3 +21,21 @@ public func showsRest(_ set: SetToDo, numbersSetId: String?) -> Bool {
 public func restTimeSize(room: Double, heights: [Double]) -> Int {
     heights.firstIndex { $0 <= room } ?? heights.count - 1
 }
+
+/// How long the icon of a new exercise is shown in all, and of it what it takes to come and to go.
+public let pictureMs: Int64 = 2_500
+public let pictureInMs: Int64 = 250
+public let pictureOutMs: Int64 = 300
+
+/// With this much rest left, or less, it would only be in the way.
+public let pictureLeastRestS: Int64 = 5
+
+/// Whether the icon of the exercise is up; `pastSetId` is the set whose icon has had its turn.
+public func showsPicture(_ set: SetToDo, pastSetId: String?) -> Bool {
+    set.picture != nil && set.setId != pastSetId
+}
+
+/// Whether a set that has just come due goes without its icon: it came `unseen`, or its rest is about to end.
+public func picturePast(_ set: SetToDo, unseen: Bool) -> Bool {
+    unseen || (set.rest.map { $0.leftS <= pictureLeastRestS } ?? false)
+}

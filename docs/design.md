@@ -435,7 +435,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   flat: 4 thick, round ends, text colour on line colour, the same part left.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
-  counting on. Name of the exercise on one line, no charts, and the icon of the exercise only in the list of the workout, below.
+  counting on. Name of the exercise on one line, no charts, and the icon of the exercise only in the two places below.
 - On the treadmill one press ends everything: "Stop and save" on its screen, or the tick of its set on the
   phone or on the watch. The belt starts only from its screen, after a large countdown with "Cancel".
 - On the watch a set held for a time shows its goal large, then the seconds in its place; the button says "Start", "Cancel", "Stop".
@@ -456,8 +456,12 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   and under it the load and reps to do ("22 kg × 10 reps"), or "Goal 1:00" ("Obiettivo 1:00") with the load before it. The first line has the set and the reps aimed at, without the
   time. A tap anywhere in that middle, or the crown, brings back the numbers to change, with the time left in the first line; the first step of the crown only does that. After 8 s untouched the rest comes back, with what was chosen. They are there from the start
   when a value is missing. The button is the one of the set. When the rest ends, time and line fade out, then the numbers fade in, 300 ms in all; "Go" is there at once, and
-  with animations turned off the change is immediate. Where room is short the time gets smaller, and nothing is cut. No icon here: beside the time it weighs too much and takes its room. Not with the wrist down. Not on Garmin.
-- The icons on the watch are the ones of the app, on `stage`, square with corners of about a quarter of the side: a circle cuts bars and machines. They are inside the watch app, so nothing more travels during a workout.
+  with animations turned off the change is immediate. Where room is short the time gets smaller, and nothing is cut. No icon beside the time: it weighs too much and takes its room. Not with the wrist down. Not on Garmin.
+- **A new exercise on the watch** is shown by its icon, large in the middle in place of the rest or of the numbers and of the "Then" line, for two and a half seconds in all: it comes in
+  250 ms, growing a little, and goes in 300 ms. Only before the first set of an exercise of which no set is done, warm-ups included: in a superset once for each exercise, not at every round. Header, edge of the rest and
+  button stay, and the rest goes on. A tap or the crown sends it away at once. It is not made up for later: not when the set came due with the wrist down or with the list open, nor with five seconds of rest
+  or less, nor with a screen reader. With animations turned off it comes and goes without moving. Not on cardio. Not on Garmin.
+- The icons on the watch are the ones of the app, on `stage`, square with corners of about a quarter of the side: a circle cuts bars and machines. They are inside the watch app, 192 pixels wide and already on `stage` (about 2 MB in all), so nothing more travels during a workout.
 - **The whole workout on the watch.** Swiping left during a workout opens the list of its exercises, on the one to do; the crown or the finger scrolls it. Above it "5 sets of 20 done". Each exercise has its
   icon at the left (32 dp, 28 on small watches; without one its place stays empty; not on Garmin), its name, on two lines if needed, and what was done or is to do under it, one line for each load (`watch-protocol.md`, "Next exercise and list of the workout"): done ones with the green tick, the one to do in a thin grey
   frame, those begun with the line in the text colour. It is only for looking: rows have no ground and cannot be pressed. The edge of a rest goes on around it.

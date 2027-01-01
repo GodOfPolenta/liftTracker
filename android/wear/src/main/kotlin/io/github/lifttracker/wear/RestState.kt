@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 package io.github.lifttracker.wear
 
+import io.github.lifttracker.core.watch.WatchView
+
 /**
  * Whether the rest is shown with the time left and the values to do: while it runs, before a set with load, reps or
  * a time to hold whose values are all known, until the numbers are asked for ([numbersSetId]). A cardio set has its
@@ -55,3 +57,36 @@ private const val REST_OUT = 0.4f
 fun restAlpha(left: Float): Float = ((left - (1 - REST_OUT)) / REST_OUT).coerceIn(0f, 1f)
 
 fun numbersAlpha(left: Float): Float = ((1 - REST_OUT - left) / (1 - REST_OUT)).coerceIn(0f, 1f)
+
+/** How long the picture of a new exercise stays, how long it takes to come and to go. */
+const val PICTURE_MS = 2_500L
+const val PICTURE_IN_MS = 250
+const val PICTURE_OUT_MS = 300
+
+/** With this much rest left or less, the picture is not shown any more. */
+const val PICTURE_LEAST_REST_S = 5L
+
+/** The icon of the exercise [ex], while none of its sets is done; not of cardio. */
+internal fun pictureOf(
+    view: WatchView,
+    ex: Int,
+): String? {
+    val exercise = view.workout.exercises[ex]
+    val begun = view.workout.sets.any { it.ex == ex && it.done }
+    return exercise.icon.takeIf { !begun && !exercise.cardio }
+}
+
+/** Whether the picture of [set] is shown: it has one, and [pastSetId] is not the set that had its turn. */
+fun showsPicture(
+    set: SetToDo,
+    pastSetId: String?,
+): Boolean = set.picture != null && set.setId != pastSetId
+
+/**
+ * Whether the picture is given up at the moment [set] comes due: with nobody to see it ([unseen]: wrist down, list
+ * open, screen reader), or with its rest almost over. It is not made up for later.
+ */
+fun picturePast(
+    set: SetToDo,
+    unseen: Boolean,
+): Boolean = unseen || (set.rest != null && set.rest.leftS <= PICTURE_LEAST_REST_S)

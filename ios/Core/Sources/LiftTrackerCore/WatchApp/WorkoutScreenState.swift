@@ -217,6 +217,8 @@ public struct SetToDo: Equatable, Sendable {
     public var cardio: CardioState?
     /// The exercise after this set, when it is another one.
     public var next: NextExercise?
+    /// File of the icon of its exercise, when none of the sets of that is done: a new one, shown for a moment.
+    public var picture: String?
 
     public func missingReps(_ picked: Int?) -> Bool { !noReps && picked == nil }
 
@@ -367,6 +369,8 @@ private func setToDo(_ view: WatchView, _ nowMs: Int64, _ turnedReps: TurnedReps
         timer: exercise.timed ? set.startedMs.map { HeldTimer(startedMs: $0, nowMs: nowMs) } : nil,
         recording: set.recording,
         cardio: exercise.cardio ? CardioState(set, exercise, nowMs: nowMs) : nil,
-        next: exercise.cardio ? nil : WatchList.next(view)
+        next: exercise.cardio ? nil : WatchList.next(view),
+        picture: exercise.cardio || exercise.timed && set.startedMs != nil
+            || view.workout.sets.contains { $0.ex == set.ex && $0.done } ? nil : exercise.icon
     )
 }

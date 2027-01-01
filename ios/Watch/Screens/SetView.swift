@@ -11,6 +11,7 @@ struct SetView: View {
     /// The set whose numbers were asked for during its rest.
     @Binding var numbersSetId: String?
 
+    @Environment(\.shownPicture) private var picture
     @FocusState private var focus: WheelField?
     /// The wheel last chosen: a rest takes the wheels away for a while.
     @State private var chosen: WheelField?
@@ -37,30 +38,34 @@ struct SetView: View {
                 Color.clear.frame(height: metrics.topBand)
                 SetHeader(set: set, metrics: metrics, hint: state.hint, resting: resting)
             }
-            RestOrNumbers(set: set, metrics: metrics, resting: resting, asked: $numbersSetId) {
-                HStack(spacing: 6) {
-                    if set.weighted {
-                        LoadWheel(set: set, metrics: metrics, focus: $focus, onTurn: actions.turnedLoad)
+            VStack(spacing: 3) {
+                RestOrNumbers(set: set, metrics: metrics, resting: resting, asked: $numbersSetId) {
+                    HStack(spacing: 6) {
+                        if set.weighted {
+                            LoadWheel(set: set, metrics: metrics, focus: $focus, onTurn: actions.turnedLoad)
+                        }
+                        if !set.noReps {
+                            ValueWheel(
+                                field: .reps,
+                                label: set.repsLabel,
+                                texts: set.repsOptions.map(Strings.reps),
+                                index: set.repsOptions.firstIndex(of: set.shownReps) ?? 0,
+                                metrics: metrics,
+                                focus: $focus
+                            ) { actions.turnedReps(set.repsOptions[$0]) }
+                        }
                     }
-                    if !set.noReps {
-                        ValueWheel(
-                            field: .reps,
-                            label: set.repsLabel,
-                            texts: set.repsOptions.map(Strings.reps),
-                            index: set.repsOptions.firstIndex(of: set.shownReps) ?? 0,
-                            metrics: metrics,
-                            focus: $focus
-                        ) { actions.turnedReps(set.repsOptions[$0]) }
-                    }
+                    .padding(.horizontal, metrics.side)
+                    .frame(maxHeight: .infinity)
                 }
-                .padding(.horizontal, metrics.side)
-                .frame(maxHeight: .infinity)
+                if let next = set.next { ThenLine(next: next, metrics: metrics) }
             }
-            if let next = set.next { ThenLine(next: next, metrics: metrics) }
+            .givesWayToPicture()
             ConfirmButton(undo: state.undo, metrics: metrics, onConfirm: confirm, onUndo: actions.undo)
         }
         .onAppear { chooseFocus() }
         .onChange(of: set.setId) { _, _ in chooseFocus() }
+        .onChange(of: picture.file) { _, now in if now == nil { chooseFocus(after: pictureOutMs) } }
         // The turn of the crown that brought the wheels back changes none of them.
         .onChange(of: resting) { _, now in if !now { chooseFocus(after: numbersSetId == nil ? 0 : restFadeMs) } }
         .onChange(of: focus) { _, now in if let now { chosen = now } }
@@ -72,7 +77,7 @@ struct SetView: View {
     private func chooseFocus(after ms: Int64 = 0) {
         Task { @MainActor in
             if ms > 0 { try? await Task.sleep(for: .milliseconds(ms)) }
-            if resting { return }
+            if resting || picture.file != nil { return }
             if chosen == .load && set.weighted || chosen == .reps && !set.noReps {
                 focus = chosen
             } else {

@@ -35,6 +35,18 @@ private const val CORNER_PART = 4
 
 private val cache = LruCache<String, ImageBitmap>(CACHED)
 
+/** Whether the app carries an icon of that name, without reading it. */
+internal fun hasExerciseIcon(
+    assets: AssetManager,
+    name: String,
+): Boolean =
+    try {
+        assets.open("$ICONS/$name.jpg").close()
+        true
+    } catch (_: IOException) {
+        false
+    }
+
 /** Decoded at the size it is drawn at; null without a file of that name. */
 private fun decode(
     assets: AssetManager,
@@ -43,7 +55,7 @@ private fun decode(
 ): ImageBitmap? =
     try {
         ImageDecoder
-            .decodeBitmap(ImageDecoder.createSource(assets, "$ICONS/$name.webp")) { decoder, _, _ ->
+            .decodeBitmap(ImageDecoder.createSource(assets, "$ICONS/$name.jpg")) { decoder, _, _ ->
                 decoder.setTargetSize(px, px)
             }.asImageBitmap()
     } catch (_: IOException) {

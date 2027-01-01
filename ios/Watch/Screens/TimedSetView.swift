@@ -19,12 +19,15 @@ struct TimedSetView: View {
                 Color.clear.frame(height: metrics.topBand)
                 SetHeader(set: set, metrics: metrics, hint: state.hint, resting: resting)
             }
-            RestOrNumbers(set: set, metrics: metrics, resting: resting, asked: $numbersSetId) {
-                middle
-                    .padding(.horizontal, metrics.side)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 3) {
+                RestOrNumbers(set: set, metrics: metrics, resting: resting, asked: $numbersSetId) {
+                    middle
+                        .padding(.horizontal, metrics.side)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                if let next = set.next { ThenLine(next: next, metrics: metrics) }
             }
-            if let next = set.next { ThenLine(next: next, metrics: metrics) }
+            .givesWayToPicture()
             button
         }
     }
@@ -41,8 +44,8 @@ struct TimedSetView: View {
                 big(goal, size: metrics.digits).frame(maxWidth: .infinity)
             }
             .task {
-                // The turn of the crown that brought the wheel back does not change it.
-                if numbersSetId == set.setId { try? await Task.sleep(for: .milliseconds(restFadeMs)) }
+                // The turn of the crown that brought the wheel back, or sent the icon away, does not change it.
+                try? await Task.sleep(for: .milliseconds(restFadeMs))
                 if !Task.isCancelled { focus = .load }
             }
         } else {

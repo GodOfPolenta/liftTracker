@@ -40,6 +40,7 @@ struct WorkoutScreen: View {
         .simultaneousGesture(swipe, including: canGoOn || goesBack ? .all : .subviews)
         .accessibilityAction(.escape) { if goesBack { moves.back() } }
         .environment(\.openExercises, canGoOn ? moves.openExercises : nil)
+        .introduces(state.set, hidden: dimmed || shown != .workout)
     }
 
     private var goesBack: Bool { !dimmed && (state.hasWorkout ? state.canFinish || shown == .exercises : canGoBack) }

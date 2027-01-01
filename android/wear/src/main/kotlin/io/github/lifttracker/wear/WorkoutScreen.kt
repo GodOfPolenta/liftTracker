@@ -128,6 +128,7 @@ fun WorkoutScreen(
     onFinish: () -> Unit,
     onList: () -> Unit = {},
     onNumbers: (setId: String?) -> Unit = {},
+    onPictureGone: (setId: String) -> Unit = {},
 ) {
     // Just back from the list, which closed by itself: the finger may still be on its way.
     val taps = !state.listJustClosed
@@ -136,7 +137,11 @@ fun WorkoutScreen(
     val start = { if (taps) onStart() }
     val cancel = { if (taps) onCancel() }
     val openList = onList.takeIf { state.hasWorkout }
-    CompositionLocalProvider(LocalOpenList provides openList, LocalAskNumbers provides onNumbers) {
+    CompositionLocalProvider(
+        LocalOpenList provides openList,
+        LocalAskNumbers provides onNumbers,
+        LocalPictureGone provides onPictureGone,
+    ) {
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).swipeLeft(openList)) {
             val side = maxWidth
             val set = state.set
@@ -190,9 +195,10 @@ private fun BoxScope.SetContent(
         return
     }
 
-    SetHeader(set, side, hintText(state))
+    val picture = rememberPictureProgress(set)
+    SetHeader(set, side, hintText(state), picture)
     val wheels = set.weighted || !set.noReps
-    RestOrNumbers(set, side, hasWheels = wheels) {
+    RestOrNumbers(set, side, hasWheels = wheels, picture) {
         if (wheels) ValuePickers(set, loadState, repsState, side, repsSelected) { repsSelected = it }
     }
 
@@ -218,10 +224,11 @@ private fun BoxScope.SetHeader(
     set: SetToDo,
     side: Dp,
     hint: Int?,
+    picture: () -> Float,
 ) {
     // Open at the bottom, where the button is.
     set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
-    set.next?.let { ThenLine(it, side) }
+    set.next?.let { ThenLine(it, side, Modifier.underPicture(set.pictureUp, picture)) }
     LimitedTextSize {
         Column(
             modifier =
@@ -321,9 +328,10 @@ private fun BoxScope.TimedContent(
     onCancel: () -> Unit,
     onLoadTurned: (TurnedLoad) -> Unit,
 ) {
-    SetHeader(set, side, hintText(state))
+    val picture = rememberPictureProgress(set)
+    SetHeader(set, side, hintText(state), picture)
     val timer = set.timer
-    RestOrNumbers(set, side, hasWheels = timer == null && set.weighted) {
+    RestOrNumbers(set, side, hasWheels = timer == null && set.weighted, picture) {
         TimedMiddle(set, side, onLoadTurned)
     }
 
@@ -479,13 +487,14 @@ internal fun thenAir(side: Dp): Dp = if (side < ROOMY_SIDE) 0.dp else THEN_AIR
 private fun BoxScope.ThenLine(
     next: NextExercise,
     side: Dp,
+    modifier: Modifier = Modifier,
 ) {
     val then =
         next.place?.let { stringResource(R.string.workout_then_place, it) } ?: stringResource(R.string.workout_then)
     LimitedTextSize {
         Row(
             modifier =
-                Modifier
+                modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = BOTTOM_ROOM + thenAir(side))
                     .widthIn(max = side * THEN_WIDTH)
