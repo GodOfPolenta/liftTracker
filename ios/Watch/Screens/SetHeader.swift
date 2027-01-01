@@ -10,6 +10,8 @@ struct SetHeader: View {
     let hint: WorkoutHint
     /// The time left stands large below.
     var resting = false
+    /// A name too long runs; else it ends in "…".
+    var moves = true
 
     var body: some View {
         lines
@@ -70,7 +72,9 @@ struct SetHeader: View {
     /// Cardio goes on for long: a name just too wide is made smaller rather than moved back and forth all the time.
     @ViewBuilder
     private var name: some View {
-        if set.cardio == nil {
+        if !moves {
+            Text(set.exercise).font(Metrics.title(metrics.name)).lineLimit(1)
+        } else if set.cardio == nil {
             Marquee(text: set.exercise, font: Metrics.title(metrics.name))
         } else {
             ViewThatFits(in: .horizontal) {

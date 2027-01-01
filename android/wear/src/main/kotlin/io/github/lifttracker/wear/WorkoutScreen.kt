@@ -218,15 +218,16 @@ private fun BoxScope.SetContent(
 
 /** The rest along the edge, on top the set and the exercise, and above the button the exercise that follows. */
 @Composable
-private fun BoxScope.SetHeader(
+internal fun BoxScope.SetHeader(
     set: SetToDo,
     side: Dp,
     hint: Int?,
     picture: () -> Float,
+    dimmed: Boolean = false,
 ) {
     // Open at the bottom, where the button is.
-    set.rest?.let { RestRing(it) }
-    set.next?.let { ThenLine(it, side, Modifier.underPicture(set.pictureUp, picture)) }
+    set.rest?.let { RestRing(it, dimmed) }
+    set.next?.takeUnless { dimmed }?.let { ThenLine(it, side, Modifier.underPicture(set.pictureUp, picture)) }
     LimitedTextSize {
         Column(
             modifier =
@@ -957,6 +958,10 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
         // Drawn once a minute outside a rest: a missing heart rate may be back by then.
         TopLine(state.copy(heartMissing = false), maxWidth)
         val set = state.set
+        if (set != null && dimsInPlace(set)) {
+            DimmedRest(set, maxWidth)
+            return@BoxWithConstraints
+        }
         val rest = set?.rest
         if (rest != null && rest.leftS > 0) {
             RestRing(rest, dimmed = true)
