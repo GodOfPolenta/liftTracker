@@ -28,7 +28,7 @@ if [[ "$(uname)" == Darwin ]]; then
   made=$(find "$icons" -name '*.jpg' | wc -l)
   wanted=$(find ../web/public/exercise-icons -name '*.webp' -not -path '*/drawn/*' | wc -l)
   [[ "$made" -eq "$wanted" ]] || { echo "Only $made of $wanted icons for the watch app"; exit 1; }
-  echo "Icons for the watch app: $((made)), $(du -sk "$icons" | cut -f1) KB"
+  echo "Icons for the watch app: $((made)), $(find "$icons" -name '*.jpg' -print0 | xargs -0 cat | wc -c) bytes"
 else
   echo "Not a Mac: the watch app will have no icons"
 fi

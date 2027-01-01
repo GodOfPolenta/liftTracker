@@ -141,6 +141,7 @@ enum DemoWorkout {
     /// A workout with a superset, half done.
     private static func whole(_ demo: String, nowMs: Int64) -> WorkoutState {
         let done = demo == "exercises-done"
+        let isNew = demo == "picture-superset"
         let exercises = [
             SnapshotExercise(name: "Squat con bilanciere", weighted: true, loadLabel: "kg", repsLabel: "rip.", loads: nil, icon: "back-squat"),
             weighted("Panca piana con manubri", group: "Superserie A1"),
@@ -162,7 +163,6 @@ enum DemoWorkout {
             set("j", 3, 8, 12, "12–15", made: false), set("k", 3, 8, 12, "12–15", made: false),
             set("l", 4, nil, nil, nil, made: false, goalS: 60), set("m", 4, nil, nil, nil, made: false, goalS: 60),
         ]
-        let isNew = demo == "picture-superset"
         let resting = isNew || demo == "rest-superset" || demo == "exercises" || demo == "dimmed-superset"
         let restEndMs = resting ? nowMs + 57_000 : nil
         var workout = SnapshotWorkout(id: "demo", name: "Spinta", restEndMs: restEndMs, loads: [], exercises: exercises, sets: sets)

@@ -31,6 +31,6 @@ for file in files {
     guard let result = canvas.makeImage(),
           let target = CGImageDestinationCreateWithURL(made as CFURL, "public.jpeg" as CFString, 1, nil)
     else { fail("cannot make \(made.lastPathComponent)") }
-    CGImageDestinationAddImage(target, result, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+    CGImageDestinationAddImage(target, result, [kCGImageDestinationLossyCompressionQuality: 0.7] as CFDictionary)
     guard CGImageDestinationFinalize(target) else { fail("cannot write \(made.lastPathComponent)") }
 }
