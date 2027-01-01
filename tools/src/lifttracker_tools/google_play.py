@@ -81,7 +81,7 @@ def send(call: Call, bundles: dict[str, bytes], name: str, notes: str, status: s
         if notes:
             release["releaseNotes"] = [{"language": "en-US", "text": notes}]
         for track in targets:
-            call("PUT", f"{edit}/tracks/{urllib.parse.quote(track, safe=":")}", {"track": track, "releases": [release]})
+            call("PUT", f"{edit}/tracks/{urllib.parse.quote(track, safe=':')}", {"track": track, "releases": [release]})
             codes[track] = code
     # A closed test is reviewed at every release: the new version takes the place of one still in review.
     call("POST", f"{edit}:commit", changesInReviewBehavior="CANCEL_IN_REVIEW_AND_SUBMIT")
