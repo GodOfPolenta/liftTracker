@@ -8,12 +8,11 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -45,6 +44,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,20 +52,15 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import kotlinx.coroutines.delay
 
-private val ICON = 54.dp
-private val ICON_SMALL = 44.dp
+/** Sizes of the time left, the largest first. */
+private val TIMES = listOf(56.sp, 50.sp, 44.sp, 40.sp)
+private val TIMES_SMALL = listOf(48.sp, 42.sp, 36.sp)
 
-/** Smaller than this it says nothing: the time stands alone. */
-private val ICON_LEAST = 28.dp
+/** Digits have nothing below the line: theirs is lower than the letters of the font would need. */
+private const val TIME_LINE = 0.85f
 
-/** How small the icon gets as it goes. */
-private const val ICON_GONE_SCALE = 0.65f
-private val ICON_GAP = 8.dp
-private val TIME = 40.sp
-private val TIME_SMALL = 36.sp
-
-/** Digits have nothing below the line: on a small screen their line is lower than the letters would need. */
-private val TIME_LINE_SMALL = 30.sp
+/** Between the time and the values, where there is room. */
+private val TIME_GAP = 4.dp
 private const val VALUES_LINE = 1.1f
 
 /** Kept free on a small screen, so that the values do not touch the line under them. */
@@ -76,7 +71,7 @@ private const val VALUES_WIDTH = 0.82f
 internal val LocalAskNumbers = staticCompositionLocalOf<(String?) -> Unit> { {} }
 
 /**
- * The middle of the screen: during a rest the icon, the time left and what is to be done, then the numbers to change
+ * The middle of the screen: during a rest the time left and what is to be done, then the numbers to change
  * ([numbers]), the one fading into the other. The numbers are there all along, unseen, so that they keep what they
  * show and have the crown.
  */
@@ -184,7 +179,7 @@ private fun BoxScope.Rest(
         contentAlignment = Alignment.Center,
     ) {
         val room = maxHeight
-        LimitedTextSize { RestValues(set, side, room, fade) }
+        LimitedTextSize { RestValues(set, side, room) }
     }
 }
 
@@ -193,56 +188,41 @@ private fun RestValues(
     set: SetToDo,
     side: Dp,
     room: Dp,
-    fade: () -> Float,
 ) {
     val small = side < ROOMY_SIDE
-    val time =
-        MaterialTheme.typography.numeralMedium.copy(
-            fontSize = if (small) TIME_SMALL else TIME,
-            lineHeight = if (small) TIME_LINE_SMALL else TIME,
-            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
-        )
     val width = side * VALUES_WIDTH
     val goal = goalText(set)
     val word = MaterialTheme.typography.labelMedium.toSpanStyle()
     val values = goal ?: valuesText(set, word, set.repsLabel)
     val style = valuesStyle(values.toString(), width, small)
-    val valuesHeight = with(LocalDensity.current) { style.lineHeight.toDp() }
-    val iconSize =
-        restIconSize(
-            (if (small) room - SMALL_AIR else room).value,
-            valuesHeight.value,
-            (if (small) ICON_SMALL else ICON).value,
-            ICON_LEAST.value,
-        )?.dp
-    val icon = iconSize?.let { rememberExerciseIcon(set.icon, it) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    // Two where even the smallest numbers are wider than the screen.
+    val wrap = Constraints(maxWidth = with(density) { side.roundToPx() })
+    val lines = measurer.measure(values, style, maxLines = 2, constraints = wrap).lineCount
+    val valuesHeight = with(density) { style.lineHeight.toDp() } * lines
+    val free = (if (small) room - SMALL_AIR else room) - valuesHeight
+    val sizes = if (small) TIMES_SMALL else TIMES
+    val heights = with(density) { sizes.map { (it.toDp() * TIME_LINE).value } }
+    val chosen = restTimeSize(free.value, heights)
+    val timeHeight = heights[chosen].dp
+    val time =
+        MaterialTheme.typography.numeralMedium.copy(
+            fontSize = sizes[chosen],
+            lineHeight = sizes[chosen] * TIME_LINE,
+            lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+        )
     // A line too many goes past the room, above and below, and is never cut.
     Column(Modifier.wrapContentHeight(unbounded = true), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) {
-                ExerciseIcon(
-                    icon,
-                    iconSize,
-                    Modifier.graphicsLayer {
-                        val scale = ICON_GONE_SCALE + (1f - ICON_GONE_SCALE) * fade()
-                        scaleX = scale
-                        scaleY = scale
-                    },
-                )
-            }
-            // While it goes, the last second shown stays.
-            val timeLine = with(LocalDensity.current) { time.lineHeight.toDp() }
-            Text(
-                clockText(set.rest?.leftS?.coerceAtLeast(1) ?: 1),
-                // The line of the font is taller than the digits, and is not given more than they need.
-                modifier = Modifier.height(timeLine).wrapContentHeight(unbounded = true),
-                style = time,
-                maxLines = 1,
-            )
-        }
+        // While it goes, the last second shown stays.
+        Text(
+            clockText(set.rest?.leftS?.coerceAtLeast(1) ?: 1),
+            // The line of the font is taller than the digits, and is not given more than they need.
+            modifier = Modifier.height(timeHeight).wrapContentHeight(unbounded = true),
+            style = time,
+            maxLines = 1,
+        )
+        Spacer(Modifier.height((free - timeHeight).coerceIn(0.dp, TIME_GAP)))
         // Where even the smaller numbers do not fit, two lines rather than a cut.
         Text(values, style = style, textAlign = TextAlign.Center, maxLines = 2)
     }

@@ -32,9 +32,6 @@ enum DemoWorkout {
             exercise.repsLabel = "rip. per lato"
             set.load = 102.75
             restEndMs = nowMs + 683_000
-        case "rest-no-icon":
-            exercise.icon = nil
-            restEndMs = nowMs + 83_000
         case "rest-over":
             restEndMs = nowMs - 2_000
         case "superset":
