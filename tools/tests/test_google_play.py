@@ -10,8 +10,8 @@ DRAFT_ONLY = "400: Only releases with status draft may be created on draft app."
 class Play:
     """Answers like Google; `refuse` is the text for a commit with an active release."""
 
-    def __init__(self, refuse=None, tracks=("production", "internal", "wear:internal")):
-        self.refuse, self.tracks = refuse, tracks
+    def __init__(self, refuse=None, tracks=("production", "internal", "wear:internal"), started=()):
+        self.refuse, self.tracks, self.started = refuse, tracks, started
         self.edits, self.releases, self.commits = 0, {}, []
 
     def __call__(self, method, path, body=None, **query):
@@ -20,7 +20,8 @@ class Play:
             self.releases = {}
             return {"id": str(self.edits)}
         if path.endswith("/tracks"):
-            return {"tracks": [{"track": t} for t in self.tracks]}
+            active = [{"track": t, "releases": [{"status": "completed"}]} for t in self.started]
+            return {"tracks": [{"track": t} for t in self.tracks] + active}
         if path.endswith("/bundles"):
             assert path.startswith("/upload/androidpublisher/")
             return {"versionCode": {b"phone": 903, b"watch": 100000903}[body]}
@@ -72,7 +73,14 @@ def test_without_a_track_for_the_watch_nothing_goes_out():
     assert play.commits == []
 
 
-def test_a_review_in_progress_is_not_interrupted():
+def test_closed_tests_already_started_get_the_same_release():
+    play = Play(tracks=("internal", "wear:internal", "Old"), started=("production", "beta", "alpha", "wear:Watch"))
+    _, codes = publish(play, BUNDLES, "0.9.3")
+    assert codes == {"internal": 903, "alpha": 903, "wear:internal": 100000903, "wear:Watch": 100000903}
+    assert set(play.releases) == set(codes)
+
+
+def test_a_new_version_takes_the_place_of_one_in_review():
     play = Play()
     publish(play, BUNDLES, "0.9.3")
-    assert play.commits == [{"changesInReviewBehavior": "ERROR_IF_IN_REVIEW"}]
+    assert play.commits == [{"changesInReviewBehavior": "CANCEL_IN_REVIEW_AND_SUBMIT"}]
