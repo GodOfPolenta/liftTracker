@@ -5,7 +5,7 @@
 import { keep } from "./groups";
 import { nowIso } from "./ids";
 import type { Exercise, LoadMode, SetType, Workout, WorkoutExercise, WorkoutSet } from "./types";
-import { DEFAULT_REST_S, exerciseRef, holding, inPlaceOf, lastCompleted, newSet, nextSet, removeExercise, resumedBy, sided, sidedTime, touch } from "./workout";
+import { DEFAULT_REST_S, exerciseRef, holding, inPlaceOf, lastCompleted, newSet, nextSet, plannedRest, removeExercise, resumedBy, setNote, setRest, sided, sidedTime, touch } from "./workout";
 
 export interface SetValues {
   set_type?: SetType;
@@ -27,7 +27,9 @@ export interface WorkoutChange {
   /** `exercise` is its id in the workout. */
   add_sets: { exercise: string; sets: NewSet[] }[];
   /** `exercise_id` is that of the catalog, `in_place_of` an id in the workout. */
-  add_exercises: { id: string; exercise_id: string; in_place_of: string | null; sets: NewSet[] }[];
+  add_exercises: { id: string; exercise_id: string; in_place_of: string | null; sets: NewSet[]; rest_s?: number; session_notes?: string }[];
+  /** Rest and note of exercises that are there, by their id in the workout. Absent in a change of an older server. */
+  exercises?: { id: string; rest_s?: number; session_notes?: string }[];
   /** Exercises, by their id in the workout. */
   remove: string[];
   /** Sets that were done when the change was written. */
@@ -47,12 +49,23 @@ function changed(s: WorkoutSet, values: SetValues, mode: LoadMode): WorkoutSet {
     if (!s.right_since) next.duration_right_s = values.duration_s;
     else next.duration_s = Math.min(values.duration_s, s.duration_right_s || values.duration_s);
   }
+  // Not a number the person typed.
+  if (values.reps !== undefined && !s.completed) delete next.reps_prefilled;
   if (next.completed !== s.completed) {
     // Nobody knows when it was done: no time is better than a wrong one, which would start a rest and count in the times.
     next.started_at = null;
     next.ended_at = null;
   }
   return next;
+}
+
+/** The goal of a new set still to do: that of the set it takes the place of when its reps are in it, else what was approved. */
+function goalOf(s: WorkoutSet, like: WorkoutSet | undefined): Partial<WorkoutSet> {
+  const { reps_min: min, reps_max: max } = like?.planned ?? {};
+  if (s.completed) return {};
+  if (s.reps === null) return s.duration_s ? { planned: { set_type: s.set_type, duration_s: s.duration_s } } : {};
+  const within = s.set_type !== "warmup" && (min ?? max) != null && s.reps >= (min ?? 0) && s.reps <= (max ?? Infinity);
+  return { planned: { set_type: s.set_type, reps_min: within ? min : s.reps, reps_max: within ? max : s.reps } };
 }
 
 /** Where a new set goes: warm-ups before the work, a set done before those still to do. */
@@ -89,10 +102,12 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
   const just = justDone(w, change, saidAt, now);
   const modeOf = (id: string): LoadMode => exercises.get(id)?.default_load_mode ?? "total";
   const restOf = (e: WorkoutExercise | undefined) => e?.sets.findLast((s) => s.set_type !== "warmup")?.rest_planned_s ?? restS;
-  const made = (all: NewSet[], mode: LoadMode, rest: number, like?: WorkoutSet, exercise?: Exercise): WorkoutSet[] =>
+  const made = (all: NewSet[], mode: LoadMode, rest: number, like?: WorkoutSet, exercise?: Exercise, goals: WorkoutSet[] = like ? [like] : []): WorkoutSet[] =>
     all.map((values, i) => {
       const base = newSet(i + 1, { id: values.id, rest_planned_s: rest, ...(like && sided(like) && { reps_left: 0, reps_right: 0 }), ...(exercise && holding(exercise, like, null)) }, now);
-      return changed(base, values, like?.load_mode ?? mode);
+      const s = changed(base, values, like?.load_mode ?? mode);
+      const place = all.slice(0, i).filter((x) => x.set_type !== "warmup").length;
+      return { ...s, ...goalOf(s, goals[place] ?? goals.at(-1)) };
     });
   const since = new Set(w.exercises.flatMap((e) => e.sets).filter((s) => s.completed && change.done !== undefined && !change.done.includes(s.id)).map((s) => s.id));
   const gone = new Set(change.remove_sets.filter((id) => !since.has(id)));
@@ -114,12 +129,24 @@ export function applyChange(w: Workout, change: WorkoutChange, exercises: Map<st
     if (kept?.length) next = { ...next, exercises: next.exercises.map((e) => (e.id === id ? { ...e, sets: numbered(kept) } : e)) };
     else if (kept) next = removeExercise(next, id, now);
   }
+  const leaving = new Set([...change.remove, ...change.add_exercises.map((a) => a.in_place_of)]);
   for (const a of change.add_exercises) {
     const exercise = exercises.get(a.exercise_id);
     if (!exercise || next.exercises.some((e) => e.id === a.id)) continue;
     const old = next.exercises.find((e) => e.id === a.in_place_of);
-    const by = { id: a.id, exercise: exerciseRef(exercise), sets: made(a.sets, modeOf(exercise.id), restOf(old), undefined, exercise) };
-    next = old ? inPlaceOf(next, old, by, now) : { ...next, exercises: [...next.exercises, { ...by, position: 0, planned_key: null, superset_group: null, notes: null }] };
+    // Two exercises that change places are each written in the place of the other: it is still the one of the routine.
+    const same = w.exercises.find((e) => e.exercise.id === exercise.id && leaving.has(e.id));
+    const work = (same ?? old)?.sets.filter((s) => s.set_type !== "warmup") ?? [];
+    const left = work.filter((s) => !s.completed);
+    const sets = made(a.sets, modeOf(exercise.id), a.rest_s ?? restOf(old), undefined, exercise, left.length ? left : work);
+    const note = withNote(same?.session_notes, a.session_notes);
+    const by = { id: a.id, exercise: exerciseRef(exercise), sets, planned_key: same?.planned_key ?? null, notes: same?.notes ?? null, ...(note && { session_notes: note }) };
+    next = old ? inPlaceOf(next, old, by, now) : { ...next, exercises: [...next.exercises, { ...by, position: 0, superset_group: null }] };
+  }
+  for (const { id, rest_s, session_notes } of change.exercises ?? []) {
+    if (rest_s !== undefined && !w.ended_at) next = setRest(next, id, rest_s, false, now);
+    const note = withNote(next.exercises.find((e) => e.id === id)?.session_notes, session_notes);
+    if (note) next = setNote(next, id, "session_notes", note, now);
   }
   const left = keep(next.exercises, (e) => e.sets.length > 0 || !w.exercises.find((x) => x.id === e.id)?.sets.length).map((e) => (w.ended_at ? { ...e, sets: numbered(e.sets.filter((s) => s.completed)) } : e));
   return touch(next, w.ended_at ? keep(left, (e) => e.sets.length > 0) : left, now);
@@ -137,6 +164,10 @@ export interface ExerciseLines {
   /** It comes with the change, or goes away with it. */
   is: "new" | "gone" | "there";
   sets: SetLine[];
+  /** Seconds after a working set, when they change or the exercise is new. */
+  rest: { before: number | null; after: number } | null;
+  /** The note of this session, when it changes. */
+  note: string | null;
 }
 
 /**
@@ -161,14 +192,18 @@ export function difference(before: Workout, after: Workout, text: (s: WorkoutSet
     }
     return found;
   };
+  const rested = (old: WorkoutExercise | undefined, now: WorkoutExercise): ExerciseLines["rest"] => {
+    const [was, is] = [old ? plannedRest(old) : null, plannedRest(now)];
+    return after.ended_at || is === null || was === is ? null : { before: was, after: is };
+  };
   const gone = before.exercises.filter((e) => !after.exercises.some((x) => x.id === e.id));
   return [
-    ...gone.map((e) => ({ exercise: e, is: "gone" as const, sets: lines(e, undefined) })),
+    ...gone.map((e) => ({ exercise: e, is: "gone" as const, sets: lines(e, undefined), rest: null, note: null })),
     ...after.exercises.map((e) => {
       const old = before.exercises.find((x) => x.id === e.id);
-      return { exercise: e, is: old ? ("there" as const) : ("new" as const), sets: lines(old, e) };
+      return { exercise: e, is: old ? ("there" as const) : ("new" as const), sets: lines(old, e), rest: rested(old, e), note: e.session_notes && e.session_notes !== old?.session_notes ? e.session_notes : null };
     }),
-  ].filter((e) => e.is !== "there" || e.sets.length > 0);
+  ].filter((e) => e.is !== "there" || e.sets.length > 0 || e.rest || e.note);
 }
 
 /** The workout in progress as it is sent with a message: without what the assistant does not need. */

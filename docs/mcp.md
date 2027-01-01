@@ -343,8 +343,8 @@ The workout in progress, for today only (`api.md`, "Workout in progress").
 
 | Tool | What it does |
 | --- | --- |
-| `get_workout_in_progress` | The workout the person is doing now, as the app last sent it (`updated_at`), with `completed` and `planned` for each set, and `last_change`: the last change proposed for it and whether it was approved. `workout` is null when there is none |
-| `propose_workout_change` | `workout_id`, `note`, `sets`, `remove_sets`, `add_sets`, `add_exercises`, `remove_exercises`, `gym_id`: a change to that workout, in the form of the assistant of the app (`assistant.md`, "A workout") |
+| `get_workout_in_progress` | The workout the person is doing now, as the app last sent it (`updated_at`), with `completed` and `planned` for each set, `rest_s` for each exercise, and `last_change`: the last change proposed for it and whether it was approved. `workout` is null when there is none |
+| `propose_workout_change` | `workout_id`, `note`, `sets`, `exercises`, `remove_sets`, `add_sets`, `add_exercises`, `remove_exercises`, `gym_id`: a change to that workout, in the form of the assistant of the app (`assistant.md`, "A workout") |
 | `get_routine_guide` | "Changing today's workout" |
 
 - The change waits in the page of the workout, and only the person applies it there, also when `ai_can_apply` is on: the workout is on their device.
@@ -569,3 +569,4 @@ Predefined prompts for recurring flows:
 | 0.37 | Backend 0.74: kettlebells apart from dumbbells in `get_equipment`, `search_exercises`, validation and progression |
 | 0.38 | Backend 0.76: `increase_kg` of a routine exercise, in `propose_routine_patch`, validation and `get_progression`; no next load for machines that help |
 | 0.39 | Backend 0.77: a gym that somebody shares is `in_use` only when the user chose it |
+| 0.40 | Backend 0.79: rests and session notes in `propose_workout_change`, `rest_s` in `get_workout_in_progress`; `reps_prefilled` of the sets in `get_workout`, `get_workout_in_progress`, `get_exercise_history` and `compare_with_plan` |

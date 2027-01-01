@@ -195,6 +195,10 @@ They are tired, failed a set, have little time, or do not want an exercise today
   failure, no new exercise to learn.
 - An exercise they do not want: one for the same muscles that the gym has, at a load they know, or take it out. Do not put its work on the
   others.
+- Another order (a machine is taken): put each of the two exercises in the place of the other, in one call. Notes and goals follow them. The
+  rest is that of the place: give `rest_s` when it should be another, such as the one the exercise had (`rest_s` in `get_workout_in_progress`).
+- `session_notes` is for what the person should read at that exercise today. Supersets cannot be changed here: they do it in the
+  options of the exercise.
 - `note` goes into the notes of the workout: in one line, what was changed and the reason they gave, without the numbers that the
   workout shows. "Lighter bench and one row set less: first set failed, slept little". No reason given, none written: do not guess
   it. Illness, injuries and other private matters go in only if they ask for it.

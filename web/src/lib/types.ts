@@ -107,6 +107,8 @@ export interface WorkoutSet {
   load_kg: number | null;
   load_mode: LoadMode | null;
   reps: number | null;
+  /** The reps the app had filled in before the person typed or ticked; absent when that is not known. */
+  reps_prefilled?: number | null;
   /** Set only on a set logged per side; `reps` then holds the lower of the two. */
   reps_left?: number | null;
   reps_right?: number | null;

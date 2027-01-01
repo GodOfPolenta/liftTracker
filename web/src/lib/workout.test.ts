@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { expect, test } from "vitest";
+import { describe, expect, test } from "vitest";
 import type { Exercise, Routine, Workout } from "./types";
 import {
   addExercise,
+  newSet,
   setsInOrder,
   setNumber,
   cancelTimer,
@@ -806,4 +807,32 @@ test("the note of the session stays in its workout, the one of the routine comes
   expect(next.exercises[0]!.notes).toBe("Seat at 4");
   expect(next.exercises[0]).not.toHaveProperty("session_notes");
   expect(setNote(w, id, "session_notes", " ").exercises[0]).not.toHaveProperty("session_notes");
+});
+
+describe("the reps the app had filled in", () => {
+  const start = () => {
+    const sets = [1, 2, 3].map((n) => newSet(n, { id: `p${n}`, load_kg: 60, load_mode: "total", reps: 8 }, 0));
+    return { id: "w", started_at: "2026-12-31T10:00:00.000Z", ended_at: null, exercises: [{ id: "e", position: 1, exercise: { id: "x", name: "x", source: "builtin" }, notes: null, sets }] } as unknown as Workout;
+  };
+  const reps = (w: Workout) => w.exercises[0]!.sets.map((s) => [s.reps, s.reps_prefilled]);
+
+  test("are kept when a set is ticked as it is, and when they are changed first", () => {
+    const asIs = toggleSet(start(), "e", "p1");
+    expect(reps(asIs)[0]).toEqual([8, 8]);
+    // Typed in two steps: the first number is the one that was there. The next sets start from the new one.
+    const typed = updateSet(updateSet(asIs, "e", "p2", { reps: 1 }), "e", "p2", { reps: 10 });
+    expect(reps(toggleSet(toggleSet(typed, "e", "p2"), "e", "p3"))).toEqual([[8, 8], [10, 8], [10, 10]]);
+  });
+
+  test("stay when a done set is corrected, and come from the watch too", () => {
+    const watch = updateSet(start(), "e", "p1", { reps: 6, completed: true, ended_at: "2026-12-31T10:05:00.000Z" });
+    expect(reps(watch)).toEqual([[6, 8], [6, undefined], [6, undefined]]);
+    expect(reps(updateSet(watch, "e", "p1", { reps: 7 }))[0]).toEqual([7, 8]);
+  });
+
+  test("are not known for a set done before they were kept", () => {
+    const old = start();
+    old.exercises[0]!.sets[0]!.completed = true;
+    expect(reps(updateSet(old, "e", "p1", { reps: 7 }))[0]).toEqual([7, undefined]);
+  });
 });

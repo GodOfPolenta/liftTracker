@@ -97,7 +97,8 @@ have what is left changed. The same holds for a finished workout.
    and answers on how the person feels. The server keeps the one of the last message only, until the next message or a new conversation. The AI gets its id next to the
    message, and reads it with `get_workout`. A finished workout is read from the server.
 2. The assistant writes the change down with `propose_workout_change`: values of sets that are there (`set_type`, `load_kg`, `load_mode`, `reps`,
-   `duration_s`, `distance_m`, `rir`, `done`), sets to add or remove, exercises to add, replace or remove. A set done without reps, time or
+   `duration_s`, `distance_m`, `rir`, `done`), sets to add or remove, exercises to add, replace or remove,
+   and for each exercise the rest after its working sets (`rest_s`, only during the workout) and a line for its session note (`session_notes`), added to what is there. A set done without reps, time or
    distance is refused, and so is a new load for a set still to do that the gym cannot make. What was already lifted is written as it was.
 3. The app shows what would change in the workout **as it is now** on that device, worked out from the workout before and after. Nothing changes until the person
    approves. A new change for the same workout takes the place of the one still waiting.
@@ -109,6 +110,10 @@ have what is left changed. The same holds for a finished workout.
 6. When what is left changes, the assistant writes a `note`: in one line, what was changed and the reason the person gave. It is on the card, and on approval
    it is added to the notes of the workout, where whoever reviews the routines later finds it. How to adapt is in `routine_guide.md`,
    "Changing today's workout".
+
+An exercise in the place of another one takes the rest of that place, unless the change gives one, and its goal when the reps are within it; it starts without notes.
+Two exercises are swapped by writing each in the place of the other: each keeps its notes, its goal and its link to the routine. So there is no
+change for the order. Supersets are made and undone by the person, in the options of the exercise. The note of the routine changes only with the routine.
 
 An assistant that the person connected can do the same from its own chat (`mcp.md`, "Implemented in backend 0.58"). Its change is shown in the workout.
 

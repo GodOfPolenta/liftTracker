@@ -91,3 +91,41 @@ def test_what_is_not_a_workout_is_refused(ai):
     for wrong in ([], {"id": OPEN}, open_workout(id=WID), open_workout(name="x" * 450_000)):
         assert client.put(PATH, json=wrong, headers=me).status_code == 400
     assert client.put(PATH, content=b"{", headers=me).status_code == 400
+
+
+def test_rests_and_notes_of_the_exercises(ai):
+    client, me, claude, _ = ai
+    doc = open_workout()
+    for s in doc["exercises"][0]["sets"]:
+        s |= {"rest_planned_s": 75 if s["completed"] else 90, "reps_prefilled": 8}
+    client.put(PATH, json=doc, headers=me)
+    read = ok(client, claude, "get_workout_in_progress")["workout"]["exercises"][0]
+    assert read["rest_s"] == 90 and read["sets"][0]["reps_prefilled"] == 8
+
+    def refused(**change) -> str:
+        answer = call(client, claude, "propose_workout_change", workout_id=OPEN, **change)
+        assert answer["isError"] is True
+        return answer["content"][0]["text"]
+
+    rest = {"id": "e1", "rest_s": 120}
+    assert "write in note" in refused(exercises=[rest])
+    assert "rest_s must be" in refused(exercises=[{"id": "e1", "rest_s": -5}], note="x")
+    assert "nothing changes" in refused(exercises=[{"id": "e1"}])
+    assert "not in this workout" in refused(exercises=[{"id": "e9", "rest_s": 60}])
+    assert "goes away" in refused(exercises=[rest], remove_exercises=["e1"], note="x")
+    # A note alone changes nothing of what is left.
+    ok(
+        client,
+        claude,
+        "propose_workout_change",
+        workout_id=OPEN,
+        exercises=[{"id": "e1", "session_notes": " Slow\n down "}],
+    )
+    assert client.get(PATH, headers=me).json()["change"]["change"]["exercises"] == [
+        {"id": "e1", "session_notes": "Slow down"}
+    ]
+    other = {"exercise_id": doc["exercises"][0]["exercise"]["id"], "in_place_of": "e1", "rest_s": 60}
+    other |= {"sets": [{"done": False, "reps": 8}], "session_notes": "Lighter"}
+    ok(client, claude, "propose_workout_change", workout_id=OPEN, add_exercises=[other], note="Tired")
+    new = client.get(PATH, headers=me).json()["change"]["change"]["add_exercises"][0]
+    assert new["rest_s"] == 60 and new["session_notes"] == "Lighter"

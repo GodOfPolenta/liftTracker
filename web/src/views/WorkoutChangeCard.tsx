@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiFailure } from "../lib/api";
 import type { WorkoutDone } from "../lib/chat";
+import { clock } from "../lib/format";
 import { loggedName } from "../lib/search";
 import { getState, save } from "../lib/store";
 import type { Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
@@ -120,6 +121,16 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
               {e.sets.map((s) => (
                 <Line key={`${s.warmup}${s.numbers[0]}${s.after === null}`} line={s} is={e.is} />
               ))}
+              {e.rest && (
+                <li>
+                  {t("workout.rest")}: <Values before={e.rest.before === null ? null : clock(e.rest.before)} after={clock(e.rest.after)} />
+                </li>
+              )}
+              {e.note && (
+                <li>
+                  {t("workout.noteSession")}: {e.note}
+                </li>
+              )}
             </ul>
           </div>
         ))}
@@ -150,20 +161,29 @@ function Line(props: { line: SetLine; is: ExerciseLines["is"] }) {
   return (
     <li>
       {t(warmup ? "chat.workoutChange.warmup" : numbers.length > 1 ? "chat.workoutChange.sets" : "chat.workoutChange.set", { n })}:{" "}
+      <Values before={before} after={after ?? (props.is === "there" ? t("chat.workoutChange.removed") : null)} />
+    </li>
+  );
+}
+
+function Values(props: { before: string | null; after: string | null }) {
+  const t = useT();
+  const { before, after } = props;
+  return (
+    <>
       {before !== null && (
         <>
           <span className="sr-only">{t("chat.gymChange.before")}</span>
           <s>{before}</s>
         </>
       )}
-      {before !== null && (after !== null || props.is === "there") && <span aria-hidden="true"> → </span>}
+      {before !== null && after !== null && <span aria-hidden="true"> → </span>}
       {after !== null && (
         <>
           {before !== null && <span className="sr-only">{t("chat.gymChange.now")}</span>}
           {after}
         </>
       )}
-      {after === null && props.is === "there" && t("chat.workoutChange.removed")}
-    </li>
+    </>
   );
 }
