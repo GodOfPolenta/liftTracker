@@ -2,8 +2,9 @@
 package io.github.lifttracker.wear
 
 /**
- * Whether the rest is shown with the icon and the values to do: while it runs, before a set with load, reps or a time
- * to hold whose values are all known, until the numbers are asked for ([numbersSetId]). A cardio set has its own.
+ * Whether the rest is shown with the time left and the values to do: while it runs, before a set with load, reps or
+ * a time to hold whose values are all known, until the numbers are asked for ([numbersSetId]). A cardio set has its
+ * own.
  */
 fun showsRest(
     set: SetToDo,
@@ -27,13 +28,13 @@ fun swallowsTurn(
     sinceOpenedMs: Long?,
 ): Boolean = resting || (sinceOpenedMs != null && sinceOpenedMs < REST_FADE_MS)
 
-/** The side of the icon in [room], under which the values take [values]; null where there is no room for one. */
-fun restIconSize(
+/**
+ * Which of the [heights] of the time left, the largest first, fits in [room]: the first that does, else the last.
+ */
+fun restTimeSize(
     room: Float,
-    values: Float,
-    most: Float,
-    least: Float,
-): Float? = minOf(most, room - values).takeIf { it >= least }
+    heights: List<Float>,
+): Int = heights.indexOfFirst { it <= room }.takeIf { it >= 0 } ?: heights.lastIndex
 
 /** How long the numbers called back during a rest stay without a touch or the crown. */
 const val NUMBERS_STAY_MS = 8_000L

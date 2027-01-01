@@ -86,9 +86,13 @@ class RestStateTest {
     }
 
     @Test
-    fun theIconGetsSmallerThenGoesWhereRoomIsShort() {
-        assertEquals(54f, restIconSize(room = 90f, values = 24f, most = 54f, least = 28f))
-        assertEquals(36f, restIconSize(room = 60f, values = 24f, most = 54f, least = 28f))
-        assertNull(restIconSize(room = 50f, values = 24f, most = 54f, least = 28f))
+    fun theTimeIsAsLargeAsTheRoomAllows() {
+        val heights = listOf(48f, 42f, 36f)
+        assertEquals(0, restTimeSize(room = 60f, heights))
+        assertEquals(0, restTimeSize(room = 48f, heights))
+        assertEquals(1, restTimeSize(room = 47f, heights))
+        assertEquals(2, restTimeSize(room = 36f, heights))
+        // None fits: the smallest.
+        assertEquals(2, restTimeSize(room = 20f, heights))
     }
 }
