@@ -250,7 +250,7 @@ test("rest and note of an exercise that is there", () => {
   expect(after.exercises[1]!.session_notes).toBe("Mine\nUse the straps");
   expect(difference(w, after, text)).toMatchObject([
     { is: "there", sets: [], rest: { before: 90, after: 150 }, note: null },
-    { is: "there", sets: [], rest: null, note: "Mine\nUse the straps" },
+    { is: "there", sets: [], rest: null, note: "Use the straps" },
   ]);
   expect(apply(after, c)).toEqual(after);
 });

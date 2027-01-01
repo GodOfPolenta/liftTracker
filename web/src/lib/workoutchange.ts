@@ -166,7 +166,7 @@ export interface ExerciseLines {
   sets: SetLine[];
   /** Seconds after a working set, when they change or the exercise is new. */
   rest: { before: number | null; after: number } | null;
-  /** The note of this session, when it changes. */
+  /** What is added to the note of this session. */
   note: string | null;
 }
 
@@ -196,12 +196,16 @@ export function difference(before: Workout, after: Workout, text: (s: WorkoutSet
     const [was, is] = [old ? plannedRest(old) : null, plannedRest(now)];
     return after.ended_at || is === null || was === is ? null : { before: was, after: is };
   };
+  const added = (old: WorkoutExercise | undefined, now: WorkoutExercise): string | null => {
+    const had = old?.session_notes?.split("\n") ?? [];
+    return now.session_notes?.split("\n").filter((line) => line.trim() && !had.includes(line)).join(" ") || null;
+  };
   const gone = before.exercises.filter((e) => !after.exercises.some((x) => x.id === e.id));
   return [
     ...gone.map((e) => ({ exercise: e, is: "gone" as const, sets: lines(e, undefined), rest: null, note: null })),
     ...after.exercises.map((e) => {
       const old = before.exercises.find((x) => x.id === e.id);
-      return { exercise: e, is: old ? ("there" as const) : ("new" as const), sets: lines(old, e), rest: rested(old, e), note: e.session_notes && e.session_notes !== old?.session_notes ? e.session_notes : null };
+      return { exercise: e, is: old ? ("there" as const) : ("new" as const), sets: lines(old, e), rest: rested(old, e), note: added(old ?? before.exercises.find((x) => x.exercise.id === e.exercise.id), e) };
     }),
   ].filter((e) => e.is !== "there" || e.sets.length > 0 || e.rest || e.note);
 }
