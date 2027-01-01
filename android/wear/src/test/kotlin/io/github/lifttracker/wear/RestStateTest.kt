@@ -95,4 +95,13 @@ class RestStateTest {
         // None fits: the smallest.
         assertEquals(2, restTimeSize(room = 20f, heights))
     }
+
+    @Test
+    fun theRingOfTheRestFlowsBetweenTheSeconds() {
+        val rest = RestCountdown(leftS = 61, totalS = 90, endMs = 100_000L)
+        assertEquals(0.5f, rest.fractionAt(55_000L), 0.0001f)
+        assertEquals(0.49f, rest.fractionAt(55_900L), 0.0001f)
+        assertEquals(1f, rest.fractionAt(0L), 0f)
+        assertEquals(0f, rest.fractionAt(100_500L), 0f)
+    }
 }

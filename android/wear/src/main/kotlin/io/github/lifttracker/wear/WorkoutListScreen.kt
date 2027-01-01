@@ -331,7 +331,7 @@ fun WorkoutListContent(
                 ),
         )
         state.set?.rest?.let {
-            RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary)
+            RestRing(it)
         }
         TopLine(state, side)
     }

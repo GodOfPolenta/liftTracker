@@ -134,6 +134,9 @@ public struct RestCountdown: Equatable, Sendable {
     }
 
     public var fraction: Double { totalS > 0 ? Double(leftS) / Double(totalS) : 0 }
+
+    /// What will be left at the next second: where a ring that flows is heading.
+    public var fractionAhead: Double { totalS > 0 ? Double(max(leftS - 1, 0)) / Double(totalS) : 0 }
 }
 
 /// How long until the countdown shows another second, or nil when no rest is running.

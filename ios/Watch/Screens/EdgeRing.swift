@@ -7,6 +7,8 @@ struct EdgeRing: View {
     let cornerRadius: CGFloat
     let dimmed: Bool
     var color = Palette.text
+    /// It takes the second that follows to reach `fraction`, so that it never stands still.
+    var flows = false
 
     /// Any wider and it touches the time of day in the corner.
     private static let width: CGFloat = 3
@@ -19,6 +21,7 @@ struct EdgeRing: View {
             edge.trim(from: 0, to: min(max(fraction, 0), 1))
                 .stroke(dimmed ? Palette.muted.opacity(0.7) : color,
                         style: StrokeStyle(lineWidth: Self.width, lineCap: .round))
+                .animation(flows ? .linear(duration: 1) : nil, value: fraction)
         }
         .padding(Self.width / 2)
         .allowsHitTesting(false)

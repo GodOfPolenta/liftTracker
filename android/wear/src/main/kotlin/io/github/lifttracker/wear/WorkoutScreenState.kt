@@ -41,8 +41,14 @@ enum class UndoButton {
 data class RestCountdown(
     val leftS: Long,
     val totalS: Long,
+    val endMs: Long,
 ) {
+    /** What is left at the last second counted. */
     val fraction: Float get() = if (totalS > 0) leftS.toFloat() / totalS else 0f
+
+    /** What is left at this very moment, for a ring that flows. */
+    fun fractionAt(nowMs: Long): Float =
+        if (totalS > 0) ((endMs - nowMs).toFloat() / (totalS * MS_PER_S)).coerceIn(0f, 1f) else 0f
 }
 
 /** How long until the countdown shows another second, or null when no rest is running. */
@@ -290,7 +296,7 @@ private fun setToDo(
     val rest =
         view.restEndMs?.let { end ->
             val leftS = ((end - nowMs).coerceAtLeast(0) + MS_PER_S - 1) / MS_PER_S
-            RestCountdown(leftS, maxOf(view.restS.toLong(), leftS))
+            RestCountdown(leftS, maxOf(view.restS.toLong(), leftS), end)
         }
     val handReps = turnedReps?.takeIf { it.setId == set.id && it.planned == set.reps }
     val loadOptions = WatchWorkout.loadOptions(WatchWorkout.loadsOf(view.workout, set), set.load)

@@ -43,7 +43,7 @@ private struct Introduction: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .environment(\.shownPicture, ShownPicture(file: file, gone: end))
+            .environment(\.shownPicture, ShownPicture(file: file, gone: { end() }))
             .task(id: self.set?.setId) {
                 guard let set else { return }
                 if past != set.setId && picturePast(set, unseen: unseen) { past = set.setId }

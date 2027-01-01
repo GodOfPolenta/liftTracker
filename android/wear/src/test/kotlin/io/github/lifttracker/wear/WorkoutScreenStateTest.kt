@@ -52,9 +52,9 @@ class WorkoutScreenStateTest {
     @Test
     fun theRestCountsDownInWholeSecondsAndStaysAtZero() {
         val state = WorkoutState(view = view)
-        assertEquals(RestCountdown(61, 90), workoutScreenState(state, 39_500L, 0).set?.rest)
-        assertEquals(RestCountdown(0, 90), workoutScreenState(state, 200_000L, 0).set?.rest)
-        assertEquals(RestCountdown(100, 100), workoutScreenState(state, 0, 0).set?.rest)
+        assertEquals(RestCountdown(61, 90, 100_000L), workoutScreenState(state, 39_500L, 0).set?.rest)
+        assertEquals(RestCountdown(0, 90, 100_000L), workoutScreenState(state, 200_000L, 0).set?.rest)
+        assertEquals(RestCountdown(100, 100, 100_000L), workoutScreenState(state, 0, 0).set?.rest)
     }
 
     @Test

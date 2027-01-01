@@ -18,6 +18,7 @@ struct WorkoutScreen: View {
     let moves: ScreenMoves
     /// Wrist down.
     let dimmed: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Goes back to false also when the system takes the touch away.
     @GestureState private var dragging = false
     /// The set whose numbers were asked for during its rest.
@@ -67,16 +68,26 @@ struct WorkoutScreen: View {
     private func content(_ metrics: Metrics) -> some View {
         ZStack(alignment: .topLeading) {
             if let rest = state.set?.rest, rest.leftS > 0 {
-                EdgeRing(fraction: rest.fraction, cornerRadius: metrics.cornerRadius, dimmed: dimmed)
+                // With the wrist down, once a second is all the display draws.
+                let flows = !dimmed && !reduceMotion
+                EdgeRing(fraction: flows ? rest.fractionAhead : rest.fraction, cornerRadius: metrics.cornerRadius,
+                         dimmed: dimmed, flows: flows)
             } else if let cardio = state.set?.cardio, let ring = cardio.ring, shown == .workout {
                 EdgeRing(fraction: ring, cornerRadius: metrics.cornerRadius, dimmed: dimmed,
                          color: cardio.reached ? Palette.ok : Palette.text)
             }
-            if dimmed {
-                DimmedView(state: state, routine: routine, metrics: metrics)
-            } else {
-                screen(metrics)
+            // When the wrist comes up the rest of the screen fades in, while the ring stays as it is.
+            ZStack(alignment: .topLeading) {
+                if dimmed {
+                    DimmedView(state: state, routine: routine, metrics: metrics)
+                        .transition(.identity)
+                } else {
+                    screen(metrics)
+                        .transition(.asymmetric(insertion: .opacity, removal: .identity))
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .animation(dimmed || reduceMotion ? nil : .easeOut(duration: 0.25), value: dimmed)
             // The screen of cardio draws its own: only it knows whether the question is open.
             if dimmed || shown != .workout || state.set?.cardio == nil {
                 HeartLine(state: state, metrics: metrics, coversLarge: shown != .workout, besideArrow: shown == .exercises && !dimmed)
