@@ -252,7 +252,8 @@ def compare_with_plan(workout: Doc, content: Doc, exercises: dict[str, Doc]) -> 
 
     def done_sets(entries: list[Doc]) -> list[Doc]:
         sets = [s for e in entries for s in _working(e.get("sets", []))]
-        keys = ("load_kg", "load_mode", "rpe", "rir", "duration_s", "duration_left_s", "duration_right_s", "notes")
+        keys = ("reps_prefilled", "load_kg", "load_mode", "rpe", "rir")
+        keys += ("duration_s", "duration_left_s", "duration_right_s", "notes")
         return [{"reps": stats.reps_of(s)} | {k: s[k] for k in keys if s.get(k) is not None} for s in sets]
 
     entries = sorted(workout.get("exercises", []), key=lambda e: e.get("position", 0))

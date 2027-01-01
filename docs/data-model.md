@@ -384,6 +384,7 @@ history, and stored on the workout when it starts.
 | `load_kg` | real? | Null for bodyweight-only or unloaded sets |
 | `load_mode` | enum? | Required when `load_kg` is set |
 | `reps` | int? | Bilateral exercises |
+| `reps_prefilled` | int? | The reps the app had filled in before the person first typed or ticked. Another number in `reps`: the person changed it. The same: the set was ticked as it was, which is no sign that it was not done. Null when the field was empty; absent when it is not known (older workouts, imports, sets an assistant marked as done) |
 | `reps_left`, `reps_right` | int? | Set logged per side (one arm or leg at a time): reps **per side**. `reps` then holds the lower of the two, so a reader that knows only `reps` still sees the set |
 | `duration_s`, `distance_m` | real? | |
 | `duration_left_s`, `duration_right_s` | int? | Set held on each side: seconds **per side**, 0 for a side that was not held; null when one time for the whole set was chosen. `duration_s` then holds the lower of the times held, so a reader that knows only `duration_s` still sees the set |
@@ -393,7 +394,7 @@ history, and stored on the workout when it starts.
 | `notes` | text? | |
 | `completed` | bool | |
 | `started_at`, `ended_at` | instant? | From the sensor or from the user tapping "done"; on a set held for a time, `started_at` is when its timer began (while not `completed`, the timer is running), with two sides that of the first one; on a set recorded by the treadmill, the end and the duration of its session |
-| `planned` | json? | Targets copied from the routine and the progression rule |
+| `planned` | json? | Targets copied from the routine and the progression rule. Of a set that came with a change written by an assistant: the goal of the set it takes the place of when its reps are within it, else the reps approved |
 | `rest_planned_s` | int? | |
 | `origin` | enum | `manual` by default. `auto_detected`: the reps are those a sensor counted; `auto_corrected`: a sensor counted, the user changed the number |
 | `pushes` | json? | On trial (`push-speed.md`): what the watch measured of each rep, in order: `{started_at, concentric_s, rom_m, mean_velocity_mps}`, meant as in `rep`. Absent when nothing was measured |
@@ -652,3 +653,4 @@ its API. The importer writes ordinary workout documents (`api.md`) with
 | 0.47 | `increase_kg` in the routine content |
 | 0.48 | Without `default_gym_id` only a gym of one's own can be in use |
 | 0.49 | Backend tables `invitations`, `invitation_arrivals` and `gym_people` |
+| 0.50 | `reps_prefilled` on a workout set; `planned` on sets that come with an approved change |

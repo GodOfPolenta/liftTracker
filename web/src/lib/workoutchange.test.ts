@@ -2,7 +2,7 @@
 import { expect, test } from "vitest";
 import type { Exercise, Workout, WorkoutSet } from "./types";
 import { nextSet, restState } from "./workout";
-import { applyChange, difference, forAssistant, type WorkoutChange } from "./workoutchange";
+import { applyChange, difference, forAssistant, newNext, newOrder, type WorkoutChange } from "./workoutchange";
 
 const NOW = Date.parse("2026-12-29T18:00:00Z");
 const exercise = (id: string, mode: Exercise["default_load_mode"] = "total"): Exercise => ({
@@ -211,4 +211,117 @@ test("a set held on each side: new ones have both, and a side already held keeps
   expect(made).toMatchObject({ duration_s: 40, duration_right_s: 40, duration_left_s: 40 });
   const half: Workout = { ...added, exercises: added.exercises.map((e) => (e.id === "x" ? { ...e, sets: [{ ...made, duration_right_s: 20, duration_s: 20, right_since: "2026-12-29T17:59:00.000Z" }] } : e)) };
   expect(applyChange(half, change({ sets: { n: { duration_s: 45 } } }), known, 120, NOW).exercises.at(-1)!.sets[0]).toMatchObject({ duration_s: 20, duration_right_s: 20, duration_left_s: 45 });
+});
+
+test("two exercises that change places keep notes, goals and their link to the routine", () => {
+  const w = workout();
+  const plan = { set_type: "normal" as const, reps_min: 6, reps_max: 10 };
+  const [bench, row] = w.exercises as [Workout["exercises"][0], Workout["exercises"][0]];
+  Object.assign(bench, { notes: "Elbows in", planned_key: "k1", sets: [set("a", false, { rest_planned_s: 75, planned: plan })] });
+  Object.assign(row, { notes: "Slow", session_notes: "Left grip", planned_key: "k2", sets: [set("d", false, { planned: { ...plan, reps_min: 10, reps_max: 12 } })] });
+  const c = change({
+    add_exercises: [
+      { id: "x", exercise_id: "row", in_place_of: "e1", rest_s: 90, sets: [{ id: "x1", reps: 10, load_kg: 50 }] },
+      { id: "y", exercise_id: "bench", in_place_of: "e2", session_notes: "After the row", sets: [{ id: "y1", reps: 5, load_kg: 60 }] },
+    ],
+  });
+  const after = apply(w, c);
+  expect(after.exercises).toMatchObject([
+    { id: "x", notes: "Slow", session_notes: "Left grip", planned_key: "k2", sets: [{ rest_planned_s: 90, planned: { reps_min: 10, reps_max: 12 } }] },
+    // Fewer reps than its range: what was approved is the goal of today.
+    { id: "y", notes: "Elbows in", session_notes: "After the row", planned_key: "k1", sets: [{ rest_planned_s: 90, planned: { reps_min: 5, reps_max: 5 } }] },
+  ]);
+  expect(apply(after, c)).toEqual(after);
+});
+
+test("another exercise starts without the notes of the one it replaces, with its goal", () => {
+  const w = workout();
+  Object.assign(w.exercises[1]!, { notes: "Slow", planned_key: "k2", sets: [set("d", false, { planned: { set_type: "normal", reps_min: 8, reps_max: 12 } })] });
+  const after = apply(w, change({ add_exercises: [{ id: "x", exercise_id: "curl", in_place_of: "e2", sets: [{ id: "x1", reps: 10, load_kg: 12 }] }] }));
+  expect(after.exercises[1]).toMatchObject({ notes: null, planned_key: null, sets: [{ rest_planned_s: 90, planned: { reps_min: 8, reps_max: 12 } }] });
+});
+
+test("rest and note of an exercise that is there", () => {
+  const w = workout();
+  w.exercises[1]!.session_notes = "Mine";
+  const c = change({ exercises: [{ id: "e1", rest_s: 150 }, { id: "e2", session_notes: "Mine, with the straps", was: "Mine" }] });
+  const after = apply(w, c);
+  expect(after.exercises[0]!.sets.map((s) => s.rest_planned_s)).toEqual([150, 150, 150]);
+  expect(after.exercises[1]!.session_notes).toBe("Mine, with the straps");
+  expect(difference(w, after, text)).toMatchObject([
+    { is: "there", sets: [], rest: { before: 90, after: 150 }, note: null },
+    { is: "there", sets: [], rest: null, note: { before: "Mine", after: "Mine, with the straps" } },
+  ]);
+  expect(apply(after, c)).toEqual(after);
+});
+
+test("a session note written while the change waited stays", () => {
+  const w = workout();
+  w.exercises[0]!.session_notes = "Shoulder fine";
+  const c = change({ exercises: [{ id: "e1", session_notes: "Pause at the bottom", was: "" }] });
+  const after = apply(w, c);
+  expect(after.exercises[0]!.session_notes).toBe("Shoulder fine\nPause at the bottom");
+  expect(apply(after, c)).toEqual(after);
+  expect(apply(w, change({ exercises: [{ id: "e1", session_notes: "", was: "Shoulder fine" }] })).exercises[0]!.session_notes).toBeUndefined();
+});
+
+const three = () => {
+  const w = workout();
+  w.exercises.push({ id: "e3", position: 3, exercise: { id: "curl", name: "curl", source: "builtin" }, notes: "Slow", sets: [set("f", false), set("g", false)] });
+  return w;
+};
+const layout = (w: Workout) => w.exercises.map((e) => `${e.id}:${e.superset_group ?? "-"}`).join(" ");
+
+test("another order, a superset made and undone", () => {
+  const w = three();
+  const c = change({ order: [["e1"], ["e3", "e2"]], exercises: [{ id: "e2", rest_s: 100 }] });
+  const pair = apply(w, c);
+  expect(layout(pair)).toBe("e1:- e3:1 e2:1");
+  expect(pair.exercises.map((e) => e.sets.at(-1)!.rest_planned_s)).toEqual([90, 0, 100]);
+  expect(pair.exercises[1]!.notes).toBe("Slow");
+  expect(newOrder(w, pair)).toMatchObject({ exercises: [{ id: "e1" }, { id: "e3" }, { id: "e2" }], regrouped: true });
+  expect(apply(pair, c)).toEqual(pair);
+  const alone = apply(pair, change({ order: [["e1"], ["e2"], ["e3"]] }));
+  expect(layout(alone)).toBe("e1:- e2:- e3:-");
+  expect(alone.exercises[2]!.sets[0]!.rest_planned_s).toBe(100);
+  expect(newOrder(pair, alone)?.regrouped).toBe(true);
+  expect(newOrder(w, apply(w, change({ order: [["e1"], ["e3"], ["e2"]] })))?.regrouped).toBe(false);
+  expect(newOrder(w, w)).toBeNull();
+  expect(newOrder(w, apply(w, change({ sets: { b: { reps: 5 } } })))).toBeNull();
+});
+
+test("a new order with one replaced, one added and one the person added meanwhile", () => {
+  const w = three();
+  const c = change({
+    add_exercises: [
+      { id: "x", exercise_id: "curl", in_place_of: "e1", sets: [{ id: "x1", reps: 10, load_kg: 10 }] },
+      { id: "y", exercise_id: "row", in_place_of: null, sets: [{ id: "y1", reps: 10, load_kg: 40 }] },
+    ],
+    order: [["e2"], ["e1", "y"], ["e3"]],
+  });
+  w.exercises.push({ id: "mine", position: 4, exercise: { id: "bench", name: "bench", source: "builtin" }, notes: null, sets: [set("m", false)] });
+  const after = apply(w, c);
+  // The set done of the first one stands on its own, before what took its place.
+  expect(layout(after)).toBe("e2:- e1:- x:1 y:1 e3:- mine:-");
+  expect(apply(after, c)).toEqual(after);
+});
+
+test("an exercise to do before the one that was begun", () => {
+  const w = three();
+  const c = change({ next: "e3" });
+  const after = apply(w, c);
+  expect(nextSet(after)?.exercise.id).toBe("e3");
+  expect(newNext(w, after)?.id).toBe("e3");
+  expect(newNext(w, w)).toBeNull();
+  expect(apply(after, c)).toEqual(after);
+});
+
+test("reps for each side, and the rest between warm-ups", () => {
+  const w = workout();
+  w.exercises[1]!.sets.unshift(set("w1", false, { set_type: "warmup", rest_planned_s: 60 }), set("w2", false, { set_type: "warmup", rest_planned_s: 90 }));
+  const c = change({ exercises: [{ id: "e2", per_side: true, warmup_rest_s: 45 }] });
+  const after = apply(w, c);
+  expect(after.exercises[1]!.sets.map((s) => [s.reps_left, s.reps_right, s.rest_planned_s])).toEqual([[8, 8, 45], [8, 8, 90], [8, 8, 90], [8, 8, 90]]);
+  expect(difference(w, after, text)[0]!.warmupRest).toEqual({ before: 60, after: 45 });
+  expect(apply(after, c)).toEqual(after);
 });

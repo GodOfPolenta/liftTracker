@@ -22,6 +22,7 @@ MAX_ITEMS = 100
 MAX_BYTES = 200_000
 MAX_NOTE = 300
 MAX_NEW_SETS = 100
+MAX_REST_S = 3600
 #: What the assistant gets of the workout in progress: no heart rate, sensor data or answers on how the person feels.
 _WORKOUT = ("id", "name", "started_at", "time_zone", "notes", "routine_id")
 _EXERCISE = ("id", "planned_key", "superset_group", "notes", "session_notes")
@@ -32,6 +33,7 @@ _SET = (
     "load_kg",
     "load_mode",
     "reps",
+    "reps_prefilled",
     "reps_left",
     "reps_right",
     "duration_s",
@@ -61,6 +63,21 @@ _NEW_SETS: Doc = {
     "type": "array",
     "items": {"type": "object", "properties": _VALUES, "required": ["done"]},
 }
+#: What can change of a whole exercise, one that is there or one that is added.
+_ABOUT: Doc = {
+    "rest_s": {
+        "type": "integer",
+        "description": "seconds after each working set still to do; in a superset, before the next exercise, and for "
+        "the last one after the round",
+    },
+    "warmup_rest_s": {"type": "integer", "description": "seconds between the warm-up sets"},
+    "per_side": {"type": "boolean", "description": "reps, or the time held, counted for each side"},
+    "session_notes": {
+        "type": "string",
+        "description": "the note of this exercise for today, whole: it takes the place of the one there, so repeat "
+        "what has to stay. Empty to delete it",
+    },
+}
 PROPOSE_WORKOUT_CHANGE: Doc = {
     "name": "propose_workout_change",
     "description": "Writes down a change to the workout in progress or to a finished one: sets logged wrong or "
@@ -86,6 +103,18 @@ PROPOSE_WORKOUT_CHANGE: Doc = {
                     "required": ["id"],
                 },
             },
+            "exercises": {
+                "type": "array",
+                "description": "rests, sides and note of exercises that are there",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "description": "id of the exercise in the workout"},
+                    }
+                    | _ABOUT,
+                    "required": ["id"],
+                },
+            },
             "remove_sets": {"type": "array", "items": {"type": "string"}, "description": "ids of sets"},
             "add_sets": {
                 "type": "array",
@@ -108,12 +137,27 @@ PROPOSE_WORKOUT_CHANGE: Doc = {
                         "in_place_of": {
                             "type": "string",
                             "description": "id of the exercise in the workout it replaces; the sets already done of "
-                            "that one stay. Without it the new one goes at the end",
+                            "that one stay, and so does the rest of that place unless rest_s says another. Without it "
+                            "the new one goes at the end. Only for another exercise: to move one use order",
                         },
+                        "ref": {"type": "string", "description": "a name of your choice, to put it in order or next"},
                         "sets": _NEW_SETS,
-                    },
+                    }
+                    | _ABOUT,
                     "required": ["exercise_id", "sets"],
                 },
+            },
+            "order": {
+                "type": "array",
+                "items": {"type": "array", "items": {"type": "string"}},
+                "description": "only when the order or the supersets change: all the exercises that stay, done ones "
+                "too, as a list of lists of ids. Alone in its list: done on its own. Two or more in one list: a "
+                "superset or circuit. One that is replaced keeps its id here, a new one without in_place_of its ref",
+            },
+            "next": {
+                "type": "string",
+                "description": "id or ref of the exercise to do now, before the others; needed when one that was "
+                "begun has to wait",
             },
             "remove_exercises": {
                 "type": "array",
@@ -136,6 +180,13 @@ def _objects(value: Any, most: int) -> list[Doc]:
     return value
 
 
+def _rest(sets: list[Doc]) -> int | None:
+    """Seconds after a working set still to do, as `plannedRest` in web/src/lib/workout.ts."""
+    work = [s for s in sets if s.get("set_type") != "warmup"]
+    found = next((s for s in work if s.get("completed") is not True), work[-1] if work else {}).get("rest_planned_s")
+    return found if isinstance(found, int) and not isinstance(found, bool) else None
+
+
 def received(raw: Any) -> Doc | None:
     """The workout in progress as the app sent it, with only what is needed; ValueError when it is not one."""
     if raw is None:
@@ -154,7 +205,12 @@ def received(raw: Any) -> Doc | None:
                 | {"completed": s.get("completed") is True}
                 | ({"planned": _some(planned, _PLANNED)} if isinstance(planned, dict) else {})
             )
-        exercises.append(_some(e, _EXERCISE) | {"exercise": _some(e["exercise"], _REF), "sets": sets})
+        rest = _rest(e["sets"])
+        exercises.append(
+            _some(e, _EXERCISE)
+            | ({} if rest is None else {"rest_s": rest})
+            | {"exercise": _some(e["exercise"], _REF), "sets": sets}
+        )
     doc = _some(raw, _WORKOUT) | {"exercises": exercises}
     ids = [doc.get("id")]
     ids += [i for e in exercises for i in (e.get("id"), e["exercise"].get("id"), *(s.get("id") for s in e["sets"]))]
@@ -197,6 +253,44 @@ def _values(raw: Doc) -> Doc:
                 raise Refused(f"{key} must be a {'whole ' if key in _WHOLE else ''}number, 0 to {_NUMBERS[key]}")
         kept["completed" if key == "done" else key] = v
     return kept
+
+
+def _about(raw: Doc, finished: bool) -> Doc:
+    """What changes of a whole exercise, only what is given."""
+    kept: Doc = {}
+    for key in ("rest_s", "warmup_rest_s"):
+        rest = raw.get(key)
+        if rest is None:
+            continue
+        if finished:
+            raise Refused("a finished workout has no rests to change")
+        if not isinstance(rest, int) or isinstance(rest, bool) or not 0 <= rest <= MAX_REST_S:
+            raise Refused(f"{key} must be a whole number, 0 to {MAX_REST_S}")
+        kept[key] = rest
+    if raw.get("per_side") is not None:
+        if not isinstance(raw["per_side"], bool):
+            raise Refused("per_side must be true or false")
+        kept["per_side"] = raw["per_side"]
+    if isinstance(raw.get("session_notes"), str):
+        kept["session_notes"] = _note(raw["session_notes"]) or ""
+    return kept
+
+
+def _order(raw: Any, staying: list[str], refs: dict[str, str]) -> list[list[str]] | None:
+    """The blocks of the workout, by id; each exercise that stays is there once."""
+    if raw is None:
+        return None
+    blocks = raw if isinstance(raw, list) else [raw]
+    if not all(isinstance(b, list) and b and all(isinstance(i, str) for i in b) for b in blocks):
+        raise Refused("order must be a list of lists of ids")
+    named = [refs.get(i, i) for b in blocks for i in b]
+    if sorted(named) != sorted(staying):
+        wrong = sorted(set(named) ^ set(staying)) or sorted({i for i in named if named.count(i) > 1})
+        known = {v: k for k, v in refs.items()}
+        raise Refused(
+            f"order must name once each exercise that stays: look at {', '.join(known.get(i, i) for i in wrong)}"
+        )
+    return [[refs.get(i, i) for i in b] for b in blocks]
 
 
 class WorkoutChanges:
@@ -280,10 +374,37 @@ class WorkoutChanges:
                 if old in remove or any(n["in_place_of"] == old for n in new):
                     raise Refused("in_place_of already takes that exercise away: name it once")
             made = new_sets(exercise_id, raw.get("sets"))
-            new.append({"id": str(uuid.uuid4()), "exercise_id": exercise_id, "in_place_of": old, "sets": made})
+            one = {"id": str(uuid.uuid4()), "exercise_id": exercise_id, "in_place_of": old, "sets": made}
+            new.append(one | _about(raw, finished))
+        refs: dict[str, str] = {}
+        for raw, one in zip(_list(doc, "add_exercises", dict), new, strict=True):
+            if (ref := raw.get("ref")) is None:
+                continue
+            if not isinstance(ref, str) or ref in refs or ref in exercises:
+                raise Refused("each ref must be a name of its own")
+            # One that replaces another stands in its place.
+            refs[ref] = one["in_place_of"] or one["id"]
+        about = []
+        for raw in _list(doc, "exercises", dict):
+            there(exercises, raw.get("id"), "exercises")
+            if raw["id"] in remove or any(n["in_place_of"] == raw["id"] for n in new):
+                raise Refused("exercises has one that goes away: write rest_s and session_notes on the one that comes")
+            if given := _about(raw, finished):
+                was = exercises[raw["id"]].get("session_notes") or ""
+                about.append({"id": raw["id"]} | given | ({"was": was} if "session_notes" in given else {}))
+        if finished and (doc.get("order") is not None or doc.get("next") is not None):
+            raise Refused("a finished workout has no order to change")
+        staying = [i for i in exercises if i not in remove] + [n["id"] for n in new if not n["in_place_of"]]
+        order = _order(doc.get("order"), staying, refs)
+        then = doc.get("next")
+        if then is not None:
+            then = refs.get(str(then), then)
+            if then not in staying:
+                raise Refused("next must be an exercise that stays")
+            then = next((n["id"] for n in new if n["in_place_of"] == then), then)
         if sum(len(a["sets"]) for a in (*add, *new)) > MAX_NEW_SETS:
             raise Refused(f"at most {MAX_NEW_SETS} new sets")
-        if not (changed or remove_sets or add or new or remove):
+        if not (changed or remove_sets or add or new or remove or about or order or then):
             raise Refused("nothing changes")
         gone = {s.get("id") for i in remove for s in exercises[i].get("sets") or []} | set(remove_sets)
         if finished and not (add or new) and gone >= set(sets):
@@ -300,11 +421,13 @@ class WorkoutChanges:
             any(i not in done and not fields.get("completed") for i, fields in changed.items())
             or any(i not in done for i in gone)
             or any(not s["completed"] for a in (*add, *new) for s in a["sets"])
+            or any("rest_s" in a or "warmup_rest_s" in a for a in about)
+            or bool(order or then)
         )
         if plan and not finished and note is None:
             raise Refused("what is left of the workout changes: write in note what changes and why")
         kept = {"sets": changed, "remove_sets": remove_sets, "add_sets": add, "add_exercises": new, "remove": remove}
-        kept |= {"done": done, "note": note}
+        kept |= {"exercises": about, "order": order, "next": then, "done": done, "note": note}
         change_id = str(uuid.uuid4())
         with self._db.connect() as c:
             # One in the chat stays there as a line; one from outside is shown nowhere else.

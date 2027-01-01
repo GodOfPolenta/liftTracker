@@ -97,7 +97,9 @@ have what is left changed. The same holds for a finished workout.
    and answers on how the person feels. The server keeps the one of the last message only, until the next message or a new conversation. The AI gets its id next to the
    message, and reads it with `get_workout`. A finished workout is read from the server.
 2. The assistant writes the change down with `propose_workout_change`: values of sets that are there (`set_type`, `load_kg`, `load_mode`, `reps`,
-   `duration_s`, `distance_m`, `rir`, `done`), sets to add or remove, exercises to add, replace or remove. A set done without reps, time or
+   `duration_s`, `distance_m`, `rir`, `done`), sets to add or remove, exercises to add, replace or remove,
+   and for each exercise the rests (`rest_s`, `warmup_rest_s`), whether it is counted for each side (`per_side`) and its session note (`session_notes`, the whole of it). `order` is the whole workout as lists of exercises,
+   those of one list done in turns: it moves them and makes, changes and undoes supersets. `next` is the exercise to do now. Rests, `order` and `next` are only for the workout in progress. A set done without reps, time or
    distance is refused, and so is a new load for a set still to do that the gym cannot make. What was already lifted is written as it was.
 3. The app shows what would change in the workout **as it is now** on that device, worked out from the workout before and after. Nothing changes until the person
    approves. A new change for the same workout takes the place of the one still waiting.
@@ -109,6 +111,13 @@ have what is left changed. The same holds for a finished workout.
 6. When what is left changes, the assistant writes a `note`: in one line, what was changed and the reason the person gave. It is on the card, and on approval
    it is added to the notes of the workout, where whoever reviews the routines later finds it. How to adapt is in `routine_guide.md`,
    "Changing today's workout".
+
+An exercise in the place of another one takes the rest of that place, unless the change gives one, and its goal when the reps are within it; it starts without notes.
+Two written each in the place of the other keep their notes, goals and link to the routine, as with `order`. A session note that the person changed while the change waited is
+kept, and the new one goes after it.
+
+The rule: what the person can change of the workout on its page, the assistant can propose. What is one tap for the person stays with them, because approving would be a tap
+too: pause, finish, discard, 15 seconds more or less. The note of the routine changes with the routine.
 
 An assistant that the person connected can do the same from its own chat (`mcp.md`, "Implemented in backend 0.58"). Its change is shown in the workout.
 

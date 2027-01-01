@@ -2,7 +2,7 @@
 // The workout in progress and what is read back from finished ones. Pure functions:
 // every change returns a new document, with `updated_at` set by the caller's clock.
 
-import { blocksOf, gather, keep, move, settleRests, unlink } from "./groups";
+import { fromBlocks, blocksOf, gather, keep, move, settleRests, unlink } from "./groups";
 import { fieldsOf, isHeld } from "./tracking";
 import { nowIso, uuidv7 } from "./ids";
 import { pausedMs, pausedSince, trainedS } from "./pause";
@@ -84,6 +84,9 @@ export function sided(s: WorkoutSet | undefined): boolean {
 function sides(like: WorkoutSet | undefined, reps: number | null): Partial<WorkoutSet> {
   return sided(like) ? { reps_left: reps, reps_right: reps } : {};
 }
+
+/** Reps that the app puts in a set still to do, in place of those it had. */
+export const filledIn = (reps: number | null): Partial<WorkoutSet> => ({ reps, reps_prefilled: undefined });
 
 export type Side = "right" | "left";
 
@@ -322,9 +325,9 @@ export function replaceExercise(w: Workout, exerciseId: string, e: Exercise, his
 }
 
 /** Puts an exercise where another one is, in its superset too. The sets already done of the first one stay. */
-export function inPlaceOf(w: Workout, old: WorkoutExercise, by: Pick<WorkoutExercise, "id" | "exercise" | "sets">, now: number): Workout {
+export function inPlaceOf(w: Workout, old: WorkoutExercise, by: Pick<WorkoutExercise, "id" | "exercise" | "sets"> & Partial<WorkoutExercise>, now: number): Workout {
   const exerciseId = old.id;
-  const item: WorkoutExercise = { ...by, position: old.position, planned_key: null, superset_group: old.superset_group ?? null, notes: null };
+  const item: WorkoutExercise = { planned_key: null, notes: null, ...by, position: old.position, superset_group: old.superset_group ?? null };
   const list = w.exercises.map((x) => (x.id === exerciseId ? item : x));
   const done = old.sets.filter((s) => s.completed);
   // The sets done stand on their own, before the new exercise and the superset it may be in.
@@ -445,9 +448,11 @@ export function updateSet(
           const next = s.id === setId ? { ...s, ...change } : { ...s };
           // The rest that follows is known now: it depends on what is left of the round.
           if (s.id === setId && change.completed && !corrected && !s.completed) next.rest_planned_s = restAfter(w, e, s);
+          // What was there before the first touch: whoever reads the workout can tell a number that was changed.
+          if (s.id === setId && !s.completed && s.reps_prefilled === undefined && (change.completed || ("reps" in change && change.reps !== s.reps)) && (s.reps !== null || next.reps !== null)) next.reps_prefilled = s.reps;
           // The same load is not typed again on the sets still to do.
           if ("load_kg" in change && followers.load_kg.includes(s.id)) next.load_kg = change.load_kg ?? null;
-          if ("reps" in change && followers.reps.includes(s.id)) next.reps = change.reps ?? null;
+          if ("reps" in change && followers.reps.includes(s.id)) Object.assign(next, filledIn(change.reps ?? null));
           next.load_mode = next.load_kg === null ? null : (next.load_mode ?? defaultMode);
           // The screen takes one number for a set done per side: the same on both.
           if (sided(s) && next.reps !== s.reps) next.reps_left = next.reps_right = next.reps;
@@ -581,6 +586,11 @@ export function nextSet(w: Workout): NextSet | null {
 /** Does these exercises in turns, brought together where the highest of them is. */
 export function makeSuperset(w: Workout, ids: string[], now = Date.now()): Workout {
   return rearrange(w, gather(w.exercises, w.exercises.filter((e) => ids.includes(e.id))), now);
+}
+
+/** The exercises in this order; those of one list are done in turns. */
+export function arrange(w: Workout, blocks: WorkoutExercise[][], now = Date.now()): Workout {
+  return rearrange(w, fromBlocks(blocks.filter((b) => b.length > 0)), now);
 }
 
 /** Takes an exercise out of its superset. */
@@ -726,7 +736,7 @@ export function takeLighter(w: Workout, offer: Lighter, now = Date.now()): Worko
       sets: e.sets.map((s) => {
         if (s.completed || s.set_type !== "normal" || s.load_kg !== offer.set.load_kg) return s;
         const reps = s.planned?.reps_min ?? s.planned?.reps_max ?? s.reps;
-        return { ...s, load_kg: offer.load_kg, reps, ...sides(s, reps) };
+        return { ...s, load_kg: offer.load_kg, ...filledIn(reps), ...sides(s, reps) };
       }),
     }),
     now,

@@ -256,7 +256,7 @@ def what_was_done(doc: dict[str, Any]) -> dict[str, Any]:
     for item in sorted(doc.get("exercises") or [], key=lambda e: e.get("position", 0)):
         sets = item.get("sets") or []
         done = [
-            kept(s, *("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right"))
+            kept(s, *("set_type", "load_kg", "load_mode", "reps", "reps_prefilled", "reps_left", "reps_right"))
             | kept(s, *("duration_s", "duration_left_s", "duration_right_s", "distance_m", "rir", "rpe", "notes"))
             for s in sets
             if s.get("completed")
@@ -422,7 +422,9 @@ def create_mcp(
     ) -> dict[str, Any]:
         """Full workout: exercises and sets as logged in the app, heart rate statistics, uploaded sensor recordings.
 
-        `compact` is enough to talk about how it went. The full one is needed for a correction.
+        `compact` is enough to talk about how it went. The full one is needed for a correction. `reps_prefilled` of a
+        set is the number the app had filled in: when `reps` is another one, the person changed it; when it is the
+        same, they ticked the set as it was. That is no sign that it was not done. Absent: not known.
         """
         user_id = user_of(ctx)
         with db.connect() as c:
@@ -460,7 +462,18 @@ def create_mcp(
             raise ToolError("validation_failed: exercise is empty")
         start, end = parse_instant(from_date, "from_date"), parse_instant(to_date, "to_date")
         sessions = []
-        keys = ("set_type", "load_kg", "load_mode", "reps", "reps_left", "reps_right", "pushes", "rpe", "rir")
+        keys = (
+            "set_type",
+            "load_kg",
+            "load_mode",
+            "reps",
+            "reps_prefilled",
+            "reps_left",
+            "reps_right",
+            "pushes",
+            "rpe",
+            "rir",
+        )
         keys += ("duration_s", "duration_left_s", "duration_right_s")
         for r in reversed(workout_rows(user_of(ctx), start, end)):
             doc = json.loads(r["document"])
@@ -1026,9 +1039,9 @@ def create_mcp(
     @mcp.tool(annotations=READ_ONLY)
     def get_workout_in_progress(ctx: Context) -> dict[str, Any]:
         """The workout the person is doing now, as their app last sent it (`updated_at`): `completed` says which sets
-        were done, `planned` what was foreseen. Read it again before each answer: it changes. `last_change` is the last
-        one you proposed for it, and whether it was approved. `workout` is null when none is in progress, or when the
-        app could not send it: it does so while it is open and online."""
+        were done, `planned` what was foreseen, `rest_s` the rest. Read it again before each answer: it changes.
+        `last_change` is the last one you proposed for it, and whether it was approved. `workout` is null
+        when none is in progress, or when the app could not send it: it does so while it is open and online."""
         return in_progress.for_assistant(principal_in(ctx).user_id)
 
     @mcp.tool(annotations=WRITES)
@@ -1037,20 +1050,24 @@ def create_mcp(
         workout_id: Annotated[str, Field(description="id of the workout in progress")],
         note: Annotated[str | None, Field(description=NOTE_HELP)] = None,
         sets: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["sets"])] = None,
+        exercises: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["exercises"])] = None,
         remove_sets: Annotated[list[str] | None, Field(description=CHANGE_HELP["remove_sets"])] = None,
         add_sets: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["add_sets"])] = None,
         add_exercises: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["add_exercises"])] = None,
         remove_exercises: Annotated[list[str] | None, Field(description=CHANGE_HELP["remove_exercises"])] = None,
+        order: Annotated[list[list[str]] | None, Field(description=_CHANGE["order"]["description"])] = None,
+        next: Annotated[str | None, Field(description=_CHANGE["next"]["description"])] = None,
         gym_id: GymArg = None,
     ) -> dict[str, Any]:
-        """Change the workout in progress, for today only: loads, sets or exercises still to do, or sets logged wrong or
-        forgotten. Put everything in one call: it takes the place of the one still waiting. The app shows it in the
-        workout and the person approves it there, always, whatever `ai_can_apply` says: never say that it is done. Read
-        get_workout_in_progress first, and "Changing today's workout" in get_routine_guide. The routine does not
-        change. For a finished workout there is save_workout_correction."""
+        """Change the workout in progress, for today only: loads, sets, rests, exercises, their order and supersets,
+        notes, or sets logged wrong or forgotten. Put everything in one call: it takes the place of the one still
+        waiting. The app shows it in the workout and the person approves it there, always, whatever `ai_can_apply`
+        says: never say that it is done. Read get_workout_in_progress first, and "Changing today's workout" in
+        get_routine_guide. The routine does not change. For a finished workout there is save_workout_correction."""
         principal = writer_of(ctx)
-        doc = {"note": note, "sets": sets, "remove_sets": remove_sets, "add_sets": add_sets}
+        doc = {"note": note, "sets": sets, "exercises": exercises, "remove_sets": remove_sets, "add_sets": add_sets}
         doc |= {"workout_id": workout_id, "add_exercises": add_exercises, "remove_exercises": remove_exercises}
+        doc |= {"order": order, "next": next}
         try:
             return in_progress.propose(principal.user_id, doc, gym_id)
         except Refused as e:
