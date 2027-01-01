@@ -44,7 +44,7 @@ class CardioScreenRulesTest {
     @Test
     fun `a rest runs as for any set`() {
         val resting = screen(set, nowMs = 10_000L, restEndMs = 60_000L)
-        assertEquals(RestCountdown(50, 60), resting.rest)
+        assertEquals(RestCountdown(50, 60, 60_000L), resting.rest)
         assertEquals(false, resting.cardio?.running)
         assertEquals(0L, screen(set, nowMs = 61_000L, restEndMs = 60_000L).rest?.leftS)
     }

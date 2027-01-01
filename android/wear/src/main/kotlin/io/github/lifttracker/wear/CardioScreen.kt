@@ -146,11 +146,11 @@ private fun CardioRing(
     rest: RestCountdown?,
 ) {
     if (rest != null && rest.leftS > 0) {
-        RestRing(rest, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary)
+        RestRing(rest)
         return
     }
     val color = if (cardio.reached) WearColors.ok else MaterialTheme.colorScheme.primary
-    cardio.ring?.let { EdgeRing(it, startAngle = 130f, endAngle = 50f, color = color) }
+    cardio.ring?.let { EdgeRing(color) { it } }
 }
 
 /** "Stop" while the time runs, else undo for a moment after a confirmation, else "Start". */
@@ -314,7 +314,7 @@ internal fun BoxScope.AmbientCardioContent(
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val bpm = state.bpm
     cardio.ring?.let {
-        EdgeRing(it, startAngle = -90f, endAngle = 270f, color = MaterialTheme.colorScheme.primaryDim)
+        EdgeRing(MaterialTheme.colorScheme.primaryDim) { it }
     }
     TopLine(state.copy(bpm = null, heartMissing = false), side)
     LimitedTextSize {

@@ -251,25 +251,27 @@ private fun Content(
             question = null
         }
         val asked = question
-        WatchScreenContent(
-            shown = shown,
-            status = status,
-            screen = drawn,
-            routine = routine,
-            question = asked,
-            actions =
-                ScreenActions(
-                    onMore = { context.startActivity(Intent(context, MoreActivity::class.java)) },
-                    onStart = { WorkoutService.beginWorkout(context, it) },
-                    onPick = { nav = nav.pick(it) },
-                    onOthers = { nav = nav.openList() },
-                    onFinish = finishWorkout,
-                    onGoOn = { question = null },
-                    onClose = onClose,
-                    onList = { list.value = openWorkoutList(context, status.view) },
-                    onPictureGone = pictures::gone,
-                ),
-        )
+        FadesInOnWaking(ambient, screen.set?.takeUnless { it.cardio?.running == true }?.rest) {
+            WatchScreenContent(
+                shown = shown,
+                status = status,
+                screen = drawn,
+                routine = routine,
+                question = asked,
+                actions =
+                    ScreenActions(
+                        onMore = { context.startActivity(Intent(context, MoreActivity::class.java)) },
+                        onStart = { WorkoutService.beginWorkout(context, it) },
+                        onPick = { nav = nav.pick(it) },
+                        onOthers = { nav = nav.openList() },
+                        onFinish = finishWorkout,
+                        onGoOn = { question = null },
+                        onClose = onClose,
+                        onList = { list.value = openWorkoutList(context, status.view) },
+                        onPictureGone = pictures::gone,
+                    ),
+            )
+        }
     }
 }
 

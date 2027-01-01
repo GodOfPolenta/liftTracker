@@ -452,6 +452,8 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   "Circuit B3", as on the phone. No bar and no colour beside it: the edge is for the rest and the goal of cardio.
 - When the set after this one is of another exercise, the watch says it in one small line above the button: "Then A2 Pull-up" ("Poi A2 Trazioni alla sbarra"), "Then" and
   the place in the superset in grey, the name in the text colour. The place is always whole, a long name ends in "…". Not on cardio, whose middle is full, nor with the wrist down.
+- **The ring along the edge of the watch** has one place and one shape, with the wrist up or down: only its light changes. While the watch is in use the ring of a rest flows without steps; with the
+  wrist down, or with the animations of the system off, it moves once a second, as on Garmin. When the wrist comes up the ring stays as it is and the rest of the screen fades in around it, in 250 ms.
 - **The rest on the watch**, before a set with load, reps or a time to hold: in the middle the time left, alone and as large as the room allows (56 sp, 48 on small watches),
   and under it the load and reps to do ("22 kg × 10 reps"), or "Goal 1:00" ("Obiettivo 1:00") with the load before it. The first line has the set and the reps aimed at, without the
   time. A tap anywhere in that middle, or the crown, brings back the numbers to change, with the time left in the first line; the first step of the crown only does that. After 8 s untouched the rest comes back, with what was chosen. They are there from the start
@@ -461,7 +463,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   250 ms, growing a little, and goes in 300 ms. Only before the first set of an exercise of which no set is done, warm-ups included: in a superset once for each exercise, not at every round. Header, edge of the rest and
   button stay, and the rest goes on. A tap or the crown sends it away at once. It is not made up for later: not when the set came due with the wrist down or with the list open, nor with five seconds of rest
   or less, nor with a screen reader. With animations turned off it comes and goes without moving. Not on cardio. Not on Garmin.
-- The icons on the watch are the ones of the app, on `stage`, square with corners of about a quarter of the side: a circle cuts bars and machines. They are inside the watch app, 192 pixels wide and already on `stage` (about 2 MB in all), so nothing more travels during a workout.
+- The icons on the watch are the ones of the app, on `stage`, square with corners of about a quarter of the side: a circle cuts bars and machines. They are inside the watch app, 192 pixels wide and already on `stage` (2 to 3 MB in all), so nothing more travels during a workout.
 - **The whole workout on the watch.** Swiping left during a workout opens the list of its exercises, on the one to do; the crown or the finger scrolls it. Above it "5 sets of 20 done". Each exercise has its
   icon at the left (32 dp, 28 on small watches; without one its place stays empty; not on Garmin), its name, on two lines if needed, and what was done or is to do under it, one line for each load (`watch-protocol.md`, "Next exercise and list of the workout"): done ones with the green tick, the one to do in a thin grey
   frame, those begun with the line in the text colour. It is only for looking: rows have no ground and cannot be pressed. The edge of a rest goes on around it.

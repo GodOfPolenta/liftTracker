@@ -50,6 +50,8 @@ struct WorkoutScreenStateTests {
         #expect(screen(state, 39_500).set?.rest == RestCountdown(leftS: 61, totalS: 90))
         #expect(screen(state, 200_000).set?.rest == RestCountdown(leftS: 0, totalS: 90))
         #expect(screen(state, 0).set?.rest == RestCountdown(leftS: 100, totalS: 100))
+        #expect(RestCountdown(leftS: 61, totalS: 120).fractionAhead == 0.5)
+        #expect(RestCountdown(leftS: 0, totalS: 90).fractionAhead == 0)
     }
 
     @Test func turnedRepsAreKeptForTheirSetUntilThePhoneChangesThem() {

@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
@@ -66,7 +65,6 @@ import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.PickerGroup
 import androidx.wear.compose.material3.PickerState
-import androidx.wear.compose.material3.ProgressIndicatorDefaults
 import androidx.wear.compose.material3.Text
 import io.github.lifttracker.core.watch.NextExercise
 import io.github.lifttracker.core.watch.WatchList
@@ -227,7 +225,7 @@ private fun BoxScope.SetHeader(
     picture: () -> Float,
 ) {
     // Open at the bottom, where the button is.
-    set.rest?.let { RestRing(it, startAngle = 130f, endAngle = 50f, color = MaterialTheme.colorScheme.primary) }
+    set.rest?.let { RestRing(it) }
     set.next?.let { ThenLine(it, side, Modifier.underPicture(set.pictureUp, picture)) }
     LimitedTextSize {
         Column(
@@ -591,37 +589,6 @@ internal fun GroupLine(
             maxLines = 1,
         )
     }
-}
-
-/** Empties along the edge as the rest goes by. */
-@Composable
-internal fun RestRing(
-    rest: RestCountdown,
-    startAngle: Float,
-    endAngle: Float,
-    color: Color,
-) = EdgeRing(rest.fraction, startAngle, endAngle, color)
-
-/** A ring along the edge, filled clockwise from [startAngle]. */
-@Composable
-internal fun EdgeRing(
-    fraction: Float,
-    startAngle: Float,
-    endAngle: Float,
-    color: Color,
-) {
-    CircularProgressIndicator(
-        progress = { fraction },
-        modifier = Modifier.fillMaxSize().padding(2.dp),
-        startAngle = startAngle,
-        endAngle = endAngle,
-        strokeWidth = 4.dp,
-        colors =
-            ProgressIndicatorDefaults.colors(
-                indicatorColor = color,
-                trackColor = MaterialTheme.colorScheme.outline,
-            ),
-    )
 }
 
 /** Reports the reps turned by hand, so that they outlive this screen (ambient mode). */
@@ -992,7 +959,7 @@ fun AmbientWorkoutScreen(state: WorkoutScreenState) {
         val set = state.set
         val rest = set?.rest
         if (rest != null && rest.leftS > 0) {
-            RestRing(rest, startAngle = -90f, endAngle = 270f, color = MaterialTheme.colorScheme.primaryDim)
+            RestRing(rest, dimmed = true)
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(AMBIENT_PADDING)) {
             if (set == null) {
