@@ -104,10 +104,12 @@ phone plus 100,000,000.
   Internal testing* in the Play Console, for the phones and for *Wear OS only*, and start each release.
 - **If it fails**, the GitHub release is out anyway. Repeat it with *Actions → Google Play → Run workflow*, giving the version and the number of the
   `Release` run, the last part of its address, and ticking the box about the saved changes.
+- **Closed tests** get the same release, on phone and watch, if they have already been started once by hand in the Play Console. Google reviews each
+  one, so their testers may get it later than those of the internal test.
 - **Every upload also sends the changes saved in the Play Console to Google's review** (store page, forms, releases of other tests), as soon as
   *Publishing overview* shows the button to send them. Google's API has no way to leave them out, so the upload starts only with the tick. To hold
-  them back, open *Publishing overview* right after the upload and choose *Remove changes*. During a review the workflow stops instead of starting
-  it again.
+  them back, open *Publishing overview* right after the upload and choose *Remove changes*. A review still in progress starts again with the
+  new version in it.
 - **By hand**: `google-play-X.Y.Z`, among the artifacts of the `Release` run, holds `phone-X.Y.Z.aab` and `watch-X.Y.Z.aab`.
 
 ### Letting GitHub upload (once)

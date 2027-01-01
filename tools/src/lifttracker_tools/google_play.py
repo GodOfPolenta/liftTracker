@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Puts the bundles of a release on Google Play's internal test (docs/releasing.md, docs/adr/0042).
+"""Puts the bundles of a release on Google Play's internal and closed tests (docs/releasing.md, docs/adr/0042).
 
 `GOOGLE_PLAY_TOKEN=... python3 google_play.py --name 1.2.3 --phone phone.aab --watch watch.aab`
 Only the standard library, so that the workflow has nothing to install.
@@ -20,6 +20,7 @@ HOST = "https://androidpublisher.googleapis.com"
 PACKAGE = "io.github.lifttracker.app"
 # Google's documentation says "qa", its answers have also said "internal".
 INTERNAL = ("internal", "qa")
+NOT_CLOSED = (*INTERNAL, "production", "beta")
 MAX_NOTES = 500
 
 Call = Callable[..., dict]
@@ -56,22 +57,34 @@ def internal_track(tracks: list[str], prefix: str = "") -> str:
     raise PlayError(f"No internal test {prefix or 'for phones'} among the tracks {tracks}")
 
 
+def closed_tracks(tracks: list[dict], prefix: str = "") -> list[str]:
+    """The closed tests in use: the ones somebody already started by hand in the Play Console."""
+    found = []
+    for track in tracks:
+        form, _, name = track["track"].rpartition(":")
+        started = any(release.get("status") == "completed" for release in track.get("releases", []))
+        if started and form == prefix.rstrip(":") and name not in NOT_CLOSED:
+            found.append(track["track"])
+    return found
+
+
 def send(call: Call, bundles: dict[str, bytes], name: str, notes: str, status: str) -> dict[str, int]:
     """One edit with every bundle: Google takes all of it or nothing."""
     app = f"/androidpublisher/v3/applications/{PACKAGE}/edits"
     edit = f"{app}/{call('POST', app, {})['id']}"
-    tracks = [track["track"] for track in call("GET", f"{edit}/tracks").get("tracks", [])]
+    tracks = call("GET", f"{edit}/tracks").get("tracks", [])
     codes = {}
     for prefix, bundle in bundles.items():
-        track = internal_track(tracks, prefix)
+        targets = [internal_track([track["track"] for track in tracks], prefix), *closed_tracks(tracks, prefix)]
         code = call("POST", f"/upload{edit}/bundles", bundle, uploadType="media")["versionCode"]
         release = {"name": name, "versionCodes": [str(code)], "status": status}
         if notes:
             release["releaseNotes"] = [{"language": "en-US", "text": notes}]
-        call("PUT", f"{edit}/tracks/{track}", {"track": track, "releases": [release]})
-        codes[track] = code
-    # Google would otherwise take back a review in progress and send everything again.
-    call("POST", f"{edit}:commit", changesInReviewBehavior="ERROR_IF_IN_REVIEW")
+        for track in targets:
+            call("PUT", f"{edit}/tracks/{urllib.parse.quote(track, safe=":")}", {"track": track, "releases": [release]})
+            codes[track] = code
+    # A closed test is reviewed at every release: the new version takes the place of one still in review.
+    call("POST", f"{edit}:commit", changesInReviewBehavior="CANCEL_IN_REVIEW_AND_SUBMIT")
     return codes
 
 

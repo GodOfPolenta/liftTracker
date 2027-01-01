@@ -46,7 +46,7 @@ concurrency:
 
 jobs:
   upload:
-    name: Upload to the internal test
+    name: Upload to the internal and closed tests
     # The Release workflow asks the same thing with its own box.
     if: github.event_name != 'workflow_dispatch' || github.workflow != 'Google Play' || inputs.saved_changes
     runs-on: ubuntu-latest
