@@ -2,7 +2,7 @@
 // The workout in progress and what is read back from finished ones. Pure functions:
 // every change returns a new document, with `updated_at` set by the caller's clock.
 
-import { blocksOf, gather, keep, move, settleRests, unlink } from "./groups";
+import { fromBlocks, blocksOf, gather, keep, move, settleRests, unlink } from "./groups";
 import { fieldsOf, isHeld } from "./tracking";
 import { nowIso, uuidv7 } from "./ids";
 import { pausedMs, pausedSince, trainedS } from "./pause";
@@ -586,6 +586,11 @@ export function nextSet(w: Workout): NextSet | null {
 /** Does these exercises in turns, brought together where the highest of them is. */
 export function makeSuperset(w: Workout, ids: string[], now = Date.now()): Workout {
   return rearrange(w, gather(w.exercises, w.exercises.filter((e) => ids.includes(e.id))), now);
+}
+
+/** The exercises in this order; those of one list are done in turns. */
+export function arrange(w: Workout, blocks: WorkoutExercise[][], now = Date.now()): Workout {
+  return rearrange(w, fromBlocks(blocks.filter((b) => b.length > 0)), now);
 }
 
 /** Takes an exercise out of its superset. */

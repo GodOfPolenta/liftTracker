@@ -9,9 +9,9 @@ import { clock } from "../lib/format";
 import { loggedName } from "../lib/search";
 import { getState, save } from "../lib/store";
 import type { Workout, WorkoutExercise, WorkoutSet } from "../lib/types";
-import { applyChange, difference, type ExerciseLines, type SetLine, type WorkoutChange } from "../lib/workoutchange";
+import { applyChange, difference, newNext, newOrder, type ExerciseLines, type SetLine, type WorkoutChange } from "../lib/workoutchange";
 import { runningSet } from "../lib/workout";
-import { Icon, navigate, useNameLocale, useStore, useT, useUnits } from "../ui";
+import { Groups, GroupTag, Icon, navigate, useNameLocale, useStore, useT, useUnits } from "../ui";
 import { setText } from "./setText";
 
 /** What was chosen here, so that it stays chosen when the server could not be told. */
@@ -100,6 +100,11 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
       .filter(Boolean)
       .join(", ");
   const lines = w && after ? difference(w, after, text) : [];
+  const order = w && after ? newOrder(w, after) : null;
+  const next = w && after ? newNext(w, after) : null;
+  const restText = (s: number | null) => (s === null ? null : s === 0 ? t("chat.workoutChange.noRest") : clock(s));
+  const nothing = lines.length === 0 && !order && !next;
+  const nameOf = (e: WorkoutExercise) => loggedName(e.exercise, state.exercises, naming);
   // Its time would be lost with a set that goes away or is no longer the next one.
   const holding = w !== undefined && runningSet(w) !== null;
   return (
@@ -111,11 +116,11 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
         </>
       )}
       {!w && <p>{t("chat.workoutChange.away")}</p>}
-      {w && lines.length === 0 && <p className="muted">{t("chat.workoutChange.nothing")}</p>}
+      {w && nothing && <p className="muted">{t("chat.workoutChange.nothing")}</p>}
       <div className="changes">
         {lines.map((e) => (
           <div key={e.exercise.id}>
-            <b>{loggedName(e.exercise.exercise, state.exercises, naming)}</b>
+            <b>{nameOf(e.exercise)}</b>
             {e.is !== "there" && <small className="muted"> · {t(e.is === "new" ? "chat.workoutChange.new" : "chat.workoutChange.gone")}</small>}
             <ul className="plain">
               {e.sets.map((s) => (
@@ -123,19 +128,42 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
               ))}
               {e.rest && (
                 <li>
-                  {t("workout.rest")}: <Values before={e.rest.before === null ? null : clock(e.rest.before)} after={clock(e.rest.after)} />
+                  {t("workout.rest")}: <Values before={restText(e.rest.before)} after={restText(e.rest.after)} />
+                </li>
+              )}
+              {e.warmupRest && (
+                <li>
+                  {t("workout.rest")} {t("workout.restWarmups")}: <Values before={restText(e.warmupRest.before)} after={restText(e.warmupRest.after)} />
                 </li>
               )}
               {e.note && (
                 <li>
-                  {t("workout.noteSession")}: {e.note}
+                  {t("workout.noteSession")}: <Values before={e.note.before} after={e.note.after ?? t("chat.workoutChange.removed")} />
                 </li>
               )}
             </ul>
           </div>
         ))}
+        {order && (
+          <div className="line">
+            <b>{t("chat.workoutChange.order")}</b>
+            {order.regrouped && <p className="muted">{t("changes.regrouped")}</p>}
+            <ul className="summary">
+              <Groups items={order.exercises} as="li" keyOf={(e) => e.id}>
+                {(e, tag) => (tag ? <p key={e.id}><GroupTag tag={tag} />{nameOf(e)}</p> : <li key={e.id}>{nameOf(e)}</li>)}
+              </Groups>
+            </ul>
+          </div>
+        )}
+        {next && (
+          <p className={order ? undefined : "line"}>
+            <b>{t("chat.workoutChange.next")}</b>
+            <br />
+            {nameOf(next)}
+          </p>
+        )}
       </div>
-      {w && change.note && lines.length > 0 && (
+      {w && change.note && !nothing && (
         <p>
           <small className="muted">{t("chat.workoutChange.note")}</small>
           <br />
@@ -145,7 +173,7 @@ export function WorkoutChangeCard(props: { done: WorkoutDone; /** When the perso
       {w && !w.ended_at && <small className="muted">{t("chat.workoutChange.only")}</small>}
       {holding && <p>{t("chat.workoutChange.holding")}</p>}
       <div className="tools">
-        <button className="primary" disabled={lines.length === 0 || holding || props.old} onClick={() => decide(true)}>
+        <button className="primary" disabled={nothing || holding || props.old} onClick={() => decide(true)}>
           {t("chat.workoutChange.approve")}
         </button>
         <button disabled={props.old} onClick={() => decide(false)}>{t("routines.reject")}</button>

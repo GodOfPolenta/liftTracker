@@ -1055,16 +1055,19 @@ def create_mcp(
         add_sets: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["add_sets"])] = None,
         add_exercises: Annotated[list[dict[str, Any]] | None, Field(description=CHANGE_HELP["add_exercises"])] = None,
         remove_exercises: Annotated[list[str] | None, Field(description=CHANGE_HELP["remove_exercises"])] = None,
+        order: Annotated[list[list[str]] | None, Field(description=_CHANGE["order"]["description"])] = None,
+        next: Annotated[str | None, Field(description=_CHANGE["next"]["description"])] = None,
         gym_id: GymArg = None,
     ) -> dict[str, Any]:
-        """Change the workout in progress, for today only: loads, sets, rests or exercises still to do, notes, or
-        sets logged wrong or forgotten. Put everything in one call: it takes the place of the one still waiting. The app
-        shows it in the workout and the person approves it there, always, whatever `ai_can_apply` says: never
-        say that it is done. Read get_workout_in_progress first, and "Changing today's workout" in get_routine_guide.
-        The routine does not change. For a finished workout there is save_workout_correction."""
+        """Change the workout in progress, for today only: loads, sets, rests, exercises, their order and supersets,
+        notes, or sets logged wrong or forgotten. Put everything in one call: it takes the place of the one still
+        waiting. The app shows it in the workout and the person approves it there, always, whatever `ai_can_apply`
+        says: never say that it is done. Read get_workout_in_progress first, and "Changing today's workout" in
+        get_routine_guide. The routine does not change. For a finished workout there is save_workout_correction."""
         principal = writer_of(ctx)
         doc = {"note": note, "sets": sets, "exercises": exercises, "remove_sets": remove_sets, "add_sets": add_sets}
         doc |= {"workout_id": workout_id, "add_exercises": add_exercises, "remove_exercises": remove_exercises}
+        doc |= {"order": order, "next": next}
         try:
             return in_progress.propose(principal.user_id, doc, gym_id)
         except Refused as e:

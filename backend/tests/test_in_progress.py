@@ -122,10 +122,45 @@ def test_rests_and_notes_of_the_exercises(ai):
         exercises=[{"id": "e1", "session_notes": " Slow\n down "}],
     )
     assert client.get(PATH, headers=me).json()["change"]["change"]["exercises"] == [
-        {"id": "e1", "session_notes": "Slow down"}
+        {"id": "e1", "session_notes": "Slow down", "was": ""}
     ]
     other = {"exercise_id": doc["exercises"][0]["exercise"]["id"], "in_place_of": "e1", "rest_s": 60}
     other |= {"sets": [{"done": False, "reps": 8}], "session_notes": "Lighter"}
     ok(client, claude, "propose_workout_change", workout_id=OPEN, add_exercises=[other], note="Tired")
     new = client.get(PATH, headers=me).json()["change"]["change"]["add_exercises"][0]
     assert new["rest_s"] == 60 and new["session_notes"] == "Lighter"
+
+
+def test_order_supersets_and_what_to_do_now(ai):
+    client, me, claude, _ = ai
+    first = open_workout()["exercises"][0]
+    others = [
+        first | {"id": f"e{n}", "sets": [s | {"id": f"{n}-{s['id']}", "completed": False} for s in first["sets"]]}
+        for n in (2, 3)
+    ]
+    client.put(PATH, json=open_workout(exercises=[first, *others]), headers=me)
+
+    def propose(**change) -> dict:
+        return call(client, claude, "propose_workout_change", workout_id=OPEN, note="Rack taken", **change)
+
+    def refused(**change) -> str:
+        answer = propose(**change)
+        assert answer["isError"] is True
+        return answer["content"][0]["text"]
+
+    def kept() -> dict:
+        return client.get(PATH, headers=me).json()["change"]["change"]
+
+    assert propose(order=[["e2", "e3"], ["e1"]], next="e2")["isError"] is False
+    assert kept()["order"] == [["e2", "e3"], ["e1"]] and kept()["next"] == "e2"
+    assert "look at e3" in refused(order=[["e1"], ["e2"]])
+    assert "look at e2" in refused(order=[["e1"], ["e2"], ["e2", "e3"]])
+    assert "look at e3" in refused(order=[["e1"], ["e2"], ["e3"]], remove_exercises=["e3"])
+    assert "next must be" in refused(next="e9")
+    new = {"exercise_id": first["exercise"]["id"], "sets": [{"done": False, "reps": 8}]}
+    adds = [new | {"ref": "extra"}, new | {"ref": "instead", "in_place_of": "e3"}]
+    assert propose(add_exercises=adds, order=[["e1", "extra"], ["instead"], ["e2"]], next="instead")["isError"] is False
+    change = kept()
+    extra, instead = (a["id"] for a in change["add_exercises"])
+    assert change["order"] == [["e1", extra], ["e3"], ["e2"]] and change["next"] == instead
+    assert "name of its own" in refused(add_exercises=[new | {"ref": "e1"}])
