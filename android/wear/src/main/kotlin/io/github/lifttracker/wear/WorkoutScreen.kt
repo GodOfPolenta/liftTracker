@@ -270,7 +270,7 @@ private fun BoxScope.SetHeader(
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                // Nothing moves beside the icon of the rest.
+                // Nothing moves beside the time of the rest.
                 modifier =
                     (if (tight) Modifier.tightLine(TIGHT_NAME) else Modifier)
                         .then(if (set.resting) Modifier else Modifier.basicMarquee()),
@@ -280,7 +280,7 @@ private fun BoxScope.SetHeader(
 }
 
 /**
- * On a small screen the three lines of a superset are set closer, which leaves the icon of the rest room. The same
+ * On a small screen the three lines of a superset are set closer, which leaves the time of the rest room. The same
  * after the rest, so that nothing moves then.
  */
 internal fun tightHeader(

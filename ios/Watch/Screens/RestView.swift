@@ -2,7 +2,7 @@
 import LiftTrackerCore
 import SwiftUI
 
-/// The middle of the screen: during a rest the icon, the time left and what is to be done, then the numbers to change,
+/// The middle of the screen: during a rest the time left and what is to be done, then the numbers to change,
 /// the one fading into the other.
 struct RestOrNumbers<Numbers: View>: View {
     let set: SetToDo
@@ -62,7 +62,7 @@ struct RestOrNumbers<Numbers: View>: View {
     }
 }
 
-/// The icon with the time left beside it, and under them the values to do. One tap target; the crown does the same.
+/// The time left, and under it the values to do. One tap target; the crown does the same.
 private struct RestView: View {
     let set: SetToDo
     let metrics: Metrics
@@ -95,23 +95,20 @@ private struct RestView: View {
     }
 
     private func content(_ height: CGFloat) -> some View {
-        let time = metrics.restDigits * 0.85
+        // The line of the font is taller than the digits, and is not given more than they need.
+        let heights = metrics.restDigits.map { $0 * 0.85 }
+        let chosen = restTimeSize(room: height - metrics.valueSizes[0] * 1.2, heights: heights.map { Double($0) })
+        let time = heights[chosen]
         // What stands above and below is never touched: with little room the values are written smaller.
         let fitting = metrics.valueSizes.filter { time + $0 * 1.2 <= height }
         let sizes = fitting.isEmpty ? Array(metrics.valueSizes.suffix(1)) : fitting
-        let file = ExerciseIcons.file(set.icon)
-        let icon = restIconSize(room: height, values: sizes[0] * 1.2, most: metrics.restIcon, least: 28)
-        return VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                if let file, let icon { ExerciseIcon(file: file, size: icon) }
-                // While it goes, the last second shown stays.
-                Text(Strings.clock(max(set.rest?.leftS ?? 1, 1)))
-                    .font(Metrics.title(metrics.restDigits))
-                    .lineLimit(1)
-                    .fixedSize()
-                    // The line of the font is taller than the digits, and is not given more than they need.
-                    .frame(height: time)
-            }
+        return VStack(spacing: min(max(height - time - sizes[0] * 1.2, 0), 4)) {
+            // While it goes, the last second shown stays.
+            Text(Strings.clock(max(set.rest?.leftS ?? 1, 1)))
+                .font(Metrics.title(metrics.restDigits[chosen]))
+                .lineLimit(1)
+                .fixedSize()
+                .frame(height: time)
             ViewThatFits(in: .horizontal) {
                 ForEach(sizes, id: \.self) { size in
                     set.restValues(size: size)?.lineLimit(1)

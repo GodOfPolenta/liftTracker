@@ -67,9 +67,9 @@ struct RestRulesTests {
         #expect(!shown(run, held))
     }
 
-    @Test func theIconGetsSmallerThenGoesWhereRoomIsShort() {
-        #expect(restIconSize(room: 90, values: 24, most: 54, least: 28) == 54)
-        #expect(restIconSize(room: 60, values: 24, most: 54, least: 28) == 36)
-        #expect(restIconSize(room: 50, values: 24, most: 54, least: 28) == nil)
+    @Test func theTimeIsAsLargeAsTheRoomAllows() {
+        #expect(restTimeSize(room: 60, heights: [48, 42, 37]) == 0)
+        #expect(restTimeSize(room: 42, heights: [48, 42, 37]) == 1)
+        #expect(restTimeSize(room: 20, heights: [48, 42, 37]) == 2)
     }
 }

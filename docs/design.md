@@ -435,7 +435,7 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   flat: 4 thick, round ends, text colour on line colour, the same part left.
 - On the watch: the same set, load, reps and countdown, and one button that confirms. Its colours are
   those of the dark theme on black. When a rest is over it vibrates and says "Go" ("Via"), without
-  counting on. Name of the exercise on one line, no charts, and the icon of the exercise only in the two places below.
+  counting on. Name of the exercise on one line, no charts, and the icon of the exercise only in the list of the workout, below.
 - On the treadmill one press ends everything: "Stop and save" on its screen, or the tick of its set on the
   phone or on the watch. The belt starts only from its screen, after a large countdown with "Cancel".
 - On the watch a set held for a time shows its goal large, then the seconds in its place; the button says "Start", "Cancel", "Stop".
@@ -452,11 +452,11 @@ One rule for every page (`web/src/lib/keyboard.ts` and the block "Keyboard" of `
   "Circuit B3", as on the phone. No bar and no colour beside it: the edge is for the rest and the goal of cardio.
 - When the set after this one is of another exercise, the watch says it in one small line above the button: "Then A2 Pull-up" ("Poi A2 Trazioni alla sbarra"), "Then" and
   the place in the superset in grey, the name in the text colour. The place is always whole, a long name ends in "…". Not on cardio, whose middle is full, nor with the wrist down.
-- **The rest on the watch**, before a set with load, reps or a time to hold: in the middle the icon of the exercise to do, 54 dp, with the time left large beside it, the two centred
-  together; under them the load and reps to do ("22 kg × 10 reps"), or "Goal 1:00" ("Obiettivo 1:00") with the load before it. The first line has the set and the reps aimed at, without the
+- **The rest on the watch**, before a set with load, reps or a time to hold: in the middle the time left, alone and as large as the room allows (56 sp, 48 on small watches),
+  and under it the load and reps to do ("22 kg × 10 reps"), or "Goal 1:00" ("Obiettivo 1:00") with the load before it. The first line has the set and the reps aimed at, without the
   time. A tap anywhere in that middle, or the crown, brings back the numbers to change, with the time left in the first line; the first step of the crown only does that. After 8 s untouched the rest comes back, with what was chosen. They are there from the start
-  when a value is missing. The button is the one of the set. When the rest ends, icon, time and line fade out, then the numbers fade in, 300 ms in all, the icon getting a little smaller; "Go" is there at once, and
-  with animations turned off the change is immediate. Without an icon the time stands alone in the middle. Where room is short, the icon gets smaller, then goes: never the time, the load or the "Then" line. Not with the wrist down, which has no icon. Not on Garmin.
+  when a value is missing. The button is the one of the set. When the rest ends, time and line fade out, then the numbers fade in, 300 ms in all; "Go" is there at once, and
+  with animations turned off the change is immediate. Where room is short the time gets smaller, and nothing is cut. No icon here: beside the time it weighs too much and takes its room. Not with the wrist down. Not on Garmin.
 - The icons on the watch are the ones of the app, on `stage`, square with corners of about a quarter of the side: a circle cuts bars and machines. They are inside the watch app, so nothing more travels during a workout.
 - **The whole workout on the watch.** Swiping left during a workout opens the list of its exercises, on the one to do; the crown or the finger scrolls it. Above it "5 sets of 20 done". Each exercise has its
   icon at the left (32 dp, 28 on small watches; without one its place stays empty; not on Garmin), its name, on two lines if needed, and what was done or is to do under it, one line for each load (`watch-protocol.md`, "Next exercise and list of the workout"): done ones with the green tick, the one to do in a thin grey
