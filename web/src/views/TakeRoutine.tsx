@@ -6,7 +6,7 @@ import { freeName, gymInUse } from "../lib/gyms";
 import { day } from "../lib/format";
 import { host } from "../lib/host";
 import { LOCAL_BUILD } from "../lib/local";
-import { platformOf, routineLink } from "../lib/pairing";
+import { inPhoneBrowser, platformOf, routineLink } from "../lib/pairing";
 import { loadsFor, machineStep } from "../lib/plates";
 import { plannedMuscles } from "../lib/plan";
 import { READY, type ReadyId, readyRoutine } from "../lib/ready";
@@ -260,7 +260,7 @@ export function PasteLink() {
   );
 }
 
-/** The link opened where nobody has begun: often the browser of a phone that has the app. */
+/** The link opened in a browser where nobody has begun, or on a phone: often the browser of a phone that has the app. */
 export function RoutineForOthers(props: { data: string; onHere: () => void }) {
   const state = useStore();
   const t = useT();
@@ -268,7 +268,7 @@ export function RoutineForOthers(props: { data: string; onHere: () => void }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => void readCatalog().catch(() => setFailed(true)), []);
   const platform = platformOf(navigator.userAgent, navigator.maxTouchPoints);
-  const phone = platform !== "other" && !host();
+  const phone = inPhoneBrowser();
   let content: ReactNode = null;
   if (failed && state.exercises.size === 0) content = <p className="error" role="alert">{t("setup.offline")}</p>;
   else if (shared === null) content = <p role="alert">{t("shared.unreadable")}</p>;
