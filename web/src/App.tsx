@@ -4,6 +4,7 @@ import { askingCoaches, readAround, useAround, useHasPeople } from "./lib/around
 import { host } from "./lib/host";
 import { LOCAL_BUILD } from "./lib/local";
 import { other } from "./lib/other";
+import { inPhoneBrowser } from "./lib/pairing";
 import { useReceived } from "./lib/received";
 import { getState, leaveOther, sync, unsent } from "./lib/store";
 import { ask } from "./lib/question";
@@ -100,11 +101,13 @@ export function App() {
   const asked = askingCoaches(useAround().around).length > 0;
   const received = useReceived().length > 0;
   const [here, setHere] = useState(false);
+  // The link the page was opened with. On a phone whose browser was already in use too, the app comes first.
+  const [arrived] = useState(section === "routine" ? id : undefined);
 
   if (!state.ready) return null;
   const connected = state.token !== null && state.sync.status !== "unauthorized";
   if (LOCAL_BUILD && state.unreadable) return <Unreadable />;
-  if (LOCAL_BUILD && !connected && section === "routine" && id && !here) return <RoutineForOthers key={id} data={id} onHere={() => setHere(true)} />;
+  if (LOCAL_BUILD && section === "routine" && id && !here && (!connected || (id === arrived && inPhoneBrowser()))) return <RoutineForOthers key={id} data={id} onHere={() => setHere(true)} />;
   if (LOCAL_BUILD && !connected) return <><Begin /><Questions /></>;
   if (section === "pair" && id) return <Pair code={id} connected={connected} />;
   if (section === "join" && id && !connected) return <><JoinNew key={id} secret={id} /><Questions /></>;

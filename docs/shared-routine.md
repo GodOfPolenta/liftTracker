@@ -73,8 +73,8 @@ that it cannot read the routine. No loads are in it, in any case.
 
 The code has error correction M up to version 20 and L up to 27. Beyond that it leaves the notes out and the page says so; the link keeps them.
 
-The public page shows the routine to anybody, with "Open in the liftTracker app" on a phone (`app-host.md`, "Links that open the app") and "Use it in this browser". The
-app also reads a link that is pasted.
+The public page shows the routine to anybody, with "Open in the liftTracker app" on a phone (`app-host.md`, "Links that open the app") and "Use it in this browser". A phone is
+always asked, also when its browser is already in use as the app. The app also reads a link that is pasted.
 
 ## With an assistant
 

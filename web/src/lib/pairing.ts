@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Connecting devices without a token (docs/api.md, "Access"; ADR 0024).
 
+import { host } from "./host";
+
 /** Where the Android app is downloaded from, for who opens the link without having it. */
 export const ANDROID_APP = "https://github.com/PolentaLabs/liftTracker/releases";
 
@@ -94,6 +96,9 @@ export function platformOf(userAgent: string, touchPoints = 0): Platform {
   if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return "ios";
   return "other";
 }
+
+/** In the browser of a phone or tablet, where the app may be installed too. */
+export const inPhoneBrowser = () => !host() && platformOf(navigator.userAgent, navigator.maxTouchPoints) !== "other";
 
 /** Name of this device in the list of the connected ones. */
 export function deviceLabel(userAgent: string, touchPoints = 0): string {
